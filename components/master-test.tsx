@@ -173,9 +173,9 @@ export default function MasterTest({ testSet }: Props) {
                 let style = "border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400 hover:text-white hover:bg-gray-700 cursor-pointer";
 
                 if (isSubmitted) {
-                  if (oi === q.correct) {
+                  if (oi === chosen && isCorrect) {
                     style = "border-green-500 bg-green-500/15 text-green-300 cursor-default";
-                  } else if (oi === chosen) {
+                  } else if (oi === chosen && !isCorrect) {
                     style = "border-red-500 bg-red-500/15 text-red-300 cursor-default";
                   } else {
                     style = "border-gray-700 bg-gray-800/30 text-gray-600 cursor-default opacity-40";
@@ -200,15 +200,16 @@ export default function MasterTest({ testSet }: Props) {
               })}
             </div>
 
-            {/* Explanation */}
-            {isSubmitted && (
-              <div className={`ml-10 mt-4 text-sm leading-relaxed px-4 py-3 rounded-xl ${
-                isCorrect ? "bg-green-500/10 text-green-200" : "bg-gray-800 text-gray-300"
-              }`}>
-                <span className={`font-semibold mr-1 ${isCorrect ? "text-green-400" : "text-red-400"}`}>
-                  {isCorrect ? "Correct." : "Incorrect."}
-                </span>
+            {/* Explanation — only shown for correct answers */}
+            {isSubmitted && isCorrect && (
+              <div className="ml-10 mt-4 text-sm leading-relaxed px-4 py-3 rounded-xl bg-green-500/10 text-green-200">
+                <span className="font-semibold mr-1 text-green-400">Correct.</span>
                 {q.explanation}
+              </div>
+            )}
+            {isSubmitted && !isCorrect && hasAnswered && (
+              <div className="ml-10 mt-4 text-sm px-4 py-3 rounded-xl bg-red-500/10 text-red-300">
+                <span className="font-semibold">Incorrect.</span> Review this topic to find the right answer.
               </div>
             )}
           </div>

@@ -102,6 +102,44 @@ export default async function AdminUserDetailPage({ params }: Props) {
         ))}
       </div>
 
+      {/* Topics to Review */}
+      {masterResults.length > 0 && (() => {
+        const allTopics = [...jsTopics.map(t => ({ ...t, subject: "javascript" })), ...reactTopics.map(t => ({ ...t, subject: "react" }))];
+        const weakTopics = allTopics.filter((t) => {
+          const attempts = topicMap.get(t.slug) ?? [];
+          if (attempts.length === 0) return true;
+          const best = Math.max(...attempts.map(r => pct(r.score, r.total)));
+          return best < 80;
+        });
+        return weakTopics.length > 0 ? (
+          <section>
+            <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
+            <p className="text-xs text-gray-600 mb-4">Topics not yet attempted or best score below 80%</p>
+            <div className="flex flex-wrap gap-2">
+              {weakTopics.map((t) => {
+                const attempts = topicMap.get(t.slug) ?? [];
+                const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
+                return (
+                  <span key={t.slug} className={`text-xs px-3 py-1.5 rounded-lg border ${
+                    t.subject === "javascript"
+                      ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300"
+                      : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300"
+                  }`}>
+                    {t.title}
+                    {best !== null && <span className="ml-1.5 opacity-50">{best}%</span>}
+                  </span>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <section>
+            <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
+            <p className="text-sm text-gray-500">All topics above 80% — GQ ready.</p>
+          </section>
+        );
+      })()}
+
       {/* Master test history */}
       {masterResults.length > 0 && (
         <section>
