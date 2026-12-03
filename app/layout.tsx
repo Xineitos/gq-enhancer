@@ -24,7 +24,7 @@ export default async function RootLayout({
   } = await supabase.auth.getUser();
 
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body className={`${inter.className} bg-gray-950 text-gray-100 min-h-screen antialiased`}>
         <Navbar user={user} />
         <main>{children}</main>
