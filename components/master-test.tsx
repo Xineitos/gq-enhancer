@@ -71,6 +71,7 @@ export default function MasterTest({ testSet }: Props) {
         variant_index: variantIndex,
         score,
         total: questions.length,
+        missed_topics: missedTopics,
       });
       if (error) {
         setSaveError(error.message);

@@ -104,21 +104,25 @@ export default async function AdminUserDetailPage({ params }: Props) {
 
       {/* Topics to Review */}
       {masterResults.length > 0 && (() => {
+        // Slugs missed in any master test
+        const masterMissed = new Set(masterResults.flatMap((r) => (r.missed_topics as string[] | null) ?? []));
+        // Slugs weak in topic tests (best < 80% or never attempted)
         const allTopics = [...jsTopics.map(t => ({ ...t, subject: "javascript" })), ...reactTopics.map(t => ({ ...t, subject: "react" }))];
         const weakTopics = allTopics.filter((t) => {
+          if (masterMissed.has(t.slug)) return true;
           const attempts = topicMap.get(t.slug) ?? [];
           if (attempts.length === 0) return true;
-          const best = Math.max(...attempts.map(r => pct(r.score, r.total)));
-          return best < 80;
+          return Math.max(...attempts.map(r => pct(r.score, r.total))) < 80;
         });
         return weakTopics.length > 0 ? (
           <section>
             <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
-            <p className="text-xs text-gray-600 mb-4">Topics not yet attempted or best score below 80%</p>
+            <p className="text-xs text-gray-600 mb-4">Missed in a master test, below 80% on topic tests, or not yet attempted</p>
             <div className="flex flex-wrap gap-2">
               {weakTopics.map((t) => {
                 const attempts = topicMap.get(t.slug) ?? [];
                 const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
+                const fromMaster = masterMissed.has(t.slug);
                 return (
                   <span key={t.slug} className={`text-xs px-3 py-1.5 rounded-lg border ${
                     t.subject === "javascript"
@@ -127,6 +131,7 @@ export default async function AdminUserDetailPage({ params }: Props) {
                   }`}>
                     {t.title}
                     {best !== null && <span className="ml-1.5 opacity-50">{best}%</span>}
+                    {fromMaster && <span className="ml-1.5 opacity-40">master</span>}
                   </span>
                 );
               })}
@@ -148,13 +153,25 @@ export default async function AdminUserDetailPage({ params }: Props) {
             {masterResults.map((r, i) => {
               const p = pct(r.score, r.total);
               const label = r.subject === "combined" ? "Full GQ Master" : r.subject === "javascript" ? "JavaScript Master" : "React Master";
+              const missed: string[] = (r.missed_topics as string[] | null) ?? [];
               return (
-                <div key={r.id} className={`flex items-center justify-between px-5 py-3.5 ${i < masterResults.length - 1 ? "border-b border-gray-800" : ""}`}>
-                  <div>
-                    <p className="text-sm text-white">{label}</p>
-                    <p className="text-xs text-gray-600">{formatDate(r.created_at)}</p>
+                <div key={r.id} className={`px-5 py-3.5 ${i < masterResults.length - 1 ? "border-b border-gray-800" : ""}`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-white">{label}</p>
+                      <p className="text-xs text-gray-600">{formatDate(r.created_at)}</p>
+                    </div>
+                    <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
                   </div>
-                  <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
+                  {missed.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {missed.map((slug) => (
+                        <span key={slug} className="text-xs px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/20">
+                          {slug.replace(/-/g, " ")}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
