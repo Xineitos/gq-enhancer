@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
+import UserActions from "./user-actions";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -70,10 +71,13 @@ export default async function AdminUserDetailPage({ params }: Props) {
       </div>
 
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-white">{displayName}</h1>
-        <p className="text-sm text-gray-500 mt-0.5">{user.email}</p>
-        <p className="text-xs text-gray-700 mt-0.5">Joined {formatDate(user.created_at)}</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold text-white">{displayName}</h1>
+          <p className="text-sm text-gray-500 mt-0.5">{user.email}</p>
+          <p className="text-xs text-gray-700 mt-0.5">Joined {formatDate(user.created_at)}</p>
+        </div>
+        <UserActions userId={userId} />
       </div>
 
       {/* Debug: query error */}
