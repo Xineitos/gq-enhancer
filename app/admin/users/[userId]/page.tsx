@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
+import MasterHistory from "./master-history";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -146,38 +147,7 @@ export default async function AdminUserDetailPage({ params }: Props) {
       })()}
 
       {/* Master test history */}
-      {masterResults.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Master Tests</h2>
-          <div className="rounded-2xl border border-gray-800 overflow-hidden">
-            {masterResults.map((r, i) => {
-              const p = pct(r.score, r.total);
-              const label = r.subject === "combined" ? "Full GQ Master" : r.subject === "javascript" ? "JavaScript Master" : "React Master";
-              const missed: string[] = (r.missed_topics as string[] | null) ?? [];
-              return (
-                <div key={r.id} className={`px-5 py-3.5 ${i < masterResults.length - 1 ? "border-b border-gray-800" : ""}`}>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-white">{label}</p>
-                      <p className="text-xs text-gray-600">{formatDate(r.created_at)}</p>
-                    </div>
-                    <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
-                  </div>
-                  {missed.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {missed.map((slug) => (
-                        <span key={slug} className="text-xs px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/20">
-                          {slug.replace(/-/g, " ")}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <MasterHistory results={masterResults} />
 
       {/* JS topic results */}
       <section>

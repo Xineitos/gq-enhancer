@@ -55,6 +55,17 @@ export default function MasterTest({ testSet }: Props) {
     .map((q) => q.reviewSlug)
     .filter((slug, i, arr) => arr.indexOf(slug) === i);
 
+  const topicScores = questions.reduce<Record<string, { correct: number; total: number }>>(
+    (acc, q, i) => {
+      const slug = q.reviewSlug;
+      if (!acc[slug]) acc[slug] = { correct: 0, total: 0 };
+      acc[slug].total++;
+      if (answers[i] === q.correct) acc[slug].correct++;
+      return acc;
+    },
+    {}
+  );
+
   const saveResult = useCallback(async () => {
     setSaving(true);
     setSaveError(null);
@@ -72,6 +83,7 @@ export default function MasterTest({ testSet }: Props) {
         score,
         total: questions.length,
         missed_topics: missedTopics,
+        topic_scores: topicScores,
       });
       if (error) {
         setSaveError(error.message);
