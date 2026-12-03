@@ -320,10 +320,10 @@ export default function MasterTest({ testSet }: Props) {
               onClick={handleRetry}
               className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
             >
-              Try a different variant →
+              Retry →
             </button>
-            <Link href="/topics" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
-              Back to Topics
+            <Link href="/test" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+              Take another test →
             </Link>
           </div>
         </div>
