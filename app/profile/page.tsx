@@ -20,6 +20,7 @@ interface MasterResult {
   score: number;
   total: number;
   created_at: string;
+  missed_topics: string[];
 }
 
 function pct(score: number, total: number) {
@@ -270,6 +271,68 @@ export default async function ProfilePage() {
           })}
         </div>
       </section>
+
+      {/* Topics to Review */}
+      {masterResults.length > 0 && (() => {
+        const allTopics = [
+          ...jsTopics.map(t => ({ ...t, subject: "javascript" as const })),
+          ...reactTopics.map(t => ({ ...t, subject: "react" as const })),
+        ];
+        const masterMissed = new Set(masterResults.flatMap((r) => r.missed_topics ?? []));
+        const weakTopics = allTopics.filter((t) => {
+          if (masterMissed.has(t.slug)) return true;
+          const attempts = topicMap.get(t.slug) ?? [];
+          if (attempts.length === 0) return true;
+          return Math.max(...attempts.map(r => pct(r.score, r.total))) < 80;
+        });
+
+        if (weakTopics.length === 0) return (
+          <section>
+            <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
+            <p className="text-sm text-gray-500">All topics above 80% — you&apos;re GQ ready.</p>
+          </section>
+        );
+
+        return (
+          <section>
+            <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
+            <p className="text-xs text-gray-600 mb-4">Based on your master test results and topic scores</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {weakTopics.map((t) => {
+                const attempts = topicMap.get(t.slug) ?? [];
+                const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
+                const fromMaster = masterMissed.has(t.slug);
+                const isJS = t.subject === "javascript";
+                return (
+                  <Link
+                    key={t.slug}
+                    href={`/topics/${t.subject}/${t.slug}`}
+                    className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors hover:bg-gray-800/60 ${
+                      isJS ? "border-yellow-500/20 bg-yellow-500/5" : "border-cyan-500/20 bg-cyan-500/5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-yellow-500" : "bg-cyan-500"}`} />
+                      <span className="text-sm text-gray-200 truncate">{t.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0 ml-3">
+                      {fromMaster && (
+                        <span className="text-xs text-red-400 opacity-70">missed</span>
+                      )}
+                      {best !== null ? (
+                        <span className={`text-xs font-semibold ${scoreColor(best)}`}>{best}%</span>
+                      ) : (
+                        <span className="text-xs text-gray-600">not tried</span>
+                      )}
+                      <span className={`text-xs ${isJS ? "text-yellow-500" : "text-cyan-500"}`}>→</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Topic results — JS */}
       <section>
