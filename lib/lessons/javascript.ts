@@ -69,6 +69,24 @@ results.forEach(r => {
 }`,
       },
       {
+        heading: "What await Actually Does: Unwrapping the Value",
+        content: "Without await, calling an async function gives you a Promise — a wrapper object, not the actual result. await takes that wrapper, waits for it to settle, and hands you the value inside. This is why you can write code that reads top-to-bottom, like synchronous code, even though it's doing async work. fetch() returns a Promise<Response>. Without await, you'd have to chain .then() to get anything useful out of it. With await, you write const res = await fetch(url) and res IS the Response — no wrapper, no .then(). This is also why a typical fetch needs two awaits: one to get the Response object when the server replies, and a second to wait for the body bytes to finish parsing into JSON.",
+        code: `// Without await — you have a Promise, not the value
+const promise = fetch('/api/user');
+console.log(promise); // Promise { <pending> }
+
+// With await — you have the actual Response
+const res = await fetch('/api/user');
+console.log(res); // Response { status: 200, ... }
+
+// Two awaits — two Promises to unwrap
+async function getUser() {
+  const res  = await fetch('/api/user'); // Promise<Response> → Response
+  const data = await res.json();         // Promise<object>   → object
+  return data;                           // { name: "Jason", role: "admin" }
+}`,
+      },
+      {
         heading: "Execution Order",
         content: "Promise callbacks are microtasks — they run after the current synchronous code finishes but before the next macrotask (setTimeout, setInterval). Synchronous code always runs first, then microtasks are drained, then the next macrotask runs.",
         code: `console.log("1");
@@ -168,6 +186,33 @@ class Dog extends Animal {
 
 const d = new Dog("Rex");
 console.log(d.speak()); // "Rex barks."`,
+      },
+      {
+        heading: "this Binding Pitfall: Methods as Callbacks",
+        content: "Class methods are defined on the prototype, not bound to the instance. When you detach a method and pass it as a callback (like an event handler or a setTimeout), it loses its 'this' binding — 'this' becomes undefined in strict mode, which all class bodies use. There are two fixes: bind the method in the constructor, or define it as an arrow function class field. Arrow function fields are own properties on each instance and always have the correct 'this' — the most common modern solution.",
+        code: `class Button {
+  label = "Click me";
+
+  // BROKEN — 'this' is lost when passed as a callback
+  handleClickBroken() {
+    console.log(this.label); // TypeError: Cannot read 'label' of undefined
+  }
+
+  // FIX 1: bind in the constructor
+  constructor() {
+    this.handleClick = this.handleClick.bind(this);
+  }
+  handleClick() { console.log(this.label); }
+
+  // FIX 2: arrow function field — 'this' is always the instance
+  handleClickArrow = () => {
+    console.log(this.label); // "Click me"
+  };
+}
+
+const btn = new Button();
+setTimeout(btn.handleClickBroken, 100); // TypeError — lost 'this'
+setTimeout(btn.handleClickArrow, 100);  // "Click me" — works`,
       },
     ],
   },

@@ -88,6 +88,10 @@ function App({ showCounter }) {
         content: "Being able to trace what your component actually renders — and why it re-renders — is a fundamental debugging skill. Use case 1: Debugging why a user sees stale data on screen after updating state — tracing the render cycle tells you if the component is actually re-rendering and with what values. Use case 2: Identifying unnecessary re-renders that slow down a large list or dashboard — only by understanding renders can you tell which components are firing and why. Use case 3: Predicting exactly what a component outputs given specific props and state — a GQ core skill and something you do every time you review code you didn't write. Understanding renders is the difference between guessing what your UI does and actually knowing.",
       },
       {
+        heading: "What 'Re-render' Actually Means",
+        content: "A re-render means React calls your component function again, from the top, with the current state and props. It is not a page reload, and it is not the browser redrawing the screen. It is React executing your function to get a fresh description of what the UI should look like. Every line of code in the function body runs: variables are recalculated, JSX expressions are re-evaluated, event handlers are recreated as new function objects. React then compares the new output to the previous output (this process is called reconciliation or diffing) and applies only the differences to the real DOM. The word 're-render' refers strictly to React running your function — not to anything visible necessarily changing on screen. A component can re-render dozens of times per second with zero visible change if the output is identical each time.",
+      },
+      {
         heading: "What Triggers a Re-render?",
         content: "A component re-renders when: its own state changes via a setter, its parent re-renders (children re-render by default), a context it consumes changes, or a hook it uses triggers a re-render. Props changing alone does not cause a re-render unless the parent re-renders.",
         code: `function Child({ value }) {
@@ -162,6 +166,30 @@ function Counter() {
 }`,
       },
       {
+        heading: "Each Component Gets Its Own Independent State",
+        content: "When two components both call the same custom hook, they do NOT share state. Each call creates a completely separate set of state variables, scoped to that specific component instance. Custom hooks share logic — the code — not state — the data. If you have two components both calling useCounter(), they each have their own independent count. Clicking a button in one component has zero effect on the other. This is fundamentally different from a module-level variable, which IS shared across the entire app. If you need multiple components to share state, that state must live outside the hook — in a parent component's useState passed down as props, or in a Context provider.",
+        code: `// Both components use the same hook — but their state is INDEPENDENT
+function App() {
+  return (
+    <>
+      <CounterA />  {/* its own count */}
+      <CounterB />  {/* completely separate count */}
+    </>
+  );
+}
+
+function CounterA() {
+  const { count, increment } = useCounter(); // own state — isolated
+  return <button onClick={increment}>{count}</button>;
+}
+
+function CounterB() {
+  const { count, increment } = useCounter(); // own state — isolated
+  return <button onClick={increment}>{count}</button>;
+}
+// Incrementing CounterA has NO effect on CounterB`,
+      },
+      {
         heading: "Rules of Hooks",
         content: "Only call hooks at the top level — never inside conditions, loops, or nested functions. Only call hooks from React function components or custom hooks. React relies on the order of hook calls being identical on every render to track state correctly.",
         code: `// BAD — conditional hook breaks the rules
@@ -227,6 +255,26 @@ function Component({ show }) {
     </form>
   );
 }`,
+      },
+      {
+        heading: "Event Bubbling and stopPropagation",
+        content: "When an event fires on an element, it bubbles upward through every ancestor in the DOM tree. A click on a button fires on the button first, then its parent div, then its grandparent, all the way up to the document root. This means parent elements can listen for events that originate in their children — a technique called event delegation. Call e.stopPropagation() inside a handler to stop the event from traveling further up the tree. The classic use case: a modal that closes when you click the dark overlay behind it. If you click inside the modal content, you don't want that click to reach the overlay and close the modal — so you call stopPropagation on the content.",
+        code: `function Modal({ onClose }) {
+  return (
+    // Click anywhere on the overlay → fires onClose
+    <div className="overlay" onClick={onClose}>
+      {/* stopPropagation prevents the click from bubbling to the overlay */}
+      <div className="content" onClick={e => e.stopPropagation()}>
+        <p>Clicking here keeps the modal open</p>
+        <button onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+
+// Without stopPropagation on content:
+// clicking the content triggers BOTH the content handler
+// AND onClose (the click bubbled up to the overlay)`,
       },
       {
         heading: "State Updates from Events",
