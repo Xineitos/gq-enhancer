@@ -84,6 +84,15 @@ export default function MasterTest({ testSet }: Props) {
         total: questions.length,
         missed_topics: missedTopics,
         topic_scores: topicScores,
+        question_responses: questions.map((q, i) => ({
+          question: q.question,
+          chosen: answers[i],
+          correct: q.correct,
+          chosen_text: q.options[answers[i]],
+          correct_text: q.options[q.correct],
+          explanation: q.explanation,
+          reviewSlug: q.reviewSlug,
+        })),
       });
       if (error) {
         setSaveError(error.message);

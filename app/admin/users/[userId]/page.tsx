@@ -4,6 +4,7 @@ import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
 import MasterHistory from "./master-history";
+import TopicHistory from "./topic-history";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -210,25 +211,7 @@ export default async function AdminUserDetailPage({ params }: Props) {
       </section>
 
       {/* Full history */}
-      {topicResults.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Full Topic Test History</h2>
-          <div className="rounded-2xl border border-gray-800 overflow-hidden">
-            {topicResults.map((r, i) => {
-              const p = pct(r.score, r.total);
-              return (
-                <div key={r.id} className={`flex items-center justify-between px-5 py-3 ${i < topicResults.length - 1 ? "border-b border-gray-800" : ""}`}>
-                  <div>
-                    <p className="text-sm text-white capitalize">{r.topic_slug.replace(/-/g, " ")}</p>
-                    <p className={`text-xs capitalize ${r.subject === "javascript" ? "text-yellow-400" : "text-cyan-400"}`}>{r.subject} · {formatDate(r.created_at)}</p>
-                  </div>
-                  <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <TopicHistory results={topicResults} />
     </div>
   );
 }

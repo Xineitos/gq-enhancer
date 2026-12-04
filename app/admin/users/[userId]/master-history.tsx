@@ -2,6 +2,16 @@
 
 import { useState } from "react";
 
+interface QuestionResponse {
+  question: string;
+  chosen: number;
+  correct: number;
+  chosen_text: string;
+  correct_text: string;
+  explanation: string;
+  reviewSlug: string;
+}
+
 interface MasterResult {
   id: string;
   subject: string;
@@ -10,6 +20,7 @@ interface MasterResult {
   created_at: string;
   missed_topics: string[] | null;
   topic_scores: Record<string, { correct: number; total: number }> | null;
+  question_responses: QuestionResponse[] | null;
 }
 
 function pct(score: number, total: number) {
@@ -22,8 +33,15 @@ function scoreColor(p: number) {
   return "text-red-400";
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
 export default function MasterHistory({ results }: { results: MasterResult[] }) {
@@ -51,7 +69,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
               >
                 <div>
                   <p className="text-sm text-white">{label}</p>
-                  <p className="text-xs text-gray-600">{formatDate(r.created_at)}</p>
+                  <p className="text-xs text-gray-600">{formatDateTime(r.created_at)}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
@@ -95,7 +113,53 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                     </div>
                   )}
 
-                  {missed.length === 0 && Object.keys(scores).length === 0 && (
+                  {/* Per-question breakdown */}
+                  {r.question_responses && r.question_responses.length > 0 && (
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Question Breakdown</p>
+                      <div className="space-y-3">
+                        {r.question_responses.map((qr, qi) => {
+                          const isCorrect = qr.chosen === qr.correct;
+                          return (
+                            <div
+                              key={qi}
+                              className={`rounded-xl border p-4 ${isCorrect ? "border-green-500/30 bg-green-500/5" : "border-red-500/30 bg-red-500/5"}`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                                  {isCorrect ? "✓" : "✗"}
+                                </span>
+                                <div className="flex-1 min-w-0 space-y-1.5">
+                                  <p className="text-sm text-white leading-relaxed">{qr.question}</p>
+                                  {isCorrect ? (
+                                    <p className="text-xs text-green-300">
+                                      <span className="text-green-500 font-semibold">Correct: </span>
+                                      {qr.correct_text}
+                                    </p>
+                                  ) : (
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-red-300">
+                                        <span className="text-red-400 font-semibold">Their answer: </span>
+                                        {qr.chosen_text}
+                                      </p>
+                                      <p className="text-xs text-green-300">
+                                        <span className="text-green-400 font-semibold">Correct answer: </span>
+                                        {qr.correct_text}
+                                      </p>
+                                    </div>
+                                  )}
+                                  <p className="text-xs text-gray-500 leading-relaxed">{qr.explanation}</p>
+                                  <p className="text-xs text-gray-700">Topic: {qr.reviewSlug.replace(/-/g, " ")}</p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {missed.length === 0 && Object.keys(scores).length === 0 && (!r.question_responses || r.question_responses.length === 0) && (
                     <p className="text-xs text-gray-600 pt-4">No detailed breakdown available for this attempt.</p>
                   )}
                 </div>
