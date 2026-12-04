@@ -19,6 +19,7 @@ interface TopicResult {
   score: number;
   total: number;
   created_at: string;
+  variant_index: number | null;
   question_responses: QuestionResponse[] | null;
 }
 
@@ -98,6 +99,9 @@ export default function TopicHistory({ results }: { results: TopicResult[] }) {
                 </h3>
                 <p className={`text-xs capitalize mt-0.5 ${modal.subject === "javascript" ? "text-yellow-400" : "text-cyan-400"}`}>
                   {modal.subject}
+                  {modal.variant_index != null && (
+                    <span className="ml-2 text-gray-600">· Variant {String.fromCharCode(65 + modal.variant_index)}</span>
+                  )}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">{formatDateTime(modal.created_at)}</p>
               </div>

@@ -16,6 +16,7 @@ type Phase = "answering" | "submitted";
 
 export default function TopicTest({ variants, subject, topicSlug, topicTitle }: Props) {
   const [questions, setQuestions] = useState<TestQuestion[]>([]);
+  const [variantIndex, setVariantIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [phase, setPhase] = useState<Phase>("answering");
   const [saving, setSaving] = useState(false);
@@ -23,8 +24,9 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
-    const variantIndex = Math.floor(Math.random() * 3);
-    setQuestions(variants[variantIndex]);
+    const idx = Math.floor(Math.random() * 3);
+    setVariantIndex(idx);
+    setQuestions(variants[idx]);
   }, [variants]);
 
   const allAnswered = questions.length > 0 && Object.keys(answers).length === questions.length;
@@ -49,6 +51,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
         user_id: user.id,
         subject,
         topic_slug: topicSlug,
+        variant_index: variantIndex,
         score,
         total: questions.length,
         question_responses: questions.map((q, i) => ({
@@ -71,7 +74,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
     } finally {
       setSaving(false);
     }
-  }, [subject, topicSlug, score, questions.length]);
+  }, [subject, topicSlug, variantIndex, score, questions.length]);
 
   function handleSelect(qi: number, oi: number) {
     if (phase === "submitted") return;
@@ -256,6 +259,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
             <button
               onClick={() => {
                 const idx = Math.floor(Math.random() * 3);
+                setVariantIndex(idx);
                 setQuestions(variants[idx]);
                 setAnswers({});
                 setPhase("answering");

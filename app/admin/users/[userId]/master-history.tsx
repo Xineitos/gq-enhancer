@@ -18,6 +18,7 @@ interface MasterResult {
   score: number;
   total: number;
   created_at: string;
+  variant_index: number | null;
   missed_topics: string[] | null;
   topic_scores: Record<string, { correct: number; total: number }> | null;
   question_responses: QuestionResponse[] | null;
@@ -69,7 +70,12 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
               >
                 <div>
                   <p className="text-sm text-white">{label}</p>
-                  <p className="text-xs text-gray-600">{formatDateTime(r.created_at)}</p>
+                  <p className="text-xs text-gray-600">
+                  {formatDateTime(r.created_at)}
+                  {r.variant_index != null && (
+                    <span className="ml-2">· Variant {String.fromCharCode(65 + r.variant_index)}</span>
+                  )}
+                </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
