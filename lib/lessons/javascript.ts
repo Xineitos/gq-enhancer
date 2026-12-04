@@ -87,6 +87,26 @@ async function getUser() {
 }`,
       },
       {
+        heading: "fetch Doesn't Reject on HTTP Errors",
+        content: "fetch() only rejects its Promise when the network request fails entirely — no internet connection, DNS failure, the server is unreachable. A 400, 404, or 500 response from the server RESOLVES the Promise. It arrived successfully, it just has a bad status code. This catches nearly everyone out the first time. The fix: check res.ok after the first await. res.ok is true for status codes 200–299. If it's false, throw manually so your catch block handles it like any other error.",
+        code: `async function getUser(id) {
+  const res = await fetch(\`/api/users/\${id}\`);
+
+  // The Promise resolved — but the server may have returned 404 or 500
+  console.log(res.status); // could be 200, 404, 500...
+
+  if (!res.ok) {
+    throw new Error(\`Server error: \${res.status}\`); // manually reject
+  }
+
+  return res.json(); // only parse if status is 200-299
+}
+
+// Without the res.ok check:
+// a 404 gives you a resolved Promise with an error HTML body
+// your code happily tries to parse it as JSON and crashes later`,
+      },
+      {
         heading: "Execution Order",
         content: "Promise callbacks are microtasks — they run after the current synchronous code finishes but before the next macrotask (setTimeout, setInterval). Synchronous code always runs first, then microtasks are drained, then the next macrotask runs.",
         code: `console.log("1");
@@ -186,6 +206,32 @@ class Dog extends Animal {
 
 const d = new Dog("Rex");
 console.log(d.speak()); // "Rex barks."`,
+      },
+      {
+        heading: "Getters and Setters",
+        content: "Define get name() and set name(value) to run logic when a property is read or written. The getter is called when you access instance.name. The setter is called when you assign instance.name = value. From outside the class, they look and behave like plain properties — no parentheses needed. Common uses: computed/derived properties, validation on write, and read-only properties (define a getter with no setter — assignment silently fails or throws in strict mode).",
+        code: `class Temperature {
+  #celsius;
+
+  constructor(c) { this.#celsius = c; }
+
+  get fahrenheit() {
+    return this.#celsius * 9/5 + 32; // computed on every read
+  }
+
+  get celsius() { return this.#celsius; }
+
+  set celsius(value) {
+    if (value < -273.15) throw new RangeError("Below absolute zero");
+    this.#celsius = value; // validated on every write
+  }
+}
+
+const t = new Temperature(100);
+console.log(t.fahrenheit); // 212 — reads like a property, no ()
+t.celsius = 0;
+console.log(t.fahrenheit); // 32
+t.celsius = -300;           // RangeError`,
       },
       {
         heading: "this Binding Pitfall: Methods as Callbacks",
@@ -389,6 +435,31 @@ try {
   } catch (err) {
     console.error("Fetch failed:", err.message);
     return null;
+  }
+}`,
+      },
+      {
+        heading: "throw Can Throw Any Value — Always Check instanceof",
+        content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Calling .message on a thrown string or number throws a new error. The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript enforces this by typing the catch variable as unknown rather than Error, which forces you to narrow the type before using it.",
+        code: `// You can throw anything — not just Errors
+throw "something went wrong";
+throw 404;
+throw { code: "NOT_FOUND", detail: "user missing" };
+throw new Error("standard"); // best practice — always throw Error instances
+
+// In catch — the value could be ANYTHING
+try {
+  riskyOperation();
+} catch (err) {
+  // UNSAFE — err might not have .message
+  console.log(err.message); // TypeError if err is a string or number
+
+  // SAFE — check first
+  if (err instanceof Error) {
+    console.log(err.message); // only access if it's an Error
+    console.log(err.name);    // "Error", "TypeError", etc.
+  } else {
+    console.log(String(err)); // handle anything else
   }
 }`,
       },
@@ -665,6 +736,27 @@ async function loadEditor() {
 // React.lazy uses dynamic import
 const LazyPage = React.lazy(() => import('./Page'));`,
       },
+      {
+        heading: "Re-exports and Barrel Files",
+        content: "A module can re-export bindings from other modules without importing them first. This enables barrel files — an index.ts that collects and re-exports everything from a folder. Consumers import from the folder path instead of deep file paths, and you have one place to control the public API of a folder. Almost every React component library and large codebase uses this pattern. The tradeoff: barrel files can slow down bundlers if overused, since the bundler must process every re-exported module even for a single import.",
+        code: `// components/Button.tsx
+export function Button() { /* ... */ }
+
+// components/Input.tsx
+export function Input() { /* ... */ }
+
+// components/index.ts — the barrel file
+export { Button } from './Button';
+export { Input } from './Input';
+// or re-export everything from a module:
+export * from './Card';
+
+// Consumers import from the folder, not individual files
+import { Button, Input } from '@/components';
+// instead of:
+import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';`,
+      },
     ],
   },
   {
@@ -723,6 +815,30 @@ console.log(rest); // [3, 4, 5]
 // Object rest
 const { a, b, ...others } = { a: 1, b: 2, c: 3, d: 4 };
 console.log(others); // { c: 3, d: 4 }`,
+      },
+      {
+        heading: "The Shallow Copy Trap",
+        content: "Spread copies only the top level — nested objects and arrays are not duplicated, they remain the same reference in both the original and the copy. Mutating a nested value through the copy also mutates the original. This causes silent bugs in React state updates where you think you created new state but nested objects are still shared. The fix: spread at every level you are changing, not just the top.",
+        code: `const original = { name: "Jason", address: { city: "Kingston" } };
+const copy = { ...original };
+
+// Top-level properties are independent copies
+copy.name = "Sam";
+console.log(original.name); // "Jason" — unaffected
+
+// Nested objects are SHARED references — same object in memory
+copy.address.city = "London";
+console.log(original.address.city); // "London" — original mutated!
+
+// React state bug: looks immutable, but address is still shared
+const newState = { ...state, address: { city: "London" } }; // wrong
+// 'address' is a brand-new object — this is correct
+
+// Correct: spread at the level you're changing
+const fixed = {
+  ...original,
+  address: { ...original.address, city: "London" },
+};`,
       },
     ],
   },
@@ -794,6 +910,115 @@ for (var k = 0; k < 3; k++) {
 // Fixed with let — new binding per iteration
 for (let k = 0; k < 3; k++) {
   setTimeout(() => console.log(k), 0); // 0 1 2
+}`,
+      },
+      {
+        heading: "Arrow Functions",
+        content: "Arrow functions are a shorter function syntax with three important behavioral differences from regular functions. First: no own this — they inherit this from the enclosing lexical scope, which is why they're the fix for the class method callback problem and why they work correctly inside setTimeout and event listeners. Second: no arguments object — use rest parameters instead. Third: cannot be used as constructors — calling new on an arrow function throws a TypeError. Single-expression arrow functions implicitly return the expression without needing the return keyword.",
+        code: `// Concise syntax — implicit return
+const double = x => x * 2;
+const add    = (a, b) => a + b;
+const getObj = id => ({ id, active: true }); // wrap object literal in ()
+
+// No own 'this' — inherits from surrounding scope
+class Timer {
+  seconds = 0;
+
+  start() {
+    setInterval(() => {
+      this.seconds++; // 'this' is the Timer instance — arrow inherits it
+    }, 1000);
+
+    setInterval(function() {
+      this.seconds++; // TypeError — regular function lost 'this'
+    }, 1000);
+  }
+}
+
+// No arguments object — use rest instead
+const noArgs = (...args) => args; // correct
+// const bad = () => arguments;  // ReferenceError
+
+// Cannot be a constructor
+const Obj = () => {};
+new Obj(); // TypeError: Obj is not a constructor`,
+      },
+      {
+        heading: "Truthy and Falsy Values",
+        content: "Every value in JavaScript is either truthy or falsy when evaluated in a boolean context — if statements, &&, ||, and ternaries all check truthiness. There are exactly 6 falsy values: false, 0, empty string '', null, undefined, and NaN. Everything else is truthy — including empty arrays [], empty objects {}, and the string '0'. This surprises people who expect arrays and objects to be falsy when empty. Knowing the falsy list is essential for writing correct conditionals.",
+        code: `// The 6 falsy values
+Boolean(false)     // false
+Boolean(0)         // false
+Boolean("")        // false
+Boolean(null)      // false
+Boolean(undefined) // false
+Boolean(NaN)       // false
+
+// Everything else is truthy — including "empty" structures
+Boolean([])        // true — empty array!
+Boolean({})        // true — empty object!
+Boolean("0")       // true — non-empty string
+Boolean(-1)        // true — any non-zero number
+
+// Common bug: checking if an array has items
+const items = [];
+if (items) console.log("truthy"); // logs — [] is truthy!
+if (items.length) console.log("has items"); // doesn't log — 0 is falsy ✓
+
+// Common bug: 0 as a valid value getting treated as "nothing"
+const count = 0;
+const display = count || "No items"; // "No items" — 0 is falsy
+const display2 = count ?? "No items"; // 0 — ?? only triggers on null/undefined`,
+      },
+      {
+        heading: "Optional Chaining (?.) and Nullish Coalescing (??)",
+        content: "Optional chaining (?.) short-circuits and returns undefined instead of throwing when you access a property on null or undefined. It works on property access, method calls, and array indexing. Nullish coalescing (??) returns the right side only when the left is null or undefined — unlike ||, it does NOT trigger on 0, false, or empty string. This distinction matters constantly: use || when any falsy value should trigger a fallback, use ?? when only a missing value should.",
+        code: `const user = null;
+
+// Without optional chaining — throws TypeError
+user.address.city; // Cannot read 'address' of null
+
+// With optional chaining — returns undefined instead of throwing
+user?.address?.city         // undefined
+user?.getName?.()           // undefined — method call that may not exist
+user?.scores?.[0]           // undefined — array index
+
+// ?? vs || for defaults
+const count = 0;
+const a = count || 10;  // 10 — 0 is falsy, || triggers
+const b = count ?? 10;  // 0  — 0 is not null/undefined, ?? does not trigger
+
+const name = "";
+const c = name || "Guest";  // "Guest" — "" is falsy
+const d = name ?? "Guest";  // ""      — "" is not null/undefined
+
+// Combined: safe deep access with a fallback
+const city = user?.address?.city ?? "Unknown city";`,
+      },
+      {
+        heading: "Short-Circuit Evaluation",
+        content: "Logical operators && and || return one of their operands — not necessarily a boolean. && returns the first falsy value it encounters, or the last value if all are truthy. || returns the first truthy value, or the last value if all are falsy. This powers two of the most common React patterns: && for conditional rendering (only render the right side if the left is truthy) and || for default values. One gotcha in React: 0 && <Child /> renders the number 0 on screen because 0 is a valid React node. Use !! to convert to boolean first.",
+        code: `// && returns first falsy or last value
+"hello" && "world"  // "world" — both truthy, returns last
+null && "world"     // null    — first falsy, short-circuits
+0 && "world"        // 0       — first falsy, short-circuits
+
+// || returns first truthy or last value
+null || "Guest"     // "Guest" — first truthy
+"Jason" || "Guest"  // "Jason" — first truthy
+null || undefined   // undefined — both falsy, returns last
+
+// React JSX conditional rendering
+function Dashboard({ isLoaded, count }) {
+  return (
+    <div>
+      {isLoaded && <Charts />}        // renders Charts only when isLoaded
+
+      {count && <Badge />}            // BUG — renders "0" when count is 0!
+      {count > 0 && <Badge />}        // SAFE — explicit boolean check
+      {!!count && <Badge />}          // also safe — !! converts to boolean
+    </div>
+  );
 }`,
       },
     ],

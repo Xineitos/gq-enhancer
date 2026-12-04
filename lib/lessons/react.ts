@@ -139,6 +139,37 @@ function Parent() {
         heading: "Re-renders Don't Necessarily Change the DOM",
         content: "A re-render means React calls your component function again to figure out what the UI should look like. That doesn't mean the browser DOM actually changes. React compares the new output to the previous output (this is called diffing or reconciliation). Only the parts that actually changed get updated in the real DOM. So while a re-render has a small CPU cost, it doesn't mean visible lag or a full page update. This is why React can re-render dozens of components per second without the user noticing anything.",
       },
+      {
+        heading: "React.memo: Preventing Unnecessary Child Re-renders",
+        content: "By default, when a parent re-renders, all its children re-render too — even if their props didn't change. React.memo wraps a component and makes React skip the re-render if all props are shallowly equal to the previous render. If a prop is a new object or function reference (even with the same content), memo won't prevent the re-render — this is exactly why useCallback and useMemo exist. React.memo is only worth adding when: the component is expensive to render, it re-renders frequently, and its props genuinely stay the same most of the time.",
+        code: `// Without memo — re-renders every time Parent re-renders
+function Child({ name }) {
+  console.log("Child rendered");
+  return <div>{name}</div>;
+}
+
+// With memo — skips re-render if props are shallowly equal
+const Child = React.memo(function Child({ name }) {
+  console.log("Child rendered");
+  return <div>{name}</div>;
+});
+
+function Parent() {
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <button onClick={() => setCount(c => c + 1)}>{count}</button>
+      <Child name="Jason" />
+      {/* Without memo: re-renders every button click */}
+      {/* With memo: never re-renders — 'name' is always "Jason" */}
+    </>
+  );
+}
+
+// memo with an object prop — still re-renders!
+// { id: 1 } === { id: 1 } is false — new reference every render
+<Child user={{ id: 1 }} /> // breaks memo — use useMemo on the object`,
+      },
     ],
   },
   {
@@ -188,6 +219,33 @@ function CounterB() {
   return <button onClick={increment}>{count}</button>;
 }
 // Incrementing CounterA has NO effect on CounterB`,
+      },
+      {
+        heading: "Why the use Prefix Is Required",
+        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter has no way to know your function contains hooks, so it will not warn you if you call it inside a condition, a loop, or outside a component. These violations compile and run but produce silent, hard-to-diagnose state bugs. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), every violation goes uncaught.",
+        code: `// BAD — no use prefix, linter is blind to violations
+function getAuthUser() {        // doesn't look like a hook
+  const [user] = useState(null); // but it uses one!
+  return user;
+}
+
+// This violates the Rules of Hooks — but the linter stays silent
+function App({ isAdmin }) {
+  if (isAdmin) {
+    const user = getAuthUser(); // hook inside a condition — silent bug
+  }
+}
+
+// GOOD — use prefix enables linter enforcement
+function useAuthUser() {
+  const [user] = useState(null);
+  return user;
+}
+
+// Now the linter catches it immediately:
+if (isAdmin) {
+  const user = useAuthUser(); // ESLint: Rules of Hooks violation ✗
+}`,
       },
       {
         heading: "Rules of Hooks",
@@ -257,6 +315,37 @@ function Component({ show }) {
 }`,
       },
       {
+        heading: "What e.preventDefault() Actually Stops",
+        content: "Browsers have built-in default behaviors for many events that existed before JavaScript frameworks. The most important for React: form submission — the browser serializes all form fields into a URL query string and navigates to a new page, causing a full reload and wiping all state. e.preventDefault() stops this navigation so you can handle the data in JavaScript yourself. Other common defaults you may need to prevent: clicking a link navigates to its href (prevent when using a client-side router), pressing Enter in a text input inside a form triggers submission, and right-clicking opens a browser context menu. preventDefault stops the browser's built-in reaction — your own handler still runs normally.",
+        code: `function LoginForm() {
+  const [email, setEmail] = useState("");
+
+  function handleSubmit(e) {
+    e.preventDefault(); // stops browser from serializing form + navigating
+
+    // Without this line: browser reloads the page as ?email=...
+    // With this line: you control what happens next
+    loginUser(email);
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input value={email} onChange={e => setEmail(e.target.value)} />
+      <button type="submit">Login</button>
+    </form>
+  );
+}
+
+// Also common: preventing link navigation in a client-side app
+function NavLink({ href, children }) {
+  function handleClick(e) {
+    e.preventDefault();     // stops browser navigation
+    router.push(href);      // let the router handle it instead
+  }
+  return <a href={href} onClick={handleClick}>{children}</a>;
+}`,
+      },
+      {
         heading: "Event Bubbling and stopPropagation",
         content: "When an event fires on an element, it bubbles upward through every ancestor in the DOM tree. A click on a button fires on the button first, then its parent div, then its grandparent, all the way up to the document root. This means parent elements can listen for events that originate in their children — a technique called event delegation. Call e.stopPropagation() inside a handler to stop the event from traveling further up the tree. The classic use case: a modal that closes when you click the dark overlay behind it. If you click inside the modal content, you don't want that click to reach the overlay and close the modal — so you call stopPropagation on the content.",
         code: `function Modal({ onClose }) {
@@ -319,6 +408,38 @@ function App() {
   );
 }`,
       },
+      {
+        heading: "Controlled vs Uncontrolled Inputs",
+        content: "In an uncontrolled input, the DOM manages the value — you read it when needed, typically via a ref. In a controlled input, React state owns the value: the input's value prop is driven by state, and every keystroke fires onChange to update it. React enforces this contract — setting value without an onChange handler makes the input read-only and logs a warning. Controlled inputs give you full control: you can validate on every keystroke, format the value, or conditionally block certain characters. Uncontrolled inputs are simpler for one-off reads (file inputs, or when you only need the value on submit).",
+        code: `// UNCONTROLLED — DOM owns the value, React doesn't track it
+function UncontrolledForm() {
+  const inputRef = useRef(null);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    console.log(inputRef.current.value); // read the DOM value on demand
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input ref={inputRef} defaultValue="initial" />
+    </form>
+  );
+}
+
+// CONTROLLED — React state owns the value at all times
+function ControlledForm() {
+  const [name, setName] = useState("");
+
+  return (
+    <input
+      value={name}                            // state drives the input
+      onChange={e => setName(e.target.value)} // every keystroke updates state
+    />
+  );
+  // Setting value without onChange → read-only + React warning
+}`,
+      },
     ],
   },
   {
@@ -370,6 +491,59 @@ function App() {
     fetchUser();
   }, [fetchUser]); // re-runs only when fetchUser changes
   // = only when userId changes
+}`,
+      },
+      {
+        heading: "useCallback Without React.memo Does Nothing for Re-renders",
+        content: "useCallback only prevents child re-renders when the child is wrapped in React.memo. Here's why: React.memo compares props before deciding whether to skip a render. If the child isn't memoized, React never compares props — it always re-renders when the parent does, regardless of whether the function reference is stable. The pairing is: React.memo on the child + useCallback on the function passed to it. Without both, the only remaining benefit of useCallback is stable references for useEffect dependency arrays.",
+        code: `// useCallback alone — does NOT prevent Child from re-rendering
+function Parent() {
+  const handleClick = useCallback(() => {}, []);
+  return <Child onClick={handleClick} />; // Child still re-renders every time
+}
+
+// useCallback + React.memo — Child is now skipped when ref is stable
+const Child = React.memo(function Child({ onClick }) {
+  console.log("Child rendered");
+  return <button onClick={onClick}>Click</button>;
+});
+
+function Parent() {
+  const [count, setCount] = useState(0);
+  const handleClick = useCallback(() => console.log("clicked"), []);
+
+  return (
+    <>
+      <button onClick={() => setCount(c => c + 1)}>Parent: {count}</button>
+      <Child onClick={handleClick} />
+      {/* Child does NOT re-render when count changes — both are required */}
+    </>
+  );
+}`,
+      },
+      {
+        heading: "useMemo: Memoizing Computed Values",
+        content: "useMemo caches the result of a computation and only recomputes when its dependencies change. Without it, expensive computations run on every render even when the input data is the same. The dependency array works identically to useEffect and useCallback. The relationship between the two: useCallback(fn, deps) is exactly useMemo(() => fn, deps) — useCallback memoizes a function reference, useMemo memoizes any computed value. Use useMemo for expensive filtering, sorting, or transformations, and to stabilize an object or array reference being passed as a prop to a React.memo child.",
+        code: `function ProductList({ products, filterText }) {
+  // Without useMemo — filters the entire list on every render
+  const filtered = products.filter(p => p.name.includes(filterText));
+
+  // With useMemo — only re-filters when products or filterText changes
+  const filtered = useMemo(
+    () => products.filter(p => p.name.includes(filterText)),
+    [products, filterText]
+  );
+
+  return <ul>{filtered.map(p => <li key={p.id}>{p.name}</li>)}</ul>;
+}
+
+// Stabilizing an object reference so React.memo works
+function Parent({ userId }) {
+  // Without useMemo: new object every render → breaks React.memo on Child
+  const config = useMemo(() => ({ userId, theme: "dark" }), [userId]);
+
+  return <MemoizedChild config={config} />;
+  // Child now only re-renders when userId changes
 }`,
       },
     ],
@@ -575,6 +749,73 @@ function Parent() {
 }`,
       },
       {
+        heading: "The Missing Dependency Trap",
+        content: "Omitting a value from the dependency array does not make the effect run less often — it makes the effect use a frozen, stale version of that value from the render when the effect was last set up. The effect still runs based on the deps you listed; it just never sees updated values for anything you left out. The ESLint exhaustive-deps rule exists specifically to catch this. The correct fix is always to add the missing dependency, then control how often the effect runs by stabilizing that dependency with useCallback, useMemo, or by moving the value outside the component — not by omitting it.",
+        code: `function SearchResults({ query }) {
+  const [results, setResults] = useState([]);
+
+  // BUG — query is used but omitted from deps
+  useEffect(() => {
+    fetchResults(query).then(setResults);
+    // query is frozen at whatever value it had on first mount
+    // changing the query prop does nothing — effect never re-runs
+  }, []); // ESLint warning: 'query' should be in deps
+
+  // FIX — include query
+  useEffect(() => {
+    fetchResults(query).then(setResults); // always uses current query
+  }, [query]); // re-runs whenever query changes ✓
+
+  // SECOND TRAP — inline object is a new reference every render
+  useEffect(() => {
+    fetchResults(options);
+  }, [options]); // if 'options' is { page: 1 } defined in render body
+                 // it's a new object every render → effect runs every render
+  // Fix: define options outside the component, or memoize it with useMemo
+}`,
+      },
+      {
+        heading: "useRef: DOM Access and Mutable Values",
+        content: "useRef returns an object { current: initialValue } that persists for the entire lifetime of the component. It has two distinct uses. First: accessing a DOM element directly — assign the ref to an element's ref prop and ref.current points to the actual DOM node, letting you call browser APIs like focus(), getBoundingClientRect(), or scroll(). Second: storing a mutable value that persists between renders without triggering a re-render. This is the key difference from state — writing to ref.current never causes a re-render. Use refs for values the UI does not need to display: timer IDs, previous values, flags.",
+        code: `// USE 1: Direct DOM access
+function AutoFocusInput() {
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current.focus(); // direct DOM call after mount
+  }, []);
+
+  return <input ref={inputRef} />;
+}
+
+// USE 2: Mutable value that doesn't trigger re-renders
+function StopWatch() {
+  const [elapsed, setElapsed] = useState(0);
+  const intervalRef = useRef(null); // stores the timer ID
+
+  function start() {
+    intervalRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
+  }
+
+  function stop() {
+    clearInterval(intervalRef.current); // read and clear
+  }
+
+  return <button onClick={elapsed ? stop : start}>{elapsed}s</button>;
+}
+
+// USE 3: Tracking the previous value of a prop or state
+function Component({ value }) {
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    prevRef.current = value; // update after render — no re-render triggered
+  });
+
+  return <p>Now: {value}, Before: {prevRef.current}</p>;
+}`,
+      },
+      {
         heading: "Why Your Effect Runs Twice in Development",
         content: "If you're in development mode with React Strict Mode enabled (which Next.js uses by default), React intentionally runs every effect twice on mount. It mounts, runs the effect, runs the cleanup, then mounts again and runs the effect a second time. This is NOT a bug — React does this deliberately to help you catch effects that don't clean up properly. In production, effects only run once. If your app works correctly with the double-invoke, it will work correctly in production too. The fix for unexpected behavior in this case is to write a proper cleanup function, not to remove Strict Mode.",
         code: `useEffect(() => {
@@ -642,6 +883,31 @@ function Parent() {
     // setCount(count + 1);     // ✗ potentially stale
   }
 }`,
+      },
+      {
+        heading: "Lazy Initial State",
+        content: "useState(initialValue) evaluates the initialValue expression on every render — React discards it after the first mount, but the work of computing it still runs. If the initial value is expensive (reading from localStorage, parsing a large dataset, complex computation), you're wasting that work every render. The fix: pass a function. useState(() => computeInitial()) only calls the function once on mount and uses the return value as the initial state. The function form takes a reference — never call the function inline and pass the result.",
+        code: `// WASTEFUL — reads localStorage on every render
+// (React ignores it after mount, but it still runs every time)
+const [token, setToken] = useState(
+  localStorage.getItem("token") // called on every render
+);
+
+// EFFICIENT — lazy initializer runs exactly once on mount
+const [token, setToken] = useState(
+  () => localStorage.getItem("token") // called once
+);
+
+// Same pattern for any expensive initial computation
+const [data, setData] = useState(() => processLargeDataset(rawInput));
+
+// WRONG — passes the result, not the function
+const [data, setData] = useState(processLargeDataset(rawInput));
+// processLargeDataset runs on every render
+
+// CORRECT — passes the function reference
+const [data, setData] = useState(() => processLargeDataset(rawInput));
+// processLargeDataset runs once`,
       },
     ],
   },
@@ -756,6 +1022,35 @@ function Child() {
 // First click:   cleanup: 0  →  effect: 1
 // Second click:  cleanup: 1  →  effect: 2`,
       },
+      {
+        heading: "useLayoutEffect: Before the Browser Paints",
+        content: "useLayoutEffect has the exact same API as useEffect but fires synchronously after React updates the DOM and before the browser has painted the screen. Use it when you need to read a DOM measurement and immediately adjust the UI based on it — with useEffect, the browser would paint the intermediate state first, causing a visible flicker. The rule of thumb: always start with useEffect. Switch to useLayoutEffect only if you observe a flicker because the browser painted before your adjustment ran. useLayoutEffect blocks the browser from painting until it finishes, so heavy work inside it can delay the visual update.",
+        code: `// useEffect — may flicker on first paint
+function Tooltip({ anchorRef }) {
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    const rect = anchorRef.current.getBoundingClientRect();
+    setPos({ top: rect.bottom, left: rect.left });
+    // browser may paint at top:0 first, then jump — user sees flicker
+  }, []);
+}
+
+// useLayoutEffect — no flicker
+function Tooltip({ anchorRef }) {
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+
+  useLayoutEffect(() => {
+    const rect = anchorRef.current.getBoundingClientRect();
+    setPos({ top: rect.bottom, left: rect.left });
+    // DOM is measured and updated before the browser paints — no flicker
+  }, []);
+}
+
+// Timing comparison:
+// useEffect:       render → DOM update → browser paints → effect runs
+// useLayoutEffect: render → DOM update → effect runs → browser paints`,
+      },
     ],
   },
   {
@@ -804,6 +1099,37 @@ function App() {
 function Toolbar() {
   const theme = useContext(ThemeContext);
   return <div className={theme}>Toolbar</div>;
+}`,
+      },
+      {
+        heading: "Inline Object as Value Re-renders All Consumers",
+        content: "When the Provider's value is an object or array literal written inline, a brand-new reference is created on every render. React compares context values by reference, so every consumer sees a 'changed' value and re-renders — even if the actual data inside the object is identical. This is one of the most common performance mistakes with Context. The fix: memoize the value with useMemo so the reference only changes when the actual data changes.",
+        code: `// PROBLEM — new object reference on every App render
+function App() {
+  const [user, setUser] = useState(null);
+
+  return (
+    <UserContext.Provider value={{ user, setUser }}>
+      {/* { user, setUser } is a new object every render */}
+      {/* ALL consumers re-render even if user didn't change */}
+      <Page />
+    </UserContext.Provider>
+  );
+}
+
+// FIX — memoize so the reference is stable unless user changes
+function App() {
+  const [user, setUser] = useState(null);
+
+  const value = useMemo(() => ({ user, setUser }), [user]);
+  // setUser is stable (useState guarantees this) — only user changes the ref
+
+  return (
+    <UserContext.Provider value={value}>
+      <Page />
+    </UserContext.Provider>
+  );
+  // Consumers only re-render when user actually changes
 }`,
       },
       {
