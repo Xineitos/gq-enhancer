@@ -60,6 +60,7 @@ export default function Navbar({ user }: { user: User | null }) {
             <div className="flex items-center gap-6">
               {navLink("/topics", "Topics")}
               {navLink("/test", "Tests")}
+              {navLink("/preview", "Preview")}
               {navLink("/admin", "Admin")}
 
               <div className="relative" ref={dropdownRef}>

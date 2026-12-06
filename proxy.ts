@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  const protectedRoutes = ["/dashboard", "/topics", "/test", "/profile"];
+  const protectedRoutes = ["/dashboard", "/topics", "/test", "/profile", "/preview"];
   const isProtected = protectedRoutes.some((route) =>
     pathname.startsWith(route)
   );

@@ -5,6 +5,7 @@ import { getTopicBySlug } from "@/lib/topics/data";
 import { getLessonBySlug } from "@/lib/lessons";
 import LessonRenderer from "@/components/lesson-renderer";
 import type { Subject } from "@/lib/topics/data";
+import { getSubjectMeta } from "@/lib/subjects";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -20,18 +21,18 @@ export default async function TopicLessonPage({ params }: Props) {
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const lesson = getLessonBySlug(subject, topicSlug);
 
-  if (!topic || !lesson) notFound();
+  if (!topic || !getSubjectMeta(subject) || !lesson) notFound();
 
-  const isJS = subject === "javascript";
-  const subjectLabel = isJS ? "JavaScript" : "React";
-  const subjectColor = isJS ? "text-yellow-400" : "text-cyan-400";
-  const subjectBg = isJS ? "bg-yellow-400/10 border-yellow-400/20" : "bg-cyan-400/10 border-cyan-400/20";
+  const meta = getSubjectMeta(subject)!;
+  const subjectLabel = meta.label;
+  const subjectColor = meta.text;
+  const subjectBg = meta.badge;
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
-        <Link href="/topics" className="hover:text-gray-300 transition-colors">Topics</Link>
+        <Link href={meta.sectionHref} className="hover:text-gray-300 transition-colors">{meta.sectionLabel}</Link>
         <span>/</span>
         <span className={subjectColor}>{subjectLabel}</span>
         <span>/</span>
@@ -40,8 +41,15 @@ export default async function TopicLessonPage({ params }: Props) {
 
       {/* Header */}
       <div className="mb-10">
-        <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 ${subjectBg} ${subjectColor}`}>
-          {subjectLabel}
+        <div className="flex items-center gap-2 mb-4">
+          <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold ${subjectBg} ${subjectColor}`}>
+            {subjectLabel}
+          </div>
+          {meta.preview && (
+            <div className="inline-flex items-center px-3 py-1 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-300 text-xs font-semibold">
+              Preview
+            </div>
+          )}
         </div>
         <h1 className="text-3xl font-bold text-white mb-3">{topic.title}</h1>
         <p className="text-gray-400 text-sm leading-relaxed">{topic.description}</p>
@@ -55,10 +63,10 @@ export default async function TopicLessonPage({ params }: Props) {
       {/* Bottom nav */}
       <div className="border-t border-gray-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <Link
-          href="/topics"
+          href={meta.sectionHref}
           className="text-sm text-gray-400 hover:text-white transition-colors"
         >
-          ← Back to Topics
+          ← Back to {meta.sectionLabel}
         </Link>
         <div className="flex items-center gap-3">
           <Link

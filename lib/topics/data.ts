@@ -1,10 +1,14 @@
-export type Subject = "javascript" | "react";
+import { previewTopics } from "./preview";
+
+export type Subject = "javascript" | "react" | "data-engineer-aws" | "java" | "sql";
 
 export interface Topic {
   slug: string;
   title: string;
   subject: Subject;
   description: string;
+  /** Optional grouping heading, used on the Preview page (mirrors the GQ learning area). */
+  area?: string;
 }
 
 export const jsTopics: Topic[] = [
@@ -37,7 +41,9 @@ export const reactTopics: Topic[] = [
   { slug: "context-providers", title: "Context & Providers", subject: "react", description: "createContext, Provider values, and overriding context defaults." },
 ];
 
-export const allTopics: Topic[] = [...jsTopics, ...reactTopics];
+// Preview topics are routable but are NOT part of the main lists (jsTopics / reactTopics),
+// so they never show on the dashboard, topics page, profile, or master tests.
+export const allTopics: Topic[] = [...jsTopics, ...reactTopics, ...previewTopics];
 
 export function getTopicBySlug(subject: Subject, slug: string): Topic | undefined {
   return allTopics.find((t) => t.subject === subject && t.slug === slug);
