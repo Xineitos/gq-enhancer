@@ -1,0 +1,300 @@
+"use server";
+
+// Server actions for pool-based topic tests. Every action verifies the signed-in user,
+// then uses the service-role client — students never read pool tables directly, so correct
+// answers never reach the browser before a test is submitted.
+
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  QUESTIONS_PER_TEST,
+  availableQuestionIds,
+  drawTest,
+  gradeQuestion,
+  optionOrder,
+  toClientQuestion,
+  type ClientQuestion,
+  type GradedQuestion,
+  type PoolQuestionRow,
+} from "./engine";
+
+export type StartResult =
+  | { status: "ready"; sessionId: string; questions: ClientQuestion[]; answers: Record<number, number> }
+  | { status: "exhausted" }      // every question in the pool has been used — admin reset needed
+  | { status: "unavailable" }    // no pool exists for this topic
+  | { status: "error"; message: string };
+
+export type SubmitResult =
+  | { status: "submitted"; score: number; total: number; questions: GradedQuestion[] }
+  | { status: "error"; message: string };
+
+interface SessionRow {
+  id: string;
+  user_id: string;
+  subject: string;
+  topic_slug: string;
+  question_ids: string[];
+  option_orders: number[][];
+  answers: Record<string, number>;
+  submitted_at: string | null;
+}
+
+const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, topic_slug";
+
+async function requireUserId(): Promise<string> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+  return user.id;
+}
+
+async function loadQuestions(
+  admin: ReturnType<typeof createAdminClient>,
+  ids: string[]
+): Promise<Map<string, PoolQuestionRow>> {
+  const { data, error } = await admin.from("pool_questions").select(QUESTION_COLUMNS).in("id", ids);
+  if (error) throw new Error(error.message);
+  return new Map((data as PoolQuestionRow[]).map((q) => [q.id, q]));
+}
+
+function answersFromJson(json: Record<string, number>): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [k, v] of Object.entries(json ?? {})) out[Number(k)] = v;
+  return out;
+}
+
+async function readyPayload(
+  admin: ReturnType<typeof createAdminClient>,
+  session: SessionRow
+): Promise<StartResult> {
+  const byId = await loadQuestions(admin, session.question_ids);
+  const questions = session.question_ids.map((id, i) => {
+    const q = byId.get(id);
+    if (!q) throw new Error(`Question ${id} is missing from the pool`);
+    return toClientQuestion(q, session.option_orders[i]);
+  });
+  return { status: "ready", sessionId: session.id, questions, answers: answersFromJson(session.answers) };
+}
+
+/** True when a topic has an active pool (used by the test page to pick pool mode vs legacy tests). */
+export async function topicHasPool(subject: string, topicSlug: string): Promise<boolean> {
+  try {
+    const admin = createAdminClient();
+    const { count, error } = await admin
+      .from("pool_questions")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "topic")
+      .eq("subject", subject)
+      .eq("topic_slug", topicSlug)
+      .eq("status", "active");
+    if (error) return false; // e.g. migration not run yet → fall back to legacy tests
+    return (count ?? 0) >= QUESTIONS_PER_TEST;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resume the student's open test for this topic, or draw a new one.
+ * Drawn questions are only blocked once the test is submitted.
+ */
+export async function startTopicTest(subject: string, topicSlug: string): Promise<StartResult> {
+  try {
+    const userId = await requireUserId();
+    const admin = createAdminClient();
+
+    const openQuery = () =>
+      admin
+        .from("topic_test_sessions")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("subject", subject)
+        .eq("topic_slug", topicSlug)
+        .is("submitted_at", null)
+        .maybeSingle();
+
+    const { data: open, error: openError } = await openQuery();
+    if (openError) throw new Error(openError.message);
+    if (open) return readyPayload(admin, open as SessionRow);
+
+    const [poolRes, historyRes, overridesRes] = await Promise.all([
+      admin
+        .from("pool_questions")
+        .select("id")
+        .eq("kind", "topic")
+        .eq("subject", subject)
+        .eq("topic_slug", topicSlug)
+        .eq("status", "active"),
+      admin
+        .from("user_question_history")
+        .select("question_id")
+        .eq("user_id", userId)
+        .eq("subject", subject)
+        .eq("topic_slug", topicSlug),
+      admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId),
+    ]);
+    if (poolRes.error) throw new Error(poolRes.error.message);
+    if (historyRes.error) throw new Error(historyRes.error.message);
+    if (overridesRes.error) throw new Error(overridesRes.error.message);
+
+    const pool = (poolRes.data ?? []).map((r) => r.id as string);
+    if (pool.length === 0) return { status: "unavailable" };
+
+    const overrides = (overridesRes.data ?? []) as { question_id: string; mode: "block" | "extra" }[];
+    const blocked = overrides.filter((o) => o.mode === "block").map((o) => o.question_id);
+    const extraIds = overrides.filter((o) => o.mode === "extra").map((o) => o.question_id);
+
+    // Extras only count for this topic and must not be retired.
+    let extras: string[] = [];
+    if (extraIds.length > 0) {
+      const { data, error } = await admin
+        .from("pool_questions")
+        .select("id")
+        .in("id", extraIds)
+        .eq("subject", subject)
+        .eq("topic_slug", topicSlug)
+        .neq("status", "retired");
+      if (error) throw new Error(error.message);
+      extras = (data ?? []).map((r) => r.id as string);
+    }
+
+    const available = availableQuestionIds({
+      pool,
+      extras,
+      taken: (historyRes.data ?? []).map((r) => r.question_id as string),
+      blocked,
+    });
+
+    const drawn = drawTest(available);
+    if (!drawn) return { status: "exhausted" };
+
+    const byId = await loadQuestions(admin, drawn);
+    const orders = drawn.map((id) => optionOrder(byId.get(id)!.options.length));
+
+    const { data: created, error: insertError } = await admin
+      .from("topic_test_sessions")
+      .insert({
+        user_id: userId,
+        subject,
+        topic_slug: topicSlug,
+        question_ids: drawn,
+        option_orders: orders,
+      })
+      .select("*")
+      .single();
+
+    if (insertError) {
+      // Another tab started a test at the same moment — use that one.
+      const { data: raced } = await openQuery();
+      if (raced) return readyPayload(admin, raced as SessionRow);
+      throw new Error(insertError.message);
+    }
+
+    return readyPayload(admin, created as SessionRow);
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : "Could not start the test" };
+  }
+}
+
+/** Save one answer so a refresh or another device picks up where the student left off. */
+export async function saveTopicAnswer(sessionId: string, position: number, shownIndex: number): Promise<void> {
+  const userId = await requireUserId();
+  const admin = createAdminClient();
+  const { data: session } = await admin
+    .from("topic_test_sessions")
+    .select("answers")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .is("submitted_at", null)
+    .maybeSingle();
+  if (!session) return;
+  const answers = { ...(session.answers as Record<string, number>), [String(position)]: shownIndex };
+  await admin.from("topic_test_sessions").update({ answers }).eq("id", sessionId).is("submitted_at", null);
+}
+
+/**
+ * Grade the test, block its questions for this student, and save the result.
+ * `answers` are the student's picks (position → shown option index).
+ */
+export async function submitTopicTest(sessionId: string, answers: Record<number, number>): Promise<SubmitResult> {
+  try {
+    const userId = await requireUserId();
+    const admin = createAdminClient();
+
+    const { data: sessionData, error } = await admin
+      .from("topic_test_sessions")
+      .select("*")
+      .eq("id", sessionId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!sessionData) throw new Error("Test not found");
+    const session = sessionData as SessionRow;
+    if (session.submitted_at) throw new Error("This test has already been submitted");
+
+    const total = session.question_ids.length;
+    for (let i = 0; i < total; i++) {
+      if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
+    }
+
+    const byId = await loadQuestions(admin, session.question_ids);
+    const graded = session.question_ids.map((id, i) => gradeQuestion(byId.get(id)!, session.option_orders[i], answers[i]));
+    const score = graded.filter((g) => g.chosen === g.correct).length;
+    const submittedAt = new Date().toISOString();
+
+    // Close the session first; the submitted_at guard stops a double submit.
+    const { data: closed, error: closeError } = await admin
+      .from("topic_test_sessions")
+      .update({ submitted_at: submittedAt, score, total, answers })
+      .eq("id", sessionId)
+      .is("submitted_at", null)
+      .select("id");
+    if (closeError) throw new Error(closeError.message);
+    if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
+
+    // Block the questions for this student.
+    const { error: historyError } = await admin.from("user_question_history").upsert(
+      graded.map((g) => ({
+        user_id: userId,
+        question_id: g.id,
+        subject: session.subject,
+        topic_slug: session.topic_slug,
+        session_id: sessionId,
+        correct: g.chosen === g.correct,
+        submitted_at: submittedAt,
+      })),
+      { onConflict: "user_id,question_id" }
+    );
+    if (historyError) throw new Error(historyError.message);
+
+    // Save the result where the profile, dashboard and admin pages already read it.
+    // Each response is a snapshot, so later edits to a question never change history.
+    const { error: resultError } = await admin.from("topic_test_results").insert({
+      user_id: userId,
+      subject: session.subject,
+      topic_slug: session.topic_slug,
+      score,
+      total,
+      variant_index: null,
+      session_id: sessionId,
+      question_responses: graded.map((g) => ({
+        question_id: g.id,
+        question: g.question,
+        options: g.options,
+        chosen: g.chosen,
+        correct: g.correct,
+        chosen_text: g.options[g.chosen],
+        correct_text: g.options[g.correct],
+        explanation: g.explanation,
+        reviewSlug: session.topic_slug,
+      })),
+    });
+    if (resultError) throw new Error(resultError.message);
+
+    return { status: "submitted", score, total, questions: graded };
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : "Could not submit the test" };
+  }
+}

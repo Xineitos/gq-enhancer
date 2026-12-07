@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
+import PoolTopicTest from "@/components/pool-topic-test";
+import { topicHasPool } from "@/lib/pools/actions";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
@@ -21,8 +23,10 @@ export default async function TopicTestPage({ params }: Props) {
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const testSet = getTestBySlug(subject, topicSlug);
+  // Topics with a question pool use pool tests; the rest keep their fixed variant tests.
+  const usePool = await topicHasPool(subject, topicSlug);
 
-  if (!topic || !getSubjectMeta(subject) || !testSet) notFound();
+  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool)) notFound();
 
   const meta = getSubjectMeta(subject)!;
   const subjectLabel = meta.label;
@@ -59,19 +63,25 @@ export default async function TopicTestPage({ params }: Props) {
         <h1 className="text-3xl font-bold text-white mb-2">{topic.title}</h1>
         <p className="text-gray-400 text-sm mb-1">Topic Test</p>
         <p className="text-gray-500 text-xs">
-          10 questions · Answer all questions then submit · New variant each attempt
+          {usePool
+            ? "10 questions · Answer all questions then submit · New questions each test"
+            : "10 questions · Answer all questions then submit · New variant each attempt"}
         </p>
       </div>
 
       {topic.notCovered && <NotCoveredNotice />}
 
       {/* Test */}
-      <TopicTest
-        variants={testSet.variants}
-        subject={subject}
-        topicSlug={topicSlug}
-        topicTitle={topic.title}
-      />
+      {usePool ? (
+        <PoolTopicTest subject={subject} topicSlug={topicSlug} topicTitle={topic.title} />
+      ) : (
+        <TopicTest
+          variants={testSet!.variants}
+          subject={subject}
+          topicSlug={topicSlug}
+          topicTitle={topic.title}
+        />
+      )}
     </div>
   );
 }
