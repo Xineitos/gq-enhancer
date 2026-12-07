@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { learningPaths, type PathTopic } from "@/lib/paths/data";
-import { jsTopics, reactTopics, type Topic } from "@/lib/topics/data";
+import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
 
@@ -115,12 +115,6 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     if (pct > (best.get(key) ?? -1)) best.set(key, pct);
   }
 
-  // Existing JavaScript / React topics that no path links to — kept reachable under UI Engineer.
-  const linked = new Set(
-    learningPaths.flatMap((p) => p.topics.filter((t) => t.link).map((t) => `${t.link!.subject}/${t.link!.slug}`))
-  );
-  const extraTopics: Topic[] = [...jsTopics, ...reactTopics].filter((t) => !linked.has(`${t.subject}/${t.slug}`));
-
   const readyCount = active.topics.filter((t) => t.link).length;
 
   return (
@@ -194,36 +188,26 @@ export default async function LearningPathsPage({ searchParams }: Props) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {area.topics.map((t) => pathTopicCard(active.id, t, best, meta))}
+                {area.extras.map((l) => {
+                  const t = getTopicBySlug(l.subject, l.slug);
+                  if (!t) return null;
+                  return (
+                    <TopicCard
+                      key={`${l.subject}/${l.slug}`}
+                      href={`/topics/${l.subject}/${l.slug}`}
+                      title={t.title}
+                      body={t.description}
+                      ready
+                      best={best.get(`${l.subject}/${l.slug}`)}
+                      meta={SUBJECTS[l.subject]}
+                    />
+                  );
+                })}
               </div>
             </div>
           ))}
         </section>
       ))}
-
-      {/* Existing topics not mapped to a GQ topic */}
-      {active.id === DEFAULT_PATH && extraTopics.length > 0 && (
-        <section className="mb-12">
-          <div className="rounded-xl border border-gray-700 bg-gray-800/40 px-5 py-3 mb-2">
-            <h3 className="text-lg font-semibold text-white">Additional JavaScript & React Topics</h3>
-          </div>
-          <p className="text-xs text-gray-500 mb-6">
-            Extra practice from the original topic list. These are not part of the GQ curriculum.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {extraTopics.map((t) => (
-              <TopicCard
-                key={`${t.subject}/${t.slug}`}
-                href={`/topics/${t.subject}/${t.slug}`}
-                title={t.title}
-                body={t.description}
-                ready
-                best={best.get(`${t.subject}/${t.slug}`)}
-                meta={SUBJECTS[t.subject]}
-              />
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Master test */}
       {active.id === DEFAULT_PATH ? (

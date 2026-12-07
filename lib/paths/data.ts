@@ -3,7 +3,7 @@
 //   Path (role) › Skill domain › Learning area › Topic + "What GQ expects".
 // Lessons, practice and tests behind these topics are skeleton placeholders for now.
 
-import { TOPIC_LINKS, type TopicLink } from "./links";
+import { AREA_EXTRAS, TOPIC_LINKS, type TopicLink } from "./links";
 
 export type PathId =
   | "dotnet-engineer"
@@ -14,7 +14,6 @@ export type PathId =
   | "java-engineer"
   | "sdet"
   | "sql-server-dba"
-  | "technical-operations-management"
   | "technical-project-manager"
   | "ui-engineer";
 
@@ -545,45 +544,6 @@ const RAW: RawPath[] = [
     ],
   },
   {
-    id: "technical-operations-management",
-    label: "Technical Operations Management",
-    domains: [
-      ["Hardware & Workstation Operations", [
-        ["Hardware & Technical Setup", [
-          ["Workstation & AV Setup", "Configure workstations, displays, and audio-visual equipment for optimal performance in office and event environments"],
-          ["Peripherals & Connectivity", "Install and troubleshoot peripheral devices, cables, and connectivity solutions across diverse hardware ecosystems"],
-          ["Power & Device Management", "Manage power distribution, UPS systems, and device lifecycle from procurement through decommissioning"],
-          ["Incident Response & Maintenance", "Respond to technical incidents, perform preventive maintenance, and document hardware issues systematically"],
-        ]],
-      ]],
-      ["Network Engineering Fundamentals", [
-        ["Network Engineering Fundamentals", [
-          ["IP Addressing, DHCP & DNS", "Design IP addressing schemes, configure DHCP services, and manage DNS records for reliable name resolution"],
-          ["Switching, Routing & Wireless", "Configure VLANs, routing protocols, and wireless networks to ensure secure and efficient data transmission"],
-          ["Firewall & VPN", "Implement firewall rules, VPN tunnels, and network security policies to protect organizational assets"],
-          ["Network Monitoring & Operations", "Monitor network performance, analyze traffic patterns, troubleshoot connectivity issues, and maintain network documentation"],
-        ]],
-      ]],
-      ["Event Operations & Logistics", [
-        ["Event Operations & Logistics", [
-          ["Event Planning & Coordination", "Develop comprehensive event plans, coordinate with stakeholders, and create detailed technical requirements and timelines"],
-          ["Contingency & Communication", "Build contingency plans for technical failures, establish communication protocols, and manage real-time coordination during events"],
-          ["Registration & Room Management", "Set up registration systems, manage room configurations, and ensure technical readiness of event spaces"],
-          ["Asset Logistics, Safety & Review", "Coordinate equipment logistics, implement safety protocols, and conduct post-event reviews for continuous improvement"],
-        ]],
-      ]],
-      ["Project Planning & Estimation", [
-        ["Project Coordination", [
-          ["Planning & Dependency Tracking", "Create project plans with clear milestones, track dependencies across workstreams, and maintain accurate project schedules"],
-          ["Status Reporting & Stakeholder Communication", "Deliver regular status updates, communicate project health to stakeholders, and tailor messaging for different audiences"],
-          ["Meeting Management & Follow-Through", "Facilitate productive project meetings, capture decisions and action items, and ensure accountability for follow-through"],
-          ["Risk, Scope & Escalation Management", "Identify and track project risks, manage scope changes, and escalate blockers appropriately to keep projects on track"],
-          ["Quality Gates & Delivery", "Define quality criteria, implement checkpoints throughout project lifecycle, and ensure deliverables meet requirements"],
-        ]],
-      ]],
-    ],
-  },
-  {
     id: "technical-project-manager",
     label: "Technical Project Manager",
     domains: [
@@ -772,6 +732,8 @@ export interface PathTopic {
 export interface PathArea {
   name: string;
   notCovered: boolean;
+  /** Existing JavaScript / React topics shown as extra cards in this area. */
+  extras: TopicLink[];
   topics: PathTopic[];
 }
 
@@ -799,12 +761,14 @@ function build(raw: RawPath): LearningPath {
   const used = new Set<string>();
   const gaps = new Set(GAP_AREAS[raw.id] ?? []);
   const links = TOPIC_LINKS[raw.id] ?? {};
+  const extras = AREA_EXTRAS[raw.id] ?? {};
   const topics: PathTopic[] = [];
   const domains: PathDomain[] = raw.domains.map(([domainName, areas]) => ({
     name: domainName,
     areas: areas.map(([areaName, rawTopics]) => ({
       name: areaName,
       notCovered: gaps.has(areaName),
+      extras: extras[areaName] ?? [],
       topics: rawTopics.map(([title, expects]) => {
         // Slugs are unique within a path; prefix with the domain if a title repeats.
         let slug = slugify(title);
@@ -830,6 +794,14 @@ function build(raw: RawPath): LearningPath {
 export const learningPaths: LearningPath[] = RAW.map(build);
 
 if (process.env.NODE_ENV !== "production") {
+  for (const [id, map] of Object.entries(AREA_EXTRAS)) {
+    const path = learningPaths.find((p) => p.id === id);
+    for (const name of Object.keys(map ?? {})) {
+      if (!path?.domains.some((d) => d.areas.some((a) => a.name === name))) {
+        console.warn(`[learning paths] extras area not found: ${id} / ${name}`);
+      }
+    }
+  }
   for (const [id, map] of Object.entries(TOPIC_LINKS)) {
     const path = learningPaths.find((p) => p.id === id);
     for (const title of Object.keys(map ?? {})) {

@@ -51,3 +51,23 @@ export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
     "Modules & Dynamic Imports": js("modules"),
   },
 };
+
+/**
+ * Existing JavaScript / React topics that don't map one-to-one to a GQ topic but belong to a
+ * GQ learning area. They are shown as extra (ready) cards inside that area.
+ * path id → learning area name (exactly as in data.ts) → existing topics
+ */
+export const AREA_EXTRAS: Partial<Record<PathId, Record<string, TopicLink[]>>> = {
+  "ui-engineer": {
+    "React Fundamentals": [react("component-identity"), react("key-remounting"), react("render-effect-order")],
+    "Advanced React Patterns": [react("suspense")],
+    "Modern JavaScript Features": [
+      js("spread-rest"),
+      js("error-handling"),
+      js("generators"),
+      js("map-set"),
+      js("weakmap-weakset"),
+      js("tagged-templates"),
+    ],
+  },
+};

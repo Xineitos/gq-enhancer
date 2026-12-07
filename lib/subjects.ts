@@ -26,7 +26,6 @@ const PATH_COLORS: Record<PathId, Colors> = {
   "java-engineer": { text: "text-rose-400", badge: "bg-rose-400/10 border-rose-400/20", pill: "bg-rose-400/10" },
   sdet: { text: "text-lime-400", badge: "bg-lime-400/10 border-lime-400/20", pill: "bg-lime-400/10" },
   "sql-server-dba": { text: "text-emerald-400", badge: "bg-emerald-400/10 border-emerald-400/20", pill: "bg-emerald-400/10" },
-  "technical-operations-management": { text: "text-teal-400", badge: "bg-teal-400/10 border-teal-400/20", pill: "bg-teal-400/10" },
   "technical-project-manager": { text: "text-fuchsia-400", badge: "bg-fuchsia-400/10 border-fuchsia-400/20", pill: "bg-fuchsia-400/10" },
   "ui-engineer": { text: "text-pink-400", badge: "bg-pink-400/10 border-pink-400/20", pill: "bg-pink-400/10" },
 };
