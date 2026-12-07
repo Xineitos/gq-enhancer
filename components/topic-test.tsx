@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { TestQuestion } from "@/lib/tests/types";
 import { createClient } from "@/lib/supabase/client";
+import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 
 interface Props {
   variants: [TestQuestion[], TestQuestion[], TestQuestion[]];
@@ -122,9 +123,19 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
   }
 
   const pct = Math.round((score / questions.length) * 100);
+  const questionStates: QuestionState[] = questions.map((q, i) =>
+    phase === "submitted"
+      ? answers[i] === q.correct
+        ? "correct"
+        : "incorrect"
+      : i in answers
+      ? "answered"
+      : "unanswered"
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8 lg:items-start">
+      <div className="space-y-10">
       {/* Questions */}
       {questions.map((q, qi) => {
         const chosen = answers[qi];
@@ -135,16 +146,15 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
         return (
           <div
             key={qi}
-            className={`rounded-2xl border p-6 transition-colors ${
+            id={`q-${qi}`}
+            className={`scroll-mt-24 rounded-2xl border p-7 shadow-[0_10px_30px_-8px_rgba(249,115,22,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_-8px_rgba(249,115,22,0.3)] ${
               isSubmitted
                 ? isCorrect
-                  ? "border-green-500/40 bg-green-500/5"
+                  ? "border-green-500/40 bg-green-950/30 ring-1 ring-green-500/15"
                   : hasAnswered
-                  ? "border-red-500/40 bg-red-500/5"
-                  : "border-gray-700 bg-gray-800/50"
-                : hasAnswered
-                ? "border-indigo-500/40 bg-gray-800/50"
-                : "border-gray-700 bg-gray-800/50"
+                  ? "border-red-500/40 bg-red-950/30 ring-1 ring-red-500/15"
+                  : "border-white/10 bg-gray-900"
+                : "border-white/10 bg-gray-900"
             }`}
           >
             {/* Question header */}
@@ -155,8 +165,8 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
                     ? "bg-green-500/20 text-green-400"
                     : "bg-red-500/20 text-red-400"
                   : hasAnswered
-                  ? "bg-indigo-500/20 text-indigo-400"
-                  : "bg-gray-700 text-gray-300"
+                  ? "bg-orange-500/20 text-orange-400"
+                  : "bg-gray-800 text-gray-300"
               }`}>
                 {qi + 1}
               </span>
@@ -165,7 +175,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
             {/* Code block */}
             {q.code && (
-              <pre className="ml-9 mb-4 bg-gray-900 border border-gray-700 rounded-xl p-4 overflow-x-auto">
+              <pre className="ml-9 mb-4 bg-gray-950/80 border border-gray-800 rounded-xl p-4 overflow-x-auto">
                 <code className="text-xs text-gray-100 font-mono leading-relaxed whitespace-pre">
                   {q.code}
                 </code>
@@ -175,7 +185,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
             {/* Options */}
             <div className="space-y-2 ml-9">
               {q.options.map((opt, oi) => {
-                let style = "border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400 hover:text-white hover:bg-gray-700 cursor-pointer";
+                let style = "border-gray-800 bg-gray-950/60 text-gray-300 hover:border-orange-500/60 hover:text-white hover:bg-gray-950 cursor-pointer";
 
                 if (isSubmitted) {
                   if (oi === q.correct) {
@@ -183,23 +193,34 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
                   } else if (oi === chosen) {
                     style = "border-red-500 bg-red-500/15 text-red-300 cursor-default";
                   } else {
-                    style = "border-gray-700 bg-gray-800/30 text-gray-600 cursor-default opacity-40";
+                    style = "border-gray-800 bg-gray-900/50 text-gray-600 cursor-default opacity-40";
                   }
                 } else if (oi === chosen) {
-                  style = "border-indigo-400 bg-indigo-500/15 text-indigo-200 cursor-pointer";
+                  // Background comes from the sweep layer below, so it can animate in.
+                  style = "border-orange-500 bg-gray-950/60 text-orange-100 cursor-pointer";
                 }
+                const filled = !isSubmitted && oi === chosen;
 
                 return (
                   <button
                     key={oi}
                     onClick={() => handleSelect(qi, oi)}
                     disabled={isSubmitted}
-                    className={`w-full text-left text-sm px-4 py-2.5 rounded-xl border transition-all ${style}`}
+                    className={`relative overflow-hidden w-full text-left text-sm px-4 py-2.5 rounded-xl border transition-all duration-300 ${style}`}
                   >
-                    <span className="font-mono text-xs mr-2 opacity-60">
-                      {String.fromCharCode(65 + oi)}.
+                    {/* Selection fill: sweeps in left → right when chosen, back out when deselected */}
+                    <span
+                      aria-hidden
+                      className={`absolute inset-0 bg-orange-500/20 origin-left transition-transform duration-300 ease-out ${
+                        filled ? "scale-x-100" : "scale-x-0"
+                      }`}
+                    />
+                    <span className="relative">
+                      <span className="font-mono text-xs mr-2 opacity-60">
+                        {String.fromCharCode(65 + oi)}.
+                      </span>
+                      {opt}
                     </span>
-                    {opt}
                   </button>
                 );
               })}
@@ -222,14 +243,14 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
       {/* Submit bar */}
       {phase === "answering" && (
-        <div className="sticky bottom-6 z-10 flex items-center justify-between bg-gray-900/95 backdrop-blur border border-gray-700 rounded-2xl px-5 py-4">
+        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-950/95 backdrop-blur border border-gray-800 rounded-2xl px-5 py-4">
           <span className="text-sm text-gray-400">
             {Object.keys(answers).length} of {questions.length} answered
           </span>
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors"
+            className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors"
           >
             Submit Test
           </button>
@@ -238,7 +259,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
       {/* Results panel */}
       {phase === "submitted" && (
-        <div className="rounded-2xl border border-gray-700 bg-gray-800/50 p-6 space-y-5">
+        <div id="results" className="scroll-mt-24 rounded-2xl border border-gray-700 bg-gray-800/50 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-2xl font-bold text-white">
@@ -295,13 +316,25 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
                 setPhase("answering");
                 setSaved(false);
               }}
-              className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
+              className="text-sm text-orange-400 hover:text-orange-300 transition-colors"
             >
               Retry with different variant →
             </button>
           </div>
         </div>
       )}
+      </div>
+
+      {/* Sticky side panel (desktop) */}
+      <aside className="hidden lg:block sticky top-24">
+        <TestSidebar
+          states={questionStates}
+          submitted={phase === "submitted"}
+          canSubmit={allAnswered}
+          onSubmit={handleSubmit}
+          score={score}
+        />
+      </aside>
     </div>
   );
 }

@@ -167,14 +167,18 @@ export default async function AdminUserDetailPage({ params }: Props) {
         });
 
         const chip = (t: (typeof allTopics)[number], extra: React.ReactNode) => (
-          <span key={t.slug} className={`text-xs px-3 py-1.5 rounded-lg border ${
-            t.subject === "javascript"
-              ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300"
-              : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300"
-          }`}>
+          <Link
+            key={t.slug}
+            href={`/topics/${t.subject}/${t.slug}`}
+            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+              t.subject === "javascript"
+                ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300 hover:border-yellow-500/50 hover:bg-yellow-500/10"
+                : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-500/50 hover:bg-cyan-500/10"
+            }`}
+          >
             {t.title}
             {extra}
-          </span>
+          </Link>
         );
 
         return (

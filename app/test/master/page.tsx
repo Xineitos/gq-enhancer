@@ -10,7 +10,7 @@ export default async function CombinedMasterTestPage() {
   if (!user) redirect("/login");
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
         <Link href="/learning-paths" className="hover:text-gray-300 transition-colors">GQ Learning Paths</Link>
