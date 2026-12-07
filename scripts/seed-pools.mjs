@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POOLS_DIR = join(ROOT, "pools");
 const TOPIC_POOL_SIZE = 50;
+const MASTER_POOL_SIZE = 120; // 40 questions × 3 tests
 
 const checkOnly = process.argv.includes("--check");
 
@@ -34,10 +35,14 @@ async function loadPools() {
 
 function validate(file, pool) {
   const problems = [];
-  if (pool.kind !== "topic") problems.push(`unknown kind "${pool.kind}"`);
-  if (pool.questions.length !== TOPIC_POOL_SIZE) {
-    problems.push(`has ${pool.questions.length} questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
-  }
+  if (pool.kind === "topic") {
+    if (pool.questions.length !== TOPIC_POOL_SIZE) problems.push(`has ${pool.questions.length} questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
+  } else if (pool.kind === "master") {
+    if (pool.questions.length !== MASTER_POOL_SIZE) problems.push(`has ${pool.questions.length} questions — master pools need exactly ${MASTER_POOL_SIZE}`);
+    const perTopic = {};
+    pool.questions.forEach((q) => { perTopic[q.topic] = (perTopic[q.topic] ?? 0) + 1; });
+    for (const [t, n] of Object.entries(perTopic)) if (n % 3 !== 0) problems.push(`topic ${t} has ${n} master questions — must be a multiple of 3 (3 tests)`);
+  } else problems.push(`unknown kind "${pool.kind}"`);
   const seenText = new Map();
   pool.questions.forEach((q, i) => {
     const n = i + 1;
@@ -56,9 +61,10 @@ function validate(file, pool) {
 function toRows(pool) {
   return pool.questions.map((q, i) => ({
     id: `${pool.idPrefix}.${String(i + 1).padStart(3, "0")}`,
-    kind: "topic",
-    subject: pool.subject,
-    topic_slug: pool.topicSlug,
+    kind: pool.kind,
+    subject: pool.kind === "master" ? (q.subject ?? pool.pathId) : pool.subject,
+    topic_slug: pool.kind === "master" ? q.topic : pool.topicSlug,
+    path_id: pool.kind === "master" ? pool.pathId : null,
     status: "active",
     question: q.question,
     code: q.code ?? null,

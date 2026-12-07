@@ -6,6 +6,8 @@ import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
 import { hasRealLesson } from "@/lib/lessons";
+import { masterSpecsForPath, MASTER_TEST_SIZE } from "@/lib/pools/master";
+import { masterPoolCounts } from "@/lib/pools/actions";
 
 interface Props {
   searchParams: Promise<{ path?: string | string[] }>;
@@ -123,6 +125,15 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     if (pct > (best.get(key) ?? -1)) best.set(key, pct);
   }
 
+  // Domain master tests: ready once every topic has enough master questions for 3 tests.
+  const masterCounts = await masterPoolCounts(active.id);
+  const masters = new Map(
+    masterSpecsForPath(active.id).map((spec) => [
+      spec.domain.name,
+      { spec, ready: spec.topics.every((t) => (masterCounts[`${t.subject}/${t.slug}`] ?? 0) >= t.quota * 3) },
+    ])
+  );
+
   const statuses = active.topics.map((t) => topicStatus(t.link?.subject ?? active.id, t.link?.slug ?? t.slug));
   const readyCount = statuses.filter((st) => st === "ready").length;
   const lessonCount = statuses.filter((st) => st === "lesson").length;
@@ -220,6 +231,32 @@ export default async function LearningPathsPage({ searchParams }: Props) {
               </div>
             </div>
           ))}
+
+          {/* Domain master test */}
+          {(() => {
+            const m = masters.get(domain.name);
+            if (!m) return null;
+            return (
+              <div className="rounded-2xl border border-white/10 bg-gray-800/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h4 className="text-white font-semibold">{domain.name} Master Test</h4>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {MASTER_TEST_SIZE} questions across all {m.spec.topics.length} {domain.name} topics.
+                  </p>
+                </div>
+                {m.ready ? (
+                  <Link
+                    href={`/learning-paths/${active.id}/master/${m.spec.domainSlug}`}
+                    className="shrink-0 rounded-full bg-orange-400 hover:bg-orange-300 px-5 py-2 text-sm font-semibold text-gray-950 transition-colors"
+                  >
+                    Take Master Test →
+                  </Link>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-gray-800 px-5 py-2 text-sm text-gray-500">Not available yet</span>
+                )}
+              </div>
+            );
+          })()}
         </section>
       ))}
 
@@ -239,19 +276,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             Go to Tests →
           </Link>
         </div>
-      ) : (
-        <div className="bg-gray-900 border border-dashed border-gray-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="text-white font-semibold mb-1">{active.label} Master Test</h3>
-            <p className="text-gray-400 text-sm">
-              Coming once topics are verified. At least 2 questions from every topic, linked back to the topics to review.
-            </p>
-          </div>
-          <span className="shrink-0 bg-gray-800 text-gray-500 font-semibold px-5 py-2.5 rounded-xl text-sm cursor-not-allowed">
-            Not available yet
-          </span>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
-import PoolTopicTest from "@/components/pool-topic-test";
+import PoolTest from "@/components/pool-topic-test";
 import { topicHasPool } from "@/lib/pools/actions";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
@@ -73,7 +73,7 @@ export default async function TopicTestPage({ params }: Props) {
 
       {/* Test */}
       {usePool ? (
-        <PoolTopicTest subject={subject} topicSlug={topicSlug} topicTitle={topic.title} />
+        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title }} />
       ) : (
         <TopicTest
           variants={testSet!.variants}

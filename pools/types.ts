@@ -24,3 +24,20 @@ export interface TopicPool {
   /** Exactly 50 questions */
   questions: SeedQuestion[];
 }
+
+export interface MasterSeedQuestion extends SeedQuestion {
+  /** Topic slug the question tests */
+  topic: string;
+  /** Subject the topic lives under, if different from the path (linked topics) */
+  subject?: string;
+}
+
+/** Master pool for one skill domain of a path: 120 questions (40 per test × 3 tests). */
+export interface MasterPool {
+  kind: "master";
+  pathId: string;
+  /** Domain slug, e.g. "spring-framework" */
+  domain: string;
+  idPrefix: string;
+  questions: MasterSeedQuestion[];
+}

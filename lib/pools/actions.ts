@@ -17,6 +17,9 @@ import {
   type GradedQuestion,
   type PoolQuestionRow,
 } from "./engine";
+import { getMasterSpec, slugify } from "./master";
+import { getTopicBySlug, type Subject } from "@/lib/topics/data";
+import { shuffle } from "./engine";
 
 export type StartResult =
   | { status: "ready"; sessionId: string; questions: ClientQuestion[]; answers: Record<number, number> }
@@ -39,7 +42,7 @@ interface SessionRow {
   submitted_at: string | null;
 }
 
-const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, topic_slug";
+const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, subject, topic_slug";
 
 async function requireUserId(): Promise<string> {
   const supabase = await createClient();
@@ -70,12 +73,19 @@ async function readyPayload(
   session: SessionRow
 ): Promise<StartResult> {
   const byId = await loadQuestions(admin, session.question_ids);
+  const isMaster = session.topic_slug.startsWith("master:");
   const questions = session.question_ids.map((id, i) => {
     const q = byId.get(id);
     if (!q) throw new Error(`Question ${id} is missing from the pool`);
-    return toClientQuestion(q, session.option_orders[i]);
+    const c = toClientQuestion(q, session.option_orders[i]);
+    if (isMaster) c.topic = topicInfo(q.subject, q.topic_slug);
+    return c;
   });
   return { status: "ready", sessionId: session.id, questions, answers: answersFromJson(session.answers) };
+}
+
+function topicInfo(subject: string, slug: string) {
+  return { subject, slug, title: getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ") };
 }
 
 /** True when a topic has an active pool (used by the test page to pick pool mode vs legacy tests). */
@@ -296,5 +306,165 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
     return { status: "submitted", score, total, questions: graded };
   } catch (e) {
     return { status: "error", message: e instanceof Error ? e.message : "Could not submit the test" };
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Domain master tests — 40 questions drawn per topic quota from the master pool,
+// blocked per student on submit (3 tests per student).
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type MasterSubmitResult =
+  | {
+      status: "submitted";
+      score: number;
+      total: number;
+      questions: GradedQuestion[];
+      topicScores: { subject: string; slug: string; title: string; correct: number; total: number }[];
+    }
+  | { status: "error"; message: string };
+
+/** Active master-pool counts per topic for a path (used to show which master tests are ready). */
+export async function masterPoolCounts(pathId: string): Promise<Record<string, number>> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("pool_questions")
+      .select("subject, topic_slug")
+      .eq("kind", "master")
+      .eq("path_id", pathId)
+      .eq("status", "active");
+    if (error) return {};
+    const out: Record<string, number> = {};
+    for (const r of data ?? []) out[`${r.subject}/${r.topic_slug}`] = (out[`${r.subject}/${r.topic_slug}`] ?? 0) + 1;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function startMasterTest(pathId: string, domainSlug: string): Promise<StartResult> {
+  try {
+    const userId = await requireUserId();
+    const spec = getMasterSpec(pathId, slugify(domainSlug));
+    if (!spec) return { status: "unavailable" };
+    const admin = createAdminClient();
+
+    const openQuery = () =>
+      admin.from("topic_test_sessions").select("*")
+        .eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic)
+        .is("submitted_at", null).maybeSingle();
+    const { data: open, error: openError } = await openQuery();
+    if (openError) throw new Error(openError.message);
+    if (open) return readyPayload(admin, open as SessionRow);
+
+    const [poolRes, historyRes, overridesRes] = await Promise.all([
+      admin.from("pool_questions").select("id, subject, topic_slug").eq("kind", "master").eq("path_id", pathId).eq("status", "active"),
+      admin.from("user_question_history").select("question_id").eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic),
+      admin.from("user_question_overrides").select("question_id").eq("user_id", userId).eq("mode", "block"),
+    ]);
+    if (poolRes.error) throw new Error(poolRes.error.message);
+    const taken = new Set((historyRes.data ?? []).map((r) => r.question_id as string));
+    const blocked = new Set((overridesRes.data ?? []).map((r) => r.question_id as string));
+    const pool = (poolRes.data ?? []) as { id: string; subject: string; topic_slug: string }[];
+    if (pool.length === 0) return { status: "unavailable" };
+
+    const drawn: string[] = [];
+    for (const t of spec.topics) {
+      const available = pool
+        .filter((q) => q.subject === t.subject && q.topic_slug === t.slug && !taken.has(q.id) && !blocked.has(q.id))
+        .map((q) => q.id);
+      if (available.length < t.quota) return { status: "exhausted" };
+      drawn.push(...shuffle(available).slice(0, t.quota));
+    }
+    const ordered = shuffle(drawn);
+
+    const byId = await loadQuestions(admin, ordered);
+    const orders = ordered.map((id) => optionOrder(byId.get(id)!.options.length));
+    const { data: created, error: insertError } = await admin
+      .from("topic_test_sessions")
+      .insert({ user_id: userId, subject: pathId, topic_slug: spec.sessionTopic, question_ids: ordered, option_orders: orders })
+      .select("*").single();
+    if (insertError) {
+      const { data: raced } = await openQuery();
+      if (raced) return readyPayload(admin, raced as SessionRow);
+      throw new Error(insertError.message);
+    }
+    return readyPayload(admin, created as SessionRow);
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : "Could not start the master test" };
+  }
+}
+
+export async function submitMasterTest(sessionId: string, answers: Record<number, number>): Promise<MasterSubmitResult> {
+  try {
+    const userId = await requireUserId();
+    const admin = createAdminClient();
+    const { data: sessionData, error } = await admin.from("topic_test_sessions").select("*").eq("id", sessionId).eq("user_id", userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    const session = sessionData as SessionRow | null;
+    if (!session || !session.topic_slug.startsWith("master:")) throw new Error("Master test not found");
+    if (session.submitted_at) throw new Error("This test has already been submitted");
+    const total = session.question_ids.length;
+    for (let i = 0; i < total; i++) if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
+
+    const byId = await loadQuestions(admin, session.question_ids);
+    const graded = session.question_ids.map((id, i) => {
+      const q = byId.get(id)!;
+      const g = gradeQuestion(q, session.option_orders[i], answers[i]);
+      g.topic = topicInfo(q.subject, q.topic_slug);
+      return g;
+    });
+    const score = graded.filter((g) => g.chosen === g.correct).length;
+    const submittedAt = new Date().toISOString();
+
+    const { data: closed, error: closeError } = await admin.from("topic_test_sessions")
+      .update({ submitted_at: submittedAt, score, total, answers })
+      .eq("id", sessionId).is("submitted_at", null).select("id");
+    if (closeError) throw new Error(closeError.message);
+    if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
+
+    const { error: historyError } = await admin.from("user_question_history").upsert(
+      graded.map((g) => ({
+        user_id: userId, question_id: g.id, subject: session.subject, topic_slug: session.topic_slug,
+        session_id: sessionId, correct: g.chosen === g.correct, submitted_at: submittedAt,
+      })),
+      { onConflict: "user_id,question_id" }
+    );
+    if (historyError) throw new Error(historyError.message);
+
+    // Per-topic breakdown and missed topics.
+    const byTopic = new Map<string, { subject: string; slug: string; title: string; correct: number; total: number }>();
+    for (const g of graded) {
+      const t = g.topic!;
+      const key = `${t.subject}/${t.slug}`;
+      const row = byTopic.get(key) ?? { ...t, correct: 0, total: 0 };
+      row.total++;
+      if (g.chosen === g.correct) row.correct++;
+      byTopic.set(key, row);
+    }
+    const topicScores = [...byTopic.values()];
+    const testKey = `${session.subject}:${session.topic_slug.slice("master:".length)}`;
+    const { count: previous } = await admin.from("master_test_results").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("test_key", testKey);
+
+    const { error: resultError } = await admin.from("master_test_results").insert({
+      user_id: userId,
+      subject: session.subject,
+      test_key: testKey,
+      session_id: sessionId,
+      variant_index: (previous ?? 0) % 3,
+      score,
+      total,
+      missed_topics: topicScores.filter((t) => t.correct < t.total).map((t) => t.slug),
+      topic_scores: Object.fromEntries(topicScores.map((t) => [t.slug, { correct: t.correct, total: t.total }])),
+      question_responses: graded.map((g) => ({
+        question_id: g.id, question: g.question, options: g.options, chosen: g.chosen, correct: g.correct,
+        chosen_text: g.options[g.chosen], correct_text: g.options[g.correct], explanation: g.explanation, reviewSlug: g.topic!.slug,
+      })),
+    });
+    if (resultError) throw new Error(resultError.message);
+
+    return { status: "submitted", score, total, questions: graded, topicScores };
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : "Could not submit the master test" };
   }
 }

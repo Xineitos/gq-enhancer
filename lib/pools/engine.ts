@@ -10,6 +10,7 @@ export interface PoolQuestionRow {
   options: string[];
   correct: number;
   explanation: string;
+  subject: string;
   topic_slug: string;
 }
 
@@ -19,6 +20,8 @@ export interface ClientQuestion {
   question: string;
   code?: string;
   options: string[]; // in the shuffled order the student sees
+  /** Master tests: which topic the question belongs to */
+  topic?: { subject: string; slug: string; title: string };
 }
 
 /** A question after submitting — shown-order indexes plus the explanation. */
