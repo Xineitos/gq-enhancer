@@ -12,13 +12,59 @@ interface Props {
   score?: number;
 }
 
+// Gentle eased scroll (the native smooth scroll moves too fast over long distances).
+const HEADER_OFFSET = 96; // matches scroll-mt-24 under the sticky navbar
+let cancelScroll: (() => void) | null = null;
+
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = window.scrollY;
+  const target = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+  const distance = target - start;
+  if (Math.abs(distance) < 2) return;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.scrollTo(0, target);
+    return;
+  }
+
+  cancelScroll?.();
+  // Longer trips take a bit longer, within a calm range.
+  const duration = Math.min(1400, Math.max(700, 550 + Math.abs(distance) * 0.35));
+  let frame = 0;
+  let startTime: number | null = null;
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("touchstart", stop);
+    window.removeEventListener("keydown", stop);
+    cancelScroll = null;
+  };
+  // If the user scrolls themselves, hand control back immediately.
+  window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("touchstart", stop, { passive: true });
+  window.addEventListener("keydown", stop);
+  cancelScroll = stop;
+
+  const step = (now: number) => {
+    if (startTime === null) startTime = now;
+    const t = Math.min(1, (now - startTime) / duration);
+    window.scrollTo(0, start + distance * easeInOutCubic(t));
+    if (t < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  frame = requestAnimationFrame(step);
 }
 
 const CELL: Record<QuestionState, string> = {
-  unanswered: "bg-gray-900 text-gray-400 border-gray-800 hover:border-orange-500/60 hover:text-white",
-  answered: "bg-orange-500/20 text-orange-300 border-orange-500/60 hover:border-orange-400",
+  unanswered: "bg-gray-900 text-gray-400 border-gray-800 hover:border-orange-500/30 hover:text-white",
+  answered: "bg-orange-500/10 text-orange-300/90 border-orange-500/30 hover:border-orange-500/50",
   correct: "bg-green-500/15 text-green-300 border-green-500/40 hover:border-green-400",
   incorrect: "bg-red-500/15 text-red-300 border-red-500/40 hover:border-red-400",
 };

@@ -174,7 +174,7 @@ export default function MasterTest({ testSet }: Props) {
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8 lg:items-start">
-      <div className="space-y-10">
+      <div className="space-y-5">
       {/* Questions */}
       {questions.map((q, qi) => {
         const chosen = answers[qi];
@@ -186,14 +186,14 @@ export default function MasterTest({ testSet }: Props) {
           <div
             key={qi}
             id={`q-${qi}`}
-            className={`scroll-mt-24 rounded-2xl border p-7 shadow-[0_10px_30px_-8px_rgba(249,115,22,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_-8px_rgba(249,115,22,0.3)] ${
+            className={`scroll-mt-24 rounded-md border p-7 shadow-[0_6px_16px_-8px_rgba(249,115,22,0.10)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_24px_-10px_rgba(249,115,22,0.16)] ${
               isSubmitted
                 ? isCorrect
                   ? "border-green-500/40 bg-green-950/30 ring-1 ring-green-500/15"
                   : hasAnswered
                   ? "border-red-500/40 bg-red-950/30 ring-1 ring-red-500/15"
-                  : "border-white/10 bg-gray-900"
-                : "border-white/10 bg-gray-900"
+                  : "border-white/10 bg-gray-800/25 backdrop-blur-sm"
+                : "border-white/10 bg-gray-800/25 backdrop-blur-sm"
             }`}
           >
             {/* Number + question */}
@@ -204,7 +204,7 @@ export default function MasterTest({ testSet }: Props) {
                     ? "bg-green-500/20 text-green-400"
                     : "bg-red-500/20 text-red-400"
                   : hasAnswered
-                  ? "bg-orange-500/20 text-orange-400"
+                  ? "bg-orange-500/10 text-orange-300/80"
                   : "bg-gray-800 text-gray-300"
               }`}>
                 {qi + 1}
@@ -221,7 +221,7 @@ export default function MasterTest({ testSet }: Props) {
 
             {/* Code block */}
             {q.code && (
-              <pre className="ml-10 mb-4 bg-gray-950/80 border border-gray-800 rounded-xl p-4 overflow-x-auto">
+              <pre className="ml-10 mb-4 bg-gray-950/80 border border-gray-800 rounded-md p-4 overflow-x-auto">
                 <code className="text-xs text-gray-100 font-mono leading-relaxed whitespace-pre">
                   {q.code}
                 </code>
@@ -231,7 +231,7 @@ export default function MasterTest({ testSet }: Props) {
             {/* Options */}
             <div className="space-y-2 ml-10">
               {q.options.map((opt, oi) => {
-                let style = "border-gray-800 bg-gray-950/60 text-gray-300 hover:border-orange-500/60 hover:text-white hover:bg-gray-950 cursor-pointer";
+                let style = "border-gray-800 bg-gray-950/60 text-gray-300 hover:border-orange-500/30 hover:text-white hover:bg-gray-950 cursor-pointer";
 
                 if (isSubmitted) {
                   if (oi === chosen && isCorrect) {
@@ -243,7 +243,7 @@ export default function MasterTest({ testSet }: Props) {
                   }
                 } else if (oi === chosen) {
                   // Background comes from the sweep layer below, so it can animate in.
-                  style = "border-orange-500 bg-gray-950/60 text-orange-100 cursor-pointer";
+                  style = "border-orange-500/50 bg-gray-950/60 text-orange-100/90 cursor-pointer";
                 }
                 const filled = !isSubmitted && oi === chosen;
 
@@ -252,12 +252,12 @@ export default function MasterTest({ testSet }: Props) {
                     key={oi}
                     onClick={() => handleSelect(qi, oi)}
                     disabled={isSubmitted}
-                    className={`relative overflow-hidden w-full text-left text-sm px-4 py-2.5 rounded-xl border transition-all duration-300 ${style}`}
+                    className={`relative overflow-hidden w-full text-left text-sm px-4 py-2.5 rounded-md border transition-all duration-300 ${style}`}
                   >
                     {/* Selection fill: sweeps in left → right when chosen, back out when deselected */}
                     <span
                       aria-hidden
-                      className={`absolute inset-0 bg-orange-500/20 origin-left transition-transform duration-300 ease-out ${
+                      className={`absolute inset-0 bg-orange-500/10 origin-left transition-transform duration-300 ease-out ${
                         filled ? "scale-x-100" : "scale-x-0"
                       }`}
                     />
@@ -274,13 +274,13 @@ export default function MasterTest({ testSet }: Props) {
 
             {/* Explanation — only shown for correct answers */}
             {isSubmitted && isCorrect && (
-              <div className="ml-10 mt-4 text-sm leading-relaxed px-4 py-3 rounded-xl bg-green-500/10 text-green-200">
+              <div className="ml-10 mt-4 text-sm leading-relaxed px-4 py-3 rounded-md bg-green-500/10 text-green-200">
                 <span className="font-semibold mr-1 text-green-400">Correct.</span>
                 {q.explanation}
               </div>
             )}
             {isSubmitted && !isCorrect && hasAnswered && (
-              <div className="ml-10 mt-4 text-sm px-4 py-3 rounded-xl bg-red-500/10 text-red-300">
+              <div className="ml-10 mt-4 text-sm px-4 py-3 rounded-md bg-red-500/10 text-red-300">
                 <span className="font-semibold">Incorrect.</span> Review this topic to find the right answer.
               </div>
             )}
