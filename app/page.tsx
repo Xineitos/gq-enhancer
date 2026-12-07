@@ -7,9 +7,8 @@ const reactTopics = ["Component Identity", "Rendering", "Custom Hooks", "Event H
 
 const steps = [
   { step: "01", title: "Read the Lesson", desc: "MDN-informed, topic-by-topic lessons covering everything tested on the GQ." },
-  { step: "02", title: "Practice", desc: "Short practice questions to confirm you understood the lesson before moving on." },
-  { step: "03", title: "Topic Test", desc: "Scored MCQ test with code-based and theory questions. Wrong answers map back to review topics." },
-  { step: "04", title: "Master Test", desc: "Full GQ-style test combining all topics. Results reveal your exact weak spots." },
+  { step: "02", title: "Topic Test", desc: "Scored MCQ test with code-based and theory questions. Wrong answers map back to review topics." },
+  { step: "03", title: "Master Test", desc: "Full GQ-style test combining all topics. Results reveal your exact weak spots." },
 ];
 
 export default async function HomePage() {
@@ -29,7 +28,7 @@ export default async function HomePage() {
           <span className="text-indigo-400">Ace the GQ.</span>
         </h1>
         <p className="text-lg text-gray-400 max-w-xl mx-auto mb-10 leading-relaxed">
-          Structured lessons, practice questions, and GQ-style tests across every React and JavaScript topic on the UI Engineer assessment.
+          Structured lessons and GQ-style tests across every React and JavaScript topic on the UI Engineer assessment.
         </p>
         <Link
           href="/login"
@@ -66,7 +65,7 @@ export default async function HomePage() {
       {/* How it works */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <h2 className="text-xl font-semibold text-white mb-8 text-center">How it works</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {steps.map(({ step, title, desc }) => (
             <div key={step} className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
               <div className="text-indigo-400 font-mono text-xs font-bold mb-3">{step}</div>

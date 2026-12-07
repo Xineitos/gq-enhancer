@@ -1,7 +1,7 @@
 // GQ Learning Paths — taken from the GQ Roles Curriculum (GQ Academy Master TOC,
 // taxonomy export 2026-08-18). Structure mirrors the PDF:
 //   Path (role) › Skill domain › Learning area › Topic + "What GQ expects".
-// Lessons, practice and tests behind these topics are skeleton placeholders for now.
+// Lessons and tests behind these topics are skeleton placeholders for now.
 
 import { AREA_EXTRAS, TOPIC_LINKS, type TopicLink } from "./links";
 

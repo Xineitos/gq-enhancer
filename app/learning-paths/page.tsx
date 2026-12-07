@@ -52,8 +52,6 @@ function TopicCard({
         <div className="flex items-center gap-3 text-xs text-gray-500">
           <span>Lesson</span>
           <span>·</span>
-          <span>Practice</span>
-          <span>·</span>
           <span>Test</span>
           <span className="ml-auto flex items-center gap-2">
             <ScoreBadge pct={best} />
@@ -168,8 +166,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {/* Content status notice */}
       <div className="mb-10 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-xs text-amber-200/80">
         {readyCount > 0
-          ? `${readyCount} of ${active.topics.length} topics are ready with full lessons, practice and tests. The rest are skeleton placeholders for now.`
-          : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons, practice and tests are placeholders."}
+          ? `${readyCount} of ${active.topics.length} topics are ready with full lessons and tests. The rest are skeleton placeholders for now.`
+          : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
       </div>
 
       {/* Skill domain › learning area › topics */}

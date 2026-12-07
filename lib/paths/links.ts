@@ -1,5 +1,5 @@
 // Learning-path topics that are covered by an existing (real) JavaScript / React topic.
-// A linked topic opens the existing lesson, practice and test at its original URL, so
+// A linked topic opens the existing lesson and test at its original URL, so
 // results keep saving under the same subject + topic_slug and student progress is kept.
 //
 // Rule: an existing topic is linked at most once per path.

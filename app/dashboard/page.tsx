@@ -46,7 +46,7 @@ export default async function DashboardPage() {
         >
           <div className="text-2xl mb-3">📚</div>
           <h3 className="text-white font-semibold mb-1 text-sm">Study Topics</h3>
-          <p className="text-gray-400 text-xs">Lessons, practice & topic tests</p>
+          <p className="text-gray-400 text-xs">Lessons & topic tests</p>
         </Link>
         <Link
           href="/test/javascript"

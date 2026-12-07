@@ -80,12 +80,6 @@ export default async function TopicLessonPage({ params }: Props) {
         </Link>
         <div className="flex items-center gap-3">
           <Link
-            href={`/topics/${subject}/${topicSlug}/practice`}
-            className="bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors"
-          >
-            Practice Questions
-          </Link>
-          <Link
             href={`/topics/${subject}/${topicSlug}/test`}
             className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
           >

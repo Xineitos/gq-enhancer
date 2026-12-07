@@ -1,10 +1,9 @@
 // Placeholder content for GQ Learning Path topics. Each topic gets the same shape as a real one
-// (lesson sections, 4 practice questions, 3 test variants x 10 questions) so the pages can be
+// (lesson sections, 3 test variants x 10 questions) so the pages can be
 // reviewed before any real content is written. Replace topic by topic.
 
 import { pathTopics, type Topic } from "@/lib/topics/data";
 import type { Lesson } from "@/lib/lessons/types";
-import type { PracticeSet } from "@/lib/practice/types";
 import type { TestQuestion, TopicTestSet } from "@/lib/tests/types";
 
 const OPTIONS = ["Option A", "Option B", "Option C", "Option D"];
@@ -36,18 +35,6 @@ function skeletonLesson(t: Topic): Lesson {
   };
 }
 
-function skeletonPractice(t: Topic): PracticeSet {
-  return {
-    slug: t.slug,
-    questions: Array.from({ length: 4 }, (_, i) => ({
-      question: `[Placeholder] ${t.title} practice question ${i + 1}`,
-      options: OPTIONS,
-      correct: i % 4,
-      explanation: "[Placeholder] Explanation of the correct answer.",
-    })),
-  };
-}
-
 function skeletonVariant(t: Topic, v: number): TestQuestion[] {
   return Array.from({ length: 10 }, (_, i) => ({
     question: `[Placeholder] ${t.title} — variant ${v + 1}, question ${i + 1}`,
@@ -73,5 +60,4 @@ function groupBySubject<T>(make: (t: Topic) => T): Record<string, T[]> {
 }
 
 export const pathLessons = groupBySubject(skeletonLesson);
-export const pathPractice = groupBySubject(skeletonPractice);
 export const pathTests = groupBySubject(skeletonTest);
