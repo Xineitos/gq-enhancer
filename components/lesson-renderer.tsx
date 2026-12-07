@@ -12,8 +12,9 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
             {section.content}
           </p>
           {section.code && (
-            <pre className="bg-gray-800 border border-gray-700 rounded-xl p-4 overflow-x-auto">
-              <code className="text-sm text-gray-100 font-mono leading-relaxed whitespace-pre">
+            <pre className="bg-gray-800 border border-gray-700 rounded-xl p-4">
+              {/* Wrap long lines instead of scrolling sideways; indentation is preserved */}
+              <code className="block text-sm text-gray-100 font-mono leading-relaxed whitespace-pre-wrap break-words">
                 {section.code}
               </code>
             </pre>

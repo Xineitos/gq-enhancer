@@ -1,4 +1,5 @@
-// Learning-path topics that are covered by an existing (real) JavaScript / React topic.
+// Learning-path topics covered by an existing topic — an original JavaScript / React topic,
+// or a topic already written in another learning path.
 // A linked topic opens the existing lesson and test at its original URL, so
 // results keep saving under the same subject + topic_slug and student progress is kept.
 //
@@ -7,12 +8,15 @@
 import type { PathId } from "./data";
 
 export interface TopicLink {
-  subject: "javascript" | "react";
+  /** "javascript" / "react" for the original topics, or a path id for a topic in another path */
+  subject: "javascript" | "react" | PathId;
   slug: string;
 }
 
 const js = (slug: string): TopicLink => ({ subject: "javascript", slug });
 const react = (slug: string): TopicLink => ({ subject: "react", slug });
+/** A topic that lives in another learning path (lesson written once, progress shared). */
+const path = (subject: PathId, slug: string): TopicLink => ({ subject, slug });
 
 /** path id → topic title (exactly as in data.ts) → existing topic */
 export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
@@ -41,6 +45,23 @@ export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
     "Event Handling": react("event-handling"),
     "Performance Optimization": react("use-callback"),
     "Context & Refs": react("context-providers"),
+    // Java — shared with Java Engineer
+    "OOP & Inheritance": path("java-engineer", "object-oriented-programming"),
+    "Control Flow & Enums": path("java-engineer", "control-flow-and-enums"),
+    "Strings & Collections": path("java-engineer", "collections-and-streams"),
+    "Concurrency & Threading": path("java-engineer", "multithreading"),
+    // Unix — shared with Java Engineer
+    "Text Processing & Pipelines": path("java-engineer", "text-manipulation-commands"),
+    "File Operations & Permissions": path("java-engineer", "file-operations"),
+    "Process & Network Management": path("java-engineer", "process-management"),
+    "Shell Scripting & Environment": path("java-engineer", "shell-scripting-basics"),
+  },
+  "data-engineer-aws": {
+    // ETL Testing + Data Modeling — shared with Data Engineer
+    "Source-to-Target Validation": path("data-engineer", "source-to-target-validation"),
+    "Data Quality Rules": path("data-engineer", "data-quality-rules"),
+    "Incremental Loads & CDC": path("data-engineer", "incremental-loads-and-cdc"),
+    "Dimensional Modeling": path("data-engineer", "dimensional-modeling"),
   },
   "dotnet-engineer": {
     "Execution Flow & Recursion": js("execution-flow"),
@@ -49,6 +70,14 @@ export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
     "Destructuring": js("destructuring"),
     "Classes & Inheritance": js("classes"),
     "Modules & Dynamic Imports": js("modules"),
+    // SQL — shared with Data Engineer - AWS
+    "SQL Fundamentals & Basic Queries": path("data-engineer-aws", "sql-fundamentals"),
+    "Joins & Table Relationships": path("data-engineer-aws", "joins"),
+    "Aggregation & Grouping": path("data-engineer-aws", "aggregation-and-grouping"),
+    // JavaScript — shared with Full Stack Engineer
+    "Arrays & Higher-Order Functions": path("full-stack-engineer", "arrays-and-higher-order-functions"),
+    "Type System & Equality": path("full-stack-engineer", "type-conversion-and-syntax"),
+    "Regular Expressions": path("full-stack-engineer", "execution-flow-and-regex"),
   },
 };
 

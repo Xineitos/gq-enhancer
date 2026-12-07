@@ -5,6 +5,7 @@ import { learningPaths, type PathTopic } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
+import { hasRealLesson } from "@/lib/lessons";
 
 interface Props {
   searchParams: Promise<{ path?: string | string[] }>;
@@ -25,7 +26,7 @@ function TopicCard({
   href,
   title,
   body,
-  ready,
+  status,
   notCovered,
   best,
   meta,
@@ -33,7 +34,8 @@ function TopicCard({
   href: string;
   title: string;
   body: React.ReactNode;
-  ready: boolean;
+  /** ready = full lesson + tests; lesson = real lesson, placeholder tests; skeleton = placeholders */
+  status: "ready" | "lesson" | "skeleton";
   notCovered?: boolean;
   best: number | undefined;
   meta: SubjectMeta;
@@ -55,8 +57,10 @@ function TopicCard({
           <span>Test</span>
           <span className="ml-auto flex items-center gap-2">
             <ScoreBadge pct={best} />
-            {ready ? (
+            {status === "ready" ? (
               <span className="text-green-400/80">Ready</span>
+            ) : status === "lesson" ? (
+              <span className="text-sky-400/80">Lesson ready</span>
             ) : (
               <span className={`${meta.text} opacity-70`}>Skeleton</span>
             )}
@@ -66,6 +70,12 @@ function TopicCard({
       </div>
     </Link>
   );
+}
+
+/** ready = original JS/React topic (lesson + tests); lesson = real lesson only; skeleton = placeholders */
+function topicStatus(subject: string, slug: string): "ready" | "lesson" | "skeleton" {
+  if (subject === "javascript" || subject === "react") return "ready";
+  return hasRealLesson(subject, slug) ? "lesson" : "skeleton";
 }
 
 function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: SubjectMeta) {
@@ -82,7 +92,7 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
           {t.expects}
         </>
       }
-      ready={!!t.link}
+      status={topicStatus(subject, slug)}
       notCovered={t.notCovered}
       best={best.get(`${subject}/${slug}`)}
       meta={meta}
@@ -113,7 +123,13 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     if (pct > (best.get(key) ?? -1)) best.set(key, pct);
   }
 
-  const readyCount = active.topics.filter((t) => t.link).length;
+  const statuses = active.topics.map((t) => topicStatus(t.link?.subject ?? active.id, t.link?.slug ?? t.slug));
+  const readyCount = statuses.filter((st) => st === "ready").length;
+  const lessonCount = statuses.filter((st) => st === "lesson").length;
+  const statusParts = [
+    readyCount > 0 && `${readyCount} ready with full lessons and tests`,
+    lessonCount > 0 && `${lessonCount} with lessons (tests coming)`,
+  ].filter(Boolean);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -165,8 +181,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
 
       {/* Content status notice */}
       <div className="mb-10 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-xs text-amber-200/80">
-        {readyCount > 0
-          ? `${readyCount} of ${active.topics.length} topics are ready with full lessons and tests. The rest are skeleton placeholders for now.`
+        {statusParts.length > 0
+          ? `Of ${active.topics.length} topics: ${statusParts.join(", ")}. The rest are skeleton placeholders for now.`
           : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
       </div>
 
@@ -195,7 +211,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                       href={`/topics/${l.subject}/${l.slug}`}
                       title={t.title}
                       body={t.description}
-                      ready
+                      status="ready"
                       best={best.get(`${l.subject}/${l.slug}`)}
                       meta={SUBJECTS[l.subject]}
                     />
