@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { TestQuestion, MasterTestSet } from "@/lib/tests/types";
 import { createClient } from "@/lib/supabase/client";
+import QuestionCard from "@/components/question-card";
 import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 
 interface Props {
@@ -40,6 +41,7 @@ export default function MasterTest({ testSet }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [flagged, setFlagged] = useState<Set<number>>(new Set());
 
   // Start on the variant after the one this user last completed, so a finished
   // variant is never served again back-to-back. First attempt is random.
@@ -136,6 +138,15 @@ export default function MasterTest({ testSet }: Props) {
     }
   }, [testSet.subject, variantIndex, score, questions.length]);
 
+  function toggleFlag(qi: number) {
+    setFlagged((prev) => {
+      const next = new Set(prev);
+      if (next.has(qi)) next.delete(qi);
+      else next.add(qi);
+      return next;
+    });
+  }
+
   function handleSelect(qi: number, oi: number) {
     if (phase === "submitted") return;
     setAnswers((prev) => ({ ...prev, [qi]: oi }));
@@ -154,6 +165,7 @@ export default function MasterTest({ testSet }: Props) {
     setAnswers({});
     setPhase("answering");
     setSaved(false);
+    setFlagged(new Set());
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -176,117 +188,22 @@ export default function MasterTest({ testSet }: Props) {
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8 lg:items-start">
       <div className="space-y-5">
       {/* Questions */}
-      {questions.map((q, qi) => {
-        const chosen = answers[qi];
-        const hasAnswered = qi in answers;
-        const isSubmitted = phase === "submitted";
-        const isCorrect = hasAnswered && chosen === q.correct;
-
-        return (
-          <div
-            key={qi}
-            id={`q-${qi}`}
-            className={`scroll-mt-24 rounded-md border p-7 shadow-[0_6px_16px_-8px_rgba(249,115,22,0.10)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_24px_-10px_rgba(249,115,22,0.16)] ${
-              isSubmitted
-                ? isCorrect
-                  ? "border-green-500/40 bg-green-950/30 ring-1 ring-green-500/15"
-                  : hasAnswered
-                  ? "border-red-500/40 bg-red-950/30 ring-1 ring-red-500/15"
-                  : "border-white/10 bg-gray-800/25 backdrop-blur-sm"
-                : "border-white/10 bg-gray-800/25 backdrop-blur-sm"
-            }`}
-          >
-            {/* Number + question */}
-            <div className="flex items-start gap-3 mb-4">
-              <span className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5 ${
-                isSubmitted
-                  ? isCorrect
-                    ? "bg-green-500/20 text-green-400"
-                    : "bg-red-500/20 text-red-400"
-                  : hasAnswered
-                  ? "bg-orange-500/10 text-orange-300/80"
-                  : "bg-gray-800 text-gray-300"
-              }`}>
-                {qi + 1}
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="text-white text-sm leading-relaxed font-medium">{q.question}</p>
-                {isSubmitted && (
-                  <span className="text-xs text-gray-600 mt-1 inline-block">
-                    {q.reviewSlug.replace(/-/g, " ")}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Code block */}
-            {q.code && (
-              <pre className="ml-10 mb-4 bg-gray-950/80 border border-gray-800 rounded-md p-4 overflow-x-auto">
-                <code className="text-xs text-gray-100 font-mono leading-relaxed whitespace-pre">
-                  {q.code}
-                </code>
-              </pre>
-            )}
-
-            {/* Options */}
-            <div className="space-y-2 ml-10">
-              {q.options.map((opt, oi) => {
-                let style = "border-gray-800 bg-gray-950/60 text-gray-300 hover:border-orange-500/30 hover:text-white hover:bg-gray-950 cursor-pointer";
-
-                if (isSubmitted) {
-                  if (oi === chosen && isCorrect) {
-                    style = "border-green-500 bg-green-500/15 text-green-300 cursor-default";
-                  } else if (oi === chosen && !isCorrect) {
-                    style = "border-red-500 bg-red-500/15 text-red-300 cursor-default";
-                  } else {
-                    style = "border-gray-800 bg-gray-900/50 text-gray-600 cursor-default opacity-40";
-                  }
-                } else if (oi === chosen) {
-                  // Background comes from the sweep layer below, so it can animate in.
-                  style = "border-orange-500/50 bg-gray-950/60 text-orange-100/90 cursor-pointer";
-                }
-                const filled = !isSubmitted && oi === chosen;
-
-                return (
-                  <button
-                    key={oi}
-                    onClick={() => handleSelect(qi, oi)}
-                    disabled={isSubmitted}
-                    className={`relative overflow-hidden w-full text-left text-sm px-4 py-2.5 rounded-md border transition-all duration-300 ${style}`}
-                  >
-                    {/* Selection fill: sweeps in left → right when chosen, back out when deselected */}
-                    <span
-                      aria-hidden
-                      className={`absolute inset-0 bg-orange-500/10 origin-left transition-transform duration-300 ease-out ${
-                        filled ? "scale-x-100" : "scale-x-0"
-                      }`}
-                    />
-                    <span className="relative">
-                      <span className="font-mono text-xs mr-2 opacity-60">
-                        {String.fromCharCode(65 + oi)}.
-                      </span>
-                      {opt}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Explanation — only shown for correct answers */}
-            {isSubmitted && isCorrect && (
-              <div className="ml-10 mt-4 text-sm leading-relaxed px-4 py-3 rounded-md bg-green-500/10 text-green-200">
-                <span className="font-semibold mr-1 text-green-400">Correct.</span>
-                {q.explanation}
-              </div>
-            )}
-            {isSubmitted && !isCorrect && hasAnswered && (
-              <div className="ml-10 mt-4 text-sm px-4 py-3 rounded-md bg-red-500/10 text-red-300">
-                <span className="font-semibold">Incorrect.</span> Review this topic to find the right answer.
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {questions.map((q, qi) => (
+        <QuestionCard
+          key={qi}
+          q={q}
+          index={qi}
+          total={questions.length}
+          chosen={answers[qi]}
+          onSelect={(oi) => handleSelect(qi, oi)}
+          submitted={phase === "submitted"}
+          topicLabel={q.reviewSlug.replace(/-/g, " ")}
+          flagged={flagged.has(qi)}
+          onToggleFlag={() => toggleFlag(qi)}
+          revealCorrect={false}
+          explainWrong={false}
+        />
+      ))}
 
       {/* Sticky submit bar */}
       {phase === "answering" && (
@@ -396,6 +313,7 @@ export default function MasterTest({ testSet }: Props) {
           submitted={phase === "submitted"}
           canSubmit={allAnswered}
           onSubmit={handleSubmit}
+          flagged={flagged}
           score={score}
         />
       </aside>

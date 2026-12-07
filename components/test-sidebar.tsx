@@ -10,6 +10,8 @@ interface Props {
   onSubmit: () => void;
   /** Score shown once submitted. */
   score?: number;
+  /** Questions the student flagged for review. */
+  flagged?: Set<number>;
 }
 
 // Gentle eased scroll (the native smooth scroll moves too fast over long distances).
@@ -70,7 +72,7 @@ const CELL: Record<QuestionState, string> = {
 };
 
 /** Sticky side panel for tests: progress, question navigator and submit / score. */
-export default function TestSidebar({ states, submitted, canSubmit, onSubmit, score }: Props) {
+export default function TestSidebar({ states, submitted, canSubmit, onSubmit, score, flagged }: Props) {
   const total = states.length;
   const answered = states.filter((s) => s !== "unanswered").length;
   const pct = submitted && score !== undefined ? Math.round((score / total) * 100) : null;
@@ -117,10 +119,13 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
               key={i}
               type="button"
               onClick={() => scrollToId(`q-${i}`)}
-              className={`h-9 rounded-lg border text-xs font-semibold transition-colors duration-300 ${CELL[s]}`}
-              aria-label={`Go to question ${i + 1}`}
+              className={`relative h-9 rounded-lg border text-xs font-semibold transition-colors duration-300 ${CELL[s]}`}
+              aria-label={`Go to question ${i + 1}${flagged?.has(i) ? " (flagged)" : ""}`}
             >
               {i + 1}
+              {flagged?.has(i) && !submitted && (
+                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-400 ring-2 ring-gray-900" />
+              )}
             </button>
           ))}
         </div>
