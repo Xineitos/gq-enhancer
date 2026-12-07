@@ -31,7 +31,7 @@ export default function LoginPage() {
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-white mb-2">
-              GQ <span className="text-indigo-400">Enhancer</span>
+              Code <span className="text-indigo-400">Prep</span>
             </h1>
             <p className="text-gray-400 text-sm">
               Sign in to track your progress and prep for the UI Engineer assessment.

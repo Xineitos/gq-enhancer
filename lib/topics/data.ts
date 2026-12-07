@@ -1,14 +1,16 @@
-import { previewTopics } from "./preview";
+import { learningPaths, type PathId } from "@/lib/paths/data";
 
-export type Subject = "javascript" | "react" | "data-engineer-aws" | "java" | "sql";
+export type Subject = "javascript" | "react" | PathId;
 
 export interface Topic {
   slug: string;
   title: string;
   subject: Subject;
   description: string;
-  /** Optional grouping heading, used on the Preview page (mirrors the GQ learning area). */
+  /** GQ Learning Path topics only: skill domain, learning area and "What GQ expects". */
+  domain?: string;
   area?: string;
+  expects?: string;
 }
 
 export const jsTopics: Topic[] = [
@@ -41,9 +43,21 @@ export const reactTopics: Topic[] = [
   { slug: "context-providers", title: "Context & Providers", subject: "react", description: "createContext, Provider values, and overriding context defaults." },
 ];
 
-// Preview topics are routable but are NOT part of the main lists (jsTopics / reactTopics),
+// GQ Learning Path topics are routable but are NOT part of the main lists (jsTopics / reactTopics),
 // so they never show on the dashboard, topics page, profile, or master tests.
-export const allTopics: Topic[] = [...jsTopics, ...reactTopics, ...previewTopics];
+export const pathTopics: Topic[] = learningPaths.flatMap((p) =>
+  p.topics.map((t) => ({
+    slug: t.slug,
+    title: t.title,
+    subject: p.id,
+    description: t.expects,
+    domain: t.domain,
+    area: t.area,
+    expects: t.expects,
+  }))
+);
+
+export const allTopics: Topic[] = [...jsTopics, ...reactTopics, ...pathTopics];
 
 export function getTopicBySlug(subject: Subject, slug: string): Topic | undefined {
   return allTopics.find((t) => t.subject === subject && t.slug === slug);

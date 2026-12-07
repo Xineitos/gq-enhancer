@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "GQ Enhancer",
+  title: "Code Prep",
   description: "Prep for the UI Engineer GQ assessment — React & JavaScript",
 };
 

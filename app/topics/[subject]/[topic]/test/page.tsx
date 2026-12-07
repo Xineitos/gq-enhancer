@@ -49,9 +49,9 @@ export default async function TopicTestPage({ params }: Props) {
           <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold ${subjectBg} ${subjectColor}`}>
             {subjectLabel}
           </div>
-          {meta.preview && (
+          {meta.learningPath && (
             <div className="inline-flex items-center px-3 py-1 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-300 text-xs font-semibold">
-              Preview
+              GQ Learning Path
             </div>
           )}
         </div>

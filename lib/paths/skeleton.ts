@@ -1,9 +1,8 @@
-// Placeholder content for Preview topics. Each topic gets the same shape as a real one
-// (lesson sections, 4 practice questions, 3 test variants x 10 questions) so the pages
-// can be reviewed before any real content is written. Replace topic by topic.
+// Placeholder content for GQ Learning Path topics. Each topic gets the same shape as a real one
+// (lesson sections, 4 practice questions, 3 test variants x 10 questions) so the pages can be
+// reviewed before any real content is written. Replace topic by topic.
 
-import { previewTopics } from "@/lib/topics/preview";
-import type { Topic } from "@/lib/topics/data";
+import { pathTopics, type Topic } from "@/lib/topics/data";
 import type { Lesson } from "@/lib/lessons/types";
 import type { PracticeSet } from "@/lib/practice/types";
 import type { TestQuestion, TopicTestSet } from "@/lib/tests/types";
@@ -67,8 +66,12 @@ function skeletonTest(t: Topic): TopicTestSet {
   };
 }
 
-const bySubject = (subject: string) => previewTopics.filter((t) => t.subject === subject);
+function groupBySubject<T>(make: (t: Topic) => T): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const t of pathTopics) (out[t.subject] ??= []).push(make(t));
+  return out;
+}
 
-export const previewLessons = (subject: string) => bySubject(subject).map(skeletonLesson);
-export const previewPractice = (subject: string) => bySubject(subject).map(skeletonPractice);
-export const previewTests = (subject: string) => bySubject(subject).map(skeletonTest);
+export const pathLessons = groupBySubject(skeletonLesson);
+export const pathPractice = groupBySubject(skeletonPractice);
+export const pathTests = groupBySubject(skeletonTest);

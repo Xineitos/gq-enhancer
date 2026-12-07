@@ -53,14 +53,14 @@ export default function Navbar({ user }: { user: User | null }) {
             href={user ? "/dashboard" : "/"}
             className="text-lg font-bold text-white tracking-tight"
           >
-            GQ <span className="text-indigo-400">Enhancer</span>
+            Code <span className="text-indigo-400">Prep</span>
           </Link>
 
           {user && (
             <div className="flex items-center gap-6">
               {navLink("/topics", "Topics")}
               {navLink("/test", "Tests")}
-              {navLink("/preview", "Preview")}
+              {navLink("/learning-paths", "GQ Learning Paths")}
               {navLink("/admin", "Admin")}
 
               <div className="relative" ref={dropdownRef}>

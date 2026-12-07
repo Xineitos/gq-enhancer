@@ -45,14 +45,21 @@ export default async function TopicLessonPage({ params }: Props) {
           <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold ${subjectBg} ${subjectColor}`}>
             {subjectLabel}
           </div>
-          {meta.preview && (
+          {meta.learningPath && (
             <div className="inline-flex items-center px-3 py-1 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-300 text-xs font-semibold">
-              Preview
+              GQ Learning Path
             </div>
           )}
         </div>
         <h1 className="text-3xl font-bold text-white mb-3">{topic.title}</h1>
-        <p className="text-gray-400 text-sm leading-relaxed">{topic.description}</p>
+        {topic.expects ? (
+          <div className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">What GQ expects</p>
+            <p className="text-gray-300 text-sm leading-relaxed">{topic.expects}</p>
+          </div>
+        ) : (
+          <p className="text-gray-400 text-sm leading-relaxed">{topic.description}</p>
+        )}
       </div>
 
       {/* Lesson content */}

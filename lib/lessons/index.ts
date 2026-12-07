@@ -4,15 +4,13 @@ export { reactLessons } from "./react";
 
 import { javascriptLessons } from "./javascript";
 import { reactLessons } from "./react";
-import { previewLessons } from "@/lib/preview/skeleton";
+import { pathLessons } from "@/lib/paths/skeleton";
 import type { Lesson } from "./types";
 
 const lessonsBySubject: Record<string, Lesson[]> = {
   javascript: javascriptLessons,
   react: reactLessons,
-  "data-engineer-aws": previewLessons("data-engineer-aws"),
-  java: previewLessons("java"),
-  sql: previewLessons("sql"),
+  ...pathLessons,
 };
 
 export function getLessonBySlug(subject: string, slug: string): Lesson | undefined {
