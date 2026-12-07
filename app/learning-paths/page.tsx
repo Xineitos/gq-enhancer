@@ -35,7 +35,7 @@ function TopicCard({ path, topic, meta }: { path: LearningPath; topic: PathTopic
           <span className={`ml-auto ${meta.text} opacity-70`}>Skeleton</span>
         </div>
         {topic.notCovered && (
-          <p className="mt-2 text-[11px] text-gray-500">Not covered in the GQ as yet</p>
+          <p className="mt-2 text-[11px] text-red-400">Not covered in the GQ as yet</p>
         )}
       </div>
     </Link>
