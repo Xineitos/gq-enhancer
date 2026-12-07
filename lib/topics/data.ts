@@ -11,6 +11,8 @@ export interface Topic {
   domain?: string;
   area?: string;
   expects?: string;
+  /** GQ has no bank questions for this topic yet. */
+  notCovered?: boolean;
 }
 
 export const jsTopics: Topic[] = [
@@ -54,6 +56,7 @@ export const pathTopics: Topic[] = learningPaths.flatMap((p) =>
     domain: t.domain,
     area: t.area,
     expects: t.expects,
+    notCovered: t.notCovered,
   }))
 );
 

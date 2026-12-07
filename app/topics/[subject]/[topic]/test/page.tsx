@@ -6,6 +6,7 @@ import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
+import { NotCoveredNotice } from "@/components/not-covered-notice";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -61,6 +62,8 @@ export default async function TopicTestPage({ params }: Props) {
           10 questions · Answer all questions then submit · New variant each attempt
         </p>
       </div>
+
+      {topic.notCovered && <NotCoveredNotice />}
 
       {/* Test */}
       <TopicTest

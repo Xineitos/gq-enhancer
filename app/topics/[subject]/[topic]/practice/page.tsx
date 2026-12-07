@@ -6,6 +6,7 @@ import { getPracticeBySlug } from "@/lib/practice";
 import PracticeQuiz from "@/components/practice-quiz";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
+import { NotCoveredNotice } from "@/components/not-covered-notice";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -61,6 +62,8 @@ export default async function PracticePage({ params }: Props) {
           {practiceSet.questions.length} questions · Select an answer to see feedback · No time limit
         </p>
       </div>
+
+      {topic.notCovered && <NotCoveredNotice />}
 
       {/* Quiz */}
       <PracticeQuiz questions={practiceSet.questions} />

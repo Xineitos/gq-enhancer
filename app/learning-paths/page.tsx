@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { learningPaths, type LearningPath, type PathTopic } from "@/lib/paths/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
+import { NotCoveredBadge } from "@/components/not-covered-notice";
 
 interface Props {
   searchParams: Promise<{ path?: string | string[] }>;
@@ -30,7 +31,11 @@ function TopicCard({ path, topic, meta }: { path: LearningPath; topic: PathTopic
         <span>Practice</span>
         <span>·</span>
         <span>Test</span>
-        <span className={`ml-auto ${meta.text} opacity-70`}>Skeleton</span>
+        {topic.notCovered ? (
+          <span className="ml-auto"><NotCoveredBadge /></span>
+        ) : (
+          <span className={`ml-auto ${meta.text} opacity-70`}>Skeleton</span>
+        )}
       </div>
     </Link>
   );
@@ -110,6 +115,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
               <div className="flex items-center gap-3 mb-4 border-b border-gray-800 pb-2">
                 <h4 className={`text-sm font-semibold ${meta.text}`}>{area.name}</h4>
                 <span className="text-xs text-gray-500">{area.topics.length} topics</span>
+                {area.notCovered && <NotCoveredBadge />}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {area.topics.map((t) => (

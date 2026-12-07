@@ -739,6 +739,19 @@ const RAW: RawPath[] = [
   },
 ];
 
+// Learning areas with 0 GQ bank questions ("Gap area" in GQ). Topics in these areas are
+// shown as "Not covered in the GQ as yet".
+const GAP_AREAS: Partial<Record<PathId, string[]>> = {
+  "dotnet-engineer": ["Entity Framework Core", "Web API & REST", "Testing Quality"],
+  "data-engineer": ["Python Data Engineering", "SQL Advanced Optimization"],
+  "data-engineer-aws": ["AWS Data Services", "Data Modeling", "Workflow Orchestration"],
+  "full-stack-engineer": ["CSS Responsive Design", "HTTP & REST APIs", "Databases & SQL", "Testing Quality"],
+  sdet: ["Test Automation Frameworks", "API Testing", "CI/CD Integration"],
+  "sql-server-dba": ["SQL Server Administration", "Database Performance Tuning"],
+  "technical-project-manager": ["Technical Architecture Systems", "Agile Delivery Methodologies"],
+  "ui-engineer": ["Design Systems", "Performance Optimization", "State Management", "Testing Quality"],
+};
+
 // ---------------------------------------------------------------------------
 // Derived shapes
 
@@ -748,10 +761,13 @@ export interface PathTopic {
   expects: string;
   domain: string;
   area: string;
+  /** True when GQ has no bank questions for this topic yet. */
+  notCovered: boolean;
 }
 
 export interface PathArea {
   name: string;
+  notCovered: boolean;
   topics: PathTopic[];
 }
 
@@ -777,17 +793,26 @@ function slugify(s: string): string {
 
 function build(raw: RawPath): LearningPath {
   const used = new Set<string>();
+  const gaps = new Set(GAP_AREAS[raw.id] ?? []);
   const topics: PathTopic[] = [];
   const domains: PathDomain[] = raw.domains.map(([domainName, areas]) => ({
     name: domainName,
     areas: areas.map(([areaName, rawTopics]) => ({
       name: areaName,
+      notCovered: gaps.has(areaName),
       topics: rawTopics.map(([title, expects]) => {
         // Slugs are unique within a path; prefix with the domain if a title repeats.
         let slug = slugify(title);
         if (used.has(slug)) slug = `${slugify(domainName)}-${slug}`;
         used.add(slug);
-        const t: PathTopic = { slug, title, expects, domain: domainName, area: areaName };
+        const t: PathTopic = {
+          slug,
+          title,
+          expects,
+          domain: domainName,
+          area: areaName,
+          notCovered: gaps.has(areaName),
+        };
         topics.push(t);
         return t;
       }),
@@ -797,6 +822,17 @@ function build(raw: RawPath): LearningPath {
 }
 
 export const learningPaths: LearningPath[] = RAW.map(build);
+
+if (process.env.NODE_ENV !== "production") {
+  for (const [id, names] of Object.entries(GAP_AREAS)) {
+    const path = learningPaths.find((p) => p.id === id);
+    for (const n of names ?? []) {
+      if (!path?.domains.some((d) => d.areas.some((a) => a.name === n))) {
+        console.warn(`[learning paths] gap area not found: ${id} / ${n}`);
+      }
+    }
+  }
+}
 
 export function getLearningPath(id: string): LearningPath | undefined {
   return learningPaths.find((p) => p.id === id);

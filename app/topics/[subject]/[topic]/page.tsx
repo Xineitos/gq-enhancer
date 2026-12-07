@@ -6,6 +6,7 @@ import { getLessonBySlug } from "@/lib/lessons";
 import LessonRenderer from "@/components/lesson-renderer";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
+import { NotCoveredNotice } from "@/components/not-covered-notice";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -61,6 +62,8 @@ export default async function TopicLessonPage({ params }: Props) {
           <p className="text-gray-400 text-sm leading-relaxed">{topic.description}</p>
         )}
       </div>
+
+      {topic.notCovered && <NotCoveredNotice />}
 
       {/* Lesson content */}
       <div className="mb-14">
