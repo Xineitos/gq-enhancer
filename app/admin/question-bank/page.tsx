@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
@@ -53,10 +54,14 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   const admin = createAdminClient();
 
   // Counts for the whole bank (small columns only).
-  const { data: countData, error: countError } = await admin
-    .from("pool_questions")
-    .select("subject, topic_slug, status")
-    .eq("kind", "topic");
+  const { data: countData, error: countError } = await fetchAll<CountRow>((from, to) =>
+    admin
+      .from("pool_questions")
+      .select("subject, topic_slug, status")
+      .eq("kind", "topic")
+      .order("id")
+      .range(from, to)
+  );
 
   if (countError) {
     return (

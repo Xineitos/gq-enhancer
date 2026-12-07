@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { learningPaths } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
@@ -30,8 +31,12 @@ export default async function StudentPool({
   const admin = createAdminClient();
 
   const [poolRes, historyRes] = await Promise.all([
-    admin.from("pool_questions").select("subject, topic_slug").eq("kind", "topic").eq("status", "active"),
-    admin.from("user_question_history").select("question_id, subject, topic_slug, submitted_at").eq("user_id", userId),
+    fetchAll<{ subject: string; topic_slug: string }>((from, to) =>
+      admin.from("pool_questions").select("subject, topic_slug").eq("kind", "topic").eq("status", "active").order("id").range(from, to)
+    ),
+    fetchAll<{ question_id: string; subject: string; topic_slug: string; submitted_at: string }>((from, to) =>
+      admin.from("user_question_history").select("question_id, subject, topic_slug, submitted_at").eq("user_id", userId).order("question_id").range(from, to)
+    ),
   ]);
 
   if (poolRes.error || historyRes.error) {

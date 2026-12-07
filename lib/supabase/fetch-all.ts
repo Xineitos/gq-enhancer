@@ -1,0 +1,19 @@
+// Supabase (PostgREST) returns at most 1000 rows per request by default. Use this for queries that
+// can return more — it requests one page at a time until a short page comes back.
+// The query passed in must have a stable .order(...) so pages don't overlap or skip rows.
+
+const PAGE_SIZE = 1000;
+
+type PageResult<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PageResult<T>
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) return { data: rows, error: null };
+  }
+}
