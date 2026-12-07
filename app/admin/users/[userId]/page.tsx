@@ -4,7 +4,9 @@ import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
 import MasterHistory from "./master-history";
-import TopicHistory from "./topic-history";
+import TopicHistory, { type HistoryCourse } from "./topic-history";
+import TopicProgress from "./topic-progress";
+import { groupResults } from "@/lib/admin/course-groups";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -58,6 +60,17 @@ export default async function AdminUserDetailPage({ params }: Props) {
   for (const r of masterResults) {
     masterMap.set(r.subject, [...(masterMap.get(r.subject) ?? []), r]);
   }
+
+  const history: HistoryCourse[] = groupResults(topicResults).map((c) => ({
+    id: c.course.id,
+    label: c.course.label,
+    text: c.course.text,
+    groups: c.groups.map((g) => ({
+      name: g.group.name,
+      text: g.group.text,
+      topics: g.topics.map((t) => ({ key: t.topic.key, title: t.topic.title, rows: t.rows })),
+    })),
+  }));
 
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
 
@@ -150,68 +163,11 @@ export default async function AdminUserDetailPage({ params }: Props) {
       {/* Master test history */}
       <MasterHistory results={masterResults} />
 
-      {/* JS topic results */}
-      <section>
-        <h2 className="text-sm font-semibold text-yellow-400 uppercase tracking-wider mb-4">JavaScript Topics</h2>
-        <div className="rounded-2xl border border-gray-800 overflow-hidden">
-          {jsTopics.map((t, i) => {
-            const attempts = topicMap.get(t.slug) ?? [];
-            const bestAttempt = attempts.length > 0 ? attempts.reduce((b, r) => pct(r.score, r.total) > pct(b.score, b.total) ? r : b) : null;
-            const bestP = bestAttempt ? pct(bestAttempt.score, bestAttempt.total) : null;
-            return (
-              <div key={t.slug} className={`flex items-center justify-between px-5 py-3 ${i < jsTopics.length - 1 ? "border-b border-gray-800" : ""}`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-1.5 h-1.5 rounded-full ${attempts.length === 0 ? "bg-gray-700" : bestP! >= 80 ? "bg-green-500" : "bg-orange-500"}`} />
-                  <span className="text-sm text-gray-300">{t.title}</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  {attempts.length > 0 ? (
-                    <>
-                      <span className="text-xs text-gray-600">{attempts.length}x</span>
-                      <span className={`text-xs font-semibold ${scoreColor(bestP!)}`}>{bestP}%</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-gray-700">—</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* React topic results */}
-      <section>
-        <h2 className="text-sm font-semibold text-cyan-400 uppercase tracking-wider mb-4">React Topics</h2>
-        <div className="rounded-2xl border border-gray-800 overflow-hidden">
-          {reactTopics.map((t, i) => {
-            const attempts = topicMap.get(t.slug) ?? [];
-            const bestAttempt = attempts.length > 0 ? attempts.reduce((b, r) => pct(r.score, r.total) > pct(b.score, b.total) ? r : b) : null;
-            const bestP = bestAttempt ? pct(bestAttempt.score, bestAttempt.total) : null;
-            return (
-              <div key={t.slug} className={`flex items-center justify-between px-5 py-3 ${i < reactTopics.length - 1 ? "border-b border-gray-800" : ""}`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-1.5 h-1.5 rounded-full ${attempts.length === 0 ? "bg-gray-700" : bestP! >= 80 ? "bg-green-500" : "bg-orange-500"}`} />
-                  <span className="text-sm text-gray-300">{t.title}</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  {attempts.length > 0 ? (
-                    <>
-                      <span className="text-xs text-gray-600">{attempts.length}x</span>
-                      <span className={`text-xs font-semibold ${scoreColor(bestP!)}`}>{bestP}%</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-gray-700">—</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* Topic progress: course → group → topic */}
+      <TopicProgress results={topicResults} />
 
       {/* Full history */}
-      <TopicHistory results={topicResults} />
+      <TopicHistory courses={history} />
     </div>
   );
 }
