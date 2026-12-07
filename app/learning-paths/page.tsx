@@ -25,16 +25,17 @@ function TopicCard({ path, topic, meta }: { path: LearningPath; topic: PathTopic
         <span className="text-gray-500 font-semibold">What GQ expects: </span>
         {topic.expects}
       </p>
-      <div className="mt-auto pt-3 flex items-center gap-3 text-xs text-gray-500">
-        <span>Lesson</span>
-        <span>·</span>
-        <span>Practice</span>
-        <span>·</span>
-        <span>Test</span>
-        {topic.notCovered ? (
-          <span className="ml-auto"><NotCoveredBadge /></span>
-        ) : (
+      <div className="mt-auto pt-3">
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <span>Lesson</span>
+          <span>·</span>
+          <span>Practice</span>
+          <span>·</span>
+          <span>Test</span>
           <span className={`ml-auto ${meta.text} opacity-70`}>Skeleton</span>
+        </div>
+        {topic.notCovered && (
+          <p className="mt-2 text-[11px] text-gray-500">Not covered in the GQ as yet</p>
         )}
       </div>
     </Link>
