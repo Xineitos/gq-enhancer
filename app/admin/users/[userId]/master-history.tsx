@@ -53,7 +53,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
   return (
     <section>
       <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Master Tests</h2>
-      <div className="rounded-2xl border border-gray-800 overflow-hidden">
+      <div>
         {results.map((r, i) => {
           const p = pct(r.score, r.total);
           const label = r.subject === "combined" ? "Full GQ Master" : r.subject === "javascript" ? "JavaScript Master" : "React Master";
@@ -62,11 +62,13 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
           const isOpen = expanded === r.id;
 
           return (
-            <div key={r.id} className={i < results.length - 1 ? "border-b border-gray-800" : ""}>
+            <div key={r.id} className={i < results.length - 1 ? "border-b border-gray-800/50" : ""}>
               {/* Row header — clickable */}
               <button
+                type="button"
+                aria-expanded={isOpen}
                 onClick={() => setExpanded(isOpen ? null : r.id)}
-                className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-800/40 transition-colors text-left"
+                className="w-full flex items-center justify-between px-1 py-3.5 text-left cursor-pointer"
               >
                 <div>
                   <p className="text-sm text-white">{label}</p>
@@ -79,17 +81,23 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
-                  <span className="text-gray-600 text-xs">{isOpen ? "▲" : "▼"}</span>
+                  <span className={`text-gray-600 text-xs transition-transform duration-300 ease-in-out ${isOpen ? "rotate-90" : ""}`}>▶</span>
                 </div>
               </button>
 
-              {/* Expanded detail */}
-              {isOpen && (
-                <div className="px-5 pb-5 space-y-5 border-t border-gray-800/60">
+              {/* Expanded detail — smooth height + fade (grid-rows 0fr → 1fr) */}
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+                  isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                }`}
+                aria-hidden={!isOpen}
+              >
+                <div className="overflow-hidden">
+                <div className="px-1 pt-2 pb-5 space-y-5">
 
                   {/* Per-topic scores */}
                   {Object.keys(scores).length > 0 && (
-                    <div className="pt-4">
+                    <div>
                       <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Questions per Topic</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {Object.entries(scores).map(([slug, { correct, total: t }]) => {
@@ -108,7 +116,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   {/* Missed topics */}
                   {missed.length > 0 && (
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Topics to Review ({missed.length})</p>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Topics Missed ({missed.length})</p>
                       <div className="flex flex-wrap gap-2">
                         {missed.map((slug) => (
                           <span key={slug} className="text-xs px-3 py-1.5 rounded-lg bg-red-500/10 text-red-300 border border-red-500/20">
@@ -166,10 +174,11 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   )}
 
                   {missed.length === 0 && Object.keys(scores).length === 0 && (!r.question_responses || r.question_responses.length === 0) && (
-                    <p className="text-xs text-gray-600 pt-4">No detailed breakdown available for this attempt.</p>
+                    <p className="text-xs text-gray-600">No detailed breakdown available for this attempt.</p>
                   )}
                 </div>
-              )}
+                </div>
+              </div>
             </div>
           );
         })}

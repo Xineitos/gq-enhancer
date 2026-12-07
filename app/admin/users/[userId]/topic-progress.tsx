@@ -1,4 +1,5 @@
 import { courses, groupResults, OTHER_COURSE_ID } from "@/lib/admin/course-groups";
+import Collapsible from "@/components/collapsible";
 
 interface Row {
   subject: string;
@@ -17,20 +18,6 @@ function scoreColor(p: number) {
   return "text-red-400";
 }
 
-// Named groups so a nested <details> chevron only reacts to its own open state.
-const CHEVRON = {
-  course: "text-gray-600 text-xs transition-transform group-open/course:rotate-90",
-  group: "text-gray-600 text-xs transition-transform group-open/group:rotate-90",
-};
-
-function Chevron({ level }: { level: keyof typeof CHEVRON }) {
-  return (
-    <span className={CHEVRON[level]} aria-hidden>
-      ▶
-    </span>
-  );
-}
-
 /** Per-topic attempts and best score, grouped course → group → topic. Collapsible. */
 export default function TopicProgress({ results }: { results: Row[] }) {
   // attempts per "subject/slug"
@@ -41,9 +28,10 @@ export default function TopicProgress({ results }: { results: Row[] }) {
   }
 
   // Show UI Engineer always, plus any course the student has attempted.
-  const attemptedCourses = new Set(groupResults(results).map((c) => c.course.id));
+  const grouped = groupResults(results);
+  const attemptedCourses = new Set(grouped.map((c) => c.course.id));
   const shown = courses.filter((c, i) => i === 0 || attemptedCourses.has(c.id));
-  const unmapped = groupResults(results).find((c) => c.course.id === OTHER_COURSE_ID);
+  const unmapped = grouped.find((c) => c.course.id === OTHER_COURSE_ID);
 
   return (
     <section>
@@ -53,48 +41,43 @@ export default function TopicProgress({ results }: { results: Row[] }) {
           const courseKeys = course.groups.flatMap((g) => g.topics.map((t) => t.key));
           const courseAttempted = courseKeys.filter((k) => attemptsByKey.has(k)).length;
           return (
-            <details
+            <Collapsible
               key={course.id}
-              open={courseAttempted > 0}
-              className="group/course"
-            >
-              <summary className="flex items-center justify-between gap-3 px-1 py-2 cursor-pointer list-none">
-                <span className="flex items-center gap-3">
-                  <Chevron level="course" />
-                  <span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>
-                </span>
+              defaultOpen={courseAttempted > 0}
+              headerClassName="px-1 py-2"
+              title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
+              meta={
                 <span className="text-xs text-gray-500">
                   {courseAttempted} / {courseKeys.length} topics attempted
                 </span>
-              </summary>
-
-              <div className="pt-1 space-y-2">
+              }
+            >
+              <div className="space-y-1">
                 {course.groups.map((group) => {
                   const attempted = group.topics.filter((t) => attemptsByKey.has(t.key)).length;
                   return (
-                    <details
+                    <Collapsible
                       key={group.name}
-                      open={attempted > 0}
-                      className="group/group rounded-xl border border-gray-800 overflow-hidden"
-                    >
-                      <summary className="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer list-none bg-gray-900 hover:bg-gray-800/60 transition-colors">
-                        <span className="flex items-center gap-3">
-                          <Chevron level="group" />
-                          <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>
-                            {group.name}
-                          </span>
+                      defaultOpen={attempted > 0}
+                      headerClassName="pl-4 pr-1 py-2"
+                      title={
+                        <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>
+                          {group.name}
                         </span>
+                      }
+                      meta={
                         <span className="text-xs text-gray-600">
                           {attempted} / {group.topics.length}
                         </span>
-                      </summary>
+                      }
+                    >
                       {group.topics.map((t) => {
                         const attempts = attemptsByKey.get(t.key) ?? [];
                         const bestP = attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
                         return (
                           <div
                             key={t.key}
-                            className="flex items-center justify-between px-5 py-2.5 border-t border-gray-800"
+                            className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50"
                           >
                             <div className="flex items-center gap-3">
                               <div
@@ -117,39 +100,35 @@ export default function TopicProgress({ results }: { results: Row[] }) {
                           </div>
                         );
                       })}
-                    </details>
+                    </Collapsible>
                   );
                 })}
               </div>
-            </details>
+            </Collapsible>
           );
         })}
 
         {unmapped && (
-          <details open className="group/course">
-            <summary className="flex items-center justify-between gap-3 px-1 py-2 cursor-pointer list-none">
-              <span className="flex items-center gap-3">
-                <Chevron level="course" />
-                <span className="text-sm font-semibold text-gray-400">Other (topics no longer in a course)</span>
-              </span>
-            </summary>
-            <div className="pt-1 rounded-xl border border-gray-800 overflow-hidden">
-              {unmapped.groups.flatMap((g) =>
-                g.topics.map(({ topic, rows }) => {
-                  const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
-                  return (
-                    <div key={topic.key} className="flex items-center justify-between px-5 py-2.5 border-t border-gray-800">
-                      <span className="text-sm text-gray-300 capitalize">{topic.title}</span>
-                      <span className="flex items-center gap-4">
-                        <span className="text-xs text-gray-600">{rows.length}x</span>
-                        <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </details>
+          <Collapsible
+            defaultOpen
+            headerClassName="px-1 py-2"
+            title={<span className="text-sm font-semibold text-gray-400">Other (topics no longer in a course)</span>}
+          >
+            {unmapped.groups.flatMap((g) =>
+              g.topics.map(({ topic, rows }) => {
+                const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
+                return (
+                  <div key={topic.key} className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50">
+                    <span className="text-sm text-gray-300 capitalize">{topic.title}</span>
+                    <span className="flex items-center gap-4">
+                      <span className="text-xs text-gray-600">{rows.length}x</span>
+                      <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </Collapsible>
         )}
       </div>
     </section>

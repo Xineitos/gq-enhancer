@@ -117,46 +117,101 @@ export default async function AdminUserDetailPage({ params }: Props) {
         ))}
       </div>
 
-      {/* Topics to Review */}
+      {/* Topics to Review / Completed Topics */}
       {masterResults.length > 0 && (() => {
-        // Slugs missed in any master test
-        const masterMissed = new Set(masterResults.flatMap((r) => (r.missed_topics as string[] | null) ?? []));
-        // Slugs weak in topic tests (best < 80% or never attempted)
+        type MasterRow = (typeof masterResults)[number];
+        type QR = { reviewSlug: string; chosen: number; correct: number };
+
+        // Per-topic { correct, total } for one master attempt. Uses topic_scores, falling back
+        // to question_responses for older rows saved before topic_scores existed.
+        const topicScoresOf = (r: MasterRow): Record<string, { correct: number; total: number }> => {
+          const saved = r.topic_scores as Record<string, { correct: number; total: number }> | null;
+          if (saved && Object.keys(saved).length > 0) return saved;
+          const out: Record<string, { correct: number; total: number }> = {};
+          for (const q of (r.question_responses as QR[] | null) ?? []) {
+            const s = (out[q.reviewSlug] ??= { correct: 0, total: 0 });
+            s.total++;
+            if (q.chosen === q.correct) s.correct++;
+          }
+          return out;
+        };
+
+        // Latest master test in which each topic was missed (masterResults is newest first).
+        const lastMissAt = new Map<string, string>();
+        for (const r of masterResults) {
+          const missed = new Set<string>((r.missed_topics as string[] | null) ?? []);
+          for (const [slug, sc] of Object.entries(topicScoresOf(r))) {
+            if (sc.total > 0 && sc.correct < sc.total) missed.add(slug);
+          }
+          for (const slug of missed) if (!lastMissAt.has(slug)) lastMissAt.set(slug, r.created_at);
+        }
+
+        // Topic test attempts only count if taken after the latest master-test miss of that topic.
+        // A new miss therefore "resets" the topic: earlier topic scores, even 100%, no longer count.
+        const bestSinceMiss = (slug: string) => {
+          const since = lastMissAt.get(slug);
+          const sinceMs = since ? new Date(since).getTime() : -Infinity;
+          const attempts = (topicMap.get(slug) ?? []).filter((r) => new Date(r.created_at).getTime() > sinceMs);
+          return attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
+        };
+
         const allTopics = [...jsTopics.map(t => ({ ...t, subject: "javascript" })), ...reactTopics.map(t => ({ ...t, subject: "react" }))];
+
+        // Completed = 100% on the topic test since the latest master-test miss (or ever, if never missed).
+        const completedTopics = allTopics.filter((t) => bestSinceMiss(t.slug) === 100);
+        // To review = not completed, and missed in a master test, below 80%, or not attempted.
         const weakTopics = allTopics.filter((t) => {
-          if (masterMissed.has(t.slug)) return true;
-          const attempts = topicMap.get(t.slug) ?? [];
-          if (attempts.length === 0) return true;
-          return Math.max(...attempts.map(r => pct(r.score, r.total))) < 80;
+          const best = bestSinceMiss(t.slug);
+          if (best === 100) return false;
+          return lastMissAt.has(t.slug) || best === null || best < 80;
         });
-        return weakTopics.length > 0 ? (
-          <section>
-            <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
-            <p className="text-xs text-gray-600 mb-4">Missed in a master test, below 80% on topic tests, or not yet attempted</p>
-            <div className="flex flex-wrap gap-2">
-              {weakTopics.map((t) => {
-                const attempts = topicMap.get(t.slug) ?? [];
-                const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
-                const fromMaster = masterMissed.has(t.slug);
-                return (
-                  <span key={t.slug} className={`text-xs px-3 py-1.5 rounded-lg border ${
-                    t.subject === "javascript"
-                      ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300"
-                      : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300"
-                  }`}>
-                    {t.title}
-                    {best !== null && <span className="ml-1.5 opacity-50">{best}%</span>}
-                    {fromMaster && <span className="ml-1.5 opacity-40">master</span>}
-                  </span>
-                );
-              })}
-            </div>
-          </section>
-        ) : (
-          <section>
-            <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
-            <p className="text-sm text-gray-500">All topics above 80% — GQ ready.</p>
-          </section>
+
+        const chip = (t: (typeof allTopics)[number], extra: React.ReactNode) => (
+          <span key={t.slug} className={`text-xs px-3 py-1.5 rounded-lg border ${
+            t.subject === "javascript"
+              ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300"
+              : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300"
+          }`}>
+            {t.title}
+            {extra}
+          </span>
+        );
+
+        return (
+          <>
+            {weakTopics.length > 0 ? (
+              <section>
+                <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
+                <p className="text-xs text-gray-600 mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
+                <div className="flex flex-wrap gap-2">
+                  {weakTopics.map((t) => {
+                    const best = bestSinceMiss(t.slug);
+                    return chip(t, (
+                      <>
+                        {best !== null && <span className="ml-1.5 opacity-50">{best}%</span>}
+                        {lastMissAt.has(t.slug) && <span className="ml-1.5 opacity-40">master</span>}
+                      </>
+                    ));
+                  })}
+                </div>
+              </section>
+            ) : (
+              <section>
+                <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
+                <p className="text-sm text-gray-500">Nothing left to review — GQ ready.</p>
+              </section>
+            )}
+
+            {completedTopics.length > 0 && (
+              <section>
+                <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-1">Completed Topics</h2>
+                <p className="text-xs text-gray-600 mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
+                <div className="flex flex-wrap gap-2">
+                  {completedTopics.map((t) => chip(t, <span className="ml-1.5 text-green-400">✓</span>))}
+                </div>
+              </section>
+            )}
+          </>
         );
       })()}
 

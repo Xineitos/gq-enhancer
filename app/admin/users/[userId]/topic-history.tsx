@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Collapsible from "@/components/collapsible";
 
 interface QuestionResponse {
   question: string;
@@ -59,21 +60,6 @@ export interface HistoryCourse {
   }[];
 }
 
-// Named groups so a nested <details> chevron only reacts to its own open state.
-const CHEVRON = {
-  course: "text-gray-600 text-xs transition-transform group-open/course:rotate-90",
-  group: "text-gray-600 text-xs transition-transform group-open/group:rotate-90",
-  topic: "text-gray-600 text-xs transition-transform group-open/topic:rotate-90",
-};
-
-function Chevron({ level }: { level: keyof typeof CHEVRON }) {
-  return (
-    <span className={CHEVRON[level]} aria-hidden>
-      ▶
-    </span>
-  );
-}
-
 export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) {
   const [modal, setModal] = useState<{ row: TopicResult; title: string; text: string } | null>(null);
 
@@ -87,77 +73,73 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
           {courses.map((course) => {
             const courseCount = course.groups.reduce((n, g) => n + g.topics.reduce((m, t) => m + t.rows.length, 0), 0);
             return (
-              <details key={course.id} open className="group/course">
-                <summary className="flex items-center justify-between gap-3 px-1 py-2 cursor-pointer list-none">
-                  <span className="flex items-center gap-3">
-                    <Chevron level="course" />
-                    <span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>
-                  </span>
-                  <span className="text-xs text-gray-500">{courseCount} tests</span>
-                </summary>
-
-                <div className="pt-1 space-y-2">
+              <Collapsible
+                key={course.id}
+                defaultOpen
+                headerClassName="px-1 py-2"
+                title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
+                meta={<span className="text-xs text-gray-500">{courseCount} tests</span>}
+              >
+                <div className="space-y-1">
                   {course.groups.map((group) => {
                     const groupCount = group.topics.reduce((m, t) => m + t.rows.length, 0);
                     return (
-                      <details key={group.name} open className="group/group rounded-xl border border-gray-800 overflow-hidden">
-                        <summary className="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer list-none bg-gray-900 hover:bg-gray-800/60 transition-colors">
-                          <span className="flex items-center gap-3">
-                            <Chevron level="group" />
-                            <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>{group.name}</span>
-                          </span>
-                          <span className="text-xs text-gray-600">{groupCount} tests</span>
-                        </summary>
-
+                      <Collapsible
+                        key={group.name}
+                        defaultOpen
+                        headerClassName="pl-4 pr-1 py-2"
+                        title={
+                          <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>{group.name}</span>
+                        }
+                        meta={<span className="text-xs text-gray-600">{groupCount} tests</span>}
+                      >
                         {group.topics.map((topic) => {
                           const bestP = Math.max(...topic.rows.map((r) => pct(r.score, r.total)));
                           return (
-                            <details key={topic.key} className="group/topic border-t border-gray-800">
-                              <summary className="flex items-center justify-between gap-3 px-5 py-2.5 cursor-pointer list-none hover:bg-gray-800/40 transition-colors">
-                                <span className="flex items-center gap-3">
-                                  <Chevron level="topic" />
-                                  <span className="text-sm text-gray-200 capitalize">{topic.title}</span>
-                                </span>
+                            <Collapsible
+                              key={topic.key}
+                              className="border-t border-gray-800/50"
+                              headerClassName="pl-8 pr-1 py-2 hover:bg-gray-800/30 transition-colors"
+                              title={<span className="text-sm text-gray-200 capitalize">{topic.title}</span>}
+                              meta={
                                 <span className="flex items-center gap-4">
                                   <span className="text-xs text-gray-600">{topic.rows.length}x</span>
                                   <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>Best {bestP}%</span>
                                 </span>
-                              </summary>
-
-                              <div className="bg-gray-950/40">
-                                {topic.rows.map((r) => {
-                                  const p = pct(r.score, r.total);
-                                  const hasDetail = !!r.question_responses && r.question_responses.length > 0;
-                                  return (
-                                    <div
-                                      key={r.id}
-                                      onClick={() => hasDetail && setModal({ row: r, title: topic.title, text: group.text })}
-                                      className={`flex items-center justify-between pl-12 pr-5 py-2 border-t border-gray-800/60 ${
-                                        hasDetail ? "cursor-pointer hover:bg-gray-800/40 transition-colors" : ""
-                                      }`}
-                                    >
-                                      <p className="text-xs text-gray-400">
-                                        {formatDate(r.created_at)}
-                                        {r.variant_index != null && (
-                                          <span className="text-gray-600"> · Variant {String.fromCharCode(65 + r.variant_index)}</span>
-                                        )}
-                                        {hasDetail && <span className="text-gray-600"> · click for details</span>}
-                                      </p>
-                                      <span className={`text-xs font-bold ${scoreColor(p)}`}>
-                                        {r.score}/{r.total} ({p}%)
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </details>
+                              }
+                            >
+                              {topic.rows.map((r) => {
+                                const p = pct(r.score, r.total);
+                                const hasDetail = !!r.question_responses && r.question_responses.length > 0;
+                                return (
+                                  <div
+                                    key={r.id}
+                                    onClick={() => hasDetail && setModal({ row: r, title: topic.title, text: group.text })}
+                                    className={`flex items-center justify-between pl-16 pr-1 py-2 border-t border-gray-800/30 ${
+                                      hasDetail ? "cursor-pointer hover:bg-gray-800/40 transition-colors" : ""
+                                    }`}
+                                  >
+                                    <p className="text-xs text-gray-400">
+                                      {formatDate(r.created_at)}
+                                      {r.variant_index != null && (
+                                        <span className="text-gray-600"> · Variant {String.fromCharCode(65 + r.variant_index)}</span>
+                                      )}
+                                      {hasDetail && <span className="text-gray-600"> · click for details</span>}
+                                    </p>
+                                    <span className={`text-xs font-bold ${scoreColor(p)}`}>
+                                      {r.score}/{r.total} ({p}%)
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </Collapsible>
                           );
                         })}
-                      </details>
+                      </Collapsible>
                     );
                   })}
                 </div>
-              </details>
+              </Collapsible>
             );
           })}
         </div>
