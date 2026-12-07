@@ -83,12 +83,12 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
     <>
       <section>
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Full Topic Test History</h2>
-        <div className="space-y-3">
+        <div className="space-y-6">
           {courses.map((course) => {
             const courseCount = course.groups.reduce((n, g) => n + g.topics.reduce((m, t) => m + t.rows.length, 0), 0);
             return (
-              <details key={course.id} open className="group/course rounded-2xl border border-gray-800 bg-gray-900/40 overflow-hidden">
-                <summary className="flex items-center justify-between gap-3 px-5 py-3 cursor-pointer list-none hover:bg-gray-800/40 transition-colors">
+              <details key={course.id} open className="group/course">
+                <summary className="flex items-center justify-between gap-3 px-1 py-2 cursor-pointer list-none">
                   <span className="flex items-center gap-3">
                     <Chevron level="course" />
                     <span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>
@@ -96,7 +96,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                   <span className="text-xs text-gray-500">{courseCount} tests</span>
                 </summary>
 
-                <div className="px-3 pb-3 space-y-2">
+                <div className="pt-1 space-y-2">
                   {course.groups.map((group) => {
                     const groupCount = group.topics.reduce((m, t) => m + t.rows.length, 0);
                     return (
