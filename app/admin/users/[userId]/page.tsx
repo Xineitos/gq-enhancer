@@ -7,9 +7,11 @@ import MasterHistory from "./master-history";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
 import { groupResults } from "@/lib/admin/course-groups";
+import StudentPool from "./student-pool";
 
 interface Props {
   params: Promise<{ userId: string }>;
+  searchParams: Promise<{ tab?: string; subject?: string; topic?: string }>;
 }
 
 function pct(score: number, total: number) {
@@ -26,8 +28,10 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export default async function AdminUserDetailPage({ params }: Props) {
+export default async function AdminUserDetailPage({ params, searchParams }: Props) {
   const { userId } = await params;
+  const { tab, subject: poolSubject, topic: poolTopic } = await searchParams;
+  const showPool = tab === "pool";
   const supabase = createAdminClient();
 
   const [
@@ -75,7 +79,7 @@ export default async function AdminUserDetailPage({ params }: Props) {
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className={`${showPool ? "max-w-6xl" : "max-w-4xl"} mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10`}>
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-gray-600">
         <Link href="/admin" className="hover:text-gray-400 transition-colors">Admin</Link>
@@ -94,6 +98,32 @@ export default async function AdminUserDetailPage({ params }: Props) {
         </div>
         <UserActions userId={userId} />
       </div>
+
+      {/* Tabs */}
+      <div className="flex gap-6 border-b border-white/10">
+        {[
+          { key: "overview", label: "Overview", href: `/admin/users/${userId}` },
+          { key: "pool", label: "Question Pool", href: `/admin/users/${userId}?tab=pool` },
+        ].map((t) => {
+          const active = (t.key === "pool") === showPool;
+          return (
+            <Link
+              key={t.key}
+              href={t.href}
+              className={`pb-3 -mb-px border-b-2 text-sm font-medium transition-colors outline-none focus-visible:text-white ${
+                active ? "border-orange-400 text-white" : "border-transparent text-gray-500 hover:text-gray-300"
+              }`}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      {showPool ? (
+        <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} />
+      ) : (
+      <>
 
       {/* Debug: query error */}
       {queryError && (
@@ -227,6 +257,8 @@ export default async function AdminUserDetailPage({ params }: Props) {
 
       {/* Full history */}
       <TopicHistory courses={history} />
+      </>
+      )}
     </div>
   );
 }

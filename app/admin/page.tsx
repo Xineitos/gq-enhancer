@@ -16,6 +16,13 @@ export default function AdminPage() {
       color: "border-purple-500/20 hover:border-purple-500/40 bg-purple-500/5",
       label: "text-purple-400",
     },
+    {
+      href: "/admin/question-bank",
+      title: "Question Bank",
+      description: "Browse every topic test pool — questions, answers and sections.",
+      color: "border-orange-500/20 hover:border-orange-500/40 bg-orange-500/5",
+      label: "text-orange-400",
+    },
   ];
 
   return (

@@ -46,7 +46,6 @@ function validate(file, pool) {
     else if (new Set(q.options.map((o) => o.trim())).size !== 4) problems.push(`#${n}: duplicate options`);
     if (![0, 1, 2, 3].includes(q.correct)) problems.push(`#${n}: correct must be 0–3`);
     if (!q.explanation?.trim()) problems.push(`#${n}: missing explanation`);
-    if (!["easy", "medium", "hard"].includes(q.difficulty)) problems.push(`#${n}: bad difficulty`);
     const key = (q.question + "|" + (q.code ?? "")).trim().toLowerCase();
     if (seenText.has(key)) problems.push(`#${n}: duplicate of #${seenText.get(key)}`);
     seenText.set(key, n);
@@ -67,7 +66,6 @@ function toRows(pool) {
     correct: q.correct,
     explanation: q.explanation,
     section: q.section,
-    difficulty: q.difficulty,
   }));
 }
 

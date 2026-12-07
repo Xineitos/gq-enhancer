@@ -5,7 +5,6 @@
 export interface SeedQuestion {
   /** Lesson section this question covers */
   section: string;
-  difficulty: "easy" | "medium" | "hard";
   question: string;
   code?: string;
   /** Exactly 4 options */

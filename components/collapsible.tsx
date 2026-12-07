@@ -34,7 +34,7 @@ export default function Collapsible({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer ${headerClassName}`}
+        className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 rounded-md ${headerClassName}`}
       >
         <span className="flex items-center gap-3 min-w-0">
           <span
