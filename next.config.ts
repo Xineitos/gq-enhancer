@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-
+//empty
 const nextConfig: NextConfig = {
   turbopack: {
     rules: {
