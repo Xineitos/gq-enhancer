@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { jsTopics, reactTopics } from "@/lib/topics/data";
+import { jsTopics, reactTopics, getTopicBySlug, type Subject } from "@/lib/topics/data";
+import { getSubjectMeta } from "@/lib/subjects";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -133,7 +134,7 @@ export default async function DashboardPage() {
                 >
                   <div>
                     <p className="text-sm text-white capitalize">
-                      {r.subject === "combined" ? "Full GQ Master Test" : `${r.subject} Master Test`}
+                      {r.subject === "combined" ? "Full GQ Master Test" : `${getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`}
                     </p>
                     <p className="text-xs text-indigo-400">Master Test</p>
                   </div>
@@ -152,9 +153,9 @@ export default async function DashboardPage() {
                   className="flex items-center justify-between py-2.5 border-b border-gray-800 last:border-0"
                 >
                   <div>
-                    <p className="text-sm text-white capitalize">{r.topic_slug.replace(/-/g, " ")}</p>
-                    <p className={`text-xs capitalize ${r.subject === "javascript" ? "text-yellow-400" : "text-cyan-400"}`}>
-                      {r.subject}
+                    <p className="text-sm text-white">{getTopicBySlug(r.subject as Subject, r.topic_slug)?.title ?? r.topic_slug.replace(/-/g, " ")}</p>
+                    <p className={`text-xs ${getSubjectMeta(r.subject)?.text ?? "text-gray-400"}`}>
+                      {getSubjectMeta(r.subject)?.label ?? r.subject}
                     </p>
                   </div>
                   <span

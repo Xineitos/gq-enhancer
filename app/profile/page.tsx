@@ -2,7 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { jsTopics, reactTopics } from "@/lib/topics/data";
+import { jsTopics, reactTopics, getTopicBySlug, type Subject } from "@/lib/topics/data";
+import { getSubjectMeta } from "@/lib/subjects";
+import { groupResults } from "@/lib/admin/course-groups";
+import Collapsible from "@/components/collapsible";
 
 interface TopicResult {
   id: string;
@@ -90,14 +93,17 @@ export default async function ProfilePage() {
     allScores.length > 0 ? Math.max(...allScores) : null;
 
   // Topics attempted (unique slugs)
-  const topicsAttempted = new Set(topicResults.map((r) => r.topic_slug)).size;
+  const topicsAttempted = new Set(topicResults.map((r) => `${r.subject}/${r.topic_slug}`)).size;
 
-  // Group topic results by slug
+  // Group topic results by subject + slug (path topics can share a slug with other subjects)
   const topicMap = new Map<string, TopicResult[]>();
   for (const r of topicResults) {
-    const existing = topicMap.get(r.topic_slug) ?? [];
-    topicMap.set(r.topic_slug, [...existing, r]);
+    const key = `${r.subject}/${r.topic_slug}`;
+    topicMap.set(key, [...(topicMap.get(key) ?? []), r]);
   }
+  // Learning-path topic results (JavaScript / React have their own sections below)
+  const pathCourses = groupResults(topicResults.filter((r) => r.subject !== "javascript" && r.subject !== "react"));
+  const topicLabel = (subject: string, slug: string) => getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ");
 
   // Group master results by subject
   const masterMap = new Map<string, MasterResult[]>();
@@ -113,11 +119,11 @@ export default async function ProfilePage() {
 
   const jsResults = jsTopics.map((t) => ({
     topic: t,
-    attempts: topicMap.get(t.slug) ?? [],
+    attempts: topicMap.get(`javascript/${t.slug}`) ?? [],
   }));
   const reactResults = reactTopics.map((t) => ({
     topic: t,
-    attempts: topicMap.get(t.slug) ?? [],
+    attempts: topicMap.get(`react/${t.slug}`) ?? [],
   }));
 
   const masterSections = [
@@ -281,7 +287,7 @@ export default async function ProfilePage() {
         const masterMissed = new Set(masterResults.flatMap((r) => r.missed_topics ?? []));
         const weakTopics = allTopics.filter((t) => {
           if (masterMissed.has(t.slug)) return true;
-          const attempts = topicMap.get(t.slug) ?? [];
+          const attempts = topicMap.get(`${t.subject}/${t.slug}`) ?? [];
           if (attempts.length === 0) return true;
           return Math.max(...attempts.map(r => pct(r.score, r.total))) < 80;
         });
@@ -299,7 +305,7 @@ export default async function ProfilePage() {
             <p className="text-xs text-gray-600 mb-4">Based on your master test results and topic scores</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {weakTopics.map((t) => {
-                const attempts = topicMap.get(t.slug) ?? [];
+                const attempts = topicMap.get(`${t.subject}/${t.slug}`) ?? [];
                 const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
                 const fromMaster = masterMissed.has(t.slug);
                 const isJS = t.subject === "javascript";
@@ -440,6 +446,48 @@ export default async function ProfilePage() {
         </div>
       </section>
 
+      {/* Topic results — learning paths */}
+      {pathCourses.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Learning Path Topics</h2>
+          <div className="space-y-4">
+            {pathCourses.map(({ course, groups }) => (
+              <Collapsible
+                key={course.id}
+                defaultOpen
+                headerClassName="px-1 py-2"
+                title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
+                meta={<span className="text-xs text-gray-600">{groups.reduce((n, g) => n + g.topics.length, 0)} attempted</span>}
+              >
+                <div className="rounded-2xl border border-gray-800 overflow-hidden">
+                  {groups.flatMap((g) => g.topics).map(({ topic, rows }, i, all) => {
+                    const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
+                    return (
+                      <div
+                        key={topic.key}
+                        className={`flex items-center justify-between px-5 py-3.5 ${i < all.length - 1 ? "border-b border-gray-800" : ""} hover:bg-gray-800/40 transition-colors`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${bestP >= 80 ? "bg-green-500" : "bg-orange-500"}`} />
+                          <span className="text-sm text-gray-300 truncate">{topicLabel(topic.subject, topic.slug)}</span>
+                        </div>
+                        <div className="flex items-center gap-4 flex-shrink-0 ml-4">
+                          <span className="text-xs text-gray-600">{rows.length}x</span>
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP)}`}>{bestP}%</span>
+                          <Link href={`/topics/${topic.subject}/${topic.slug}/test`} className="text-xs text-gray-600 hover:text-indigo-400 transition-colors">
+                            Test →
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Collapsible>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Recent activity */}
       {topicResults.length + masterResults.length > 0 && (
         <section>
@@ -458,17 +506,12 @@ export default async function ProfilePage() {
               .slice(0, 8)
               .map((r) => {
                 const p = pct(r.score, r.total);
-                const isJS = r.subject === "javascript";
                 const isCombined = r.subject === "combined";
-                const subjectColor = isCombined
-                  ? "text-purple-400"
-                  : isJS
-                  ? "text-yellow-400"
-                  : "text-cyan-400";
+                const subjectColor = isCombined ? "text-purple-400" : getSubjectMeta(r.subject)?.text ?? "text-gray-400";
                 const label =
                   r.kind === "master"
-                    ? `${isCombined ? "Full GQ" : isJS ? "JavaScript" : "React"} Master Test`
-                    : (r as TopicResult).topic_slug.replace(/-/g, " ");
+                    ? `${isCombined ? "Full GQ" : getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`
+                    : topicLabel(r.subject, (r as TopicResult).topic_slug);
 
                 return (
                   <div
