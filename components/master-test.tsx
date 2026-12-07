@@ -207,7 +207,7 @@ export default function MasterTest({ testSet }: Props) {
 
       {/* Sticky submit bar */}
       {phase === "answering" && (
-        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-950/95 backdrop-blur border border-gray-800 rounded-2xl px-5 py-4">
+        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-900/80 backdrop-blur border border-white/10 rounded-2xl px-5 py-4">
           <div>
             <span className="text-sm text-gray-400">
               {answeredCount} of {questions.length} answered
@@ -215,7 +215,7 @@ export default function MasterTest({ testSet }: Props) {
             {answeredCount > 0 && answeredCount < questions.length && (
               <div className="mt-1 h-1 w-40 bg-gray-700 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-orange-500 rounded-full transition-all"
+                  className="h-full bg-orange-400/80 rounded-full transition-all"
                   style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                 />
               </div>
@@ -224,7 +224,7 @@ export default function MasterTest({ testSet }: Props) {
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors"
+            className="rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 transition-colors"
           >
             Submit Test
           </button>

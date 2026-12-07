@@ -65,8 +65,8 @@ function scrollToId(id: string) {
 }
 
 const CELL: Record<QuestionState, string> = {
-  unanswered: "bg-gray-900 text-gray-400 border-gray-800 hover:border-orange-500/30 hover:text-white",
-  answered: "bg-orange-500/10 text-orange-300/90 border-orange-500/30 hover:border-orange-500/50",
+  unanswered: "bg-gray-900/40 text-gray-300 border-white/10 hover:bg-gray-900/70 hover:border-white/20 hover:text-white",
+  answered: "bg-orange-300 text-gray-950 border-orange-300/70 hover:bg-orange-200",
   correct: "bg-green-500/15 text-green-300 border-green-500/40 hover:border-green-400",
   incorrect: "bg-red-500/15 text-red-300 border-red-500/40 hover:border-red-400",
 };
@@ -78,7 +78,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
   const pct = submitted && score !== undefined ? Math.round((score / total) * 100) : null;
 
   return (
-    <div className="rounded-2xl border border-gray-800 bg-gray-900/50 p-5 space-y-5">
+    <div className="rounded-2xl border border-white/10 bg-gray-800/25 backdrop-blur-sm shadow-[0_6px_16px_-8px_rgba(249,115,22,0.10)] p-5 space-y-5">
       {submitted && pct !== null ? (
         <div>
           <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Score</p>
@@ -101,9 +101,9 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
               {answered} / {total}
             </p>
           </div>
-          <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-gray-700/60 rounded-full overflow-hidden">
             <div
-              className="h-full bg-orange-500 rounded-full transition-all duration-300"
+              className="h-full bg-orange-400/80 rounded-full transition-all duration-300"
               style={{ width: `${(answered / total) * 100}%` }}
             />
           </div>
@@ -124,7 +124,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
             >
               {i + 1}
               {flagged?.has(i) && !submitted && (
-                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-400 ring-2 ring-gray-900" />
+                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-400 ring-2 ring-gray-950" />
               )}
             </button>
           ))}
@@ -135,7 +135,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
         <button
           type="button"
           onClick={() => scrollToId("results")}
-          className="w-full bg-gray-800 hover:bg-gray-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
+          className="w-full rounded-full border border-white/15 bg-gray-700/50 hover:bg-gray-700/80 text-white text-sm font-semibold py-2.5 transition-colors"
         >
           View results ↓
         </button>
@@ -144,7 +144,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="w-full bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold py-2.5 rounded-xl transition-colors"
+          className="w-full rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold py-2.5 transition-colors"
         >
           Submit Test
         </button>

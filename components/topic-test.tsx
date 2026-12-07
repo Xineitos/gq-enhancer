@@ -167,14 +167,14 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
       {/* Submit bar */}
       {phase === "answering" && (
-        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-950/95 backdrop-blur border border-gray-800 rounded-2xl px-5 py-4">
+        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-900/80 backdrop-blur border border-white/10 rounded-2xl px-5 py-4">
           <span className="text-sm text-gray-400">
             {Object.keys(answers).length} of {questions.length} answered
           </span>
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors"
+            className="rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 transition-colors"
           >
             Submit Test
           </button>
