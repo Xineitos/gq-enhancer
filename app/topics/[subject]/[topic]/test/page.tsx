@@ -58,7 +58,7 @@ export default async function TopicTestPage({ params }: Props) {
         <h1 className="text-3xl font-bold text-white mb-2">{topic.title}</h1>
         <p className="text-gray-400 text-sm mb-1">Topic Test</p>
         <p className="text-gray-500 text-xs">
-          10 questions · Answer all questions then submit · One variant randomly selected
+          10 questions · Answer all questions then submit · New variant each attempt
         </p>
       </div>
 

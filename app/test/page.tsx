@@ -11,7 +11,7 @@ export default async function TestsPage() {
     {
       href: "/test/javascript",
       label: "JavaScript Master Test",
-      description: "30 questions spanning all 12 JavaScript topics. 5 variants randomly selected each attempt.",
+      description: "30 questions spanning all 12 JavaScript topics. Rotates through 5 variants — a new one each attempt.",
       detail: "async/await · classes · destructuring · generators · modules · and more",
       color: "text-yellow-400",
       border: "border-yellow-500/20 hover:border-yellow-500/40",
@@ -22,7 +22,7 @@ export default async function TestsPage() {
     {
       href: "/test/react",
       label: "React Master Test",
-      description: "30 questions spanning all 12 React topics. 5 variants randomly selected each attempt.",
+      description: "30 questions spanning all 12 React topics. Rotates through 5 variants — a new one each attempt.",
       detail: "hooks · rendering · context · suspense · error boundaries · and more",
       color: "text-cyan-400",
       border: "border-cyan-500/20 hover:border-cyan-500/40",
@@ -48,7 +48,7 @@ export default async function TestsPage() {
       <div className="mb-10">
         <h1 className="text-3xl font-bold text-white mb-2">Master Tests</h1>
         <p className="text-gray-400 text-sm">
-          Full-length tests that span entire subjects. Each attempt randomly picks one of 5 variants — answers and explanations revealed after submission.
+          Full-length tests that span entire subjects. Each attempt rotates to the next of 5 variants — answers and explanations revealed after submission.
         </p>
       </div>
 

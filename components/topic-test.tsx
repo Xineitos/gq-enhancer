@@ -23,11 +23,41 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Start on the variant after the one this user last completed, so a finished
+  // variant is never served again back-to-back. First attempt is random.
   useEffect(() => {
-    const idx = Math.floor(Math.random() * 3);
-    setVariantIndex(idx);
-    setQuestions(variants[idx]);
-  }, [variants]);
+    let cancelled = false;
+    (async () => {
+      let idx = Math.floor(Math.random() * variants.length);
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data } = await supabase
+            .from("topic_test_results")
+            .select("variant_index")
+            .eq("user_id", user.id)
+            .eq("subject", subject)
+            .eq("topic_slug", topicSlug)
+            .not("variant_index", "is", null)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (data?.variant_index != null) {
+            idx = (data.variant_index + 1) % variants.length;
+          }
+        }
+      } catch {
+        // fall back to the random pick
+      }
+      if (cancelled) return;
+      setVariantIndex(idx);
+      setQuestions(variants[idx]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [variants, subject, topicSlug]);
 
   const allAnswered = questions.length > 0 && Object.keys(answers).length === questions.length;
   const score = questions.filter((q, i) => answers[i] === q.correct).length;
@@ -258,7 +288,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
             </Link>
             <button
               onClick={() => {
-                const idx = Math.floor(Math.random() * 3);
+                const idx = (variantIndex + 1) % variants.length;
                 setVariantIndex(idx);
                 setQuestions(variants[idx]);
                 setAnswers({});

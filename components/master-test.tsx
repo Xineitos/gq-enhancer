@@ -40,10 +40,39 @@ export default function MasterTest({ testSet }: Props) {
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Start on the variant after the one this user last completed, so a finished
+  // variant is never served again back-to-back. First attempt is random.
   useEffect(() => {
-    const idx = Math.floor(Math.random() * testSet.variants.length);
-    setVariantIndex(idx);
-    setQuestions(testSet.variants[idx]);
+    let cancelled = false;
+    (async () => {
+      let idx = Math.floor(Math.random() * testSet.variants.length);
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data } = await supabase
+            .from("master_test_results")
+            .select("variant_index")
+            .eq("user_id", user.id)
+            .eq("subject", testSet.subject)
+            .not("variant_index", "is", null)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (data?.variant_index != null) {
+            idx = (data.variant_index + 1) % testSet.variants.length;
+          }
+        }
+      } catch {
+        // fall back to the random pick
+      }
+      if (cancelled) return;
+      setVariantIndex(idx);
+      setQuestions(testSet.variants[idx]);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [testSet]);
 
   const allAnswered = questions.length > 0 && Object.keys(answers).length === questions.length;
@@ -118,7 +147,7 @@ export default function MasterTest({ testSet }: Props) {
   }
 
   function handleRetry() {
-    const idx = Math.floor(Math.random() * testSet.variants.length);
+    const idx = (variantIndex + 1) % testSet.variants.length;
     setVariantIndex(idx);
     setQuestions(testSet.variants[idx]);
     setAnswers({});
