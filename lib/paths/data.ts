@@ -3,6 +3,8 @@
 //   Path (role) › Skill domain › Learning area › Topic + "What GQ expects".
 // Lessons, practice and tests behind these topics are skeleton placeholders for now.
 
+import { TOPIC_LINKS, type TopicLink } from "./links";
+
 export type PathId =
   | "dotnet-engineer"
   | "construction-safe-housing"
@@ -763,6 +765,8 @@ export interface PathTopic {
   area: string;
   /** True when GQ has no bank questions for this topic yet. */
   notCovered: boolean;
+  /** Set when an existing JavaScript / React topic covers this one (real content, keeps progress). */
+  link?: TopicLink;
 }
 
 export interface PathArea {
@@ -794,6 +798,7 @@ function slugify(s: string): string {
 function build(raw: RawPath): LearningPath {
   const used = new Set<string>();
   const gaps = new Set(GAP_AREAS[raw.id] ?? []);
+  const links = TOPIC_LINKS[raw.id] ?? {};
   const topics: PathTopic[] = [];
   const domains: PathDomain[] = raw.domains.map(([domainName, areas]) => ({
     name: domainName,
@@ -812,6 +817,7 @@ function build(raw: RawPath): LearningPath {
           domain: domainName,
           area: areaName,
           notCovered: gaps.has(areaName),
+          link: links[title],
         };
         topics.push(t);
         return t;
@@ -824,6 +830,14 @@ function build(raw: RawPath): LearningPath {
 export const learningPaths: LearningPath[] = RAW.map(build);
 
 if (process.env.NODE_ENV !== "production") {
+  for (const [id, map] of Object.entries(TOPIC_LINKS)) {
+    const path = learningPaths.find((p) => p.id === id);
+    for (const title of Object.keys(map ?? {})) {
+      if (!path?.topics.some((t) => t.title === title)) {
+        console.warn(`[learning paths] linked topic not found: ${id} / ${title}`);
+      }
+    }
+  }
   for (const [id, names] of Object.entries(GAP_AREAS)) {
     const path = learningPaths.find((p) => p.id === id);
     for (const n of names ?? []) {

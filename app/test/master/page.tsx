@@ -13,7 +13,7 @@ export default async function CombinedMasterTestPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
-        <Link href="/topics" className="hover:text-gray-300 transition-colors">Topics</Link>
+        <Link href="/learning-paths" className="hover:text-gray-300 transition-colors">GQ Learning Paths</Link>
         <span>/</span>
         <span className="text-purple-400">Master Test</span>
       </div>

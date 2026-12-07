@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { learningPaths, type LearningPath, type PathTopic } from "@/lib/paths/data";
+import { learningPaths, type PathTopic } from "@/lib/paths/data";
+import { jsTopics, reactTopics, type Topic } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
 
@@ -9,22 +10,44 @@ interface Props {
   searchParams: Promise<{ path?: string | string[] }>;
 }
 
-function TopicCard({ path, topic, meta }: { path: LearningPath; topic: PathTopic; meta: SubjectMeta }) {
+const DEFAULT_PATH = "ui-engineer";
+
+/** best score % per "subject/slug", from the student's saved topic test results */
+type BestScores = Map<string, number>;
+
+function ScoreBadge({ pct }: { pct: number | undefined }) {
+  if (pct === undefined) return null;
+  const color = pct === 100 ? "text-green-400" : pct >= 80 ? "text-yellow-400" : "text-red-400";
+  return <span className={`text-xs font-semibold ${color}`}>Best {pct}%</span>;
+}
+
+function TopicCard({
+  href,
+  title,
+  body,
+  ready,
+  notCovered,
+  best,
+  meta,
+}: {
+  href: string;
+  title: string;
+  body: React.ReactNode;
+  ready: boolean;
+  notCovered?: boolean;
+  best: number | undefined;
+  meta: SubjectMeta;
+}) {
   return (
     <Link
-      href={`/topics/${path.id}/${topic.slug}`}
+      href={href}
       className="bg-gray-900 border border-gray-800 hover:border-gray-600 rounded-xl p-5 transition-all group flex flex-col"
     >
       <div className="flex items-start justify-between gap-3 mb-2">
-        <h4 className="text-white font-semibold text-sm group-hover:text-indigo-400 transition-colors">
-          {topic.title}
-        </h4>
+        <h4 className="text-white font-semibold text-sm group-hover:text-indigo-400 transition-colors">{title}</h4>
         <span className="text-gray-600 group-hover:text-gray-400 transition-colors text-xs">→</span>
       </div>
-      <p className="text-gray-400 text-xs leading-relaxed">
-        <span className="text-gray-500 font-semibold">What GQ expects: </span>
-        {topic.expects}
-      </p>
+      <p className="text-gray-400 text-xs leading-relaxed">{body}</p>
       <div className="mt-auto pt-3">
         <div className="flex items-center gap-3 text-xs text-gray-500">
           <span>Lesson</span>
@@ -32,13 +55,40 @@ function TopicCard({ path, topic, meta }: { path: LearningPath; topic: PathTopic
           <span>Practice</span>
           <span>·</span>
           <span>Test</span>
-          <span className={`ml-auto ${meta.text} opacity-70`}>Skeleton</span>
+          <span className="ml-auto flex items-center gap-2">
+            <ScoreBadge pct={best} />
+            {ready ? (
+              <span className="text-green-400/80">Ready</span>
+            ) : (
+              <span className={`${meta.text} opacity-70`}>Skeleton</span>
+            )}
+          </span>
         </div>
-        {topic.notCovered && (
-          <p className="mt-2 text-[11px] text-red-400">Not covered in the GQ as yet</p>
-        )}
+        {notCovered && <p className="mt-2 text-[11px] text-red-400">Not covered in the GQ as yet</p>}
       </div>
     </Link>
+  );
+}
+
+function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: SubjectMeta) {
+  const subject = t.link?.subject ?? pathId;
+  const slug = t.link?.slug ?? t.slug;
+  return (
+    <TopicCard
+      key={t.slug}
+      href={`/topics/${subject}/${slug}`}
+      title={t.title}
+      body={
+        <>
+          <span className="text-gray-500 font-semibold">What GQ expects: </span>
+          {t.expects}
+        </>
+      }
+      ready={!!t.link}
+      notCovered={t.notCovered}
+      best={best.get(`${subject}/${slug}`)}
+      meta={meta}
+    />
   );
 }
 
@@ -48,8 +98,30 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   if (!user) redirect("/login");
 
   const requested = (await searchParams).path;
-  const active = learningPaths.find((p) => p.id === requested) ?? learningPaths[0];
+  const active =
+    learningPaths.find((p) => p.id === requested) ??
+    learningPaths.find((p) => p.id === DEFAULT_PATH) ??
+    learningPaths[0];
   const meta = SUBJECTS[active.id];
+
+  const { data: results } = await supabase
+    .from("topic_test_results")
+    .select("subject, topic_slug, score, total")
+    .eq("user_id", user.id);
+  const best: BestScores = new Map();
+  for (const r of results ?? []) {
+    const key = `${r.subject}/${r.topic_slug}`;
+    const pct = Math.round((r.score / r.total) * 100);
+    if (pct > (best.get(key) ?? -1)) best.set(key, pct);
+  }
+
+  // Existing JavaScript / React topics that no path links to — kept reachable under UI Engineer.
+  const linked = new Set(
+    learningPaths.flatMap((p) => p.topics.filter((t) => t.link).map((t) => `${t.link!.subject}/${t.link!.slug}`))
+  );
+  const extraTopics: Topic[] = [...jsTopics, ...reactTopics].filter((t) => !linked.has(`${t.subject}/${t.slug}`));
+
+  const readyCount = active.topics.filter((t) => t.link).length;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -99,9 +171,11 @@ export default async function LearningPathsPage({ searchParams }: Props) {
         </p>
       </div>
 
-      {/* Skeleton notice */}
+      {/* Content status notice */}
       <div className="mb-10 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-xs text-amber-200/80">
-        Skeleton only. The topic list is from the GQ Roles Curriculum; lessons, practice and tests are placeholders.
+        {readyCount > 0
+          ? `${readyCount} of ${active.topics.length} topics are ready with full lessons, practice and tests. The rest are skeleton placeholders for now.`
+          : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons, practice and tests are placeholders."}
       </div>
 
       {/* Skill domain › learning area › topics */}
@@ -119,27 +193,67 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 {area.notCovered && <NotCoveredBadge />}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {area.topics.map((t) => (
-                  <TopicCard key={t.slug} path={active} topic={t} meta={meta} />
-                ))}
+                {area.topics.map((t) => pathTopicCard(active.id, t, best, meta))}
               </div>
             </div>
           ))}
         </section>
       ))}
 
-      {/* Master test placeholder */}
-      <div className="bg-gray-900 border border-dashed border-gray-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h3 className="text-white font-semibold mb-1">{active.label} Master Test</h3>
-          <p className="text-gray-400 text-sm">
-            Coming once topics are verified. At least 2 questions from every topic, linked back to the topics to review.
+      {/* Existing topics not mapped to a GQ topic */}
+      {active.id === DEFAULT_PATH && extraTopics.length > 0 && (
+        <section className="mb-12">
+          <div className="rounded-xl border border-gray-700 bg-gray-800/40 px-5 py-3 mb-2">
+            <h3 className="text-lg font-semibold text-white">Additional JavaScript & React Topics</h3>
+          </div>
+          <p className="text-xs text-gray-500 mb-6">
+            Extra practice from the original topic list. These are not part of the GQ curriculum.
           </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {extraTopics.map((t) => (
+              <TopicCard
+                key={`${t.subject}/${t.slug}`}
+                href={`/topics/${t.subject}/${t.slug}`}
+                title={t.title}
+                body={t.description}
+                ready
+                best={best.get(`${t.subject}/${t.slug}`)}
+                meta={SUBJECTS[t.subject]}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Master test */}
+      {active.id === DEFAULT_PATH ? (
+        <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-white font-semibold mb-1">JavaScript & React Master Tests</h3>
+            <p className="text-gray-400 text-sm">
+              The existing master tests cover the ready JavaScript and React topics, linked back to the topics to review.
+            </p>
+          </div>
+          <Link
+            href="/test"
+            className="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
+          >
+            Go to Tests →
+          </Link>
         </div>
-        <span className="shrink-0 bg-gray-800 text-gray-500 font-semibold px-5 py-2.5 rounded-xl text-sm cursor-not-allowed">
-          Not available yet
-        </span>
-      </div>
+      ) : (
+        <div className="bg-gray-900 border border-dashed border-gray-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-white font-semibold mb-1">{active.label} Master Test</h3>
+            <p className="text-gray-400 text-sm">
+              Coming once topics are verified. At least 2 questions from every topic, linked back to the topics to review.
+            </p>
+          </div>
+          <span className="shrink-0 bg-gray-800 text-gray-500 font-semibold px-5 py-2.5 rounded-xl text-sm cursor-not-allowed">
+            Not available yet
+          </span>
+        </div>
+      )}
     </div>
   );
 }

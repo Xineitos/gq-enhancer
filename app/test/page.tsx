@@ -80,10 +80,10 @@ export default async function TestsPage() {
       <div className="mt-8 pt-8 border-t border-gray-800">
         <p className="text-xs text-gray-600 mb-3">Want to review a specific topic first?</p>
         <Link
-          href="/topics"
+          href="/learning-paths"
           className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
         >
-          ← Back to Topics
+          ← Back to GQ Learning Paths
         </Link>
       </div>
     </div>

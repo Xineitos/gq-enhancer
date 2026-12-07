@@ -58,7 +58,6 @@ export default function Navbar({ user }: { user: User | null }) {
 
           {user && (
             <div className="flex items-center gap-6">
-              {navLink("/topics", "Topics")}
               {navLink("/test", "Tests")}
               {navLink("/learning-paths", "GQ Learning Paths")}
               {navLink("/admin", "Admin")}

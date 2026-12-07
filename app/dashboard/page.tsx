@@ -41,7 +41,7 @@ export default async function DashboardPage() {
       {/* Quick actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
         <Link
-          href="/topics"
+          href="/learning-paths"
           className="bg-indigo-600/10 border border-indigo-500/20 hover:border-indigo-500/40 rounded-2xl p-6 transition-all group"
         >
           <div className="text-2xl mb-3">📚</div>
@@ -107,10 +107,10 @@ export default async function DashboardPage() {
             </div>
           </div>
           <Link
-            href="/topics"
+            href="/learning-paths"
             className="mt-5 inline-block text-indigo-400 text-xs hover:text-indigo-300 transition-colors"
           >
-            View all topics →
+            View learning paths →
           </Link>
         </div>
 
@@ -120,7 +120,7 @@ export default async function DashboardPage() {
           {!topicResults?.length && !masterResults?.length ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-gray-500 text-sm mb-4">No tests taken yet.</p>
-              <Link href="/topics" className="text-indigo-400 text-sm hover:text-indigo-300 transition-colors">
+              <Link href="/learning-paths" className="text-indigo-400 text-sm hover:text-indigo-300 transition-colors">
                 Start with a topic →
               </Link>
             </div>
