@@ -19,7 +19,6 @@ type Colors = Pick<SubjectMeta, "text" | "badge" | "pill">;
 
 const PATH_COLORS: Record<PathId, Colors> = {
   "dotnet-engineer": { text: "text-violet-400", badge: "bg-violet-400/10 border-violet-400/20", pill: "bg-violet-400/10" },
-  "construction-safe-housing": { text: "text-amber-400", badge: "bg-amber-400/10 border-amber-400/20", pill: "bg-amber-400/10" },
   "data-engineer": { text: "text-sky-400", badge: "bg-sky-400/10 border-sky-400/20", pill: "bg-sky-400/10" },
   "data-engineer-aws": { text: "text-orange-400", badge: "bg-orange-400/10 border-orange-400/20", pill: "bg-orange-400/10" },
   "full-stack-engineer": { text: "text-blue-400", badge: "bg-blue-400/10 border-blue-400/20", pill: "bg-blue-400/10" },

@@ -7,7 +7,6 @@ import { AREA_EXTRAS, TOPIC_LINKS, type TopicLink } from "./links";
 
 export type PathId =
   | "dotnet-engineer"
-  | "construction-safe-housing"
   | "data-engineer"
   | "data-engineer-aws"
   | "full-stack-engineer"
@@ -106,70 +105,6 @@ const RAW: RawPath[] = [
           ["Mocking & Test Doubles", "Use Moq or NSubstitute to create mocks, stubs, and fakes for isolating units under test"],
           ["Integration Testing", "Write integration tests for APIs and data access layers using WebApplicationFactory and test databases"],
           ["TDD Practices", "Apply test-driven development by writing tests first, following red-green-refactor cycles, and designing testable code"],
-        ]],
-      ]],
-    ],
-  },
-  {
-    id: "construction-safe-housing",
-    label: "Construction & Safe Housing Skills",
-    domains: [
-      ["Construction Fundamentals & NaRRA Standards", [
-        ["Construction Fundamentals & Standards", [
-          ["NaRRA Standards & Quality", "Apply NaRRA standards to ensure construction quality, recognize compliant vs. non-compliant work, and understand the Safe House definition and quality benchmarks"],
-          ["Documentation & Evidence", "Capture and organize photographic evidence, maintain accurate records, and document work progress according to program requirements"],
-          ["Roles & Communication", "Understand construction team hierarchy, communicate effectively with supervisors and inspectors, and coordinate with multiple stakeholders on site"],
-          ["Worker & Pathway Readiness", "Recognize worker readiness indicators, understand training pathways, and identify when additional skills development is needed before site deployment"],
-        ]],
-      ]],
-      ["Site Safety & Personal Protection", [
-        ["Site Safety & Personal Protection", [
-          ["PPE & Safety Equipment", "Select and properly use personal protective equipment including hard hats, safety glasses, gloves, and steel-toed boots based on specific site hazards"],
-          ["Ladder & Access Safety", "Set up and use ladders safely, maintain three points of contact, ensure proper angle and stability, and recognize when scaffolding or other access equipment is required"],
-          ["Fall Protection", "Identify fall hazards, implement fall protection systems, use guardrails and safety harnesses correctly, and understand when fall protection is mandatory"],
-          ["Tool Safety & Housekeeping", "Maintain tools in safe working condition, store equipment properly, keep work areas clean and organized, and prevent trip hazards through effective housekeeping"],
-          ["Weather & Team Coordination", "Assess weather conditions for safe work, coordinate safety protocols with team members, and make informed decisions about work stoppage during hazardous conditions"],
-        ]],
-      ]],
-      ["Roof Repair & Assessment", [
-        ["Roof Repair & Assessment", [
-          ["Roof Assessment & Repair Methods", "Inspect roofs for damage, identify leak sources, evaluate structural integrity, distinguish between repairable damage and conditions requiring replacement, and select appropriate repair techniques"],
-        ]],
-      ]],
-      ["Carpentry & Framing", [
-        ["Carpentry & Framing", [
-          ["Framing Fundamentals", "Understand framing terminology, identify structural members, recognize proper framing techniques, and apply load-bearing principles in wall and roof framing"],
-          ["Fasteners & Connections", "Select appropriate fasteners for different applications, use nails, screws, and structural connectors correctly, and ensure connections meet structural requirements"],
-          ["Material Storage & Handling", "Store lumber and building materials properly to prevent warping, moisture damage, and deterioration, and maintain material quality until installation"],
-        ]],
-      ]],
-      ["Masonry & Concrete", [
-        ["Masonry & Concrete", [
-          ["Masonry Practices", "Apply proper mortar mixing ratios, lay masonry units with correct joint thickness and alignment, maintain bond patterns, and ensure structural integrity of masonry assemblies"],
-          ["Concrete Placement & Cure", "Mix concrete to proper consistency, place and consolidate concrete correctly, finish surfaces appropriately, and implement proper curing procedures to achieve design strength"],
-        ]],
-      ]],
-      ["Moisture Control & Drainage", [
-        ["Moisture Control & Drainage", [
-          ["Moisture Control", "Understand moisture movement principles, identify potential water intrusion points, apply vapor barriers correctly, and implement moisture control strategies in building assemblies"],
-          ["Drainage Systems", "Design and install proper drainage systems, ensure correct slope and grading, install gutters and downspouts effectively, and direct water away from foundations"],
-          ["Flashing & Water Protection", "Install flashing at critical junctions, seal penetrations properly, create water-tight transitions between materials, and apply weatherproofing membranes correctly"],
-          ["Integrated Systems", "Coordinate multiple water management systems, ensure continuity of water barriers, integrate drainage with building envelope, and verify complete water protection strategy"],
-        ]],
-      ]],
-      ["Resilience & Utility Safety", [
-        ["Resilience & Utility Safety", [
-          ["Utility & Gas Safety", "Identify utility lines before excavation, understand gas line safety protocols, recognize electrical hazards, and follow proper procedures when working near utilities"],
-          ["Resilience Standards", "Apply construction techniques that enhance disaster resilience, understand wind and seismic requirements, implement fortified construction methods, and build to exceed minimum code for hazard resistance"],
-          ["Occupant Safety", "Ensure safe occupancy conditions, install smoke and carbon monoxide detectors, verify egress paths, and confirm all safety systems are functional before occupant return"],
-        ]],
-      ]],
-      ["Inspection & Verification", [
-        ["Inspection & Verification", [
-          ["Inspection Readiness", "Prepare work areas for inspection, complete all required work before calling for inspection, understand inspection checkpoints, and ensure work meets quality standards before verification"],
-          ["Digital Reporting & Photo Evidence", "Use digital tools to document work progress, capture required photo evidence with proper angles and lighting, upload documentation to project management systems, and maintain organized digital records"],
-          ["Sign-Off & Defect Response", "Understand sign-off procedures, respond to inspection findings appropriately, correct deficiencies promptly, and re-submit work for verification after corrections"],
-          ["Pathway Matching", "Recognize skill progression pathways, understand how work quality affects advancement opportunities, and identify next steps for professional development in construction trades"],
         ]],
       ]],
     ],

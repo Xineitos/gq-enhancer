@@ -28,7 +28,7 @@ Learning path        e.g. Java Engineer
         └── Topic    e.g. Validation         ← lesson + topic test
 ```
 
-- **Learning paths** follow the GQ skill areas for each role: Java Engineer, Full Stack, Data Engineer, Data Engineer – AWS, .NET, UI Engineer, SDET, SQL Server DBA, Technical Project Manager and Construction & Safe Housing.
+- **Learning paths** follow the GQ skill areas for each role: Java Engineer, Full Stack, Data Engineer, Data Engineer – AWS, .NET, UI Engineer, SDET, SQL Server DBA and Technical Project Manager.
 - **Areas GQ doesn't test yet** are marked as gaps and have no lesson or test.
 - **Shared topics:** some topics are identical across paths. For example, *Async & Promises* is used by Full Stack, UI Engineer and .NET, and the Unix topics are shared by Java Engineer and Full Stack. A shared topic has **one lesson, one question pool and one progress record**, wherever it appears. A student who finishes it on one path has finished it on every path.
 - **Original topics:** the app started with standalone JavaScript and React topics. These are now used inside the learning paths as shared topics, or as extra topics in an area (for example *Generators* in UI Engineer).
