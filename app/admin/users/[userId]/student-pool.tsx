@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import PoolNavLink from "@/components/admin/pool-nav-link";
+import { PoolPanelSkeleton } from "@/components/admin/pool-skeletons";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getPoolCounts } from "@/lib/pools/counts";
@@ -47,11 +49,8 @@ export default async function StudentPool({
 }) {
   const admin = createAdminClient();
 
-  const spec = subject && master ? getMasterSpec(subject, master) : null;
-  const showTopic = !!(subject && topic && !master);
-
   // Everything this tab needs, fetched in parallel.
-  const [poolRes, historyRes, topicResultsRes, masterResultsRes, qRes, oRes, mRes] = await Promise.all([
+  const [poolRes, historyRes, topicResultsRes, masterResultsRes] = await Promise.all([
     getPoolCounts(admin),
     fetchAll<HistoryRow>((from, to) =>
       admin.from("user_question_history").select("question_id, subject, topic_slug, submitted_at").eq("user_id", userId).order("question_id").range(from, to)
@@ -61,27 +60,6 @@ export default async function StudentPool({
       admin.from("topic_test_results").select("subject, topic_slug").eq("user_id", userId).order("id").range(from, to)
     ),
     admin.from("master_test_results").select("test_key").eq("user_id", userId).not("test_key", "is", null),
-    showTopic
-      ? admin
-          .from("pool_questions")
-          .select("id, question, code, options, correct, explanation, section, status")
-          .eq("kind", "topic")
-          .eq("subject", subject!)
-          .eq("topic_slug", topic!)
-          .neq("status", "retired")
-          .order("id")
-      : null,
-    showTopic ? admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId) : null,
-    spec
-      ? admin
-          .from("pool_questions")
-          .select("id, subject, topic_slug, question, code, options, correct, explanation, section, status")
-          .eq("kind", "master")
-          .eq("path_id", spec.path.id)
-          .eq("status", "active")
-          .in("topic_slug", spec.topics.map((t) => t.slug))
-          .order("id")
-      : null,
   ]);
 
   if (poolRes.error || historyRes.error) {
@@ -126,22 +104,6 @@ export default async function StudentPool({
   const masterPoolSize = (pathId: string, spec: NonNullable<ReturnType<typeof getMasterSpec>>) =>
     spec.topics.reduce((n, t) => n + (masterCounts.get(`${pathId}|${t.subject}/${t.slug}`) ?? 0), 0);
 
-  // Selected topic
-  const questions = (qRes?.data ?? []) as PoolQuestionView[];
-  const overrides = (oRes?.data ?? []) as { question_id: string; mode: "block" | "extra" }[];
-  const activeQuestions = questions.filter((q) => q.status === "active");
-  const takenCount = activeQuestions.filter((q) => takenAt.has(q.id)).length;
-  const usedBy = showTopic ? pathsUsingTopic(subject!, topic!) : [];
-
-  // Selected master test
-  let masterQuestions: MasterQuestion[] = [];
-  if (spec && mRes) {
-    const inSpec = new Set(spec.topics.map((t) => `${t.subject}/${t.slug}`));
-    masterQuestions = ((mRes.data ?? []) as MasterQuestion[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
-  }
-  const masterTaken = masterQuestions.filter((q) => takenAt.has(q.id)).length;
-  const topicTitle = (slug: string) => spec?.topics.find((t) => t.slug === slug)?.title ?? slug;
-
   const base = `/admin/users/${userId}?tab=pool`;
   const link = (params: Record<string, string>) => `${base}&${new URLSearchParams(params).toString()}`;
   const rowClass = (active: boolean) =>
@@ -174,7 +136,7 @@ export default async function StudentPool({
                       const active = !master && subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
                       const done = testsDone.get(key) ?? 0;
                       return (
-                        <Link
+                        <PoolNavLink
                           key={key}
                           href={link({ path: path.id, subject: t.subject, topic: t.slug })}
                           className={rowClass(active)}
@@ -187,7 +149,7 @@ export default async function StudentPool({
                           <span className="text-[11px] text-gray-500 shrink-0">
                             {size === 0 ? "No pool yet" : `${takenByKey.get(key) ?? 0}/${size} taken`}
                           </span>
-                        </Link>
+                        </PoolNavLink>
                       );
                     })}
                   </div>
@@ -201,7 +163,7 @@ export default async function StudentPool({
                       const active = subject === path.id && master === m.domainSlug;
                       const done = mastersDone.get(m.key) ?? 0;
                       return (
-                        <Link
+                        <PoolNavLink
                           key={m.domainSlug}
                           href={link({ path: path.id, subject: path.id, master: m.domainSlug })}
                           className={rowClass(active)}
@@ -211,7 +173,7 @@ export default async function StudentPool({
                           <span className="text-[11px] text-gray-500 shrink-0">
                             {size === 0 ? "No pool yet" : `${taken}/${size} taken`}
                           </span>
-                        </Link>
+                        </PoolNavLink>
                       );
                     })}
                   </>
@@ -224,6 +186,86 @@ export default async function StudentPool({
 
       {/* Selected topic or master test */}
       <section>
+        <Suspense key={JSON.stringify({ subject, topic, master, pathParam })} fallback={<PoolPanelSkeleton />}>
+          <StudentPanel
+            userId={userId}
+            subject={subject}
+            topic={topic}
+            master={master}
+            takenAt={takenAt}
+            testsDone={testsDone}
+            doneTitle={doneTitle}
+          />
+        </Suspense>
+      </section>
+    </div>
+  );
+}
+
+/** Right-hand panel: the selected topic (editable) or master test (view-only) for this student.
+ *  Rendered in a keyed Suspense so a click shows a placeholder at once and the questions fade in. */
+async function StudentPanel({
+  userId,
+  subject,
+  topic,
+  master,
+  takenAt,
+  testsDone,
+  doneTitle,
+}: {
+  userId: string;
+  subject?: string;
+  topic?: string;
+  master?: string;
+  takenAt: Map<string, string>;
+  testsDone: Map<string, number>;
+  doneTitle: (n: number) => string;
+}) {
+  const admin = createAdminClient();
+  const spec = subject && master ? getMasterSpec(subject, master) : null;
+  const showTopic = !!(subject && topic && !master);
+  const [qRes, oRes, mRes] = await Promise.all([
+    showTopic
+      ? admin
+          .from("pool_questions")
+          .select("id, question, code, options, correct, explanation, section, status")
+          .eq("kind", "topic")
+          .eq("subject", subject!)
+          .eq("topic_slug", topic!)
+          .neq("status", "retired")
+          .order("id")
+      : null,
+    showTopic ? admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId) : null,
+    spec
+      ? admin
+          .from("pool_questions")
+          .select("id, subject, topic_slug, question, code, options, correct, explanation, section, status")
+          .eq("kind", "master")
+          .eq("path_id", spec.path.id)
+          .eq("status", "active")
+          .in("topic_slug", spec.topics.map((t) => t.slug))
+          .order("id")
+      : null,
+  ]);
+
+  // Selected topic
+  const questions = (qRes?.data ?? []) as PoolQuestionView[];
+  const overrides = (oRes?.data ?? []) as { question_id: string; mode: "block" | "extra" }[];
+  const activeQuestions = questions.filter((q) => q.status === "active");
+  const takenCount = activeQuestions.filter((q) => takenAt.has(q.id)).length;
+  const usedBy = showTopic ? pathsUsingTopic(subject!, topic!) : [];
+
+  // Selected master test
+  let masterQuestions: MasterQuestion[] = [];
+  if (spec && mRes) {
+    const inSpec = new Set(spec.topics.map((t) => `${t.subject}/${t.slug}`));
+    masterQuestions = ((mRes.data ?? []) as MasterQuestion[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
+  }
+  const masterTaken = masterQuestions.filter((q) => takenAt.has(q.id)).length;
+  const topicTitle = (slug: string) => spec?.topics.find((t) => t.slug === slug)?.title ?? slug;
+
+  return (
+    <div className="animate-panel-in">
         {spec ? (
           <>
             <div className="mb-4">
@@ -293,7 +335,6 @@ export default async function StudentPool({
             )}
           </>
         )}
-      </section>
     </div>
   );
 }

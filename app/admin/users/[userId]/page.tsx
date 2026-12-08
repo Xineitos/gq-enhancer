@@ -8,6 +8,8 @@ import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
 import { groupResults } from "@/lib/admin/course-groups";
 import StudentPool from "./student-pool";
+import { Suspense } from "react";
+import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -121,7 +123,11 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       </div>
 
       {showPool ? (
-        <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} />
+        <div className="animate-panel-in">
+          <Suspense key="pool-tab" fallback={<PoolLayoutSkeleton />}>
+            <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} />
+          </Suspense>
+        </div>
       ) : (
       <>
 

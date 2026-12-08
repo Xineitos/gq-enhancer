@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import PoolNavLink from "@/components/admin/pool-nav-link";
+import { PoolPanelSkeleton } from "@/components/admin/pool-skeletons";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPoolCounts } from "@/lib/pools/counts";
 import { learningPaths } from "@/lib/paths/data";
@@ -51,25 +54,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   const { subject, topic, status = "active", section, master, mt, path: pathParam } = await searchParams;
   const admin = createAdminClient();
 
-  const selectedMaster = subject && master ? getMasterSpec(subject, master) : null;
-  const QUESTION_COLS = "id, subject, topic_slug, question, code, options, correct, explanation, section, status, updated_at";
-
-  // Counts, the selected master pool and the selected topic all load in parallel.
-  const [countRes, masterRes, topicRes] = await Promise.all([
-    getPoolCounts(admin),
-    selectedMaster
-      ? admin
-          .from("pool_questions")
-          .select(QUESTION_COLS)
-          .eq("kind", "master")
-          .eq("path_id", selectedMaster.path.id)
-          .in("topic_slug", selectedMaster.topics.map((t) => t.slug))
-          .order("id")
-      : null,
-    subject && topic && !master
-      ? admin.from("pool_questions").select(QUESTION_COLS).eq("kind", "topic").eq("subject", subject).eq("topic_slug", topic).order("id")
-      : null,
-  ]);
+  const countRes = await getPoolCounts(admin);
 
   if (countRes.error) {
     return (
@@ -105,28 +90,6 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   const masterReady = (spec: MasterSpec) =>
     spec.topics.every((t) => masterTopicCount(spec.path.id, t.subject, t.slug) >= t.quota * 3);
 
-  // Selected master pool
-  let masterQuestions: QuestionRow[] = [];
-  if (selectedMaster && masterRes) {
-    const inSpec = new Set(selectedMaster.topics.map((t) => `${t.subject}/${t.slug}`));
-    masterQuestions = ((masterRes.data ?? []) as QuestionRow[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
-  }
-  const masterShown = masterQuestions.filter(
-    (q) => (status === "all" || q.status === status) && (!mt || q.topic_slug === mt)
-  );
-  const masterTopicTitle = (slug?: string) => selectedMaster?.topics.find((t) => t.slug === slug)?.title ?? slug ?? "";
-
-  // Selected topic
-  const selectedQuestions = ((topicRes?.data ?? []) as QuestionRow[]);
-  const selectedTitle = subject && topic ? getTopicBySlug(subject as never, topic)?.title ?? topic : "";
-  const sections = [...new Set(selectedQuestions.map((q) => q.section).filter(Boolean))] as string[];
-  const shown = selectedQuestions.filter(
-    (q) =>
-      (status === "all" || q.status === status) &&
-      (!section || q.section === section)
-  );
-  const selectedCount = subject && topic ? countFor(subject, topic) : null;
-  const usedBy = subject && topic ? pathsUsingTopic(subject, topic) : [];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -185,7 +148,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                         const active = subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
                         const shared = t.subject !== path.id;
                         return (
-                          <Link
+                          <PoolNavLink
                             key={`${t.subject}/${t.slug}`}
                             href={href({ path: path.id, subject: t.subject, topic: t.slug })}
                             className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 ${
@@ -197,7 +160,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                               {shared && <span className="ml-1.5 text-[10px] text-gray-600">shared</span>}
                             </span>
                             {poolBadge(countFor(t.subject, t.slug).active)}
-                          </Link>
+                          </PoolNavLink>
                         );
                       })}
                     </div>
@@ -209,7 +172,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                         const active = subject === path.id && master === spec.domainSlug;
                         const n = masterActive(spec);
                         return (
-                          <Link
+                          <PoolNavLink
                             key={spec.domainSlug}
                             href={href({ path: path.id, subject: path.id, master: spec.domainSlug })}
                             className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 ${
@@ -224,7 +187,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                                 {n}/{spec.poolSize}
                               </span>
                             )}
-                          </Link>
+                          </PoolNavLink>
                         );
                       })}
                     </>
@@ -237,6 +200,89 @@ export default async function QuestionBankPage({ searchParams }: Props) {
 
         {/* ── Selected topic or master pool ── */}
         <section>
+          <Suspense
+            key={JSON.stringify({ subject, topic, status, section, master, mt, pathParam })}
+            fallback={<PoolPanelSkeleton />}
+          >
+            <SelectedPanel
+              params={{ subject, topic, status, section, master, mt, pathParam }}
+              countFor={countFor}
+              masterTopicCount={masterTopicCount}
+              masterActive={masterActive}
+            />
+          </Suspense>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+interface PanelParams {
+  subject?: string;
+  topic?: string;
+  status: string;
+  section?: string;
+  master?: string;
+  mt?: string;
+  pathParam?: string;
+}
+
+/** Right-hand panel: loads the selected topic or master pool. Shown inside a keyed Suspense so a
+ *  click shows a placeholder straight away and the questions fade in when they arrive. */
+async function SelectedPanel({
+  params: { subject, topic, status, section, master, mt, pathParam },
+  countFor,
+  masterTopicCount,
+  masterActive,
+}: {
+  params: PanelParams;
+  countFor: (s: string, t: string) => { active: number; draft: number; retired: number };
+  masterTopicCount: (pathId: string, s: string, t: string) => number;
+  masterActive: (spec: MasterSpec) => number;
+}) {
+  const admin = createAdminClient();
+  const selectedMaster = subject && master ? getMasterSpec(subject, master) : null;
+  const QUESTION_COLS = "id, subject, topic_slug, question, code, options, correct, explanation, section, status, updated_at";
+  const [masterRes, topicRes] = await Promise.all([
+    selectedMaster
+      ? admin
+          .from("pool_questions")
+          .select(QUESTION_COLS)
+          .eq("kind", "master")
+          .eq("path_id", selectedMaster.path.id)
+          .in("topic_slug", selectedMaster.topics.map((t) => t.slug))
+          .order("id")
+      : null,
+    subject && topic && !master
+      ? admin.from("pool_questions").select(QUESTION_COLS).eq("kind", "topic").eq("subject", subject).eq("topic_slug", topic).order("id")
+      : null,
+  ]);
+
+  // Selected master pool
+  let masterQuestions: QuestionRow[] = [];
+  if (selectedMaster && masterRes) {
+    const inSpec = new Set(selectedMaster.topics.map((t) => `${t.subject}/${t.slug}`));
+    masterQuestions = ((masterRes.data ?? []) as QuestionRow[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
+  }
+  const masterShown = masterQuestions.filter(
+    (q) => (status === "all" || q.status === status) && (!mt || q.topic_slug === mt)
+  );
+  const masterTopicTitle = (slug?: string) => selectedMaster?.topics.find((t) => t.slug === slug)?.title ?? slug ?? "";
+
+  // Selected topic
+  const selectedQuestions = ((topicRes?.data ?? []) as QuestionRow[]);
+  const selectedTitle = subject && topic ? getTopicBySlug(subject as never, topic)?.title ?? topic : "";
+  const sections = [...new Set(selectedQuestions.map((q) => q.section).filter(Boolean))] as string[];
+  const shown = selectedQuestions.filter(
+    (q) =>
+      (status === "all" || q.status === status) &&
+      (!section || q.section === section)
+  );
+  const selectedCount = subject && topic ? countFor(subject, topic) : null;
+  const usedBy = subject && topic ? pathsUsingTopic(subject, topic) : [];
+
+  return (
+    <div className="animate-panel-in">
           {selectedMaster ? (
             <>
               <div className="mb-5">
@@ -399,8 +445,6 @@ export default async function QuestionBankPage({ searchParams }: Props) {
               )}
             </>
           )}
-        </section>
-      </div>
     </div>
   );
 }
