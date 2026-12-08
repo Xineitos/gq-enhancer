@@ -14,6 +14,11 @@ import { uiJsReactLessons } from "./ui-engineer-js-react";
 import { dotnetCSharpLessons } from "./dotnet-csharp";
 import { dotnetAspNetLessons } from "./dotnet-aspnet";
 import { dotnetJsLessons } from "./dotnet-js";
+import { sdetQaLessons } from "./sdet-qa";
+import { sdetToolsLessons } from "./sdet-tools";
+import { tpmPlanningLessons } from "./tpm-planning";
+import { tpmPeopleLessons } from "./tpm-people";
+import { tpmOrgLessons } from "./tpm-org";
 
 export const realPathLessons: Record<string, Lesson[]> = {
   "java-engineer": [...javaEngineerLessons, ...javaAdvancedLessons, ...javaSpringLessons, ...javaUnixLessons],
@@ -22,6 +27,8 @@ export const realPathLessons: Record<string, Lesson[]> = {
   "full-stack-engineer": fullStackLessons,
   "ui-engineer": [...uiHtmlCssLessons, ...uiJsReactLessons],
   "dotnet-engineer": [...dotnetCSharpLessons, ...dotnetAspNetLessons, ...dotnetJsLessons],
+  sdet: [...sdetQaLessons, ...sdetToolsLessons],
+  "technical-project-manager": [...tpmPlanningLessons, ...tpmPeopleLessons, ...tpmOrgLessons],
 };
 
 const realKeys = new Set(

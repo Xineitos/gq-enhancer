@@ -84,6 +84,33 @@ export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
     "Type System & Equality": path("full-stack-engineer", "type-conversion-and-syntax"),
     "Regular Expressions": path("full-stack-engineer", "execution-flow-and-regex"),
   },
+  sdet: {
+    // Java — shared with Java Engineer
+    "Strings and Basic Operations": path("java-engineer", "syntax-and-basic-operations"),
+    "Control Flow and Enums": path("java-engineer", "control-flow-and-enums"),
+    "Access Modifiers and Inheritance": path("java-engineer", "object-oriented-programming"),
+    "Interfaces and Default Methods": path("java-engineer", "interfaces-and-default-methods"),
+    "Generics": path("java-engineer", "generics"),
+    "Collections Framework": path("java-engineer", "collections-and-streams"),
+    "Threads and Concurrency": path("java-engineer", "multithreading"),
+  },
+  "sql-server-dba": {
+    // Data Architecture — shared with Data Engineer
+    "Dimensional Modeling (Star/Snowflake)": path("data-engineer", "dimensional-modeling"),
+    "Lakehouse & Warehouse Patterns": path("data-engineer", "lakehouse-and-warehouse-patterns"),
+    "Data Governance & Lineage": path("data-engineer", "data-governance-and-lineage"),
+    // SQL + AWS — shared with Data Engineer - AWS
+    "SQL Fundamentals": path("data-engineer-aws", "sql-fundamentals"),
+    "Joins": path("data-engineer-aws", "joins"),
+    "Aggregation & Grouping": path("data-engineer-aws", "aggregation-and-grouping"),
+    "IAM & Security": path("data-engineer-aws", "iam-and-security"),
+    "Compute Services": path("data-engineer-aws", "compute-services"),
+    "Storage Services": path("data-engineer-aws", "storage-services"),
+    // Java — shared with Java Engineer
+    "Core Language Features": path("java-engineer", "syntax-and-basic-operations"),
+    "Collections & Streams": path("java-engineer", "collections-and-streams"),
+    "OOP & Advanced Concepts": path("java-engineer", "object-oriented-programming"),
+  },
 };
 
 /**
