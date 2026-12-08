@@ -11,7 +11,7 @@ import StudentPool from "./student-pool";
 
 interface Props {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ tab?: string; subject?: string; topic?: string }>;
+  searchParams: Promise<{ tab?: string; subject?: string; topic?: string; path?: string; master?: string }>;
 }
 
 function pct(score: number, total: number) {
@@ -30,7 +30,7 @@ function formatDate(iso: string) {
 
 export default async function AdminUserDetailPage({ params, searchParams }: Props) {
   const { userId } = await params;
-  const { tab, subject: poolSubject, topic: poolTopic } = await searchParams;
+  const { tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster } = await searchParams;
   const showPool = tab === "pool";
   const supabase = createAdminClient();
 
@@ -121,7 +121,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       </div>
 
       {showPool ? (
-        <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} />
+        <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} />
       ) : (
       <>
 

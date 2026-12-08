@@ -1,105 +1,93 @@
-import type { TopicPool, SeedQuestion } from "../types";
+import type { TopicPool } from "../types";
 
-const q = (section: string, question: string, options: SeedQuestion["options"], correct: SeedQuestion["correct"], explanation: string, code?: string): SeedQuestion =>
-  ({ section, question, options, correct, explanation, ...(code ? { code } : {}) });
-
-const A = "var vs let vs const";
-const B = "Hoisting";
-const C = "Closures";
-const D = "Block Scope and the Loop Bug";
-const E = "Arrow Functions";
-const F = "Truthy and Falsy Values";
-const G = "Optional Chaining (?.) and Nullish Coalescing (??)";
-const H = "Short-Circuit Evaluation";
-
+// Questions 1–50 were written for the pool; 30 of them are retired (kept so ids keep their
+// positions). Questions 51–80 are the original fixed topic test, in order (sections "Original set 1–3").
+// scripts/backfill-legacy-history.mjs relies on this order to carry students' taken questions over.
 export const pool: TopicPool = {
   kind: "topic",
   subject: "javascript",
   topicSlug: "syntax-compilation",
   idPrefix: "js.syntax",
   questions: [
-    q(A, "What scope does var have?", ["Block scope", "Function scope", "Module scope only", "No scope"], 1, "var ignores blocks like if and for."),
-    q(A, "What does this log?", ["ReferenceError", "2", "1", "undefined"], 1, "var x inside the if is the same function-scoped variable.", `var x = 1;
-if (true) { var x = 2; }
-console.log(x);`),
-    q(A, "What does this log?", ["2", "1", "ReferenceError", "undefined"], 1, "let inside the block is a separate variable.", `let y = 1;
-if (true) { let y = 2; }
-console.log(y);`),
-    q(A, "Can you redeclare a let variable in the same scope?", ["Yes", "No — SyntaxError", "Only with var", "Only in functions"], 1, "var allows redeclaration; let and const don't."),
-    q(A, "Which should be your default declaration?", ["var", "const, switching to let only when reassignment is needed", "let always", "None"], 1, "Signals intent clearly."),
-    q(A, "Does a top-level var in a browser script create a property on window?", ["No", "Yes", "Only in modules", "Only for functions"], 1, "let and const don't."),
-
-    q(B, "What does this log?", ["ReferenceError", "undefined", "5", "null"], 1, "The var declaration is hoisted, but not its value.", `console.log(a);
-var a = 5;`),
-    q(B, "What does this do?", ["Logs undefined", "Throws a ReferenceError", "Logs 5", "Logs null"], 1, "let is in the temporal dead zone until its declaration.", `console.log(b);
-let b = 5;`),
-    q(B, "Can you call a function declaration before it appears in the code?", ["No", "Yes — function declarations are fully hoisted", "Only arrow functions", "Only in strict mode"], 1, "The whole function is hoisted."),
-    q(B, "What does this do?", ["Logs hi", "TypeError: greet is not a function", "ReferenceError always", "Nothing"], 1, "var greet is hoisted as undefined; calling undefined throws.", `greet();
-var greet = function () { console.log("hi"); };`),
-    q(B, "What is the temporal dead zone?", ["A deleted variable", "The time between entering a scope and a let/const declaration, when access throws", "A slow loop", "Garbage collection"], 1, "It catches use-before-declare bugs."),
-    q(B, "Are class declarations hoisted like function declarations?", ["Yes, usable before", "No — they're in the temporal dead zone like let", "Only static classes", "Only in modules"], 1, "Using a class before its declaration throws."),
-
-    q(C, "What is a closure?", ["A closed loop", "A function that remembers variables from the scope where it was created", "A private class", "A finished promise"], 1, "Even after the outer function returns."),
-    q(C, "What does this log?", ["1 1", "1 2", "0 0", "undefined"], 1, "Each call updates the same captured count.", `function counter() {
-  let count = 0;
-  return () => ++count;
-}
-const next = counter();
-console.log(next(), next());`),
-    q(C, "Two counters made by counter() — do they share count?", ["Yes", "No — each call to counter creates a new scope", "Only the first", "Only if const"], 1, "Separate closures, separate state."),
-    q(C, "What's a practical use of closures?", ["Sorting", "Private state, e.g. a module that exposes only some functions", "CSS", "Faster loops"], 1, "Data hiding without classes."),
-    q(C, "What does makeMultiplier(3)(4) return?", ["7", "12", "3", "A function"], 1, "The inner function remembers factor.", `const makeMultiplier = (factor) => (n) => n * factor;`),
-    q(C, "Does a closure capture a variable's value or the variable itself?", ["The value at creation time", "The variable — it sees later changes", "Neither", "Only constants"], 1, "Closures hold live references."),
-    q(C, "What does this log?", ["1", "2", "undefined", "Error"], 1, "The closure reads x when it runs, after x was changed.", `let x = 1;
-const show = () => console.log(x);
-x = 2;
-show();`),
-
-    q(D, "What does this log?", ["0 1 2", "3 3 3", "undefined", "0 0 0"], 1, "One shared var i; the timeouts run after the loop ends.", `for (var i = 0; i < 3; i++) {
-  setTimeout(() => console.log(i));
-}`),
-    q(D, "How do you fix the var loop bug most simply?", ["Use a while loop", "Declare the counter with let", "Use setInterval", "Remove setTimeout"], 1, "let creates a new binding per iteration."),
-    q(D, "What does this log?", ["3 3 3", "0 1 2", "undefined", "1 2 3"], 1, "let gives each iteration its own i.", `for (let i = 0; i < 3; i++) {
-  setTimeout(() => console.log(i));
-}`),
-    q(D, "Before let existed, how was the loop bug fixed?", ["It wasn't", "Wrap the body in an IIFE that takes i as a parameter", "Use eval", "Use global variables"], 1, "Each call created a new scope."),
-    q(D, "Is a variable declared with let inside an if block available after the block?", ["Yes", "No", "Only if true", "Only in loops"], 1, "Block scoped."),
-    q(D, "What does this log?", ["1", "ReferenceError", "undefined", "null"], 1, "msg only exists inside the block.", `{
-  const msg = "hi";
-}
-console.log(msg);`),
-
-    q(E, "What does const add = (a, b) => a + b; return for add(2, 3)?", ["undefined", "5", "23", "A function"], 1, "Concise body returns its expression."),
-    q(E, "How is this determined inside an arrow function?", ["By how it's called", "From the enclosing scope (lexical this)", "Always window", "Always undefined"], 1, "Arrows don't bind this."),
-    q(E, "What does this log?", ["Ana", "undefined", "Error", "obj"], 1, "The arrow uses the outer this, not obj.", `const obj = {
-  name: "Ana",
-  greet: () => console.log(this?.name),
-};
-obj.greet();`),
-    q(E, "Why are arrows convenient inside setTimeout within a method?", ["They're faster", "They keep the method's this", "They block", "They return promises"], 1, "No need for .bind(this)."),
-    q(E, "What does () => { value: 1 } return?", ["{ value: 1 }", "undefined — the braces are a function body", "1", "An error"], 1, "Wrap the object in parentheses."),
-    q(E, "Can arrow functions be used as constructors with new?", ["Yes", "No", "Only named ones", "Only in classes"], 1, "TypeError: not a constructor."),
-
-    q(F, "Which of these is truthy?", ["0", "\"\"", "\"0\"", "null"], 2, "Non-empty strings are truthy."),
-    q(F, "Is {} truthy?", ["No", "Yes", "Only if it has keys", "It throws"], 1, "All objects are truthy."),
-    q(F, "What does !!NaN evaluate to?", ["true", "false", "NaN", "It throws"], 1, "NaN is falsy."),
-    q(F, "How many falsy values are there (excluding document.all)?", ["3", "8: false, 0, -0, 0n, \"\", null, undefined, NaN", "5", "Infinite"], 1, "Everything else is truthy."),
-    q(F, "What does if ([]) { console.log(\"yes\") } do?", ["Nothing", "Logs yes", "Throws", "Logs no"], 1, "Empty arrays are truthy."),
-    q(F, "What does Boolean(\" \") (a single space) return?", ["false", "true", "undefined", "It throws"], 1, "A space is a non-empty string."),
-
-    q(G, "What does user?.profile?.email return if profile is null?", ["null", "undefined", "It throws", "\"\""], 1, "?. returns undefined when it hits null/undefined."),
-    q(G, "What does null ?? \"default\" return?", ["null", "\"default\"", "undefined", "It throws"], 1, "?? replaces null or undefined."),
-    q(G, "What does \"\" ?? \"default\" return?", ["\"default\"", "\"\"", "undefined", "null"], 1, "\"\" is not null or undefined."),
-    q(G, "What does false ?? true return?", ["true", "false", "undefined", "null"], 1, "?? only checks null/undefined."),
-    q(G, "What does arr?.[0] do when arr is undefined?", ["Throws", "Returns undefined", "Returns null", "Returns []"], 1, "Optional element access."),
-    q(G, "Can you write a ?? b || c without parentheses?", ["Yes", "No — mixing ?? with || or && needs parentheses", "Only in Node", "Only with numbers"], 1, "SyntaxError otherwise."),
-
-    q(H, "What does \"a\" && \"b\" return?", ["true", "\"b\"", "\"a\"", "false"], 1, "&& returns the last value if all are truthy."),
-    q(H, "What does null || \"fallback\" return?", ["null", "\"fallback\"", "true", "undefined"], 1, "|| returns the first truthy value."),
-    q(H, "What does 0 && expensive() do?", ["Calls expensive", "Returns 0 without calling expensive", "Throws", "Returns false"], 1, "Short-circuit stops at the first falsy operand."),
-    q(H, "What does \"x\" || expensive() do?", ["Calls expensive", "Returns \"x\" without calling expensive", "Returns true", "Throws"], 1, "|| stops at the first truthy operand."),
-    q(H, "What does count || 10 give when count is 0?", ["0", "10", "undefined", "null"], 1, "Use ?? to keep 0."),
-    q(H, "What does a ||= b do?", ["Always assigns b", "Assigns b only if a is falsy", "Compares", "Throws"], 1, "Logical assignment."),
-    q(C, "Why can closures cause memory to stay in use?", ["They can't", "Captured variables stay alive as long as the closure is reachable", "They copy the heap", "They block garbage collection entirely"], 1, "Release references you no longer need."),
+    {"section":"var vs let vs const","question":"What scope does var have?","options":["Block scope","Function scope","Module scope only","No scope"],"correct":1,"explanation":"var ignores blocks like if and for."},
+    {"section":"var vs let vs const","question":"What does this log?","options":["ReferenceError","2","1","undefined"],"correct":1,"explanation":"var x inside the if is the same function-scoped variable.","code":"var x = 1;\nif (true) { var x = 2; }\nconsole.log(x);"},
+    {"section":"var vs let vs const","question":"What does this log?","options":["2","1","ReferenceError","undefined"],"correct":1,"explanation":"let inside the block is a separate variable.","code":"let y = 1;\nif (true) { let y = 2; }\nconsole.log(y);"},
+    {"section":"var vs let vs const","question":"Can you redeclare a let variable in the same scope?","options":["Yes","No — SyntaxError","Only with var","Only in functions"],"correct":1,"explanation":"var allows redeclaration; let and const don't.","status":"retired"},
+    {"section":"var vs let vs const","question":"Which should be your default declaration?","options":["var","const, switching to let only when reassignment is needed","let always","None"],"correct":1,"explanation":"Signals intent clearly.","status":"retired"},
+    {"section":"var vs let vs const","question":"Does a top-level var in a browser script create a property on window?","options":["No","Yes","Only in modules","Only for functions"],"correct":1,"explanation":"let and const don't.","status":"retired"},
+    {"section":"Hoisting","question":"What does this log?","options":["ReferenceError","undefined","5","null"],"correct":1,"explanation":"The var declaration is hoisted, but not its value.","code":"console.log(a);\nvar a = 5;"},
+    {"section":"Hoisting","question":"What does this do?","options":["Logs undefined","Throws a ReferenceError","Logs 5","Logs null"],"correct":1,"explanation":"let is in the temporal dead zone until its declaration.","code":"console.log(b);\nlet b = 5;"},
+    {"section":"Hoisting","question":"Can you call a function declaration before it appears in the code?","options":["No","Yes — function declarations are fully hoisted","Only arrow functions","Only in strict mode"],"correct":1,"explanation":"The whole function is hoisted."},
+    {"section":"Hoisting","question":"What does this do?","options":["Logs hi","TypeError: greet is not a function","ReferenceError always","Nothing"],"correct":1,"explanation":"var greet is hoisted as undefined; calling undefined throws.","code":"greet();\nvar greet = function () { console.log(\"hi\"); };","status":"retired"},
+    {"section":"Hoisting","question":"What is the temporal dead zone?","options":["A deleted variable","The time between entering a scope and a let/const declaration, when access throws","A slow loop","Garbage collection"],"correct":1,"explanation":"It catches use-before-declare bugs.","status":"retired"},
+    {"section":"Hoisting","question":"Are class declarations hoisted like function declarations?","options":["Yes, usable before","No — they're in the temporal dead zone like let","Only static classes","Only in modules"],"correct":1,"explanation":"Using a class before its declaration throws.","status":"retired"},
+    {"section":"Closures","question":"What is a closure?","options":["A closed loop","A function that remembers variables from the scope where it was created","A private class","A finished promise"],"correct":1,"explanation":"Even after the outer function returns.","status":"retired"},
+    {"section":"Closures","question":"What does this log?","options":["1 1","1 2","0 0","undefined"],"correct":1,"explanation":"Each call updates the same captured count.","code":"function counter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = counter();\nconsole.log(next(), next());"},
+    {"section":"Closures","question":"Two counters made by counter() — do they share count?","options":["Yes","No — each call to counter creates a new scope","Only the first","Only if const"],"correct":1,"explanation":"Separate closures, separate state."},
+    {"section":"Closures","question":"What's a practical use of closures?","options":["Sorting","Private state, e.g. a module that exposes only some functions","CSS","Faster loops"],"correct":1,"explanation":"Data hiding without classes."},
+    {"section":"Closures","question":"What does makeMultiplier(3)(4) return?","options":["7","12","3","A function"],"correct":1,"explanation":"The inner function remembers factor.","code":"const makeMultiplier = (factor) => (n) => n * factor;","status":"retired"},
+    {"section":"Closures","question":"Does a closure capture a variable's value or the variable itself?","options":["The value at creation time","The variable — it sees later changes","Neither","Only constants"],"correct":1,"explanation":"Closures hold live references.","status":"retired"},
+    {"section":"Closures","question":"What does this log?","options":["1","2","undefined","Error"],"correct":1,"explanation":"The closure reads x when it runs, after x was changed.","code":"let x = 1;\nconst show = () => console.log(x);\nx = 2;\nshow();","status":"retired"},
+    {"section":"Block Scope and the Loop Bug","question":"What does this log?","options":["0 1 2","3 3 3","undefined","0 0 0"],"correct":1,"explanation":"One shared var i; the timeouts run after the loop ends.","code":"for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i));\n}"},
+    {"section":"Block Scope and the Loop Bug","question":"How do you fix the var loop bug most simply?","options":["Use a while loop","Declare the counter with let","Use setInterval","Remove setTimeout"],"correct":1,"explanation":"let creates a new binding per iteration."},
+    {"section":"Block Scope and the Loop Bug","question":"What does this log?","options":["3 3 3","0 1 2","undefined","1 2 3"],"correct":1,"explanation":"let gives each iteration its own i.","code":"for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i));\n}"},
+    {"section":"Block Scope and the Loop Bug","question":"Before let existed, how was the loop bug fixed?","options":["It wasn't","Wrap the body in an IIFE that takes i as a parameter","Use eval","Use global variables"],"correct":1,"explanation":"Each call created a new scope.","status":"retired"},
+    {"section":"Block Scope and the Loop Bug","question":"Is a variable declared with let inside an if block available after the block?","options":["Yes","No","Only if true","Only in loops"],"correct":1,"explanation":"Block scoped.","status":"retired"},
+    {"section":"Block Scope and the Loop Bug","question":"What does this log?","options":["1","ReferenceError","undefined","null"],"correct":1,"explanation":"msg only exists inside the block.","code":"{\n  const msg = \"hi\";\n}\nconsole.log(msg);","status":"retired"},
+    {"section":"Arrow Functions","question":"What does const add = (a, b) => a + b; return for add(2, 3)?","options":["undefined","5","23","A function"],"correct":1,"explanation":"Concise body returns its expression."},
+    {"section":"Arrow Functions","question":"How is this determined inside an arrow function?","options":["By how it's called","From the enclosing scope (lexical this)","Always window","Always undefined"],"correct":1,"explanation":"Arrows don't bind this."},
+    {"section":"Arrow Functions","question":"What does this log?","options":["Ana","undefined","Error","obj"],"correct":1,"explanation":"The arrow uses the outer this, not obj.","code":"const obj = {\n  name: \"Ana\",\n  greet: () => console.log(this?.name),\n};\nobj.greet();","status":"retired"},
+    {"section":"Arrow Functions","question":"Why are arrows convenient inside setTimeout within a method?","options":["They're faster","They keep the method's this","They block","They return promises"],"correct":1,"explanation":"No need for .bind(this).","status":"retired"},
+    {"section":"Arrow Functions","question":"What does () => { value: 1 } return?","options":["{ value: 1 }","undefined — the braces are a function body","1","An error"],"correct":1,"explanation":"Wrap the object in parentheses.","status":"retired"},
+    {"section":"Arrow Functions","question":"Can arrow functions be used as constructors with new?","options":["Yes","No","Only named ones","Only in classes"],"correct":1,"explanation":"TypeError: not a constructor.","status":"retired"},
+    {"section":"Truthy and Falsy Values","question":"Which of these is truthy?","options":["0","\"\"","\"0\"","null"],"correct":2,"explanation":"Non-empty strings are truthy."},
+    {"section":"Truthy and Falsy Values","question":"Is {} truthy?","options":["No","Yes","Only if it has keys","It throws"],"correct":1,"explanation":"All objects are truthy."},
+    {"section":"Truthy and Falsy Values","question":"What does !!NaN evaluate to?","options":["true","false","NaN","It throws"],"correct":1,"explanation":"NaN is falsy.","status":"retired"},
+    {"section":"Truthy and Falsy Values","question":"How many falsy values are there (excluding document.all)?","options":["3","8: false, 0, -0, 0n, \"\", null, undefined, NaN","5","Infinite"],"correct":1,"explanation":"Everything else is truthy.","status":"retired"},
+    {"section":"Truthy and Falsy Values","question":"What does if ([]) { console.log(\"yes\") } do?","options":["Nothing","Logs yes","Throws","Logs no"],"correct":1,"explanation":"Empty arrays are truthy.","status":"retired"},
+    {"section":"Truthy and Falsy Values","question":"What does Boolean(\" \") (a single space) return?","options":["false","true","undefined","It throws"],"correct":1,"explanation":"A space is a non-empty string.","status":"retired"},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"What does user?.profile?.email return if profile is null?","options":["null","undefined","It throws","\"\""],"correct":1,"explanation":"?. returns undefined when it hits null/undefined."},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"What does null ?? \"default\" return?","options":["null","\"default\"","undefined","It throws"],"correct":1,"explanation":"?? replaces null or undefined."},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"What does \"\" ?? \"default\" return?","options":["\"default\"","\"\"","undefined","null"],"correct":1,"explanation":"\"\" is not null or undefined.","status":"retired"},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"What does false ?? true return?","options":["true","false","undefined","null"],"correct":1,"explanation":"?? only checks null/undefined.","status":"retired"},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"What does arr?.[0] do when arr is undefined?","options":["Throws","Returns undefined","Returns null","Returns []"],"correct":1,"explanation":"Optional element access.","status":"retired"},
+    {"section":"Optional Chaining (?.) and Nullish Coalescing (??)","question":"Can you write a ?? b || c without parentheses?","options":["Yes","No — mixing ?? with || or && needs parentheses","Only in Node","Only with numbers"],"correct":1,"explanation":"SyntaxError otherwise.","status":"retired"},
+    {"section":"Short-Circuit Evaluation","question":"What does \"a\" && \"b\" return?","options":["true","\"b\"","\"a\"","false"],"correct":1,"explanation":"&& returns the last value if all are truthy."},
+    {"section":"Short-Circuit Evaluation","question":"What does null || \"fallback\" return?","options":["null","\"fallback\"","true","undefined"],"correct":1,"explanation":"|| returns the first truthy value."},
+    {"section":"Short-Circuit Evaluation","question":"What does 0 && expensive() do?","options":["Calls expensive","Returns 0 without calling expensive","Throws","Returns false"],"correct":1,"explanation":"Short-circuit stops at the first falsy operand.","status":"retired"},
+    {"section":"Short-Circuit Evaluation","question":"What does \"x\" || expensive() do?","options":["Calls expensive","Returns \"x\" without calling expensive","Returns true","Throws"],"correct":1,"explanation":"|| stops at the first truthy operand.","status":"retired"},
+    {"section":"Short-Circuit Evaluation","question":"What does count || 10 give when count is 0?","options":["0","10","undefined","null"],"correct":1,"explanation":"Use ?? to keep 0.","status":"retired"},
+    {"section":"Short-Circuit Evaluation","question":"What does a ||= b do?","options":["Always assigns b","Assigns b only if a is falsy","Compares","Throws"],"correct":1,"explanation":"Logical assignment.","status":"retired"},
+    {"section":"Closures","question":"Why can closures cause memory to stay in use?","options":["They can't","Captured variables stay alive as long as the closure is reachable","They copy the heap","They block garbage collection entirely"],"correct":1,"explanation":"Release references you no longer need.","status":"retired"},
+    {"section":"Original set 1","question":"What is logged?","code":"console.log(x);\nvar x = 5;","options":["5","ReferenceError","undefined","null"],"correct":2,"explanation":"var declarations are hoisted to the top of their scope and initialized to undefined. The assignment (x = 5) is NOT hoisted. So console.log(x) runs before assignment, logging undefined."},
+    {"section":"Original set 1","question":"What is the bug?","code":"const obj = { name: 'Jason' };\nobj = { name: 'Sam' }; // line A\nobj.name = 'Sam';      // line B","options":["Both lines throw","Line A throws — const prevents reassignment; Line B works","Both lines work","Line B throws — objects are immutable"],"correct":1,"explanation":"const prevents reassigning the variable binding (line A throws TypeError). But the object itself is mutable — you can change its properties (line B works fine)."},
+    {"section":"Original set 1","question":"What is logged?","code":"for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}","options":["0 1 2","3 3 3","0 0 0","1 2 3"],"correct":1,"explanation":"var is function-scoped. All three closures reference the same i. The loop finishes (i = 3) before any setTimeout fires. All three log 3."},
+    {"section":"Original set 1","question":"What error does accessing a let variable before its declaration throw?","code":"console.log(y);\nlet y = 10;","options":["undefined","null","ReferenceError","TypeError"],"correct":2,"explanation":"let declarations are hoisted but not initialized. Accessing them before the declaration line is in the Temporal Dead Zone (TDZ), which throws a ReferenceError."},
+    {"section":"Original set 1","question":"Which function call works?","code":"greet();     // line A\nsayHi();     // line B\n\nfunction greet() { console.log('hello'); }\nvar sayHi = function() { console.log('hi'); };","options":["Both work","Only line A works","Only line B works","Neither works"],"correct":1,"explanation":"Function declarations are fully hoisted — greet is callable before its definition. sayHi is a function expression assigned to var — var is hoisted as undefined, so calling it throws TypeError."},
+    {"section":"Original set 1","question":"What is logged?","code":"var a = 1;\nfunction test() {\n  console.log(a); // A\n  if (true) {\n    var a = 2;\n  }\n  console.log(a); // B\n}\ntest();","options":["1 2","undefined 2","1 1","ReferenceError"],"correct":1,"explanation":"var is function-scoped. The inner var a is hoisted to the top of test() and shadows the outer a. At A, it's hoisted but uninitialized: undefined. At B, the if block ran: a=2."},
+    {"section":"Original set 1","question":"What is 'function scope'?","options":["All variables declared inside a function are accessible everywhere in the program","Variables declared with var inside a function are only accessible within that function","Only let and const are function-scoped","Functions create a new global scope"],"correct":1,"explanation":"Variables declared with var are function-scoped — they exist from the top of their containing function to its end. They're not accessible outside the function (unless returned)."},
+    {"section":"Original set 1","question":"What is logged?","code":"let counter = 0;\nfunction inc() { counter++; }\ninc(); inc(); inc();\nconsole.log(counter);","options":["0","1","3","ReferenceError"],"correct":2,"explanation":"inc() closes over the outer counter variable. Each call increments it. After 3 calls, counter is 3. This is a simple closure — inner function accesses outer scope."},
+    {"section":"Original set 1","question":"What is a 'temporal dead zone'?","options":["The gap between component mount and first render","The period between entering a scope and reaching a let/const declaration — accessing it throws ReferenceError","A delay introduced by async code","The time between module parsing and execution"],"correct":1,"explanation":"let and const are hoisted to the top of their block but not initialized. The TDZ is the period from scope entry to the declaration line. Any access in that window throws ReferenceError."},
+    {"section":"Original set 1","question":"What is logged?","code":"function outer() {\n  let x = 10;\n  return function inner() {\n    x += 5;\n    return x;\n  };\n}\nconst fn = outer();\nconsole.log(fn(), fn());","options":["15 15","15 20","10 15","15 10"],"correct":1,"explanation":"outer() returns inner which closes over x=10. First fn(): x+=5 → x=15, returns 15. Second fn(): x+=5 → x=20, returns 20. The same x is shared across calls."},
+    {"section":"Original set 2","question":"What is the output?","code":"{\n  let blockScoped = 'inside';\n  var funcScoped = 'also inside';\n}\nconsole.log(typeof blockScoped);\nconsole.log(typeof funcScoped);","options":["'string' 'string'","'undefined' 'string'","ReferenceError for blockScoped","'string' 'undefined'"],"correct":1,"explanation":"let is block-scoped — blockScoped is not accessible outside the block. typeof on an undeclared name returns 'undefined' (doesn't throw). var is function-scoped — funcScoped leaks out of the block."},
+    {"section":"Original set 2","question":"What is logged?","code":"function outer() {\n  var x = 10;\n  function inner() {\n    console.log(x);\n  }\n  inner();\n}\nouter();","options":["undefined","10","ReferenceError","null"],"correct":1,"explanation":"inner() closes over outer's scope. x is 10 at the time inner runs. Closures capture the variable by reference — inner sees x = 10."},
+    {"section":"Original set 2","question":"What is the TDZ (Temporal Dead Zone)?","options":["The gap between a module loading and executing","The window between a let/const entering scope and the declaration line being reached","The period between component mount and effect firing","Dead code that's never reached"],"correct":1,"explanation":"let/const are hoisted to the top of their block but not initialized. The TDZ is the period from the start of the block to the declaration line. Accessing the variable during TDZ throws ReferenceError."},
+    {"section":"Original set 2","question":"What is logged?","code":"for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}","options":["3 3 3","0 1 2","0 0 0","1 2 3"],"correct":1,"explanation":"let creates a new binding per iteration. Each closure captures its own i (0, 1, 2). Unlike var, they don't share the same variable."},
+    {"section":"Original set 2","question":"What is a closure?","options":["A self-invoking function","A function that retains access to variables from its outer scope even after that scope has closed","A sealed object that can't be modified","A function with no return value"],"correct":1,"explanation":"A closure is a function that captures its surrounding scope. Even after the outer function returns, the inner function can still access and modify the outer function's variables."},
+    {"section":"Original set 2","question":"What is logged?","code":"const x = 1;\n{\n  const x = 2;\n  console.log(x); // A\n}\nconsole.log(x); // B","options":["2 2","1 1","2 1","1 2"],"correct":2,"explanation":"const is block-scoped. The inner x=2 is a new binding inside the block. A logs 2 (inner). After the block, x refers to the outer x=1. B logs 1."},
+    {"section":"Original set 2","question":"What is 'hoisting'?","options":["Moving code to the top of the file","The behavior where variable and function declarations are conceptually moved to the top of their scope during the creation phase","An optimization that re-orders statements","A module loading strategy"],"correct":1,"explanation":"During execution context creation, JavaScript identifies all var declarations and function declarations and allocates memory for them before any code runs. var is initialized to undefined; function declarations are fully initialized."},
+    {"section":"Original set 2","question":"What is logged?","code":"const fns = [];\nfor (let i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns.map(f => f()));","options":["[3, 3, 3]","[0, 1, 2]","[0, 0, 0]","TypeError"],"correct":1,"explanation":"let creates a new binding per iteration. Each closure captures its own copy of i. fns[0]() returns 0, fns[1]() returns 1, fns[2]() returns 2."},
+    {"section":"Original set 2","question":"What is logged?","code":"function outer(x) {\n  return function(y) {\n    return function(z) {\n      return x + y + z;\n    };\n  };\n}\nconsole.log(outer(1)(2)(3));","options":["123","6","TypeError","NaN"],"correct":1,"explanation":"Curried function through closures. outer(1) returns a function with x=1 in scope. That function(2) returns another with y=2 in scope. final(3): x+y+z = 1+2+3 = 6."},
+    {"section":"Original set 2","question":"What is the difference between const and Object.freeze()?","options":["They are identical","const prevents binding reassignment; Object.freeze prevents property mutation on the object","Object.freeze also prevents reassignment","const deep-freezes nested objects"],"correct":1,"explanation":"const obj = {} prevents obj = newValue. But obj.x = 1 still works. Object.freeze(obj) prevents adding/changing/deleting properties. Neither freezes nested objects."},
+    {"section":"Original set 3","question":"What is logged?","code":"console.log(typeof undeclaredVar);","options":["ReferenceError","'undefined'","undefined","null"],"correct":1,"explanation":"typeof is special — it doesn't throw for undeclared variables. It returns the string 'undefined'."},
+    {"section":"Original set 3","question":"What is the bug?","code":"function makeAdder(x) {\n  return function(y) {\n    return x + y;\n  };\n}\n\nconst add5 = makeAdder(5);\nconst add10 = makeAdder(10);\nconsole.log(add5(3), add10(3));","options":["There is no bug — this logs 8 13","Both return 13 because they share x","ReferenceError — x is out of scope","NaN NaN"],"correct":0,"explanation":"No bug here — this is the classic closure factory pattern. add5 closes over x=5; add10 closes over x=10. Each closure has its own independent x. Logs 8 and 13."},
+    {"section":"Original set 3","question":"What does const actually prevent?","options":["All mutation of the value","Reassignment of the variable binding","Adding properties to objects","Changing array contents"],"correct":1,"explanation":"const only prevents reassignment (variable = new value). The value itself can still be mutated — object properties can be added/changed, arrays can be pushed to."},
+    {"section":"Original set 3","question":"What is logged?","code":"var x = 1;\nfunction test() {\n  console.log(x); // before the inner var\n  var x = 2;\n  console.log(x);\n}\ntest();","options":["1 2","2 2","undefined 2","ReferenceError"],"correct":2,"explanation":"var inside test() is hoisted to the top of test() — it shadows the outer x. But only the declaration is hoisted, not the assignment. So the first log sees the hoisted (but unassigned) x: undefined. Then x = 2 runs, so the second log is 2."},
+    {"section":"Original set 3","question":"What is logged?","code":"const counter = (function() {\n  let count = 0;\n  return { inc: () => ++count, get: () => count };\n})();\n\ncounter.inc();\ncounter.inc();\nconsole.log(counter.get());","options":["0","1","2","undefined"],"correct":2,"explanation":"This is an IIFE that creates a closure. count is private. Each .inc() increments it. .get() reads it. After two increments, count is 2."},
+    {"section":"Original set 3","question":"What is logged?","code":"function test() {\n  console.log(1);\n  return;\n  console.log(2);\n}\ntest();","options":["1 2","1","2","TypeError"],"correct":1,"explanation":"return exits the function immediately. console.log(2) is dead code — it's never reached. Only 1 is logged."},
+    {"section":"Original set 3","question":"What is a 'pure function'?","options":["A function declared with const","A function that always returns the same output for the same input and has no side effects","A function with no parameters","A function that only uses let"],"correct":1,"explanation":"Pure functions are deterministic (same inputs → same output) and free of side effects (no mutations, no I/O, no external state changes). They're easier to test, cache, and compose."},
+    {"section":"Original set 3","question":"What is logged?","code":"var x = 'global';\nfunction test() {\n  return x;\n  var x = 'local';\n}\nconsole.log(test());","options":["'global'","'local'","undefined","ReferenceError"],"correct":2,"explanation":"var x inside test() is hoisted to the top of test(), shadowing the global x. But the assignment var x = 'local' hasn't run yet when return executes. x is hoisted but uninitialized: undefined."},
+    {"section":"Original set 3","question":"What is logged?","code":"const multiply = x => y => x * y;\nconst triple = multiply(3);\nconsole.log(triple(5), triple(10));","options":["15 30","5 10","TypeError","NaN NaN"],"correct":0,"explanation":"multiply(3) returns a function with x=3 in its closure. triple(5): 3*5=15. triple(10): 3*10=30. This is partial application via closures."},
+    {"section":"Original set 3","question":"What is a 'side effect' in programming?","options":["An error that occurs unexpectedly","Any observable change to state outside the function: mutations, console.log, fetch, writing to files","A slow operation","A syntax error"],"correct":1,"explanation":"Side effects are observable state changes outside the function scope: mutating arguments, writing to external state, logging, network requests, timers. Pure functions have none of these."},
   ],
 };

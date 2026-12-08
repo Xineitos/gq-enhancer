@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchAll } from "@/lib/supabase/fetch-all";
+import { getPoolCounts } from "@/lib/pools/counts";
 import { learningPaths } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
 import Collapsible from "@/components/collapsible";
 import PoolQuestionCard from "@/components/admin/pool-question-card";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
+import { pathTopicGroups, pathsUsingTopic, type NavTopic } from "@/lib/pools/path-topics";
 
 // Admin → Question Bank: every path's topic pools (editable) and domain master pools (view-only).
 // (Access is restricted to admins by app/admin/layout.tsx.)
@@ -15,19 +16,6 @@ const POOL_SIZE = 50;
 
 interface Props {
   searchParams: Promise<{ subject?: string; topic?: string; status?: string; section?: string; master?: string; mt?: string; path?: string }>;
-}
-
-interface CountRow {
-  subject: string;
-  topic_slug: string;
-  status: "draft" | "active" | "retired";
-}
-
-interface MasterCountRow {
-  path_id: string;
-  subject: string;
-  topic_slug: string;
-  status: "draft" | "active" | "retired";
 }
 
 interface QuestionRow {
@@ -54,39 +42,6 @@ function poolBadge(active: number) {
   );
 }
 
-interface NavTopic {
-  subject: string;
-  slug: string;
-  title: string;
-}
-
-/** Every testable topic of a path, grouped by domain: its own topics, linked (shared) topics and area extras. */
-function pathTopicGroups(path: (typeof learningPaths)[number]): { domain: string; topics: NavTopic[] }[] {
-  return path.domains
-    .map((d) => {
-      const seen = new Set<string>();
-      const topics: NavTopic[] = [];
-      const add = (t: NavTopic) => {
-        const k = `${t.subject}/${t.slug}`;
-        if (!seen.has(k)) {
-          seen.add(k);
-          topics.push(t);
-        }
-      };
-      for (const area of d.areas) {
-        for (const t of area.topics) {
-          if (t.notCovered) continue;
-          add(t.link ? { subject: t.link.subject, slug: t.link.slug, title: t.title } : { subject: path.id, slug: t.slug, title: t.title });
-        }
-        for (const e of area.extras) {
-          add({ subject: e.subject, slug: e.slug, title: getTopicBySlug(e.subject as never, e.slug)?.title ?? e.slug });
-        }
-      }
-      return { domain: d.name, topics };
-    })
-    .filter((g) => g.topics.length > 0);
-}
-
 function href(params: Record<string, string | undefined>) {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
   return `/admin/question-bank?${qs.toString()}`;
@@ -96,66 +51,65 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   const { subject, topic, status = "active", section, master, mt, path: pathParam } = await searchParams;
   const admin = createAdminClient();
 
-  // Counts for the whole bank (small columns only).
-  const { data: countData, error: countError } = await fetchAll<CountRow>((from, to) =>
-    admin
-      .from("pool_questions")
-      .select("subject, topic_slug, status")
-      .eq("kind", "topic")
-      .order("id")
-      .range(from, to)
-  );
+  const selectedMaster = subject && master ? getMasterSpec(subject, master) : null;
+  const QUESTION_COLS = "id, subject, topic_slug, question, code, options, correct, explanation, section, status, updated_at";
 
-  if (countError) {
+  // Counts, the selected master pool and the selected topic all load in parallel.
+  const [countRes, masterRes, topicRes] = await Promise.all([
+    getPoolCounts(admin),
+    selectedMaster
+      ? admin
+          .from("pool_questions")
+          .select(QUESTION_COLS)
+          .eq("kind", "master")
+          .eq("path_id", selectedMaster.path.id)
+          .in("topic_slug", selectedMaster.topics.map((t) => t.slug))
+          .order("id")
+      : null,
+    subject && topic && !master
+      ? admin.from("pool_questions").select(QUESTION_COLS).eq("kind", "topic").eq("subject", subject).eq("topic_slug", topic).order("id")
+      : null,
+  ]);
+
+  if (countRes.error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
         <h1 className="text-2xl font-bold text-white mb-2">Question Bank</h1>
-        <p className="text-sm text-red-400">Couldn&apos;t load the question bank: {countError.message}</p>
+        <p className="text-sm text-red-400">Couldn&apos;t load the question bank: {countRes.error.message}</p>
         <p className="text-xs text-gray-500 mt-2">Has migration 010_question_pools.sql been run?</p>
       </div>
     );
   }
 
   const counts = new Map<string, { active: number; draft: number; retired: number }>();
-  for (const r of (countData ?? []) as CountRow[]) {
-    const key = `${r.subject}/${r.topic_slug}`;
-    const c = counts.get(key) ?? { active: 0, draft: 0, retired: 0 };
-    c[r.status]++;
-    counts.set(key, c);
+  const masterCounts = new Map<string, number>(); // "path|subject/topic" → active master questions
+  let totalMasterActive = 0;
+  for (const r of countRes.data) {
+    if (r.kind === "master") {
+      if (r.status !== "active") continue;
+      const key = `${r.path_id}|${r.subject}/${r.topic_slug}`;
+      masterCounts.set(key, (masterCounts.get(key) ?? 0) + r.n);
+      totalMasterActive += r.n;
+    } else {
+      const key = `${r.subject}/${r.topic_slug}`;
+      const c = counts.get(key) ?? { active: 0, draft: 0, retired: 0 };
+      c[r.status] += r.n;
+      counts.set(key, c);
+    }
   }
   const countFor = (s: string, t: string) => counts.get(`${s}/${t}`) ?? { active: 0, draft: 0, retired: 0 };
   const totalActive = [...counts.values()].reduce((n, c) => n + c.active, 0);
-
-  // Master pool counts: path → "subject/topic" → active questions.
-  const { data: masterData } = await fetchAll<MasterCountRow>((from, to) =>
-    admin.from("pool_questions").select("path_id, subject, topic_slug, status").eq("kind", "master").order("id").range(from, to)
-  );
-  const masterCounts = new Map<string, number>();
-  for (const r of masterData) {
-    if (r.status !== "active") continue;
-    const key = `${r.path_id}|${r.subject}/${r.topic_slug}`;
-    masterCounts.set(key, (masterCounts.get(key) ?? 0) + 1);
-  }
   const masterTopicCount = (pathId: string, s: string, t: string) => masterCounts.get(`${pathId}|${s}/${t}`) ?? 0;
   const masterActive = (spec: MasterSpec) =>
     spec.topics.reduce((n, t) => n + masterTopicCount(spec.path.id, t.subject, t.slug), 0);
   const masterReady = (spec: MasterSpec) =>
     spec.topics.every((t) => masterTopicCount(spec.path.id, t.subject, t.slug) >= t.quota * 3);
-  const totalMasterActive = masterData.filter((r) => r.status === "active").length;
 
   // Selected master pool
-  const selectedMaster = subject && master ? getMasterSpec(subject, master) : null;
   let masterQuestions: QuestionRow[] = [];
-  if (selectedMaster) {
-    const { data } = await admin
-      .from("pool_questions")
-      .select("id, subject, topic_slug, question, code, options, correct, explanation, section, status, updated_at")
-      .eq("kind", "master")
-      .eq("path_id", selectedMaster.path.id)
-      .in("topic_slug", selectedMaster.topics.map((t) => t.slug))
-      .order("id");
+  if (selectedMaster && masterRes) {
     const inSpec = new Set(selectedMaster.topics.map((t) => `${t.subject}/${t.slug}`));
-    masterQuestions = ((data ?? []) as QuestionRow[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
+    masterQuestions = ((masterRes.data ?? []) as QuestionRow[]).filter((q) => inSpec.has(`${q.subject}/${q.topic_slug}`));
   }
   const masterShown = masterQuestions.filter(
     (q) => (status === "all" || q.status === status) && (!mt || q.topic_slug === mt)
@@ -163,19 +117,8 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   const masterTopicTitle = (slug?: string) => selectedMaster?.topics.find((t) => t.slug === slug)?.title ?? slug ?? "";
 
   // Selected topic
-  let selectedQuestions: QuestionRow[] = [];
-  let selectedTitle = "";
-  if (subject && topic) {
-    selectedTitle = getTopicBySlug(subject as never, topic)?.title ?? topic;
-    const { data } = await admin
-      .from("pool_questions")
-      .select("id, question, code, options, correct, explanation, section, status, updated_at")
-      .eq("kind", "topic")
-      .eq("subject", subject)
-      .eq("topic_slug", topic)
-      .order("id");
-    selectedQuestions = (data ?? []) as QuestionRow[];
-  }
+  const selectedQuestions = ((topicRes?.data ?? []) as QuestionRow[]);
+  const selectedTitle = subject && topic ? getTopicBySlug(subject as never, topic)?.title ?? topic : "";
   const sections = [...new Set(selectedQuestions.map((q) => q.section).filter(Boolean))] as string[];
   const shown = selectedQuestions.filter(
     (q) =>
@@ -183,12 +126,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
       (!section || q.section === section)
   );
   const selectedCount = subject && topic ? countFor(subject, topic) : null;
-  const usedBy =
-    subject && topic
-      ? learningPaths
-          .filter((p) => pathTopicGroups(p).some((g) => g.topics.some((t) => t.subject === subject && t.slug === topic)))
-          .map((p) => p.label)
-      : [];
+  const usedBy = subject && topic ? pathsUsingTopic(subject, topic) : [];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

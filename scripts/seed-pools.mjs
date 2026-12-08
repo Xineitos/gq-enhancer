@@ -36,7 +36,9 @@ async function loadPools() {
 function validate(file, pool) {
   const problems = [];
   if (pool.kind === "topic") {
-    if (pool.questions.length !== TOPIC_POOL_SIZE) problems.push(`has ${pool.questions.length} questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
+    // Retired questions stay in the file (so ids keep their positions) but aren't part of the pool.
+    const active = pool.questions.filter((q) => q.status !== "retired").length;
+    if (active !== TOPIC_POOL_SIZE) problems.push(`has ${active} active questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
   } else if (pool.kind === "master") {
     if (pool.questions.length !== MASTER_POOL_SIZE) problems.push(`has ${pool.questions.length} questions — master pools need exactly ${MASTER_POOL_SIZE}`);
     const perTopic = {};
@@ -52,6 +54,7 @@ function validate(file, pool) {
     if (![0, 1, 2, 3].includes(q.correct)) problems.push(`#${n}: correct must be 0–3`);
     if (!q.explanation?.trim()) problems.push(`#${n}: missing explanation`);
     const key = (q.question + "|" + (q.code ?? "")).trim().toLowerCase();
+    if (q.status === "retired") return;
     if (seenText.has(key)) problems.push(`#${n}: duplicate of #${seenText.get(key)}`);
     seenText.set(key, n);
   });
@@ -65,7 +68,7 @@ function toRows(pool) {
     subject: pool.kind === "master" ? (q.subject ?? pool.pathId) : pool.subject,
     topic_slug: pool.kind === "master" ? q.topic : pool.topicSlug,
     path_id: pool.kind === "master" ? pool.pathId : null,
-    status: "active",
+    status: q.status === "retired" ? "retired" : "active",
     question: q.question,
     code: q.code ?? null,
     options: q.options,

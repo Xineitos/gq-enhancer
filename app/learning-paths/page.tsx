@@ -114,10 +114,11 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     learningPaths[0];
   const meta = SUBJECTS[active.id];
 
-  const { data: results } = await supabase
-    .from("topic_test_results")
-    .select("subject, topic_slug, score, total")
-    .eq("user_id", user.id);
+  // Scores and master pool counts load in parallel.
+  const [{ data: results }, masterCounts] = await Promise.all([
+    supabase.from("topic_test_results").select("subject, topic_slug, score, total").eq("user_id", user.id),
+    masterPoolCounts(active.id),
+  ]);
   const best: BestScores = new Map();
   for (const r of results ?? []) {
     const key = `${r.subject}/${r.topic_slug}`;
@@ -126,7 +127,6 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   }
 
   // Domain master tests: ready once every topic has enough master questions for 3 tests.
-  const masterCounts = await masterPoolCounts(active.id);
   const masters = new Map(
     masterSpecsForPath(active.id).map((spec) => [
       spec.domain.name,

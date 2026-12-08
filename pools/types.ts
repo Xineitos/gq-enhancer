@@ -12,6 +12,8 @@ export interface SeedQuestion {
   /** Index (0–3) of the correct option. Display order is shuffled per test anyway. */
   correct: 0 | 1 | 2 | 3;
   explanation: string;
+  /** Kept in the file so later ids keep their positions, but not drawn for tests. */
+  status?: "retired";
 }
 
 export interface TopicPool {
@@ -21,7 +23,7 @@ export interface TopicPool {
   topicSlug: string;
   /** Prefix for permanent question IDs: `${idPrefix}.001` … `${idPrefix}.050` */
   idPrefix: string;
-  /** Exactly 50 questions */
+  /** Exactly 50 active questions (plus any retired ones) */
   questions: SeedQuestion[];
 }
 
