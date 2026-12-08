@@ -15,7 +15,7 @@ import {
 } from "@/lib/pools/actions";
 
 export type PoolTestTarget =
-  | { kind: "topic"; subject: string; topicSlug: string; title: string }
+  | { kind: "topic"; subject: string; topicSlug: string; title: string; pathId?: string }
   | { kind: "master"; pathId: string; domainSlug: string; title: string };
 
 type TopicScore = { subject: string; slug: string; title: string; correct: number; total: number };
@@ -34,14 +34,17 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [flagged, setFlagged] = useState<Set<number>>(new Set());
   const isMaster = test.kind === "master";
-  const backHref = test.kind === "topic" ? `/topics/${test.subject}/${test.topicSlug}` : `/learning-paths?path=${test.pathId}`;
+  const backHref =
+    test.kind === "topic"
+      ? `/topics/${test.subject}/${test.topicSlug}${test.pathId ? `?path=${test.pathId}` : ""}`
+      : `/learning-paths?path=${test.pathId}`;
   const backLabel = test.kind === "topic" ? "← Back to Lesson" : "← Back to Learning Path";
 
   const begin = useCallback(async () => {
     setPhase({ kind: "loading" });
     setAnswers({});
     setFlagged(new Set());
-    const res = test.kind === "topic" ? await startTopicTest(test.subject, test.topicSlug) : await startMasterTest(test.pathId, test.domainSlug);
+    const res = test.kind === "topic" ? await startTopicTest(test.subject, test.topicSlug, test.pathId) : await startMasterTest(test.pathId, test.domainSlug);
     if (res.status === "ready") {
       setAnswers(res.answers);
       setPhase({ kind: "answering", sessionId: res.sessionId, questions: res.questions });

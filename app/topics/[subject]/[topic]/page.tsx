@@ -5,19 +5,26 @@ import { getTopicBySlug } from "@/lib/topics/data";
 import { getLessonBySlug } from "@/lib/lessons";
 import LessonRenderer from "@/components/lesson-renderer";
 import type { Subject } from "@/lib/topics/data";
-import { getSubjectMeta } from "@/lib/subjects";
+import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
+import type { PathId } from "@/lib/paths/data";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
+import { pathIncludesTopic } from "@/lib/pools/path-topics";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
+  searchParams: Promise<{ path?: string }>;
 }
 
-export default async function TopicLessonPage({ params }: Props) {
+export default async function TopicLessonPage({ params, searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const { subject, topic: topicSlug } = await params;
+  // The learning path the student opened this topic from (shared topics appear in several).
+  const requested = (await searchParams).path;
+  const pathId = requested && pathIncludesTopic(requested, subject, topicSlug) ? requested : undefined;
+  const pathQuery = pathId ? `?path=${pathId}` : "";
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const lesson = getLessonBySlug(subject, topicSlug);
@@ -73,14 +80,14 @@ export default async function TopicLessonPage({ params }: Props) {
       {/* Bottom nav */}
       <div className="border-t border-gray-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <Link
-          href={meta.sectionHref}
+          href={pathId ? `/learning-paths?path=${pathId}` : meta.sectionHref}
           className="text-sm text-gray-400 hover:text-white transition-colors"
         >
-          ← Back to {meta.sectionLabel}
+          ← Back to {pathId ? SUBJECTS[pathId as PathId].label : meta.sectionLabel}
         </Link>
         <div className="flex items-center gap-3">
           <Link
-            href={`/topics/${subject}/${topicSlug}/test`}
+            href={`/topics/${subject}/${topicSlug}/test${pathQuery}`}
             className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
           >
             Take Topic Test →

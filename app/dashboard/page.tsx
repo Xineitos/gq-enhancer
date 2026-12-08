@@ -5,6 +5,7 @@ import { getTopicBySlug, type Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
 import { learningPaths } from "@/lib/paths/data";
 import { courses, type Course } from "@/lib/admin/course-groups";
+import { resultPathId } from "@/lib/pools/path-topics";
 import { hasRealLesson } from "@/lib/lessons/paths";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getMasterSpec, masterSpecsForPath } from "@/lib/pools/master";
@@ -21,6 +22,8 @@ interface TopicResult {
   score: number;
   total: number;
   created_at: string;
+  /** Learning path the test was taken from (null on older results) */
+  path_id?: string | null;
 }
 
 interface MasterResult {
@@ -58,7 +61,8 @@ export default async function DashboardPage() {
     fetchAll<TopicResult>((from, to) =>
       supabase
         .from("topic_test_results")
-        .select("id, subject, topic_slug, score, total, created_at")
+        // "*" so this still works before migration 014 adds path_id
+        .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .range(from, to)
@@ -88,22 +92,23 @@ export default async function DashboardPage() {
       masters,
     };
   };
-  const startedCourses = courses.filter((c) => pathStats(c).done > 0 || pathStats(c).mastersTaken > 0);
+  // A path shows only once the student has worked on it: a topic test taken from that path (older
+  // results count towards the topic's home path) or one of its master tests. Shared topics still
+  // count as done in every path that lists them.
+  const activePaths = new Set<string>([
+    ...topicResults.map((r) => resultPathId(r)),
+    ...masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : [])),
+  ]);
+  const startedCourses = courses.filter((c) => activePaths.has(c.id));
 
-  // The path to continue: the one containing the most recent result, preferring the path with the
-  // most progress when a shared topic belongs to several.
+  // The path to continue: the one the most recent result was taken from.
   const latestTopic = topicResults[0];
   const latestMaster = masterResults[0];
   let current: Course | undefined;
   if (latestMaster?.test_key && (!latestTopic || latestMaster.created_at > latestTopic.created_at)) {
     current = courses.find((c) => c.id === latestMaster.test_key!.split(":")[0]);
   }
-  if (!current && latestTopic) {
-    const key = `${latestTopic.subject}/${latestTopic.topic_slug}`;
-    current = courses
-      .filter((c) => c.groups.some((g) => g.topics.some((t) => t.key === key)))
-      .sort((a, b) => pathStats(b).done - pathStats(a).done)[0];
-  }
+  if (!current && latestTopic) current = courses.find((c) => c.id === resultPathId(latestTopic));
 
   // Continue card details: next topic to try and next master test.
   let nextTopic: { subject: string; slug: string; title: string } | undefined;

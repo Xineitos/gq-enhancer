@@ -6,6 +6,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pathIncludesTopic } from "@/lib/pools/path-topics";
 import {
   QUESTIONS_PER_TEST,
   availableQuestionIds,
@@ -40,7 +41,12 @@ interface SessionRow {
   option_orders: number[][];
   answers: Record<string, number>;
   submitted_at: string | null;
+  path_id?: string | null;
 }
+
+// Rows carry the learning path a topic test was taken from. If migration 014 hasn't been run yet
+// the column doesn't exist, so retry without it rather than failing the test.
+const missingPathColumn = (e: { message?: string } | null) => !!e?.message && e.message.includes("path_id");
 
 const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, subject, topic_slug";
 
@@ -110,7 +116,7 @@ export async function topicHasPool(subject: string, topicSlug: string): Promise<
  * Resume the student's open test for this topic, or draw a new one.
  * Drawn questions are only blocked once the test is submitted.
  */
-export async function startTopicTest(subject: string, topicSlug: string): Promise<StartResult> {
+export async function startTopicTest(subject: string, topicSlug: string, pathId?: string): Promise<StartResult> {
   try {
     const userId = await requireUserId();
     const admin = createAdminClient();
@@ -183,17 +189,11 @@ export async function startTopicTest(subject: string, topicSlug: string): Promis
     const byId = await loadQuestions(admin, drawn);
     const orders = drawn.map((id) => optionOrder(byId.get(id)!.options.length));
 
-    const { data: created, error: insertError } = await admin
-      .from("topic_test_sessions")
-      .insert({
-        user_id: userId,
-        subject,
-        topic_slug: topicSlug,
-        question_ids: drawn,
-        option_orders: orders,
-      })
-      .select("*")
-      .single();
+    const row = { user_id: userId, subject, topic_slug: topicSlug, question_ids: drawn, option_orders: orders };
+    const path = pathId && pathIncludesTopic(pathId, subject, topicSlug) ? pathId : null;
+    const insertSession = (r: object) => admin.from("topic_test_sessions").insert(r).select("*").single();
+    let { data: created, error: insertError } = await insertSession(path ? { ...row, path_id: path } : row);
+    if (path && missingPathColumn(insertError)) ({ data: created, error: insertError } = await insertSession(row));
 
     if (insertError) {
       // Another tab started a test at the same moment — use that one.
@@ -281,7 +281,7 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
 
     // Save the result where the profile, dashboard and admin pages already read it.
     // Each response is a snapshot, so later edits to a question never change history.
-    const { error: resultError } = await admin.from("topic_test_results").insert({
+    const result: Record<string, unknown> = {
       user_id: userId,
       subject: session.subject,
       topic_slug: session.topic_slug,
@@ -300,7 +300,11 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
         explanation: g.explanation,
         reviewSlug: session.topic_slug,
       })),
-    });
+    };
+    let { error: resultError } = await admin
+      .from("topic_test_results")
+      .insert(session.path_id ? { ...result, path_id: session.path_id } : result);
+    if (session.path_id && missingPathColumn(resultError)) ({ error: resultError } = await admin.from("topic_test_results").insert(result));
     if (resultError) throw new Error(resultError.message);
 
     return { status: "submitted", score, total, questions: graded };

@@ -96,7 +96,7 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
   return (
     <TopicCard
       key={t.slug}
-      href={`/topics/${subject}/${slug}`}
+      href={`/topics/${subject}/${slug}?path=${pathId}`}
       title={t.title}
       body={
         <>
@@ -253,7 +253,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                   return (
                     <TopicCard
                       key={`${l.subject}/${l.slug}`}
-                      href={`/topics/${l.subject}/${l.slug}`}
+                      href={`/topics/${l.subject}/${l.slug}?path=${active.id}`}
                       title={t.title}
                       body={t.description}
                       status="ready"

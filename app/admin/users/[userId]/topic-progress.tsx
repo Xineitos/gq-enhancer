@@ -2,12 +2,14 @@ import { courses, groupResults, OTHER_COURSE_ID } from "@/lib/admin/course-group
 import Link from "next/link";
 import Collapsible from "@/components/collapsible";
 import type { Attempts } from "@/lib/pools/remaining";
+import { resultPathId } from "@/lib/pools/path-topics";
 
 interface Row {
   subject: string;
   topic_slug: string;
   score: number;
   total: number;
+  path_id?: string | null;
 }
 
 function pct(score: number, total: number) {
@@ -25,9 +27,12 @@ export default function TopicProgress({
   userId,
   results,
   testsLeft,
+  masterPaths = [],
 }: {
   userId: string;
   results: Row[];
+  /** Paths the student has taken a master test in */
+  masterPaths?: string[];
   /** Topic tests left per "subject/slug", from pool usage */
   testsLeft: Map<string, Attempts>;
 }) {
@@ -38,11 +43,11 @@ export default function TopicProgress({
     attemptsByKey.set(key, [...(attemptsByKey.get(key) ?? []), r]);
   }
 
-  // Show UI Engineer always, plus every course with at least one attempted topic. A shared topic
-  // counts on every course that includes it.
-  const shown = courses.filter(
-    (c, i) => i === 0 || c.groups.some((g) => g.topics.some((t) => attemptsByKey.has(t.key)))
-  );
+  // Show only the paths the student has worked on: a topic test taken from that path (older results
+  // count towards the topic's home path) or one of its master tests. Inside a shown path, shared
+  // topics still show their attempts wherever they were taken.
+  const activePaths = new Set([...results.map((r) => resultPathId(r)), ...masterPaths]);
+  const shown = courses.filter((c) => activePaths.has(c.id));
   const unmapped = groupResults(results).find((c) => c.course.id === OTHER_COURSE_ID);
 
   return (

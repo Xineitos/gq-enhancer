@@ -263,7 +263,12 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <MasterHistory results={masterResults} />
 
       {/* Topic progress: course → group → topic */}
-      <TopicProgress userId={userId} results={topicResults} testsLeft={testsLeft} />
+      <TopicProgress
+        userId={userId}
+        results={topicResults}
+        testsLeft={testsLeft}
+        masterPaths={masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : []))}
+      />
 
       {/* Full history */}
       <TopicHistory courses={history} />

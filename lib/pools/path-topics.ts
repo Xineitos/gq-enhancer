@@ -44,3 +44,20 @@ export function pathsUsingTopic(subject: string, slug: string): string[] {
     .filter((p) => pathTopicGroups(p).some((g) => g.topics.some((t) => t.subject === subject && t.slug === slug)))
     .map((p) => p.label);
 }
+
+/** True when the learning path lists this topic (its own, shared or an area extra). */
+export function pathIncludesTopic(pathId: string, subject: string, slug: string): boolean {
+  const path = learningPaths.find((p) => p.id === pathId);
+  return !!path && pathTopicGroups(path).some((g) => g.topics.some((t) => t.subject === subject && t.slug === slug));
+}
+
+/** The path a topic belongs to: its own path, or UI Engineer for the original JavaScript / React topics. */
+export function homePathId(subject: string): string {
+  return learningPaths.some((p) => p.id === subject) ? subject : "ui-engineer";
+}
+
+/** The path a topic result counts towards: the path it was taken from, else the topic's home path. */
+export function resultPathId(r: { subject: string; topic_slug: string; path_id?: string | null }): string {
+  if (r.path_id && pathIncludesTopic(r.path_id, r.subject, r.topic_slug)) return r.path_id;
+  return homePathId(r.subject);
+}

@@ -3,11 +3,12 @@
 // Each course lists every testable topic of its learning path, grouped by skill domain — the
 // path's own topics, topics shared from another path or the original JavaScript / React subjects,
 // and area extras (the same list the Question Bank uses). Results are stored by (subject,
-// topic_slug), so a shared topic's results show under every path that includes it.
+// topic_slug) plus the path the test was taken from (path_id), so a path only shows for a student
+// once they've worked on it; older results without a path count towards the topic's home path.
 
 import { learningPaths } from "@/lib/paths/data";
 import { SUBJECTS } from "@/lib/subjects";
-import { pathTopicGroups } from "@/lib/pools/path-topics";
+import { pathTopicGroups, resultPathId } from "@/lib/pools/path-topics";
 
 export interface CourseTopic {
   /** "subject/slug" — matches a result row */
@@ -57,10 +58,13 @@ for (const course of courses) {
   }
 }
 
-/** The topic's home course: the path it belongs to, or UI Engineer for original JavaScript / React topics. */
-export function locateTopic(subject: string, slug: string) {
+/**
+ * Where a topic sits: in the given course (the path a test was taken from) when it lists the topic,
+ * otherwise the topic's home course — its own path, or UI Engineer for original JavaScript / React topics.
+ */
+export function locateTopic(subject: string, slug: string, courseId?: string | null) {
   const key = `${subject}/${slug}`;
-  const home = courses.find((c) => c.id === subject);
+  const home = courses.find((c) => c.id === courseId) ?? courses.find((c) => c.id === subject);
   if (home) {
     for (const group of home.groups) {
       const topic = group.topics.find((t) => t.key === key);
@@ -76,7 +80,7 @@ export const OTHER_COURSE_ID = "other";
  * Group result rows into course → group → topic, keeping catalog order.
  * Rows that don't match a known topic go into an "Other" course.
  */
-export function groupResults<R extends { subject: string; topic_slug: string }>(rows: R[]) {
+export function groupResults<R extends { subject: string; topic_slug: string; path_id?: string | null }>(rows: R[]) {
   type TopicBucket = { topic: CourseTopic; rows: R[] };
   type GroupBucket = { group: CourseGroup; topics: Map<string, TopicBucket> };
   type CourseBucket = { course: Course; groups: Map<string, GroupBucket> };
@@ -86,7 +90,7 @@ export function groupResults<R extends { subject: string; topic_slug: string }>(
   const otherGroup: CourseGroup = { name: "Unmapped topics", text: "text-gray-400", topics: [] };
 
   for (const r of rows) {
-    const hit = locateTopic(r.subject, r.topic_slug);
+    const hit = locateTopic(r.subject, r.topic_slug, resultPathId(r));
     const course = hit?.course ?? other;
     const group = hit?.group ?? otherGroup;
     const topic =

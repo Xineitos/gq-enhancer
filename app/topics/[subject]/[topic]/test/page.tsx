@@ -10,17 +10,23 @@ import { topicAttempts } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
+import { pathIncludesTopic } from "@/lib/pools/path-topics";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
+  searchParams: Promise<{ path?: string }>;
 }
 
-export default async function TopicTestPage({ params }: Props) {
+export default async function TopicTestPage({ params, searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const { subject, topic: topicSlug } = await params;
+  // The learning path the student opened this topic from (shared topics appear in several).
+  const requested = (await searchParams).path;
+  const pathId = requested && pathIncludesTopic(requested, subject, topicSlug) ? requested : undefined;
+  const pathQuery = pathId ? `?path=${pathId}` : "";
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const testSet = getTestBySlug(subject, topicSlug);
@@ -43,7 +49,7 @@ export default async function TopicTestPage({ params }: Props) {
         <span>/</span>
         <span className={subjectColor}>{subjectLabel}</span>
         <span>/</span>
-        <Link href={`/topics/${subject}/${topicSlug}`} className="hover:text-gray-300 transition-colors">
+        <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-gray-300 transition-colors">
           {topic.title}
         </Link>
         <span>/</span>
@@ -75,7 +81,7 @@ export default async function TopicTestPage({ params }: Props) {
 
       {/* Test */}
       {usePool ? (
-        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title }} />
+        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title, pathId }} />
       ) : (
         <TopicTest
           variants={testSet!.variants}
