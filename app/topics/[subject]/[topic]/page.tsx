@@ -39,12 +39,12 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
-        <Link href={meta.sectionHref} className="hover:text-gray-300 transition-colors">{meta.sectionLabel}</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
+        <Link href={meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
         <span>/</span>
         <span className={subjectColor}>{subjectLabel}</span>
         <span>/</span>
-        <span className="text-gray-400">{topic.title}</span>
+        <span className="text-ink-muted">{topic.title}</span>
       </div>
 
       {/* Header */}
@@ -54,19 +54,19 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
             {subjectLabel}
           </div>
           {meta.learningPath && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-300 text-xs font-semibold">
+            <div className="inline-flex items-center px-3 py-1 rounded-full border border-warning/40 bg-warning-tint text-warning text-xs font-semibold">
               GQ Learning Path
             </div>
           )}
         </div>
-        <h1 className="text-3xl font-bold text-white mb-3">{topic.title}</h1>
+        <h1 className="text-3xl font-bold text-ink mb-3">{topic.title}</h1>
         {topic.expects ? (
-          <div className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">What GQ expects</p>
-            <p className="text-gray-300 text-sm leading-relaxed">{topic.expects}</p>
+          <div className="rounded-card border border-line bg-panel px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">What GQ expects</p>
+            <p className="text-ink text-sm leading-relaxed">{topic.expects}</p>
           </div>
         ) : (
-          <p className="text-gray-400 text-sm leading-relaxed">{topic.description}</p>
+          <p className="text-ink-muted text-sm leading-relaxed">{topic.description}</p>
         )}
       </div>
 
@@ -78,19 +78,19 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
       </div>
 
       {/* Bottom nav */}
-      <div className="border-t border-gray-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="border-t border-line pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <Link
           href={pathId ? `/learning-paths?path=${pathId}` : meta.sectionHref}
-          className="text-sm text-gray-400 hover:text-white transition-colors"
+          className="text-sm text-ink-muted hover:text-ink transition-colors"
         >
           ← Back to {pathId ? SUBJECTS[pathId as PathId].label : meta.sectionLabel}
         </Link>
         <div className="flex items-center gap-3">
           <Link
             href={`/topics/${subject}/${topicSlug}/test${pathQuery}`}
-            className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover text-white transition-colors"
           >
-            Take Topic Test →
+            Take topic test →
           </Link>
         </div>
       </div>

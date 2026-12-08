@@ -85,11 +85,11 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={() => { if (dragId) move(dragId, toPool); setDragId(null); }}
-      className={`rounded-2xl border p-4 min-h-[20rem] transition-colors ${dragId ? "border-orange-400/40 bg-orange-400/5" : "border-white/10 bg-gray-800/20"}`}
+      className={`rounded-card border p-4 min-h-[20rem] transition-colors ${dragId ? "border-primary/30 bg-tint-active" : "border-line bg-subtle"}`}
     >
       <div className="flex items-baseline justify-between mb-3">
-        <h3 className="text-sm font-semibold text-white">{title} <span className="text-gray-500 font-normal">({list.length})</span></h3>
-        <span className="text-[11px] text-gray-500">{hint}</span>
+        <h3 className="text-sm font-semibold text-ink">{title} <span className="text-ink-muted font-normal">({list.length})</span></h3>
+        <span className="text-[11px] text-ink-muted">{hint}</span>
       </div>
       <div className="space-y-2">
         {list.map((i) => (
@@ -98,25 +98,25 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
             draggable
             onDragStart={() => setDragId(i.id)}
             onDragEnd={() => setDragId(null)}
-            className="group rounded-lg border border-white/10 bg-gray-900/60 p-3 cursor-grab active:cursor-grabbing"
+            className="group rounded-control border border-line bg-subtle p-3 cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono text-[11px] text-gray-500">{i.isNew ? "new" : i.id}</span>
-              {i.fields.section && <span className="text-[11px] text-gray-600 truncate">{i.fields.section}</span>}
+              <span className="font-mono text-[11px] text-ink-muted">{i.isNew ? "new" : i.id}</span>
+              {i.fields.section && <span className="text-[11px] text-ink-soft truncate">{i.fields.section}</span>}
               {(i.isNew || i.edited || (!i.isNew && original.get(i.id) !== i.inPool)) && (
-                <span className="text-[10px] font-semibold text-orange-300">● changed</span>
+                <span className="text-[11px] font-semibold text-primary">● changed</span>
               )}
               <span className="ml-auto flex gap-1 opacity-60 group-hover:opacity-100">
-                <button type="button" onClick={() => setEditing({ id: i.id, fields: i.fields })} className="text-[11px] text-gray-300 hover:text-white px-1.5">Edit</button>
-                <button type="button" onClick={() => move(i.id, !i.inPool)} className="text-[11px] text-orange-300 hover:text-orange-200 px-1.5">
+                <button type="button" onClick={() => setEditing({ id: i.id, fields: i.fields })} className="text-[11px] text-primary hover:text-primary-hover px-1.5">Edit</button>
+                <button type="button" onClick={() => move(i.id, !i.inPool)} className="text-[11px] text-primary hover:text-primary px-1.5">
                   {i.inPool ? "→ Bank" : "← Pool"}
                 </button>
               </span>
             </div>
-            <p className="text-xs text-gray-200 line-clamp-2">{i.fields.question || <em className="text-gray-500">No question text</em>}</p>
+            <p className="text-xs text-ink line-clamp-2">{i.fields.question || <em className="text-ink-muted">No question text</em>}</p>
           </div>
         ))}
-        {list.length === 0 && <p className="text-xs text-gray-600 py-6 text-center">Drop questions here</p>}
+        {list.length === 0 && <p className="text-xs text-ink-soft py-6 text-center">Drop questions here</p>}
       </div>
     </div>
   );
@@ -124,16 +124,16 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
   return (
     <div>
       {/* Toolbar */}
-      <div className="sticky top-16 z-20 -mx-2 px-2 py-3 mb-4 bg-gray-950/90 backdrop-blur flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setEditing({ id: null, fields: { ...EMPTY, options: ["", "", "", ""] } })} className="rounded-full border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/5">
+      <div className="sticky top-16 z-20 -mx-2 px-2 py-3 mb-4 bg-ground flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setEditing({ id: null, fields: { ...EMPTY, options: ["", "", "", ""] } })} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">
           + New question
         </button>
-        <span className="text-sm text-gray-400">{pending} pending change{pending === 1 ? "" : "s"}</span>
+        <span className="text-sm text-ink-muted">{pending} pending change{pending === 1 ? "" : "s"}</span>
         <span className="ml-auto flex gap-2">
-          <button type="button" disabled={pending === 0} onClick={() => { setItems(initialItems(rows)); setServerProblems([]); }} className="rounded-full px-4 py-2 text-sm text-gray-400 hover:text-white disabled:opacity-40">
+          <button type="button" disabled={pending === 0} onClick={() => { setItems(initialItems(rows)); setServerProblems([]); }} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40">
             Discard
           </button>
-          <button type="button" disabled={pending === 0 || saving} onClick={submit} className="rounded-full bg-orange-400 hover:bg-orange-300 px-5 py-2 text-sm font-semibold text-gray-950 disabled:opacity-40">
+          <button type="button" disabled={pending === 0 || saving} onClick={submit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white disabled:opacity-40">
             {saving ? "Saving..." : "Submit changes"}
           </button>
         </span>
@@ -141,15 +141,15 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
 
       {/* Check results */}
       {pending > 0 && (problems.length > 0 || serverProblems.length > 0) && (
-        <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
-          <p className="text-sm font-semibold text-red-300 mb-2">Fix these before submitting:</p>
-          <ul className="list-disc pl-5 space-y-1 text-xs text-red-200">
+        <div className="mb-4 rounded-card border border-danger/40 bg-danger-tint p-4">
+          <p className="text-sm font-semibold text-danger mb-2">Fix these before submitting:</p>
+          <ul className="list-disc pl-5 space-y-1 text-xs text-danger">
             {[...problems, ...serverProblems].map((p) => <li key={p}>{p}</li>)}
           </ul>
         </div>
       )}
       {pending > 0 && problems.length === 0 && serverProblems.length === 0 && (
-        <p className="mb-4 text-xs text-green-400">✓ Check passed — ready to submit.</p>
+        <p className="mb-4 text-xs text-success">✓ Check passed — ready to submit.</p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -159,33 +159,33 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
 
       {/* Edit / create dialog */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setEditing(null)}>
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-gray-900 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-white">{editing.id === null ? "New question" : `Edit ${editing.id.startsWith("new-") ? "new question" : editing.id}`}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={() => setEditing(null)}>
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-card border border-line bg-panel p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-ink">{editing.id === null ? "New question" : `Edit ${editing.id.startsWith("new-") ? "new question" : editing.id}`}</h3>
             {editing.id !== null && !editing.id.startsWith("new-") && (
-              <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+              <p className="rounded-control border border-warning/40 bg-warning-tint px-3 py-2 text-xs text-warning">
                 This changes the question for all students. Past test results keep the version they saw.
               </p>
             )}
             <label className="block">
-              <span className="text-xs text-gray-400">Lesson section</span>
-              <input list="pool-sections" value={editing.fields.section} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, section: e.target.value } })} className="mt-1 w-full rounded-lg border border-white/10 bg-gray-950 px-3 py-2 text-sm text-white" />
+              <span className="text-xs text-ink-muted">Lesson section</span>
+              <input list="pool-sections" value={editing.fields.section} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, section: e.target.value } })} className="mt-1 w-full min-h-11 rounded-control border border-line-input bg-panel px-3.5 py-2.5 text-[13px] text-ink" />
               <datalist id="pool-sections">{sections.map((s) => <option key={s} value={s} />)}</datalist>
             </label>
             <label className="block">
-              <span className="text-xs text-gray-400">Question</span>
-              <textarea rows={2} value={editing.fields.question} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, question: e.target.value } })} className="mt-1 w-full rounded-lg border border-white/10 bg-gray-950 px-3 py-2 text-sm text-white" />
+              <span className="text-xs text-ink-muted">Question</span>
+              <textarea rows={2} value={editing.fields.question} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, question: e.target.value } })} className="mt-1 w-full min-h-11 rounded-control border border-line-input bg-panel px-3.5 py-2.5 text-[13px] text-ink" />
             </label>
             <label className="block">
-              <span className="text-xs text-gray-400">Code (optional)</span>
-              <textarea rows={4} value={editing.fields.code} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, code: e.target.value } })} className="mt-1 w-full rounded-lg border border-white/10 bg-gray-950 px-3 py-2 font-mono text-xs text-white" />
+              <span className="text-xs text-ink-muted">Code (optional)</span>
+              <textarea rows={4} value={editing.fields.code} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, code: e.target.value } })} className="mt-1 w-full rounded-control border border-line-input bg-panel px-3.5 py-2.5 font-mono text-xs text-ink" />
             </label>
             <div className="space-y-2">
-              <span className="text-xs text-gray-400">Options — select the correct one</span>
+              <span className="text-xs text-ink-muted">Options — select the correct one</span>
               {editing.fields.options.map((opt, oi) => (
                 <div key={oi} className="flex items-center gap-2">
-                  <input type="radio" name="correct" checked={editing.fields.correct === oi} onChange={() => setEditing({ ...editing, fields: { ...editing.fields, correct: oi } })} className="accent-orange-400" />
-                  <span className="font-mono text-xs text-gray-500 w-4">{String.fromCharCode(65 + oi)}</span>
+                  <input type="radio" name="correct" checked={editing.fields.correct === oi} onChange={() => setEditing({ ...editing, fields: { ...editing.fields, correct: oi } })} className="accent-primary" />
+                  <span className="font-mono text-xs text-ink-muted w-4">{String.fromCharCode(65 + oi)}</span>
                   <input
                     value={opt}
                     onChange={(e) => {
@@ -193,18 +193,18 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
                       options[oi] = e.target.value;
                       setEditing({ ...editing, fields: { ...editing.fields, options } });
                     }}
-                    className="flex-1 rounded-lg border border-white/10 bg-gray-950 px-3 py-2 text-sm text-white"
+                    className="flex-1 rounded-control border border-line bg-ground px-3 py-2 text-sm text-ink"
                   />
                 </div>
               ))}
             </div>
             <label className="block">
-              <span className="text-xs text-gray-400">Explanation</span>
-              <textarea rows={3} value={editing.fields.explanation} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, explanation: e.target.value } })} className="mt-1 w-full rounded-lg border border-white/10 bg-gray-950 px-3 py-2 text-sm text-white" />
+              <span className="text-xs text-ink-muted">Explanation</span>
+              <textarea rows={3} value={editing.fields.explanation} onChange={(e) => setEditing({ ...editing, fields: { ...editing.fields, explanation: e.target.value } })} className="mt-1 w-full min-h-11 rounded-control border border-line-input bg-panel px-3.5 py-2.5 text-[13px] text-ink" />
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full px-4 py-2 text-sm text-gray-400 hover:text-white">Cancel</button>
-              <button type="button" onClick={saveEdit} className="rounded-full bg-orange-400 hover:bg-orange-300 px-5 py-2 text-sm font-semibold text-gray-950">
+              <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Cancel</button>
+              <button type="button" onClick={saveEdit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white">
                 {editing.id === null ? "Add to bank" : "Save (staged)"}
               </button>
             </div>

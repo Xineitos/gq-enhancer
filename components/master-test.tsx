@@ -170,7 +170,7 @@ export default function MasterTest({ testSet }: Props) {
   }
 
   if (questions.length === 0) {
-    return <div className="text-gray-500 text-sm">Loading test...</div>;
+    return <div className="text-ink-muted text-sm">Loading test...</div>;
   }
 
   const answeredCount = Object.keys(answers).length;
@@ -207,15 +207,15 @@ export default function MasterTest({ testSet }: Props) {
 
       {/* Sticky submit bar */}
       {phase === "answering" && (
-        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-900/80 backdrop-blur border border-white/10 rounded-2xl px-5 py-4">
+        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-panel shadow-card border border-line rounded-card px-5 py-4">
           <div>
-            <span className="text-sm text-gray-400">
+            <span className="text-sm text-ink-muted">
               {answeredCount} of {questions.length} answered
             </span>
             {answeredCount > 0 && answeredCount < questions.length && (
-              <div className="mt-1 h-1 w-40 bg-gray-700 rounded-full overflow-hidden">
+              <div className="mt-1 h-1 w-40 bg-line rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-orange-400/80 rounded-full transition-all"
+                  className="h-full bg-tint-active rounded-full transition-all"
                   style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                 />
               </div>
@@ -224,25 +224,25 @@ export default function MasterTest({ testSet }: Props) {
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
           >
-            Submit Test
+            Submit test
           </button>
         </div>
       )}
 
       {/* Results panel */}
       {phase === "submitted" && (
-        <div id="results" className="scroll-mt-24 rounded-2xl border border-gray-700 bg-gray-800/50 p-6 space-y-6">
+        <div id="results" className="scroll-mt-24 rounded-card border border-line bg-subtle p-6 space-y-6">
           {/* Score */}
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-3xl font-bold text-white">
+              <p className="text-3xl font-bold text-ink">
                 {score}/{questions.length}
-                <span className="text-lg font-normal text-gray-400 ml-2">({pct}%)</span>
+                <span className="text-lg font-normal text-ink-muted ml-2">({pct}%)</span>
               </p>
               <p className={`text-sm font-medium mt-1 ${
-                pct === 100 ? "text-green-400" : pct >= 80 ? "text-yellow-400" : pct >= 60 ? "text-orange-400" : "text-red-400"
+                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : pct >= 60 ? "text-primary" : "text-danger"
               }`}>
                 {pct === 100
                   ? "Perfect — GQ ready."
@@ -254,17 +254,17 @@ export default function MasterTest({ testSet }: Props) {
               </p>
             </div>
             {saveError ? (
-              <p className="text-xs text-red-400 max-w-[180px] text-right">{saveError}</p>
+              <p className="text-xs text-danger max-w-[180px] text-right">{saveError}</p>
             ) : (
-              <p className="text-xs text-gray-600 mt-1">{saved ? "Saved" : saving ? "Saving..." : ""}</p>
+              <p className="text-xs text-ink-soft mt-1">{saved ? "Saved" : saving ? "Saving..." : ""}</p>
             )}
           </div>
 
           {/* Score bar */}
-          <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+          <div className="h-2 bg-line rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                pct >= 80 ? "bg-green-500" : pct >= 60 ? "bg-yellow-500" : "bg-red-500"
+                pct >= 80 ? "bg-success" : pct >= 60 ? "bg-warning" : "bg-danger"
               }`}
               style={{ width: `${pct}%` }}
             />
@@ -273,7 +273,7 @@ export default function MasterTest({ testSet }: Props) {
           {/* Missed topics */}
           {missedTopics.length > 0 && (
             <div>
-              <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">
+              <p className="text-xs text-ink-muted uppercase tracking-wide mb-3">
                 Review these topics ({missedTopics.length} missed)
               </p>
               <div className="flex flex-wrap gap-2">
@@ -281,7 +281,7 @@ export default function MasterTest({ testSet }: Props) {
                   <Link
                     key={slug}
                     href={reviewHref(testSet.subject, slug)}
-                    className="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+                    className="text-xs bg-panel border border-line hover:bg-subtle text-ink px-3 py-1.5 rounded-control transition-colors"
                   >
                     {slug.replace(/-/g, " ")}
                   </Link>
@@ -291,14 +291,14 @@ export default function MasterTest({ testSet }: Props) {
           )}
 
           {/* Actions */}
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-gray-700">
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-line">
             <button
               onClick={handleRetry}
-              className="text-sm text-orange-400 hover:text-orange-300 transition-colors"
+              className="text-sm text-primary hover:text-primary transition-colors"
             >
               Retry →
             </button>
-            <Link href="/test" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+            <Link href="/test" className="text-sm text-ink-muted hover:text-ink transition-colors">
               Take another test →
             </Link>
           </div>

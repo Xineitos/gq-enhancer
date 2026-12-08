@@ -29,9 +29,9 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p >= 80) return "text-green-400";
-  if (p >= 60) return "text-yellow-400";
-  return "text-red-400";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
+  return "text-danger";
 }
 
 function formatDate(iso: string) {
@@ -68,7 +68,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
   return (
     <>
       <section>
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Full Topic Test History</h2>
+        <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Full Topic Test History</h2>
         <div className="space-y-6">
           {courses.map((course) => {
             const courseCount = course.groups.reduce((n, g) => n + g.topics.reduce((m, t) => m + t.rows.length, 0), 0);
@@ -78,7 +78,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                 defaultOpen
                 headerClassName="px-1 py-2"
                 title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
-                meta={<span className="text-xs text-gray-500">{courseCount} tests</span>}
+                meta={<span className="text-xs text-ink-muted">{courseCount} tests</span>}
               >
                 <div className="space-y-1">
                   {course.groups.map((group) => {
@@ -91,19 +91,19 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                         title={
                           <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>{group.name}</span>
                         }
-                        meta={<span className="text-xs text-gray-600">{groupCount} tests</span>}
+                        meta={<span className="text-xs text-ink-soft">{groupCount} tests</span>}
                       >
                         {group.topics.map((topic) => {
                           const bestP = Math.max(...topic.rows.map((r) => pct(r.score, r.total)));
                           return (
                             <Collapsible
                               key={topic.key}
-                              className="border-t border-gray-800/50"
-                              headerClassName="pl-8 pr-1 py-2 hover:bg-gray-800/30 transition-colors"
-                              title={<span className="text-sm text-gray-200 capitalize">{topic.title}</span>}
+                              className="border-t border-line"
+                              headerClassName="pl-8 pr-1 py-2 hover:bg-subtle transition-colors"
+                              title={<span className="text-sm text-ink capitalize">{topic.title}</span>}
                               meta={
                                 <span className="flex items-center gap-4">
-                                  <span className="text-xs text-gray-600">{topic.rows.length}x</span>
+                                  <span className="text-xs text-ink-soft">{topic.rows.length}x</span>
                                   <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>Best {bestP}%</span>
                                 </span>
                               }
@@ -115,13 +115,13 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                                   <div
                                     key={r.id}
                                     onClick={() => hasDetail && setModal({ row: r, title: topic.title, text: group.text })}
-                                    className={`flex items-center justify-between pl-16 pr-1 py-2 border-t border-gray-800/30 ${
-                                      hasDetail ? "cursor-pointer hover:bg-gray-800/40 transition-colors" : ""
+                                    className={`flex items-center justify-between pl-16 pr-1 py-2 border-t border-line ${
+                                      hasDetail ? "cursor-pointer hover:bg-subtle transition-colors" : ""
                                     }`}
                                   >
-                                    <p className="text-xs text-gray-400">
+                                    <p className="text-xs text-ink-muted">
                                       {formatDate(r.created_at)}
-                                      {hasDetail && <span className="text-gray-600"> · click for details</span>}
+                                      {hasDetail && <span className="text-ink-soft"> · click for details</span>}
                                     </p>
                                     <span className={`text-xs font-bold ${scoreColor(p)}`}>
                                       {r.score}/{r.total} ({p}%)
@@ -145,21 +145,21 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
       {/* Modal */}
       {modal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40"
           onClick={() => setModal(null)}
         >
           <div
-            className="relative bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            className="relative bg-panel border border-line rounded-card w-full max-w-2xl max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal header */}
-            <div className="flex items-start justify-between px-6 py-5 border-b border-gray-800 flex-shrink-0">
+            <div className="flex items-start justify-between px-6 py-5 border-b border-line flex-shrink-0">
               <div>
-                <h3 className="text-base font-bold text-white capitalize">{modal.title}</h3>
+                <h3 className="text-base font-bold text-ink capitalize">{modal.title}</h3>
                 <p className={`text-xs mt-0.5 ${modal.text}`}>
                   {modal.row.subject.replace(/-/g, " ")}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">{formatDateTime(modal.row.created_at)}</p>
+                <p className="text-xs text-ink-muted mt-1">{formatDateTime(modal.row.created_at)}</p>
               </div>
               <div className="text-right">
                 <p className={`text-lg font-bold ${scoreColor(pct(modal.row.score, modal.row.total))}`}>
@@ -167,7 +167,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                 </p>
                 <button
                   onClick={() => setModal(null)}
-                  className="text-xs text-gray-600 hover:text-gray-400 mt-1 transition-colors"
+                  className="text-xs text-ink-soft hover:text-ink-muted mt-1 transition-colors"
                 >
                   Close ✕
                 </button>
@@ -181,35 +181,35 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                 return (
                   <div
                     key={qi}
-                    className={`rounded-xl border p-4 ${isCorrect ? "border-green-500/30 bg-green-500/5" : "border-red-500/30 bg-red-500/5"}`}
+                    className={`rounded-card border p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
                   >
                     <div className="flex items-start gap-3">
-                      <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                      <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
                         {isCorrect ? "✓" : "✗"}
                       </span>
                       <div className="flex-1 min-w-0 space-y-2">
-                        <p className="text-sm text-white leading-relaxed">{qr.question}</p>
+                        <p className="text-sm text-ink leading-relaxed">{qr.question}</p>
 
                         {isCorrect ? (
-                          <p className="text-xs text-green-300">
-                            <span className="text-green-500 font-semibold">Correct: </span>
+                          <p className="text-xs text-success">
+                            <span className="text-success font-semibold">Correct: </span>
                             {qr.correct_text}
                           </p>
                         ) : (
                           <div className="space-y-1">
-                            <p className="text-xs text-red-300">
-                              <span className="text-red-400 font-semibold">Their answer: </span>
+                            <p className="text-xs text-danger">
+                              <span className="text-danger font-semibold">Their answer: </span>
                               {qr.chosen_text}
                             </p>
-                            <p className="text-xs text-green-300">
-                              <span className="text-green-400 font-semibold">Correct answer: </span>
+                            <p className="text-xs text-success">
+                              <span className="text-success font-semibold">Correct answer: </span>
                               {qr.correct_text}
                             </p>
                           </div>
                         )}
 
-                        <p className="text-xs text-gray-500 leading-relaxed">{qr.explanation}</p>
-                        <p className="text-xs text-gray-700">Topic: {qr.reviewSlug.replace(/-/g, " ")}</p>
+                        <p className="text-xs text-ink-muted leading-relaxed">{qr.explanation}</p>
+                        <p className="text-xs text-ink-soft">Topic: {qr.reviewSlug.replace(/-/g, " ")}</p>
                       </div>
                     </div>
                   </div>

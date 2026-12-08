@@ -22,9 +22,9 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p >= 80) return "text-green-400";
-  if (p >= 60) return "text-yellow-400";
-  return "text-red-400";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
+  return "text-danger";
 }
 
 function formatDate(iso: string) {
@@ -87,26 +87,26 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   return (
     <div className={`${showPool ? "max-w-6xl" : "max-w-4xl"} mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10`}>
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-gray-600">
-        <Link href="/admin" className="hover:text-gray-400 transition-colors">Admin</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-soft">
+        <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
         <span>/</span>
-        <Link href="/admin/users" className="hover:text-gray-400 transition-colors">Users</Link>
+        <Link href="/admin/users" className="hover:text-ink-muted transition-colors">Users</Link>
         <span>/</span>
-        <span className="text-gray-400 truncate">{displayName}</span>
+        <span className="text-ink-muted truncate">{displayName}</span>
       </div>
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-white">{displayName}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{user.email}</p>
-          <p className="text-xs text-gray-700 mt-0.5">Joined {formatDate(user.created_at)}</p>
+          <h1 className="text-2xl font-bold text-ink">{displayName}</h1>
+          <p className="text-sm text-ink-muted mt-0.5">{user.email}</p>
+          <p className="text-xs text-ink-soft mt-0.5">Joined {formatDate(user.created_at)}</p>
         </div>
         <UserActions userId={userId} />
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-6 border-b border-white/10">
+      <div className="flex gap-6 border-b border-line">
         {[
           { key: "overview", label: "Overview", href: `/admin/users/${userId}` },
           { key: "pool", label: "Question Pool", href: `/admin/users/${userId}?tab=pool` },
@@ -116,8 +116,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             <Link
               key={t.key}
               href={t.href}
-              className={`pb-3 -mb-px border-b-2 text-sm font-medium transition-colors outline-none focus-visible:text-white ${
-                active ? "border-orange-400 text-white" : "border-transparent text-gray-500 hover:text-gray-300"
+              className={`pb-3 -mb-px border-b-2 text-sm font-medium transition-colors outline-none focus-visible:text-ink ${
+                active ? "border-primary/30 text-ink" : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >
               {t.label}
@@ -137,7 +137,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
       {/* Debug: query error */}
       {queryError && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-400">
+        <div className="bg-danger-tint border border-danger/40 rounded-card px-4 py-3 text-sm text-danger">
           Query error: {queryError}
         </div>
       )}
@@ -145,14 +145,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: "Topic Tests", value: topicResults.length || "—" },
-          { label: "Master Tests", value: masterResults.length || "—" },
-          { label: "Avg Score", value: avg !== null ? `${avg}%` : "—", p: avg },
-          { label: "Best Score", value: best !== null ? `${best}%` : "—", p: best },
+          { label: "Topic tests", value: topicResults.length || "—" },
+          { label: "Master tests", value: masterResults.length || "—" },
+          { label: "Average score", value: avg !== null ? `${avg}%` : "—", p: avg },
+          { label: "Best score", value: best !== null ? `${best}%` : "—", p: best },
         ].map((s) => (
-          <div key={s.label} className="bg-gray-900 border border-gray-800 rounded-2xl p-4 text-center">
-            <p className={`text-xl font-bold mb-1 ${s.p != null ? scoreColor(s.p) : "text-white"}`}>{s.value}</p>
-            <p className="text-xs text-gray-500">{s.label}</p>
+          <div key={s.label} className="bg-panel border border-line rounded-card px-5 py-4">
+            <p className="text-xs font-medium text-ink-muted">{s.label}</p>
+            <p className={`text-[24px] leading-[1.25] font-semibold mt-1 ${s.p != null ? scoreColor(s.p) : "text-ink"}`}>{s.value}</p>
           </div>
         ))}
       </div>
@@ -210,10 +210,10 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           <Link
             key={t.slug}
             href={`/topics/${t.subject}/${t.slug}`}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+            className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
               t.subject === "javascript"
-                ? "border-yellow-500/20 bg-yellow-500/5 text-yellow-300 hover:border-yellow-500/50 hover:bg-yellow-500/10"
-                : "border-cyan-500/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-500/50 hover:bg-cyan-500/10"
+                ? "border-warning/40 bg-warning-tint text-warning hover:border-warning/40 hover:bg-warning-tint"
+                : "border-cyan-200 bg-cyan-50 text-cyan-700 hover:border-cyan-200 hover:bg-cyan-50"
             }`}
           >
             {t.title}
@@ -225,8 +225,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           <>
             {weakTopics.length > 0 ? (
               <section>
-                <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
-                <p className="text-xs text-gray-600 mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
+                <h2 className="text-sm font-semibold text-danger uppercase tracking-wider mb-1">Topics to Review</h2>
+                <p className="text-xs text-ink-soft mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
                 <div className="flex flex-wrap gap-2">
                   {weakTopics.map((t) => {
                     const best = bestSinceMiss(t.slug);
@@ -241,17 +241,17 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
               </section>
             ) : (
               <section>
-                <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
-                <p className="text-sm text-gray-500">Nothing left to review — GQ ready.</p>
+                <h2 className="text-sm font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
+                <p className="text-sm text-ink-muted">Nothing left to review — GQ ready.</p>
               </section>
             )}
 
             {completedTopics.length > 0 && (
               <section>
-                <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-1">Completed Topics</h2>
-                <p className="text-xs text-gray-600 mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
+                <h2 className="text-sm font-semibold text-success uppercase tracking-wider mb-1">Completed Topics</h2>
+                <p className="text-xs text-ink-soft mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
                 <div className="flex flex-wrap gap-2">
-                  {completedTopics.map((t) => chip(t, <span className="ml-1.5 text-green-400">✓</span>))}
+                  {completedTopics.map((t) => chip(t, <span className="ml-1.5 text-success">✓</span>))}
                 </div>
               </section>
             )}

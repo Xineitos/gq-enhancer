@@ -48,8 +48,8 @@ function masterLabel(r: MasterResult) {
     const spec = getMasterSpec(pathId, domainSlug);
     if (spec) return { title: `${spec.domain.name} Master Test`, sub: spec.path.label, text: SUBJECTS[spec.path.id].text };
   }
-  if (r.subject === "combined") return { title: "Full GQ Master Test", sub: "Master Test", text: "text-indigo-400" };
-  return { title: `${getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`, sub: "Master Test", text: "text-indigo-400" };
+  if (r.subject === "combined") return { title: "Full GQ Master Test", sub: "Master Test", text: "text-primary" };
+  return { title: `${getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`, sub: "Master Test", text: "text-primary" };
 }
 
 export default async function DashboardPage() {
@@ -140,8 +140,8 @@ export default async function DashboardPage() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Header */}
       <div className="mb-10">
-        <h1 className="text-3xl font-bold text-white">Welcome back, {firstName}</h1>
-        <p className="text-gray-400 mt-1 text-sm">Pick up where you left off.</p>
+        <h1 className="text-3xl font-bold text-ink">Welcome back, {firstName}</h1>
+        <p className="text-ink-muted mt-1 text-sm">Pick up where you left off.</p>
       </div>
 
       {/* Continue · Browse · Master test */}
@@ -149,61 +149,61 @@ export default async function DashboardPage() {
         {current && currentStats ? (
           <Link
             href={`/learning-paths?path=${current.id}`}
-            className="md:col-span-1 bg-indigo-600/10 border border-indigo-500/20 hover:border-indigo-500/40 rounded-2xl p-6 transition-all"
+            className="md:col-span-1 bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
           >
-            <p className="text-xs text-gray-400 mb-1">Continue learning</p>
+            <p className="text-xs text-ink-muted mb-1">Continue learning</p>
             <h3 className={`font-semibold text-sm mb-3 ${current.text}`}>{current.label}</h3>
-            <div className="h-1.5 rounded-full bg-gray-800 overflow-hidden mb-2">
+            <div className="h-1.5 rounded-full bg-subtle overflow-hidden mb-2">
               <div
-                className="h-full bg-indigo-400"
+                className="h-full bg-primary"
                 style={{ width: `${Math.round((currentStats.done / Math.max(1, currentStats.topics.length)) * 100)}%` }}
               />
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-ink-muted">
               {currentStats.done} / {currentStats.topics.length} topics attempted
             </p>
             {nextTopic && (
-              <p className="text-xs text-gray-300 mt-3">
-                Next up: <span className="text-white">{nextTopic.title}</span>
+              <p className="text-xs text-ink mt-3">
+                Next up: <span className="text-ink">{nextTopic.title}</span>
               </p>
             )}
           </Link>
         ) : (
           <Link
             href="/learning-paths"
-            className="bg-indigo-600/10 border border-indigo-500/20 hover:border-indigo-500/40 rounded-2xl p-6 transition-all"
+            className="bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
           >
-            <p className="text-xs text-gray-400 mb-1">Get started</p>
-            <h3 className="text-white font-semibold text-sm mb-1">Choose a learning path</h3>
-            <p className="text-gray-400 text-xs">Pick the GQ role you&apos;re preparing for and start with its first topic.</p>
+            <p className="text-xs text-ink-muted mb-1">Get started</p>
+            <h3 className="text-ink font-semibold text-sm mb-1">Choose a learning path</h3>
+            <p className="text-ink-muted text-xs">Pick the GQ role you&apos;re preparing for and start with its first topic.</p>
           </Link>
         )}
 
         <Link
           href="/learning-paths"
-          className="bg-gray-900 border border-gray-800 hover:border-gray-600 rounded-2xl p-6 transition-all"
+          className="bg-panel border border-line hover:border-primary/40 rounded-card p-6 transition-all"
         >
           <div className="text-2xl mb-3">📚</div>
-          <h3 className="text-white font-semibold mb-1 text-sm">Browse learning paths</h3>
-          <p className="text-gray-400 text-xs">Lessons, topic tests and master tests for every GQ role</p>
+          <h3 className="text-ink font-semibold mb-1 text-sm">Browse learning paths</h3>
+          <p className="text-ink-muted text-xs">Lessons, topic tests and master tests for every GQ role</p>
         </Link>
 
         {nextMaster ? (
           <Link
             href={nextMaster.href}
-            className="bg-orange-400/10 border border-orange-400/20 hover:border-orange-400/40 rounded-2xl p-6 transition-all"
+            className="bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
           >
             <div className="text-2xl mb-3">⚡</div>
-            <h3 className="text-white font-semibold mb-1 text-sm">{nextMaster.name}</h3>
-            <p className="text-gray-400 text-xs">
+            <h3 className="text-ink font-semibold mb-1 text-sm">{nextMaster.name}</h3>
+            <p className="text-ink-muted text-xs">
               {current?.label} · {nextMaster.left} of {nextMaster.total} tests left
             </p>
           </Link>
         ) : (
-          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+          <div className="bg-panel border border-line rounded-card p-6">
             <div className="text-2xl mb-3">⚡</div>
-            <h3 className="text-white font-semibold mb-1 text-sm">Master tests</h3>
-            <p className="text-gray-400 text-xs">
+            <h3 className="text-ink font-semibold mb-1 text-sm">Master tests</h3>
+            <p className="text-ink-muted text-xs">
               {current
                 ? "You've taken every available master test for this path, or none are ready yet."
                 : "Each area of a learning path ends with a master test once you've studied its topics."}
@@ -214,8 +214,8 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Your learning paths */}
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-          <h2 className="text-white font-semibold mb-5 text-sm">Your learning paths</h2>
+        <div className="bg-panel border border-line rounded-card p-6">
+          <h2 className="text-ink font-semibold mb-5 text-sm">Your learning paths</h2>
           {startedCourses.length > 0 ? (
             <div className="space-y-3">
               {startedCourses.map((c) => {
@@ -225,18 +225,18 @@ export default async function DashboardPage() {
                   <Link
                     key={c.id}
                     href={`/learning-paths?path=${c.id}`}
-                    className="block rounded-xl border border-gray-800 hover:border-gray-600 px-4 py-3 transition-colors"
+                    className="block rounded-card border border-line hover:border-primary/40 px-4 py-3 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <span className={`text-sm font-semibold ${c.text}`}>{c.label}</span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-ink-muted">
                         {s.done} / {s.topics.length} topics
                       </span>
                     </div>
-                    <div className="h-1 rounded-full bg-gray-800 overflow-hidden">
-                      <div className="h-full bg-indigo-400/80" style={{ width: `${p}%` }} />
+                    <div className="h-1 rounded-full bg-subtle overflow-hidden">
+                      <div className="h-full bg-tint-active" style={{ width: `${p}%` }} />
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-2">
+                    <p className="text-[11px] text-ink-muted mt-2">
                       {s.mastersTaken} master test{s.mastersTaken === 1 ? "" : "s"} taken
                     </p>
                   </Link>
@@ -245,7 +245,7 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <div className="space-y-1">
-              <p className="text-xs text-gray-500 mb-3">You haven&apos;t started a path yet. Pick one to begin:</p>
+              <p className="text-xs text-ink-muted mb-3">You haven&apos;t started a path yet. Pick one to begin:</p>
               {learningPaths.map((p) => (
                 <Link
                   key={p.id}
@@ -257,18 +257,18 @@ export default async function DashboardPage() {
               ))}
             </div>
           )}
-          <Link href="/learning-paths" className="inline-block mt-5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+          <Link href="/learning-paths" className="inline-block mt-5 text-xs text-primary hover:text-primary transition-colors">
             View all learning paths →
           </Link>
         </div>
 
         {/* Recent results */}
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
-          <h2 className="text-white font-semibold mb-5 text-sm">Recent Test Results</h2>
+        <div className="bg-panel border border-line rounded-card p-6">
+          <h2 className="text-ink font-semibold mb-5 text-sm">Recent Test Results</h2>
           {recent.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-gray-500 text-sm mb-4">No tests taken yet.</p>
-              <Link href="/learning-paths" className="text-indigo-400 text-sm hover:text-indigo-300 transition-colors">
+              <p className="text-ink-muted text-sm mb-4">No tests taken yet.</p>
+              <Link href="/learning-paths" className="text-primary text-sm transition-colors">
                 Start with a topic →
               </Link>
             </div>
@@ -282,18 +282,18 @@ export default async function DashboardPage() {
                     : {
                         title: getTopicBySlug(item.r.subject as Subject, item.r.topic_slug)?.title ?? item.r.topic_slug.replace(/-/g, " "),
                         sub: getSubjectMeta(item.r.subject)?.label ?? item.r.subject,
-                        text: getSubjectMeta(item.r.subject)?.text ?? "text-gray-400",
+                        text: getSubjectMeta(item.r.subject)?.text ?? "text-ink-muted",
                       };
                 const p = pct(r.score, r.total);
                 return (
-                  <div key={`${item.kind}-${r.id}`} className="flex items-center justify-between py-2.5 border-b border-gray-800 last:border-0">
+                  <div key={`${item.kind}-${r.id}`} className="flex items-center justify-between py-2.5 border-b border-line last:border-0">
                     <div>
-                      <p className="text-sm text-white">{label.title}</p>
+                      <p className="text-sm text-ink">{label.title}</p>
                       <p className={`text-xs ${label.text}`}>
                         {item.kind === "master" && label.sub !== "Master Test" ? `Master Test · ${label.sub}` : label.sub}
                       </p>
                     </div>
-                    <span className={`text-sm font-bold ${p >= 70 ? "text-green-400" : "text-red-400"}`}>{p}%</span>
+                    <span className={`text-sm font-bold ${p >= 70 ? "text-success" : "text-danger"}`}>{p}%</span>
                   </div>
                 );
               })}

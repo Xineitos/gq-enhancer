@@ -44,16 +44,16 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
-        <Link href={meta.sectionHref} className="hover:text-gray-300 transition-colors">{meta.sectionLabel}</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
+        <Link href={meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
         <span>/</span>
         <span className={subjectColor}>{subjectLabel}</span>
         <span>/</span>
-        <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-gray-300 transition-colors">
+        <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-ink transition-colors">
           {topic.title}
         </Link>
         <span>/</span>
-        <span className="text-gray-400">Topic Test</span>
+        <span className="text-ink-muted">Topic Test</span>
       </div>
 
       {/* Header */}
@@ -63,14 +63,14 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
             {subjectLabel}
           </div>
           {meta.learningPath && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-300 text-xs font-semibold">
+            <div className="inline-flex items-center px-3 py-1 rounded-full border border-warning/40 bg-warning-tint text-warning text-xs font-semibold">
               GQ Learning Path
             </div>
           )}
         </div>
-        <h1 className="text-3xl font-bold text-white mb-2">{topic.title}</h1>
-        <p className="text-gray-400 text-sm mb-1">Topic Test</p>
-        <p className="text-gray-500 text-xs">
+        <h1 className="text-3xl font-bold text-ink mb-2">{topic.title}</h1>
+        <p className="text-ink-muted text-sm mb-1">Topic Test</p>
+        <p className="text-ink-muted text-xs">
           {usePool
             ? `10 questions · Answer all questions then submit · New questions each test${attempts ? ` · ${attempts.left} of ${attempts.total} tests left` : ""}`
             : "10 questions · Answer all questions then submit · New variant each attempt"}

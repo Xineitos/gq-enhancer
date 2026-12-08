@@ -12,20 +12,20 @@ export default async function CombinedMasterTestPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
-        <Link href="/learning-paths" className="hover:text-gray-300 transition-colors">GQ Learning Paths</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
+        <Link href="/learning-paths" className="hover:text-ink transition-colors">GQ Learning Paths</Link>
         <span>/</span>
-        <span className="text-purple-400">Master Test</span>
+        <span className="text-purple-700">Master Test</span>
       </div>
 
       {/* Header */}
       <div className="mb-10">
-        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-purple-400/10 border-purple-400/20 text-purple-400">
+        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-purple-600 border-purple-200 text-purple-700">
           JavaScript + React
         </div>
-        <h1 className="text-3xl font-bold text-white mb-2">Full GQ Master Test</h1>
-        <p className="text-gray-400 text-sm mb-1">Covers all 24 topics — JavaScript and React</p>
-        <p className="text-gray-500 text-xs">
+        <h1 className="text-3xl font-bold text-ink mb-2">Full GQ Master Test</h1>
+        <p className="text-ink-muted text-sm mb-1">Covers all 24 topics — JavaScript and React</p>
+        <p className="text-ink-muted text-xs">
           40 questions · 5 variants · Answer all questions then submit
         </p>
       </div>

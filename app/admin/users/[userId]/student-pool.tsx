@@ -64,7 +64,7 @@ export default async function StudentPool({
 
   if (poolRes.error || historyRes.error) {
     return (
-      <p className="text-sm text-red-400">
+      <p className="text-sm text-danger">
         Couldn&apos;t load the question pools: {poolRes.error?.message ?? historyRes.error?.message}
       </p>
     );
@@ -107,8 +107,8 @@ export default async function StudentPool({
   const base = `/admin/users/${userId}?tab=pool`;
   const link = (params: Record<string, string>) => `${base}&${new URLSearchParams(params).toString()}`;
   const rowClass = (active: boolean) =>
-    `flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 ${
-      active ? "bg-gray-800 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800/40"
+    `flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
+      active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
     }`;
 
   return (
@@ -123,13 +123,13 @@ export default async function StudentPool({
             <Collapsible
               key={path.id}
               defaultOpen={isOpen}
-              headerClassName="px-2 py-2 rounded-lg hover:bg-gray-800/40"
+              headerClassName="px-2 py-2 rounded-control hover:bg-subtle"
               title={<span className={`text-sm font-semibold ${SUBJECTS[path.id].text}`}>{path.label}</span>}
             >
               <div className="pl-6 pr-1 pb-2 space-y-0.5">
                 {groups.map((g) => (
                   <div key={g.domain}>
-                    <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{g.domain}</p>
+                    <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{g.domain}</p>
                     {g.topics.map((t) => {
                       const key = `${t.subject}/${t.slug}`;
                       const size = poolCounts.get(key) ?? 0;
@@ -142,11 +142,11 @@ export default async function StudentPool({
                           className={rowClass(active)}
                           title={done ? doneTitle(done) : undefined}
                         >
-                          <span className={`truncate ${done ? "text-green-400 font-medium" : ""}`}>
+                          <span className={`truncate ${done ? "text-success font-medium" : ""}`}>
                             {t.title}
-                            {t.subject !== path.id && <span className="ml-1.5 text-[10px] text-gray-600">shared</span>}
+                            {t.subject !== path.id && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
                           </span>
-                          <span className="text-[11px] text-gray-500 shrink-0">
+                          <span className="text-[11px] text-ink-muted shrink-0">
                             {size === 0 ? "No pool yet" : `${takenByKey.get(key) ?? 0}/${size} taken`}
                           </span>
                         </PoolNavLink>
@@ -156,7 +156,7 @@ export default async function StudentPool({
                 ))}
                 {masters.length > 0 && (
                   <>
-                    <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Master tests</p>
+                    <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Master tests</p>
                     {masters.map((m) => {
                       const size = masterPoolSize(path.id, m);
                       const taken = takenByKey.get(`${path.id}/${m.sessionTopic}`) ?? 0;
@@ -169,8 +169,8 @@ export default async function StudentPool({
                           className={rowClass(active)}
                           title={done ? doneTitle(done) : undefined}
                         >
-                          <span className={`truncate ${done ? "text-green-400 font-medium" : ""}`}>{m.domain.name}</span>
-                          <span className="text-[11px] text-gray-500 shrink-0">
+                          <span className={`truncate ${done ? "text-success font-medium" : ""}`}>{m.domain.name}</span>
+                          <span className="text-[11px] text-ink-muted shrink-0">
                             {size === 0 ? "No pool yet" : `${taken}/${size} taken`}
                           </span>
                         </PoolNavLink>
@@ -272,14 +272,14 @@ async function StudentPanel({
               <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[spec.path.id].text}`}>
                 {spec.path.label} · Master test
               </p>
-              <h3 className="text-xl font-bold text-white">{spec.domain.name} Master Test</h3>
-              <p className="text-sm text-gray-400 mt-1">
+              <h3 className="text-xl font-bold text-ink">{spec.domain.name} Master Test</h3>
+              <p className="text-sm text-ink-muted mt-1">
                 {masterTaken} of {masterQuestions.length} pool questions taken ·{" "}
                 {Math.min(MASTER_ATTEMPTS, Math.floor(masterTaken / MASTER_TEST_SIZE))} of {MASTER_ATTEMPTS} tests used
               </p>
             </div>
             {masterQuestions.length === 0 ? (
-              <p className="text-sm text-gray-500">This master test has no questions yet.</p>
+              <p className="text-sm text-ink-muted">This master test has no questions yet.</p>
             ) : (
               <div className="space-y-3">
                 {masterQuestions.map((q) => (
@@ -294,34 +294,34 @@ async function StudentPanel({
             )}
           </>
         ) : !subject || !topic ? (
-          <div className="rounded-2xl border border-white/10 bg-gray-800/25 p-6 text-center">
-            <p className="text-white font-semibold">Pick a topic or master test</p>
-            <p className="text-sm text-gray-400 mt-1">Questions this student has already taken are greyed out.</p>
+          <div className="rounded-card border border-line bg-subtle p-6 text-center">
+            <p className="text-ink font-semibold">Pick a topic or master test</p>
+            <p className="text-sm text-ink-muted mt-1">Questions this student has already taken are greyed out.</p>
           </div>
         ) : (
           <>
             <div className="mb-4">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[subject as keyof typeof SUBJECTS]?.text ?? "text-gray-400"}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[subject as keyof typeof SUBJECTS]?.text ?? "text-ink-muted"}`}>
                 {SUBJECTS[subject as keyof typeof SUBJECTS]?.label ?? subject}
               </p>
-              <h3 className="text-xl font-bold text-white">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h3>
-              <p className="text-sm text-gray-400 mt-1">
+              <h3 className="text-xl font-bold text-ink">{getTopicBySlug(subject as never, topic)?.title ?? topic}</h3>
+              <p className="text-sm text-ink-muted mt-1">
                 {takenCount} of {activeQuestions.length} pool questions taken
                 {(testsDone.get(`${subject}/${topic}`) ?? 0) > 0 && (
-                  <span className="text-green-400"> · {doneTitle(testsDone.get(`${subject}/${topic}`)!)}</span>
+                  <span className="text-success"> · {doneTitle(testsDone.get(`${subject}/${topic}`)!)}</span>
                 )}
               </p>
               {(testsDone.get(`${subject}/${topic}`) ?? 0) > 0 && takenCount === 0 && (
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                   Completed on the original fixed test, before this topic had a question pool — those questions aren&apos;t part of the pool.
                 </p>
               )}
               {usedBy.length > 1 && (
-                <p className="text-xs text-sky-300/80 mt-1">Shared pool — used by {usedBy.join(", ")}. Progress counts on every path.</p>
+                <p className="text-xs text-sky-700 mt-1">Shared pool — used by {usedBy.join(", ")}. Progress counts on every path.</p>
               )}
             </div>
             {questions.length === 0 ? (
-              <p className="text-sm text-gray-500">This topic has no question pool yet.</p>
+              <p className="text-sm text-ink-muted">This topic has no question pool yet.</p>
             ) : (
               <StudentPoolEditor
                 userId={userId}

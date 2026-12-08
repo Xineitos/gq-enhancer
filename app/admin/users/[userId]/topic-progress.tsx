@@ -17,9 +17,9 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p >= 80) return "text-green-400";
-  if (p >= 60) return "text-yellow-400";
-  return "text-red-400";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
+  return "text-danger";
 }
 
 /** Per-topic attempts and best score, grouped course → group → topic. Collapsible. */
@@ -52,7 +52,7 @@ export default function TopicProgress({
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Topic Progress</h2>
+      <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Topic Progress</h2>
       <div className="space-y-6">
         {shown.map((course) => {
           const courseKeys = course.groups.flatMap((g) => g.topics.map((t) => t.key));
@@ -64,7 +64,7 @@ export default function TopicProgress({
               headerClassName="px-1 py-2"
               title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
               meta={
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-ink-muted">
                   {courseAttempted} / {courseKeys.length} topics attempted
                 </span>
               }
@@ -83,7 +83,7 @@ export default function TopicProgress({
                         </span>
                       }
                       meta={
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-ink-soft">
                           {attempted} / {group.topics.length}
                         </span>
                       }
@@ -95,32 +95,32 @@ export default function TopicProgress({
                         const poolHref = testsLeft.has(t.key)
                           ? `/admin/users/${userId}?tab=pool&path=${course.id}&subject=${t.subject}&topic=${t.slug}`
                           : null;
-                        const rowClass = `flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50 ${
-                          poolHref ? "hover:bg-gray-800/40 transition-colors outline-none focus-visible:bg-gray-800/40" : ""
+                        const rowClass = `flex items-center justify-between pl-10 pr-1 py-2 border-t border-line ${
+                          poolHref ? "hover:bg-subtle transition-colors outline-none focus-visible:bg-subtle" : ""
                         }`;
                         const content = (
                           <>
                             <div className="flex items-center gap-3">
                               <div
                                 className={`w-1.5 h-1.5 rounded-full ${
-                                  bestP === null ? "bg-gray-700" : bestP >= 80 ? "bg-green-500" : "bg-orange-500"
+                                  bestP === null ? "bg-line" : bestP >= 80 ? "bg-success" : "bg-primary"
                                 }`}
                               />
-                              <span className="text-sm text-gray-300">{t.title}</span>
+                              <span className="text-sm text-ink">{t.title}</span>
                             </div>
                             {/* Fixed-width columns so every row lines up: tests left · attempts · best */}
                             <div className="flex items-center text-xs tabular-nums">
                               <span
                                 className={`w-28 text-right ${
-                                  testsLeft.get(t.key)?.left === 0 ? "text-gray-600" : "text-gray-500"
+                                  testsLeft.get(t.key)?.left === 0 ? "text-ink-soft" : "text-ink-muted"
                                 }`}
                               >
                                 {testsLeft.get(t.key)
                                   ? `${testsLeft.get(t.key)!.left} of ${testsLeft.get(t.key)!.total} tests left`
                                   : ""}
                               </span>
-                              <span className="w-10 text-right text-gray-600">{bestP !== null ? `${attempts.length}x` : ""}</span>
-                              <span className={`w-12 text-right font-semibold ${bestP !== null ? scoreColor(bestP) : "text-gray-700"}`}>
+                              <span className="w-10 text-right text-ink-soft">{bestP !== null ? `${attempts.length}x` : ""}</span>
+                              <span className={`w-12 text-right font-semibold ${bestP !== null ? scoreColor(bestP) : "text-ink-soft"}`}>
                                 {bestP !== null ? `${bestP}%` : "—"}
                               </span>
                             </div>
@@ -148,17 +148,17 @@ export default function TopicProgress({
           <Collapsible
             defaultOpen
             headerClassName="px-1 py-2"
-            title={<span className="text-sm font-semibold text-gray-400">Other (topics no longer in a course)</span>}
+            title={<span className="text-sm font-semibold text-ink-muted">Other (topics no longer in a course)</span>}
           >
             {unmapped.groups.flatMap((g) =>
               g.topics.map(({ topic, rows }) => {
                 const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
                 return (
-                  <div key={topic.key} className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50">
-                    <span className="text-sm text-gray-300 capitalize">{topic.title}</span>
+                  <div key={topic.key} className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-line">
+                    <span className="text-sm text-ink capitalize">{topic.title}</span>
                     <span className="flex items-center text-xs tabular-nums">
                       <span className="w-28" />
-                      <span className="w-10 text-right text-gray-600">{rows.length}x</span>
+                      <span className="w-10 text-right text-ink-soft">{rows.length}x</span>
                       <span className={`w-12 text-right font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
                     </span>
                   </div>

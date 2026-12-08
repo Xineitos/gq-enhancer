@@ -11,31 +11,31 @@ interface Props {
 }
 
 const masterSets = [
-  { key: "master-javascript", label: "JavaScript Master", data: javascriptMasterTest, color: "text-yellow-400" },
-  { key: "master-react", label: "React Master", data: reactMasterTest, color: "text-cyan-400" },
-  { key: "master-combined", label: "Full GQ Master", data: combinedMasterTest, color: "text-purple-400" },
+  { key: "master-javascript", label: "JavaScript Master", data: javascriptMasterTest, color: "text-warning" },
+  { key: "master-react", label: "React Master", data: reactMasterTest, color: "text-cyan-700" },
+  { key: "master-combined", label: "Full GQ Master", data: combinedMasterTest, color: "text-purple-700" },
 ];
 
 function QuestionCard({ q, index }: { q: TestQuestion; index: number }) {
   return (
-    <div className="border border-gray-800 rounded-xl p-4 space-y-3">
+    <div className="border border-line rounded-card p-4 space-y-3">
       <div className="flex items-start gap-2">
-        <span className="text-xs text-gray-600 font-mono mt-0.5 flex-shrink-0">Q{index + 1}</span>
-        <p className="text-sm text-white leading-relaxed">{q.question}</p>
+        <span className="text-xs text-ink-soft font-mono mt-0.5 flex-shrink-0">Q{index + 1}</span>
+        <p className="text-sm text-ink leading-relaxed">{q.question}</p>
       </div>
       {q.code && (
-        <pre className="bg-gray-900 border border-gray-700 rounded-lg p-3 overflow-x-auto ml-5">
-          <code className="text-xs text-gray-200 font-mono whitespace-pre">{q.code}</code>
+        <pre className="bg-panel border border-line rounded-control p-3 overflow-x-auto ml-5">
+          <code className="text-xs text-ink font-mono whitespace-pre">{q.code}</code>
         </pre>
       )}
       <div className="space-y-1 ml-5">
         {q.options.map((opt, oi) => (
           <p
             key={oi}
-            className={`text-xs px-3 py-1.5 rounded-lg border ${
+            className={`text-xs px-3 py-1.5 rounded-control border ${
               oi === q.correct
-                ? "border-green-500/40 bg-green-500/10 text-green-300"
-                : "border-gray-800 text-gray-500"
+                ? "border-success/40 bg-success-tint text-success"
+                : "border-line text-ink-muted"
             }`}
           >
             <span className="font-mono opacity-60 mr-1">{String.fromCharCode(65 + oi)}.</span>
@@ -43,8 +43,8 @@ function QuestionCard({ q, index }: { q: TestQuestion; index: number }) {
           </p>
         ))}
       </div>
-      <p className="text-xs text-gray-500 ml-5 italic">{q.explanation}</p>
-      <p className="text-xs text-gray-700 ml-5">Review: {q.reviewSlug}</p>
+      <p className="text-xs text-ink-muted ml-5 italic">{q.explanation}</p>
+      <p className="text-xs text-ink-soft ml-5">Review: {q.reviewSlug}</p>
     </div>
   );
 }
@@ -91,10 +91,10 @@ export default async function AdminTestsPage({ searchParams }: Props) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-center gap-2 text-xs text-gray-600 mb-6">
-        <Link href="/admin" className="hover:text-gray-400 transition-colors">Admin</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
+        <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
         <span>/</span>
-        <span className="text-gray-400">Test Browser</span>
+        <span className="text-ink-muted">Test Browser</span>
       </div>
 
       <div className="flex gap-6">
@@ -102,16 +102,16 @@ export default async function AdminTestsPage({ searchParams }: Props) {
         <div className="w-56 flex-shrink-0 space-y-5">
           {/* JS topics */}
           <div>
-            <p className="text-xs font-semibold text-yellow-400 uppercase tracking-wide mb-2">JS Topics</p>
+            <p className="text-xs font-semibold text-warning uppercase tracking-wide mb-2">JS Topics</p>
             <div className="space-y-0.5">
               {jsGroups.map((t) => (
                 <Link
                   key={t.slug}
                   href={topicHref(t.subject, t.slug)}
-                  className={`block text-xs px-2.5 py-1.5 rounded-lg transition-colors truncate ${
+                  className={`block text-xs px-2.5 py-1.5 rounded-control transition-colors truncate ${
                     isSelected("topic", "javascript", t.slug)
-                      ? "bg-indigo-500/15 text-indigo-300"
-                      : "text-gray-500 hover:text-gray-300 hover:bg-gray-800/50"
+                      ? "bg-tint-active text-primary"
+                      : "text-ink-muted hover:text-ink hover:bg-subtle"
                   }`}
                 >
                   {t.label}
@@ -122,16 +122,16 @@ export default async function AdminTestsPage({ searchParams }: Props) {
 
           {/* React topics */}
           <div>
-            <p className="text-xs font-semibold text-cyan-400 uppercase tracking-wide mb-2">React Topics</p>
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-wide mb-2">React Topics</p>
             <div className="space-y-0.5">
               {reactGroups.map((t) => (
                 <Link
                   key={t.slug}
                   href={topicHref(t.subject, t.slug)}
-                  className={`block text-xs px-2.5 py-1.5 rounded-lg transition-colors truncate ${
+                  className={`block text-xs px-2.5 py-1.5 rounded-control transition-colors truncate ${
                     isSelected("topic", "react", t.slug)
-                      ? "bg-indigo-500/15 text-indigo-300"
-                      : "text-gray-500 hover:text-gray-300 hover:bg-gray-800/50"
+                      ? "bg-tint-active text-primary"
+                      : "text-ink-muted hover:text-ink hover:bg-subtle"
                   }`}
                 >
                   {t.label}
@@ -142,7 +142,7 @@ export default async function AdminTestsPage({ searchParams }: Props) {
 
           {/* Master tests */}
           <div>
-            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-2">Master Tests</p>
+            <p className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-2">Master Tests</p>
             <div className="space-y-0.5">
               {masterSets.map((ms) => {
                 const s = ms.key.replace("master-", "");
@@ -150,10 +150,10 @@ export default async function AdminTestsPage({ searchParams }: Props) {
                   <Link
                     key={ms.key}
                     href={masterHref(s)}
-                    className={`block text-xs px-2.5 py-1.5 rounded-lg transition-colors truncate ${
+                    className={`block text-xs px-2.5 py-1.5 rounded-control transition-colors truncate ${
                       isSelected("master", s)
-                        ? "bg-indigo-500/15 text-indigo-300"
-                        : "text-gray-500 hover:text-gray-300 hover:bg-gray-800/50"
+                        ? "bg-tint-active text-primary"
+                        : "text-ink-muted hover:text-ink hover:bg-subtle"
                     }`}
                   >
                     {ms.label}
@@ -167,19 +167,19 @@ export default async function AdminTestsPage({ searchParams }: Props) {
         {/* Main content */}
         <div className="flex-1 min-w-0">
           {!selectedQuestions ? (
-            <div className="flex items-center justify-center h-64 text-gray-600 text-sm">
+            <div className="flex items-center justify-center h-64 text-ink-soft text-sm">
               Select a test from the sidebar.
             </div>
           ) : (
             <div>
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-bold text-white capitalize">{selectedTitle}</h2>
-                <span className="text-xs text-gray-600">{selectedQuestions.length} questions</span>
+                <h2 className="text-lg font-bold text-ink capitalize">{selectedTitle}</h2>
+                <span className="text-xs text-ink-soft">{selectedQuestions.length} questions</span>
               </div>
 
               {/* Variant tabs */}
               <div className="flex items-center gap-2 mb-6">
-                <span className="text-xs text-gray-600 mr-1">Variant:</span>
+                <span className="text-xs text-ink-soft mr-1">Variant:</span>
                 {Array.from({ length: totalVariants }, (_, i) => {
                   const href =
                     type === "topic"
@@ -189,10 +189,10 @@ export default async function AdminTestsPage({ searchParams }: Props) {
                     <Link
                       key={i}
                       href={href}
-                      className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+                      className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
                         variantIndex === i
-                          ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-300"
-                          : "border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600"
+                          ? "border-primary/30 bg-tint-active text-primary"
+                          : "border-line text-ink-muted hover:text-ink hover:border-primary/40"
                       }`}
                     >
                       {i + 1}

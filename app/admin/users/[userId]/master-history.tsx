@@ -29,9 +29,9 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p >= 80) return "text-green-400";
-  if (p >= 60) return "text-yellow-400";
-  return "text-red-400";
+  if (p >= 80) return "text-success";
+  if (p >= 60) return "text-warning";
+  return "text-danger";
 }
 
 function formatDateTime(iso: string) {
@@ -52,7 +52,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Master Tests</h2>
+      <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Master Tests</h2>
       <div>
         {results.map((r, i) => {
           const p = pct(r.score, r.total);
@@ -62,7 +62,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
           const isOpen = expanded === r.id;
 
           return (
-            <div key={r.id} className={i < results.length - 1 ? "border-b border-gray-800/50" : ""}>
+            <div key={r.id} className={i < results.length - 1 ? "border-b border-line" : ""}>
               {/* Row header — clickable */}
               <button
                 type="button"
@@ -71,14 +71,14 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                 className="w-full flex items-center justify-between px-1 py-3.5 text-left cursor-pointer"
               >
                 <div>
-                  <p className="text-sm text-white">{label}</p>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-sm text-ink">{label}</p>
+                  <p className="text-xs text-ink-soft">
                   {formatDateTime(r.created_at)}
                 </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm font-bold ${scoreColor(p)}`}>{r.score}/{r.total} ({p}%)</span>
-                  <span className={`text-gray-600 text-xs transition-transform duration-300 ease-in-out ${isOpen ? "rotate-90" : ""}`}>▶</span>
+                  <span className={`text-ink-soft text-xs transition-transform duration-300 ease-in-out ${isOpen ? "rotate-90" : ""}`}>▶</span>
                 </div>
               </button>
 
@@ -95,13 +95,13 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   {/* Per-topic scores */}
                   {Object.keys(scores).length > 0 && (
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Questions per Topic</p>
+                      <p className="text-xs text-ink-muted uppercase tracking-wide mb-3">Questions per Topic</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {Object.entries(scores).map(([slug, { correct, total: t }]) => {
                           const tp = pct(correct, t);
                           return (
-                            <div key={slug} className="flex items-center justify-between bg-gray-900 rounded-xl px-3 py-2">
-                              <span className="text-xs text-gray-400 truncate mr-2">{slug.replace(/-/g, " ")}</span>
+                            <div key={slug} className="flex items-center justify-between bg-panel rounded-card px-3 py-2">
+                              <span className="text-xs text-ink-muted truncate mr-2">{slug.replace(/-/g, " ")}</span>
                               <span className={`text-xs font-bold flex-shrink-0 ${scoreColor(tp)}`}>{correct}/{t}</span>
                             </div>
                           );
@@ -113,10 +113,10 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   {/* Missed topics */}
                   {missed.length > 0 && (
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Topics Missed ({missed.length})</p>
+                      <p className="text-xs text-ink-muted uppercase tracking-wide mb-3">Topics Missed ({missed.length})</p>
                       <div className="flex flex-wrap gap-2">
                         {missed.map((slug) => (
-                          <span key={slug} className="text-xs px-3 py-1.5 rounded-lg bg-red-500/10 text-red-300 border border-red-500/20">
+                          <span key={slug} className="text-xs px-3 py-1.5 rounded-control bg-danger-tint text-danger border border-danger/40">
                             {slug.replace(/-/g, " ")}
                           </span>
                         ))}
@@ -127,40 +127,40 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   {/* Per-question breakdown */}
                   {r.question_responses && r.question_responses.length > 0 && (
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Question Breakdown</p>
+                      <p className="text-xs text-ink-muted uppercase tracking-wide mb-3">Question Breakdown</p>
                       <div className="space-y-3">
                         {r.question_responses.map((qr, qi) => {
                           const isCorrect = qr.chosen === qr.correct;
                           return (
                             <div
                               key={qi}
-                              className={`rounded-xl border p-4 ${isCorrect ? "border-green-500/30 bg-green-500/5" : "border-red-500/30 bg-red-500/5"}`}
+                              className={`rounded-card border p-4 ${isCorrect ? "border-success/40 bg-success-tint" : "border-danger/40 bg-danger-tint"}`}
                             >
                               <div className="flex items-start gap-3">
-                                <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                                <span className={`flex-shrink-0 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${isCorrect ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`}>
                                   {isCorrect ? "✓" : "✗"}
                                 </span>
                                 <div className="flex-1 min-w-0 space-y-1.5">
-                                  <p className="text-sm text-white leading-relaxed">{qr.question}</p>
+                                  <p className="text-sm text-ink leading-relaxed">{qr.question}</p>
                                   {isCorrect ? (
-                                    <p className="text-xs text-green-300">
-                                      <span className="text-green-500 font-semibold">Correct: </span>
+                                    <p className="text-xs text-success">
+                                      <span className="text-success font-semibold">Correct: </span>
                                       {qr.correct_text}
                                     </p>
                                   ) : (
                                     <div className="space-y-1">
-                                      <p className="text-xs text-red-300">
-                                        <span className="text-red-400 font-semibold">Their answer: </span>
+                                      <p className="text-xs text-danger">
+                                        <span className="text-danger font-semibold">Their answer: </span>
                                         {qr.chosen_text}
                                       </p>
-                                      <p className="text-xs text-green-300">
-                                        <span className="text-green-400 font-semibold">Correct answer: </span>
+                                      <p className="text-xs text-success">
+                                        <span className="text-success font-semibold">Correct answer: </span>
                                         {qr.correct_text}
                                       </p>
                                     </div>
                                   )}
-                                  <p className="text-xs text-gray-500 leading-relaxed">{qr.explanation}</p>
-                                  <p className="text-xs text-gray-700">Topic: {qr.reviewSlug.replace(/-/g, " ")}</p>
+                                  <p className="text-xs text-ink-muted leading-relaxed">{qr.explanation}</p>
+                                  <p className="text-xs text-ink-soft">Topic: {qr.reviewSlug.replace(/-/g, " ")}</p>
                                 </div>
                               </div>
                             </div>
@@ -171,7 +171,7 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   )}
 
                   {missed.length === 0 && Object.keys(scores).length === 0 && (!r.question_responses || r.question_responses.length === 0) && (
-                    <p className="text-xs text-gray-600">No detailed breakdown available for this attempt.</p>
+                    <p className="text-xs text-ink-soft">No detailed breakdown available for this attempt.</p>
                   )}
                 </div>
                 </div>

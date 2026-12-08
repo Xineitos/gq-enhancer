@@ -28,33 +28,33 @@ export default function PoolQuestionCard({
 }) {
   return (
     <article
-      className={`rounded-xl border border-white/10 bg-gray-800/25 p-5 transition-opacity ${greyed ? "opacity-40" : ""}`}
+      className={`rounded-card border border-line bg-subtle p-5 transition-opacity ${greyed ? "opacity-40" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="font-mono text-[11px] text-gray-500">{q.id}</span>
-        {q.section && <span className="text-[11px] text-gray-500">{q.section}</span>}
+        <span className="font-mono text-[11px] text-ink-muted">{q.id}</span>
+        {q.section && <span className="text-[11px] text-ink-muted">{q.section}</span>}
         {q.status !== "active" && (
-          <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-gray-400 capitalize">{q.status}</span>
+          <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-ink-muted capitalize">{q.status}</span>
         )}
         {(note || actions) && (
           <span className="ml-auto flex items-center gap-2">
-            {note && <span className="text-[11px] font-semibold text-gray-300">{note}</span>}
+            {note && <span className="text-[11px] font-semibold text-ink">{note}</span>}
             {actions}
           </span>
         )}
       </div>
-      <p className="text-sm font-medium text-white leading-relaxed">{q.question}</p>
+      <p className="text-sm font-medium text-ink leading-relaxed">{q.question}</p>
       {q.code && (
-        <pre className="mt-3 bg-gray-950/80 border border-white/10 rounded-lg p-3">
-          <code className="block text-xs text-gray-200 font-mono whitespace-pre-wrap break-words">{q.code}</code>
+        <pre className="mt-3 bg-ground border border-line rounded-control p-3">
+          <code className="block text-xs text-ink font-mono whitespace-pre-wrap break-words">{q.code}</code>
         </pre>
       )}
       <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
         {q.options.map((opt, oi) => (
           <p
             key={oi}
-            className={`text-xs px-3 py-2 rounded-lg border ${
-              oi === q.correct ? "border-green-500/40 bg-green-500/10 text-green-200" : "border-white/5 text-gray-400"
+            className={`text-xs px-3 py-2 rounded-control border ${
+              oi === q.correct ? "border-success/40 bg-success-tint text-success" : "border-line text-ink-muted"
             }`}
           >
             <span className="font-mono opacity-60 mr-1.5">{String.fromCharCode(65 + oi)}.</span>
@@ -62,8 +62,8 @@ export default function PoolQuestionCard({
           </p>
         ))}
       </div>
-      <p className="mt-3 text-xs text-gray-500 leading-relaxed">
-        <span className="text-gray-400 font-semibold">Explanation: </span>
+      <p className="mt-3 text-xs text-ink-muted leading-relaxed">
+        <span className="text-ink-muted font-semibold">Explanation: </span>
         {q.explanation}
       </p>
     </article>

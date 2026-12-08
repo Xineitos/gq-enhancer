@@ -86,8 +86,8 @@ export function groupResults<R extends { subject: string; topic_slug: string; pa
   type CourseBucket = { course: Course; groups: Map<string, GroupBucket> };
 
   const byCourse = new Map<string, CourseBucket>();
-  const other: Course = { id: OTHER_COURSE_ID, label: "Other", text: "text-gray-400", groups: [] };
-  const otherGroup: CourseGroup = { name: "Unmapped topics", text: "text-gray-400", topics: [] };
+  const other: Course = { id: OTHER_COURSE_ID, label: "Other", text: "text-ink-muted", groups: [] };
+  const otherGroup: CourseGroup = { name: "Unmapped topics", text: "text-ink-muted", topics: [] };
 
   for (const r of rows) {
     const hit = locateTopic(r.subject, r.topic_slug, resultPathId(r));

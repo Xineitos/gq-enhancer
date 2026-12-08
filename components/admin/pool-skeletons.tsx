@@ -1,7 +1,7 @@
 // Loading placeholders for the Question Bank and the student pool tab.
 
 function Bar({ className }: { className: string }) {
-  return <div className={`rounded bg-white/5 animate-pulse ${className}`} />;
+  return <div className={`rounded-xs bg-subtle animate-pulse ${className}`} />;
 }
 
 /** Right-hand panel: header plus a few question cards. */
@@ -20,12 +20,12 @@ export function PoolPanelSkeleton() {
       </div>
       <div className="space-y-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-xl border border-white/10 bg-gray-800/25 p-5 space-y-3">
+          <div key={i} className="rounded-card border border-line bg-subtle p-5 space-y-3">
             <Bar className="h-3 w-24" />
             <Bar className="h-4 w-4/5" />
             <div className="grid sm:grid-cols-2 gap-2">
               {[0, 1, 2, 3].map((j) => (
-                <Bar key={j} className="h-9 w-full rounded-lg" />
+                <Bar key={j} className="h-9 w-full rounded-control" />
               ))}
             </div>
           </div>

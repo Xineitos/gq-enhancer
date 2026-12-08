@@ -36,10 +36,10 @@ interface QuestionRow {
 }
 
 function poolBadge(active: number) {
-  if (active === 0) return <span className="text-xs text-gray-600">No pool yet</span>;
+  if (active === 0) return <span className="text-xs text-ink-soft">No pool yet</span>;
   const full = active >= POOL_SIZE;
   return (
-    <span className={`text-xs font-semibold ${full ? "text-green-400" : "text-amber-400"}`}>
+    <span className={`text-xs font-semibold ${full ? "text-success" : "text-warning"}`}>
       {active}/{POOL_SIZE}
     </span>
   );
@@ -59,9 +59,9 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   if (countRes.error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-bold text-white mb-2">Question Bank</h1>
-        <p className="text-sm text-red-400">Couldn&apos;t load the question bank: {countRes.error.message}</p>
-        <p className="text-xs text-gray-500 mt-2">Has migration 010_question_pools.sql been run?</p>
+        <h1 className="text-2xl font-bold text-ink mb-2">Question Bank</h1>
+        <p className="text-sm text-danger">Couldn&apos;t load the question bank: {countRes.error.message}</p>
+        <p className="text-xs text-ink-muted mt-2">Has migration 010_question_pools.sql been run?</p>
       </div>
     );
   }
@@ -94,21 +94,21 @@ export default async function QuestionBankPage({ searchParams }: Props) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb + header */}
-      <div className="flex items-center gap-2 text-xs text-gray-600 mb-6">
-        <Link href="/admin" className="hover:text-gray-400 transition-colors">Admin</Link>
+      <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
+        <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
         <span>/</span>
-        <span className="text-gray-400">Question Bank</span>
+        <span className="text-ink-muted">Question Bank</span>
       </div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white">Question Bank</h1>
-          <p className="text-sm text-gray-400 mt-1">
+          <h1 className="text-2xl font-bold text-ink">Question Bank</h1>
+          <p className="text-sm text-ink-muted mt-1">
             Topic test pools ({POOL_SIZE} questions each) and master test pools for every learning path.
           </p>
         </div>
-        <p className="text-sm text-gray-500">
-          <span className="text-white font-semibold">{totalActive}</span> topic ·{" "}
-          <span className="text-white font-semibold">{totalMasterActive}</span> master questions
+        <p className="text-sm text-ink-muted">
+          <span className="text-ink font-semibold">{totalActive}</span> topic ·{" "}
+          <span className="text-ink font-semibold">{totalMasterActive}</span> master questions
         </p>
       </div>
 
@@ -127,13 +127,13 @@ export default async function QuestionBankPage({ searchParams }: Props) {
               <Collapsible
                 key={path.id}
                 defaultOpen={isOpen}
-                headerClassName="px-2 py-2 rounded-lg hover:bg-gray-800/40"
+                headerClassName="px-2 py-2 rounded-control hover:bg-subtle"
                 title={<span className={`text-sm font-semibold ${meta.text}`}>{path.label}</span>}
                 meta={
-                  <span className="flex flex-col items-end text-[11px] leading-tight text-gray-500">
+                  <span className="flex flex-col items-end text-[11px] leading-tight text-ink-muted">
                     <span>{full}/{unique.size} topics</span>
                     {masters.length > 0 && (
-                      <span className={masters.every(masterReady) ? "text-green-400/80" : undefined}>
+                      <span className={masters.every(masterReady) ? "text-success" : undefined}>
                         {masters.filter(masterReady).length}/{masters.length} master
                       </span>
                     )}
@@ -143,7 +143,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                 <div className="pl-6 pr-1 pb-2 space-y-0.5">
                   {groups.map((g) => (
                     <div key={g.domain}>
-                      <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{g.domain}</p>
+                      <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{g.domain}</p>
                       {g.topics.map((t) => {
                         const active = subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
                         const shared = t.subject !== path.id;
@@ -151,13 +151,13 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           <PoolNavLink
                             key={`${t.subject}/${t.slug}`}
                             href={href({ path: path.id, subject: t.subject, topic: t.slug })}
-                            className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 ${
-                              active ? "bg-gray-800 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800/40"
+                            className={`flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
+                              active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
                             }`}
                           >
                             <span className="truncate">
                               {t.title}
-                              {shared && <span className="ml-1.5 text-[10px] text-gray-600">shared</span>}
+                              {shared && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
                             </span>
                             {poolBadge(countFor(t.subject, t.slug).active)}
                           </PoolNavLink>
@@ -167,7 +167,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                   ))}
                   {masters.length > 0 && (
                     <>
-                      <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Master tests</p>
+                      <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Master tests</p>
                       {masters.map((spec) => {
                         const active = subject === path.id && master === spec.domainSlug;
                         const n = masterActive(spec);
@@ -175,15 +175,15 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           <PoolNavLink
                             key={spec.domainSlug}
                             href={href({ path: path.id, subject: path.id, master: spec.domainSlug })}
-                            className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 ${
-                              active ? "bg-gray-800 text-white" : "text-gray-400 hover:text-white hover:bg-gray-800/40"
+                            className={`flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
+                              active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
                             }`}
                           >
                             <span className="truncate">{spec.domain.name}</span>
                             {n === 0 ? (
-                              <span className="text-xs text-gray-600">No pool yet</span>
+                              <span className="text-xs text-ink-soft">No pool yet</span>
                             ) : (
-                              <span className={`text-xs font-semibold ${masterReady(spec) ? "text-green-400" : "text-amber-400"}`}>
+                              <span className={`text-xs font-semibold ${masterReady(spec) ? "text-success" : "text-warning"}`}>
                                 {n}/{spec.poolSize}
                               </span>
                             )}
@@ -286,19 +286,19 @@ async function SelectedPanel({
           {selectedMaster ? (
             <>
               <div className="mb-5">
-                <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[selectedMaster.path.id]?.text ?? "text-gray-400"}`}>
+                <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[selectedMaster.path.id]?.text ?? "text-ink-muted"}`}>
                   {selectedMaster.path.label} · Master test
                 </p>
-                <h2 className="text-2xl font-bold text-white">{selectedMaster.domain.name} Master Test</h2>
-                <p className="text-sm text-gray-400 mt-1">
+                <h2 className="text-2xl font-bold text-ink">{selectedMaster.domain.name} Master Test</h2>
+                <p className="text-sm text-ink-muted mt-1">
                   {masterActive(selectedMaster)}/{selectedMaster.poolSize} active · each test draws 40 questions using the
                   per-topic share below, and each student gets 3 tests. View only for now.
                 </p>
               </div>
 
-              <div className="mb-6 rounded-xl border border-white/10 overflow-hidden">
+              <div className="mb-6 rounded-card border border-line overflow-hidden">
                 <table className="w-full text-xs">
-                  <thead className="bg-gray-800/40 text-gray-400">
+                  <thead className="bg-subtle text-ink-muted">
                     <tr>
                       <th className="text-left font-medium px-3 py-2">Topic</th>
                       <th className="text-right font-medium px-3 py-2">Per test</th>
@@ -310,17 +310,17 @@ async function SelectedPanel({
                       const have = masterTopicCount(selectedMaster.path.id, t.subject, t.slug);
                       const need = t.quota * 3;
                       return (
-                        <tr key={`${t.subject}/${t.slug}`} className="border-t border-white/5">
+                        <tr key={`${t.subject}/${t.slug}`} className="border-t border-line">
                           <td className="px-3 py-2">
                             <Link
                               href={href({ subject: selectedMaster.path.id, master: selectedMaster.domainSlug, status, mt: mt === t.slug ? undefined : t.slug })}
-                              className={`hover:text-white ${mt === t.slug ? "text-sky-200" : "text-gray-300"}`}
+                              className={`hover:text-ink ${mt === t.slug ? "text-sky-700" : "text-ink"}`}
                             >
                               {t.title}
                             </Link>
                           </td>
-                          <td className="px-3 py-2 text-right text-gray-400">{t.quota}</td>
-                          <td className={`px-3 py-2 text-right font-semibold ${have >= need ? "text-green-400" : "text-amber-400"}`}>
+                          <td className="px-3 py-2 text-right text-ink-muted">{t.quota}</td>
+                          <td className={`px-3 py-2 text-right font-semibold ${have >= need ? "text-success" : "text-warning"}`}>
                             {have}/{need}
                           </td>
                         </tr>
@@ -336,7 +336,7 @@ async function SelectedPanel({
                     key={s}
                     href={href({ subject: selectedMaster.path.id, master: selectedMaster.domainSlug, status: s, mt })}
                     className={`rounded-full px-3 py-1 text-xs capitalize border transition-colors ${
-                      status === s ? "border-orange-400/60 bg-orange-400/10 text-orange-200" : "border-white/10 text-gray-400 hover:text-white"
+                      status === s ? "border-primary/30 bg-tint-active text-primary" : "border-line text-ink-muted hover:text-ink"
                     }`}
                   >
                     {s}
@@ -345,7 +345,7 @@ async function SelectedPanel({
                 {mt && (
                   <Link
                     href={href({ subject: selectedMaster.path.id, master: selectedMaster.domainSlug, status })}
-                    className="rounded-full px-3 py-1 text-xs border border-sky-400/60 bg-sky-400/10 text-sky-200"
+                    className="rounded-full px-3 py-1 text-xs border border-sky-200 bg-sky-600 text-sky-700"
                   >
                     {masterTopicTitle(mt)} ✕
                   </Link>
@@ -353,12 +353,12 @@ async function SelectedPanel({
               </div>
 
               {masterShown.length === 0 ? (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ink-muted">
                   {masterQuestions.length === 0 ? "This master test has no questions yet." : "No questions match these filters."}
                 </p>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-xs text-gray-500">{masterShown.length} question{masterShown.length === 1 ? "" : "s"}</p>
+                  <p className="text-xs text-ink-muted">{masterShown.length} question{masterShown.length === 1 ? "" : "s"}</p>
                   {masterShown.map((q) => (
                     <PoolQuestionCard key={q.id} q={q} note={masterTopicTitle(q.topic_slug)} />
                   ))}
@@ -366,9 +366,9 @@ async function SelectedPanel({
               )}
             </>
           ) : !subject || !topic ? (
-            <div className="rounded-2xl border border-white/10 bg-gray-800/25 p-8 text-center">
-              <p className="text-white font-semibold">Pick a topic or master test</p>
-              <p className="text-sm text-gray-400 mt-1">
+            <div className="rounded-card border border-line bg-subtle p-8 text-center">
+              <p className="text-ink font-semibold">Pick a topic or master test</p>
+              <p className="text-sm text-ink-muted mt-1">
                 Choose a path on the left, then a topic or one of its master tests, to see the question pool. Green
                 counts are full pools; amber are still being filled.
               </p>
@@ -376,25 +376,25 @@ async function SelectedPanel({
           ) : (
             <>
               <div className="mb-5">
-                <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[subject as keyof typeof SUBJECTS]?.text ?? "text-gray-400"}`}>
+                <p className={`text-xs font-semibold uppercase tracking-wider ${SUBJECTS[subject as keyof typeof SUBJECTS]?.text ?? "text-ink-muted"}`}>
                   {SUBJECTS[subject as keyof typeof SUBJECTS]?.label ?? subject}
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-2xl font-bold text-white">{selectedTitle}</h2>
+                  <h2 className="text-2xl font-bold text-ink">{selectedTitle}</h2>
                   <Link
                     href={`/admin/question-bank/edit?subject=${subject}&topic=${topic}`}
-                    className="rounded-full bg-orange-400 hover:bg-orange-300 px-4 py-2 text-sm font-semibold text-gray-950 transition-colors"
+                    className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white transition-colors"
                   >
                     Edit pool
                   </Link>
                 </div>
                 {selectedCount && (
-                  <p className="text-sm text-gray-400 mt-1">
+                  <p className="text-sm text-ink-muted mt-1">
                     {selectedCount.active} active · {selectedCount.draft} draft · {selectedCount.retired} retired
                   </p>
                 )}
                 {usedBy.length > 1 && (
-                  <p className="text-xs text-sky-300/80 mt-1">
+                  <p className="text-xs text-sky-700 mt-1">
                     Shared pool — used by {usedBy.join(", ")}. Edits apply to every path.
                   </p>
                 )}
@@ -407,7 +407,7 @@ async function SelectedPanel({
                     key={s}
                     href={href({ path: pathParam, subject, topic, status: s, section })}
                     className={`rounded-full px-3 py-1 text-xs capitalize border transition-colors ${
-                      status === s ? "border-orange-400/60 bg-orange-400/10 text-orange-200" : "border-white/10 text-gray-400 hover:text-white"
+                      status === s ? "border-primary/30 bg-tint-active text-primary" : "border-line text-ink-muted hover:text-ink"
                     }`}
                   >
                     {s}
@@ -415,13 +415,13 @@ async function SelectedPanel({
                 ))}
                 {sections.length > 0 && (
                   <>
-                    <span className="mx-1 h-4 w-px bg-white/10" />
+                    <span className="mx-1 h-4 w-px bg-subtle" />
                     {sections.map((sec) => (
                       <Link
                         key={sec}
                         href={href({ path: pathParam, subject, topic, status, section: section === sec ? undefined : sec })}
                         className={`rounded-full px-3 py-1 text-xs border transition-colors ${
-                          section === sec ? "border-sky-400/60 bg-sky-400/10 text-sky-200" : "border-white/10 text-gray-500 hover:text-white"
+                          section === sec ? "border-sky-200 bg-sky-50 text-sky-700" : "border-line text-ink-muted hover:text-ink"
                         }`}
                       >
                         {sec}
@@ -432,12 +432,12 @@ async function SelectedPanel({
               </div>
 
               {shown.length === 0 ? (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ink-muted">
                   {selectedQuestions.length === 0 ? "This topic has no questions yet." : "No questions match these filters."}
                 </p>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-xs text-gray-500">{shown.length} question{shown.length === 1 ? "" : "s"}</p>
+                  <p className="text-xs text-ink-muted">{shown.length} question{shown.length === 1 ? "" : "s"}</p>
                   {shown.map((q) => (
                     <PoolQuestionCard key={q.id} q={q} />
                   ))}

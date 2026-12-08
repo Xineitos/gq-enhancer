@@ -22,7 +22,7 @@ type BestScores = Map<string, number>;
 
 function ScoreBadge({ pct }: { pct: number | undefined }) {
   if (pct === undefined) return null;
-  const color = pct === 100 ? "text-green-400" : pct >= 80 ? "text-yellow-400" : "text-red-400";
+  const color = pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger";
   return <span className={`text-xs font-semibold ${color}`}>Best {pct}%</span>;
 }
 
@@ -50,35 +50,35 @@ function TopicCard({
   return (
     <Link
       href={href}
-      className="bg-gray-900 border border-gray-800 hover:border-gray-600 rounded-xl p-5 transition-all group flex flex-col"
+      className="bg-panel border border-line hover:border-primary/40 rounded-card p-5 transition-all group flex flex-col"
     >
       <div className="flex items-start justify-between gap-3 mb-2">
-        <h4 className="text-white font-semibold text-sm group-hover:text-indigo-400 transition-colors">{title}</h4>
-        <span className="text-gray-600 group-hover:text-gray-400 transition-colors text-xs">→</span>
+        <h4 className="text-ink font-semibold text-sm group-hover:text-primary transition-colors">{title}</h4>
+        <span className="text-ink-soft group-hover:text-ink-muted transition-colors text-xs">→</span>
       </div>
-      <p className="text-gray-400 text-xs leading-relaxed">{body}</p>
+      <p className="text-ink-muted text-xs leading-relaxed">{body}</p>
       <div className="mt-auto pt-3">
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+        <div className="flex items-center gap-3 text-xs text-ink-muted">
           <span>Lesson</span>
           <span>·</span>
           <span>Test</span>
           <span className="ml-auto flex items-center gap-2">
             {attempts && (
-              <span className={attempts.left === 0 ? "text-gray-600" : "text-gray-400"}>
+              <span className={attempts.left === 0 ? "text-ink-soft" : "text-ink-muted"}>
                 {attempts.left} of {attempts.total} tests left
               </span>
             )}
             <ScoreBadge pct={best} />
             {status === "ready" ? (
-              <span className="text-green-400/80">Ready</span>
+              <span className="text-success">Ready</span>
             ) : status === "lesson" ? (
-              <span className="text-sky-400/80">Lesson ready</span>
+              <span className="text-sky-700">Lesson ready</span>
             ) : (
               <span className={`${meta.text} opacity-70`}>Skeleton</span>
             )}
           </span>
         </div>
-        {notCovered && <p className="mt-2 text-[11px] text-red-400">Not covered in the GQ as yet</p>}
+        {notCovered && <p className="mt-2 text-[11px] text-danger">Not covered in the GQ as yet</p>}
       </div>
     </Link>
   );
@@ -100,7 +100,7 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
       title={t.title}
       body={
         <>
-          <span className="text-gray-500 font-semibold">What GQ expects: </span>
+          <span className="text-ink-muted font-semibold">What GQ expects: </span>
           {t.expects}
         </>
       }
@@ -178,12 +178,12 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold text-white">GQ Learning Paths</h1>
-          <span className="text-xs font-semibold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+          <h1 className="text-3xl font-bold text-ink">GQ Learning Paths</h1>
+          <span className="text-xs font-semibold text-warning bg-warning-tint border border-warning/40 px-2.5 py-0.5 rounded-full">
             Under review
           </span>
         </div>
-        <p className="text-gray-400 mt-1 text-sm">
+        <p className="text-ink-muted mt-1 text-sm">
           Every GQ role broken down by skill domain, learning area and topic, with what GQ expects for each topic.
         </p>
       </div>
@@ -197,10 +197,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             <Link
               key={p.id}
               href={`/learning-paths?path=${p.id}${showUncovered ? "&uncovered=1" : ""}`}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-control border text-sm transition-colors ${
                 isActive
-                  ? `${m.badge} text-white`
-                  : "border-gray-800 bg-gray-900 text-gray-400 hover:text-white hover:border-gray-600"
+                  ? "border-primary/30 bg-tint-active text-primary font-[550]"
+                  : "border-line bg-panel text-ink-muted font-medium hover:text-ink hover:border-primary/40"
               }`}
             >
               {p.label}
@@ -215,8 +215,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {/* Active path header */}
       <div className="mb-6">
         <h2 className={`text-2xl font-bold ${meta.text}`}>{active.label}</h2>
-        <p className="text-gray-400 text-sm mt-1">
-          <span className="text-gray-500">Contains: </span>
+        <p className="text-ink-muted text-sm mt-1">
+          <span className="text-ink-muted">Contains: </span>
           {visibleDomains.map((d) => d.name).join(" · ")}
         </p>
         <div className="mt-3">
@@ -225,7 +225,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       </div>
 
       {/* Content status notice */}
-      <div className="mb-10 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-xs text-amber-200/80">
+      <div className="mb-10 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-xs text-warning">
         {statusParts.length > 0
           ? `Of ${visibleTopics.length} topics: ${statusParts.join(", ")}. The rest are skeleton placeholders for now.`
           : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
@@ -234,15 +234,15 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {/* Skill domain › learning area › topics */}
       {visibleDomains.map((domain) => (
         <section key={domain.name} className="mb-12">
-          <div className={`rounded-xl border px-5 py-3 mb-6 ${meta.badge}`}>
-            <h3 className="text-lg font-semibold text-white">{domain.name}</h3>
+          <div className={`rounded-card border px-5 py-3 mb-6 ${meta.badge}`}>
+            <h3 className="text-lg font-semibold text-ink">{domain.name}</h3>
           </div>
 
           {domain.areas.map((area) => (
             <div key={area.name} className="mb-8">
-              <div className="flex items-center gap-3 mb-4 border-b border-gray-800 pb-2">
+              <div className="flex items-center gap-3 mb-4 border-b border-line pb-2">
                 <h4 className={`text-sm font-semibold ${meta.text}`}>{area.name}</h4>
-                <span className="text-xs text-gray-500">{area.topics.length} topics</span>
+                <span className="text-xs text-ink-muted">{area.topics.length} topics</span>
                 {area.notCovered && <NotCoveredBadge />}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -272,13 +272,13 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             const m = masters.get(domain.name);
             if (!m) return null;
             return (
-              <div className="rounded-2xl border border-white/10 bg-gray-800/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-card border border-line bg-subtle p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h4 className="text-white font-semibold">{domain.name} Master Test</h4>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <h4 className="text-ink font-semibold">{domain.name} Master Test</h4>
+                  <p className="text-xs text-ink-muted mt-1">
                     {MASTER_TEST_SIZE} questions across all {m.spec.topics.length} {domain.name} topics.
                     {m.ready && masterLeft.get(m.spec.key) && (
-                      <span className="text-gray-300">
+                      <span className="text-ink">
                         {" "}· {masterLeft.get(m.spec.key)!.left} of {masterLeft.get(m.spec.key)!.total} tests left
                       </span>
                     )}
@@ -287,12 +287,12 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 {m.ready ? (
                   <Link
                     href={`/learning-paths/${active.id}/master/${m.spec.domainSlug}`}
-                    className="shrink-0 rounded-full bg-orange-400 hover:bg-orange-300 px-5 py-2 text-sm font-semibold text-gray-950 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] shrink-0 bg-primary hover:bg-primary-hover text-white transition-colors"
                   >
-                    Take Master Test →
+                    Take master test →
                   </Link>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-gray-800 px-5 py-2 text-sm text-gray-500">Not available yet</span>
+                  <span className="shrink-0 rounded-full bg-subtle px-5 py-2 text-sm text-ink-muted">Not available yet</span>
                 )}
               </div>
             );

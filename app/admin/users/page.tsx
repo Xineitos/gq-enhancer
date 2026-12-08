@@ -55,60 +55,60 @@ export default async function AdminUsersPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center gap-3 mb-2">
-        <Link href="/admin" className="text-xs text-gray-600 hover:text-gray-400 transition-colors">Admin</Link>
-        <span className="text-gray-700">/</span>
-        <span className="text-xs text-gray-400">Users</span>
+        <Link href="/admin" className="text-xs text-ink-soft hover:text-ink-muted transition-colors">Admin</Link>
+        <span className="text-ink-soft">/</span>
+        <span className="text-xs text-ink-muted">Users</span>
       </div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-white">Users</h1>
-        <span className="text-xs text-gray-600">{rows.length} total</span>
+        <h1 className="text-2xl font-bold text-ink">Users</h1>
+        <span className="text-xs text-ink-soft">{rows.length} total</span>
       </div>
 
-      <div className="rounded-2xl border border-gray-800 overflow-hidden">
+      <div className="rounded-card border border-line overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-12 px-5 py-3 border-b border-gray-800 bg-gray-900">
-          <span className="col-span-4 text-xs text-gray-500 uppercase tracking-wide">User</span>
-          <span className="col-span-2 text-xs text-gray-500 uppercase tracking-wide text-center">Topic Tests</span>
-          <span className="col-span-2 text-xs text-gray-500 uppercase tracking-wide text-center">Master Tests</span>
-          <span className="col-span-2 text-xs text-gray-500 uppercase tracking-wide text-center">Avg Score</span>
-          <span className="col-span-2 text-xs text-gray-500 uppercase tracking-wide text-right">Joined</span>
+        <div className="grid grid-cols-12 px-5 py-3 border-b border-line bg-panel">
+          <span className="col-span-4 text-xs text-ink-muted uppercase tracking-wide">User</span>
+          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Topic Tests</span>
+          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Master Tests</span>
+          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Avg Score</span>
+          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-right">Joined</span>
         </div>
 
         {rows.length === 0 && (
-          <div className="px-5 py-10 text-center text-gray-600 text-sm">No users yet.</div>
+          <div className="px-5 py-10 text-center text-ink-soft text-sm">No users yet.</div>
         )}
 
         {rows.map((u, i) => (
           <Link
             key={u.id}
             href={`/admin/users/${u.id}`}
-            className={`grid grid-cols-12 px-5 py-3.5 hover:bg-gray-800/40 transition-colors ${
-              i < rows.length - 1 ? "border-b border-gray-800" : ""
+            className={`grid grid-cols-12 px-5 py-3.5 hover:bg-subtle transition-colors ${
+              i < rows.length - 1 ? "border-b border-line" : ""
             }`}
           >
             <div className="col-span-4 min-w-0">
-              {u.name && <p className="text-sm text-white truncate">{u.name}</p>}
-              <p className={`text-xs truncate ${u.name ? "text-gray-500" : "text-white"}`}>{u.email}</p>
+              {u.name && <p className="text-sm text-ink truncate">{u.name}</p>}
+              <p className={`text-xs truncate ${u.name ? "text-ink-muted" : "text-ink"}`}>{u.email}</p>
             </div>
             <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-gray-300">{u.topicTests > 0 ? u.topicTests : "—"}</span>
+              <span className="text-sm text-ink">{u.topicTests > 0 ? u.topicTests : "—"}</span>
             </div>
             <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-gray-300">{u.masterTests > 0 ? u.masterTests : "—"}</span>
+              <span className="text-sm text-ink">{u.masterTests > 0 ? u.masterTests : "—"}</span>
             </div>
             <div className="col-span-2 flex items-center justify-center">
               {u.avg !== null ? (
                 <span className={`text-sm font-semibold ${
-                  u.avg >= 80 ? "text-green-400" : u.avg >= 60 ? "text-yellow-400" : "text-red-400"
+                  u.avg >= 80 ? "text-success" : u.avg >= 60 ? "text-warning" : "text-danger"
                 }`}>
                   {u.avg}%
                 </span>
               ) : (
-                <span className="text-sm text-gray-700">—</span>
+                <span className="text-sm text-ink-soft">—</span>
               )}
             </div>
             <div className="col-span-2 flex items-center justify-end">
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-ink-soft">
                 {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
               </span>
             </div>

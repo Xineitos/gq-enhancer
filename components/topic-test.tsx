@@ -130,7 +130,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
   }
 
   if (questions.length === 0) {
-    return <div className="text-gray-500 text-sm">Loading test...</div>;
+    return <div className="text-ink-muted text-sm">Loading test...</div>;
   }
 
   const pct = Math.round((score / questions.length) * 100);
@@ -167,40 +167,40 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
       {/* Submit bar */}
       {phase === "answering" && (
-        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-gray-900/80 backdrop-blur border border-white/10 rounded-2xl px-5 py-4">
-          <span className="text-sm text-gray-400">
+        <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-panel shadow-card border border-line rounded-card px-5 py-4">
+          <span className="text-sm text-ink-muted">
             {Object.keys(answers).length} of {questions.length} answered
           </span>
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold px-6 py-2.5 transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
           >
-            Submit Test
+            Submit test
           </button>
         </div>
       )}
 
       {/* Results panel */}
       {phase === "submitted" && (
-        <div id="results" className="scroll-mt-24 rounded-2xl border border-gray-700 bg-gray-800/50 p-6 space-y-5">
+        <div id="results" className="scroll-mt-24 rounded-card border border-line bg-subtle p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-ink">
                 {score}/{questions.length}
-                <span className="text-base font-normal text-gray-400 ml-2">({pct}%)</span>
+                <span className="text-base font-normal text-ink-muted ml-2">({pct}%)</span>
               </p>
               <p className={`text-sm font-medium mt-1 ${
-                pct === 100 ? "text-green-400" : pct >= 80 ? "text-yellow-400" : "text-red-400"
+                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger"
               }`}>
                 {pct === 100 ? "Perfect score!" : pct >= 80 ? "Good — almost there." : "Review the lesson before the master test."}
               </p>
             </div>
             <div className="text-right">
               {saveError ? (
-                <p className="text-xs text-red-400 max-w-[180px] text-right">{saveError}</p>
+                <p className="text-xs text-danger max-w-[180px] text-right">{saveError}</p>
               ) : (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-ink-muted">
                   {saved ? "Result saved" : saving ? "Saving..." : ""}
                 </p>
               )}
@@ -209,13 +209,13 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
 
           {missedTopics.length > 0 && (
             <div>
-              <p className="text-xs text-gray-500 uppercase tracking-wide mb-2">Review these topics</p>
+              <p className="text-xs text-ink-muted uppercase tracking-wide mb-2">Review these topics</p>
               <div className="flex flex-wrap gap-2">
                 {missedTopics.map((slug) => (
                   <Link
                     key={slug}
                     href={`/topics/${subject}/${slug}`}
-                    className="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+                    className="text-xs bg-panel border border-line hover:bg-subtle text-ink px-3 py-1.5 rounded-control transition-colors"
                   >
                     {slug.replace(/-/g, " ")}
                   </Link>
@@ -224,10 +224,10 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
             </div>
           )}
 
-          <div className="flex items-center gap-3 pt-2 border-t border-gray-700">
+          <div className="flex items-center gap-3 pt-2 border-t border-line">
             <Link
               href={`/topics/${subject}/${topicSlug}`}
-              className="text-sm text-gray-400 hover:text-white transition-colors"
+              className="text-sm text-ink-muted hover:text-ink transition-colors"
             >
               ← Back to Lesson
             </Link>
@@ -241,7 +241,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
                 setSaved(false);
                 setFlagged(new Set());
               }}
-              className="text-sm text-orange-400 hover:text-orange-300 transition-colors"
+              className="text-sm text-primary hover:text-primary transition-colors"
             >
               Retry with different variant →
             </button>

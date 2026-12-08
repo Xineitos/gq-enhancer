@@ -34,12 +34,12 @@ export default function Collapsible({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-orange-400/50 rounded-md ${headerClassName}`}
+        className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary/30 rounded-control ${headerClassName}`}
       >
         <span className="flex items-center gap-3 min-w-0">
           <span
             aria-hidden
-            className={`text-gray-600 text-xs transition-transform duration-300 ease-in-out ${open ? "rotate-90" : ""}`}
+            className={`text-ink-soft text-xs transition-transform duration-300 ease-in-out ${open ? "rotate-90" : ""}`}
           >
             ▶
           </span>

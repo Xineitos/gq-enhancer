@@ -11,7 +11,7 @@ function PendingShimmer() {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute inset-0 rounded-md bg-orange-400/10 transition-opacity duration-150 ${
+      className={`pointer-events-none absolute inset-0 rounded-control bg-tint-active transition-opacity duration-150 ${
         pending ? "opacity-100 animate-pulse" : "opacity-0"
       }`}
     />

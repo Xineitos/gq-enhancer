@@ -70,28 +70,28 @@ export default function StudentPoolEditor({ userId, subject, topic, questions, t
     else setProblems(res.problems);
   }
 
-  const btn = "text-[11px] rounded-full border border-white/15 px-2.5 py-0.5 text-gray-200 hover:bg-white/5";
+  const btn = "text-[11px] rounded-full border border-line px-2.5 py-0.5 text-ink hover:bg-subtle";
 
   return (
     <div>
       {/* Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-gray-800/20 px-4 py-3">
-        <span className="text-sm text-gray-300">
-          Available after changes: <span className={sizeProblem ? "text-red-400 font-semibold" : "text-white font-semibold"}>{available}</span>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-card border border-line bg-subtle px-4 py-3">
+        <span className="text-sm text-ink">
+          Available after changes: <span className={sizeProblem ? "text-danger font-semibold" : "text-ink font-semibold"}>{available}</span>
         </span>
-        <span className="text-xs text-gray-500">{pending} pending</span>
+        <span className="text-xs text-ink-muted">{pending} pending</span>
         <span className="ml-auto flex flex-wrap gap-2">
-          <button type="button" onClick={() => reset("topic")} disabled={busy} className="rounded-full px-3 py-1.5 text-xs text-gray-400 hover:text-white">Reset topic</button>
-          <button type="button" onClick={() => reset("all")} disabled={busy} className="rounded-full px-3 py-1.5 text-xs text-gray-400 hover:text-white">Reset all topics</button>
-          <button type="button" onClick={discard} disabled={pending === 0} className="rounded-full px-3 py-1.5 text-xs text-gray-400 hover:text-white disabled:opacity-40">Discard</button>
-          <button type="button" onClick={submit} disabled={pending === 0 || !!sizeProblem || busy} className="rounded-full bg-orange-400 hover:bg-orange-300 px-4 py-1.5 text-xs font-semibold text-gray-950 disabled:opacity-40">
+          <button type="button" onClick={() => reset("topic")} disabled={busy} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Reset topic</button>
+          <button type="button" onClick={() => reset("all")} disabled={busy} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Reset all topics</button>
+          <button type="button" onClick={discard} disabled={pending === 0} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40">Discard</button>
+          <button type="button" onClick={submit} disabled={pending === 0 || !!sizeProblem || busy} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white disabled:opacity-40">
             {busy ? "Saving..." : "Submit changes"}
           </button>
         </span>
       </div>
-      {pending > 0 && sizeProblem && <p className="mb-4 text-xs text-red-300">{sizeProblem}</p>}
+      {pending > 0 && sizeProblem && <p className="mb-4 text-xs text-danger">{sizeProblem}</p>}
       {problems.length > 0 && (
-        <ul className="mb-4 list-disc pl-5 text-xs text-red-300">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <ul className="mb-4 list-disc pl-5 text-xs text-danger">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
       )}
 
       <div className="space-y-3">
@@ -125,8 +125,8 @@ export default function StudentPoolEditor({ userId, subject, topic, questions, t
 
       {bank.length > 0 && (
         <div className="mt-8">
-          <h4 className="text-sm font-semibold text-white mb-1">Bank questions</h4>
-          <p className="text-xs text-gray-500 mb-3">Not in the pool. Give one to this student to add it to their questions only.</p>
+          <h4 className="text-sm font-semibold text-ink mb-1">Bank questions</h4>
+          <p className="text-xs text-ink-muted mb-3">Not in the pool. Give one to this student to add it to their questions only.</p>
           <div className="space-y-3">
             {bank.map((q) => (
               <PoolQuestionCard

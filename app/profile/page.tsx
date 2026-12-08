@@ -31,17 +31,17 @@ function pct(score: number, total: number) {
 }
 
 function scoreColor(p: number) {
-  if (p === 100) return "text-green-400";
-  if (p >= 80) return "text-yellow-400";
-  if (p >= 60) return "text-orange-400";
-  return "text-red-400";
+  if (p === 100) return "text-success";
+  if (p >= 80) return "text-warning";
+  if (p >= 60) return "text-primary";
+  return "text-danger";
 }
 
 function scoreBg(p: number) {
-  if (p === 100) return "bg-green-500/15 border-green-500/30 text-green-400";
-  if (p >= 80) return "bg-yellow-500/15 border-yellow-500/30 text-yellow-400";
-  if (p >= 60) return "bg-orange-500/15 border-orange-500/30 text-orange-400";
-  return "bg-red-500/15 border-red-500/30 text-red-400";
+  if (p === 100) return "bg-success-tint border-success/40 text-success";
+  if (p >= 80) return "bg-warning-tint border-warning/40 text-warning";
+  if (p >= 60) return "bg-tint-active border-primary/30 text-primary";
+  return "bg-danger-tint border-danger/40 text-danger";
 }
 
 function formatDate(iso: string) {
@@ -130,27 +130,27 @@ export default async function ProfilePage() {
     {
       subject: "javascript",
       label: "JavaScript Master",
-      color: "text-yellow-400",
-      border: "border-yellow-500/20",
-      bg: "bg-yellow-500/5",
+      color: "text-warning",
+      border: "border-warning/40",
+      bg: "bg-warning-tint",
       href: "/test/javascript",
       questions: 30,
     },
     {
       subject: "react",
       label: "React Master",
-      color: "text-cyan-400",
-      border: "border-cyan-500/20",
-      bg: "bg-cyan-500/5",
+      color: "text-cyan-700",
+      border: "border-cyan-200",
+      bg: "bg-cyan-600",
       href: "/test/react",
       questions: 30,
     },
     {
       subject: "combined",
       label: "Full GQ Master",
-      color: "text-purple-400",
-      border: "border-purple-500/20",
-      bg: "bg-purple-500/5",
+      color: "text-purple-700",
+      border: "border-purple-200",
+      bg: "bg-purple-600",
       href: "/test/master",
       questions: 40,
     },
@@ -167,57 +167,57 @@ export default async function ProfilePage() {
             alt={displayName}
             width={64}
             height={64}
-            className="rounded-full ring-2 ring-gray-700"
+            className="rounded-full ring-2 ring-line"
           />
         ) : (
-          <div className="w-16 h-16 rounded-full bg-indigo-600/30 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-2xl font-bold">
+          <div className="w-16 h-16 rounded-full bg-tint-active border border-primary/30 flex items-center justify-center text-primary text-2xl font-bold">
             {displayName[0].toUpperCase()}
           </div>
         )}
         <div>
-          <h1 className="text-2xl font-bold text-white">{displayName}</h1>
-          <p className="text-sm text-gray-500">{user.email}</p>
-          <p className="text-xs text-gray-600 mt-0.5">Member since {memberSince}</p>
+          <h1 className="text-2xl font-bold text-ink">{displayName}</h1>
+          <p className="text-sm text-ink-muted">{user.email}</p>
+          <p className="text-xs text-ink-soft mt-0.5">Member since {memberSince}</p>
         </div>
       </div>
 
       {/* Stats strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: "Tests Taken", value: totalTests > 0 ? totalTests : "—" },
+          { label: "Tests taken", value: totalTests > 0 ? totalTests : "—" },
           {
-            label: "Avg Score",
+            label: "Average score",
             value: avgScore !== null ? `${avgScore}%` : "—",
             colored: avgScore !== null,
             pctVal: avgScore ?? 0,
           },
           {
-            label: "Best Score",
+            label: "Best score",
             value: bestPct !== null ? `${bestPct}%` : "—",
             colored: bestPct !== null,
             pctVal: bestPct ?? 0,
           },
-          { label: "Topics Tried", value: topicsAttempted > 0 ? `${topicsAttempted} / 24` : "—" },
+          { label: "Topics tried", value: topicsAttempted > 0 ? topicsAttempted : "—" },
         ].map((stat) => (
           <div
             key={stat.label}
-            className="bg-gray-900 border border-gray-800 rounded-2xl p-5 text-center"
+            className="bg-panel border border-line rounded-card px-5 py-4"
           >
+            <p className="text-xs font-medium text-ink-muted">{stat.label}</p>
             <p
-              className={`text-2xl font-bold mb-1 ${
-                stat.colored ? scoreColor(stat.pctVal!) : "text-white"
+              className={`text-[24px] leading-[1.25] font-semibold mt-1 ${
+                stat.colored ? scoreColor(stat.pctVal!) : "text-ink"
               }`}
             >
               {stat.value}
             </p>
-            <p className="text-xs text-gray-500">{stat.label}</p>
           </div>
         ))}
       </div>
 
       {/* Master tests */}
       <section>
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+        <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">
           Master Tests
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -229,14 +229,14 @@ export default async function ProfilePage() {
             return (
               <div
                 key={subject}
-                className={`rounded-2xl border p-5 ${border} ${bg}`}
+                className={`rounded-card border p-5 ${border} ${bg}`}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className={`text-xs font-semibold uppercase tracking-wide ${color}`}>
                       {label}
                     </p>
-                    <p className="text-xs text-gray-600 mt-0.5">{questions} questions · 5 variants</p>
+                    <p className="text-xs text-ink-soft mt-0.5">{questions} questions · 5 variants</p>
                   </div>
                   {bestP !== null && (
                     <span className={`text-lg font-bold ${scoreColor(bestP)}`}>
@@ -246,14 +246,14 @@ export default async function ProfilePage() {
                 </div>
 
                 {attempts.length === 0 ? (
-                  <p className="text-xs text-gray-600 mb-3">Not attempted yet</p>
+                  <p className="text-xs text-ink-soft mb-3">Not attempted yet</p>
                 ) : (
                   <div className="space-y-1 mb-3">
                     {attempts.slice(0, 3).map((r) => {
                       const p = pct(r.score, r.total);
                       return (
                         <div key={r.id} className="flex items-center justify-between">
-                          <span className="text-xs text-gray-500">{formatDate(r.created_at)}</span>
+                          <span className="text-xs text-ink-muted">{formatDate(r.created_at)}</span>
                           <span className={`text-xs font-semibold ${scoreColor(p)}`}>
                             {r.score}/{r.total} ({p}%)
                           </span>
@@ -261,7 +261,7 @@ export default async function ProfilePage() {
                       );
                     })}
                     {attempts.length > 3 && (
-                      <p className="text-xs text-gray-600">+{attempts.length - 3} more attempts</p>
+                      <p className="text-xs text-ink-soft">+{attempts.length - 3} more attempts</p>
                     )}
                   </div>
                 )}
@@ -294,15 +294,15 @@ export default async function ProfilePage() {
 
         if (weakTopics.length === 0) return (
           <section>
-            <h2 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-2">Topics to Review</h2>
-            <p className="text-sm text-gray-500">All topics above 80% — you&apos;re GQ ready.</p>
+            <h2 className="text-sm font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
+            <p className="text-sm text-ink-muted">All topics above 80% — you&apos;re GQ ready.</p>
           </section>
         );
 
         return (
           <section>
-            <h2 className="text-sm font-semibold text-red-400 uppercase tracking-wider mb-1">Topics to Review</h2>
-            <p className="text-xs text-gray-600 mb-4">Based on your master test results and topic scores</p>
+            <h2 className="text-sm font-semibold text-danger uppercase tracking-wider mb-1">Topics to Review</h2>
+            <p className="text-xs text-ink-soft mb-4">Based on your master test results and topic scores</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {weakTopics.map((t) => {
                 const attempts = topicMap.get(`${t.subject}/${t.slug}`) ?? [];
@@ -313,24 +313,24 @@ export default async function ProfilePage() {
                   <Link
                     key={t.slug}
                     href={`/topics/${t.subject}/${t.slug}`}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors hover:bg-gray-800/60 ${
-                      isJS ? "border-yellow-500/20 bg-yellow-500/5" : "border-cyan-500/20 bg-cyan-500/5"
+                    className={`flex items-center justify-between px-4 py-3 rounded-card border transition-colors hover:bg-subtle ${
+                      isJS ? "border-warning/40 bg-warning-tint" : "border-cyan-200 bg-cyan-50"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-yellow-500" : "bg-cyan-500"}`} />
-                      <span className="text-sm text-gray-200 truncate">{t.title}</span>
+                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-warning" : "bg-cyan-600"}`} />
+                      <span className="text-sm text-ink truncate">{t.title}</span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 ml-3">
                       {fromMaster && (
-                        <span className="text-xs text-red-400 opacity-70">missed</span>
+                        <span className="text-xs text-danger opacity-70">missed</span>
                       )}
                       {best !== null ? (
                         <span className={`text-xs font-semibold ${scoreColor(best)}`}>{best}%</span>
                       ) : (
-                        <span className="text-xs text-gray-600">not tried</span>
+                        <span className="text-xs text-ink-soft">not tried</span>
                       )}
-                      <span className={`text-xs ${isJS ? "text-yellow-500" : "text-cyan-500"}`}>→</span>
+                      <span className={`text-xs ${isJS ? "text-warning" : "text-cyan-700"}`}>→</span>
                     </div>
                   </Link>
                 );
@@ -343,14 +343,14 @@ export default async function ProfilePage() {
       {/* Topic results — JS */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider">
             JavaScript Topics
           </h2>
-          <span className="text-xs text-gray-600">
+          <span className="text-xs text-ink-soft">
             {jsResults.filter((r) => r.attempts.length > 0).length} / {jsTopics.length} attempted
           </span>
         </div>
-        <div className="rounded-2xl border border-gray-800 overflow-hidden">
+        <div className="rounded-card border border-line overflow-hidden">
           {jsResults.map(({ topic, attempts }, i) => {
             const best = bestScore(attempts) as TopicResult | null;
             const bestP = best ? pct(best.score, best.total) : null;
@@ -360,29 +360,29 @@ export default async function ProfilePage() {
               <div
                 key={topic.slug}
                 className={`flex items-center justify-between px-5 py-3.5 ${
-                  !isLast ? "border-b border-gray-800" : ""
-                } hover:bg-gray-800/40 transition-colors`}
+                  !isLast ? "border-b border-line" : ""
+                } hover:bg-subtle transition-colors`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                    attempts.length === 0 ? "bg-gray-700" : bestP! >= 80 ? "bg-green-500" : "bg-orange-500"
+                    attempts.length === 0 ? "bg-line" : bestP! >= 80 ? "bg-success" : "bg-primary"
                   }`} />
-                  <span className="text-sm text-gray-300 truncate">{topic.title}</span>
+                  <span className="text-sm text-ink truncate">{topic.title}</span>
                 </div>
                 <div className="flex items-center gap-4 flex-shrink-0 ml-4">
                   {attempts.length > 0 ? (
                     <>
-                      <span className="text-xs text-gray-600">{attempts.length}x</span>
+                      <span className="text-xs text-ink-soft">{attempts.length}x</span>
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP!)}`}>
                         {bestP}%
                       </span>
                     </>
                   ) : (
-                    <span className="text-xs text-gray-700">—</span>
+                    <span className="text-xs text-ink-soft">—</span>
                   )}
                   <Link
                     href={`/topics/javascript/${topic.slug}/test`}
-                    className="text-xs text-gray-600 hover:text-indigo-400 transition-colors"
+                    className="text-xs text-ink-soft hover:text-primary transition-colors"
                   >
                     Test →
                   </Link>
@@ -396,14 +396,14 @@ export default async function ProfilePage() {
       {/* Topic results — React */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider">
             React Topics
           </h2>
-          <span className="text-xs text-gray-600">
+          <span className="text-xs text-ink-soft">
             {reactResults.filter((r) => r.attempts.length > 0).length} / {reactTopics.length} attempted
           </span>
         </div>
-        <div className="rounded-2xl border border-gray-800 overflow-hidden">
+        <div className="rounded-card border border-line overflow-hidden">
           {reactResults.map(({ topic, attempts }, i) => {
             const best = bestScore(attempts) as TopicResult | null;
             const bestP = best ? pct(best.score, best.total) : null;
@@ -413,29 +413,29 @@ export default async function ProfilePage() {
               <div
                 key={topic.slug}
                 className={`flex items-center justify-between px-5 py-3.5 ${
-                  !isLast ? "border-b border-gray-800" : ""
-                } hover:bg-gray-800/40 transition-colors`}
+                  !isLast ? "border-b border-line" : ""
+                } hover:bg-subtle transition-colors`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                    attempts.length === 0 ? "bg-gray-700" : bestP! >= 80 ? "bg-green-500" : "bg-orange-500"
+                    attempts.length === 0 ? "bg-line" : bestP! >= 80 ? "bg-success" : "bg-primary"
                   }`} />
-                  <span className="text-sm text-gray-300 truncate">{topic.title}</span>
+                  <span className="text-sm text-ink truncate">{topic.title}</span>
                 </div>
                 <div className="flex items-center gap-4 flex-shrink-0 ml-4">
                   {attempts.length > 0 ? (
                     <>
-                      <span className="text-xs text-gray-600">{attempts.length}x</span>
+                      <span className="text-xs text-ink-soft">{attempts.length}x</span>
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP!)}`}>
                         {bestP}%
                       </span>
                     </>
                   ) : (
-                    <span className="text-xs text-gray-700">—</span>
+                    <span className="text-xs text-ink-soft">—</span>
                   )}
                   <Link
                     href={`/topics/react/${topic.slug}/test`}
-                    className="text-xs text-gray-600 hover:text-indigo-400 transition-colors"
+                    className="text-xs text-ink-soft hover:text-primary transition-colors"
                   >
                     Test →
                   </Link>
@@ -449,7 +449,7 @@ export default async function ProfilePage() {
       {/* Topic results — learning paths */}
       {pathCourses.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Learning Path Topics</h2>
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Learning Path Topics</h2>
           <div className="space-y-4">
             {pathCourses.map(({ course, groups }) => (
               <Collapsible
@@ -457,24 +457,24 @@ export default async function ProfilePage() {
                 defaultOpen
                 headerClassName="px-1 py-2"
                 title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
-                meta={<span className="text-xs text-gray-600">{groups.reduce((n, g) => n + g.topics.length, 0)} attempted</span>}
+                meta={<span className="text-xs text-ink-soft">{groups.reduce((n, g) => n + g.topics.length, 0)} attempted</span>}
               >
-                <div className="rounded-2xl border border-gray-800 overflow-hidden">
+                <div className="rounded-card border border-line overflow-hidden">
                   {groups.flatMap((g) => g.topics).map(({ topic, rows }, i, all) => {
                     const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
                     return (
                       <div
                         key={topic.key}
-                        className={`flex items-center justify-between px-5 py-3.5 ${i < all.length - 1 ? "border-b border-gray-800" : ""} hover:bg-gray-800/40 transition-colors`}
+                        className={`flex items-center justify-between px-5 py-3.5 ${i < all.length - 1 ? "border-b border-line" : ""} hover:bg-subtle transition-colors`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${bestP >= 80 ? "bg-green-500" : "bg-orange-500"}`} />
-                          <span className="text-sm text-gray-300 truncate">{topicLabel(topic.subject, topic.slug)}</span>
+                          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${bestP >= 80 ? "bg-success" : "bg-primary"}`} />
+                          <span className="text-sm text-ink truncate">{topicLabel(topic.subject, topic.slug)}</span>
                         </div>
                         <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                          <span className="text-xs text-gray-600">{rows.length}x</span>
+                          <span className="text-xs text-ink-soft">{rows.length}x</span>
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP)}`}>{bestP}%</span>
-                          <Link href={`/topics/${topic.subject}/${topic.slug}/test`} className="text-xs text-gray-600 hover:text-indigo-400 transition-colors">
+                          <Link href={`/topics/${topic.subject}/${topic.slug}/test`} className="text-xs text-ink-soft hover:text-primary transition-colors">
                             Test →
                           </Link>
                         </div>
@@ -491,7 +491,7 @@ export default async function ProfilePage() {
       {/* Recent activity */}
       {topicResults.length + masterResults.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">
             Recent Activity
           </h2>
           <div className="space-y-2">
@@ -507,7 +507,7 @@ export default async function ProfilePage() {
               .map((r) => {
                 const p = pct(r.score, r.total);
                 const isCombined = r.subject === "combined";
-                const subjectColor = isCombined ? "text-purple-400" : getSubjectMeta(r.subject)?.text ?? "text-gray-400";
+                const subjectColor = isCombined ? "text-purple-700" : getSubjectMeta(r.subject)?.text ?? "text-ink-muted";
                 const label =
                   r.kind === "master"
                     ? `${isCombined ? "Full GQ" : getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`
@@ -516,16 +516,16 @@ export default async function ProfilePage() {
                 return (
                   <div
                     key={r.id}
-                    className="flex items-center justify-between bg-gray-900 border border-gray-800 rounded-xl px-4 py-3"
+                    className="flex items-center justify-between bg-panel border border-line rounded-card px-4 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm text-white capitalize truncate">{label}</p>
+                      <p className="text-sm text-ink capitalize truncate">{label}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className={`text-xs capitalize ${subjectColor}`}>
                           {isCombined ? "JS + React" : r.subject}
                         </span>
-                        <span className="text-gray-700 text-xs">·</span>
-                        <span className="text-xs text-gray-600">{formatDate(r.created_at)}</span>
+                        <span className="text-ink-soft text-xs">·</span>
+                        <span className="text-xs text-ink-soft">{formatDate(r.created_at)}</span>
                       </div>
                     </div>
                     <span className={`text-sm font-bold ml-4 flex-shrink-0 ${scoreColor(p)}`}>

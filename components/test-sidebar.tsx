@@ -65,10 +65,10 @@ function scrollToId(id: string) {
 }
 
 const CELL: Record<QuestionState, string> = {
-  unanswered: "bg-gray-900/40 text-gray-300 border-white/10 hover:bg-gray-900/70 hover:border-white/20 hover:text-white",
-  answered: "bg-orange-300 text-gray-950 border-orange-300/70 hover:bg-orange-200",
-  correct: "bg-green-500/15 text-green-300 border-green-500/40 hover:border-green-400",
-  incorrect: "bg-red-500/15 text-red-300 border-red-500/40 hover:border-red-400",
+  unanswered: "bg-subtle text-ink border-line hover:border-primary/40",
+  answered: "bg-primary text-white border-primary/30 hover:bg-primary-hover",
+  correct: "bg-success-tint text-success border-success/40 hover:border-success/40",
+  incorrect: "bg-danger-tint text-danger border-danger/40 hover:border-danger/40",
 };
 
 /** Sticky side panel for tests: progress, question navigator and submit / score. */
@@ -78,15 +78,15 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
   const pct = submitted && score !== undefined ? Math.round((score / total) * 100) : null;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-gray-800/25 backdrop-blur-sm shadow-[0_6px_16px_-8px_rgba(249,115,22,0.10)] p-5 space-y-5">
+    <div className="rounded-card border border-line bg-panel shadow-card p-5 space-y-5">
       {submitted && pct !== null ? (
         <div>
-          <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Score</p>
-          <p className="text-2xl font-bold text-white">
+          <p className="text-xs text-ink-muted uppercase tracking-wide mb-1">Score</p>
+          <p className="text-2xl font-bold text-ink">
             {score}/{total}
             <span
               className={`text-base font-semibold ml-2 ${
-                pct === 100 ? "text-green-400" : pct >= 80 ? "text-yellow-400" : "text-red-400"
+                pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger"
               }`}
             >
               {pct}%
@@ -96,14 +96,14 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
       ) : (
         <div>
           <div className="flex items-baseline justify-between mb-2">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Progress</p>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-ink-muted uppercase tracking-wide">Progress</p>
+            <p className="text-xs text-ink-muted">
               {answered} / {total}
             </p>
           </div>
-          <div className="h-1.5 bg-gray-700/60 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-line rounded-full overflow-hidden">
             <div
-              className="h-full bg-orange-400/80 rounded-full transition-all duration-300"
+              className="h-full bg-tint-active rounded-full transition-all duration-300"
               style={{ width: `${(answered / total) * 100}%` }}
             />
           </div>
@@ -112,19 +112,19 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
 
       {/* Question navigator */}
       <div>
-        <p className="text-xs text-gray-500 uppercase tracking-wide mb-2">Questions</p>
+        <p className="text-xs text-ink-muted uppercase tracking-wide mb-2">Questions</p>
         <div className="grid grid-cols-5 gap-1.5">
           {states.map((s, i) => (
             <button
               key={i}
               type="button"
               onClick={() => scrollToId(`q-${i}`)}
-              className={`relative h-9 rounded-lg border text-xs font-semibold transition-colors duration-300 ${CELL[s]}`}
+              className={`relative h-9 rounded-control border text-xs font-semibold transition-colors duration-300 ${CELL[s]}`}
               aria-label={`Go to question ${i + 1}${flagged?.has(i) ? " (flagged)" : ""}`}
             >
               {i + 1}
               {flagged?.has(i) && !submitted && (
-                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-400 ring-2 ring-gray-950" />
+                <span aria-hidden className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-line" />
               )}
             </button>
           ))}
@@ -135,7 +135,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
         <button
           type="button"
           onClick={() => scrollToId("results")}
-          className="w-full rounded-full border border-white/15 bg-gray-700/50 hover:bg-gray-700/80 text-white text-sm font-semibold py-2.5 transition-colors"
+          className="w-full rounded-control bg-panel border border-line hover:bg-subtle text-ink text-sm font-semibold h-[39px] transition-colors"
         >
           View results ↓
         </button>
@@ -144,9 +144,9 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="w-full rounded-full bg-orange-400 hover:bg-orange-300 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 text-sm font-semibold py-2.5 transition-colors"
+          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] w-full bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
         >
-          Submit Test
+          Submit test
         </button>
       )}
     </div>

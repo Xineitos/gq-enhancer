@@ -18,15 +18,15 @@ export interface SubjectMeta {
 type Colors = Pick<SubjectMeta, "text" | "badge" | "pill">;
 
 const PATH_COLORS: Record<PathId, Colors> = {
-  "dotnet-engineer": { text: "text-violet-400", badge: "bg-violet-400/10 border-violet-400/20", pill: "bg-violet-400/10" },
-  "data-engineer": { text: "text-sky-400", badge: "bg-sky-400/10 border-sky-400/20", pill: "bg-sky-400/10" },
-  "data-engineer-aws": { text: "text-orange-400", badge: "bg-orange-400/10 border-orange-400/20", pill: "bg-orange-400/10" },
-  "full-stack-engineer": { text: "text-blue-400", badge: "bg-blue-400/10 border-blue-400/20", pill: "bg-blue-400/10" },
-  "java-engineer": { text: "text-rose-400", badge: "bg-rose-400/10 border-rose-400/20", pill: "bg-rose-400/10" },
-  sdet: { text: "text-lime-400", badge: "bg-lime-400/10 border-lime-400/20", pill: "bg-lime-400/10" },
-  "sql-server-dba": { text: "text-emerald-400", badge: "bg-emerald-400/10 border-emerald-400/20", pill: "bg-emerald-400/10" },
-  "technical-project-manager": { text: "text-fuchsia-400", badge: "bg-fuchsia-400/10 border-fuchsia-400/20", pill: "bg-fuchsia-400/10" },
-  "ui-engineer": { text: "text-pink-400", badge: "bg-pink-400/10 border-pink-400/20", pill: "bg-pink-400/10" },
+  "dotnet-engineer": { text: "text-violet-700", badge: "bg-violet-50 border-violet-200", pill: "bg-violet-100" },
+  "data-engineer": { text: "text-sky-700", badge: "bg-sky-50 border-sky-200", pill: "bg-sky-100" },
+  "data-engineer-aws": { text: "text-orange-700", badge: "bg-orange-50 border-orange-200", pill: "bg-orange-100" },
+  "full-stack-engineer": { text: "text-blue-700", badge: "bg-blue-50 border-blue-200", pill: "bg-blue-100" },
+  "java-engineer": { text: "text-rose-700", badge: "bg-rose-50 border-rose-200", pill: "bg-rose-100" },
+  sdet: { text: "text-lime-700", badge: "bg-lime-50 border-lime-200", pill: "bg-lime-100" },
+  "sql-server-dba": { text: "text-emerald-700", badge: "bg-emerald-50 border-emerald-200", pill: "bg-emerald-100" },
+  "technical-project-manager": { text: "text-fuchsia-700", badge: "bg-fuchsia-50 border-fuchsia-200", pill: "bg-fuchsia-100" },
+  "ui-engineer": { text: "text-pink-700", badge: "bg-pink-50 border-pink-200", pill: "bg-pink-100" },
 };
 
 const pathMetas = Object.fromEntries(
@@ -50,9 +50,9 @@ export const SUBJECTS: Record<Subject, SubjectMeta> = {
     learningPath: false,
     sectionHref: "/learning-paths?path=ui-engineer",
     sectionLabel: "GQ Learning Paths",
-    text: "text-yellow-400",
-    badge: "bg-yellow-400/10 border-yellow-400/20",
-    pill: "bg-yellow-400/10",
+    text: "text-yellow-700",
+    badge: "bg-yellow-50 border-yellow-200",
+    pill: "bg-yellow-100",
   },
   react: {
     id: "react",
@@ -60,9 +60,9 @@ export const SUBJECTS: Record<Subject, SubjectMeta> = {
     learningPath: false,
     sectionHref: "/learning-paths?path=ui-engineer",
     sectionLabel: "GQ Learning Paths",
-    text: "text-cyan-400",
-    badge: "bg-cyan-400/10 border-cyan-400/20",
-    pill: "bg-cyan-400/10",
+    text: "text-cyan-700",
+    badge: "bg-cyan-50 border-cyan-200",
+    pill: "bg-cyan-100",
   },
   ...pathMetas,
 };

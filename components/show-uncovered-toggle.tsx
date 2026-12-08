@@ -21,15 +21,15 @@ export default function ShowUncoveredToggle({ hiddenCount }: { hiddenCount: numb
   }
 
   return (
-    <label className={`inline-flex items-center gap-2 text-xs text-gray-400 cursor-pointer select-none ${pending ? "opacity-60" : ""}`}>
+    <label className={`inline-flex items-center gap-2 text-xs text-ink-muted cursor-pointer select-none ${pending ? "opacity-60" : ""}`}>
       <input
         type="checkbox"
         checked={checked}
         onChange={toggle}
-        className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-900 accent-orange-400"
+        className="h-3.5 w-3.5 rounded-xs border-line bg-panel accent-primary"
       />
       Show uncovered topics
-      {hiddenCount > 0 && <span className="text-gray-600">({hiddenCount} not covered by the GQ yet)</span>}
+      {hiddenCount > 0 && <span className="text-ink-soft">({hiddenCount} not covered by the GQ yet)</span>}
     </label>
   );
 }

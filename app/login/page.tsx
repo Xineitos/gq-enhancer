@@ -26,14 +26,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-gray-950 flex items-center justify-center px-4">
+    <div className="min-h-[calc(100vh-64px)] bg-ground flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center">
+        <div className="bg-panel border border-line rounded-card p-8 text-center">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-white mb-2">
-              Code <span className="text-indigo-400">Prep</span>
+            <h1 className="text-2xl font-bold text-ink mb-2">
+              Code <span className="text-primary">Prep</span>
             </h1>
-            <p className="text-gray-400 text-sm">
+            <p className="text-ink-muted text-sm">
               Sign in to track your progress and prep for the UI Engineer assessment.
             </p>
           </div>
@@ -41,14 +41,14 @@ export default function LoginPage() {
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 disabled:opacity-60 text-gray-900 font-semibold py-3 px-5 rounded-xl transition-colors text-sm"
+            className="w-full flex items-center justify-center gap-3 bg-panel border border-line hover:bg-subtle disabled:opacity-60 text-ink font-semibold h-11 px-5 rounded-tag transition-colors text-sm"
           >
             <GoogleIcon />
             {loading ? "Redirecting..." : "Continue with Google"}
           </button>
 
-          <p className="text-gray-600 text-xs mt-6">
-            For Intellibus academy team members and learners preparing for the GQ.
+          <p className="text-ink-soft text-xs mt-6">
+            For Intellibus Academy team members and learners preparing for the GQ.
           </p>
         </div>
       </div>
