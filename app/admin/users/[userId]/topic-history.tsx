@@ -121,9 +121,6 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                                   >
                                     <p className="text-xs text-gray-400">
                                       {formatDate(r.created_at)}
-                                      {r.variant_index != null && (
-                                        <span className="text-gray-600"> · Variant {String.fromCharCode(65 + r.variant_index)}</span>
-                                      )}
                                       {hasDetail && <span className="text-gray-600"> · click for details</span>}
                                     </p>
                                     <span className={`text-xs font-bold ${scoreColor(p)}`}>
@@ -161,9 +158,6 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                 <h3 className="text-base font-bold text-white capitalize">{modal.title}</h3>
                 <p className={`text-xs mt-0.5 ${modal.text}`}>
                   {modal.row.subject.replace(/-/g, " ")}
-                  {modal.row.variant_index != null && (
-                    <span className="ml-2 text-gray-600">· Variant {String.fromCharCode(65 + modal.row.variant_index)}</span>
-                  )}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">{formatDateTime(modal.row.created_at)}</p>
               </div>

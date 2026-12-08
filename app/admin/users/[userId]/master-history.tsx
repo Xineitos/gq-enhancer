@@ -74,9 +74,6 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
                   <p className="text-sm text-white">{label}</p>
                   <p className="text-xs text-gray-600">
                   {formatDateTime(r.created_at)}
-                  {r.variant_index != null && (
-                    <span className="ml-2">· Variant {String.fromCharCode(65 + r.variant_index)}</span>
-                  )}
                 </p>
                 </div>
                 <div className="flex items-center gap-3">
