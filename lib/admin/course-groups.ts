@@ -1,13 +1,13 @@
-// Groups topics by course (GQ learning path) → group → topic for the admin views.
+// Groups topics by course (GQ learning path) → group → topic for the admin and profile views.
 //
-// Results are stored by (subject, topic_slug). JavaScript / React results belong to the
-// UI Engineer course (groups "JavaScript" and "React"); results for a learning-path topic
-// belong to that path, grouped by its skill domain. Path topics that link to an existing
-// JavaScript / React topic are not listed twice — their results are the JS/React ones.
+// Each course lists every testable topic of its learning path, grouped by skill domain — the
+// path's own topics, topics shared from another path or the original JavaScript / React subjects,
+// and area extras (the same list the Question Bank uses). Results are stored by (subject,
+// topic_slug), so a shared topic's results show under every path that includes it.
 
 import { learningPaths } from "@/lib/paths/data";
-import { jsTopics, reactTopics } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
+import { pathTopicGroups } from "@/lib/pools/path-topics";
 
 export interface CourseTopic {
   /** "subject/slug" — matches a result row */
@@ -34,38 +34,16 @@ export interface Course {
 const UI = "ui-engineer";
 
 function buildCourses(): Course[] {
-  const out: Course[] = [];
   const ordered = [...learningPaths].sort((a, b) => (a.id === UI ? -1 : b.id === UI ? 1 : 0));
-
-  for (const path of ordered) {
+  return ordered.map((path) => {
     const meta = SUBJECTS[path.id];
-    const groups: CourseGroup[] = [];
-
-    if (path.id === UI) {
-      groups.push({
-        name: "JavaScript",
-        text: SUBJECTS.javascript.text,
-        topics: jsTopics.map((t) => ({ key: `javascript/${t.slug}`, subject: "javascript", slug: t.slug, title: t.title })),
-      });
-      groups.push({
-        name: "React",
-        text: SUBJECTS.react.text,
-        topics: reactTopics.map((t) => ({ key: `react/${t.slug}`, subject: "react", slug: t.slug, title: t.title })),
-      });
-    }
-
-    for (const domain of path.domains) {
-      if (path.id === UI && (domain.name === "JavaScript" || domain.name === "React")) continue;
-      const topics = domain.areas
-        .flatMap((a) => a.topics)
-        .filter((t) => !t.link)
-        .map((t) => ({ key: `${path.id}/${t.slug}`, subject: path.id, slug: t.slug, title: t.title }));
-      if (topics.length > 0) groups.push({ name: domain.name, text: meta.text, topics });
-    }
-
-    out.push({ id: path.id, label: path.label, text: meta.text, groups });
-  }
-  return out;
+    const groups: CourseGroup[] = pathTopicGroups(path).map((g) => ({
+      name: g.domain,
+      text: meta.text,
+      topics: g.topics.map((t) => ({ key: `${t.subject}/${t.slug}`, subject: t.subject, slug: t.slug, title: t.title })),
+    }));
+    return { id: path.id, label: path.label, text: meta.text, groups };
+  });
 }
 
 export const courses: Course[] = buildCourses();
@@ -79,8 +57,17 @@ for (const course of courses) {
   }
 }
 
+/** The topic's home course: the path it belongs to, or UI Engineer for original JavaScript / React topics. */
 export function locateTopic(subject: string, slug: string) {
-  return index.get(`${subject}/${slug}`) ?? null;
+  const key = `${subject}/${slug}`;
+  const home = courses.find((c) => c.id === subject);
+  if (home) {
+    for (const group of home.groups) {
+      const topic = group.topics.find((t) => t.key === key);
+      if (topic) return { course: home, group, topic };
+    }
+  }
+  return index.get(key) ?? null;
 }
 
 export const OTHER_COURSE_ID = "other";

@@ -27,11 +27,12 @@ export default function TopicProgress({ results }: { results: Row[] }) {
     attemptsByKey.set(key, [...(attemptsByKey.get(key) ?? []), r]);
   }
 
-  // Show UI Engineer always, plus any course the student has attempted.
-  const grouped = groupResults(results);
-  const attemptedCourses = new Set(grouped.map((c) => c.course.id));
-  const shown = courses.filter((c, i) => i === 0 || attemptedCourses.has(c.id));
-  const unmapped = grouped.find((c) => c.course.id === OTHER_COURSE_ID);
+  // Show UI Engineer always, plus every course with at least one attempted topic. A shared topic
+  // counts on every course that includes it.
+  const shown = courses.filter(
+    (c, i) => i === 0 || c.groups.some((g) => g.topics.some((t) => attemptsByKey.has(t.key)))
+  );
+  const unmapped = groupResults(results).find((c) => c.course.id === OTHER_COURSE_ID);
 
   return (
     <section>
