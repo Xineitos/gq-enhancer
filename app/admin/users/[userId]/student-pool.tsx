@@ -317,7 +317,7 @@ async function StudentPanel({
                 </p>
               )}
               {usedBy.length > 1 && (
-                <p className="text-xs text-sky-700 mt-1">Shared pool — used by {usedBy.join(", ")}. Progress counts on every path.</p>
+                <p className="text-xs text-sky-700 dark:text-sky-300 mt-1">Shared pool — used by {usedBy.join(", ")}. Progress counts on every path.</p>
               )}
             </div>
             {questions.length === 0 ? (

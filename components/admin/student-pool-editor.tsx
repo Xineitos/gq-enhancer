@@ -84,7 +84,7 @@ export default function StudentPoolEditor({ userId, subject, topic, questions, t
           <button type="button" onClick={() => reset("topic")} disabled={busy} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Reset topic</button>
           <button type="button" onClick={() => reset("all")} disabled={busy} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Reset all topics</button>
           <button type="button" onClick={discard} disabled={pending === 0} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40">Discard</button>
-          <button type="button" onClick={submit} disabled={pending === 0 || !!sizeProblem || busy} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white disabled:opacity-40">
+          <button type="button" onClick={submit} disabled={pending === 0 || !!sizeProblem || busy} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid disabled:opacity-40">
             {busy ? "Saving..." : "Submit changes"}
           </button>
         </span>

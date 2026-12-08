@@ -72,7 +72,7 @@ function TopicCard({
             {status === "ready" ? (
               <span className="text-success">Ready</span>
             ) : status === "lesson" ? (
-              <span className="text-sky-700">Lesson ready</span>
+              <span className="text-sky-700 dark:text-sky-300">Lesson ready</span>
             ) : (
               <span className={`${meta.text} opacity-70`}>Skeleton</span>
             )}
@@ -287,7 +287,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 {m.ready ? (
                   <Link
                     href={`/learning-paths/${active.id}/master/${m.spec.domainSlug}`}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] shrink-0 bg-primary hover:bg-primary-hover text-white transition-colors"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] shrink-0 bg-primary hover:bg-primary-hover text-on-solid transition-colors"
                   >
                     Take master test →
                   </Link>

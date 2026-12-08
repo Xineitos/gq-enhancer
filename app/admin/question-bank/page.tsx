@@ -314,7 +314,7 @@ async function SelectedPanel({
                           <td className="px-3 py-2">
                             <Link
                               href={href({ subject: selectedMaster.path.id, master: selectedMaster.domainSlug, status, mt: mt === t.slug ? undefined : t.slug })}
-                              className={`hover:text-ink ${mt === t.slug ? "text-sky-700" : "text-ink"}`}
+                              className={`hover:text-ink ${mt === t.slug ? "text-sky-700 dark:text-sky-300" : "text-ink"}`}
                             >
                               {t.title}
                             </Link>
@@ -345,7 +345,7 @@ async function SelectedPanel({
                 {mt && (
                   <Link
                     href={href({ subject: selectedMaster.path.id, master: selectedMaster.domainSlug, status })}
-                    className="rounded-full px-3 py-1 text-xs border border-sky-200 bg-sky-600 text-sky-700"
+                    className="rounded-full px-3 py-1 text-xs border border-sky-200 dark:border-sky-400/25 bg-sky-50 dark:bg-sky-400/10 text-sky-700 dark:text-sky-300"
                   >
                     {masterTopicTitle(mt)} ✕
                   </Link>
@@ -383,7 +383,7 @@ async function SelectedPanel({
                   <h2 className="text-2xl font-bold text-ink">{selectedTitle}</h2>
                   <Link
                     href={`/admin/question-bank/edit?subject=${subject}&topic=${topic}`}
-                    className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white transition-colors"
+                    className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid transition-colors"
                   >
                     Edit pool
                   </Link>
@@ -394,7 +394,7 @@ async function SelectedPanel({
                   </p>
                 )}
                 {usedBy.length > 1 && (
-                  <p className="text-xs text-sky-700 mt-1">
+                  <p className="text-xs text-sky-700 dark:text-sky-300 mt-1">
                     Shared pool — used by {usedBy.join(", ")}. Edits apply to every path.
                   </p>
                 )}
@@ -421,7 +421,7 @@ async function SelectedPanel({
                         key={sec}
                         href={href({ path: pathParam, subject, topic, status, section: section === sec ? undefined : sec })}
                         className={`rounded-full px-3 py-1 text-xs border transition-colors ${
-                          section === sec ? "border-sky-200 bg-sky-50 text-sky-700" : "border-line text-ink-muted hover:text-ink"
+                          section === sec ? "border-sky-200 dark:border-sky-400/25 bg-sky-50 dark:bg-sky-400/10 text-sky-700 dark:text-sky-300" : "border-line text-ink-muted hover:text-ink"
                         }`}
                       >
                         {sec}

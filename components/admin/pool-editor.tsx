@@ -133,7 +133,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
           <button type="button" disabled={pending === 0} onClick={() => { setItems(initialItems(rows)); setServerProblems([]); }} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40">
             Discard
           </button>
-          <button type="button" disabled={pending === 0 || saving} onClick={submit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white disabled:opacity-40">
+          <button type="button" disabled={pending === 0 || saving} onClick={submit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid disabled:opacity-40">
             {saving ? "Saving..." : "Submit changes"}
           </button>
         </span>
@@ -204,7 +204,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">Cancel</button>
-              <button type="button" onClick={saveEdit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-white">
+              <button type="button" onClick={saveEdit} className="inline-flex items-center justify-center h-[39px] px-3 rounded-control text-sm font-semibold bg-primary hover:bg-primary-hover text-on-solid">
                 {editing.id === null ? "Add to bank" : "Save (staged)"}
               </button>
             </div>

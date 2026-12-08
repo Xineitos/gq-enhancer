@@ -6,12 +6,30 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
+import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
-export default function Navbar({ user }: { user: User | null }) {
+export default function Navbar({
+  user,
+  darkModeAccess = false,
+  initialDark = false,
+}: {
+  user: User | null;
+  /** Granted per user by an admin; only then is the theme toggle shown */
+  darkModeAccess?: boolean;
+  initialDark?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
   const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(initialDark);
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    document.cookie = `${THEME_COOKIE}=${next ? "dark" : "light"}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax`;
+  }
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,6 +80,27 @@ export default function Navbar({ user }: { user: User | null }) {
               {navLink("/learning-paths", "GQ Learning Paths")}
               {navLink("/admin", "Admin")}
 
+              {darkModeAccess && (
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+                  title={dark ? "Light mode" : "Dark mode"}
+                  className="ml-1.5 w-9 h-9 inline-flex items-center justify-center rounded-control border border-line bg-panel text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
+                >
+                  {dark ? (
+                    <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
+                      <circle cx="12" cy="12" r="4" />
+                      <path strokeLinecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                    </svg>
+                  ) : (
+                    <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                    </svg>
+                  )}
+                </button>
+              )}
+
               <div className="relative ml-3" ref={dropdownRef}>
                 <button onClick={() => setOpen(!open)} className="focus:outline-none">
                   {user.user_metadata?.avatar_url ? (
@@ -73,7 +112,7 @@ export default function Navbar({ user }: { user: User | null }) {
                       className="rounded-full ring-2 ring-line hover:ring-primary/30 transition-all"
                     />
                   ) : (
-                    <div className="w-[34px] h-[34px] rounded-full bg-primary flex items-center justify-center text-white text-sm font-semibold ring-2 ring-line">
+                    <div className="w-[34px] h-[34px] rounded-full bg-primary flex items-center justify-center text-on-solid text-sm font-semibold ring-2 ring-line">
                       {user.email?.[0].toUpperCase()}
                     </div>
                   )}
@@ -106,7 +145,7 @@ export default function Navbar({ user }: { user: User | null }) {
           {!user && (
             <Link
               href="/login"
-              className="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
+              className="bg-primary hover:bg-primary-hover text-on-solid text-sm font-semibold px-3 h-[39px] inline-flex items-center rounded-control transition-colors"
             >
               Get started
             </Link>

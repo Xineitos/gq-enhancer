@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
+import DarkModeAccess from "./dark-mode-access";
 import MasterHistory from "./master-history";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
@@ -42,13 +43,17 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     { data: topicRows, error: topicError },
     { data: masterRows, error: masterError },
     testsLeft,
+    { data: profileRow },
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     supabase.from("master_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     // Tests left per topic (pool usage) — only needed on the overview tab.
     showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
+    // "*" so this still works before migration 015 adds dark_mode_access
+    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
   ]);
+  const darkModeAccess = Boolean((profileRow as { dark_mode_access?: boolean } | null)?.dark_mode_access);
 
   if (userError || !user) notFound();
 
@@ -104,6 +109,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
         </div>
         <UserActions userId={userId} />
       </div>
+
+      <DarkModeAccess userId={userId} initial={darkModeAccess} />
 
       {/* Tabs */}
       <div className="flex gap-6 border-b border-line">
@@ -213,7 +220,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
               t.subject === "javascript"
                 ? "border-warning/40 bg-warning-tint text-warning hover:border-warning/40 hover:bg-warning-tint"
-                : "border-cyan-200 bg-cyan-50 text-cyan-700 hover:border-cyan-200 hover:bg-cyan-50"
+                : "border-cyan-200 dark:border-cyan-400/25 bg-cyan-50 dark:bg-cyan-400/10 text-cyan-700 dark:text-cyan-300 hover:border-cyan-200 hover:bg-cyan-50"
             }`}
           >
             {t.title}

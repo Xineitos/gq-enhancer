@@ -66,7 +66,7 @@ function scrollToId(id: string) {
 
 const CELL: Record<QuestionState, string> = {
   unanswered: "bg-subtle text-ink border-line hover:border-primary/40",
-  answered: "bg-primary text-white border-primary/30 hover:bg-primary-hover",
+  answered: "bg-primary text-on-solid border-primary/30 hover:bg-primary-hover",
   correct: "bg-success-tint text-success border-success/40 hover:border-success/40",
   incorrect: "bg-danger-tint text-danger border-danger/40 hover:border-danger/40",
 };
@@ -144,7 +144,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] w-full bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
+          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] w-full bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid transition-colors"
         >
           Submit test
         </button>

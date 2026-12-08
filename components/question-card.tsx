@@ -95,10 +95,10 @@ export default function QuestionCard({
             if (submitted) {
               if (selected && isCorrect) {
                 row = "border-success/40 ring-2 ring-success/20 bg-success-tint cursor-default";
-                badge = "bg-success text-white";
+                badge = "bg-success text-on-solid";
               } else if (selected) {
                 row = "border-danger/40 ring-2 ring-danger/20 bg-danger-tint cursor-default";
-                badge = "bg-danger text-white";
+                badge = "bg-danger text-on-solid";
               } else if (revealCorrect && oi === q.correct) {
                 row = "border-success/40 bg-panel cursor-default";
                 badge = "bg-success-tint text-success";
@@ -107,7 +107,7 @@ export default function QuestionCard({
               }
             } else if (selected) {
               row = "border-primary ring-[3px] ring-tint-active bg-panel cursor-pointer";
-              badge = "bg-primary text-white";
+              badge = "bg-primary text-on-solid";
             }
 
             return (

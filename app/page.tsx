@@ -32,7 +32,7 @@ export default async function HomePage() {
         </p>
         <Link
           href="/login"
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white font-[550] px-5 h-11 rounded-tag text-sm transition-colors"
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-solid font-[550] px-5 h-11 rounded-tag text-sm transition-colors"
         >
           Start preparing
           <span aria-hidden>→</span>
@@ -52,7 +52,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="bg-panel border border-line rounded-card p-6">
-            <h3 className="text-xs font-semibold text-cyan-700 uppercase tracking-wider mb-4">React</h3>
+            <h3 className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider mb-4">React</h3>
             <div className="flex flex-wrap gap-2">
               {reactTopics.map((t) => (
                 <span key={t} className="bg-tint text-primary text-[13px] font-semibold px-2.5 py-1 rounded-tag">{t}</span>
