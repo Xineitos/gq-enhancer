@@ -1,6 +1,7 @@
 "use client";
 
 import type { TestQuestion } from "@/lib/tests/types";
+import CodeCard from "@/components/code-card";
 
 interface Props {
   q: TestQuestion;
@@ -80,9 +81,7 @@ export default function QuestionCard({
         <h3 className="text-lg font-semibold text-ink leading-snug mb-5">{q.question}</h3>
 
         {q.code && (
-          <pre className="mb-5 bg-subtle border border-line rounded-tag p-4 overflow-x-auto">
-            <code className="text-xs text-ink font-mono leading-relaxed whitespace-pre">{q.code}</code>
-          </pre>
+          <CodeCard code={q.code} size="xs" className="mb-5" />
         )}
 
         {/* Options */}

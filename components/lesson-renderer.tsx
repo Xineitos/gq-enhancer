@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import CodeCard from "@/components/code-card";
 import type { Lesson } from "@/lib/lessons/types";
 
 // Lessons are stored as plain paragraphs. This renderer adds structure so they read easily:
@@ -269,12 +270,7 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
             <SectionText content={section.content} k={`s${i}`} />
           </div>
           {section.code && (
-            <pre className="bg-subtle border border-line rounded-tag p-4">
-              {/* Wrap long lines instead of scrolling sideways; indentation is preserved */}
-              <code className="block text-sm text-ink font-mono leading-relaxed whitespace-pre-wrap break-words">
-                {section.code}
-              </code>
-            </pre>
+            <CodeCard code={section.code} />
           )}
         </div>
       ))}
