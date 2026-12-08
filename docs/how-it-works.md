@@ -64,6 +64,8 @@ Questions are only marked as used when a test is **submitted**, and only for tha
 
 Because each submitted test uses 10 new questions, every student gets **5 different tests per topic** (50 ÷ 10), and never sees a question twice.
 
+Students can see how many tests they have left, e.g. **3 of 5 tests left**, on topic cards and test pages. It's worked out from the questions they haven't been given yet, so it stays correct after an admin reset, unblock or extra question. Master tests show the same, e.g. **2 of 3 tests left**.
+
 ### After submitting
 
 - The student sees their score, which questions they got wrong, the correct answers and explanations, and links back to the lesson sections to review.

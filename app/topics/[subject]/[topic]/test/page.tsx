@@ -6,6 +6,7 @@ import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
 import PoolTest from "@/components/pool-topic-test";
 import { topicHasPool } from "@/lib/pools/actions";
+import { topicAttempts } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
@@ -29,6 +30,7 @@ export default async function TopicTestPage({ params }: Props) {
   if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool)) notFound();
 
   const meta = getSubjectMeta(subject)!;
+  const attempts = usePool ? (await topicAttempts(user.id, [{ subject, slug: topicSlug }])).get(`${subject}/${topicSlug}`) : undefined;
   const subjectLabel = meta.label;
   const subjectColor = meta.text;
   const subjectBg = meta.badge;
@@ -64,7 +66,7 @@ export default async function TopicTestPage({ params }: Props) {
         <p className="text-gray-400 text-sm mb-1">Topic Test</p>
         <p className="text-gray-500 text-xs">
           {usePool
-            ? "10 questions · Answer all questions then submit · New questions each test"
+            ? `10 questions · Answer all questions then submit · New questions each test${attempts ? ` · ${attempts.left} of ${attempts.total} tests left` : ""}`
             : "10 questions · Answer all questions then submit · New variant each attempt"}
         </p>
       </div>
