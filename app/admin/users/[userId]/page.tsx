@@ -219,8 +219,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             href={`/topics/${t.subject}/${t.slug}`}
             className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
               t.subject === "javascript"
-                ? "border-warning/40 bg-warning-tint text-warning hover:border-warning/40 hover:bg-warning-tint"
-                : "border-cyan-200 dark:border-cyan-400/25 bg-cyan-50 dark:bg-cyan-400/10 text-cyan-700 dark:text-cyan-300 hover:border-cyan-200 hover:bg-cyan-50"
+                ? "border-warning/40 bg-warning-tint text-warning hover:border-warning"
+                : "border-cyan-200 dark:border-cyan-400/25 bg-cyan-50 dark:bg-cyan-400/10 text-cyan-700 dark:text-cyan-300 hover:border-cyan-300 dark:hover:border-cyan-400/50 hover:bg-cyan-100 dark:hover:bg-cyan-400/20"
             }`}
           >
             {t.title}
