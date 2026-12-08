@@ -1,4 +1,5 @@
 import { getAuthUser } from "@/lib/auth";
+import { canAccessTopic } from "@/lib/paths/access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
@@ -28,7 +29,8 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const lesson = getLessonBySlug(subject, topicSlug);
 
-  if (!topic || !getSubjectMeta(subject) || !lesson) notFound();
+  // Hidden when every learning path that lists this topic is hidden for the student.
+  if (!topic || !getSubjectMeta(subject) || !lesson || !(await canAccessTopic(user.id, subject, topicSlug))) notFound();
 
   const meta = getSubjectMeta(subject)!;
   const subjectLabel = meta.label;

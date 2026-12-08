@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { visiblePathIds } from "@/lib/paths/access";
 import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -121,10 +122,23 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const requested = sp.path;
   const showUncovered = sp.uncovered === "1";
+  // Only the paths an admin has made available to this student.
+  const visible = await visiblePathIds(user.id);
+  const paths = learningPaths.filter((p) => visible.has(p.id));
+  if (paths.length === 0) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="bg-tint rounded-tag px-6 py-8 text-center">
+          <p className="text-sm font-bold text-ink">No learning paths available yet</p>
+          <p className="text-sm text-ink-muted mt-1">Your admin hasn&apos;t opened a learning path for you. Paths will appear here once they do.</p>
+        </div>
+      </div>
+    );
+  }
   const active =
-    learningPaths.find((p) => p.id === requested) ??
-    learningPaths.find((p) => p.id === DEFAULT_PATH) ??
-    learningPaths[0];
+    paths.find((p) => p.id === requested) ??
+    paths.find((p) => p.id === DEFAULT_PATH) ??
+    paths[0];
   const meta = SUBJECTS[active.id];
 
   // GQ-gap areas and topics are hidden unless "Show uncovered topics" is ticked.
@@ -190,7 +204,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
 
       {/* Path selector */}
       <div className="flex flex-wrap gap-2 mb-10">
-        {learningPaths.map((p) => {
+        {paths.map((p) => {
           const m = SUBJECTS[p.id];
           const isActive = p.id === active.id;
           return (

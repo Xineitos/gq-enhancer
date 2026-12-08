@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { visiblePathIds } from "@/lib/paths/access";
 import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug, type Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
-import { learningPaths } from "@/lib/paths/data";
+import { learningPaths, type PathId } from "@/lib/paths/data";
 import { courses, type Course } from "@/lib/admin/course-groups";
 import { resultPathId } from "@/lib/pools/path-topics";
 import { hasRealLesson } from "@/lib/lessons/paths";
@@ -58,8 +59,8 @@ export default async function DashboardPage() {
   const user = await getAuthUser();
   if (!user) redirect("/login");
 
-  // The pool summary is started now so the "next master test" lookup below doesn't wait on it.
-  const [{ data: topicResults }, { data: masterResults }] = await Promise.all([
+  // The pool summary and visible paths are started now so later lookups don't wait on them.
+  const [{ data: topicResults }, { data: masterResults }, , visible] = await Promise.all([
     fetchAll<TopicResult>((from, to) =>
       supabase
         .from("topic_test_results")
@@ -78,6 +79,7 @@ export default async function DashboardPage() {
         .range(from, to)
     ),
     poolUsage(user.id),
+    visiblePathIds(user.id),
   ]);
 
   // Attempted topics and master test attempts.
@@ -102,16 +104,16 @@ export default async function DashboardPage() {
     ...topicResults.map((r) => resultPathId(r)),
     ...masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : [])),
   ]);
-  const startedCourses = courses.filter((c) => activePaths.has(c.id));
+  const startedCourses = courses.filter((c) => activePaths.has(c.id) && visible.has(c.id as PathId));
 
   // The path to continue: the one the most recent result was taken from.
   const latestTopic = topicResults[0];
   const latestMaster = masterResults[0];
   let current: Course | undefined;
   if (latestMaster?.test_key && (!latestTopic || latestMaster.created_at > latestTopic.created_at)) {
-    current = courses.find((c) => c.id === latestMaster.test_key!.split(":")[0]);
+    current = startedCourses.find((c) => c.id === latestMaster.test_key!.split(":")[0]);
   }
-  if (!current && latestTopic) current = courses.find((c) => c.id === resultPathId(latestTopic));
+  if (!current && latestTopic) current = startedCourses.find((c) => c.id === resultPathId(latestTopic));
 
   // Continue card details: next topic to try and next master test.
   let nextTopic: { subject: string; slug: string; title: string } | undefined;
@@ -249,7 +251,7 @@ export default async function DashboardPage() {
           ) : (
             <div className="space-y-1">
               <p className="text-xs text-ink-muted mb-3">You haven&apos;t started a path yet. Pick one to begin:</p>
-              {learningPaths.map((p) => (
+              {learningPaths.filter((p) => visible.has(p.id)).map((p) => (
                 <Link
                   key={p.id}
                   href={`/learning-paths?path=${p.id}`}

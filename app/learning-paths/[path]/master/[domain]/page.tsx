@@ -1,4 +1,5 @@
 import { getAuthUser } from "@/lib/auth";
+import { canAccessPath } from "@/lib/paths/access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getMasterSpec, MASTER_TEST_SIZE } from "@/lib/pools/master";
@@ -16,7 +17,7 @@ export default async function DomainMasterTestPage({ params }: Props) {
 
   const { path, domain } = await params;
   const spec = getMasterSpec(path, domain);
-  if (!spec) notFound();
+  if (!spec || !(await canAccessPath(user.id, spec.path.id))) notFound();
   const meta = SUBJECTS[spec.path.id];
   const title = `${spec.domain.name} Master Test`;
   const attempts = (await masterAttempts(user.id, [spec])).get(spec.key);

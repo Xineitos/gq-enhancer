@@ -4,6 +4,10 @@ import Link from "next/link";
 import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
 import DarkModeAccess from "./dark-mode-access";
+import PathAccess from "./path-access";
+import { SUBJECTS } from "@/lib/subjects";
+import { learningPaths } from "@/lib/paths/data";
+import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/lib/paths/access";
 import MasterHistory from "./master-history";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
@@ -44,6 +48,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     { data: masterRows, error: masterError },
     testsLeft,
     { data: profileRow },
+    pathSettings,
+    pathOverrides,
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
@@ -52,7 +58,19 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
     // "*" so this still works before migration 015 adds dark_mode_access
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    getPathSettings(),
+    getUserPathOverrides(userId),
   ]);
+  const pathAccessRows = learningPaths.map((p) => {
+    const o = pathOverrides.get(p.id);
+    return {
+      id: p.id,
+      label: p.label,
+      text: SUBJECTS[p.id].text,
+      globalEnabled: pathSettings.get(p.id) ?? true,
+      mode: (o === undefined ? "default" : o ? "show" : "hide") as PathAccessMode,
+    };
+  });
   const darkModeAccess = Boolean((profileRow as { dark_mode_access?: boolean } | null)?.dark_mode_access);
 
   if (userError || !user) notFound();
@@ -111,6 +129,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       </div>
 
       <DarkModeAccess userId={userId} initial={darkModeAccess} />
+
+      <PathAccess userId={userId} paths={pathAccessRows} />
 
       {/* Tabs */}
       <div className="flex gap-6 border-b border-line">

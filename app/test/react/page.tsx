@@ -1,5 +1,6 @@
 import { getAuthUser } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { canAccessSubject } from "@/lib/paths/access";
+import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { reactMasterTest } from "@/lib/tests/master-react";
 import MasterTest from "@/components/master-test";
@@ -7,6 +8,8 @@ import MasterTest from "@/components/master-test";
 export default async function ReactMasterTestPage() {
   const user = await getAuthUser();
   if (!user) redirect("/login");
+  // Only while a visible learning path includes these topics.
+  if (!(await canAccessSubject(user.id, "react"))) notFound();
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

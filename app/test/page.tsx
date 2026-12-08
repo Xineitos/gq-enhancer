@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { visiblePathIds } from "@/lib/paths/access";
 import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +17,10 @@ export default async function TestsPage() {
   const user = await getAuthUser();
   if (!user) redirect("/login");
 
-  const allSpecs = learningPaths.flatMap((p) => masterSpecsForPath(p.id));
+  // Only master tests from paths an admin has made available to this student.
+  const visible = await visiblePathIds(user.id);
+  const visiblePaths = learningPaths.filter((p) => visible.has(p.id));
+  const allSpecs = visiblePaths.flatMap((p) => masterSpecsForPath(p.id));
   const [usage, { data: results }, left] = await Promise.all([
     poolUsage(user.id),
     supabase.from("master_test_results").select("test_key, score, total").eq("user_id", user.id).not("test_key", "is", null),
@@ -37,7 +41,7 @@ export default async function TestsPage() {
     attempts.set(r.test_key, { n: a.n + 1, best: Math.max(a.best, p) });
   }
 
-  const paths = learningPaths
+  const paths = visiblePaths
     .map((path) => ({
       path,
       tests: masterSpecsForPath(path.id).map((spec) => ({

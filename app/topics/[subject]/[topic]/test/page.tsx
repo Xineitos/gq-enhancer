@@ -1,4 +1,5 @@
 import { getAuthUser } from "@/lib/auth";
+import { canAccessTopic } from "@/lib/paths/access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
@@ -35,7 +36,8 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
     topicAttempts(user.id, [{ subject, slug: topicSlug }]),
   ]);
 
-  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool)) notFound();
+  // Hidden when every learning path that lists this topic is hidden for the student.
+  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool) || !(await canAccessTopic(user.id, subject, topicSlug))) notFound();
 
   const meta = getSubjectMeta(subject)!;
   const attempts = usePool ? attemptsMap.get(`${subject}/${topicSlug}`) : undefined;

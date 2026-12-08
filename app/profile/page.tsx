@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { visiblePathIds } from "@/lib/paths/access";
+import type { PathId } from "@/lib/paths/data";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -104,7 +106,11 @@ export default async function ProfilePage() {
     topicMap.set(key, [...(topicMap.get(key) ?? []), r]);
   }
   // Learning-path topic results (JavaScript / React have their own sections below)
-  const pathCourses = groupResults(topicResults.filter((r) => r.subject !== "javascript" && r.subject !== "react"));
+  // Learning path sections only for paths the student can currently see.
+  const visible = await visiblePathIds(user.id);
+  const pathCourses = groupResults(topicResults.filter((r) => r.subject !== "javascript" && r.subject !== "react")).filter(
+    ({ course }) => visible.has(course.id as PathId)
+  );
   const topicLabel = (subject: string, slug: string) => getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ");
 
   // Group master results by subject

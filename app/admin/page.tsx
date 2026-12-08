@@ -8,6 +8,11 @@ export default function AdminPage() {
       description: "View all registered users, their test history, and scores.",
     },
     {
+      href: "/admin/learning-paths",
+      title: "Learning paths",
+      description: "Choose which learning paths and tests students can see.",
+    },
+    {
       href: "/admin/tests",
       title: "Test browser",
       description: "Browse every topic test and master test — all variants and questions.",
