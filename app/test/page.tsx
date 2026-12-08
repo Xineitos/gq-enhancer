@@ -1,12 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { learningPaths } from "@/lib/paths/data";
 import { SUBJECTS } from "@/lib/subjects";
 import { masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
-import { getPoolCounts } from "@/lib/pools/counts";
-import { masterAttempts } from "@/lib/pools/remaining";
+import { masterAttempts, poolUsage } from "@/lib/pools/remaining";
 
 // Tests tab: every learning path's master tests, one per skill area (e.g. UI Engineer → JavaScript,
 // React, HTML & CSS). Each test is 40 questions drawn from that area's master pool; students get
@@ -14,22 +13,22 @@ import { masterAttempts } from "@/lib/pools/remaining";
 
 export default async function TestsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   const allSpecs = learningPaths.flatMap((p) => masterSpecsForPath(p.id));
-  const [countRes, { data: results }, left] = await Promise.all([
-    getPoolCounts(createAdminClient()),
+  const [usage, { data: results }, left] = await Promise.all([
+    poolUsage(user.id),
     supabase.from("master_test_results").select("test_key, score, total").eq("user_id", user.id).not("test_key", "is", null),
     masterAttempts(user.id, allSpecs),
   ]);
 
   // Active master questions per "path|subject/topic", and this student's attempts per test.
   const masterCounts = new Map<string, number>();
-  for (const r of countRes.data) {
-    if (r.kind !== "master" || r.status !== "active") continue;
+  for (const r of usage) {
+    if (r.kind !== "master") continue;
     const key = `${r.path_id}|${r.subject}/${r.topic_slug}`;
-    masterCounts.set(key, (masterCounts.get(key) ?? 0) + r.n);
+    masterCounts.set(key, (masterCounts.get(key) ?? 0) + r.active);
   }
   const attempts = new Map<string, { n: number; best: number }>();
   for (const r of (results ?? []) as { test_key: string; score: number; total: number }[]) {

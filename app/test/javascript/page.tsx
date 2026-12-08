@@ -1,12 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { javascriptMasterTest } from "@/lib/tests/master-javascript";
 import MasterTest from "@/components/master-test";
 
 export default async function JavaScriptMasterTestPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   return (

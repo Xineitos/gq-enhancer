@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 const jsTopics = ["Async/Promises", "Classes", "Destructuring", "Error Handling", "Execution Flow", "Generators", "Map/Set", "Modules", "Spread/Rest", "Syntax", "Tagged Templates", "WeakMap/WeakSet"];
@@ -12,8 +12,7 @@ const steps = [
 ];
 
 export default async function HomePage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (user) redirect("/dashboard");
 
   return (

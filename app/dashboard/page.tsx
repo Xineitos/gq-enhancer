@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug, type Subject } from "@/lib/topics/data";
@@ -9,7 +10,7 @@ import { resultPathId } from "@/lib/pools/path-topics";
 import { hasRealLesson } from "@/lib/lessons/paths";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getMasterSpec, masterSpecsForPath } from "@/lib/pools/master";
-import { masterAttempts as masterAttemptsLeft } from "@/lib/pools/remaining";
+import { masterAttempts as masterAttemptsLeft, poolUsage } from "@/lib/pools/remaining";
 
 // Student dashboard: continue the learning path you're working on, see your paths' progress and
 // your recent results. Topic lists come from the learning paths (lib/admin/course-groups), so shared
@@ -54,15 +55,16 @@ function masterLabel(r: MasterResult) {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
+  // The pool summary is started now so the "next master test" lookup below doesn't wait on it.
   const [{ data: topicResults }, { data: masterResults }] = await Promise.all([
     fetchAll<TopicResult>((from, to) =>
       supabase
         .from("topic_test_results")
-        // "*" so this still works before migration 014 adds path_id
-        .select("*")
+        // Only what the dashboard shows — not the stored question responses.
+        .select("id, subject, topic_slug, score, total, created_at, path_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .range(from, to)
@@ -75,6 +77,7 @@ export default async function DashboardPage() {
         .order("created_at", { ascending: false })
         .range(from, to)
     ),
+    poolUsage(user.id),
   ]);
 
   // Attempted topics and master test attempts.

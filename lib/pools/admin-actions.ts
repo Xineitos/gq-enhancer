@@ -3,7 +3,7 @@
 // Admin server actions for editing pools. Every action checks the caller is an admin (role 1)
 // on the server before touching anything.
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   duplicateProblems,
@@ -16,8 +16,7 @@ import {
 export type ActionResult = { ok: true } | { ok: false; problems: string[] };
 
 async function requireAdmin(): Promise<string> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) throw new Error("Not signed in");
   const { data } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
   if (data?.role !== 1) throw new Error("Admins only");

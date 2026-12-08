@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "@/lib/auth";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
@@ -13,7 +13,7 @@ export default function Navbar({
   darkModeAccess = false,
   initialDark = false,
 }: {
-  user: User | null;
+  user: AuthUser | null;
   /** Granted per user by an admin; only then is the theme toggle shown */
   darkModeAccess?: boolean;
   initialDark?: boolean;

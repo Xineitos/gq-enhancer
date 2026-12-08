@@ -4,7 +4,7 @@
 // then uses the service-role client — students never read pool tables directly, so correct
 // answers never reach the browser before a test is submitted.
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pathIncludesTopic } from "@/lib/pools/path-topics";
 import {
@@ -51,10 +51,7 @@ const missingPathColumn = (e: { message?: string } | null) => !!e?.message && e.
 const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, subject, topic_slug";
 
 async function requireUserId(): Promise<string> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) throw new Error("Not signed in");
   return user.id;
 }
@@ -76,9 +73,11 @@ function answersFromJson(json: Record<string, number>): Record<number, number> {
 
 async function readyPayload(
   admin: ReturnType<typeof createAdminClient>,
-  session: SessionRow
+  session: SessionRow,
+  /** Questions already loaded by the caller (a freshly drawn test) — skips a second fetch */
+  preloaded?: Map<string, PoolQuestionRow>
 ): Promise<StartResult> {
-  const byId = await loadQuestions(admin, session.question_ids);
+  const byId = preloaded ?? (await loadQuestions(admin, session.question_ids));
   const isMaster = session.topic_slug.startsWith("master:");
   const questions = session.question_ids.map((id, i) => {
     const q = byId.get(id);
@@ -131,11 +130,10 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
         .is("submitted_at", null)
         .maybeSingle();
 
-    const { data: open, error: openError } = await openQuery();
-    if (openError) throw new Error(openError.message);
-    if (open) return readyPayload(admin, open as SessionRow);
-
-    const [poolRes, historyRes, overridesRes] = await Promise.all([
+    // Look for an open test and load what a new draw needs at the same time — one round trip
+    // instead of two when the student is starting fresh.
+    const [openRes, poolRes, historyRes, overridesRes] = await Promise.all([
+      openQuery(),
       admin
         .from("pool_questions")
         .select("id")
@@ -151,6 +149,8 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
         .eq("topic_slug", topicSlug),
       admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId),
     ]);
+    if (openRes.error) throw new Error(openRes.error.message);
+    if (openRes.data) return readyPayload(admin, openRes.data as SessionRow);
     if (poolRes.error) throw new Error(poolRes.error.message);
     if (historyRes.error) throw new Error(historyRes.error.message);
     if (overridesRes.error) throw new Error(overridesRes.error.message);
@@ -202,7 +202,7 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
       throw new Error(insertError.message);
     }
 
-    return readyPayload(admin, created as SessionRow);
+    return readyPayload(admin, created as SessionRow, byId);
   } catch (e) {
     return { status: "error", message: e instanceof Error ? e.message : "Could not start the test" };
   }
@@ -265,7 +265,7 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
     if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
 
     // Block the questions for this student.
-    const { error: historyError } = await admin.from("user_question_history").upsert(
+    const historyWrite = admin.from("user_question_history").upsert(
       graded.map((g) => ({
         user_id: userId,
         question_id: g.id,
@@ -277,7 +277,6 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
       })),
       { onConflict: "user_id,question_id" }
     );
-    if (historyError) throw new Error(historyError.message);
 
     // Save the result where the profile, dashboard and admin pages already read it.
     // Each response is a snapshot, so later edits to a question never change history.
@@ -301,9 +300,13 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
         reviewSlug: session.topic_slug,
       })),
     };
-    let { error: resultError } = await admin
-      .from("topic_test_results")
-      .insert(session.path_id ? { ...result, path_id: session.path_id } : result);
+    // Blocking the questions and saving the result don't depend on each other — do both at once.
+    const [{ error: historyError }, firstInsert] = await Promise.all([
+      historyWrite,
+      admin.from("topic_test_results").insert(session.path_id ? { ...result, path_id: session.path_id } : result),
+    ]);
+    if (historyError) throw new Error(historyError.message);
+    let resultError = firstInsert.error;
     if (session.path_id && missingPathColumn(resultError)) ({ error: resultError } = await admin.from("topic_test_results").insert(result));
     if (resultError) throw new Error(resultError.message);
 
@@ -357,15 +360,15 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
       admin.from("topic_test_sessions").select("*")
         .eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic)
         .is("submitted_at", null).maybeSingle();
-    const { data: open, error: openError } = await openQuery();
-    if (openError) throw new Error(openError.message);
-    if (open) return readyPayload(admin, open as SessionRow);
-
-    const [poolRes, historyRes, overridesRes] = await Promise.all([
+    // Open test check and the draw inputs in one parallel round trip.
+    const [openRes, poolRes, historyRes, overridesRes] = await Promise.all([
+      openQuery(),
       admin.from("pool_questions").select("id, subject, topic_slug").eq("kind", "master").eq("path_id", pathId).eq("status", "active"),
       admin.from("user_question_history").select("question_id").eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic),
       admin.from("user_question_overrides").select("question_id").eq("user_id", userId).eq("mode", "block"),
     ]);
+    if (openRes.error) throw new Error(openRes.error.message);
+    if (openRes.data) return readyPayload(admin, openRes.data as SessionRow);
     if (poolRes.error) throw new Error(poolRes.error.message);
     const taken = new Set((historyRes.data ?? []).map((r) => r.question_id as string));
     const blocked = new Set((overridesRes.data ?? []).map((r) => r.question_id as string));
@@ -393,7 +396,7 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
       if (raced) return readyPayload(admin, raced as SessionRow);
       throw new Error(insertError.message);
     }
-    return readyPayload(admin, created as SessionRow);
+    return readyPayload(admin, created as SessionRow, byId);
   } catch (e) {
     return { status: "error", message: e instanceof Error ? e.message : "Could not start the master test" };
   }
@@ -411,7 +414,12 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
     const total = session.question_ids.length;
     for (let i = 0; i < total; i++) if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
 
-    const byId = await loadQuestions(admin, session.question_ids);
+    // Questions and the previous-attempt count load together.
+    const testKey = `${session.subject}:${session.topic_slug.slice("master:".length)}`;
+    const [byId, { count: previous }] = await Promise.all([
+      loadQuestions(admin, session.question_ids),
+      admin.from("master_test_results").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("test_key", testKey),
+    ]);
     const graded = session.question_ids.map((id, i) => {
       const q = byId.get(id)!;
       const g = gradeQuestion(q, session.option_orders[i], answers[i]);
@@ -427,14 +435,13 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
     if (closeError) throw new Error(closeError.message);
     if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
 
-    const { error: historyError } = await admin.from("user_question_history").upsert(
+    const historyWrite = admin.from("user_question_history").upsert(
       graded.map((g) => ({
         user_id: userId, question_id: g.id, subject: session.subject, topic_slug: session.topic_slug,
         session_id: sessionId, correct: g.chosen === g.correct, submitted_at: submittedAt,
       })),
       { onConflict: "user_id,question_id" }
     );
-    if (historyError) throw new Error(historyError.message);
 
     // Per-topic breakdown and missed topics.
     const byTopic = new Map<string, { subject: string; slug: string; title: string; correct: number; total: number }>();
@@ -447,10 +454,9 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
       byTopic.set(key, row);
     }
     const topicScores = [...byTopic.values()];
-    const testKey = `${session.subject}:${session.topic_slug.slice("master:".length)}`;
-    const { count: previous } = await admin.from("master_test_results").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("test_key", testKey);
 
-    const { error: resultError } = await admin.from("master_test_results").insert({
+    // Blocking the questions and saving the result don't depend on each other — do both at once.
+    const resultWrite = admin.from("master_test_results").insert({
       user_id: userId,
       subject: session.subject,
       test_key: testKey,
@@ -465,6 +471,8 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
         chosen_text: g.options[g.chosen], correct_text: g.options[g.correct], explanation: g.explanation, reviewSlug: g.topic!.slug,
       })),
     });
+    const [{ error: historyError }, { error: resultError }] = await Promise.all([historyWrite, resultWrite]);
+    if (historyError) throw new Error(historyError.message);
     if (resultError) throw new Error(resultError.message);
 
     return { status: "submitted", score, total, questions: graded, topicScores };

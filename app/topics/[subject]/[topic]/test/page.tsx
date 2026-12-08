@@ -1,12 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
 import PoolTest from "@/components/pool-topic-test";
-import { topicHasPool } from "@/lib/pools/actions";
-import { topicAttempts } from "@/lib/pools/remaining";
+import { topicAttempts, hasTopicPool } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
@@ -18,8 +17,7 @@ interface Props {
 }
 
 export default async function TopicTestPage({ params, searchParams }: Props) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   const { subject, topic: topicSlug } = await params;
@@ -30,13 +28,17 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const testSet = getTestBySlug(subject, topicSlug);
-  // Topics with a question pool use pool tests; the rest keep their fixed variant tests.
-  const usePool = await topicHasPool(subject, topicSlug);
+  // Topics with a question pool use pool tests; the rest keep their fixed variant tests. Both checks
+  // read the same cached per-student pool summary, so this is one database call.
+  const [usePool, attemptsMap] = await Promise.all([
+    hasTopicPool(user.id, subject, topicSlug),
+    topicAttempts(user.id, [{ subject, slug: topicSlug }]),
+  ]);
 
   if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool)) notFound();
 
   const meta = getSubjectMeta(subject)!;
-  const attempts = usePool ? (await topicAttempts(user.id, [{ subject, slug: topicSlug }])).get(`${subject}/${topicSlug}`) : undefined;
+  const attempts = usePool ? attemptsMap.get(`${subject}/${topicSlug}`) : undefined;
   const subjectLabel = meta.label;
   const subjectColor = meta.text;
   const subjectBg = meta.badge;

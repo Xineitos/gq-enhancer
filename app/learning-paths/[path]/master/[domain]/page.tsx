@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getMasterSpec, MASTER_TEST_SIZE } from "@/lib/pools/master";
@@ -11,8 +11,7 @@ interface Props {
 }
 
 export default async function DomainMasterTestPage({ params }: Props) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   const { path, domain } = await params;

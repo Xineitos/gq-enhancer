@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { learningPaths, type PathTopic } from "@/lib/paths/data";
@@ -7,9 +8,8 @@ import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
 import { hasRealLesson } from "@/lib/lessons";
 import { masterSpecsForPath, MASTER_TEST_SIZE } from "@/lib/pools/master";
-import { masterPoolCounts } from "@/lib/pools/actions";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
-import { topicAttempts, masterAttempts, type Attempts } from "@/lib/pools/remaining";
+import { topicAttempts, masterAttempts, masterPoolSizes, type Attempts } from "@/lib/pools/remaining";
 
 interface Props {
   searchParams: Promise<{ path?: string | string[]; uncovered?: string }>;
@@ -115,7 +115,7 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
 
 export default async function LearningPathsPage({ searchParams }: Props) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   const sp = await searchParams;
@@ -146,7 +146,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   ];
   const [{ data: results }, masterCounts, topicLeft, masterLeft] = await Promise.all([
     supabase.from("topic_test_results").select("subject, topic_slug, score, total").eq("user_id", user.id),
-    masterPoolCounts(active.id),
+    masterPoolSizes(user.id, active.id),
     topicAttempts(user.id, pathTopicKeys),
     masterAttempts(user.id, masterSpecsForPath(active.id)),
   ]);

@@ -1,10 +1,10 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { getAuthUser, getMyProfile } from "@/lib/auth";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
-import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
 
@@ -21,17 +21,13 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   // Dark mode is only for users an admin has granted access to; their choice lives in a cookie so
   // the page renders in the right theme straight away. Without access the cookie is ignored.
   let darkModeAccess = false;
   if (user) {
-    const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-    darkModeAccess = Boolean((profile as { dark_mode_access?: boolean } | null)?.dark_mode_access);
+    darkModeAccess = Boolean((await getMyProfile(user.id))?.dark_mode_access);
   }
   const dark = darkModeAccess && (await cookies()).get(THEME_COOKIE)?.value === "dark";
 

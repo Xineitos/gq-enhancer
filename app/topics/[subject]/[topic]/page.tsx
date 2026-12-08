@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
@@ -16,8 +16,7 @@ interface Props {
 }
 
 export default async function TopicLessonPage({ params, searchParams }: Props) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect("/login");
 
   const { subject, topic: topicSlug } = await params;

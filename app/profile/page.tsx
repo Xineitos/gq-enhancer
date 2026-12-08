@@ -14,6 +14,7 @@ interface TopicResult {
   score: number;
   total: number;
   created_at: string;
+  path_id?: string | null;
 }
 
 interface MasterResult {
@@ -67,12 +68,13 @@ export default async function ProfilePage() {
   const [{ data: topicRows }, { data: masterRows }] = await Promise.all([
     supabase
       .from("topic_test_results")
-      .select("*")
+      // Only what the profile shows — not the stored question responses.
+      .select("id, subject, topic_slug, score, total, created_at, path_id")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase
       .from("master_test_results")
-      .select("*")
+      .select("id, subject, test_key, variant_index, score, total, created_at, missed_topics")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
