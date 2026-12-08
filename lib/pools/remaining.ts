@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { availableQuestionIds, QUESTIONS_PER_TEST } from "@/lib/pools/engine";
 import type { MasterSpec } from "@/lib/pools/master";
+import { getPoolCounts } from "@/lib/pools/counts";
 
 export interface Attempts {
   left: number;
@@ -108,6 +109,59 @@ export async function masterAttempts(userId: string, specs: MasterSpec[]): Promi
       left = Math.min(left, Math.floor(ids.filter((id) => !taken.has(id)).length / t.quota));
     }
     if (Number.isFinite(total) && total > 0) out.set(spec.key, { left, total });
+  }
+  return out;
+}
+
+/**
+ * Topic tests left for every topic pool, for one student — used by the admin student page, which
+ * lists every path's topics. Uses the pool counts view plus a lookup of only the questions this
+ * student has history or overrides for, instead of loading every pool question.
+ */
+export async function allTopicAttempts(userId: string): Promise<Map<string, Attempts>> {
+  const admin = createAdminClient();
+  const [counts, history, { blocked, extraIds }] = await Promise.all([
+    getPoolCounts(admin),
+    fetchAll<{ question_id: string }>((from, to) =>
+      admin.from("user_question_history").select("question_id").eq("user_id", userId).order("question_id").range(from, to)
+    ),
+    overridesFor(userId),
+  ]);
+
+  // Status and topic of every question this student has touched (history, blocks, extras).
+  const ids = [...new Set([...history.data.map((h) => h.question_id), ...blocked, ...extraIds])];
+  const info = new Map<string, { key: string; status: string; kind: string }>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await admin.from("pool_questions").select("id, kind, subject, topic_slug, status").in("id", ids.slice(i, i + 200));
+    for (const r of (data ?? []) as { id: string; kind: string; subject: string; topic_slug: string; status: string }[]) {
+      info.set(r.id, { key: `${r.subject}/${r.topic_slug}`, status: r.status, kind: r.kind });
+    }
+  }
+  const takenSet = new Set(history.data.map((h) => h.question_id));
+  const blockedSet = new Set(blocked);
+
+  const pool = new Map<string, { size: number; taken: number; blocked: number; extras: number; extrasLeft: number }>();
+  const entry = (key: string) => pool.get(key) ?? pool.set(key, { size: 0, taken: 0, blocked: 0, extras: 0, extrasLeft: 0 }).get(key)!;
+  for (const r of counts.data) if (r.kind === "topic" && r.status === "active") entry(`${r.subject}/${r.topic_slug}`).size += r.n;
+
+  for (const [id, q] of info) {
+    if (q.kind !== "topic" || !pool.has(q.key)) continue;
+    const e = entry(q.key);
+    const isExtra = extraIds.includes(id) && q.status !== "retired" && q.status !== "active";
+    if (blockedSet.has(id) && q.status === "active") e.blocked++;
+    else if (q.status === "active" && takenSet.has(id)) e.taken++;
+    if (isExtra && !blockedSet.has(id)) {
+      e.extras++;
+      if (!takenSet.has(id)) e.extrasLeft++;
+    }
+  }
+
+  const out = new Map<string, Attempts>();
+  for (const [key, e] of pool) {
+    if (e.size === 0) continue;
+    const total = e.size - e.blocked + e.extras;
+    const left = e.size - e.blocked - e.taken + e.extrasLeft;
+    out.set(key, { left: Math.floor(left / QUESTIONS_PER_TEST), total: Math.floor(total / QUESTIONS_PER_TEST) });
   }
   return out;
 }

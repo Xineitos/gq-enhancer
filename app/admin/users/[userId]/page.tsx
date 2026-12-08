@@ -6,6 +6,7 @@ import UserActions from "./user-actions";
 import MasterHistory from "./master-history";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
+import { allTopicAttempts } from "@/lib/pools/remaining";
 import { groupResults } from "@/lib/admin/course-groups";
 import StudentPool from "./student-pool";
 import { Suspense } from "react";
@@ -40,10 +41,13 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     { data: { user }, error: userError },
     { data: topicRows, error: topicError },
     { data: masterRows, error: masterError },
+    testsLeft,
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     supabase.from("master_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+    // Tests left per topic (pool usage) — only needed on the overview tab.
+    showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
   ]);
 
   if (userError || !user) notFound();
@@ -259,7 +263,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <MasterHistory results={masterResults} />
 
       {/* Topic progress: course → group → topic */}
-      <TopicProgress results={topicResults} />
+      <TopicProgress userId={userId} results={topicResults} testsLeft={testsLeft} />
 
       {/* Full history */}
       <TopicHistory courses={history} />

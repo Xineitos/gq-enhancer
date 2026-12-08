@@ -1,5 +1,7 @@
 import { courses, groupResults, OTHER_COURSE_ID } from "@/lib/admin/course-groups";
+import Link from "next/link";
 import Collapsible from "@/components/collapsible";
+import type { Attempts } from "@/lib/pools/remaining";
 
 interface Row {
   subject: string;
@@ -19,7 +21,16 @@ function scoreColor(p: number) {
 }
 
 /** Per-topic attempts and best score, grouped course → group → topic. Collapsible. */
-export default function TopicProgress({ results }: { results: Row[] }) {
+export default function TopicProgress({
+  userId,
+  results,
+  testsLeft,
+}: {
+  userId: string;
+  results: Row[];
+  /** Topic tests left per "subject/slug", from pool usage */
+  testsLeft: Map<string, Attempts>;
+}) {
   // attempts per "subject/slug"
   const attemptsByKey = new Map<string, Row[]>();
   for (const r of results) {
@@ -75,11 +86,15 @@ export default function TopicProgress({ results }: { results: Row[] }) {
                       {group.topics.map((t) => {
                         const attempts = attemptsByKey.get(t.key) ?? [];
                         const bestP = attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
-                        return (
-                          <div
-                            key={t.key}
-                            className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50"
-                          >
+                        // Topics with a pool open this student's Question Pool tab on that topic.
+                        const poolHref = testsLeft.has(t.key)
+                          ? `/admin/users/${userId}?tab=pool&path=${course.id}&subject=${t.subject}&topic=${t.slug}`
+                          : null;
+                        const rowClass = `flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50 ${
+                          poolHref ? "hover:bg-gray-800/40 transition-colors outline-none focus-visible:bg-gray-800/40" : ""
+                        }`;
+                        const content = (
+                          <>
                             <div className="flex items-center gap-3">
                               <div
                                 className={`w-1.5 h-1.5 rounded-full ${
@@ -88,16 +103,31 @@ export default function TopicProgress({ results }: { results: Row[] }) {
                               />
                               <span className="text-sm text-gray-300">{t.title}</span>
                             </div>
-                            <div className="flex items-center gap-4">
-                              {bestP !== null ? (
-                                <>
-                                  <span className="text-xs text-gray-600">{attempts.length}x</span>
-                                  <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
-                                </>
-                              ) : (
-                                <span className="text-xs text-gray-700">—</span>
-                              )}
+                            {/* Fixed-width columns so every row lines up: tests left · attempts · best */}
+                            <div className="flex items-center text-xs tabular-nums">
+                              <span
+                                className={`w-28 text-right ${
+                                  testsLeft.get(t.key)?.left === 0 ? "text-gray-600" : "text-gray-500"
+                                }`}
+                              >
+                                {testsLeft.get(t.key)
+                                  ? `${testsLeft.get(t.key)!.left} of ${testsLeft.get(t.key)!.total} tests left`
+                                  : ""}
+                              </span>
+                              <span className="w-10 text-right text-gray-600">{bestP !== null ? `${attempts.length}x` : ""}</span>
+                              <span className={`w-12 text-right font-semibold ${bestP !== null ? scoreColor(bestP) : "text-gray-700"}`}>
+                                {bestP !== null ? `${bestP}%` : "—"}
+                              </span>
                             </div>
+                          </>
+                        );
+                        return poolHref ? (
+                          <Link key={t.key} href={poolHref} title="Open this topic's question pool" className={rowClass}>
+                            {content}
+                          </Link>
+                        ) : (
+                          <div key={t.key} className={rowClass}>
+                            {content}
                           </div>
                         );
                       })}
@@ -121,9 +151,10 @@ export default function TopicProgress({ results }: { results: Row[] }) {
                 return (
                   <div key={topic.key} className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-gray-800/50">
                     <span className="text-sm text-gray-300 capitalize">{topic.title}</span>
-                    <span className="flex items-center gap-4">
-                      <span className="text-xs text-gray-600">{rows.length}x</span>
-                      <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
+                    <span className="flex items-center text-xs tabular-nums">
+                      <span className="w-28" />
+                      <span className="w-10 text-right text-gray-600">{rows.length}x</span>
+                      <span className={`w-12 text-right font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
                     </span>
                   </div>
                 );
