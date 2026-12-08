@@ -260,23 +260,6 @@ export default async function LearningPathsPage({ searchParams }: Props) {
         </section>
       ))}
 
-      {/* Master test */}
-      {active.id === DEFAULT_PATH ? (
-        <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="text-white font-semibold mb-1">JavaScript & React Master Tests</h3>
-            <p className="text-gray-400 text-sm">
-              The existing master tests cover the ready JavaScript and React topics, linked back to the topics to review.
-            </p>
-          </div>
-          <Link
-            href="/test"
-            className="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
-          >
-            Go to Tests →
-          </Link>
-        </div>
-      ) : null}
     </div>
   );
 }

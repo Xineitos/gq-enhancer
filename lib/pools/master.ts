@@ -2,6 +2,7 @@
 // Spring Framework, Unix). 40 questions per test, 3 tests per student, drawn from a master pool.
 
 import { learningPaths, type LearningPath, type PathDomain } from "@/lib/paths/data";
+import { hasRealLesson } from "@/lib/lessons/paths";
 
 export const MASTER_TEST_SIZE = 40;
 export const MASTER_ATTEMPTS = 3;
@@ -59,6 +60,9 @@ export function getMasterSpec(pathId: string, domainSlug: string): MasterSpec | 
   const topics = domain.areas
     .flatMap((a) => a.topics)
     .filter((t) => !t.notCovered)
+    // A path's own topic only counts once it has a lesson (and so a topic test) — master tests
+    // shouldn't ask about topics students can't study yet. Linked topics always have content.
+    .filter((t) => !!t.link || hasRealLesson(path.id, t.slug))
     .map((t) => ({ subject: t.link?.subject ?? path.id, slug: t.link?.slug ?? t.slug, title: t.title, area: t.area }));
   if (topics.length === 0) return null;
   const withQuotas = quotas(topics);
