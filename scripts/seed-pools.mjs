@@ -40,9 +40,10 @@ function validate(file, pool) {
     const active = pool.questions.filter((q) => q.status !== "retired").length;
     if (active !== TOPIC_POOL_SIZE) problems.push(`has ${active} active questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
   } else if (pool.kind === "master") {
-    if (pool.questions.length !== MASTER_POOL_SIZE) problems.push(`has ${pool.questions.length} questions — master pools need exactly ${MASTER_POOL_SIZE}`);
+    const activeQs = pool.questions.filter((q) => q.status !== "retired");
+    if (activeQs.length !== MASTER_POOL_SIZE) problems.push(`has ${activeQs.length} active questions — master pools need exactly ${MASTER_POOL_SIZE}`);
     const perTopic = {};
-    pool.questions.forEach((q) => { perTopic[q.topic] = (perTopic[q.topic] ?? 0) + 1; });
+    activeQs.forEach((q) => { perTopic[q.topic] = (perTopic[q.topic] ?? 0) + 1; });
     for (const [t, n] of Object.entries(perTopic)) if (n % 3 !== 0) problems.push(`topic ${t} has ${n} master questions — must be a multiple of 3 (3 tests)`);
   } else problems.push(`unknown kind "${pool.kind}"`);
   const seenText = new Map();

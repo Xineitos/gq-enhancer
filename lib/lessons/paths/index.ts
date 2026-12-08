@@ -10,6 +10,7 @@ import { dataEngineerCoreLessons } from "./data-engineer-core";
 import { dataEngineerAwsLessons } from "./data-engineer-aws";
 import { fullStackLessons } from "./full-stack";
 import { uiHtmlCssLessons } from "./ui-engineer-html-css";
+import { uiJsReactLessons } from "./ui-engineer-js-react";
 import { dotnetCSharpLessons } from "./dotnet-csharp";
 import { dotnetAspNetLessons } from "./dotnet-aspnet";
 import { dotnetJsLessons } from "./dotnet-js";
@@ -19,7 +20,7 @@ export const realPathLessons: Record<string, Lesson[]> = {
   "data-engineer": [...dataEngineerAzureLessons, ...dataEngineerCoreLessons],
   "data-engineer-aws": dataEngineerAwsLessons,
   "full-stack-engineer": fullStackLessons,
-  "ui-engineer": uiHtmlCssLessons,
+  "ui-engineer": [...uiHtmlCssLessons, ...uiJsReactLessons],
   "dotnet-engineer": [...dotnetCSharpLessons, ...dotnetAspNetLessons, ...dotnetJsLessons],
 };
 

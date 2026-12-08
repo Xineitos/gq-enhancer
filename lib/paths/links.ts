@@ -37,6 +37,11 @@ export const TOPIC_LINKS: Partial<Record<PathId, Record<string, TopicLink>>> = {
     "useContext": react("context-providers"),
     "Custom Hooks": react("custom-hooks"),
     "Error Boundaries": react("error-boundaries"),
+    // JavaScript — covered by topics written for Full Stack and .NET
+    "Type Conversion & Equality": path("full-stack-engineer", "type-conversion-and-syntax"),
+    "Array Methods": path("full-stack-engineer", "arrays-and-higher-order-functions"),
+    "Regular Expressions": path("full-stack-engineer", "execution-flow-and-regex"),
+    "this Keyword": path("dotnet-engineer", "this-keyword-and-context"),
   },
   "full-stack-engineer": {
     "Async & Promises": js("async-promises"),
