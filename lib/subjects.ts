@@ -27,6 +27,8 @@ const PATH_COLORS: Record<PathId, Colors> = {
   "sql-server-dba": { text: "text-emerald-700 dark:text-emerald-300", badge: "bg-emerald-50 dark:bg-emerald-400/10 border-emerald-200 dark:border-emerald-400/25", pill: "bg-emerald-100 dark:bg-emerald-400/15" },
   "technical-project-manager": { text: "text-fuchsia-700 dark:text-fuchsia-300", badge: "bg-fuchsia-50 dark:bg-fuchsia-400/10 border-fuchsia-200 dark:border-fuchsia-400/25", pill: "bg-fuchsia-100 dark:bg-fuchsia-400/15" },
   "ui-engineer": { text: "text-pink-700 dark:text-pink-300", badge: "bg-pink-50 dark:bg-pink-400/10 border-pink-200 dark:border-pink-400/25", pill: "bg-pink-100 dark:bg-pink-400/15" },
+  "jmeter-performance": { text: "text-teal-700 dark:text-teal-300", badge: "bg-teal-50 dark:bg-teal-400/10 border-teal-200 dark:border-teal-400/25", pill: "bg-teal-100 dark:bg-teal-400/15" },
+  "datadog-observability": { text: "text-purple-700 dark:text-purple-300", badge: "bg-purple-50 dark:bg-purple-400/10 border-purple-200 dark:border-purple-400/25", pill: "bg-purple-100 dark:bg-purple-400/15" },
 };
 
 const pathMetas = Object.fromEntries(
@@ -37,7 +39,7 @@ const pathMetas = Object.fromEntries(
       label: p.label,
       learningPath: true,
       sectionHref: `/learning-paths?path=${p.id}`,
-      sectionLabel: "GQ Learning Paths",
+      sectionLabel: "Learning Paths",
       ...PATH_COLORS[p.id],
     } satisfies SubjectMeta,
   ])

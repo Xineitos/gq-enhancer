@@ -19,6 +19,8 @@ import { sdetToolsLessons } from "./sdet-tools";
 import { tpmPlanningLessons } from "./tpm-planning";
 import { tpmPeopleLessons } from "./tpm-people";
 import { tpmOrgLessons } from "./tpm-org";
+import { jmeterLessons } from "./jmeter";
+import { datadogLessons } from "./datadog";
 
 export const realPathLessons: Record<string, Lesson[]> = {
   "java-engineer": [...javaEngineerLessons, ...javaAdvancedLessons, ...javaSpringLessons, ...javaUnixLessons],
@@ -29,6 +31,9 @@ export const realPathLessons: Record<string, Lesson[]> = {
   "dotnet-engineer": [...dotnetCSharpLessons, ...dotnetAspNetLessons, ...dotnetJsLessons],
   sdet: [...sdetQaLessons, ...sdetToolsLessons],
   "technical-project-manager": [...tpmPlanningLessons, ...tpmPeopleLessons, ...tpmOrgLessons],
+  // Custom courses (not GQ)
+  "jmeter-performance": jmeterLessons,
+  "datadog-observability": datadogLessons,
 };
 
 const realKeys = new Set(

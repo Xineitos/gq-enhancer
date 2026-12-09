@@ -137,7 +137,7 @@ export default async function TestsPage() {
       <div className="mt-12 pt-8 border-t border-line">
         <p className="text-ink-muted text-sm mb-3">Want to review a topic first?</p>
         <Link href="/learning-paths" className="text-primary hover:text-primary text-sm transition-colors">
-          ← Back to GQ Learning Paths
+          ← Back to Learning Paths
         </Link>
       </div>
     </div>

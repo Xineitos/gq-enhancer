@@ -25,7 +25,7 @@ export default async function DomainMasterTestPage({ params }: Props) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
-        <Link href={`/learning-paths?path=${spec.path.id}`} className="hover:text-ink">GQ Learning Paths</Link>
+        <Link href={`/learning-paths?path=${spec.path.id}`} className="hover:text-ink">Learning Paths</Link>
         <span>/</span>
         <span className={meta.text}>{spec.path.label}</span>
         <span>/</span>

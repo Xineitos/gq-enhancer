@@ -1,4 +1,5 @@
 import { getAuthUser } from "@/lib/auth";
+import { getLearningPath } from "@/lib/paths/data";
 import { canAccessTopic } from "@/lib/paths/access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
           </div>
           {meta.learningPath && (
             <div className="inline-flex items-center px-3 py-1 rounded-full border border-warning/40 bg-warning-tint text-warning text-xs font-semibold">
-              GQ Learning Path
+              {getLearningPath(subject)?.custom ? "Custom course" : "GQ Learning Path"}
             </div>
           )}
         </div>

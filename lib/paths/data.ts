@@ -1,7 +1,8 @@
-// GQ Learning Paths — taken from the GQ Roles Curriculum (GQ Academy Master TOC,
-// taxonomy export 2026-08-18). Structure mirrors the PDF:
-//   Path (role) › Skill domain › Learning area › Topic + "What GQ expects".
-// Lessons and tests behind these topics are skeleton placeholders for now.
+// Learning paths. Two kinds:
+//   GQ paths — taken from the GQ Roles Curriculum (GQ Academy Master TOC, taxonomy export
+//     2026-08-18): Path (role) › Skill domain › Learning area › Topic + "What GQ expects".
+//   Custom courses (custom: true) — our own courses, not linked to the GQ. Same structure and test
+//     system; the second field of each topic is "what you'll learn" and no GQ wording is shown.
 
 import { AREA_EXTRAS, TOPIC_LINKS, type TopicLink } from "./links";
 
@@ -14,7 +15,9 @@ export type PathId =
   | "sdet"
   | "sql-server-dba"
   | "technical-project-manager"
-  | "ui-engineer";
+  | "ui-engineer"
+  | "jmeter-performance"
+  | "datadog-observability";
 
 /** [topic title, what GQ expects] */
 type RawTopic = [string, string];
@@ -26,6 +29,8 @@ type RawDomain = [string, RawArea[]];
 interface RawPath {
   id: PathId;
   label: string;
+  /** Our own course, not linked to the GQ */
+  custom?: boolean;
   domains: RawDomain[];
 }
 
@@ -634,6 +639,123 @@ const RAW: RawPath[] = [
       ]],
     ],
   },
+  // ---------------------------------------------------------------------------------------------
+  // Custom courses (not GQ). Topic text = what you'll learn.
+  {
+    id: "jmeter-performance",
+    label: "JMeter Performance Testing",
+    custom: true,
+    domains: [
+      ["Performance Testing Foundations", [
+        ["Week 1: Foundations", [
+          ["Performance Test Types & KPIs", "Explain what performance testing measures, choose the right test type (load, stress, spike, soak, volume, scalability, baseline) and report the right KPIs"],
+          ["Workload Modelling, Little's Law & NFRs", "Turn a vague business ask into a workload model, size virtual users with Little's Law, and write pass/fail NFRs"],
+        ]],
+        ["Week 2: JMeter Essentials", [
+          ["Test Plan Elements & Execution Order", "Build a JMeter test plan, know what each element does, the order elements run in and how scope works"],
+          ["Recording, CLI Runs & HTML Reports", "Record a flow with the HTTP(S) Test Script Recorder, clean it up, and run it in CLI mode to produce the HTML dashboard"],
+        ]],
+      ]],
+      ["Scripting & Correlation", [
+        ["Week 3: Test Design & Correlation", [
+          ["Correlation, Regex & Extractors", "Capture dynamic server values with the right extractor and regular expressions so scripts run for many users"],
+          ["Parameterization & Test Design", "Feed per-user data with CSV and functions, control think time and pacing, and build modular, environment-independent scripts"],
+        ]],
+        ["Week 4: Advanced JMeter & Groovy", [
+          ["Groovy & JSR223 Scripting", "Use JSR223 elements with Groovy for logic the GUI cannot handle, using vars, props, prev, sampler and log correctly"],
+          ["Logic Controllers, Thread Groups & Workload Models", "Control flow with logic controllers, pick the right thread group, and understand open vs closed workload models"],
+        ]],
+      ]],
+      ["APIs, CI & Monitoring", [
+        ["Week 5: API Testing & CI", [
+          ["API Performance Testing", "Load test REST APIs with auth, chaining, assertions and token handling"],
+          ["Performance Testing in CI/CD", "Run performance tests in a pipeline and fail the build when NFRs are missed"],
+        ]],
+        ["Week 6: Monitoring & Analysis", [
+          ["Server Monitoring & Bottleneck Analysis", "Watch server metrics during a test, read the HTML report and find the first bottleneck"],
+          ["Client-Side Performance", "Measure what the browser user feels with Lighthouse, Core Web Vitals and the WebDriver Sampler"],
+        ]],
+      ]],
+      ["Scaling & Performance Engineering", [
+        ["Week 7: Cloud & Distributed Testing", [
+          ["Distributed Load Testing on AWS", "Generate more load than one machine can with a JMeter controller and workers on AWS EC2, safely and cheaply"],
+        ]],
+        ["Week 8: Performance Engineering", [
+          ["JVM Basics & Thread Dump Analysis", "Understand the JVM heap and GC, take thread dumps and diagnose lock contention, deadlocks, pool exhaustion and high CPU"],
+          ["Heap Dumps, Memory Leaks & GC Logs", "Take and analyze heap dumps and GC logs to prove and fix memory leaks"],
+        ]],
+      ]],
+      ["AI, Capstone & Career", [
+        ["Week 9: AI in Performance", [
+          ["AI in Performance Testing & Engineering", "Use AI assistants and agents to speed up modelling, scripting, analysis and RCA while verifying every number"],
+        ]],
+        ["Week 10: Capstone & Career", [
+          ["Capstone Project, Interviews & Career", "Prove everything in one portfolio project, then turn it into interview stories and a strong resume"],
+        ]],
+      ]],
+    ],
+  },
+  {
+    id: "datadog-observability",
+    label: "Datadog Zero to Hero",
+    custom: true,
+    domains: [
+      ["Foundations & Setup", [
+        ["Fundamentals & Lab Setup", [
+          ["Observability Fundamentals", "Explain observability, the signals (metrics, logs, traces, profiles), golden signals, tags and SLIs/SLOs"],
+          ["Lab Setup: AWS VM & Datadog Account", "Set up a Datadog account on the right site, manage API and application keys, and launch a lab VM"],
+        ]],
+        ["Cloud Integrations", [
+          ["AWS Integration", "Connect AWS to Datadog with an IAM role, control CloudWatch metric flow and cost, and ship CloudWatch logs"],
+          ["GCP Integration", "Connect Google Cloud with service account impersonation and collect metrics and logs"],
+        ]],
+        ["The Datadog Agent", [
+          ["Datadog Agent on Linux & Windows", "Install, configure and troubleshoot Agent 7 and its checks on Linux and Windows"],
+        ]],
+      ]],
+      ["APM, Kubernetes & Databases", [
+        ["Tracing", [
+          ["APM & Distributed Tracing", "Trace requests across Java services, read flame graphs, and use unified service tagging and RED metrics"],
+        ]],
+        ["Kubernetes & Databases", [
+          ["Kubernetes Observability", "Run Datadog on Kubernetes with Helm or the Operator, and inject the Java tracer without rebuilding images"],
+          ["Database Monitoring", "Find slow queries, explain plans and waits with Database Monitoring, linked to traces"],
+        ]],
+      ]],
+      ["Production Debugging & Custom Metrics", [
+        ["Debugging in Production", [
+          ["Continuous Profiler", "Use the Java profiler to find CPU hot spots, memory leaks, lock contention and release regressions"],
+          ["Live Debugging & Dynamic Instrumentation", "Add probes to running Java code to capture values, metrics and spans without a redeploy"],
+        ]],
+        ["Custom Metrics", [
+          ["Custom Metrics", "Send business metrics with DogStatsD, the API and OpenMetrics, and control cardinality and cost"],
+        ]],
+      ]],
+      ["Dashboards, Notebooks & Logs", [
+        ["Visualizing Data", [
+          ["Dashboards", "Design dashboards that answer one question fast, with the right widgets and template variables"],
+          ["Notebooks & Scheduled Reports", "Use notebooks for investigations and postmortems, and schedule dashboard reports"],
+        ]],
+        ["Logs", [
+          ["Log Management", "Collect, parse, index, secure and turn logs into metrics, correlated with traces"],
+        ]],
+      ]],
+      ["Alerting, Testing & Automation", [
+        ["Alerting & Synthetics", [
+          ["Alerting Without the Noise", "Build actionable, low-noise monitors and SLOs with the right monitor types"],
+          ["Synthetic Monitoring", "Test endpoints and user journeys from around the world with API, multistep, SSL and browser tests"],
+        ]],
+        ["Delivery & Automation", [
+          ["CI/CD Visibility & DORA Metrics", "Watch build pipelines and measure delivery with the four DORA metrics"],
+          ["Event Management & AIOps Automation", "Correlate alerts into cases and automate safe fixes with Workflow Automation"],
+        ]],
+        ["Tools & Capstone", [
+          ["Monitoring & Testing Tools at a Glance", "Know every Datadog monitoring and testing tool, including RUM, Error Tracking, Continuous Testing and more"],
+          ["Capstone Project & Cost Control", "Observe a mini shop end to end and keep Datadog and cloud costs under control"],
+        ]],
+      ]],
+    ],
+  },
 ];
 
 // Learning areas with 0 GQ bank questions ("Gap area" in GQ). Topics in these areas are
@@ -680,6 +802,8 @@ export interface PathDomain {
 export interface LearningPath {
   id: PathId;
   label: string;
+  /** Our own course, not linked to the GQ — show "what you'll learn" and no GQ wording */
+  custom: boolean;
   domains: PathDomain[];
   topics: PathTopic[];
 }
@@ -723,7 +847,7 @@ function build(raw: RawPath): LearningPath {
       }),
     })),
   }));
-  return { id: raw.id, label: raw.label, domains, topics };
+  return { id: raw.id, label: raw.label, custom: Boolean(raw.custom), domains, topics };
 }
 
 export const learningPaths: LearningPath[] = RAW.map(build);

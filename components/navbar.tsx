@@ -77,7 +77,7 @@ export default function Navbar({
           {user && (
             <div className="flex items-center gap-1.5">
               {navLink("/test", "Tests")}
-              {navLink("/learning-paths", "GQ Learning Paths")}
+              {navLink("/learning-paths", "Learning Paths")}
               {navLink("/admin", "Admin")}
 
               {darkModeAccess && (

@@ -16,6 +16,8 @@ import type { Lesson } from "@/lib/lessons/types";
 // Code-like tokens inside prose. Order matters: the first alternative that matches wins.
 const CODE_TOKEN = new RegExp(
   [
+    String.raw`(?<![\w/])(?:~|\.{1,2})?\/[\w.<>*-]+(?:\/[\w.<>*-]*)*(?<!\.)`, // /etc/datadog-agent/datadog.yaml, ~/x, ./bin (no trailing full stop)
+    String.raw`\b[\w-]+(?:\/[\w.<>*-]+)+\.[A-Za-z]\w*\b`, // conf.d/openmetrics.d/conf.yaml, bin/jmeter.bat
     String.raw`<\/?[a-zA-Z][\w-]*(?:\s[^<>]{0,40})?\/?>`, // <div>, </p>, <input type="email">
     String.raw`@[A-Z]\w+`, // @Autowired
     String.raw`(?<![\w$])\.?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\([^()]{0,30}\)`, // fetch(), .next(), Promise.all([...])
@@ -75,6 +77,15 @@ function Sentence({ text, k }: { text: string; k: string }) {
 
 /** List item: a short name before a dash ("Test Planning — define scope…") is bolded. */
 function ListItem({ text, k }: { text: string; k: string }) {
+  // Q&A item: "Question? Answer…" — bold the question.
+  const q = text.match(/^([^?]{8,160}\?)\s+(?=\S)/);
+  if (q) {
+    return (
+      <>
+        <strong className="font-bold text-ink">{formatInline(q[1], `${k}-q`)}</strong> {formatInline(text.slice(q[0].length), k)}
+      </>
+    );
+  }
   const m = text.match(/^([^—–]{2,50}?)\s+[—–]\s+/);
   if (m && m[1].split(" ").length <= 5) {
     return (

@@ -1,4 +1,7 @@
 import { getAuthUser } from "@/lib/auth";
+import { hasTopicPool } from "@/lib/pools/remaining";
+import { getTestBySlug } from "@/lib/tests";
+import { getLearningPath } from "@/lib/paths/data";
 import { canAccessTopic } from "@/lib/paths/access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -31,6 +34,8 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
 
   // Hidden when every learning path that lists this topic is hidden for the student.
   if (!topic || !getSubjectMeta(subject) || !lesson || !(await canAccessTopic(user.id, subject, topicSlug))) notFound();
+  // Topics without a question pool or fixed test yet (e.g. a new custom course) show no test button.
+  const hasTest = Boolean(getTestBySlug(subject, topicSlug)) || (await hasTopicPool(user.id, subject, topicSlug));
 
   const meta = getSubjectMeta(subject)!;
   const subjectLabel = meta.label;
@@ -56,14 +61,16 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
           </div>
           {meta.learningPath && (
             <div className="inline-flex items-center px-3 py-1 rounded-full border border-warning/40 bg-warning-tint text-warning text-xs font-semibold">
-              GQ Learning Path
+              {getLearningPath(subject)?.custom ? "Custom course" : "GQ Learning Path"}
             </div>
           )}
         </div>
         <h1 className="text-3xl font-bold text-ink mb-3">{topic.title}</h1>
         {topic.expects ? (
           <div className="rounded-card border border-line bg-panel px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">What GQ expects</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
+              {getLearningPath(subject)?.custom ? "What you'll learn" : "What GQ expects"}
+            </p>
             <p className="text-ink text-sm leading-relaxed">{topic.expects}</p>
           </div>
         ) : (
@@ -87,12 +94,16 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
           ← Back to {pathId ? SUBJECTS[pathId as PathId].label : meta.sectionLabel}
         </Link>
         <div className="flex items-center gap-3">
+          {hasTest ? (
           <Link
             href={`/topics/${subject}/${topicSlug}/test${pathQuery}`}
             className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover text-on-solid transition-colors"
           >
             Take topic test →
           </Link>
+          ) : (
+            <span className="text-sm text-ink-muted">Topic test coming soon</span>
+          )}
         </div>
       </div>
     </div>

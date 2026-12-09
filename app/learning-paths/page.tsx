@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getLearningPath } from "@/lib/paths/data";
 import { visiblePathIds } from "@/lib/paths/access";
 import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -101,7 +102,7 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
       title={t.title}
       body={
         <>
-          <span className="text-ink-muted font-semibold">What GQ expects: </span>
+          <span className="text-ink-muted font-semibold">{getLearningPath(pathId)?.custom ? "What you'll learn: " : "What GQ expects: "}</span>
           {t.expects}
         </>
       }
@@ -192,13 +193,13 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold text-ink">GQ Learning Paths</h1>
+          <h1 className="text-3xl font-bold text-ink">Learning Paths</h1>
           <span className="text-xs font-semibold text-warning bg-warning-tint border border-warning/40 px-2.5 py-0.5 rounded-full">
             Under review
           </span>
         </div>
         <p className="text-ink-muted mt-1 text-sm">
-          Every GQ role broken down by skill domain, learning area and topic, with what GQ expects for each topic.
+          GQ role paths and our own courses, broken down by skill domain, learning area and topic.
         </p>
       </div>
 
@@ -234,13 +235,15 @@ export default async function LearningPathsPage({ searchParams }: Props) {
           {visibleDomains.map((d) => d.name).join(" · ")}
         </p>
         <div className="mt-3">
-          <ShowUncoveredToggle hiddenCount={hiddenCount} />
+          {!active.custom && <ShowUncoveredToggle hiddenCount={hiddenCount} />}
         </div>
       </div>
 
       {/* Content status notice */}
       <div className="mb-10 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-xs text-warning">
-        {statusParts.length > 0
+        {active.custom
+          ? "Custom course (not part of the GQ). Every topic has a lesson and a topic test, and each skill area has a master test."
+          : statusParts.length > 0
           ? `Of ${visibleTopics.length} topics: ${statusParts.join(", ")}. The rest are skeleton placeholders for now.`
           : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
       </div>

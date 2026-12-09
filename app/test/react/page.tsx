@@ -15,7 +15,7 @@ export default async function ReactMasterTestPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
-        <Link href="/learning-paths" className="hover:text-ink transition-colors">GQ Learning Paths</Link>
+        <Link href="/learning-paths" className="hover:text-ink transition-colors">Learning Paths</Link>
         <span>/</span>
         <span className="text-cyan-700 dark:text-cyan-300">React</span>
         <span>/</span>
