@@ -8,6 +8,7 @@ import PathAccess from "./path-access";
 import { SUBJECTS } from "@/lib/subjects";
 import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/lib/paths/access";
+import { listCustomMasterPaths, specsFor } from "@/lib/custom-master-paths";
 import MasterHistory from "./master-history";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
@@ -50,6 +51,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     { data: profileRow },
     pathSettings,
     pathOverrides,
+    customPathList,
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
@@ -60,7 +62,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     getPathSettings(),
     getUserPathOverrides(userId),
+    listCustomMasterPaths(),
   ]);
+  const customPathRows = customPathList.paths.map((c) => ({
+    id: c.id,
+    name: c.name,
+    tests: specsFor(c).length,
+    assigned: customPathList.students.get(c.id)?.includes(userId) ?? false,
+  }));
   const pathAccessRows = learningPaths.map((p) => {
     const o = pathOverrides.get(p.id);
     return {
@@ -130,7 +139,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
       <DarkModeAccess userId={userId} initial={darkModeAccess} />
 
-      <PathAccess userId={userId} paths={pathAccessRows} />
+      <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
 
       {/* Tabs */}
       <div className="flex gap-6 border-b border-line">

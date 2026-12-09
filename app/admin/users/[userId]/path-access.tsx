@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setUserPathAccess } from "@/app/admin/learning-paths/actions";
+import { setUserCustomPathAccess } from "@/app/admin/custom-master-paths/actions";
 import type { PathAccessMode } from "@/lib/paths/access";
 
 interface PathRow {
@@ -13,6 +14,13 @@ interface PathRow {
   mode: PathAccessMode;
 }
 
+export interface CustomPathRow {
+  id: string;
+  name: string;
+  tests: number;
+  assigned: boolean;
+}
+
 const MODES: { mode: PathAccessMode; label: string }[] = [
   { mode: "default", label: "Default" },
   { mode: "show", label: "Show" },
@@ -20,7 +28,8 @@ const MODES: { mode: PathAccessMode; label: string }[] = [
 ];
 
 /** Per-student learning path access: follow the global setting, or always show / hide a path. */
-export default function PathAccess({ userId, paths }: { userId: string; paths: PathRow[] }) {
+export default function PathAccess({ userId, paths, customPaths = [] }: { userId: string; paths: PathRow[]; customPaths?: CustomPathRow[] }) {
+  const [assigned, setAssigned] = useState<Record<string, boolean>>(() => Object.fromEntries(customPaths.map((c) => [c.id, c.assigned])));
   const [modes, setModes] = useState<Record<string, PathAccessMode>>(() => Object.fromEntries(paths.map((p) => [p.id, p.mode])));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -38,6 +47,25 @@ export default function PathAccess({ userId, paths }: { userId: string; paths: P
       }
     });
   }
+
+  // Custom master paths reach only the students they're assigned to: Show assigns, Hide unassigns.
+  function chooseCustom(id: string, next: boolean) {
+    if (assigned[id] === next) return;
+    setAssigned((a) => ({ ...a, [id]: next }));
+    setError(null);
+    start(async () => {
+      const res = await setUserCustomPathAccess(userId, id, next);
+      if (!res.ok) {
+        setAssigned((a) => ({ ...a, [id]: !next }));
+        setError(res.message);
+      }
+    });
+  }
+
+  const segment = (selected: boolean) =>
+    `px-3 py-1 text-xs rounded-control transition-colors disabled:cursor-wait ${
+      selected ? "bg-panel text-primary font-semibold border border-line shadow-segment" : "text-ink-muted hover:text-ink border border-transparent"
+    }`;
 
   return (
     <section className="bg-panel border border-line rounded-card">
@@ -87,6 +115,37 @@ export default function PathAccess({ userId, paths }: { userId: string; paths: P
           );
         })}
       </div>
+      {customPaths.length > 0 && (
+        <>
+          <div className="px-5 py-3 border-y border-line bg-subtle">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Custom master paths</p>
+            <p className="text-xs text-ink-muted mt-0.5">Only students you assign see these. Show assigns the path to this student, Hide removes it.</p>
+          </div>
+          <div className="divide-y divide-line">
+            {customPaths.map((c) => {
+              const on = assigned[c.id];
+              return (
+                <div key={c.id} className="flex items-center justify-between gap-4 px-5 py-3 flex-wrap">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink">{c.name}</p>
+                    <p className="text-xs text-ink-muted">
+                      {on ? "Visible" : "Hidden"} · {c.tests} master test{c.tests === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <div role="radiogroup" aria-label={`${c.name} access`} className="inline-flex bg-tint rounded-track p-1 gap-1">
+                    <button type="button" role="radio" aria-checked={on} disabled={pending} onClick={() => chooseCustom(c.id, true)} className={segment(on)}>
+                      Show
+                    </button>
+                    <button type="button" role="radio" aria-checked={!on} disabled={pending} onClick={() => chooseCustom(c.id, false)} className={segment(!on)}>
+                      Hide
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

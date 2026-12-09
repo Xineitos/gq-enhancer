@@ -105,3 +105,23 @@ export async function deleteCustomMasterPath(id: string): Promise<Result> {
     return fail(e);
   }
 }
+
+/** Assign or unassign one custom master path for one student (from the student's admin page). */
+export async function setUserCustomPathAccess(userId: string, customPathId: string, assigned: boolean): Promise<Result> {
+  try {
+    const adminId = await requireAdmin();
+    const db = createAdminClient();
+    const { error } = assigned
+      ? await db
+          .from("custom_master_path_students")
+          .upsert({ custom_path_id: customPathId, user_id: userId, added_by: adminId }, { onConflict: "custom_path_id,user_id" })
+      : await db.from("custom_master_path_students").delete().eq("custom_path_id", customPathId).eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    revalidatePath(`/admin/users/${userId}`);
+    revalidatePath(`/admin/custom-master-paths/${customPathId}`);
+    revalidatePath("/admin/custom-master-paths");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
