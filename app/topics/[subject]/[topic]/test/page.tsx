@@ -1,6 +1,6 @@
 import { getAuthUser } from "@/lib/auth";
 import { getLearningPath } from "@/lib/paths/data";
-import { canAccessTopic } from "@/lib/paths/access";
+import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
@@ -15,7 +15,8 @@ import { pathIncludesTopic } from "@/lib/pools/path-topics";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
-  searchParams: Promise<{ path?: string }>;
+  /** path = learning path it was opened from; cp = custom master path it was opened from */
+  searchParams: Promise<{ path?: string; cp?: string }>;
 }
 
 export default async function TopicTestPage({ params, searchParams }: Props) {
@@ -24,9 +25,11 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
 
   const { subject, topic: topicSlug } = await params;
   // The learning path the student opened this topic from (shared topics appear in several).
-  const requested = (await searchParams).path;
+  const { path: requested, cp } = await searchParams;
   const pathId = requested && pathIncludesTopic(requested, subject, topicSlug) ? requested : undefined;
-  const pathQuery = pathId ? `?path=${pathId}` : "";
+  const custom = await customPathForTopic(user.id, cp, subject, topicSlug);
+  const params2 = [pathId && `path=${pathId}`, custom && `cp=${custom.id}`].filter(Boolean).join("&");
+  const pathQuery = params2 ? `?${params2}` : "";
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
   const testSet = getTestBySlug(subject, topicSlug);
@@ -38,7 +41,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   ]);
 
   // Hidden when every learning path that lists this topic is hidden for the student.
-  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool) || !(await canAccessTopic(user.id, subject, topicSlug))) notFound();
+  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool) || !(await canAccessTopicOrCustom(user.id, subject, topicSlug))) notFound();
 
   const meta = getSubjectMeta(subject)!;
   const attempts = usePool ? attemptsMap.get(`${subject}/${topicSlug}`) : undefined;
@@ -50,9 +53,9 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
-        <Link href={meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
+        <Link href={custom ? `/learning-paths?custom=${custom.id}&tab=topics` : meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
         <span>/</span>
-        <span className={subjectColor}>{subjectLabel}</span>
+        <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
         <span>/</span>
         <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-ink transition-colors">
           {topic.title}
@@ -86,7 +89,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
 
       {/* Test */}
       {usePool ? (
-        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title, pathId }} />
+        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title, pathId, customPathId: custom?.id }} />
       ) : (
         <TopicTest
           variants={testSet!.variants}

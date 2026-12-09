@@ -8,92 +8,19 @@ import { learningPaths, type PathTopic } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
-import { hasRealLesson } from "@/lib/lessons";
 import { masterSpecsForPath, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
+import { TopicCard, topicStatus, type BestScores } from "./topic-card";
 import { topicAttempts, masterAttempts, masterPoolSizes, type Attempts } from "@/lib/pools/remaining";
 import { customPathsForUser, type CustomMasterPath } from "@/lib/custom-master-paths";
 import CustomMasterPathView from "./custom-master-path";
 
 interface Props {
   /** custom = id of a custom master path to show instead of a learning path */
-  searchParams: Promise<{ path?: string | string[]; uncovered?: string; custom?: string }>;
+  searchParams: Promise<{ path?: string | string[]; uncovered?: string; custom?: string; tab?: string }>;
 }
 
 const DEFAULT_PATH = "ui-engineer";
-
-/** best score % per "subject/slug", from the student's saved topic test results */
-type BestScores = Map<string, number>;
-
-function ScoreBadge({ pct }: { pct: number | undefined }) {
-  if (pct === undefined) return null;
-  const color = pct === 100 ? "text-success" : pct >= 80 ? "text-warning" : "text-danger";
-  return <span className={`text-xs font-semibold ${color}`}>Best {pct}%</span>;
-}
-
-function TopicCard({
-  href,
-  title,
-  body,
-  status,
-  notCovered,
-  best,
-  meta,
-  attempts,
-}: {
-  href: string;
-  title: string;
-  body: React.ReactNode;
-  /** ready = full lesson + tests; lesson = real lesson, placeholder tests; skeleton = placeholders */
-  status: "ready" | "lesson" | "skeleton";
-  notCovered?: boolean;
-  best: number | undefined;
-  meta: SubjectMeta;
-  /** Topic tests left for this student (from pool usage) */
-  attempts?: Attempts;
-}) {
-  return (
-    <Link
-      href={href}
-      className="bg-panel border border-line hover:border-primary/40 rounded-card p-5 transition-all group flex flex-col"
-    >
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <h4 className="text-ink font-semibold text-sm group-hover:text-primary transition-colors">{title}</h4>
-        <span className="text-ink-soft group-hover:text-ink-muted transition-colors text-xs">→</span>
-      </div>
-      <p className="text-ink-muted text-xs leading-relaxed">{body}</p>
-      <div className="mt-auto pt-3">
-        <div className="flex items-center gap-3 text-xs text-ink-muted">
-          <span>Lesson</span>
-          <span>·</span>
-          <span>Test</span>
-          <span className="ml-auto flex items-center gap-2">
-            {attempts && (
-              <span className={attempts.left === 0 ? "text-ink-soft" : "text-ink-muted"}>
-                {attempts.left} of {attempts.total} tests left
-              </span>
-            )}
-            <ScoreBadge pct={best} />
-            {status === "ready" ? (
-              <span className="text-success">Ready</span>
-            ) : status === "lesson" ? (
-              <span className="text-sky-700 dark:text-sky-300">Lesson ready</span>
-            ) : (
-              <span className={`${meta.text} opacity-70`}>Skeleton</span>
-            )}
-          </span>
-        </div>
-        {notCovered && <p className="mt-2 text-[11px] text-danger">Not covered in the GQ as yet</p>}
-      </div>
-    </Link>
-  );
-}
-
-/** ready = the topic has its lesson and topic test; skeleton = placeholders for now */
-function topicStatus(subject: string, slug: string): "ready" | "lesson" | "skeleton" {
-  if (subject === "javascript" || subject === "react") return "ready";
-  return hasRealLesson(subject, slug) ? "ready" : "skeleton";
-}
 
 function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: SubjectMeta, attempts: Map<string, Attempts>) {
   const subject = t.link?.subject ?? pathId;
@@ -144,7 +71,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   if (activeCustom) {
     return (
       <PageShell paths={paths} customPaths={customPaths} activeId={activeCustom.id} showUncovered={showUncovered}>
-        <CustomMasterPathView userId={user.id} path={activeCustom} />
+        <CustomMasterPathView userId={user.id} path={activeCustom} tab={sp.tab === "topics" ? "topics" : "tests"} />
       </PageShell>
     );
   }

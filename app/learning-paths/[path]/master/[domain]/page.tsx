@@ -49,7 +49,7 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
           {attempts && ` · ${attempts.left} of ${attempts.total} tests left`}
         </p>
       </div>
-      <PoolTest test={{ kind: "master", pathId: spec.path.id, domainSlug: spec.domainSlug, title }} />
+      <PoolTest test={{ kind: "master", pathId: spec.path.id, domainSlug: spec.domainSlug, title, customPathId: from?.id }} />
     </div>
   );
 }

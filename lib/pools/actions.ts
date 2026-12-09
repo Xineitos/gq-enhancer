@@ -7,8 +7,7 @@
 import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pathIncludesTopic } from "@/lib/pools/path-topics";
-import { canAccessTopic } from "@/lib/paths/access";
-import { canAccessMasterTest } from "@/lib/custom-master-paths";
+import { canAccessMasterTest, canAccessTopicOrCustom } from "@/lib/custom-master-paths";
 import {
   QUESTIONS_PER_TEST,
   availableQuestionIds,
@@ -120,7 +119,7 @@ export async function topicHasPool(subject: string, topicSlug: string): Promise<
 export async function startTopicTest(subject: string, topicSlug: string, pathId?: string): Promise<StartResult> {
   try {
     const userId = await requireUserId();
-    if (!(await canAccessTopic(userId, subject, topicSlug))) return { status: "unavailable" };
+    if (!(await canAccessTopicOrCustom(userId, subject, topicSlug))) return { status: "unavailable" };
     const admin = createAdminClient();
 
     const openQuery = () =>

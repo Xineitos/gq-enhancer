@@ -8,8 +8,8 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyProfile } from "@/lib/auth";
 import { getMasterSpec, slugify, type MasterSpec } from "@/lib/pools/master";
-import { learningPaths } from "@/lib/paths/data";
-import { canAccessPath } from "@/lib/paths/access";
+import { learningPaths, type PathArea, type PathTopic } from "@/lib/paths/data";
+import { canAccessPath, canAccessTopic } from "@/lib/paths/access";
 
 export interface CustomMasterTestRef {
   pathId: string;
@@ -109,4 +109,49 @@ export async function hasCustomMasterAccess(userId: string, pathId: string, doma
 /** A master test is open to a student if its learning path is visible or a custom master path includes it. */
 export async function canAccessMasterTest(userId: string, pathId: string, domainSlug: string): Promise<boolean> {
   return (await canAccessPath(userId, pathId)) || (await hasCustomMasterAccess(userId, pathId, domainSlug));
+}
+
+// ---------------------------------------------------------------- topics of a custom path
+
+export interface CustomTopicSection {
+  spec: MasterSpec;
+  /** The master test's learning areas, keeping only the topics the master test covers. */
+  areas: (PathArea & { topics: PathTopic[] })[];
+}
+
+/** Where a path topic's lesson and tests live (linked topics live under another subject). */
+export const topicTarget = (pathId: string, t: PathTopic) => ({ subject: t.link?.subject ?? pathId, slug: t.link?.slug ?? t.slug });
+
+/** The topics each of a custom path's master tests covers, laid out like the learning path. */
+export function customPathTopicSections(path: CustomMasterPath): CustomTopicSection[] {
+  return specsFor(path).map((spec) => {
+    const covered = new Set(spec.topics.map((t) => `${t.subject}/${t.slug}`));
+    const areas = spec.domain.areas
+      .map((a) => ({
+        ...a,
+        topics: a.topics.filter((t) => {
+          const { subject, slug } = topicTarget(spec.path.id, t);
+          return covered.has(`${subject}/${slug}`);
+        }),
+      }))
+      .filter((a) => a.topics.length > 0);
+    return { spec, areas };
+  });
+}
+
+/** True when this custom path covers the topic through one of its master tests. */
+export function customPathHasTopic(path: CustomMasterPath, subject: string, slug: string): boolean {
+  return specsFor(path).some((s) => s.topics.some((t) => t.subject === subject && t.slug === slug));
+}
+
+/** The user's custom path `cp`, if it exists for them and covers this topic. */
+export async function customPathForTopic(userId: string, cp: string | undefined, subject: string, slug: string) {
+  if (!cp) return undefined;
+  return (await customPathsForUser(userId)).find((p) => p.id === cp && customPathHasTopic(p, subject, slug));
+}
+
+/** A topic is open if a visible learning path lists it or one of the user's custom paths covers it. */
+export async function canAccessTopicOrCustom(userId: string, subject: string, slug: string): Promise<boolean> {
+  if (await canAccessTopic(userId, subject, slug)) return true;
+  return (await customPathsForUser(userId)).some((p) => customPathHasTopic(p, subject, slug));
 }

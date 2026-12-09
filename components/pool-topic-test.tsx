@@ -15,8 +15,8 @@ import {
 } from "@/lib/pools/actions";
 
 export type PoolTestTarget =
-  | { kind: "topic"; subject: string; topicSlug: string; title: string; pathId?: string }
-  | { kind: "master"; pathId: string; domainSlug: string; title: string };
+  | { kind: "topic"; subject: string; topicSlug: string; title: string; pathId?: string; customPathId?: string }
+  | { kind: "master"; pathId: string; domainSlug: string; title: string; customPathId?: string };
 
 type TopicScore = { subject: string; slug: string; title: string; correct: number; total: number };
 
@@ -34,10 +34,20 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [flagged, setFlagged] = useState<Set<number>>(new Set());
   const isMaster = test.kind === "master";
+  // Opened from a custom master path (customPathId): every link keeps the student inside it.
+  const cpQuery = test.customPathId ? `cp=${test.customPathId}` : "";
+  const join = (...parts: (string | false | undefined)[]) => {
+    const q = parts.filter(Boolean).join("&");
+    return q ? `?${q}` : "";
+  };
   const backHref =
     test.kind === "topic"
-      ? `/topics/${test.subject}/${test.topicSlug}${test.pathId ? `?path=${test.pathId}` : ""}`
+      ? `/topics/${test.subject}/${test.topicSlug}${join(test.pathId && `path=${test.pathId}`, cpQuery)}`
+      : test.customPathId
+      ? `/learning-paths?custom=${test.customPathId}`
       : `/learning-paths?path=${test.pathId}`;
+  const topicHref = (subject: string, slug: string) =>
+    `/topics/${subject}/${slug}${join(test.kind === "master" && `path=${test.pathId}`, cpQuery)}`;
   const backLabel = test.kind === "topic" ? "← Back to Lesson" : "← Back to Learning Path";
 
   const begin = useCallback(async () => {
@@ -151,7 +161,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
                   {phase.topicScores.map((t) => (
                     <Link
                       key={`${t.subject}/${t.slug}`}
-                      href={`/topics/${t.subject}/${t.slug}`}
+                      href={topicHref(t.subject, t.slug)}
                       className={`flex items-center justify-between rounded-control border px-3 py-2 text-xs transition-colors ${
                         t.correct === t.total ? "border-success/40 text-success" : "border-danger/40 text-danger hover:bg-danger-tint"
                       }`}
