@@ -1,56 +1,77 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { learningPaths } from "@/lib/paths/data";
+import { resultPathId } from "@/lib/pools/path-topics";
+import { listCustomMasterPaths } from "@/lib/custom-master-paths";
 import Link from "next/link";
+import UsersTable, { type UserRow } from "./users-table";
 
 function pct(score: number, total: number) {
   return Math.round((score / total) * 100);
 }
 
+type TopicRow = { user_id: string; subject: string; topic_slug: string; path_id: string | null; score: number; total: number };
+type MasterRow = { user_id: string; test_key: string | null; score: number; total: number };
+
 export default async function AdminUsersPage() {
   const supabase = createAdminClient();
 
-  const [
-    { data: { users } = { users: [] } },
-    { data: topicRows },
-    { data: masterRows },
-  ] = await Promise.all([
-    supabase.auth.admin.listUsers({ perPage: 200 }),
-    supabase.from("topic_test_results").select("user_id, score, total"),
-    supabase.from("master_test_results").select("user_id, score, total"),
+  // Results are paged so counts and averages stay right past the 1,000-row request limit.
+  const [{ data: { users } = { users: [] } }, topicRes, masterRes, profilesRes, customList] = await Promise.all([
+    supabase.auth.admin.listUsers({ perPage: 1000 }),
+    fetchAll<TopicRow>((from, to) =>
+      supabase.from("topic_test_results").select("user_id, subject, topic_slug, path_id, score, total").order("id").range(from, to)
+    ),
+    fetchAll<MasterRow>((from, to) =>
+      supabase.from("master_test_results").select("user_id, test_key, score, total").order("id").range(from, to)
+    ),
+    supabase.from("profiles").select("id, role"),
+    listCustomMasterPaths(),
   ]);
 
-  // Aggregate per user
-  const topicByUser = new Map<string, { score: number; total: number }[]>();
-  for (const r of topicRows ?? []) {
-    const existing = topicByUser.get(r.user_id) ?? [];
-    topicByUser.set(r.user_id, [...existing, r]);
+  const admins = new Set((profilesRes.data ?? []).filter((p) => p.role === 1).map((p) => p.id as string));
+
+  // Per user: scores, and the learning paths they've taken tests in.
+  const scores = new Map<string, { topic: number; master: number; pcts: number[]; paths: Set<string> }>();
+  const entry = (id: string) => {
+    let e = scores.get(id);
+    if (!e) scores.set(id, (e = { topic: 0, master: 0, pcts: [], paths: new Set() }));
+    return e;
+  };
+  for (const r of topicRes.data) {
+    const e = entry(r.user_id);
+    e.topic++;
+    e.pcts.push(pct(r.score, r.total));
+    e.paths.add(resultPathId(r));
+  }
+  for (const r of masterRes.data) {
+    const e = entry(r.user_id);
+    e.master++;
+    e.pcts.push(pct(r.score, r.total));
+    if (r.test_key) e.paths.add(r.test_key.split(":")[0]);
   }
 
-  const masterByUser = new Map<string, { score: number; total: number }[]>();
-  for (const r of masterRows ?? []) {
-    const existing = masterByUser.get(r.user_id) ?? [];
-    masterByUser.set(r.user_id, [...existing, r]);
+  // Custom master paths each user is assigned to.
+  const customByUser = new Map<string, string[]>();
+  for (const [pathId, userIds] of customList.students) {
+    for (const u of userIds) customByUser.set(u, [...(customByUser.get(u) ?? []), pathId]);
   }
 
-  const rows = users.map((u) => {
-    const topic = topicByUser.get(u.id) ?? [];
-    const master = masterByUser.get(u.id) ?? [];
-    const all = [...topic, ...master];
-    const avg =
-      all.length > 0
-        ? Math.round(all.reduce((sum, r) => sum + pct(r.score, r.total), 0) / all.length)
-        : null;
+  const rows: UserRow[] = users.map((u) => {
+    const e = scores.get(u.id);
     return {
       id: u.id,
       email: u.email ?? "—",
       name: (u.user_metadata?.full_name as string | undefined) ?? null,
-      topicTests: topic.length,
-      masterTests: master.length,
-      avg,
+      admin: admins.has(u.id),
+      topicTests: e?.topic ?? 0,
+      masterTests: e?.master ?? 0,
+      avg: e && e.pcts.length ? Math.round(e.pcts.reduce((a, b) => a + b, 0) / e.pcts.length) : null,
+      paths: e ? [...e.paths] : [],
+      customPaths: customByUser.get(u.id) ?? [],
       createdAt: u.created_at,
     };
   });
-
-  rows.sort((a, b) => (b.topicTests + b.masterTests) - (a.topicTests + a.masterTests));
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -59,62 +80,18 @@ export default async function AdminUsersPage() {
         <span className="text-ink-soft">/</span>
         <span className="text-xs text-ink-muted">Users</span>
       </div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-ink">Users</h1>
         <span className="text-xs text-ink-soft">{rows.length} total</span>
       </div>
-
-      <div className="rounded-card border border-line overflow-hidden">
-        {/* Header */}
-        <div className="grid grid-cols-12 px-5 py-3 border-b border-line bg-panel">
-          <span className="col-span-4 text-xs text-ink-muted uppercase tracking-wide">User</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Topic Tests</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Master Tests</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Avg Score</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-right">Joined</span>
-        </div>
-
-        {rows.length === 0 && (
-          <div className="px-5 py-10 text-center text-ink-soft text-sm">No users yet.</div>
-        )}
-
-        {rows.map((u, i) => (
-          <Link
-            key={u.id}
-            href={`/admin/users/${u.id}`}
-            className={`grid grid-cols-12 px-5 py-3.5 hover:bg-subtle transition-colors ${
-              i < rows.length - 1 ? "border-b border-line" : ""
-            }`}
-          >
-            <div className="col-span-4 min-w-0">
-              {u.name && <p className="text-sm text-ink truncate">{u.name}</p>}
-              <p className={`text-xs truncate ${u.name ? "text-ink-muted" : "text-ink"}`}>{u.email}</p>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-ink">{u.topicTests > 0 ? u.topicTests : "—"}</span>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-ink">{u.masterTests > 0 ? u.masterTests : "—"}</span>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              {u.avg !== null ? (
-                <span className={`text-sm font-semibold ${
-                  u.avg >= 80 ? "text-success" : u.avg >= 60 ? "text-warning" : "text-danger"
-                }`}>
-                  {u.avg}%
-                </span>
-              ) : (
-                <span className="text-sm text-ink-soft">—</span>
-              )}
-            </div>
-            <div className="col-span-2 flex items-center justify-end">
-              <span className="text-xs text-ink-soft">
-                {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {(topicRes.error || masterRes.error) && (
+        <p className="mb-4 text-xs text-danger">Couldn&apos;t load every test result: {topicRes.error?.message ?? masterRes.error?.message}</p>
+      )}
+      <UsersTable
+        rows={rows}
+        paths={learningPaths.map((p) => ({ id: p.id, label: p.label }))}
+        customPaths={customList.paths.map((c) => ({ id: c.id, label: c.name }))}
+      />
     </div>
   );
 }
