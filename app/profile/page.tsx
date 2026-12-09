@@ -11,7 +11,8 @@ import Collapsible from "@/components/collapsible";
 import { getMasterSpec, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
 import { SUBJECTS } from "@/lib/subjects";
-import { canAccessMasterTest } from "@/lib/custom-master-paths";
+import { canAccessMasterTest, canAccessTopicOrCustom, customPathsForUser } from "@/lib/custom-master-paths";
+import { canAccessSubject } from "@/lib/paths/access";
 
 interface TopicResult {
   id: string;
@@ -31,6 +32,7 @@ interface MasterResult {
   total: number;
   created_at: string;
   missed_topics: string[];
+  topic_scores?: Record<string, { correct: number; total: number }> | null;
   /** "pathId:domainSlug" for the per-domain master tests; null for the original fixed ones */
   test_key?: string | null;
 }
@@ -82,7 +84,7 @@ export default async function ProfilePage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("master_test_results")
-      .select("id, subject, test_key, variant_index, score, total, created_at, missed_topics")
+      .select("id, subject, test_key, variant_index, score, total, created_at, missed_topics, topic_scores")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
@@ -136,6 +138,38 @@ export default async function ProfilePage() {
   ]);
   // Retake only links to tests the student can still open (path visible or in a custom master path).
   const canRetake = new Set(domainSpecs.filter((_, i) => accessFlags[i]).map((sp) => sp.key));
+
+  // Links must only point at pages the student can open: a student who only has a custom master
+  // path can't open JavaScript / React topics outside it (those pages 404 for them).
+  const legacyTopics = [
+    ...jsTopics.map((t) => ({ subject: "javascript", slug: t.slug })),
+    ...reactTopics.map((t) => ({ subject: "react", slug: t.slug })),
+  ];
+  const [legacyFlags, jsOpen, reactOpen, myCustomPaths] = await Promise.all([
+    Promise.all(legacyTopics.map((t) => canAccessTopicOrCustom(user.id, t.subject, t.slug))),
+    canAccessSubject(user.id, "javascript"),
+    canAccessSubject(user.id, "react"),
+    customPathsForUser(user.id),
+  ]);
+  const openTopic = new Set(legacyTopics.filter((_, i) => legacyFlags[i]).map((t) => `${t.subject}/${t.slug}`));
+  const legacyMasterOpen: Record<string, boolean> = { javascript: jsOpen, react: reactOpen, combined: jsOpen && reactOpen };
+
+  // Topics missed in a domain master test's latest attempt, linked to their lesson pages. When the
+  // test is part of one of the student's custom master paths, the link stays inside that path.
+  const missedLinks = (spec: MasterSpec, latest: MasterResult) => {
+    const scores = latest.topic_scores ?? {};
+    const cp = myCustomPaths.find((c) => c.tests.some((t) => t.pathId === spec.path.id && t.domainSlug === spec.domainSlug));
+    return spec.topics
+      .filter((t) => {
+        const sc = scores[t.slug];
+        return sc ? sc.correct < sc.total : (latest.missed_topics ?? []).includes(t.slug);
+      })
+      .map((t) => ({
+        key: `${t.subject}/${t.slug}`,
+        title: t.title,
+        href: `/topics/${t.subject}/${t.slug}?path=${spec.path.id}${cp ? `&cp=${cp.id}` : ""}`,
+      }));
+  };
   // Grouped by learning path, in the order the paths were first taken (results are newest first).
   const domainMastersByPath = new Map<string, { label: string; text: string; tests: { spec: MasterSpec; attempts: MasterResult[] }[] }>();
   for (const m of domainMasters.values()) {
@@ -255,12 +289,13 @@ export default async function ProfilePage() {
       </div>
 
       {/* Master tests */}
+      {masterSections.some((m) => legacyMasterOpen[m.subject]) && (
       <section>
         <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">
           Master Tests
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {masterSections.map(({ subject, label, color, border, bg, href, questions }) => {
+          {masterSections.filter((m) => legacyMasterOpen[m.subject]).map(({ subject, label, color, border, bg, href, questions }) => {
             const attempts = masterMap.get(subject) ?? [];
             const best = bestScore(attempts) as MasterResult | null;
             const bestP = best ? pct(best.score, best.total) : null;
@@ -316,6 +351,7 @@ export default async function ProfilePage() {
           })}
         </div>
       </section>
+      )}
 
       {/* Learning path master tests (one per skill area) */}
       {domainMastersByPath.size > 0 && (
@@ -356,6 +392,26 @@ export default async function ProfilePage() {
                           })}
                           {attempts.length > 3 && <p className="text-xs text-ink-soft">+{attempts.length - 3} more attempts</p>}
                         </div>
+                        {(() => {
+                          const missed = missedLinks(spec, attempts[0]);
+                          if (missed.length === 0) return null;
+                          return (
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">Missed last time</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {missed.map((m) => (
+                                  <Link
+                                    key={m.key}
+                                    href={m.href}
+                                    className="text-xs px-2 py-1 rounded-control border border-danger/40 bg-danger-tint text-danger hover:border-danger transition-colors"
+                                  >
+                                    {m.title}
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
                         {canRetake.has(spec.key) && left && left.left > 0 ? (
                           <Link
                             href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}`}
@@ -381,7 +437,8 @@ export default async function ProfilePage() {
         const allTopics = [
           ...jsTopics.map(t => ({ ...t, subject: "javascript" as const })),
           ...reactTopics.map(t => ({ ...t, subject: "react" as const })),
-        ];
+        ].filter((t) => openTopic.has(`${t.subject}/${t.slug}`));
+        if (allTopics.length === 0) return null;
         const masterMissed = new Set(masterResults.filter((r) => !r.test_key).flatMap((r) => r.missed_topics ?? []));
         const weakTopics = allTopics.filter((t) => {
           if (masterMissed.has(t.slug)) return true;
@@ -439,20 +496,21 @@ export default async function ProfilePage() {
       })()}
 
       {/* Topic results — JS */}
+      {jsTopics.some((t) => openTopic.has(`javascript/${t.slug}`)) && (
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider">
             JavaScript Topics
           </h2>
           <span className="text-xs text-ink-soft">
-            {jsResults.filter((r) => r.attempts.length > 0).length} / {jsTopics.length} attempted
+            {jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted
           </span>
         </div>
         <div className="rounded-card border border-line overflow-hidden">
-          {jsResults.map(({ topic, attempts }, i) => {
+          {jsResults.filter(({ topic }) => openTopic.has(`javascript/${topic.slug}`)).map(({ topic, attempts }, i, shownJs) => {
             const best = bestScore(attempts) as TopicResult | null;
             const bestP = best ? pct(best.score, best.total) : null;
-            const isLast = i === jsResults.length - 1;
+            const isLast = i === shownJs.length - 1;
 
             return (
               <div
@@ -490,22 +548,24 @@ export default async function ProfilePage() {
           })}
         </div>
       </section>
+      )}
 
       {/* Topic results — React */}
+      {reactTopics.some((t) => openTopic.has(`react/${t.slug}`)) && (
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider">
             React Topics
           </h2>
           <span className="text-xs text-ink-soft">
-            {reactResults.filter((r) => r.attempts.length > 0).length} / {reactTopics.length} attempted
+            {reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted
           </span>
         </div>
         <div className="rounded-card border border-line overflow-hidden">
-          {reactResults.map(({ topic, attempts }, i) => {
+          {reactResults.filter(({ topic }) => openTopic.has(`react/${topic.slug}`)).map(({ topic, attempts }, i, shownReact) => {
             const best = bestScore(attempts) as TopicResult | null;
             const bestP = best ? pct(best.score, best.total) : null;
-            const isLast = i === reactResults.length - 1;
+            const isLast = i === shownReact.length - 1;
 
             return (
               <div
@@ -543,6 +603,7 @@ export default async function ProfilePage() {
           })}
         </div>
       </section>
+      )}
 
       {/* Topic results — learning paths */}
       {pathCourses.length > 0 && (
