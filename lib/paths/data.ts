@@ -18,7 +18,9 @@ export type PathId =
   | "ui-engineer"
   | "jmeter-performance"
   | "datadog-observability"
-  | "messaging-queues";
+  | "messaging-queues"
+  | "fintech-banking"
+  | "sdlc-delivery";
 
 /** [topic title, what GQ expects] */
 type RawTopic = [string, string];
@@ -793,6 +795,86 @@ const RAW: RawPath[] = [
         ["Design & Capstone", [
           ["Choosing IBM MQ, MSMQ or Kafka", "Compare IBM MQ, MSMQ and Kafka and choose the right one for a business need"],
           ["Capstone: Enterprise Order Processing", "Design, build and troubleshoot a messaging solution for an order, payment and inventory system"],
+        ]],
+      ]],
+    ],
+  },
+  {
+    id: "fintech-banking",
+    label: "Fintech: Banking & Transaction Processing",
+    custom: true,
+    domains: [
+      ["Banking Foundations", [
+        ["Banks and Products", [
+          ["Introduction to Banking and Financial Services", "Explain money, the types of banks and financial institutions, and who regulates them"],
+          ["How Banks Operate", "Explain how banks earn money, read a bank balance sheet, and describe the main banking departments"],
+          ["Banking Products and Customer Accounts", "Describe accounts, loans, cards and wallets, and the customer and account lifecycle"],
+        ]],
+        ["Transactions and Ledgers", [
+          ["Introduction to Financial Transactions", "Classify transactions by type, direction, channel and financial impact"],
+          ["Transaction Processing Fundamentals", "Trace a transaction from initiation through authorization, posting, clearing and settlement"],
+          ["Banking Accounting and Ledgers", "Record transactions with double-entry bookkeeping and explain ledger and available balances"],
+        ]],
+      ]],
+      ["Payments, Settlement & Compliance", [
+        ["Payment Rails", [
+          ["Payment Systems and Payment Rails", "Compare ACH, RTGS, wires, instant payments and card networks, and choose the right rail"],
+          ["Card Payment Processing", "Follow a card payment across merchant, acquirer, network and issuer, including fees and chargebacks"],
+          ["Bank Transfers and Cross-Border Payments", "Explain domestic transfers, SWIFT, ISO 20022, correspondent banking, FX and sanctions screening"],
+        ]],
+        ["Operations and Compliance", [
+          ["Clearing, Settlement and Reconciliation", "Distinguish clearing from settlement and reconcile ledger, processor and settlement records"],
+          ["Transaction Exceptions and Dispute Management", "Investigate failed, duplicate and stuck transactions, refunds, reversals and disputes"],
+          ["Financial Risk, Fraud and Regulatory Compliance", "Identify financial risks, fraud patterns and KYC, AML, sanctions and PCI DSS requirements"],
+        ]],
+      ]],
+      ["Financial Systems Engineering", [
+        ["Architecture and Reliability", [
+          ["Core Banking Systems and Financial Architecture", "Describe core banking components, legacy and modern architectures, and open banking"],
+          ["Advanced Transaction Processing and Reliability", "Prevent double spending with idempotency, state machines, sagas and precise money handling"],
+          ["Financial Messaging and Systems Integration", "Work with ISO 8583, ISO 20022 and SWIFT messages, and integrate payment systems safely"],
+        ]],
+        ["Security, Testing and Innovation", [
+          ["Financial System Security and Fraud Detection", "Apply access controls, maker-checker, tokenization, key management and fraud detection"],
+          ["Financial System Testing and Production Readiness", "Test ledger integrity, payments and recovery, and prepare a financial system for production"],
+          ["Emerging Fintech Technologies and Financial Innovation", "Evaluate open finance, real-time payments, AI in banking, blockchain and CBDCs"],
+        ]],
+      ]],
+    ],
+  },
+  {
+    id: "sdlc-delivery",
+    label: "SDLC: Integration to Production Readiness",
+    custom: true,
+    domains: [
+      ["SDLC Foundations", [
+        ["Lifecycle and Integration", [
+          ["Introduction to the Software Development Lifecycle", "Explain SDLC stages, methodologies, roles, requirements and environments"],
+          ["Introduction to Software Integration", "Connect frontend, backend and database through APIs, HTTP and data contracts"],
+        ]],
+        ["Testing and Documentation", [
+          ["Software Testing Fundamentals", "Test an application, cover edge cases and write clear defect reports"],
+          ["Documentation Fundamentals", "Write a README and guides that let another engineer install and run the application"],
+        ]],
+      ]],
+      ["Integration, Testing & UAT", [
+        ["Integration and QA", [
+          ["Application and System Integration", "Integrate frontend, backend, database and external services, and troubleshoot failures"],
+          ["Integration Testing and Quality Assurance", "Build automated integration, API and end-to-end tests, and manage regression and defects"],
+        ]],
+        ["Acceptance and Documentation", [
+          ["User Acceptance Testing", "Plan and run UAT with Given/When/Then scenarios, traceability and formal sign-off"],
+          ["Technical and Functional Documentation", "Produce requirements, diagrams, API docs, ADRs, test reports and release notes"],
+        ]],
+      ]],
+      ["Reliability, Release & Ownership", [
+        ["Reliability and Governance", [
+          ["Advanced Integration and System Reliability", "Build resilient integrations with async messaging, retries, idempotency and tracing"],
+          ["Advanced Testing and UAT Governance", "Lead risk-based testing and UAT with entry and exit criteria and go/no-go decisions"],
+        ]],
+        ["Release and Ownership", [
+          ["Release Management and Production Readiness", "Release safely with CI/CD, quality gates, feature flags, migrations and rollback"],
+          ["Documentation Governance and Engineering Ownership", "Own documentation, runbooks and handover so another team can run the system"],
         ]],
       ]],
     ],

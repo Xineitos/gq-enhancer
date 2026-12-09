@@ -1,0 +1,450 @@
+import type { Lesson } from "../types";
+
+// Custom course (not GQ): SDLC: Integration to Production Readiness. Written from the course document provided by the team.
+// Generated from structured data (scripts/custom-courses) — edit the lesson text here directly.
+export const sdlcLessons: Lesson[] = [
+  {
+    "slug": "introduction-to-the-software-development-lifecycle",
+    "title": "Introduction to the Software Development Lifecycle",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Writing code that works on your machine is only one part of delivering software. The SDLC is the whole journey from an idea to software that runs reliably for real users. Use case 1: A feature is 'done' in code but nobody tested, documented or deployed it, and the SDLC shows what's missing. Use case 2: A team argues about what 'ready' means for a ticket, and a Definition of Ready settles it. Use case 3: A bug appears only in production because staging was set up differently, and you understand why environments matter."
+      },
+      {
+        "heading": "The SDLC stages",
+        "content": "Documentation is a continuous responsibility throughout the lifecycle, and integration and testing should happen incrementally, not only at the end. The stages are: 1. Requirements and discovery — understand the problem and what users need. 2. Planning and design — decide how to build it. 3. Development — write the code. 4. Integration — connect it with other components and systems. 5. Testing and quality assurance — check it works and meets quality standards. 6. User acceptance testing — business users confirm it meets their needs. 7. Release and deployment — put it into production. 8. Operations and maintenance — run, monitor and improve it."
+      },
+      {
+        "heading": "Methodologies",
+        "content": "1. Waterfall — each stage is finished before the next begins; predictable but slow to change. 2. Agile — work is delivered in short iterations with frequent feedback. 3. Iterative development — the product is built and improved in repeated cycles. Most teams today use an agile or iterative approach."
+      },
+      {
+        "heading": "Roles and responsibilities",
+        "content": "Typical roles include product owners or business analysts (requirements), developers (building), testers or QA engineers (quality), DevOps or platform engineers (environments and releases), and business stakeholders (acceptance). Everyone shares responsibility for quality and documentation."
+      },
+      {
+        "heading": "Functional and non-functional requirements",
+        "content": "Functional requirements describe what the system does, such as 'a customer can book an appointment'. Non-functional requirements describe how well it does it, such as response time, security, availability and accessibility."
+      },
+      {
+        "heading": "Definition of Ready and Definition of Done",
+        "content": "1. Definition of Ready — what a piece of work needs before development starts, such as clear acceptance criteria and no open blockers. 2. Definition of Done — what must be true before work counts as finished, such as code reviewed, tests passing, documentation updated and deployed to the agreed environment."
+      },
+      {
+        "heading": "Environments",
+        "content": "1. Development — where engineers build and experiment. 2. Testing — where QA runs tests. 3. Staging — a production-like environment for final checks. 4. Production — where real users use the software. Differences between environments are a common source of 'works on my machine' bugs."
+      },
+      {
+        "heading": "Practical: map an application to the SDLC",
+        "content": "Take a sample application and map it against each stage of the SDLC. For each stage, write what was done, who did it, and what evidence exists."
+      }
+    ]
+  },
+  {
+    "slug": "introduction-to-software-integration",
+    "title": "Introduction to Software Integration",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Almost every application is made of parts that must work together. Integration is where many real-world bugs live. Use case 1: The frontend shows an empty list because the API renamed a field. Use case 2: An app works locally but fails in testing because an environment variable is missing. Use case 3: You use Postman to prove whether a bug is in the frontend or the API."
+      },
+      {
+        "heading": "What integration means",
+        "content": "Integration is connecting separate components so they work as one system: a frontend calls a backend, the backend reads and writes a database, and the backend may call external services."
+      },
+      {
+        "heading": "Frontend, backend and database",
+        "content": "1. Frontend — the user interface in the browser or app. 2. Backend — the server that holds business logic and exposes APIs. 3. Database — where data is stored. The frontend never talks to the database directly; it goes through the backend."
+      },
+      {
+        "heading": "APIs and HTTP",
+        "content": "An API is a defined way for one system to ask another to do something. Web APIs use HTTP: a client sends a request with a method (such as GET to read or POST to create), a URL, headers and sometimes a body, and the server returns a status code and a response body."
+      },
+      {
+        "heading": "Requests, responses and JSON",
+        "content": "Most web APIs send data as JSON. A data contract describes exactly which fields a request and response contain and their types. If either side changes the contract without the other knowing, the integration breaks."
+      },
+      {
+        "heading": "Dependencies and environment variables",
+        "content": "Dependencies are the libraries and services an application relies on. Environment variables hold configuration that changes between environments, such as API URLs and keys, so the same code can run anywhere. Secrets should never be committed to the code."
+      },
+      {
+        "heading": "Postman and Swagger",
+        "content": "Postman lets you send API requests by hand, inspect responses and save collections of requests. Swagger (OpenAPI) documents an API and often lets you try requests from the browser."
+      },
+      {
+        "heading": "Practical: connect a frontend to an API",
+        "content": "Connect a frontend application to an existing API, display the response, and validate it with Postman. Then change a field name in the response and observe how the frontend breaks."
+      }
+    ]
+  },
+  {
+    "slug": "software-testing-fundamentals",
+    "title": "Software Testing Fundamentals",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Testing is how you find out whether software really works before users do. Use case 1: A form accepts a negative quantity because nobody tested the boundary. Use case 2: A vague bug report wastes a developer's afternoon, while a structured one gets fixed in an hour. Use case 3: A team relies only on manual testing and keeps reintroducing old bugs."
+      },
+      {
+        "heading": "Quality assurance versus quality control",
+        "content": "Quality assurance is about the process: preventing defects by building quality into how the team works. Quality control is about the product: finding defects by checking the software."
+      },
+      {
+        "heading": "Manual and automated testing",
+        "content": "Manual testing is done by a person following steps and judging results; it's good for exploration and usability. Automated testing runs scripted checks by machine; it's fast, repeatable and good for regression."
+      },
+      {
+        "heading": "Levels of testing",
+        "content": "1. Unit testing — individual functions, such as 'does the discount calculation work?'. 2. Integration testing — connected components, such as 'does the order service talk to the payment service?'. 3. System testing — the complete application, such as 'can the whole ordering workflow be completed?'. 4. Acceptance testing — whether it meets business and user expectations."
+      },
+      {
+        "heading": "Positive, negative and edge cases",
+        "content": "Positive tests use valid inputs and expect success. Negative tests use invalid inputs and expect a safe, clear failure. Edge cases and boundary conditions test the limits, such as zero, the maximum allowed value and one more than the maximum."
+      },
+      {
+        "heading": "Expected versus actual results",
+        "content": "Every test case states the expected result before it's run. The test passes only if the actual result matches. A mismatch is a defect, or a sign the requirement is unclear."
+      },
+      {
+        "heading": "Writing a defect report",
+        "content": "A good defect report lets someone reproduce the problem without asking you questions. It includes: 1. A short, specific title. 2. Steps to reproduce. 3. Expected result. 4. Actual result. 5. Environment and version. 6. Evidence, such as screenshots or logs. 7. Severity."
+      },
+      {
+        "heading": "Practical: test and report",
+        "content": "Test an application, identify defects, and write a structured bug report for each one using the format above."
+      }
+    ]
+  },
+  {
+    "slug": "documentation-fundamentals",
+    "title": "Documentation Fundamentals",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Good documentation lets other people use, run and change your work without needing you. Use case 1: A new engineer gets an app running in 15 minutes from the README instead of two days of questions. Use case 2: A known limitation is written down, so nobody wastes time treating it as a bug. Use case 3: Out-of-date setup steps break onboarding, and version-controlled docs fix it."
+      },
+      {
+        "heading": "Why documentation matters",
+        "content": "Documentation preserves knowledge when people leave, speeds up onboarding, reduces mistakes and makes the system easier to support. Undocumented software depends on the memory of whoever wrote it."
+      },
+      {
+        "heading": "Technical versus functional documentation",
+        "content": "Technical documentation explains how the system is built and run: architecture, setup, configuration and APIs. Functional documentation explains what the system does for users: features, workflows and business rules."
+      },
+      {
+        "heading": "Writing a good README",
+        "content": "A README is the front door of a project. It should cover: 1. What the project is and who it's for. 2. Prerequisites. 3. Installation and setup steps. 4. Configuration, including environment variables. 5. How to run it and run the tests. 6. Known limitations. 7. Where to get help."
+      },
+      {
+        "heading": "Markdown",
+        "content": "Markdown is a simple text format for documentation. It supports headings, lists, links, tables and code blocks, and renders nicely on platforms like GitHub."
+      },
+      {
+        "heading": "Guides, assumptions and limitations",
+        "content": "Installation and configuration guides should be tested by following them on a clean machine. Document the assumptions your software makes and its known limitations, so readers understand its boundaries."
+      },
+      {
+        "heading": "Documentation version control",
+        "content": "Keep documentation in the same repository as the code and update it in the same change. That way the docs match the version of the code they describe."
+      },
+      {
+        "heading": "Practical: document an application",
+        "content": "Document an existing application so another engineer can install and run it independently. Then ask someone else to follow your instructions and fix every place they get stuck."
+      },
+      {
+        "heading": "Level 1 exit criteria",
+        "content": "By the end of Level 1 you should be able to explain the development lifecycle, perform basic integrations, run manual tests, report defects and produce foundational documentation with guidance."
+      }
+    ]
+  },
+  {
+    "slug": "application-and-system-integration",
+    "title": "Application and System Integration",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Real applications connect to databases, identity providers and third-party services, and each connection can fail in its own way. Use case 1: A payment provider is down, and your app shows a clear message instead of crashing. Use case 2: You mock an email service so tests run without sending real emails. Use case 3: A 401 error turns out to be an expired token, and you trace it in minutes."
+      },
+      {
+        "heading": "API contracts and specifications",
+        "content": "An API specification, often written in OpenAPI, defines endpoints, request and response formats, status codes and errors. Agreeing on it first lets frontend and backend teams work in parallel."
+      },
+      {
+        "heading": "Authentication and authorization",
+        "content": "Authentication proves who is calling, for example with a login session or token. Authorization decides what that caller may do. Integrations must pass credentials securely and handle expired or invalid ones."
+      },
+      {
+        "heading": "Database and third-party integration",
+        "content": "Database integration covers connecting, querying and handling connection failures. Third-party integration covers external services such as payments, email or maps, which you don't control and which may be slow, change or fail."
+      },
+      {
+        "heading": "Error handling and status codes",
+        "content": "Common HTTP status codes tell the caller what happened: 1. 200 OK — success. 2. 201 Created — a resource was created. 3. 400 Bad Request — invalid input. 4. 401 Unauthorized — not authenticated. 5. 403 Forbidden — authenticated but not allowed. 6. 404 Not Found — the resource doesn't exist. 7. 500 Internal Server Error — the server failed. 8. 503 Service Unavailable — the service is temporarily down."
+      },
+      {
+        "heading": "Mocking and configuration",
+        "content": "Mocking replaces an external dependency with a fake that behaves predictably, so you can test without the real service. Dependency and configuration management keeps versions and settings consistent across environments."
+      },
+      {
+        "heading": "Troubleshooting integration failures",
+        "content": "Work from the outside in: confirm the request is correct, check the response status and body, read the logs on both sides, compare configuration between environments, and test the external service on its own."
+      },
+      {
+        "heading": "Practical: integrate a full application",
+        "content": "Integrate a frontend, backend, database and an external service into one working application. Handle the external service being unavailable gracefully."
+      }
+    ]
+  },
+  {
+    "slug": "integration-testing-and-quality-assurance",
+    "title": "Integration Testing and Quality Assurance",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Unit tests prove the parts work; integration and end-to-end tests prove they work together. Use case 1: Every unit test passes, but checkout fails because two services disagree on a date format. Use case 2: A regression suite catches a bug before release instead of a customer catching it after. Use case 3: Shared test data keeps changing and makes tests fail randomly, until you manage it properly."
+      },
+      {
+        "heading": "Integration test strategies",
+        "content": "Integration tests check that connected components work together, such as an API and its database. Decide which connections matter most and test them with real or realistic dependencies."
+      },
+      {
+        "heading": "API and end-to-end testing",
+        "content": "API tests send requests directly to the backend and check responses, including error cases. End-to-end tests drive the application like a user, across the whole system, such as 'register, order, pay and receive confirmation'."
+      },
+      {
+        "heading": "Test data and regression",
+        "content": "Test data should be known, repeatable and independent between tests. Regression testing re-runs existing tests after changes to make sure previous functionality still works."
+      },
+      {
+        "heading": "Coverage, severity and priority",
+        "content": "Test coverage measures how much of the code or requirements tests exercise; high coverage doesn't guarantee good tests. Severity is how much damage a defect does; priority is how soon it must be fixed. A typo on the home page can be low severity but high priority."
+      },
+      {
+        "heading": "Automation and CI/CD",
+        "content": "Automated tests are most valuable when they run on every change in a CI/CD pipeline, so problems are caught before merging or releasing."
+      },
+      {
+        "heading": "The testing layers",
+        "content": "Passing all technical tests doesn't automatically mean the application satisfies business requirements. The layers: 1. Unit — individual functions. 2. Integration — connected components. 3. System — the complete application. 4. End-to-end — a complete user journey. 5. Regression — existing functionality still works after a change. 6. UAT — business and user expectations. 7. Smoke — critical functionality works after deployment."
+      },
+      {
+        "heading": "Practical: an automated integration suite",
+        "content": "Build and run an automated integration test suite covering both successful and unsuccessful scenarios, and run it in a CI pipeline."
+      }
+    ]
+  },
+  {
+    "slug": "user-acceptance-testing",
+    "title": "User Acceptance Testing",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Software can pass every technical test and still not do what the business needs. UAT is where the business confirms it does. Use case 1: Testers confirm the booking flow works, but the business points out it ignores public holidays. Use case 2: A traceability matrix shows two requirements have no tests at all. Use case 3: A formal sign-off protects the team when a stakeholder later says they never approved a change."
+      },
+      {
+        "heading": "UAT versus QA versus system testing",
+        "content": "QA and system testing check that the software works as specified. UAT checks that it meets business needs in realistic use, and it's done by or with the business users."
+      },
+      {
+        "heading": "Requirements, user stories and acceptance criteria",
+        "content": "A user story describes a need from the user's view: 'As a customer, I want to reschedule a booking so that I don't lose my deposit.' Acceptance criteria are the testable conditions that must be true for the story to be accepted."
+      },
+      {
+        "heading": "Given, When, Then",
+        "content": "Scenarios are often written in Given/When/Then form: Given a customer with a booking tomorrow, When they reschedule it to next week, Then the booking moves and the deposit is kept. Each part maps to setup, action and expected outcome."
+      },
+      {
+        "heading": "Traceability",
+        "content": "A requirements traceability matrix links each requirement to its tests and their results, so you can prove every requirement was tested and see which ones weren't."
+      },
+      {
+        "heading": "Planning and running UAT",
+        "content": "1. Plan the scope, participants, schedule and entry criteria. 2. Prepare a UAT environment and realistic test data. 3. Brief stakeholders and facilitate the testing sessions. 4. Triage defects found and retest fixes. 5. Obtain formal acceptance and sign-off."
+      },
+      {
+        "heading": "Practical: a simulated UAT session",
+        "content": "Create a UAT plan and facilitate a simulated acceptance testing session with business stakeholders. Record results, triage defects and document the sign-off decision."
+      }
+    ]
+  },
+  {
+    "slug": "technical-and-functional-documentation",
+    "title": "Technical and Functional Documentation",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "As systems grow, a README isn't enough. Teams need documents that explain decisions, design and behaviour. Use case 1: An ADR explains why the team chose a message queue, so a new engineer doesn't undo it. Use case 2: An OpenAPI spec lets a partner integrate without a single meeting. Use case 3: Release notes tell support staff exactly what changed."
+      },
+      {
+        "heading": "Requirements and design documents",
+        "content": "1. Software requirements specification — the agreed requirements, functional and non-functional. 2. Architecture diagrams — the main components and how they connect. 3. Entity relationship diagrams — the data model and relationships. 4. Sequence diagrams — the order of interactions between components for a workflow."
+      },
+      {
+        "heading": "API documentation and ADRs",
+        "content": "API documentation using OpenAPI describes every endpoint precisely and can be used to generate clients and tests. An Architecture Decision Record captures one important decision: the context, the options considered, the decision and its consequences."
+      },
+      {
+        "heading": "User and test documentation",
+        "content": "1. User guides and workflows — how users achieve their goals. 2. Test plans — what will be tested, how and with what data. 3. Test reports — what was tested and the results. 4. Release notes and changelogs — what changed in each version."
+      },
+      {
+        "heading": "Documentation reviews",
+        "content": "Documents should be reviewed like code: checked for accuracy, clarity and completeness by someone other than the author."
+      },
+      {
+        "heading": "Practical: a documentation package",
+        "content": "Produce a complete documentation package for an integrated application: requirements, architecture and sequence diagrams, an OpenAPI spec, at least one ADR, a user guide, a test report and release notes."
+      },
+      {
+        "heading": "Level 2 exit criteria",
+        "content": "By the end of Level 2 you should be able to integrate multiple systems, develop structured test plans, facilitate UAT and produce professional documentation with limited supervision."
+      }
+    ]
+  },
+  {
+    "slug": "advanced-integration-and-system-reliability",
+    "title": "Advanced Integration and System Reliability",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "In distributed systems, other services will be slow, fail or send the same message twice. Reliable integrations handle this without corrupting data. Use case 1: A payment webhook arrives twice, and idempotency prevents a double charge. Use case 2: A slow downstream service triggers a circuit breaker instead of taking your whole app down. Use case 3: Distributed tracing shows exactly which service made a request slow."
+      },
+      {
+        "heading": "Monoliths and distributed systems",
+        "content": "A monolith runs as one application, which is simpler to build and deploy. A distributed architecture splits it into services that communicate over the network, which lets teams scale and deploy independently but adds network failures and complexity."
+      },
+      {
+        "heading": "Synchronous, asynchronous and event-driven",
+        "content": "Synchronous communication waits for a response, such as an HTTP call. Asynchronous communication sends a message and carries on, using message queues. In event-driven integration, services publish events, such as 'order placed', and other services react. Webhooks are HTTP callbacks a provider sends to notify you of an event."
+      },
+      {
+        "heading": "Versioning and contract testing",
+        "content": "API versioning lets you change an API without breaking existing clients. Backward compatibility means new versions still accept what old clients send. Contract testing, for example with Pact, checks that a provider still meets what each consumer expects."
+      },
+      {
+        "heading": "Resilience patterns",
+        "content": "1. Timeouts — never wait forever for a response. 2. Retries — try again after a temporary failure, with increasing delays. 3. Circuit breakers — stop calling a failing service for a while so it can recover. 4. Idempotency — make repeated requests safe, so retries don't duplicate effects."
+      },
+      {
+        "heading": "Observability and security",
+        "content": "Logging records what happened, monitoring tracks metrics and alerts, and distributed tracing follows one request across services. Integration security covers authenticating callers, encrypting traffic and validating every input."
+      },
+      {
+        "heading": "Practical: a resilient integration",
+        "content": "Implement an integration that handles service failures without corrupting data or duplicating transactions, using timeouts, retries, idempotency and clear logging."
+      }
+    ]
+  },
+  {
+    "slug": "advanced-testing-and-uat-governance",
+    "title": "Advanced Testing and UAT Governance",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "Senior engineers decide what to test most, when software is ready, and how to handle disagreement. Use case 1: There's only a week to test, and risk-based testing focuses it on payments, not the help page. Use case 2: Two stakeholders want contradictory behaviour, and you facilitate a decision. Use case 3: A critical defect is found during UAT, and you make a clear go/no-go recommendation."
+      },
+      {
+        "heading": "Risk-based testing",
+        "content": "Risk-based testing spends the most effort where failure would do the most harm or is most likely, such as money handling, security and complex workflows."
+      },
+      {
+        "heading": "Specialised testing",
+        "content": "1. Performance and load testing — the system meets response times and handles expected and peak load. 2. Security testing — vulnerabilities are found before attackers find them. 3. Accessibility testing — people with disabilities can use the system. 4. Complex business workflow validation — long, multi-step processes work end to end."
+      },
+      {
+        "heading": "Regression and coverage",
+        "content": "Automated regression strategies decide which tests run on every change and which run nightly or before release. Requirements coverage analysis checks every requirement has tests and identifies gaps."
+      },
+      {
+        "heading": "Governing UAT",
+        "content": "1. Entry criteria — what must be true before UAT starts, such as system testing complete and no open critical defects. 2. Exit criteria — what must be true to finish, such as all scenarios run and no critical defects open. 3. Conditional acceptance — the business accepts with known issues to be fixed by a date. 4. Go/no-go recommendation — a clear, evidence-based release recommendation. 5. Audit evidence — records that show what was tested and approved."
+      },
+      {
+        "heading": "Conflicting stakeholders",
+        "content": "When stakeholders disagree, bring the requirements and evidence, make the trade-offs explicit, and get a decision from the person with authority, recording it."
+      },
+      {
+        "heading": "Practical: lead a UAT cycle",
+        "content": "Lead a UAT cycle involving multiple stakeholders, conflicting requirements and critical defects, and finish with a documented go/no-go recommendation."
+      }
+    ]
+  },
+  {
+    "slug": "release-management-and-production-readiness",
+    "title": "Release Management and Production Readiness",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "A release is where all the earlier work pays off or fails publicly. Good release management makes it boring and reversible. Use case 1: A feature flag lets you turn off a broken feature in seconds without redeploying. Use case 2: A failed database migration has a tested rollback plan. Use case 3: A smoke test catches a broken login immediately after deployment."
+      },
+      {
+        "heading": "CI/CD and quality gates",
+        "content": "Continuous integration builds and tests every change automatically. Continuous delivery keeps the software always releasable and automates deployment. Quality gates stop a release if checks such as tests or security scans fail."
+      },
+      {
+        "heading": "Release strategies and feature flags",
+        "content": "1. Big bang — release to everyone at once. 2. Blue-green — run the new version alongside the old and switch traffic. 3. Canary — release to a small share of users first, then widen. 4. Feature flags — deploy code switched off and turn it on separately, for some or all users."
+      },
+      {
+        "heading": "Migrations and configuration",
+        "content": "Database migrations change the schema in a controlled, versioned way and should be backward compatible where possible. Environment configuration must be correct and consistent for the target environment, with secrets managed securely."
+      },
+      {
+        "heading": "Rollback and smoke testing",
+        "content": "A rollback strategy defines how to return to the previous working version quickly, and it should be rehearsed. Smoke tests check critical functionality straight after deployment."
+      },
+      {
+        "heading": "Operating the release",
+        "content": "After release, production monitoring watches errors, performance and key business metrics. Incident management defines how problems are reported, handled and communicated. Operational handover gives the support team what they need to run the system."
+      },
+      {
+        "heading": "Practical: a controlled release",
+        "content": "Prepare, validate and execute a release in a controlled environment, then simulate a failure and perform a rollback."
+      }
+    ]
+  },
+  {
+    "slug": "documentation-governance-and-engineering-ownership",
+    "title": "Documentation Governance and Engineering Ownership",
+    "sections": [
+      {
+        "heading": "Why should you know this?",
+        "content": "The ultimate test of your work is whether another team can run and change it without you. Use case 1: A runbook lets the on-call engineer fix a 3 a.m. outage without waking the original developer. Use case 2: A technical debt register helps leadership decide what to fix first. Use case 3: A complete handover lets you move to a new project cleanly."
+      },
+      {
+        "heading": "Documentation as code",
+        "content": "Documentation as code keeps docs in version control next to the code, reviews them in the same way and checks them automatically. There should be one source of truth for each topic, with a clear owner responsible for keeping it accurate."
+      },
+      {
+        "heading": "Operational documentation",
+        "content": "1. Operational runbooks — step-by-step procedures for routine tasks and incidents. 2. Troubleshooting guides — symptoms, causes and fixes for common problems. 3. Security and compliance documentation — controls, data handling and evidence for audits."
+      },
+      {
+        "heading": "Technical debt and knowledge transfer",
+        "content": "A technical debt register records known shortcuts and weaknesses, their impact and the plan to address them. Knowledge transfer moves understanding to others through documentation, walkthroughs and pairing."
+      },
+      {
+        "heading": "Handover and retrospectives",
+        "content": "An engineering handover gives the receiving team everything they need to own the system. A post-release retrospective reviews what went well and what to improve, and turns the lessons into actions."
+      },
+      {
+        "heading": "Practical: hand over an application",
+        "content": "Hand over a complete application to another engineering team without them needing verbal instructions from the original developers. Any question they have to ask is a gap to fix in the documentation."
+      },
+      {
+        "heading": "Capstone: a production-ready application",
+        "content": "Work on one application, such as a service booking and management platform, throughout the course, growing it from a frontend, backend and database into a fully tested, documented and releasable system. The deliverables cover four areas: 1. Integration — working frontend, backend and database, an external service, API contracts, an error-handling strategy and integration test evidence. 2. Testing and UAT — a master test plan, manual and automated test cases, a traceability matrix, a defect register, UAT evidence and stakeholder sign-off. 3. Documentation — README, architecture diagrams, API docs, ADRs, installation guide, user guide and runbook. 4. Production readiness — a CI/CD pipeline, deployment and rollback plans, release notes, a readiness checklist and a handover package."
+      },
+      {
+        "heading": "Assessment and completion",
+        "content": "Weights: knowledge checks 10%, practical exercises 20%, integration 15%, testing and UAT 20%, documentation 15%, capstone and independent delivery 20%. Completion requires Level 3, Independent, in each core area — a high quiz score can't make up for being unable to integrate, test or document independently. The ultimate test: another engineer can receive your work, understand it, run it, test it, maintain it and extend it without depending on you."
+      },
+      {
+        "heading": "Level 3 exit criteria",
+        "content": "By the end of Level 3 you should independently manage integration, testing, UAT, documentation and release readiness, communicate risks, and provide evidence to support delivery decisions."
+      }
+    ]
+  }
+];

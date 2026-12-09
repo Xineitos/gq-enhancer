@@ -30,6 +30,8 @@ const PATH_COLORS: Record<PathId, Colors> = {
   "jmeter-performance": { text: "text-teal-700 dark:text-teal-300", badge: "bg-teal-50 dark:bg-teal-400/10 border-teal-200 dark:border-teal-400/25", pill: "bg-teal-100 dark:bg-teal-400/15" },
   "datadog-observability": { text: "text-purple-700 dark:text-purple-300", badge: "bg-purple-50 dark:bg-purple-400/10 border-purple-200 dark:border-purple-400/25", pill: "bg-purple-100 dark:bg-purple-400/15" },
   "messaging-queues": { text: "text-amber-700 dark:text-amber-300", badge: "bg-amber-50 dark:bg-amber-400/10 border-amber-200 dark:border-amber-400/25", pill: "bg-amber-100 dark:bg-amber-400/15" },
+  "fintech-banking": { text: "text-green-700 dark:text-green-300", badge: "bg-green-50 dark:bg-green-400/10 border-green-200 dark:border-green-400/25", pill: "bg-green-100 dark:bg-green-400/15" },
+  "sdlc-delivery": { text: "text-indigo-700 dark:text-indigo-300", badge: "bg-indigo-50 dark:bg-indigo-400/10 border-indigo-200 dark:border-indigo-400/25", pill: "bg-indigo-100 dark:bg-indigo-400/15" },
 };
 
 const pathMetas = Object.fromEntries(

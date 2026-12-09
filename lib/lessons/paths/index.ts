@@ -22,6 +22,8 @@ import { tpmOrgLessons } from "./tpm-org";
 import { jmeterLessons } from "./jmeter";
 import { datadogLessons } from "./datadog";
 import { messagingLessons } from "./messaging";
+import { fintechLessons } from "./fintech";
+import { sdlcLessons } from "./sdlc";
 
 export const realPathLessons: Record<string, Lesson[]> = {
   "java-engineer": [...javaEngineerLessons, ...javaAdvancedLessons, ...javaSpringLessons, ...javaUnixLessons],
@@ -36,6 +38,8 @@ export const realPathLessons: Record<string, Lesson[]> = {
   "jmeter-performance": jmeterLessons,
   "datadog-observability": datadogLessons,
   "messaging-queues": messagingLessons,
+  "fintech-banking": fintechLessons,
+  "sdlc-delivery": sdlcLessons,
 };
 
 const realKeys = new Set(
