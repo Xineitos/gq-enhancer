@@ -8,6 +8,10 @@ import { jsTopics, reactTopics, getTopicBySlug, type Subject } from "@/lib/topic
 import { getSubjectMeta } from "@/lib/subjects";
 import { groupResults } from "@/lib/admin/course-groups";
 import Collapsible from "@/components/collapsible";
+import { getMasterSpec, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
+import { masterAttempts } from "@/lib/pools/remaining";
+import { SUBJECTS } from "@/lib/subjects";
+import { canAccessMasterTest } from "@/lib/custom-master-paths";
 
 interface TopicResult {
   id: string;
@@ -27,6 +31,8 @@ interface MasterResult {
   total: number;
   created_at: string;
   missed_topics: string[];
+  /** "pathId:domainSlug" for the per-domain master tests; null for the original fixed ones */
+  test_key?: string | null;
 }
 
 function pct(score: number, total: number) {
@@ -113,7 +119,32 @@ export default async function ProfilePage() {
   );
   const topicLabel = (subject: string, slug: string) => getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ");
 
-  // Group master results by subject
+  // Per-domain master tests (learning paths and custom courses), keyed "pathId:domainSlug".
+  const domainMasters = new Map<string, { spec: MasterSpec; attempts: MasterResult[] }>();
+  for (const r of masterResults) {
+    const [pathId, domainSlug] = (r.test_key ?? "").split(":");
+    const spec = pathId && domainSlug ? getMasterSpec(pathId, domainSlug) : null;
+    if (!spec) continue;
+    const entry = domainMasters.get(spec.key) ?? { spec, attempts: [] };
+    entry.attempts.push(r);
+    domainMasters.set(spec.key, entry);
+  }
+  const domainSpecs = [...domainMasters.values()].map((m) => m.spec);
+  const [domainMasterLeft, accessFlags] = await Promise.all([
+    masterAttempts(user.id, domainSpecs),
+    Promise.all(domainSpecs.map((sp) => canAccessMasterTest(user.id, sp.path.id, sp.domainSlug))),
+  ]);
+  // Retake only links to tests the student can still open (path visible or in a custom master path).
+  const canRetake = new Set(domainSpecs.filter((_, i) => accessFlags[i]).map((sp) => sp.key));
+  // Grouped by learning path, in the order the paths were first taken (results are newest first).
+  const domainMastersByPath = new Map<string, { label: string; text: string; tests: { spec: MasterSpec; attempts: MasterResult[] }[] }>();
+  for (const m of domainMasters.values()) {
+    const g = domainMastersByPath.get(m.spec.path.id) ?? { label: m.spec.path.label, text: SUBJECTS[m.spec.path.id]?.text ?? "text-ink", tests: [] };
+    g.tests.push(m);
+    domainMastersByPath.set(m.spec.path.id, g);
+  }
+
+  // Group master results by subject (the original JavaScript / React / Full GQ master tests)
   const masterMap = new Map<string, MasterResult[]>();
   for (const r of masterResults) {
     const existing = masterMap.get(r.subject) ?? [];
@@ -286,13 +317,72 @@ export default async function ProfilePage() {
         </div>
       </section>
 
+      {/* Learning path master tests (one per skill area) */}
+      {domainMastersByPath.size > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Learning Path Master Tests</h2>
+          <div className="space-y-6">
+            {[...domainMastersByPath.entries()].map(([pathId, g]) => (
+              <div key={pathId}>
+                <p className={`text-xs font-semibold mb-2 ${g.text}`}>{g.label}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {g.tests.map(({ spec, attempts }) => {
+                    const best = bestScore(attempts) as MasterResult;
+                    const bestP = pct(best.score, best.total);
+                    const left = domainMasterLeft.get(spec.key);
+                    return (
+                      <div key={spec.key} className="rounded-card border border-line bg-panel p-5 flex flex-col">
+                        <div className="flex items-start justify-between gap-3 mb-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-ink">{spec.domain.name} Master Test</p>
+                            <p className="text-xs text-ink-soft mt-0.5">
+                              {MASTER_TEST_SIZE} questions
+                              {left && ` · ${left.left} of ${left.total} tests left`}
+                            </p>
+                          </div>
+                          <span className={`text-lg font-bold shrink-0 ${scoreColor(bestP)}`}>{bestP}%</span>
+                        </div>
+                        <div className="space-y-1 mb-3">
+                          {attempts.slice(0, 3).map((r) => {
+                            const p = pct(r.score, r.total);
+                            return (
+                              <div key={r.id} className="flex items-center justify-between">
+                                <span className="text-xs text-ink-muted">{formatDate(r.created_at)}</span>
+                                <span className={`text-xs font-semibold ${scoreColor(p)}`}>
+                                  {r.score}/{r.total} ({p}%)
+                                </span>
+                              </div>
+                            );
+                          })}
+                          {attempts.length > 3 && <p className="text-xs text-ink-soft">+{attempts.length - 3} more attempts</p>}
+                        </div>
+                        {canRetake.has(spec.key) && left && left.left > 0 ? (
+                          <Link
+                            href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}`}
+                            className="mt-auto text-xs font-medium text-primary hover:opacity-80 transition-opacity"
+                          >
+                            Retake →
+                          </Link>
+                        ) : (
+                          <span className="mt-auto text-xs text-ink-soft">{canRetake.has(spec.key) ? "All tests used" : "No longer available"}</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Topics to Review */}
       {masterResults.length > 0 && (() => {
         const allTopics = [
           ...jsTopics.map(t => ({ ...t, subject: "javascript" as const })),
           ...reactTopics.map(t => ({ ...t, subject: "react" as const })),
         ];
-        const masterMissed = new Set(masterResults.flatMap((r) => r.missed_topics ?? []));
+        const masterMissed = new Set(masterResults.filter((r) => !r.test_key).flatMap((r) => r.missed_topics ?? []));
         const weakTopics = allTopics.filter((t) => {
           if (masterMissed.has(t.slug)) return true;
           const attempts = topicMap.get(`${t.subject}/${t.slug}`) ?? [];
