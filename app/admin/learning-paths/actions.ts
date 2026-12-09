@@ -63,3 +63,39 @@ export async function setUserPathAccess(userId: string, pathId: string, mode: Pa
     return fail(e);
   }
 }
+
+/** Turn every learning path on or off for every student at once. */
+export async function setAllPathsEnabled(enabled: boolean): Promise<Result> {
+  try {
+    const adminId = await requireAdmin();
+    const now = new Date().toISOString();
+    const { error } = await createAdminClient()
+      .from("learning_path_settings")
+      .upsert(learningPaths.map((p) => ({ path_id: p.id, enabled, updated_by: adminId, updated_at: now })));
+    if (error) throw new Error(error.message);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Set every learning path for one student to the same mode: follow the global setting, show or hide. */
+export async function setAllUserPathAccess(userId: string, mode: PathAccessMode): Promise<Result> {
+  try {
+    const adminId = await requireAdmin();
+    const db = createAdminClient();
+    const now = new Date().toISOString();
+    const { error } =
+      mode === "default"
+        ? await db.from("user_path_access").delete().eq("user_id", userId)
+        : await db.from("user_path_access").upsert(
+            learningPaths.map((p) => ({ user_id: userId, path_id: p.id, visible: mode === "show", updated_by: adminId, updated_at: now }))
+          );
+    if (error) throw new Error(error.message);
+    revalidatePath(`/admin/users/${userId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}

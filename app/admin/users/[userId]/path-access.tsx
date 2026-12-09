@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setUserPathAccess } from "@/app/admin/learning-paths/actions";
-import { setUserCustomPathAccess } from "@/app/admin/custom-master-paths/actions";
+import { setAllUserPathAccess, setUserPathAccess } from "@/app/admin/learning-paths/actions";
+import { setAllUserCustomPathAccess, setUserCustomPathAccess } from "@/app/admin/custom-master-paths/actions";
 import type { PathAccessMode } from "@/lib/paths/access";
 
 interface PathRow {
@@ -62,6 +62,36 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
     });
   }
 
+  // Bulk: every learning path for this student to the same mode.
+  function chooseAll(mode: PathAccessMode) {
+    const previous = modes;
+    setModes(Object.fromEntries(paths.map((p) => [p.id, mode])));
+    setError(null);
+    start(async () => {
+      const res = await setAllUserPathAccess(userId, mode);
+      if (!res.ok) {
+        setModes(previous);
+        setError(res.message);
+      }
+    });
+  }
+
+  // Bulk: assign or unassign every custom master path.
+  function chooseAllCustom(next: boolean) {
+    const previous = assigned;
+    setAssigned(Object.fromEntries(customPaths.map((c) => [c.id, next])));
+    setError(null);
+    start(async () => {
+      const res = await setAllUserCustomPathAccess(userId, next);
+      if (!res.ok) {
+        setAssigned(previous);
+        setError(res.message);
+      }
+    });
+  }
+
+  const bulk = "px-2.5 py-1 text-xs rounded-control border border-line text-ink-muted hover:text-ink hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-wait";
+
   const segment = (selected: boolean) =>
     `px-3 py-1 text-xs rounded-control transition-colors disabled:cursor-wait ${
       selected ? "bg-panel text-primary font-semibold border border-line shadow-segment" : "text-ink-muted hover:text-ink border border-transparent"
@@ -75,6 +105,12 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
           Default follows the global setting in Admin · Learning paths. Show or Hide applies to this student only, with the path&apos;s lessons and tests.
         </p>
         {error && <p className="text-xs text-danger mt-1">{error}</p>}
+        <div className="flex flex-wrap items-center gap-2 mt-3">
+          <span className="text-xs text-ink-muted mr-1">All learning paths:</span>
+          <button type="button" disabled={pending} onClick={() => chooseAll("default")} className={bulk}>Default all</button>
+          <button type="button" disabled={pending} onClick={() => chooseAll("show")} className={bulk}>Show all</button>
+          <button type="button" disabled={pending} onClick={() => chooseAll("hide")} className={bulk}>Hide all</button>
+        </div>
       </div>
       <div className="divide-y divide-line">
         {paths.map((p) => {
@@ -120,6 +156,10 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
           <div className="px-5 py-3 border-y border-line bg-subtle">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Custom master paths</p>
             <p className="text-xs text-ink-muted mt-0.5">Only students you assign see these. Show assigns the path to this student, Hide removes it.</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <button type="button" disabled={pending} onClick={() => chooseAllCustom(true)} className={bulk}>Show all</button>
+              <button type="button" disabled={pending} onClick={() => chooseAllCustom(false)} className={bulk}>Hide all</button>
+            </div>
           </div>
           <div className="divide-y divide-line">
             {customPaths.map((c) => {

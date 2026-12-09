@@ -125,3 +125,28 @@ export async function setUserCustomPathAccess(userId: string, customPathId: stri
     return fail(e);
   }
 }
+
+/** Assign or unassign every custom master path for one student at once. */
+export async function setAllUserCustomPathAccess(userId: string, assigned: boolean): Promise<Result> {
+  try {
+    const adminId = await requireAdmin();
+    const db = createAdminClient();
+    if (assigned) {
+      const { data: all, error: readError } = await db.from("custom_master_paths").select("id");
+      if (readError) throw new Error(readError.message);
+      const rows = (all ?? []).map((p) => ({ custom_path_id: p.id as string, user_id: userId, added_by: adminId }));
+      if (rows.length) {
+        const { error } = await db.from("custom_master_path_students").upsert(rows, { onConflict: "custom_path_id,user_id", ignoreDuplicates: true });
+        if (error) throw new Error(error.message);
+      }
+    } else {
+      const { error } = await db.from("custom_master_path_students").delete().eq("user_id", userId);
+      if (error) throw new Error(error.message);
+    }
+    revalidatePath(`/admin/users/${userId}`);
+    revalidatePath("/admin/custom-master-paths");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}

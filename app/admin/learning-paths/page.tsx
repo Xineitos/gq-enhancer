@@ -4,6 +4,7 @@ import { SUBJECTS } from "@/lib/subjects";
 import { getPathSettings } from "@/lib/paths/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import PathToggle from "./path-toggle";
+import BulkToggle from "./bulk-toggle";
 
 // Global learning path visibility. Turning a path off hides it — with its lessons, topic tests and
 // master tests — from every student, unless a student has their own "Show" override.
@@ -40,6 +41,10 @@ export default async function AdminLearningPathsPage() {
         )}
       </div>
 
+      <div className="mb-3">
+        <BulkToggle />
+      </div>
+
       <div className="bg-panel border border-line rounded-card divide-y divide-line">
         {learningPaths.map((p) => {
           const meta = SUBJECTS[p.id];
@@ -59,7 +64,7 @@ export default async function AdminLearningPathsPage() {
                   )}
                 </p>
               </div>
-              <PathToggle pathId={p.id} label={p.label} initial={enabled} />
+              <PathToggle key={`${p.id}-${enabled}`} pathId={p.id} label={p.label} initial={enabled} />
             </div>
           );
         })}
