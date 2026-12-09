@@ -10,6 +10,7 @@ import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/lib/paths/access";
 import { listCustomMasterPaths, specsFor } from "@/lib/custom-master-paths";
 import MasterHistory from "./master-history";
+import CustomPathProgress from "./custom-path-progress";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
 import { allTopicAttempts } from "@/lib/pools/remaining";
@@ -20,7 +21,7 @@ import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
 
 interface Props {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ tab?: string; subject?: string; topic?: string; path?: string; master?: string }>;
+  searchParams: Promise<{ tab?: string; subject?: string; topic?: string; path?: string; master?: string; cp?: string }>;
 }
 
 function pct(score: number, total: number) {
@@ -39,7 +40,7 @@ function formatDate(iso: string) {
 
 export default async function AdminUserDetailPage({ params, searchParams }: Props) {
   const { userId } = await params;
-  const { tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster } = await searchParams;
+  const { tab, subject: poolSubject, topic: poolTopic, path: poolPath, master: poolMaster, cp: poolCp } = await searchParams;
   const showPool = tab === "pool";
   const supabase = createAdminClient();
 
@@ -165,7 +166,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       {showPool ? (
         <div className="animate-panel-in">
           <Suspense key="pool-tab" fallback={<PoolLayoutSkeleton />}>
-            <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} />
+            <StudentPool userId={userId} subject={poolSubject} topic={poolTopic} path={poolPath} master={poolMaster} cp={poolCp} />
           </Suspense>
         </div>
       ) : (
@@ -294,6 +295,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           </>
         );
       })()}
+
+      {/* Custom master paths assigned to this student */}
+      <CustomPathProgress
+        userId={userId}
+        paths={customPathList.paths.filter((c) => customPathList.students.get(c.id)?.includes(userId))}
+        masterResults={masterResults}
+        topicResults={topicResults}
+      />
 
       {/* Master test history */}
       <MasterHistory results={masterResults} />

@@ -11,7 +11,8 @@ import Collapsible from "@/components/collapsible";
 import PoolQuestionCard, { type PoolQuestionView } from "@/components/admin/pool-question-card";
 import StudentPoolEditor from "@/components/admin/student-pool-editor";
 import { pathTopicGroups, pathsUsingTopic } from "@/lib/pools/path-topics";
-import { getMasterSpec, masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
+import { getMasterSpec, masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
+import { customPathTopicSections, listCustomMasterPaths, topicTarget } from "@/lib/custom-master-paths";
 
 // Admin → Users → student → Question Pool tab.
 // Same layout as the Question Bank: every path's topics (own, shared and extras) grouped by domain,
@@ -40,17 +41,20 @@ export default async function StudentPool({
   topic,
   path: pathParam,
   master,
+  cp,
 }: {
   userId: string;
   subject?: string;
   topic?: string;
   path?: string;
   master?: string;
+  /** Custom master path the selection was made from (highlights it in that group) */
+  cp?: string;
 }) {
   const admin = createAdminClient();
 
   // Everything this tab needs, fetched in parallel.
-  const [poolRes, historyRes, topicResultsRes, masterResultsRes] = await Promise.all([
+  const [poolRes, historyRes, topicResultsRes, masterResultsRes, customList] = await Promise.all([
     getPoolCounts(admin),
     fetchAll<HistoryRow>((from, to) =>
       admin.from("user_question_history").select("question_id, subject, topic_slug, submitted_at").eq("user_id", userId).order("question_id").range(from, to)
@@ -60,7 +64,10 @@ export default async function StudentPool({
       admin.from("topic_test_results").select("subject, topic_slug").eq("user_id", userId).order("id").range(from, to)
     ),
     admin.from("master_test_results").select("test_key").eq("user_id", userId).not("test_key", "is", null),
+    listCustomMasterPaths(),
   ]);
+  // Custom master paths assigned to this student, shown first in the navigator.
+  const customPaths = customList.paths.filter((c) => customList.students.get(c.id)?.includes(userId));
 
   if (poolRes.error || historyRes.error) {
     return (
@@ -111,14 +118,90 @@ export default async function StudentPool({
       active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
     }`;
 
+  // One topic row / master test row. `inCp` = the custom master path group it sits in, if any.
+  const topicRow = (pathId: string, t: { subject: string; slug: string; title: string }, inCp?: string) => {
+    const key = `${t.subject}/${t.slug}`;
+    const size = poolCounts.get(key) ?? 0;
+    const active = !master && subject === t.subject && topic === t.slug && (inCp ? cp === inCp : !cp && (!pathParam || pathParam === pathId));
+    const done = testsDone.get(key) ?? 0;
+    return (
+      <PoolNavLink
+        key={key}
+        href={link({ path: pathId, subject: t.subject, topic: t.slug, ...(inCp ? { cp: inCp } : {}) })}
+        className={rowClass(active)}
+        title={done ? doneTitle(done) : undefined}
+      >
+        <span className={`truncate ${done ? "text-success font-medium" : ""}`}>
+          {t.title}
+          {!inCp && t.subject !== pathId && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
+        </span>
+        <span className="text-[11px] text-ink-muted shrink-0">
+          {size === 0 ? "No pool yet" : `${takenByKey.get(key) ?? 0}/${size} taken`}
+        </span>
+      </PoolNavLink>
+    );
+  };
+  const masterRow = (m: MasterSpec, label: string, inCp?: string) => {
+    const pathId = m.path.id;
+    const size = masterPoolSize(pathId, m);
+    const taken = takenByKey.get(`${pathId}/${m.sessionTopic}`) ?? 0;
+    const active = subject === pathId && master === m.domainSlug && (inCp ? cp === inCp : !cp);
+    const done = mastersDone.get(m.key) ?? 0;
+    return (
+      <PoolNavLink
+        key={m.key}
+        href={link({ path: pathId, subject: pathId, master: m.domainSlug, ...(inCp ? { cp: inCp } : {}) })}
+        className={rowClass(active)}
+        title={done ? doneTitle(done) : undefined}
+      >
+        <span className={`truncate ${done ? "text-success font-medium" : ""}`}>{label}</span>
+        <span className="text-[11px] text-ink-muted shrink-0">{size === 0 ? "No pool yet" : `${taken}/${size} taken`}</span>
+      </PoolNavLink>
+    );
+  };
+  const groupLabel = "pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted";
+
   return (
     <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6 lg:items-start">
       {/* Navigator */}
       <nav className="space-y-2 mb-6 lg:mb-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto pr-1">
+        {customPaths.length > 0 && (
+          <>
+            <p className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">Custom master paths</p>
+            {customPaths.map((c) => {
+              const sections = customPathTopicSections(c);
+              return (
+                <Collapsible
+                  key={c.id}
+                  defaultOpen={cp === c.id}
+                  headerClassName="px-2 py-2 rounded-control hover:bg-subtle"
+                  title={<span className="text-sm font-semibold text-ink">{c.name}</span>}
+                >
+                  <div className="pl-6 pr-1 pb-2 space-y-0.5">
+                    {sections.length === 0 && <p className="px-2 py-1.5 text-xs text-ink-muted">No master tests added yet.</p>}
+                    {sections.map(({ spec, areas }) => (
+                      <div key={spec.key}>
+                        <p className={groupLabel}>
+                          {spec.domain.name} <span className={`normal-case tracking-normal font-medium ${SUBJECTS[spec.path.id]?.text ?? ""}`}>· {spec.path.label}</span>
+                        </p>
+                        {areas.flatMap((a) => a.topics).map((t) => {
+                          const target = topicTarget(spec.path.id, t);
+                          return topicRow(spec.path.id, { ...target, title: t.title }, c.id);
+                        })}
+                        {masterRow(spec, `${spec.domain.name} Master Test`, c.id)}
+                      </div>
+                    ))}
+                  </div>
+                </Collapsible>
+              );
+            })}
+            <p className="px-2 pt-3 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">Learning paths</p>
+          </>
+        )}
         {learningPaths.map((path) => {
           const groups = pathTopicGroups(path);
           const masters = masterSpecsForPath(path.id);
-          const isOpen = pathParam ? pathParam === path.id : subject === path.id;
+          const isOpen = !cp && (pathParam ? pathParam === path.id : subject === path.id);
           return (
             <Collapsible
               key={path.id}
@@ -130,52 +213,13 @@ export default async function StudentPool({
                 {groups.map((g) => (
                   <div key={g.domain}>
                     <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{g.domain}</p>
-                    {g.topics.map((t) => {
-                      const key = `${t.subject}/${t.slug}`;
-                      const size = poolCounts.get(key) ?? 0;
-                      const active = !master && subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
-                      const done = testsDone.get(key) ?? 0;
-                      return (
-                        <PoolNavLink
-                          key={key}
-                          href={link({ path: path.id, subject: t.subject, topic: t.slug })}
-                          className={rowClass(active)}
-                          title={done ? doneTitle(done) : undefined}
-                        >
-                          <span className={`truncate ${done ? "text-success font-medium" : ""}`}>
-                            {t.title}
-                            {t.subject !== path.id && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
-                          </span>
-                          <span className="text-[11px] text-ink-muted shrink-0">
-                            {size === 0 ? "No pool yet" : `${takenByKey.get(key) ?? 0}/${size} taken`}
-                          </span>
-                        </PoolNavLink>
-                      );
-                    })}
+                    {g.topics.map((t) => topicRow(path.id, t))}
                   </div>
                 ))}
                 {masters.length > 0 && (
                   <>
                     <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Master tests</p>
-                    {masters.map((m) => {
-                      const size = masterPoolSize(path.id, m);
-                      const taken = takenByKey.get(`${path.id}/${m.sessionTopic}`) ?? 0;
-                      const active = subject === path.id && master === m.domainSlug;
-                      const done = mastersDone.get(m.key) ?? 0;
-                      return (
-                        <PoolNavLink
-                          key={m.domainSlug}
-                          href={link({ path: path.id, subject: path.id, master: m.domainSlug })}
-                          className={rowClass(active)}
-                          title={done ? doneTitle(done) : undefined}
-                        >
-                          <span className={`truncate ${done ? "text-success font-medium" : ""}`}>{m.domain.name}</span>
-                          <span className="text-[11px] text-ink-muted shrink-0">
-                            {size === 0 ? "No pool yet" : `${taken}/${size} taken`}
-                          </span>
-                        </PoolNavLink>
-                      );
-                    })}
+                    {masters.map((m) => masterRow(m, m.domain.name))}
                   </>
                 )}
               </div>
