@@ -11,6 +11,7 @@ import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/li
 import { listCustomMasterPaths, specsFor } from "@/lib/custom-master-paths";
 import MasterHistory from "./master-history";
 import CustomPathProgress from "./custom-path-progress";
+import { getMasterSpec } from "@/lib/pools/master";
 import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
 import { allTopicAttempts } from "@/lib/pools/remaining";
@@ -305,7 +306,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       />
 
       {/* Master test history */}
-      <MasterHistory results={masterResults} />
+      <MasterHistory
+        results={masterResults.map((r) => {
+          // Domain master tests are keyed "pathId:domainSlug" — name them after the domain and path.
+          const [pathId, domainSlug] = ((r.test_key as string | null) ?? "").split(":");
+          const spec = pathId && domainSlug ? getMasterSpec(pathId, domainSlug) : null;
+          return spec ? { ...r, label: `${spec.domain.name} Master · ${spec.path.label}` } : r;
+        })}
+      />
 
       {/* Topic progress: course → group → topic */}
       <TopicProgress

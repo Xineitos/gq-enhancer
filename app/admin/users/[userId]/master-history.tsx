@@ -22,6 +22,8 @@ interface MasterResult {
   missed_topics: string[] | null;
   topic_scores: Record<string, { correct: number; total: number }> | null;
   question_responses: QuestionResponse[] | null;
+  /** Display name worked out on the server from test_key, e.g. "JavaScript Master · UI Engineer" */
+  label?: string;
 }
 
 function pct(score: number, total: number) {
@@ -56,7 +58,10 @@ export default function MasterHistory({ results }: { results: MasterResult[] }) 
       <div>
         {results.map((r, i) => {
           const p = pct(r.score, r.total);
-          const label = r.subject === "combined" ? "Full GQ Master" : r.subject === "javascript" ? "JavaScript Master" : "React Master";
+          // Domain master tests carry a server-built label; the rest are the original fixed master tests.
+          const label =
+            r.label ??
+            (r.subject === "combined" ? "Full GQ Master" : r.subject === "javascript" ? "JavaScript Master" : r.subject === "react" ? "React Master" : "Master test");
           const missed: string[] = r.missed_topics ?? [];
           const scores = r.topic_scores ?? {};
           const isOpen = expanded === r.id;
