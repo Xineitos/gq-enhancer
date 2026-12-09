@@ -12,9 +12,12 @@ import { hasRealLesson } from "@/lib/lessons";
 import { masterSpecsForPath, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
 import { topicAttempts, masterAttempts, masterPoolSizes, type Attempts } from "@/lib/pools/remaining";
+import { customPathsForUser, type CustomMasterPath } from "@/lib/custom-master-paths";
+import CustomMasterPathView from "./custom-master-path";
 
 interface Props {
-  searchParams: Promise<{ path?: string | string[]; uncovered?: string }>;
+  /** custom = id of a custom master path to show instead of a learning path */
+  searchParams: Promise<{ path?: string | string[]; uncovered?: string; custom?: string }>;
 }
 
 const DEFAULT_PATH = "ui-engineer";
@@ -123,10 +126,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const requested = sp.path;
   const showUncovered = sp.uncovered === "1";
-  // Only the paths an admin has made available to this student.
-  const visible = await visiblePathIds(user.id);
+  // Only the paths an admin has made available to this student, plus their custom master paths.
+  const [visible, customPaths] = await Promise.all([visiblePathIds(user.id), customPathsForUser(user.id)]);
   const paths = learningPaths.filter((p) => visible.has(p.id));
-  if (paths.length === 0) {
+  if (paths.length === 0 && customPaths.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="bg-tint rounded-tag px-6 py-8 text-center">
@@ -136,6 +139,16 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       </div>
     );
   }
+  const activeCustom =
+    customPaths.find((c) => c.id === sp.custom) ?? (paths.length === 0 ? customPaths[0] : undefined);
+  if (activeCustom) {
+    return (
+      <PageShell paths={paths} customPaths={customPaths} activeId={activeCustom.id} showUncovered={showUncovered}>
+        <CustomMasterPathView userId={user.id} path={activeCustom} />
+      </PageShell>
+    );
+  }
+
   const active =
     paths.find((p) => p.id === requested) ??
     paths.find((p) => p.id === DEFAULT_PATH) ??
@@ -189,44 +202,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   ].filter(Boolean);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold text-ink">Learning Paths</h1>
-          <span className="text-xs font-semibold text-warning bg-warning-tint border border-warning/40 px-2.5 py-0.5 rounded-full">
-            Under review
-          </span>
-        </div>
-        <p className="text-ink-muted mt-1 text-sm">
-          GQ role paths and our own courses, broken down by skill domain, learning area and topic.
-        </p>
-      </div>
-
-      {/* Path selector */}
-      <div className="flex flex-wrap gap-2 mb-10">
-        {paths.map((p) => {
-          const m = SUBJECTS[p.id];
-          const isActive = p.id === active.id;
-          return (
-            <Link
-              key={p.id}
-              href={`/learning-paths?path=${p.id}${showUncovered ? "&uncovered=1" : ""}`}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-control border text-sm transition-colors ${
-                isActive
-                  ? "border-primary/30 bg-tint-active text-primary font-[550]"
-                  : "border-line bg-panel text-ink-muted font-medium hover:text-ink hover:border-primary/40"
-              }`}
-            >
-              {p.label}
-              <span className={`text-xs font-semibold ${m.text} ${m.pill} px-2 py-0.5 rounded-full`}>
-                {showUncovered ? p.topics.length : p.topics.filter((t) => !t.notCovered).length}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-
+    <PageShell paths={paths} customPaths={customPaths} activeId={active.id} showUncovered={showUncovered}>
       {/* Active path header */}
       <div className="mb-6">
         <h2 className={`text-2xl font-bold ${meta.text}`}>{active.label}</h2>
@@ -317,6 +293,69 @@ export default async function LearningPathsPage({ searchParams }: Props) {
         </section>
       ))}
 
+    </PageShell>
+  );
+}
+
+/** Page header plus the selector: learning paths, then the student's custom master paths. */
+function PageShell({
+  paths,
+  customPaths,
+  activeId,
+  showUncovered,
+  children,
+}: {
+  paths: typeof learningPaths;
+  customPaths: CustomMasterPath[];
+  activeId: string;
+  showUncovered: boolean;
+  children: React.ReactNode;
+}) {
+  const tab = (isActive: boolean) =>
+    `flex items-center gap-2 px-3.5 py-2 rounded-control border text-sm transition-colors ${
+      isActive
+        ? "border-primary/30 bg-tint-active text-primary font-[550]"
+        : "border-line bg-panel text-ink-muted font-medium hover:text-ink hover:border-primary/40"
+    }`;
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold text-ink">Learning Paths</h1>
+          <span className="text-xs font-semibold text-warning bg-warning-tint border border-warning/40 px-2.5 py-0.5 rounded-full">
+            Under review
+          </span>
+        </div>
+        <p className="text-ink-muted mt-1 text-sm">
+          GQ role paths and our own courses, broken down by skill domain, learning area and topic.
+        </p>
+      </div>
+
+      {/* Path selector */}
+      <div className="flex flex-wrap gap-2 mb-10">
+        {paths.map((p) => {
+          const m = SUBJECTS[p.id];
+          return (
+            <Link key={p.id} href={`/learning-paths?path=${p.id}${showUncovered ? "&uncovered=1" : ""}`} className={tab(p.id === activeId)}>
+              {p.label}
+              <span className={`text-xs font-semibold ${m.text} ${m.pill} px-2 py-0.5 rounded-full`}>
+                {showUncovered ? p.topics.length : p.topics.filter((t) => !t.notCovered).length}
+              </span>
+            </Link>
+          );
+        })}
+        {customPaths.map((c) => (
+          <Link key={c.id} href={`/learning-paths?custom=${c.id}`} className={tab(c.id === activeId)}>
+            {c.name}
+            <span className="text-xs font-semibold text-primary bg-tint px-2 py-0.5 rounded-full" title="Master tests">
+              {c.tests.length} {c.tests.length === 1 ? "test" : "tests"}
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      {children}
     </div>
   );
 }

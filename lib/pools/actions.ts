@@ -7,7 +7,8 @@
 import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pathIncludesTopic } from "@/lib/pools/path-topics";
-import { canAccessPath, canAccessTopic } from "@/lib/paths/access";
+import { canAccessTopic } from "@/lib/paths/access";
+import { canAccessMasterTest } from "@/lib/custom-master-paths";
 import {
   QUESTIONS_PER_TEST,
   availableQuestionIds,
@@ -355,7 +356,7 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
   try {
     const userId = await requireUserId();
     const spec = getMasterSpec(pathId, slugify(domainSlug));
-    if (!spec || !(await canAccessPath(userId, pathId))) return { status: "unavailable" };
+    if (!spec || !(await canAccessMasterTest(userId, pathId, spec.domainSlug))) return { status: "unavailable" };
     const admin = createAdminClient();
 
     const openQuery = () =>

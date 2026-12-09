@@ -13,6 +13,11 @@ export default function AdminPage() {
       description: "Choose which learning paths and tests students can see.",
     },
     {
+      href: "/admin/custom-master-paths",
+      title: "Custom master paths",
+      description: "Combine existing master tests into a named path and pick the students who get it.",
+    },
+    {
       href: "/admin/tests",
       title: "Test browser",
       description: "Browse every topic test and master test — all variants and questions.",
