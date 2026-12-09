@@ -11,7 +11,7 @@ import Collapsible from "@/components/collapsible";
 import { getMasterSpec, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
 import { SUBJECTS } from "@/lib/subjects";
-import { canAccessMasterTest, canAccessTopicOrCustom, customPathsForUser } from "@/lib/custom-master-paths";
+import { canAccessMasterTest, canAccessTopicOrCustom, customPathHasTopic, customPathTopicSections, customPathsForUser, topicTarget } from "@/lib/custom-master-paths";
 import { canAccessSubject } from "@/lib/paths/access";
 
 interface TopicResult {
@@ -114,11 +114,27 @@ export default async function ProfilePage() {
     topicMap.set(key, [...(topicMap.get(key) ?? []), r]);
   }
   // Learning-path topic results (JavaScript / React have their own sections below)
-  // Learning path sections only for paths the student can currently see.
-  const visible = await visiblePathIds(user.id);
-  const pathCourses = groupResults(topicResults.filter((r) => r.subject !== "javascript" && r.subject !== "react")).filter(
-    ({ course }) => visible.has(course.id as PathId)
-  );
+  // Learning path sections for paths the student can see, plus topics they reach through a custom
+  // master path (their learning path may be hidden; those topics link inside the custom path).
+  const [visible, studentCustomPaths] = await Promise.all([visiblePathIds(user.id), customPathsForUser(user.id)]);
+  const customFor = (subject: string, slug: string) => studentCustomPaths.find((c) => customPathHasTopic(c, subject, slug));
+  const pathCourses = groupResults(topicResults.filter((r) => r.subject !== "javascript" && r.subject !== "react"))
+    .map(({ course, groups }) =>
+      visible.has(course.id as PathId)
+        ? { course, groups, viaCustom: false }
+        : {
+            course,
+            viaCustom: true,
+            groups: groups
+              .map((g) => ({ ...g, topics: g.topics.filter(({ topic }) => customFor(topic.subject, topic.slug)) }))
+              .filter((g) => g.topics.length > 0),
+          }
+    )
+    .filter(({ groups }) => groups.length > 0);
+  const testHref = (courseId: string, viaCustom: boolean, subject: string, slug: string) => {
+    const cp = viaCustom ? customFor(subject, slug) : undefined;
+    return `/topics/${subject}/${slug}/test?path=${courseId}${cp ? `&cp=${cp.id}` : ""}`;
+  };
   const topicLabel = (subject: string, slug: string) => getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ");
 
   // Per-domain master tests (learning paths and custom courses), keyed "pathId:domainSlug".
@@ -605,12 +621,80 @@ export default async function ProfilePage() {
       </section>
       )}
 
+      {/* Custom master paths: every topic the student's custom paths cover, attempted or not */}
+      {studentCustomPaths.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Custom Master Path Topics</h2>
+          <div className="space-y-4">
+            {studentCustomPaths.map((cp) => {
+              const sections = customPathTopicSections(cp);
+              const all = sections.flatMap(({ spec, areas }) => areas.flatMap((a) => a.topics.map((t) => ({ spec, t, ...topicTarget(spec.path.id, t) }))));
+              const attempted = new Set(all.filter((x) => topicMap.has(`${x.subject}/${x.slug}`)).map((x) => `${x.subject}/${x.slug}`)).size;
+              const total = new Set(all.map((x) => `${x.subject}/${x.slug}`)).size;
+              return (
+                <Collapsible
+                  key={cp.id}
+                  headerClassName="px-1 py-2"
+                  title={<span className="text-sm font-semibold text-ink">{cp.name}</span>}
+                  meta={<span className="text-xs text-ink-soft">{attempted} / {total} attempted</span>}
+                >
+                  <div className="space-y-4 pt-1">
+                    {sections.map(({ spec, areas }) => (
+                      <div key={spec.key}>
+                        <p className="text-xs font-semibold text-ink mb-2">
+                          {spec.domain.name}{" "}
+                          <span className={`font-medium ${SUBJECTS[spec.path.id]?.text ?? "text-ink-muted"}`}>· {spec.path.label}</span>
+                        </p>
+                        <div className="rounded-card border border-line overflow-hidden">
+                          {areas.flatMap((a) => a.topics).map((t, i, list) => {
+                            const { subject, slug } = topicTarget(spec.path.id, t);
+                            const attempts = topicMap.get(`${subject}/${slug}`) ?? [];
+                            const bestP = attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
+                            return (
+                              <div
+                                key={`${subject}/${slug}`}
+                                className={`flex items-center justify-between px-5 py-3 ${i < list.length - 1 ? "border-b border-line" : ""} hover:bg-subtle transition-colors`}
+                              >
+                                <Link href={`/topics/${subject}/${slug}?path=${spec.path.id}&cp=${cp.id}`} className="flex items-center gap-3 min-w-0 group">
+                                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${bestP === null ? "bg-line" : bestP >= 80 ? "bg-success" : "bg-primary"}`} />
+                                  <span className="text-sm text-ink truncate group-hover:text-primary">{t.title}</span>
+                                </Link>
+                                <div className="flex items-center gap-4 flex-shrink-0 ml-4">
+                                  {bestP !== null ? (
+                                    <>
+                                      <span className="text-xs text-ink-soft">{attempts.length}x</span>
+                                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP)}`}>{bestP}%</span>
+                                    </>
+                                  ) : (
+                                    <span className="text-xs text-ink-soft">—</span>
+                                  )}
+                                  <Link
+                                    href={`/topics/${subject}/${slug}/test?path=${spec.path.id}&cp=${cp.id}`}
+                                    className="text-xs text-ink-soft hover:text-primary transition-colors"
+                                  >
+                                    Test →
+                                  </Link>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Collapsible>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Topic results — learning paths */}
       {pathCourses.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Learning Path Topics</h2>
           <div className="space-y-4">
-            {pathCourses.map(({ course, groups }) => (
+            {pathCourses.map(({ course, groups, viaCustom }) => (
               <Collapsible
                 key={course.id}
                 defaultOpen
@@ -633,7 +717,7 @@ export default async function ProfilePage() {
                         <div className="flex items-center gap-4 flex-shrink-0 ml-4">
                           <span className="text-xs text-ink-soft">{rows.length}x</span>
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${scoreBg(bestP)}`}>{bestP}%</span>
-                          <Link href={`/topics/${topic.subject}/${topic.slug}/test`} className="text-xs text-ink-soft hover:text-primary transition-colors">
+                          <Link href={testHref(course.id, viaCustom, topic.subject, topic.slug)} className="text-xs text-ink-soft hover:text-primary transition-colors">
                             Test →
                           </Link>
                         </div>
