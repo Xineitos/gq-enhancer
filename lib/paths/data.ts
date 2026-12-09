@@ -17,7 +17,8 @@ export type PathId =
   | "technical-project-manager"
   | "ui-engineer"
   | "jmeter-performance"
-  | "datadog-observability";
+  | "datadog-observability"
+  | "messaging-queues";
 
 /** [topic title, what GQ expects] */
 type RawTopic = [string, string];
@@ -752,6 +753,46 @@ const RAW: RawPath[] = [
         ["Tools & Capstone", [
           ["Monitoring & Testing Tools at a Glance", "Know every Datadog monitoring and testing tool, including RUM, Error Tracking, Continuous Testing and more"],
           ["Capstone Project & Cost Control", "Observe a mini shop end to end and keep Datadog and cloud costs under control"],
+        ]],
+      ]],
+    ],
+  },
+  {
+    id: "messaging-queues",
+    label: "Messaging Queues & Event Streaming",
+    custom: true,
+    domains: [
+      ["Messaging Foundations", [
+        ["Messaging Fundamentals", [
+          ["Introduction to Messaging Queues", "Explain what a messaging queue is, why teams use one, synchronous vs asynchronous communication, point-to-point vs publish/subscribe and the core terms"],
+        ]],
+        ["Messaging Architecture", [
+          ["Messaging Architecture & Message Structure", "Follow a message from producer to consumer and describe what a message contains"],
+          ["Delivery Guarantees, Persistence & Ordering", "Explain at-most-once, at-least-once and exactly-once delivery, idempotency, persistence and message ordering"],
+        ]],
+      ]],
+      ["IBM MQ & MSMQ", [
+        ["IBM MQ", [
+          ["IBM MQ Architecture & Queues", "Describe queue managers, local, remote, transmission and dead-letter queues, channels and listeners"],
+          ["IBM MQ Administration & Troubleshooting", "Use MQSC commands and the sample programs to create queues, send and receive messages, and troubleshoot common MQ problems"],
+        ]],
+        ["Microsoft MSMQ", [
+          ["Microsoft Message Queuing (MSMQ)", "Work with private, public and transactional MSMQ queues using PowerShell and .NET, and troubleshoot common MSMQ problems"],
+        ]],
+      ]],
+      ["Apache Kafka", [
+        ["Kafka", [
+          ["Kafka Fundamentals & Topics", "Explain Kafka's architecture and topics, and create, produce to and consume from a topic with the command-line tools"],
+          ["Partitions, Consumer Groups, Offsets & Retention", "Explain how partitions, keys, consumer groups, offsets and retention work together"],
+        ]],
+      ]],
+      ["Operations, Design & Capstone", [
+        ["Operations", [
+          ["Messaging Operations & Troubleshooting", "Diagnose queue build-up, poison messages, duplicates and consumer lag, handle dead-letter queues and retries, and monitor message flow"],
+        ]],
+        ["Design & Capstone", [
+          ["Choosing IBM MQ, MSMQ or Kafka", "Compare IBM MQ, MSMQ and Kafka and choose the right one for a business need"],
+          ["Capstone: Enterprise Order Processing", "Design, build and troubleshoot a messaging solution for an order, payment and inventory system"],
         ]],
       ]],
     ],

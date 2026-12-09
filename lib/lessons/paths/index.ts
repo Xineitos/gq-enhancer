@@ -21,6 +21,7 @@ import { tpmPeopleLessons } from "./tpm-people";
 import { tpmOrgLessons } from "./tpm-org";
 import { jmeterLessons } from "./jmeter";
 import { datadogLessons } from "./datadog";
+import { messagingLessons } from "./messaging";
 
 export const realPathLessons: Record<string, Lesson[]> = {
   "java-engineer": [...javaEngineerLessons, ...javaAdvancedLessons, ...javaSpringLessons, ...javaUnixLessons],
@@ -34,6 +35,7 @@ export const realPathLessons: Record<string, Lesson[]> = {
   // Custom courses (not GQ)
   "jmeter-performance": jmeterLessons,
   "datadog-observability": datadogLessons,
+  "messaging-queues": messagingLessons,
 };
 
 const realKeys = new Set(
