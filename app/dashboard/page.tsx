@@ -188,7 +188,6 @@ export default async function DashboardPage() {
           href="/learning-paths"
           className="bg-panel border border-line hover:border-primary/40 rounded-card p-6 transition-all"
         >
-          <div className="text-2xl mb-3">📚</div>
           <h3 className="text-ink font-semibold mb-1 text-sm">Browse learning paths</h3>
           <p className="text-ink-muted text-xs">Lessons, topic tests and master tests for every GQ role</p>
         </Link>
@@ -198,7 +197,6 @@ export default async function DashboardPage() {
             href={nextMaster.href}
             className="bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
           >
-            <div className="text-2xl mb-3">⚡</div>
             <h3 className="text-ink font-semibold mb-1 text-sm">{nextMaster.name}</h3>
             <p className="text-ink-muted text-xs">
               {current?.label} · {nextMaster.left} of {nextMaster.total} tests left
@@ -206,7 +204,6 @@ export default async function DashboardPage() {
           </Link>
         ) : (
           <div className="bg-panel border border-line rounded-card p-6">
-            <div className="text-2xl mb-3">⚡</div>
             <h3 className="text-ink font-semibold mb-1 text-sm">Master tests</h3>
             <p className="text-ink-muted text-xs">
               {current

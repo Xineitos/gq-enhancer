@@ -249,9 +249,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             key={t.slug}
             href={`/topics/${t.subject}/${t.slug}`}
             className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
-              t.subject === "javascript"
-                ? "border-warning/40 bg-warning-tint text-warning hover:border-warning"
-                : "border-line bg-tint text-ink hover:border-line hover:bg-tint"
+              "border-line bg-tint text-ink hover:border-ink-muted"
             }`}
           >
             {t.title}

@@ -17,14 +17,14 @@ export default async function JavaScriptMasterTestPage() {
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
         <Link href="/learning-paths" className="hover:text-ink transition-colors">Learning Paths</Link>
         <span>/</span>
-        <span className="text-warning">JavaScript</span>
+        <span className="text-ink">JavaScript</span>
         <span>/</span>
         <span className="text-ink-muted">Master Test</span>
       </div>
 
       {/* Header */}
       <div className="mb-10">
-        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-warning-tint border-warning/40 text-warning">
+        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-tint border-line text-ink">
           JavaScript
         </div>
         <h1 className="text-3xl font-bold text-ink mb-2">JavaScript Master Test</h1>

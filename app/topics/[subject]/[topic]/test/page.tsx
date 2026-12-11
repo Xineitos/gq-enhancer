@@ -71,7 +71,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
             {subjectLabel}
           </div>
           {meta.learningPath && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-warning/40 bg-warning-tint text-warning text-xs font-semibold">
+            <div className="inline-flex items-center px-3 py-1 rounded-full border border-line bg-tint text-ink text-xs font-semibold">
               {getLearningPath(subject)?.custom ? "Custom course" : "GQ Learning Path"}
             </div>
           )}

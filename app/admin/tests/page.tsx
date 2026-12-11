@@ -11,7 +11,7 @@ interface Props {
 }
 
 const masterSets = [
-  { key: "master-javascript", label: "JavaScript Master", data: javascriptMasterTest, color: "text-warning" },
+  { key: "master-javascript", label: "JavaScript Master", data: javascriptMasterTest, color: "text-ink" },
   { key: "master-react", label: "React Master", data: reactMasterTest, color: "text-ink" },
   { key: "master-combined", label: "Full GQ Master", data: combinedMasterTest, color: "text-ink" },
 ];
@@ -102,7 +102,7 @@ export default async function AdminTestsPage({ searchParams }: Props) {
         <div className="w-56 flex-shrink-0 space-y-5">
           {/* JS topics */}
           <div>
-            <p className="text-xs font-semibold text-warning uppercase tracking-wide mb-2">JS Topics</p>
+            <p className="text-xs font-semibold text-ink uppercase tracking-wide mb-2">JS Topics</p>
             <div className="space-y-0.5">
               {jsGroups.map((t) => (
                 <Link

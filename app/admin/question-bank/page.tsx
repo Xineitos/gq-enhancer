@@ -39,7 +39,7 @@ function poolBadge(active: number) {
   if (active === 0) return <span className="text-xs text-ink-soft">No pool yet</span>;
   const full = active >= POOL_SIZE;
   return (
-    <span className={`text-xs font-semibold ${full ? "text-success" : "text-warning"}`}>
+    <span className={`text-xs font-semibold ${full ? "text-ink" : "text-ink-muted"}`}>
       {active}/{POOL_SIZE}
     </span>
   );
@@ -133,7 +133,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                   <span className="flex flex-col items-end text-[11px] leading-tight text-ink-muted">
                     <span>{full}/{unique.size} topics</span>
                     {masters.length > 0 && (
-                      <span className={masters.every(masterReady) ? "text-success" : undefined}>
+                      <span className={masters.every(masterReady) ? "text-ink" : undefined}>
                         {masters.filter(masterReady).length}/{masters.length} master
                       </span>
                     )}
@@ -183,7 +183,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                             {n === 0 ? (
                               <span className="text-xs text-ink-soft">No pool yet</span>
                             ) : (
-                              <span className={`text-xs font-semibold ${masterReady(spec) ? "text-success" : "text-warning"}`}>
+                              <span className={`text-xs font-semibold ${masterReady(spec) ? "text-ink" : "text-ink-muted"}`}>
                                 {n}/{spec.poolSize}
                               </span>
                             )}
@@ -320,7 +320,7 @@ async function SelectedPanel({
                             </Link>
                           </td>
                           <td className="px-3 py-2 text-right text-ink-muted">{t.quota}</td>
-                          <td className={`px-3 py-2 text-right font-semibold ${have >= need ? "text-success" : "text-warning"}`}>
+                          <td className={`px-3 py-2 text-right font-semibold ${have >= need ? "text-ink" : "text-ink-muted"}`}>
                             {have}/{need}
                           </td>
                         </tr>

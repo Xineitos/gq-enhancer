@@ -479,17 +479,16 @@ export default async function ProfilePage() {
                 const attempts = topicMap.get(`${t.subject}/${t.slug}`) ?? [];
                 const best = attempts.length > 0 ? Math.max(...attempts.map(r => pct(r.score, r.total))) : null;
                 const fromMaster = masterMissed.has(t.slug);
-                const isJS = t.subject === "javascript";
                 return (
                   <Link
                     key={t.slug}
                     href={`/topics/${t.subject}/${t.slug}`}
                     className={`flex items-center justify-between px-4 py-3 rounded-card border transition-colors hover:bg-subtle ${
-                      isJS ? "border-warning/40 bg-warning-tint" : "border-line bg-tint"
+                      "border-line bg-tint"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-warning" : "bg-ink-muted"}`} />
+                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 bg-ink-muted`} />
                       <span className="text-sm text-ink truncate">{t.title}</span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 ml-3">
@@ -501,7 +500,7 @@ export default async function ProfilePage() {
                       ) : (
                         <span className="text-xs text-ink-soft">not tried</span>
                       )}
-                      <span className={`text-xs ${isJS ? "text-warning" : "text-ink"}`}>→</span>
+                      <span className={`text-xs text-ink`}>→</span>
                     </div>
                   </Link>
                 );

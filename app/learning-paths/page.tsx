@@ -143,7 +143,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       </div>
 
       {/* Content status notice */}
-      <div className="mb-10 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-xs text-warning">
+      <div className="mb-10 rounded-card border border-line bg-subtle px-4 py-3 text-xs text-ink-muted">
         {active.custom
           ? "Custom course (not part of the GQ). Every topic has a lesson and a topic test, and each skill area has a master test."
           : statusParts.length > 0
@@ -250,7 +250,7 @@ function PageShell({
       <div className="mb-8">
         <div className="flex items-center gap-3">
           <h1 className="text-3xl font-bold text-ink">Learning Paths</h1>
-          <span className="text-xs font-semibold text-warning bg-warning-tint border border-warning/40 px-2.5 py-0.5 rounded-full">
+          <span className="text-xs font-semibold text-ink bg-tint border border-line px-2.5 py-0.5 rounded-full">
             Under review
           </span>
         </div>

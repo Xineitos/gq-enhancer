@@ -57,7 +57,7 @@ export function TopicCard({
             )}
             <ScoreBadge pct={best} />
             {status === "ready" ? (
-              <span className="text-success">Ready</span>
+              <span className="text-ink">Ready</span>
             ) : status === "lesson" ? (
               <span className="text-ink">Lesson ready</span>
             ) : (
