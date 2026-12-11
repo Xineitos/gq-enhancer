@@ -119,7 +119,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
 
   return (
-    <div className={`${showPool ? "max-w-7xl" : "max-w-6xl"} mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10`}>
+    <div className={`${showPool ? "max-w-[1680px]" : "max-w-[1440px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10`}>
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-ink-soft">
         <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
@@ -140,8 +140,9 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       </div>
 
       {/* Two columns on wide screens: access settings down the left, the student's work on the right. */}
-      <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] items-start">
-      <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto rounded-card">
+      {/* The page is wide enough that the main column keeps (at least) its old width beside the sidebar. */}
+      <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start">
+      <aside>
         <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
       </aside>
 
