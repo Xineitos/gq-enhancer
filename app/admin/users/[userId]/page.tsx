@@ -254,7 +254,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           <Link
             key={t.slug}
             href={`/topics/${t.subject}/${t.slug}`}
-            className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
+            className={`text-[14px] px-3.5 py-1.5 rounded-control border transition-colors ${
               "border-line bg-tint text-ink hover:border-ink-muted"
             }`}
           >
@@ -267,8 +267,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           <>
             {weakTopics.length > 0 ? (
               <section>
-                <h2 className="text-sm font-semibold text-danger uppercase tracking-wider mb-1">Topics to Review</h2>
-                <p className="text-xs text-ink-soft mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
+                <h2 className="text-[16px] font-semibold text-danger uppercase tracking-wider mb-1">Topics to Review</h2>
+                <p className="text-[14px] text-ink-soft mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
                 <div className="flex flex-wrap gap-2">
                   {weakTopics.map((t) => {
                     const best = bestSinceMiss(t.slug);
@@ -283,15 +283,15 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
               </section>
             ) : (
               <section>
-                <h2 className="text-sm font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
-                <p className="text-sm text-ink-muted">Nothing left to review — GQ ready.</p>
+                <h2 className="text-[16px] font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
+                <p className="text-[16px] text-ink-muted">Nothing left to review — GQ ready.</p>
               </section>
             )}
 
             {completedTopics.length > 0 && (
               <section>
-                <h2 className="text-sm font-semibold text-success uppercase tracking-wider mb-1">Completed Topics</h2>
-                <p className="text-xs text-ink-soft mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
+                <h2 className="text-[16px] font-semibold text-success uppercase tracking-wider mb-1">Completed Topics</h2>
+                <p className="text-[14px] text-ink-soft mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
                 <div className="flex flex-wrap gap-2">
                   {completedTopics.map((t) => chip(t, <span className="ml-1.5 text-success">✓</span>))}
                 </div>
