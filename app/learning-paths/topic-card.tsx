@@ -59,7 +59,7 @@ export function TopicCard({
             {status === "ready" ? (
               <span className="text-success">Ready</span>
             ) : status === "lesson" ? (
-              <span className="text-sky-700 dark:text-sky-300">Lesson ready</span>
+              <span className="text-ink">Lesson ready</span>
             ) : (
               <span className={`${meta.text} opacity-70`}>Skeleton</span>
             )}

@@ -43,7 +43,7 @@ export default async function HomePage() {
         <h2 className="text-xl font-semibold text-ink mb-6 text-center">Every topic on the GQ, covered</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="bg-panel border border-line rounded-card p-6">
-            <h3 className="text-xs font-semibold text-warning uppercase tracking-wider mb-4">JavaScript</h3>
+            <h3 className="text-xs font-semibold text-ink uppercase tracking-wider mb-4">JavaScript</h3>
             <div className="flex flex-wrap gap-2">
               {jsTopics.map((t) => (
                 <span key={t} className="bg-tint text-primary text-[13px] font-semibold px-2.5 py-1 rounded-tag">{t}</span>
@@ -51,7 +51,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="bg-panel border border-line rounded-card p-6">
-            <h3 className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider mb-4">React</h3>
+            <h3 className="text-xs font-semibold text-ink uppercase tracking-wider mb-4">React</h3>
             <div className="flex flex-wrap gap-2">
               {reactTopics.map((t) => (
                 <span key={t} className="bg-tint text-primary text-[13px] font-semibold px-2.5 py-1 rounded-tag">{t}</span>

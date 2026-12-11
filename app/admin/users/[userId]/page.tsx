@@ -251,7 +251,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             className={`text-xs px-3 py-1.5 rounded-control border transition-colors ${
               t.subject === "javascript"
                 ? "border-warning/40 bg-warning-tint text-warning hover:border-warning"
-                : "border-cyan-200 dark:border-cyan-400/25 bg-cyan-50 dark:bg-cyan-400/10 text-cyan-700 dark:text-cyan-300 hover:border-cyan-300 dark:hover:border-cyan-400/50 hover:bg-cyan-100 dark:hover:bg-cyan-400/20"
+                : "border-line bg-tint text-ink hover:border-line hover:bg-tint"
             }`}
           >
             {t.title}

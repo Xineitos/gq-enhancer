@@ -17,14 +17,14 @@ export default async function ReactMasterTestPage() {
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
         <Link href="/learning-paths" className="hover:text-ink transition-colors">Learning Paths</Link>
         <span>/</span>
-        <span className="text-cyan-700 dark:text-cyan-300">React</span>
+        <span className="text-ink">React</span>
         <span>/</span>
         <span className="text-ink-muted">Master Test</span>
       </div>
 
       {/* Header */}
       <div className="mb-10">
-        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-cyan-50 dark:bg-cyan-400/10 border-cyan-200 dark:border-cyan-400/25 text-cyan-700 dark:text-cyan-300">
+        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-tint border-line text-ink">
           React
         </div>
         <h1 className="text-3xl font-bold text-ink mb-2">React Master Test</h1>

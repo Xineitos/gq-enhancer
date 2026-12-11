@@ -228,18 +228,18 @@ export default async function ProfilePage() {
     {
       subject: "react",
       label: "React Master",
-      color: "text-cyan-700 dark:text-cyan-300",
-      border: "border-cyan-200 dark:border-cyan-400/25",
-      bg: "bg-cyan-50 dark:bg-cyan-400/10",
+      color: "text-ink",
+      border: "border-line",
+      bg: "bg-tint",
       href: "/test/react",
       questions: 30,
     },
     {
       subject: "combined",
       label: "Full GQ Master",
-      color: "text-purple-700 dark:text-purple-300",
-      border: "border-purple-200 dark:border-purple-400/25",
-      bg: "bg-purple-50 dark:bg-purple-400/10",
+      color: "text-ink",
+      border: "border-line",
+      bg: "bg-tint",
       href: "/test/master",
       questions: 40,
     },
@@ -485,11 +485,11 @@ export default async function ProfilePage() {
                     key={t.slug}
                     href={`/topics/${t.subject}/${t.slug}`}
                     className={`flex items-center justify-between px-4 py-3 rounded-card border transition-colors hover:bg-subtle ${
-                      isJS ? "border-warning/40 bg-warning-tint" : "border-cyan-200 dark:border-cyan-400/25 bg-cyan-50 dark:bg-cyan-400/10"
+                      isJS ? "border-warning/40 bg-warning-tint" : "border-line bg-tint"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-warning" : "bg-cyan-600"}`} />
+                      <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isJS ? "bg-warning" : "bg-ink-muted"}`} />
                       <span className="text-sm text-ink truncate">{t.title}</span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 ml-3">
@@ -501,7 +501,7 @@ export default async function ProfilePage() {
                       ) : (
                         <span className="text-xs text-ink-soft">not tried</span>
                       )}
-                      <span className={`text-xs ${isJS ? "text-warning" : "text-cyan-700 dark:text-cyan-300"}`}>→</span>
+                      <span className={`text-xs ${isJS ? "text-warning" : "text-ink"}`}>→</span>
                     </div>
                   </Link>
                 );
@@ -750,7 +750,7 @@ export default async function ProfilePage() {
               .map((r) => {
                 const p = pct(r.score, r.total);
                 const isCombined = r.subject === "combined";
-                const subjectColor = isCombined ? "text-purple-700 dark:text-purple-300" : getSubjectMeta(r.subject)?.text ?? "text-ink-muted";
+                const subjectColor = isCombined ? "text-ink" : getSubjectMeta(r.subject)?.text ?? "text-ink-muted";
                 const label =
                   r.kind === "master"
                     ? `${isCombined ? "Full GQ" : getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`

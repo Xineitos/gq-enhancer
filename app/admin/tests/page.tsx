@@ -12,8 +12,8 @@ interface Props {
 
 const masterSets = [
   { key: "master-javascript", label: "JavaScript Master", data: javascriptMasterTest, color: "text-warning" },
-  { key: "master-react", label: "React Master", data: reactMasterTest, color: "text-cyan-700 dark:text-cyan-300" },
-  { key: "master-combined", label: "Full GQ Master", data: combinedMasterTest, color: "text-purple-700 dark:text-purple-300" },
+  { key: "master-react", label: "React Master", data: reactMasterTest, color: "text-ink" },
+  { key: "master-combined", label: "Full GQ Master", data: combinedMasterTest, color: "text-ink" },
 ];
 
 function QuestionCard({ q, index }: { q: TestQuestion; index: number }) {
@@ -122,7 +122,7 @@ export default async function AdminTestsPage({ searchParams }: Props) {
 
           {/* React topics */}
           <div>
-            <p className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide mb-2">React Topics</p>
+            <p className="text-xs font-semibold text-ink uppercase tracking-wide mb-2">React Topics</p>
             <div className="space-y-0.5">
               {reactGroups.map((t) => (
                 <Link
@@ -142,7 +142,7 @@ export default async function AdminTestsPage({ searchParams }: Props) {
 
           {/* Master tests */}
           <div>
-            <p className="text-xs font-semibold text-purple-700 dark:text-purple-300 uppercase tracking-wide mb-2">Master Tests</p>
+            <p className="text-xs font-semibold text-ink uppercase tracking-wide mb-2">Master Tests</p>
             <div className="space-y-0.5">
               {masterSets.map((ms) => {
                 const s = ms.key.replace("master-", "");

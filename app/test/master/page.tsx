@@ -17,12 +17,12 @@ export default async function CombinedMasterTestPage() {
       <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
         <Link href="/learning-paths" className="hover:text-ink transition-colors">Learning Paths</Link>
         <span>/</span>
-        <span className="text-purple-700 dark:text-purple-300">Master Test</span>
+        <span className="text-ink">Master Test</span>
       </div>
 
       {/* Header */}
       <div className="mb-10">
-        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-purple-50 dark:bg-purple-400/10 border-purple-200 dark:border-purple-400/25 text-purple-700 dark:text-purple-300">
+        <div className="inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 bg-tint border-line text-ink">
           JavaScript + React
         </div>
         <h1 className="text-3xl font-bold text-ink mb-2">Full GQ Master Test</h1>
