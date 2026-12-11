@@ -325,6 +325,16 @@ function framePrelude(runId: string, dark: boolean): string {
 (function () {
 ${FORMAT_SRC}
   var RID = ${JSON.stringify(runId)};
+  // Grey box with the image's alt text, used when an example image file doesn't exist.
+  function __placeholder(label, w, h) {
+    var dark = document.documentElement.classList.contains("cp-dark");
+    label = String(label).slice(0, 40);
+    w = Number(w) || Math.max(96, label.length * 7 + 40); h = Number(h) || 40;
+    var esc = label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><rect width="100%" height="100%" rx="6" fill="' + (dark ? "#2a2a2a" : "#ececec") + '"/>' +
+      '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="' + (dark ? "#a3a3a3" : "#737373") + '">' + esc + '</text></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
   // Follow the site's light/dark theme (the parent posts changes while the preview is open).
   document.documentElement.classList.toggle("cp-dark", ${dark ? "true" : "false"});
   window.addEventListener("message", function (e) {
@@ -346,8 +356,20 @@ ${FORMAT_SRC}
   window.alert = function (m) { send("info", "alert: " + (m === undefined ? "" : String(m))); };
   window.addEventListener("error", function (e) {
     if (e.target && e.target !== window && e.target.tagName) {
-      var t = e.target.tagName.toLowerCase();
-      if (t !== "script") send("warn", "Couldn't load <" + t + "> " + (e.target.src || e.target.href || ""));
+      var el = e.target, t = el.tagName.toLowerCase();
+      var raw = el.getAttribute("src") || el.getAttribute("href") || "";
+      var example = !/^(https?:)?\\/\\//i.test(raw); // a relative path like "logo.svg": an example file, not a real one
+      if (t === "img") {
+        if (el.dataset.cpPlaceholder) return;
+        el.dataset.cpPlaceholder = "1";
+        el.removeAttribute("srcset");
+        el.src = __placeholder(el.getAttribute("alt") || raw.split("/").pop() || "image", el.getAttribute("width"), el.getAttribute("height"));
+        if (!example) send("warn", "Couldn't load image " + raw + " (showing a placeholder).");
+        return;
+      }
+      if (t === "source") return;
+      if (!example) send("warn", "Couldn't load <" + t + "> " + raw);
+      else if (t === "script") send("info", raw + " isn't part of this example, so it wasn't loaded.");
       return;
     }
     send("error", "Uncaught " + (e.error ? (e.error.name + ": " + e.error.message) : e.message));
@@ -367,7 +389,7 @@ ${FORMAT_SRC}
 <\/script>`;
 }
 
-const FRAME_STYLE = `<style>html{color-scheme:light}html.cp-dark{color-scheme:dark}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}html.cp-dark body{color:#d4d4d4;background:#1e1e1e}</style>`;
+const FRAME_STYLE = `<base href="https://example.invalid/"><style>html{color-scheme:light}html.cp-dark{color-scheme:dark}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}html.cp-dark body{color:#d4d4d4;background:#1e1e1e}</style>`;
 
 export function buildHtmlDoc(code: string, runId: string, dark = false): string {
   const head = `<meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId, dark)}`;
