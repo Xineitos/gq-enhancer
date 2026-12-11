@@ -4,8 +4,9 @@
 // Code runs in the browser only (see lib/code-runner.ts): JS in a worker, Python via Pyodide,
 // HTML and React in a sandboxed iframe preview.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LANG_LABEL, type RunnableLang } from "@/lib/code-lang";
+import { highlight } from "@/lib/highlight";
 import { buildHtmlDoc, buildReactDoc, runJs, runPython, type FrameMessage, type OutLine, type RunHandle } from "@/lib/code-runner";
 
 const LINE_STYLE: Record<OutLine["kind"], string> = {
@@ -33,19 +34,14 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
   const [frame, setFrame] = useState<{ id: string; doc: string } | null>(null);
   const [frameHeight, setFrameHeight] = useState(120);
   const handle = useRef<RunHandle | null>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const preview = lang === "html" || lang === "jsx";
   const edited = src !== code;
   const lineCount = src.split("\n").length;
 
-  // Grow the editor with its content.
-  useLayoutEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = "0px";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [src]);
+  // Coloured copy of the code drawn under a transparent textarea (the usual "overlay" editor).
+  // A trailing newline needs a space after it, or the last empty line has no height.
+  const coloured = useMemo(() => highlight(src, lang) + (src.endsWith("\n") ? " " : ""), [src, lang]);
 
   // Messages from the preview iframe.
   useEffect(() => {
@@ -144,24 +140,33 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
         </div>
       </div>
 
-      <div className="flex">
-        <div aria-hidden className="select-none py-3.5 pl-3 pr-2 text-right font-mono text-sm leading-relaxed text-ink-muted/60 border-r border-line">
+      <div className="code-theme flex">
+        <div aria-hidden className="code-gutter select-none py-3.5 pl-3 pr-2 text-right font-mono text-sm leading-relaxed">
           {Array.from({ length: lineCount }, (_, i) => (
             <div key={i}>{i + 1}</div>
           ))}
         </div>
-        <textarea
-          ref={area}
-          value={src}
-          onChange={(e) => setSrc(e.target.value)}
-          onKeyDown={onKeyDown}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          wrap="off"
-          aria-label={`${LANG_LABEL[lang]} code editor`}
-          className="flex-1 min-w-0 resize-none overflow-x-auto overflow-y-hidden bg-transparent px-3 py-3.5 font-mono text-sm leading-relaxed text-ink whitespace-pre outline-none"
-        />
+        {/* Scrolls sideways as one: the highlighted <pre> sets the size, the textarea covers it exactly. */}
+        <div className="flex-1 min-w-0 overflow-x-auto">
+          <div className="relative min-w-full w-max">
+            <pre
+              aria-hidden
+              className="m-0 px-3 py-3.5 font-mono text-sm leading-relaxed whitespace-pre pointer-events-none"
+              dangerouslySetInnerHTML={{ __html: coloured }}
+            />
+            <textarea
+              value={src}
+              onChange={(e) => setSrc(e.target.value)}
+              onKeyDown={onKeyDown}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              wrap="off"
+              aria-label={`${LANG_LABEL[lang]} code editor`}
+              className="absolute inset-0 w-full h-full resize-none overflow-hidden bg-transparent px-3 py-3.5 font-mono text-sm leading-relaxed whitespace-pre text-transparent outline-none"
+            />
+          </div>
+        </div>
       </div>
 
       {hasRun && (
