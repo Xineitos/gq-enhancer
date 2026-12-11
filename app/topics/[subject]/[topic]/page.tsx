@@ -101,7 +101,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
           {hasTest ? (
           <Link
             href={`/topics/${subject}/${topicSlug}/test${query}`}
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover text-on-solid transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover text-on-solid transition-colors"
           >
             Take topic test →
           </Link>

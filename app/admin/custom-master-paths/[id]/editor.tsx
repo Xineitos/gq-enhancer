@@ -250,7 +250,7 @@ export default function CustomPathEditor({
             type="button"
             onClick={save}
             disabled={pending || !dirty || !name.trim()}
-            className="h-10 px-6 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
+            className="h-10 px-6 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save changes"}
           </button>

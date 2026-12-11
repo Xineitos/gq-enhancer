@@ -174,7 +174,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
           <button
             onClick={handleSubmit}
             disabled={!allAnswered}
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid transition-colors"
           >
             Submit test
           </button>

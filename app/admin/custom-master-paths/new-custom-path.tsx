@@ -36,7 +36,7 @@ export default function NewCustomPath() {
         <button
           type="submit"
           disabled={pending || !name.trim()}
-          className="h-10 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
+          className="h-10 px-5 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover text-on-solid transition-colors disabled:opacity-50"
         >
           {pending ? "Creating…" : "Create"}
         </button>

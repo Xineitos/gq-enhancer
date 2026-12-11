@@ -207,7 +207,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 {m.ready ? (
                   <Link
                     href={`/learning-paths/${active.id}/master/${m.spec.domainSlug}`}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] shrink-0 bg-primary hover:bg-primary-hover text-on-solid transition-colors"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium shrink-0 bg-primary hover:bg-primary-hover text-on-solid transition-colors"
                   >
                     Take master test →
                   </Link>
@@ -241,7 +241,7 @@ function PageShell({
   const tab = (isActive: boolean) =>
     `flex items-center gap-2 px-3.5 py-2 rounded-control border text-sm transition-colors ${
       isActive
-        ? "border-primary/30 bg-tint-active text-primary font-[550]"
+        ? "border-primary/30 bg-tint-active text-primary font-medium"
         : "border-line bg-panel text-ink-muted font-medium hover:text-ink hover:border-primary/40"
     }`;
   return (

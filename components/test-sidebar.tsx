@@ -144,7 +144,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] w-full bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid transition-colors"
+          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium w-full bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid transition-colors"
         >
           Submit test
         </button>

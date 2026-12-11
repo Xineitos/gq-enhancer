@@ -19,7 +19,7 @@ export default async function CustomMasterPathView({ userId, path, tab }: { user
   const topicCount = new Set(sections.flatMap((sec) => sec.spec.topics.map((t) => `${t.subject}/${t.slug}`))).size;
   const tabClass = (active: boolean) =>
     `px-4 py-2.5 text-sm border-b-2 -mb-px transition-colors ${
-      active ? "border-primary text-primary font-[550]" : "border-transparent text-ink-muted hover:text-ink"
+      active ? "border-primary text-primary font-medium" : "border-transparent text-ink-muted hover:text-ink"
     }`;
 
   return (
@@ -98,7 +98,7 @@ async function MasterTestsTab({ userId, path }: { userId: string; path: CustomMa
                 {a ? (
                   <Link
                     href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}?cp=${path.id}`}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] shrink-0 bg-primary hover:bg-primary-hover text-on-solid transition-colors"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium shrink-0 bg-primary hover:bg-primary-hover text-on-solid transition-colors"
                   >
                     Take master test →
                   </Link>
@@ -183,7 +183,7 @@ async function TopicsTab({ userId, path }: { userId: string; path: CustomMasterP
               </p>
               <Link
                 href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}?cp=${path.id}`}
-                className="text-sm font-[550] text-primary hover:underline shrink-0"
+                className="text-sm font-medium text-primary hover:underline shrink-0"
               >
                 Go to master test →
               </Link>

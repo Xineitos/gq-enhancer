@@ -2,14 +2,14 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { getAuthUser, getMyProfile } from "@/lib/auth";
-import { Montserrat } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
 
-// Variable font: the in-between weights (550 nav/CTA, 650 titles) are deliberate.
-const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat" });
+// Geist variable font (shadcn-style system): weights 400 body, 500 buttons, 600 headings.
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
   title: "Code Prep",
@@ -32,7 +32,7 @@ export default async function RootLayout({
   const dark = darkModeAccess && (await cookies()).get(THEME_COOKIE)?.value === "dark";
 
   return (
-    <html lang="en" className={`${montserrat.variable}${dark ? " dark" : ""}`}>
+    <html lang="en" className={`${geist.variable}${dark ? " dark" : ""}`}>
       <body className="font-sans bg-ground text-ink min-h-screen antialiased">
         <Navbar user={user} darkModeAccess={darkModeAccess} initialDark={dark} />
         <main>{children}</main>

@@ -203,7 +203,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
             <button
               onClick={handleSubmit}
               disabled={!allAnswered || phase.kind === "submitting"}
-              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-[550] bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid"
+              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-tag text-sm font-medium bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-solid"
             >
               {phase.kind === "submitting" ? "Submitting…" : "Submit test"}
             </button>

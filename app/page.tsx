@@ -31,7 +31,7 @@ export default async function HomePage() {
         </p>
         <Link
           href="/login"
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-solid font-[550] px-5 h-11 rounded-tag text-sm transition-colors"
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-solid font-medium px-5 h-11 rounded-tag text-sm transition-colors"
         >
           Start preparing
           <span aria-hidden>→</span>

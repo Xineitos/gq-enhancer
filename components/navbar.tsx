@@ -55,7 +55,7 @@ export default function Navbar({
       href={href}
       className={`text-[13px] px-3.5 py-2 rounded-control transition-colors ${
         pathname.startsWith(href)
-          ? "bg-tint-active text-primary font-[550]"
+          ? "bg-tint-active text-primary font-medium"
           : "text-ink-muted font-medium hover:text-ink hover:bg-subtle"
       }`}
     >
