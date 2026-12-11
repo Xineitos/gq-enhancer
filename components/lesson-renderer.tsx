@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import CodeCard from "@/components/code-card";
+import CodePlayground from "@/components/code-playground";
+import { detectLang } from "@/lib/code-lang";
 import type { Lesson } from "@/lib/lessons/types";
 
 // Lessons are stored as plain paragraphs. This renderer adds structure so they read easily:
@@ -271,6 +273,12 @@ function SectionText({ content, k }: { content: string; k: string }) {
 
 /* ---------------------------------------------------------------- lesson ---------------------- */
 
+// Snippets in a language the browser can run get an editor with a Run button; the rest stay static.
+function LessonCode({ code }: { code: string }) {
+  const lang = detectLang(code);
+  return lang ? <CodePlayground code={code} lang={lang} /> : <CodeCard code={code} />;
+}
+
 export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
   return (
     <div className="space-y-10">
@@ -280,9 +288,7 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
           <div className="mb-4">
             <SectionText content={section.content} k={`s${i}`} />
           </div>
-          {section.code && (
-            <CodeCard code={section.code} />
-          )}
+          {section.code && <LessonCode code={section.code} />}
         </div>
       ))}
     </div>
