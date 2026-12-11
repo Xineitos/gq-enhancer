@@ -4,10 +4,14 @@
 //   - HTML and React run in a sandboxed iframe (scripts only: no same-origin access, forms or popups).
 // Every runner reports console output and errors as OutLine values. Browser-only module.
 
+import { DEMO_STYLE } from "@/lib/css-demo";
+
 export type OutKind = "log" | "info" | "warn" | "error" | "system";
 export interface OutLine {
   kind: OutKind;
   text: string;
+  /** Result grid (SQL): shown under the text. */
+  table?: { columns: string[]; rows: string[][]; total: number };
 }
 
 const PYODIDE_VERSION = "0.29.5";
@@ -396,6 +400,12 @@ export function buildHtmlDoc(code: string, runId: string, dark = false): string 
   if (/<head[^>]*>/i.test(code)) return code.replace(/<head[^>]*>/i, (m) => m + head);
   if (/<html[^>]*>/i.test(code)) return code.replace(/<html[^>]*>/i, (m) => `${m}<head>${head}</head>`);
   return `<!DOCTYPE html><html><head>${head}</head><body>${code}</body></html>`;
+}
+
+/** CSS lesson: the student's CSS applied to the (generated or edited) sample HTML. */
+export function buildCssDoc(css: string, html: string, runId: string, dark = false): string {
+  const safeCss = css.replace(/<\/style/gi, "<\\/style");
+  return buildHtmlDoc(`${DEMO_STYLE}<style>${safeCss}</style>\n${html}`, runId, dark);
 }
 
 const HOOK_NAMES = [

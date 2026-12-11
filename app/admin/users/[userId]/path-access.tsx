@@ -90,42 +90,55 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
     });
   }
 
-  const bulk = "px-2.5 py-1 text-xs rounded-control border border-line text-ink-muted hover:text-ink hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-wait";
-
-  const segment = (selected: boolean) =>
-    `px-3 py-1 text-xs rounded-control transition-colors disabled:cursor-wait ${
-      selected ? "bg-panel text-primary font-semibold border border-line shadow-segment" : "text-ink-muted hover:text-ink border border-transparent"
+  // Compact sidebar layout: each path is a name line plus a full-width three-way switch.
+  const track = "grid bg-tint rounded-track p-0.5 gap-0.5";
+  const seg = (selected: boolean) =>
+    `h-6 text-[11px] rounded-control transition-colors disabled:cursor-wait truncate px-1 ${
+      selected ? "bg-panel text-ink font-semibold shadow-segment" : "text-ink-muted hover:text-ink"
     }`;
+  const bulkBtn =
+    "h-6 text-[11px] rounded-control text-ink-muted hover:text-ink hover:bg-panel transition-colors disabled:opacity-50 disabled:cursor-wait";
+
+  const visibleCount = paths.filter((p) => modes[p.id] === "show" || (modes[p.id] === "default" && p.globalEnabled)).length;
 
   return (
-    <section className="bg-panel border border-line rounded-card">
-      <div className="px-5 py-4 border-b border-line">
-        <p className="text-sm font-bold text-ink">Learning path access</p>
-        <p className="text-xs text-ink-muted mt-0.5">
-          Default follows the global setting in Admin · Learning paths. Show or Hide applies to this student only, with the path&apos;s lessons and tests.
+    <section className="bg-panel border border-line rounded-card overflow-hidden">
+      <div className="px-4 pt-4 pb-3 border-b border-line">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-sm font-bold text-ink">Path access</p>
+          <span className="text-[11px] text-ink-muted">{visibleCount} of {paths.length} visible</span>
+        </div>
+        <p className="text-[11px] leading-snug text-ink-muted mt-1">
+          Default follows the global setting (Admin · Learning paths). Show and Hide apply to this student only.
         </p>
-        {error && <p className="text-xs text-danger mt-1">{error}</p>}
-        <div className="flex flex-wrap items-center gap-2 mt-3">
-          <span className="text-xs text-ink-muted mr-1">All learning paths:</span>
-          <button type="button" disabled={pending} onClick={() => chooseAll("default")} className={bulk}>Default all</button>
-          <button type="button" disabled={pending} onClick={() => chooseAll("show")} className={bulk}>Show all</button>
-          <button type="button" disabled={pending} onClick={() => chooseAll("hide")} className={bulk}>Hide all</button>
+        {error && <p className="text-xs text-danger mt-1.5">{error}</p>}
+        <p className="text-[11px] font-medium text-ink-muted mt-3 mb-1">All learning paths</p>
+        <div className={`${track} grid-cols-3`}>
+          <button type="button" disabled={pending} onClick={() => chooseAll("default")} className={bulkBtn}>Default</button>
+          <button type="button" disabled={pending} onClick={() => chooseAll("show")} className={bulkBtn}>Show all</button>
+          <button type="button" disabled={pending} onClick={() => chooseAll("hide")} className={bulkBtn}>Hide all</button>
         </div>
       </div>
-      <div className="divide-y divide-line">
+
+      <ul className="divide-y divide-line">
         {paths.map((p) => {
           const mode = modes[p.id];
           const visible = mode === "show" || (mode === "default" && p.globalEnabled);
           return (
-            <div key={p.id} className="flex items-center justify-between gap-4 px-5 py-3 flex-wrap">
-              <div className="min-w-0">
-                <p className={`text-sm font-semibold ${p.text}`}>{p.label}</p>
-                <p className="text-xs text-ink-muted">
-                  {visible ? "Visible" : "Hidden"}
-                  {mode === "default" && ` · global setting is ${p.globalEnabled ? "on" : "off"}`}
+            <li key={p.id} className="px-4 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className={`text-[13px] font-semibold truncate ${visible ? p.text : "text-ink-muted"}`} title={p.label}>
+                  {p.label}
                 </p>
+                <span
+                  className={`shrink-0 inline-flex items-center gap-1 text-[11px] ${visible ? "text-ink" : "text-ink-muted"}`}
+                  title={mode === "default" ? `Global setting is ${p.globalEnabled ? "on" : "off"}` : "Set for this student"}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${visible ? "bg-ink" : "border border-ink-muted"}`} aria-hidden />
+                  {visible ? "Visible" : "Hidden"}
+                </span>
               </div>
-              <div role="radiogroup" aria-label={`${p.label} access`} className="inline-flex bg-tint rounded-track p-1 gap-1">
+              <div role="radiogroup" aria-label={`${p.label} access`} className={`${track} grid-cols-3 mt-1.5`}>
                 {MODES.map((m) => {
                   const selected = mode === m.mode;
                   return (
@@ -136,54 +149,53 @@ export default function PathAccess({ userId, paths, customPaths = [] }: { userId
                       aria-checked={selected}
                       disabled={pending}
                       onClick={() => choose(p.id, m.mode)}
-                      className={`px-3 py-1 text-xs rounded-control transition-colors disabled:cursor-wait ${
-                        selected
-                          ? "bg-panel text-primary font-semibold border border-line shadow-segment"
-                          : "text-ink-muted hover:text-ink border border-transparent"
-                      }`}
+                      className={seg(selected)}
                     >
-                      {m.label}
+                      {m.mode === "default" ? `Default · ${p.globalEnabled ? "on" : "off"}` : m.label}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
+
       {customPaths.length > 0 && (
         <>
-          <div className="px-5 py-3 border-y border-line bg-subtle">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Custom master paths</p>
-            <p className="text-xs text-ink-muted mt-0.5">Only students you assign see these. Show assigns the path to this student, Hide removes it.</p>
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              <button type="button" disabled={pending} onClick={() => chooseAllCustom(true)} className={bulk}>Show all</button>
-              <button type="button" disabled={pending} onClick={() => chooseAllCustom(false)} className={bulk}>Hide all</button>
+          <div className="px-4 pt-3 pb-2.5 border-y border-line bg-subtle">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Custom master paths</p>
+            <p className="text-[11px] leading-snug text-ink-muted mt-0.5">Only assigned students see these. Show assigns, Hide removes.</p>
+            <div className={`${track} grid-cols-2 mt-2`}>
+              <button type="button" disabled={pending} onClick={() => chooseAllCustom(true)} className={bulkBtn}>Show all</button>
+              <button type="button" disabled={pending} onClick={() => chooseAllCustom(false)} className={bulkBtn}>Hide all</button>
             </div>
           </div>
-          <div className="divide-y divide-line">
+          <ul className="divide-y divide-line">
             {customPaths.map((c) => {
               const on = assigned[c.id];
               return (
-                <div key={c.id} className="flex items-center justify-between gap-4 px-5 py-3 flex-wrap">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink">{c.name}</p>
-                    <p className="text-xs text-ink-muted">
-                      {on ? "Visible" : "Hidden"} · {c.tests} master test{c.tests === 1 ? "" : "s"}
+                <li key={c.id} className="px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-[13px] font-semibold truncate ${on ? "text-ink" : "text-ink-muted"}`} title={c.name}>
+                      {c.name}
                     </p>
+                    <span className="shrink-0 text-[11px] text-ink-muted">
+                      {c.tests} test{c.tests === 1 ? "" : "s"}
+                    </span>
                   </div>
-                  <div role="radiogroup" aria-label={`${c.name} access`} className="inline-flex bg-tint rounded-track p-1 gap-1">
-                    <button type="button" role="radio" aria-checked={on} disabled={pending} onClick={() => chooseCustom(c.id, true)} className={segment(on)}>
+                  <div role="radiogroup" aria-label={`${c.name} access`} className={`${track} grid-cols-2 mt-1.5`}>
+                    <button type="button" role="radio" aria-checked={on} disabled={pending} onClick={() => chooseCustom(c.id, true)} className={seg(on)}>
                       Show
                     </button>
-                    <button type="button" role="radio" aria-checked={!on} disabled={pending} onClick={() => chooseCustom(c.id, false)} className={segment(!on)}>
+                    <button type="button" role="radio" aria-checked={!on} disabled={pending} onClick={() => chooseCustom(c.id, false)} className={seg(!on)}>
                       Hide
                     </button>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </>
       )}
     </section>

@@ -3,7 +3,7 @@
 // cautious: anything that looks like Java, C#, TypeScript, SQL, shell, YAML or JSON is "other"
 // and stays read-only.
 
-export type RunnableLang = "js" | "jsx" | "html" | "python";
+export type RunnableLang = "js" | "jsx" | "html" | "python" | "css" | "sql";
 
 const NOT_JS = [
   /\b(public|private|protected|internal)\s+(static\s+)?[\w<>[\],\s]*\(/, // Java/C# members
@@ -26,6 +26,20 @@ const NOT_JS = [
 ];
 
 export function detectLang(code: string): RunnableLang | null {
+  const script = detectScriptLang(code);
+  if (script) return script;
+  // CSS (preview on generated sample markup) and SQL (sample database), when they're real code.
+  const other = guessOther(code.trim(), stripComments(code.trim()));
+  if (other === "css") return "css";
+  if (other === "sql" && !/^\s*\S[^|\n]*\|[^|\n]*\|/m.test(code) && !/\b(VERSION|TIMESTAMP)\s+AS\s+OF\b|\bMASKED\s+WITH\b/i.test(code)) return "sql";
+  return null;
+}
+
+function stripComments(c: string): string {
+  return c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function detectScriptLang(code: string): RunnableLang | null {
   const c = code.trim();
   if (!c) return null;
 
@@ -72,6 +86,8 @@ export const LANG_LABEL: Record<RunnableLang, string> = {
   jsx: "React",
   html: "HTML",
   python: "Python",
+  css: "CSS",
+  sql: "SQL",
 };
 
 /** Prism grammars used for colouring (runnable or not). */
@@ -79,15 +95,19 @@ export type DisplayLang =
   | "javascript" | "jsx" | "typescript" | "markup" | "css" | "python" | "java" | "csharp"
   | "sql" | "bash" | "yaml" | "json" | "groovy" | "gherkin" | "powershell" | "c";
 
-const RUNNABLE_GRAMMAR: Record<RunnableLang, DisplayLang> = { js: "javascript", jsx: "jsx", html: "markup", python: "python" };
+export const RUNNABLE_GRAMMAR: Record<RunnableLang, DisplayLang> = { js: "javascript", jsx: "jsx", html: "markup", python: "python", css: "css", sql: "sql" };
 
 /** Best guess at a snippet's language for syntax colouring; null leaves it as plain text. */
 export function detectDisplayLang(code: string): DisplayLang | null {
-  const runnable = detectLang(code);
-  if (runnable) return RUNNABLE_GRAMMAR[runnable];
+  const script = detectScriptLang(code);
+  if (script) return RUNNABLE_GRAMMAR[script];
   const c = code.trim();
   if (!c) return null;
-  const noComments = c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return guessOther(c, stripComments(c));
+}
+
+function guessOther(c: string, noComments: string): DisplayLang | null {
+  if (!c) return null;
 
   // Markup (incl. Razor views and XML such as JMeter .jmx or Maven poms)
   if (/^\s*(<!--|<!DOCTYPE|<\?xml|<[a-zA-Z][\w.:-]*[\s>/])/.test(c) || /^\s*@(model|inject|page)\b/m.test(c)) return "markup";
@@ -100,9 +120,10 @@ export function detectDisplayLang(code: string): DisplayLang | null {
   if (/System\.out|^\s*import\s+(java|javax|org|com|static)\b|^\s*package\s+[\w.]+;|@(Autowired|Override|Service|Component|Repository|RestController|Controller|SpringBootApplication|Test|Bean|Entity|Id|GetMapping|PostMapping|Transactional|Value|Configuration|BeforeEach|Given|When|Then)\b|\b(public|private|protected)\s+(static\s+|final\s+|abstract\s+)*[\w<>[\],\s]+\s+\w+\s*[(;=]|\bString\s+\w+|\b(int|long|double|float|char|boolean)\s+\w+\s*[=;]|\b(List|Map|Set|Optional)<\w+>\s+\w+|^\s*(interface|enum)\s+\w+|\bfinal\s+\w|\bpublic\s+(abstract\s+)?(class|interface|enum|record)\b|^\s*@[A-Z]\w+(\(|\s*$)|\bsynchronized\s*\(|^\s*[A-Z]\w+(<[^>]*>)?\s+\w+\s*=\s*new\b/m.test(noComments)) return "java";
   // TypeScript
   if (/:\s*(string|number|boolean|any|unknown|void)\b|\binterface\s+\w+\s*\{|\btype\s+\w+\s*=/.test(noComments) && /\b(const|let|function|interface|type|export)\b/.test(c)) return "typescript";
-  // SQL
-  if (/^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|EXECUTE|DECLARE|DROP|MERGE|BEGIN|GRANT|SET|TRUNCATE|USE)\b/im.test(c) && /\b(FROM|TABLE|INTO|WHERE|VALUES|INDEX|VIEW|PROCEDURE|DATABASE|TRAN|JOIN|AS)\b/i.test(c)) return "sql";
-  if (/^\s*-- /m.test(c) && /\b(SELECT|FROM|WHERE|TABLE)\b/i.test(c)) return "sql";
+  // SQL (not C# LINQ query syntax, which also says from/where/select)
+  const linq = /=>|\bvar\s+\w+\s*=|\bselect new\b/.test(c);
+  if (!linq && /^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|EXECUTE|DECLARE|DROP|MERGE|BEGIN|GRANT|SET|TRUNCATE|USE)\b/im.test(c) && /\b(FROM|TABLE|INTO|WHERE|VALUES|INDEX|VIEW|PROCEDURE|DATABASE|TRAN|JOIN|AS)\b/i.test(c)) return "sql";
+  if (!linq && /^\s*-- /m.test(c) && /\b(SELECT|FROM|WHERE|TABLE)\b/i.test(c)) return "sql";
   // JSON (a leading // comment line is allowed)
   const jsonish = c.replace(/^(\s*\/\/.*\n)+/, "");
   if (/^\s*[{[]/.test(jsonish) && /"[\w.-]+"\s*:/.test(c) && !/=>|function|;\s*$/m.test(c)) {
