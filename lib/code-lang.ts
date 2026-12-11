@@ -73,3 +73,60 @@ export const LANG_LABEL: Record<RunnableLang, string> = {
   html: "HTML",
   python: "Python",
 };
+
+/** Prism grammars used for colouring (runnable or not). */
+export type DisplayLang =
+  | "javascript" | "jsx" | "typescript" | "markup" | "css" | "python" | "java" | "csharp"
+  | "sql" | "bash" | "yaml" | "json" | "groovy" | "gherkin" | "powershell" | "c";
+
+const RUNNABLE_GRAMMAR: Record<RunnableLang, DisplayLang> = { js: "javascript", jsx: "jsx", html: "markup", python: "python" };
+
+/** Best guess at a snippet's language for syntax colouring; null leaves it as plain text. */
+export function detectDisplayLang(code: string): DisplayLang | null {
+  const runnable = detectLang(code);
+  if (runnable) return RUNNABLE_GRAMMAR[runnable];
+  const c = code.trim();
+  if (!c) return null;
+  const noComments = c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+  // Markup (incl. Razor views and XML such as JMeter .jmx or Maven poms)
+  if (/^\s*(<!--|<!DOCTYPE|<\?xml|<[a-zA-Z][\w.:-]*[\s>/])/.test(c) || /^\s*@(model|inject|page)\b/m.test(c)) return "markup";
+  // Groovy (JMeter JSR223)
+  if (/\bdef \w+\s*=|(^|[\s;{])println\b|groovy\.|\b(prev|vars|props|sampler|ctx)\.\w+\(/m.test(c) && !/System\.out|\b(const|let)\b|=>/.test(c)) return "groovy";
+  // C#
+  if (/\busing System\b|\bConsole\.Write|\bnamespace\s+\w|\b\w+Async\(|\[(HttpGet|HttpPost|ApiController|Fact|Theory|Route|Authorize)|\{\s*get;\s*(set;|init;)?\s*\}|\bbuilder\.(Services|Build)|\bapp\.(Use|Map)\w*\(|\busing\s+var\b|\bvar\s+\w+\s*=.*;\s*$|\b(string|decimal|bool)\s+\w+\s*[=;(),]|\bIActionResult\b|\bTask<|\bclass \w+\s*:\s*I[A-Z]|\bint\.(Try)?Parse\(|\bout (int|var|string) \w|=>\s*\w+\.\w+.*;\s*$/m.test(noComments)
+      && !/System\.out|import java|@(Autowired|Override|Service|RestController|Test)\b|\bString\s+\w+|\bfinal\s+\w|\b(const|let)\b|useState/.test(noComments)) return "csharp";
+  // Java
+  if (/System\.out|^\s*import\s+(java|javax|org|com|static)\b|^\s*package\s+[\w.]+;|@(Autowired|Override|Service|Component|Repository|RestController|Controller|SpringBootApplication|Test|Bean|Entity|Id|GetMapping|PostMapping|Transactional|Value|Configuration|BeforeEach|Given|When|Then)\b|\b(public|private|protected)\s+(static\s+|final\s+|abstract\s+)*[\w<>[\],\s]+\s+\w+\s*[(;=]|\bString\s+\w+|\b(int|long|double|float|char|boolean)\s+\w+\s*[=;]|\b(List|Map|Set|Optional)<\w+>\s+\w+|^\s*(interface|enum)\s+\w+|\bfinal\s+\w|\bpublic\s+(abstract\s+)?(class|interface|enum|record)\b|^\s*@[A-Z]\w+(\(|\s*$)|\bsynchronized\s*\(|^\s*[A-Z]\w+(<[^>]*>)?\s+\w+\s*=\s*new\b/m.test(noComments)) return "java";
+  // TypeScript
+  if (/:\s*(string|number|boolean|any|unknown|void)\b|\binterface\s+\w+\s*\{|\btype\s+\w+\s*=/.test(noComments) && /\b(const|let|function|interface|type|export)\b/.test(c)) return "typescript";
+  // SQL
+  if (/^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|EXECUTE|DECLARE|DROP|MERGE|BEGIN|GRANT|SET|TRUNCATE|USE)\b/im.test(c) && /\b(FROM|TABLE|INTO|WHERE|VALUES|INDEX|VIEW|PROCEDURE|DATABASE|TRAN|JOIN|AS)\b/i.test(c)) return "sql";
+  if (/^\s*-- /m.test(c) && /\b(SELECT|FROM|WHERE|TABLE)\b/i.test(c)) return "sql";
+  // JSON (a leading // comment line is allowed)
+  const jsonish = c.replace(/^(\s*\/\/.*\n)+/, "");
+  if (/^\s*[{[]/.test(jsonish) && /"[\w.-]+"\s*:/.test(c) && !/=>|function|;\s*$/m.test(c)) {
+    try { JSON.parse(c); return "json"; } catch { /* JSON-like with comments: fall through */ }
+    if (!/^\s*\w+\s*=/m.test(c)) return "json";
+  }
+  // YAML
+  if (/^\s*[\w.-]+:(\s+\S.*)?$/m.test(c) && /^\s*([\w.-]+:\s*$|- )/m.test(c) && !/;\s*$/m.test(c) && !/^\s*(def |class |import )/m.test(c)) return "yaml";
+  // Python (including Spark / boto3 snippets that can't run in the browser)
+  if (/^\s*(def |class \w+(\(.*\))?:|from \w[\w.]* import |import \w+(\s*,\s*\w+)*(\s+as \w+)?\s*$|print\(|for \w+ in .*:\s*$|@\w+)/m.test(c) && !/[;{]\s*$/m.test(c)) return "python";
+  if (/\bspark\.|\bdf\.\w+\(|\bF\.col\(|\bboto3\b|\bfor \w+ in \w+( if .*)?[\]}]/.test(c) && !/[;{]\s*$/m.test(c)) return "python";
+  // Shell
+  if (/^\s*(\$ |#!|sudo |ls\b|grep |cd |chmod |chown |aws |az |kubectl |docker |git |npm |npx |mvn |gradle|dotnet |curl |pip |find |ssh |scp |ps |kill |top\b|tail |head |cat |echo |export |systemctl |jmeter |helm |terraform |wget |java -|vmstat|iostat|jstat |jcmd |jmap |jstack |amqs\w+ |kafka-\w+|bin\/|for \w+ in .*; do|if \[)/m.test(c)) return "bash";
+  if (/(^|\s)# /m.test(c) && !/\/\//.test(c) && !/[{};]\s*$/m.test(c)) return "bash";
+  // Gherkin (BDD feature files)
+  if (/^\s*(Feature|Scenario|Scenario Outline|Background|Examples):/m.test(c) || /^\s*(Given|When|Then|And|But) .+/m.test(c) && !/[;{}]\s*$/m.test(c)) return "gherkin";
+  // PowerShell
+  if (/^\s*(Get|Set|New|Remove|Start|Stop|Restart|Install|Import|Enable|Disable)-[A-Z]\w+/m.test(c)) return "powershell";
+  // LoadRunner VuGen scripts (C)
+  if (/\b(web_\w+|lr_\w+|vuser_init|vuser_end)\s*\(/.test(c)) return "c";
+  // CSS
+  if (/^\s*([.#*@]|[a-z][\w-]*(\s|\{|,))[^{\n]*\{[^}\n]*\b[\w-]+\s*:[^}\n]*\}?\s*(\/\*.*\*\/)?\s*$/m.test(c) && !/\b(const|let|function|return)\b|=>/.test(c)) return "css";
+  if (/^\s*([.#:@]?[\w-][^{\n]*)\{\s*$/m.test(c) && /^\s*[\w-]+\s*:\s*[^;]+;/m.test(c)) return "css";
+  // Generic JavaScript that couldn't run (fragments)
+  if (/\b(const|let|function|throw|=>|console\.)|===|^\s*["'\w+.()\[\]-][^\n]*;\s*\/\/ /m.test(c) && !/\b(def|fn|func)\b/.test(c)) return "javascript";
+  return null;
+}

@@ -62,6 +62,17 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
 
   useEffect(() => () => handle.current?.stop(), []);
 
+  // Keep an open preview in step with the site's light/dark switch.
+  useEffect(() => {
+    if (!frame) return;
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => {
+      iframe.current?.contentWindow?.postMessage({ __cpTheme: root.classList.contains("dark") ? "dark" : "light" }, "*");
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, [frame]);
+
   const run = useCallback(() => {
     handle.current?.stop();
     handle.current = null;
@@ -74,7 +85,8 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
     else if (lang === "python") handle.current = runPython(src, push, done);
     else {
       const id = Math.random().toString(36).slice(2);
-      setFrame({ id, doc: lang === "html" ? buildHtmlDoc(src, id) : buildReactDoc(src, id) });
+      const dark = document.documentElement.classList.contains("dark");
+      setFrame({ id, doc: lang === "html" ? buildHtmlDoc(src, id, dark) : buildReactDoc(src, id, dark) });
     }
   }, [lang, src]);
 
@@ -181,7 +193,7 @@ export default function CodePlayground({ code, lang }: { code: string; lang: Run
                 sandbox="allow-scripts"
                 srcDoc={frame.doc}
                 style={{ height: frameHeight }}
-                className="block w-full bg-white"
+                className="block w-full bg-white dark:bg-[#1e1e1e]"
               />
             </div>
           )}

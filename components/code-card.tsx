@@ -1,5 +1,7 @@
-// Code snippet shown as a floating card: white panel, soft shadow and a slim header bar, so code
-// stands apart from the lesson text. Wraps long lines instead of scrolling; indentation is kept.
+// Code snippet shown as a floating card: soft shadow and a slim header bar, so code stands apart
+// from the lesson text. Wraps long lines instead of scrolling; indentation is kept. Colours come
+// from the same VS Code Light+/Dark+ theme as the lesson editor (.code-theme in globals.css).
+import { highlightAuto } from "@/lib/highlight";
 
 export default function CodeCard({ code, size = "sm", className = "" }: { code: string; size?: "sm" | "xs"; className?: string }) {
   return (
@@ -9,12 +11,11 @@ export default function CodeCard({ code, size = "sm", className = "" }: { code: 
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" />
         <span className="w-2.5 h-2.5 rounded-full bg-line-input" />
       </div>
-      <pre className="px-4 py-3.5 overflow-x-auto">
+      <pre className="code-theme m-0 px-4 py-3.5 overflow-x-auto">
         <code
-          className={`block ${size === "xs" ? "text-xs" : "text-sm"} text-ink font-mono leading-relaxed whitespace-pre-wrap break-words`}
-        >
-          {code}
-        </code>
+          className={`block ${size === "xs" ? "text-xs" : "text-sm"} font-mono leading-relaxed whitespace-pre-wrap break-words`}
+          dangerouslySetInnerHTML={{ __html: highlightAuto(code) }}
+        />
       </pre>
     </div>
   );

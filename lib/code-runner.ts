@@ -320,11 +320,16 @@ export interface FrameMessage {
   text: string;
 }
 
-function framePrelude(runId: string): string {
+function framePrelude(runId: string, dark: boolean): string {
   return `<script>
 (function () {
 ${FORMAT_SRC}
   var RID = ${JSON.stringify(runId)};
+  // Follow the site's light/dark theme (the parent posts changes while the preview is open).
+  document.documentElement.classList.toggle("cp-dark", ${dark ? "true" : "false"});
+  window.addEventListener("message", function (e) {
+    if (e.source === parent && e.data && typeof e.data.__cpTheme === "string") document.documentElement.classList.toggle("cp-dark", e.data.__cpTheme === "dark");
+  });
   function send(kind, text) { try { parent.postMessage({ __cp: RID, kind: kind, text: text }, "*"); } catch (e) {} }
   window.__cpSend = send; window.__cpFmt = __fmt;
   console.log = function () { send("log", __join(arguments)); };
@@ -362,10 +367,10 @@ ${FORMAT_SRC}
 <\/script>`;
 }
 
-const FRAME_STYLE = `<style>html{color-scheme:light}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}</style>`;
+const FRAME_STYLE = `<style>html{color-scheme:light}html.cp-dark{color-scheme:dark}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;margin:12px;color:#0a0a0a;background:#fff}html.cp-dark body{color:#d4d4d4;background:#1e1e1e}</style>`;
 
-export function buildHtmlDoc(code: string, runId: string): string {
-  const head = `<meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId)}`;
+export function buildHtmlDoc(code: string, runId: string, dark = false): string {
+  const head = `<meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId, dark)}`;
   if (/<head[^>]*>/i.test(code)) return code.replace(/<head[^>]*>/i, (m) => m + head);
   if (/<html[^>]*>/i.test(code)) return code.replace(/<html[^>]*>/i, (m) => `${m}<head>${head}</head>`);
   return `<!DOCTYPE html><html><head>${head}</head><body>${code}</body></html>`;
@@ -386,7 +391,7 @@ function componentNames(code: string): string[] {
   return [...names];
 }
 
-export function buildReactDoc(code: string, runId: string): string {
+export function buildReactDoc(code: string, runId: string, dark = false): string {
   const names = componentNames(code);
   const cfg = JSON.stringify({ code: stripModuleSyntax(code), names, hooks: HOOK_NAMES });
   const main = `
@@ -427,7 +432,7 @@ export function buildReactDoc(code: string, runId: string): string {
   send("info", "Rendered <" + pick + " /> below.");
   ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(Boundary, null, React.createElement(C)));
 })();`;
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId)}
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${FRAME_STYLE}${framePrelude(runId, dark)}
 <script src="${REACT_URL}" crossorigin><\/script><script src="${REACT_DOM_URL}" crossorigin><\/script><script src="${BABEL_URL}" crossorigin><\/script>
 </head><body><div id="root"></div><script>${main.replace(/<\/script/gi, "<\\/script")}<\/script></body></html>`;
 }
