@@ -197,7 +197,6 @@ export default function MasterTest({ testSet }: Props) {
           chosen={answers[qi]}
           onSelect={(oi) => handleSelect(qi, oi)}
           submitted={phase === "submitted"}
-          topicLabel={q.reviewSlug.replace(/-/g, " ")}
           flagged={flagged.has(qi)}
           onToggleFlag={() => toggleFlag(qi)}
           revealCorrect={false}

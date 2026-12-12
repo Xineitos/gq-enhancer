@@ -11,7 +11,7 @@ interface Props {
   onSelect: (optionIndex: number) => void;
   submitted: boolean;
   /** Text for the topic pill. */
-  topicLabel: string;
+  topicLabel?: string;
   flagged: boolean;
   onToggleFlag: () => void;
   /** After submitting, also highlight the correct option when the student was wrong. */
@@ -50,9 +50,11 @@ export default function QuestionCard({
           <span className="rounded-tag bg-tint px-2.5 py-1 text-xs font-semibold text-primary">
             Question {index + 1} of {total}
           </span>
-          <span className="rounded-tag border border-line px-2.5 py-1 text-xs text-ink-muted capitalize">
-            {topicLabel}
-          </span>
+          {topicLabel && (
+            <span className="rounded-tag border border-line px-2.5 py-1 text-xs text-ink-muted capitalize">
+              {topicLabel}
+            </span>
+          )}
         </div>
         {submitted ? (
           <span

@@ -189,7 +189,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
             chosen={c.chosen}
             onSelect={(oi) => handleSelect(i, oi)}
             submitted={submitted}
-            topicLabel={c.label}
+            topicLabel={isMaster ? undefined : c.label}
             flagged={flagged.has(i)}
             onToggleFlag={() => toggleFlag(i)}
             revealCorrect={!isMaster}
