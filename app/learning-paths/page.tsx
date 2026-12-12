@@ -262,8 +262,6 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 href={`/learning-paths?path=${active.id}&domain=${slugify(domain.name)}${showUncovered ? "&uncovered=1" : ""}`}
                 className="group relative flex flex-col rounded-card border border-line bg-panel p-5 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
               >
-                {/* Soft wash of the path colour in the top corner. */}
-                <span className={`pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-60 ${meta.pill}`} aria-hidden />
                 <div className="relative flex items-start justify-between gap-3">
                   <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                     <TopicIcon name={domain.name} />

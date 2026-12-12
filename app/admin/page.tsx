@@ -48,7 +48,6 @@ export default function AdminPage() {
             href={s.href}
             className="group relative flex flex-col min-h-[180px] rounded-card border border-line bg-panel p-6 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
           >
-            <span className="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-70 bg-tint" aria-hidden />
             <span className="relative w-11 h-11 rounded-control border border-line bg-subtle text-ink inline-flex items-center justify-center" aria-hidden>
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                 <path d={s.icon} />

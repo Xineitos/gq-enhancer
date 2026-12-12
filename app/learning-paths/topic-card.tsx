@@ -50,10 +50,6 @@ export function TopicCard({
         href={href}
         className="group relative h-full flex flex-col rounded-card border border-line bg-panel p-5 transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
       >
-        {/* Soft wash of the path colour in the corner */}
-        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
-          <span className={`absolute -top-14 -left-14 w-40 h-40 rounded-full blur-2xl opacity-60 ${meta.pill}`} />
-        </span>
         <div className="relative flex items-start justify-between gap-3">
           {seq ? (
             <span className={`w-9 h-9 shrink-0 rounded-full border inline-flex items-center justify-center text-[13px] font-bold tabular-nums ${meta.badge} ${meta.text}`}>

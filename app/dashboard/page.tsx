@@ -253,13 +253,6 @@ export default async function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Hero: welcome, continue, stats */}
             <section className={`${glass} relative overflow-hidden lg:col-span-8 min-h-[340px] flex flex-col`}>
-              {/* Soft glow in the current path's colour */}
-              <div className={`pointer-events-none absolute inset-0 ${currentMeta?.text ?? "text-ink-soft"}`} aria-hidden>
-                <span className="absolute -right-16 -top-10 w-[420px] h-[420px] rounded-full bg-current opacity-[0.16] blur-3xl" />
-                <span className="absolute right-24 top-32 w-56 h-56 rounded-full bg-current opacity-[0.12] blur-2xl" />
-                <span className="absolute -right-10 top-6 w-[360px] h-[360px] rounded-full border border-current opacity-[0.12]" />
-                <span className="absolute right-10 top-20 w-[240px] h-[240px] rounded-full border border-current opacity-[0.10]" />
-              </div>
               {current && (
                 <span className={`pointer-events-none absolute right-10 top-10 hidden sm:inline-flex w-28 h-28 rounded-[28px] border items-center justify-center ${currentMeta?.badge} ${currentMeta?.text}`} aria-hidden>
                   <TopicIcon icon={pathIcon(current.id, current.label)} className="w-14 h-14" />

@@ -93,7 +93,6 @@ export default async function TestsPage() {
                     const testsLeft = remaining?.left ?? MASTER_ATTEMPTS;
                     const body = (
                       <>
-                        <span className={`pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-60 ${meta.pill}`} aria-hidden />
                         <div className="relative flex items-start justify-between gap-3">
                           <span className={`w-11 h-11 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
                             <TopicIcon name={spec.domain.name} />
