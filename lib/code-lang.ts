@@ -166,7 +166,7 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   if (/^\s*([.#*@]|[a-z][\w-]*(\s|\{|,))[^{\n]*\{[^}\n]*\b[\w-]+\s*:[^}\n]*\}?\s*(\/\*.*\*\/)?\s*$/m.test(c) && !/\b(const|let|function|return)\b|=>/.test(c)) return "css";
   if (/^\s*([.#:@]?[\w-][^{\n]*)\{\s*$/m.test(c) && /^\s*[\w-]+\s*:\s*[^;]+;/m.test(c)) return "css";
   // Generic JavaScript that couldn't run (fragments)
-  if (/\b(const|let|function|throw|=>|console\.)|===|^\s*["'\w+.()\[\]-][^\n]*;\s*\/\/ /m.test(c) && !/\b(def|fn|func)\b/.test(c)) return "javascript";
+  if (/\b(const|let|function|throw)\b|=>|console\.|===|^\s*["'\w+.()\[\]-][^\n]*;\s*\/\/ /m.test(c) && !/\b(def|fn|func)\b/.test(c)) return "javascript";
   return null;
 }
 
