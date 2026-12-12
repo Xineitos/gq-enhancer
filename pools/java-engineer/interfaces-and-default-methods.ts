@@ -25,7 +25,9 @@ export const pool: TopicPool = {
     q(A, "Which keyword does a class use to adopt an interface?", ["extends", "implements", "inherits", "uses"], 1, "Classes implement interfaces; interfaces extend other interfaces."),
     q(A, "Which keyword does an interface use to inherit from another interface?", ["implements", "extends", "super", "inherits"], 1, "An interface extends another interface."),
     q(A, "What happens with new Shape() when Shape is an interface?", ["It creates an empty Shape object", "Compile error — interfaces can't be instantiated", "A runtime InstantiationException", "It calls an implicit default constructor"], 1, "You instantiate implementations, or an anonymous class / lambda — never the interface itself."),
-    q(A, "What happens when this compiles?", ["It prints 3, since PI is reassigned", "Compile error: PI is final", "A runtime error when PI changes", "PI quietly becomes 3.0"], 1, "Interface fields are final constants, so they can't be reassigned.", `interface Shape { double PI = 3.14; }
+    q(A, "What happens when this compiles?", ["It prints 3, since PI is reassigned", "Compile error: PI is final", "A runtime error when PI changes", "PI quietly becomes 3.0"], 1, "Interface fields are final constants, so they can't be reassigned.", `interface Shape {
+    double PI = 3.14;
+}
 Shape.PI = 3;`),
     q(A, "Can an interface declare a constructor?", ["Yes", "No", "Only a private one", "Only in Java 17+"], 1, "Interfaces have no constructors — they hold no instance state to initialise."),
 
@@ -35,19 +37,30 @@ Shape.PI = 3;`),
     q(B, "Can an implementing class override a default method?", ["No, defaults are final", "Yes", "Only if the interface allows it", "Only static ones"], 1, "Implementing classes inherit the default but can override it."),
     q(B, "What does this print?", ["Hello, null", "Hello, Ana", "Compile error", "Ana"], 1, "English inherits greet(), which calls its own name().", `interface Greeter {
     String name();
-    default String greet() { return "Hello, " + name(); }
+    default String greet() {
+        return "Hello, " + name();
+    }
 }
 class English implements Greeter {
-    public String name() { return "Ana"; }
+    public String name() {
+        return "Ana";
+    }
 }
 System.out.println(new English().greet());`),
     q(B, "What does this print?", ["Hello, Dr. Smith", "Good day, Dr. Smith", "Compile error", "Good day, null"], 1, "Formal overrides the default greet().", `interface Greeter {
     String name();
-    default String greet() { return "Hello, " + name(); }
+    default String greet() {
+        return "Hello, " + name();
+    }
 }
 class Formal implements Greeter {
-    public String name() { return "Dr. Smith"; }
-    @Override public String greet() { return "Good day, " + name(); }
+    public String name() {
+        return "Dr. Smith";
+    }
+    @Override
+    public String greet() {
+        return "Good day, " + name();
+    }
 }
 System.out.println(new Formal().greet());`),
     q(B, "Can a default method call an abstract method declared in the same interface?", ["No — defaults can only call static methods", "Yes — the implementing class provides it", "Only if the abstract method is static", "Only if the abstract method is private"], 1, "This is the template-method style: the default relies on methods implementers supply."),
@@ -64,10 +77,20 @@ Validator other = v.notEmpty();`),
 
     q(D, "A class implements interfaces A and B, and both provide default String hello(). What happens if the class doesn't override hello()?", ["A's version is used", "B's version is used", "Compile error", "Runtime exception"], 2, "Conflicting defaults must be resolved by overriding the method."),
     q(D, "Inside an override, how do you call interface A's default hello()?", ["super.hello()", "A.hello()", "A.super.hello()", "this.A.hello()"], 2, "InterfaceName.super.method() picks a specific interface's default."),
-    q(D, "What does new C().hello() print?", ["A", "B", "AB", "Compile error"], 2, "C's override combines both defaults.", `interface A { default String hello() { return "A"; } }
-interface B { default String hello() { return "B"; } }
+    q(D, "What does new C().hello() print?", ["A", "B", "AB", "Compile error"], 2, "C's override combines both defaults.", `interface A {
+    default String hello() {
+        return "A";
+    }
+}
+interface B {
+    default String hello() {
+        return "B";
+    }
+}
 class C implements A, B {
-    public String hello() { return A.super.hello() + B.super.hello(); }
+    public String hello() {
+        return A.super.hello() + B.super.hello();
+    }
 }`),
     q(D, "Base has a method hello(), and interface A has default hello(). Which runs for class X extends Base implements A?", ["A's default method, since it's more specific", "Base's method — class methods win over defaults", "A compile error for the conflict", "Both of them, one after the other"], 1, "A method inherited from a class always takes priority over an interface default."),
     q(D, "B extends A, and both define default hello(). A class implements both A and B without overriding. Which hello() is used?", ["A's default, as the original", "B's — the more specific interface wins", "A compile error for the conflict", "Neither — the class must override"], 1, "When one interface overrides the other's default, the more specific one is chosen."),
@@ -78,7 +101,9 @@ class C implements A, B {
     q(E, "What does @FunctionalInterface do?", ["Makes every call to the interface faster", "Compile error unless exactly one abstract method", "It's required before any lambda can be used", "Makes every method in the interface static"], 1, "It's a safety check, not a requirement."),
     q(E, "Is @FunctionalInterface required to use a lambda with an interface?", ["Yes", "No", "Only for generic interfaces", "Only in Java 8"], 1, "Any interface with one abstract method works with lambdas."),
     q(E, "What does this print?", ["23", "5", "Compile error", "6"], 1, "The lambda implements apply(a, b) as a + b.", `@FunctionalInterface
-interface Calculator { int apply(int a, int b); }
+interface Calculator {
+    int apply(int a, int b);
+}
 Calculator add = (a, b) -> a + b;
 System.out.println(add.apply(2, 3));`),
     q(E, "Which method does Predicate<T> declare?", ["apply", "test", "accept", "get"], 1, "Predicate.test(T) returns a boolean."),
@@ -92,7 +117,9 @@ System.out.println(length.apply("java"));`),
     q(F, "Several subclasses must share instance fields and constructor logic. Best choice?", ["Interface", "Abstract class", "Enum", "Record"], 1, "Only abstract classes can hold instance state and constructors."),
     q(F, "Unrelated classes (Invoice, Employee, Product) all need to be comparable. Best choice?", ["An abstract class all three extend", "An interface such as Comparable", "A shared superclass with a compare field", "An enum listing the comparable types"], 1, "Interfaces describe capabilities that unrelated classes can share."),
 
-    q(G, "Does this compile?", ["Yes, it compiles without any problems", "No — speak() must be public", "Yes, but speak() becomes private", "No — Quiet must be declared abstract"], 1, "An implementation can't have weaker access than the interface method.", `interface Speaker { void speak(); }
+    q(G, "Does this compile?", ["Yes, it compiles without any problems", "No — speak() must be public", "Yes, but speak() becomes private", "No — Quiet must be declared abstract"], 1, "An implementation can't have weaker access than the interface method.", `interface Speaker {
+    void speak();
+}
 class Quiet implements Speaker {
     void speak() { }
 }`),
@@ -101,7 +128,9 @@ class Quiet implements Speaker {
     q(G, "Interface A declares int value(); interface B declares String value(). Can one class implement both?", ["Yes", "No — the return types clash", "Yes, with two value() methods", "Only with generics"], 1, "Same signature with incompatible return types can't be implemented together."),
     q(G, "What happens if you assign a lambda to an interface with two abstract methods?", ["The lambda implements the first one", "Compile error", "Runtime error", "It implements both"], 1, "Lambdas only work with functional interfaces."),
     q(G, "Is this valid Java?", ["Yes — an anonymous class implementing Runnable", "No — interfaces can't be instantiated", "Only with a lambda", "Only in a static method"], 0, "Anonymous classes can implement an interface inline.", `Runnable r = new Runnable() {
-    public void run() { System.out.println("go"); }
+    public void run() {
+        System.out.println("go");
+    }
 };`),
   ],
 };

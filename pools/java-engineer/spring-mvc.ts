@@ -20,7 +20,8 @@ export const pool: TopicPool = {
 @RequestMapping("/api/orders")
 public class OrderController {
     @GetMapping("/{id}")
-    public Order one(@PathVariable Long id) { ... }
+    public Order one(@PathVariable
+            Long id) { ... }
 }`),
     q(A, "Which annotation maps HTTP POST requests?", ["@GetMapping", "@PostMapping", "@SendMapping", "@CreateMapping"], 1, "Each HTTP method has a shortcut annotation."),
     q(A, "How do @PutMapping and @PatchMapping differ by convention?", ["There's no difference between them", "PUT replaces the resource; PATCH updates part of it", "PATCH creates a resource; PUT deletes it", "PUT is read-only; PATCH is the write"], 1, "That's the usual REST meaning."),

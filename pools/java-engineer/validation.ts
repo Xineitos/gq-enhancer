@@ -28,7 +28,8 @@ export const pool: TopicPool = {
     q(A, "What does @Digits(integer = 5, fraction = 2) restrict?", ["The length of a String field", "At most 5 integer digits, 2 decimals", "Exactly 7 digits in total", "Phone numbers with an area code"], 1, "Useful for money amounts."),
     q(A, "Which constraint sets a minimum for a decimal like 0.01?", ["@Min(0.01)", "@DecimalMin(\"0.01\")", "@Size(0.01)", "@Positive(0.01)"], 1, "@Min only supports whole numbers; @DecimalMin takes a string value."),
     q(A, "What does @AssertTrue on a boolean field require?", ["It's present", "Its value is true", "It's false", "It's not null"], 1, "e.g. 'termsAccepted' must be true."),
-    q(A, "Which SignUpRequest passes validation?", ["name = \"\"", "name = \"   \"", "name = \"Ana\"", "name = null"], 2, "@NotBlank rejects null, empty and whitespace-only.", `public record SignUpRequest(@NotBlank String name) {}`),
+    q(A, "Which SignUpRequest passes validation?", ["name = \"\"", "name = \"   \"", "name = \"Ana\"", "name = null"], 2, "@NotBlank rejects null, empty and whitespace-only.", `public record SignUpRequest(@NotBlank
+        String name) {}`),
 
     q(B, "Do constraint annotations on a request class validate anything by themselves?", ["Yes — they validate as soon as they're set", "No — something must trigger it, e.g. @Valid", "Only inside test classes", "Only the @NotNull annotations"], 1, "Annotations only describe rules."),
     q(B, "What triggers validation of a JSON request body?", ["@RequestBody on its own", "@Valid (or @Validated) on that parameter", "@Validate on the request class", "Nothing — it's validated automatically"], 1, "@Valid tells Spring to validate before calling the method."),

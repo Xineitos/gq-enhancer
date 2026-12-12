@@ -69,7 +69,7 @@ function detectScriptLang(code: string): RunnableLang | null {
   if (/^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|DECLARE|DROP|MERGE)\b/im.test(c) && !/\b(const|let|function)\b/.test(c)) return null;
   if (/^\s*(\$ |#!|sudo |ls |grep |cd |chmod |aws |az |kubectl |docker |git |npm |npx |mvn |dotnet |curl |pip )/m.test(c)) return null;
   // Shell control syntax: if [ ... ]; then / do ... done / $(( )).
-  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(/m.test(c)) return null;
+  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(|^\s*\[ [^\]\n]* \]\s*(&&|\|\||;|$)/m.test(c)) return null;
   // Unix file/text commands used as commands (not JS like `head = 1` or `sort(list)`).
   if (/^\s*(echo|cat|cp|mv|rm|rmdir|mkdir|touch|find|tar|gzip|gunzip|printf|sed|awk|cut|tr|pwd|truncate|sort|uniq|wc|head|tail|ps|pgrep|pkill|kill|jobs|fg|bg|nohup|chmod|chown)\s+(?![=(:.])/m.test(c) && !/\b(const|let|function)\b|=>|console\./.test(c)) return null;
   if (/^\s*[\w-]+:\s*$|^\s*- \w+:/m.test(c) && !/[;{}]/.test(c)) return null;
@@ -148,7 +148,7 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   // Shell
   if (/^\s*(\$ |#!|sudo |ls\b|grep |cd |chmod |chown |aws |az |kubectl |docker |git |npm |npx |mvn |gradle|dotnet |curl |pip |find |ssh |scp |ps |kill |top\b|tail |head |cat |echo |export |systemctl |jmeter |helm |terraform |wget |java -|vmstat|iostat|jstat |jcmd |jmap |jstack |amqs\w+ |kafka-\w+|bin\/|for \w+ in .*; do|if \[)/m.test(c)) return "bash";
   if (/^\s*(echo|cat|cp|mv|rm|rmdir|mkdir|touch|find|tar|gzip|gunzip|printf|sed|awk|cut|tr|pwd|truncate|sort|uniq|wc|head|tail|ps|pgrep|pkill|kill|jobs|fg|bg|nohup|chmod|chown)\s+(?![=(:.])/m.test(c) && !/\b(const|let|function|public|class \w+ \{)\b|=>|console\./.test(c)) return "bash";
-  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(/m.test(c) && !/\b(const|let|function|public)\b|=>|console\./.test(c)) return "bash";
+  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(|^\s*\[ [^\]\n]* \]\s*(&&|\|\||;|$)/m.test(c) && !/\b(const|let|function|public)\b|=>|console\./.test(c)) return "bash";
   if (/(^|\s)# /m.test(c) && !/\/\//.test(c) && !/[{};]\s*$/m.test(c)) return "bash";
   // Gherkin (BDD feature files)
   if (/^\s*(Feature|Scenario|Scenario Outline|Background|Examples):/m.test(c) || /^\s*(Given|When|Then|And|But) .+/m.test(c) && !/[;{}]\s*$/m.test(c)) return "gherkin";

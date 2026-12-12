@@ -103,7 +103,9 @@ r.run();`),
     I("Is Comparator<T> a functional interface?", ["No — it declares more than one method", "Yes — compare is its one abstract method", "Only from Java 21 onwards", "Only when used with generic types"], 1, "Its other methods are default or static."),
     I("Which statement about this code is true?", ["It doesn't compile as written", "Square inherits describe(); must add area()", "Square must override describe() as well", "describe() is a static interface method"], 1, "Defaults are inherited; abstract methods must be implemented.", `interface Shape {
     double area();
-    default String describe() { return "Area: " + area(); }
+    default String describe() {
+        return "Area: " + area();
+    }
 }
 class Square implements Shape { /* ... */ }`),
     I("What's a common reason to choose an interface over an abstract class?", ["To share constructor logic between classes", "A class must meet several unrelated contracts", "To hold mutable state for subclasses", "To use protected helper methods"], 1, "Multiple interfaces, single superclass."),
@@ -124,7 +126,9 @@ class Square implements Shape { /* ... */ }`),
     G("What does List<?> mean?", ["A list of Objects you can add anything to", "A list of some unknown type", "An empty list", "A raw list"], 1, "You can read elements as Object."),
     G("What is b.get()'s return type?", ["Object", "String", "T", "Box"], 1, "T is replaced by String for this Box.", `class Box<T> {
     private T value;
-    T get() { return value; }
+    T get() {
+        return value;
+    }
 }
 Box<String> b = new Box<>();`),
     G("Can a generic class declare static T cache;?", ["Yes — just like any other static field", "No — statics can't use the type parameter", "Only if the static field is final", "Only when declared inside an interface"], 1, "Static fields are shared across all type arguments."),
@@ -137,8 +141,8 @@ Box<String> b = new Box<>();`),
     C("Which Map keeps insertion order?", ["HashMap", "LinkedHashMap", "TreeMap", "Hashtable"], 1, "It keeps a linked list of entries."),
     C("What does map.getOrDefault(\"x\", 0) return when \"x\" is missing?", ["null", "0", "An exception", "\"x\""], 1, "Avoids null checks."),
     C("What does this print?", ["4", "2", "1", "3"], 1, "2 and 4 are even.", `long n = List.of(1, 2, 3, 4).stream()
-    .filter(x -> x % 2 == 0)
-    .count();
+        .filter(x -> x % 2 == 0)
+        .count();
 System.out.println(n);`),
     C("What is the difference between map and flatMap?", ["There's no difference at all", "flatMap flattens each element's stream into one", "map is a terminal operation; flatMap isn't", "flatMap sorts the elements as it maps them"], 1, "Useful for lists of lists."),
     C("What runs if a stream has only intermediate operations and no terminal one?", ["Everything", "Nothing — streams are lazy", "Only filter", "Only the first element"], 1, "A terminal op like collect triggers processing."),

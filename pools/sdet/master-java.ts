@@ -459,7 +459,7 @@ export const pool: MasterPool = {
       ],
       "correct": 1,
       "explanation": "Parent first.",
-      "code": "class A { A() { System.out.print(\"A\"); } }\nclass B extends A { B() { System.out.print(\"B\"); } }\nnew B();"
+      "code": "class A {\n    A() {\n        System.out.print(\"A\");\n    }\n}\nclass B extends A {\n    B() {\n        System.out.print(\"B\");\n    }\n}\nnew B();"
     },
     {
       "topic": "classes-and-constructors",
@@ -1006,7 +1006,7 @@ export const pool: MasterPool = {
       ],
       "correct": 1,
       "explanation": "T is replaced by String for this Box.",
-      "code": "class Box<T> {\n    private T value;\n    T get() { return value; }\n}\nBox<String> b = new Box<>();",
+      "code": "class Box<T> {\n    private T value;\n    T get() {\n        return value;\n    }\n}\nBox<String> b = new Box<>();",
       "subject": "java-engineer"
     },
     {
@@ -1086,7 +1086,7 @@ export const pool: MasterPool = {
       ],
       "correct": 1,
       "explanation": "2 and 4 are even.",
-      "code": "long n = List.of(1, 2, 3, 4).stream()\n    .filter(x -> x % 2 == 0)\n    .count();\nSystem.out.println(n);",
+      "code": "long n = List.of(1, 2, 3, 4).stream()\n        .filter(x -> x % 2 == 0)\n        .count();\nSystem.out.println(n);",
       "subject": "java-engineer"
     },
     {

@@ -635,7 +635,7 @@ export const pool: MasterPool = {
       ],
       "correct": 1,
       "explanation": "2 and 4 are even.",
-      "code": "long n = List.of(1, 2, 3, 4).stream()\n    .filter(x -> x % 2 == 0)\n    .count();\nSystem.out.println(n);",
+      "code": "long n = List.of(1, 2, 3, 4).stream()\n        .filter(x -> x % 2 == 0)\n        .count();\nSystem.out.println(n);",
       "subject": "java-engineer"
     },
     {

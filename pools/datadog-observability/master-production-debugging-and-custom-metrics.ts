@@ -893,7 +893,7 @@ export const pool: MasterPool = {
       "options": ["new NonBlockingStatsDClientBuilder()...build()", "new Datadog(\"localhost\", 8125).statsd()", "StatsD.open(\"shop\", \"localhost:8125\")", "DogStatsD.Client.get(\"shop\", 8125)"],
       "correct": 0,
       "explanation": "Builder.",
-      "code": "StatsDClient statsd = new NonBlockingStatsDClientBuilder()\n    .prefix(\"shop\")\n    .hostname(\"localhost\")\n    .port(8125)\n    .build();"
+      "code": "StatsDClient statsd = new NonBlockingStatsDClientBuilder()\n        .prefix(\"shop\")\n        .hostname(\"localhost\")\n        .port(8125)\n        .build();"
     },
     {
       "topic": "custom-metrics",

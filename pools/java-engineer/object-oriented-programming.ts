@@ -16,7 +16,9 @@ export const pool: TopicPool = {
       question: "Why does the last line fail to compile?",
       code: `public class Account {
     private String owner;
-    public Account(String owner) { this.owner = owner; }
+    public Account(String owner) {
+        this.owner = owner;
+    }
 }
 
 Account a = new Account();`,
@@ -38,8 +40,12 @@ Account a = new Account();`,
       question: "What is the balance of a after this code runs?",
       code: `public class Account {
     private double balance;
-    public Account(String owner) { this(owner, 0.0); }
-    public Account(String owner, double balance) { this.balance = balance; }
+    public Account(String owner) {
+        this(owner, 0.0);
+    }
+    public Account(String owner, double balance) {
+        this.balance = balance;
+    }
 }
 
 Account a = new Account("Ana");`,
@@ -49,7 +55,9 @@ Account a = new Account("Ana");`,
       question: "What does this print?",
       code: `class Item {
     int qty = 5;
-    Item() { System.out.println(qty); }
+    Item() {
+        System.out.println(qty);
+    }
 }
 new Item();`,
       options: ["0", "5", "null", "Compile error"], correct: 1,
@@ -112,17 +120,32 @@ class Dog extends Animal {
       explanation: "If you don't call super(...) yourself, Java inserts super(). Animal only has Animal(String), so that implicit call fails." },
     { section: "Inheritance and super",
       question: "What does this print?",
-      code: `class A { A() { System.out.print("A"); } }
-class B extends A { B() { System.out.print("B"); } }
+      code: `class A {
+    A() {
+        System.out.print("A");
+    }
+}
+class B extends A {
+    B() {
+        System.out.print("B");
+    }
+}
 
 new B();`,
       options: ["B", "BA", "AB", "A"], correct: 2,
       explanation: "B's constructor first calls super() (implicitly), so A's constructor runs before B's body." },
     { section: "Inheritance and super",
       question: "What does this print?",
-      code: `class Animal { String sound() { return "..."; } }
+      code: `class Animal {
+    String sound() {
+        return "...";
+    }
+}
 class Dog extends Animal {
-    @Override String sound() { return super.sound() + " Woof"; }
+    @Override
+    String sound() {
+        return super.sound() + " Woof";
+    }
 }
 
 System.out.println(new Dog().sound());`,
@@ -140,8 +163,17 @@ System.out.println(new Dog().sound());`,
     // ── Polymorphism: Overriding vs Overloading ──
     { section: "Polymorphism: Overriding vs Overloading",
       question: "What does this print?",
-      code: `class Animal { String sound() { return "..."; } }
-class Dog extends Animal { @Override String sound() { return "Woof"; } }
+      code: `class Animal {
+    String sound() {
+        return "...";
+    }
+}
+class Dog extends Animal {
+    @Override
+    String sound() {
+        return "Woof";
+    }
+}
 
 Animal a = new Dog();
 System.out.println(a.sound());`,
@@ -158,9 +190,15 @@ System.out.println(a.sound());`,
     { section: "Polymorphism: Overriding vs Overloading",
       question: "What does p.print(5) print?",
       code: `class Printer {
-    void print(int x)    { System.out.println("int"); }
-    void print(double x) { System.out.println("double"); }
-    void print(Object x) { System.out.println("object"); }
+    void print(int x)    {
+        System.out.println("int");
+    }
+    void print(double x) {
+        System.out.println("double");
+    }
+    void print(Object x) {
+        System.out.println("object");
+    }
 }
 Printer p = new Printer();
 p.print(5);`,
@@ -169,8 +207,12 @@ p.print(5);`,
     { section: "Polymorphism: Overriding vs Overloading",
       question: "What does p.print(5) print?",
       code: `class Printer {
-    void print(long x)    { System.out.println("long"); }
-    void print(Integer x) { System.out.println("Integer"); }
+    void print(long x)    {
+        System.out.println("long");
+    }
+    void print(Integer x) {
+        System.out.println("Integer");
+    }
 }
 new Printer().print(5);`,
       options: ["long", "Integer", "Compile error: ambiguous", "Throws an exception"], correct: 0,
@@ -181,8 +223,12 @@ new Printer().print(5);`,
       explanation: "If the signature doesn't match a parent method (a typo, wrong parameters), @Override turns the mistake into a compile error." },
     { section: "Polymorphism: Overriding vs Overloading",
       question: "Does this compile?",
-      code: `class Base { public void run() { } }
-class Child extends Base { protected void run() { } }`,
+      code: `class Base {
+    public void run() { }
+}
+class Child extends Base {
+    protected void run() { }
+}`,
       options: ["Yes", "No — an override can't reduce visibility", "Yes, but run() becomes private", "No — protected methods can't override"], correct: 1,
       explanation: "An overriding method must be at least as visible as the one it overrides. public can't become protected." },
     { section: "Polymorphism: Overriding vs Overloading",
@@ -238,9 +284,13 @@ class Child extends Base { protected void run() { } }`,
       question: "What does this print?",
       code: `class Counter {
     static int count = 0;
-    Counter() { count++; }
+    Counter() {
+        count++;
+    }
 }
-new Counter(); new Counter(); new Counter();
+new Counter();
+new Counter();
+new Counter();
 System.out.println(Counter.count);`,
       options: ["1", "3", "0", "Compile error"], correct: 1,
       explanation: "A static field belongs to the class, so every constructor call increments the same shared counter." },
@@ -250,8 +300,12 @@ System.out.println(Counter.count);`,
       explanation: "Static methods aren't tied to any object, so they can't access instance fields without an object reference." },
     { section: "static, final and Hiding vs Overriding",
       question: "What does this print?",
-      code: `class Parent { String name = "parent"; }
-class Child extends Parent { String name = "child"; }
+      code: `class Parent {
+    String name = "parent";
+}
+class Child extends Parent {
+    String name = "child";
+}
 
 Parent p = new Child();
 System.out.println(p.name);`,
@@ -259,8 +313,16 @@ System.out.println(p.name);`,
       explanation: "Fields aren't polymorphic. Field access uses the declared type (Parent), so p.name is \"parent\"." },
     { section: "static, final and Hiding vs Overriding",
       question: "What does this print?",
-      code: `class Parent { static String kind() { return "Parent"; } }
-class Child extends Parent { static String kind() { return "Child"; } }
+      code: `class Parent {
+    static String kind() {
+        return "Parent";
+    }
+}
+class Child extends Parent {
+    static String kind() {
+        return "Child";
+    }
+}
 
 Parent p = new Child();
 System.out.println(p.kind());`,
@@ -279,12 +341,19 @@ System.out.println(p.kind());`,
     { section: "Common Traps",
       question: "What does new Derived() print?",
       code: `class Base {
-    Base() { show(); }
-    void show() { System.out.println("Base"); }
+    Base() {
+        show();
+    }
+    void show() {
+        System.out.println("Base");
+    }
 }
 class Derived extends Base {
     private String msg = "ready";
-    @Override void show() { System.out.println(msg); }
+    @Override
+    void show() {
+        System.out.println(msg);
+    }
 }`,
       options: ["Base", "ready", "null", "Compile error"], correct: 2,
       explanation: "Base's constructor calls the overridden show() before Derived's field initializers have run, so msg is still null." },
@@ -323,38 +392,38 @@ Dog d = (Dog) a;`,
       explanation: "Object.toString() returns something like Account@1b6d3586. Override it to show useful information." },
 
     // 2026-12-12: lesson-only additions for 15-question tests.
-    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["3","13","10","0"],"correct":1,"explanation":"this(10) makes the no-arg constructor call the other constructor, so a starts at 10 and b at 3.","code":"class Counter {\n    int count;\n    Counter() { this(10); }\n    Counter(int start) { count = start; }\n}\n\nCounter a = new Counter();\nCounter b = new Counter(3);\nSystem.out.println(a.count + b.count);"},
+    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["3","13","10","0"],"correct":1,"explanation":"this(10) makes the no-arg constructor call the other constructor, so a starts at 10 and b at 3.","code":"class Counter {\n    int count;\n    Counter() {\n        this(10);\n    }\n    Counter(int start) {\n        count = start;\n    }\n}\n\nCounter a = new Counter();\nCounter b = new Counter(3);\nSystem.out.println(a.count + b.count);"},
     {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["none","Ana","null","Compile error — duplicate name owner"],"correct":0,"explanation":"Without this., both sides of owner = owner refer to the parameter, so the field is never changed. Write this.owner = owner.","code":"class Account {\n    String owner = \"none\";\n    Account(String owner) {\n        owner = owner;\n    }\n}\n\nSystem.out.println(new Account(\"Ana\").owner);"},
-    {"section":"Classes, Objects and Constructors","question":"What happens when this code is compiled and run?","options":["It prints Ana, and b gets a null name","Compile error — User has no no-arg constructor","It prints Ana, then null for the name of b","It throws NullPointerException at runtime"],"correct":1,"explanation":"Java only adds a default no-arg constructor when a class declares none. Writing User(String) removes it, so new User() doesn't compile.","code":"class User {\n    String name;\n    User(String name) { this.name = name; }\n}\n\nUser a = new User(\"Ana\");\nUser b = new User();\nSystem.out.println(a.name);"},
-    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["ABC","A","CBA","BCA"],"correct":2,"explanation":"this(...) runs first in each constructor, so the innermost constructor's body finishes first, then each caller's remaining code runs on the way back out.","code":"class Pizza {\n    String size; int slices;\n    Pizza() { this(\"M\"); System.out.print(\"A\"); }\n    Pizza(String size) { this(size, 8); System.out.print(\"B\"); }\n    Pizza(String size, int slices) { this.size = size; this.slices = slices; System.out.print(\"C\"); }\n}\n\nnew Pizza();\nSystem.out.println();"},
-    {"section":"Encapsulation","question":"What gets printed, in order?","options":["must be positive, 40.0","must be positive, 50.0","50.0","must be positive, 0.0"],"correct":1,"explanation":"The class enforces its own rule: the invalid deposit throws before balance changes. balance is a double, so it prints 50.0.","code":"class Account {\n    private double balance;\n    double getBalance() { return balance; }\n    void deposit(double amt) {\n        if (amt <= 0) throw new IllegalArgumentException(\"must be positive\");\n        balance += amt;\n    }\n}\nAccount a = new Account(); a.deposit(50);\ntry { a.deposit(-10); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }\nSystem.out.println(a.getBalance());"},
-    {"section":"Encapsulation","question":"What does this print?","options":["25.0","-300.0","0.0","25"],"correct":0,"explanation":"The setter rejects impossible values, so the second call changes nothing. A double prints with .0.","code":"class Temperature {\n    private double celsius;\n    void setCelsius(double c) {\n        if (c < -273.15) return;\n        celsius = c;\n    }\n    double getCelsius() { return celsius; }\n}\nTemperature t = new Temperature();\nt.setCelsius(25); t.setCelsius(-300);\nSystem.out.println(t.getCelsius());"},
-    {"section":"Inheritance and super","question":"What does this print?","options":["CBA","C","BC","ABC"],"correct":3,"explanation":"Every constructor calls its parent's constructor first — explicitly with super() or implicitly — so the chain runs from the top class down.","code":"class A {\n    A() { System.out.print(\"A\"); }\n}\nclass B extends A {\n    B() { System.out.print(\"B\"); }\n}\nclass C extends B {\n    C() { super(); System.out.print(\"C\"); }\n}\nnew C();\nSystem.out.println();"},
-    {"section":"Inheritance and super","question":"What gets printed, in order?","options":["Report (PDF), Report","Report, Report","Report (PDF), Report (PDF)"," (PDF), Report"],"correct":0,"explanation":"super.header() calls the parent's version from inside the override. A plain Report object still uses its own method.","code":"class Report {\n    String header() { return \"Report\"; }\n}\nclass PdfReport extends Report {\n    @Override String header() { return super.header() + \" (PDF)\"; }\n}\nReport r = new PdfReport();\nSystem.out.println(r.header());\nSystem.out.println(new Report().header());"},
-    {"section":"Inheritance and super","question":"What happens when this code is compiled and run?","options":["It prints dog, then null for the name","It prints dog, then the empty string","Compile error — Dog must call super(name)","It throws NullPointerException after dog"],"correct":2,"explanation":"Dog() implicitly calls super(), but Animal has no no-arg constructor, so it won't compile. Dog must call super(...) explicitly.","code":"class Animal {\n    String name;\n    Animal(String name) { this.name = name; }\n}\nclass Dog extends Animal {\n    Dog() { System.out.println(\"dog\"); }\n}\nSystem.out.println(new Dog().name);"},
-    {"section":"Inheritance and super","question":"What does this print?","options":["24","6","8","4"],"correct":1,"explanation":"Bike inherits the protected field and sets it to 2. Both calls return ints, so + adds them: 2 + 4.","code":"class Vehicle {\n    protected int wheels = 4;\n    int describe() { return wheels; }\n}\nclass Bike extends Vehicle {\n    Bike() { wheels = 2; }\n}\nVehicle v = new Bike();\nSystem.out.println(v.describe() + new Vehicle().describe());"},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["shape shape shape","circle shape square","circle circle square","shape circle shape"],"correct":1,"explanation":"Dynamic dispatch: the actual object's method runs, even though every element is declared as a Shape.","code":"class Shape { String name() { return \"shape\"; } }\nclass Circle extends Shape { String name() { return \"circle\"; } }\nclass Square extends Shape { String name() { return \"square\"; } }\n\nShape[] shapes = { new Circle(), new Shape(), new Square() };\nString out = \"\";\nfor (Shape s : shapes) out += s.name() + \" \";\nSystem.out.println(out.trim());"},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What gets printed, in order?","options":["string, string","object, object","object, string","string, object"],"correct":2,"explanation":"Overloads are chosen at compile time from the declared argument type. x is declared Object, so print(Object) is picked even though it holds a String.","code":"class Printer {\n    String print(Object o) { return \"object\"; }\n    String print(String s) { return \"string\"; }\n}\nPrinter p = new Printer();\nObject x = \"hello\";\nSystem.out.println(p.print(x));\nSystem.out.println(p.print(\"hello\"));"},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["Meow ...x2","... ...x2","Meow Meowx2","Meow Meow"],"correct":0,"explanation":"Cat overrides only the no-arg speak(), so that call runs Cat's version. speak(int) is a different overload that Cat inherits unchanged.","code":"class Animal {\n    String speak() { return \"...\"; }\n    String speak(int times) { return \"...x\" + times; }\n}\nclass Cat extends Animal {\n    @Override String speak() { return \"Meow\"; }\n}\nAnimal a = new Cat();\nSystem.out.println(a.speak() + \" \" + a.speak(2));"},
-    {"section":"Common Traps","question":"What does this print?","options":["Integer double","long double","double double","Integer Integer"],"correct":1,"explanation":"Overload resolution prefers widening over boxing, so 5 widens to long. A float widens to double.","code":"class Calc {\n    String take(long x) { return \"long\"; }\n    String take(Integer x) { return \"Integer\"; }\n    String take(double x) { return \"double\"; }\n}\nCalc c = new Calc();\nSystem.out.println(c.take(5) + \" \" + c.take(5.0f));"},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["double double object","int double int","int double object","int int object"],"correct":2,"explanation":"5 / 2 is int division (an int), 5 / 2.0 is a double, and a String only matches the Object overload.","code":"class Printer {\n    String print(int x) { return \"int\"; }\n    String print(double x) { return \"double\"; }\n    String print(Object x) { return \"object\"; }\n}\nPrinter p = new Printer();\nSystem.out.println(p.print(5 / 2) + \" \" + p.print(5 / 2.0) + \" \" + p.print(\"5\"));"},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What happens when this code is compiled and run?","options":["hi — greeet is just an extra method on Child","hey — @Override links greeet to greet","Compile error — greeet doesn't override anything","It compiles but throws when greet() runs"],"correct":2,"explanation":"@Override makes the compiler check that the method really overrides one in the parent. The typo is caught at compile time.","code":"class Base {\n    String greet() { return \"hi\"; }\n}\nclass Child extends Base {\n    @Override String greeet() { return \"hey\"; }\n}\nSystem.out.println(new Child().greet());"},
-    {"section":"Common Traps","question":"What happens when this code is compiled and run?","options":["Compile error — run() can't be less visible","fast","ok","fast — package access is still enough here"],"correct":0,"explanation":"An override can't reduce visibility: public in the parent can't become package-private in the child.","code":"class Service {\n    public String run() { return \"ok\"; }\n}\nclass Fast extends Service {\n    @Override String run() { return \"fast\"; }\n}\nSystem.out.println(new Fast().run());"},
-    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What does this print?","options":["Area: 9","Area: 0.0","Area: 9.0","Compile error — Shape is abstract"],"correct":2,"explanation":"The abstract class's normal method calls area(), which runs Square's implementation. It returns a double, so 9.0.","code":"abstract class Shape {\n    abstract double area();\n    String describe() { return \"Area: \" + area(); }\n}\nclass Square extends Shape {\n    double side;\n    Square(double side) { this.side = side; }\n    double area() { return side * side; }\n}\nSystem.out.println(new Square(3).describe());"},
+    {"section":"Classes, Objects and Constructors","question":"What happens when this code is compiled and run?","options":["It prints Ana, and b gets a null name","Compile error — User has no no-arg constructor","It prints Ana, then null for the name of b","It throws NullPointerException at runtime"],"correct":1,"explanation":"Java only adds a default no-arg constructor when a class declares none. Writing User(String) removes it, so new User() doesn't compile.","code":"class User {\n    String name;\n    User(String name) {\n        this.name = name;\n    }\n}\n\nUser a = new User(\"Ana\");\nUser b = new User();\nSystem.out.println(a.name);"},
+    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["ABC","A","CBA","BCA"],"correct":2,"explanation":"this(...) runs first in each constructor, so the innermost constructor's body finishes first, then each caller's remaining code runs on the way back out.","code":"class Pizza {\n    String size;\n    int slices;\n    Pizza() {\n        this(\"M\");\n        System.out.print(\"A\");\n    }\n    Pizza(String size) {\n        this(size, 8);\n        System.out.print(\"B\");\n    }\n    Pizza(String size, int slices) {\n        this.size = size;\n        this.slices = slices;\n        System.out.print(\"C\");\n    }\n}\n\nnew Pizza();\nSystem.out.println();"},
+    {"section":"Encapsulation","question":"What gets printed, in order?","options":["must be positive, 40.0","must be positive, 50.0","50.0","must be positive, 0.0"],"correct":1,"explanation":"The class enforces its own rule: the invalid deposit throws before balance changes. balance is a double, so it prints 50.0.","code":"class Account {\n    private double balance;\n    double getBalance() {\n        return balance;\n    }\n    void deposit(double amt) {\n        if (amt <= 0) throw new IllegalArgumentException(\"must be positive\");\n        balance += amt;\n    }\n}\nAccount a = new Account();\na.deposit(50);\ntry {\n    a.deposit(-10);\n} catch (IllegalArgumentException e) {\n    System.out.println(e.getMessage());\n}\nSystem.out.println(a.getBalance());"},
+    {"section":"Encapsulation","question":"What does this print?","options":["25.0","-300.0","0.0","25"],"correct":0,"explanation":"The setter rejects impossible values, so the second call changes nothing. A double prints with .0.","code":"class Temperature {\n    private double celsius;\n    void setCelsius(double c) {\n        if (c < -273.15) return;\n        celsius = c;\n    }\n    double getCelsius() {\n        return celsius;\n    }\n}\nTemperature t = new Temperature();\nt.setCelsius(25);\nt.setCelsius(-300);\nSystem.out.println(t.getCelsius());"},
+    {"section":"Inheritance and super","question":"What does this print?","options":["CBA","C","BC","ABC"],"correct":3,"explanation":"Every constructor calls its parent's constructor first — explicitly with super() or implicitly — so the chain runs from the top class down.","code":"class A {\n    A() {\n        System.out.print(\"A\");\n    }\n}\nclass B extends A {\n    B() {\n        System.out.print(\"B\");\n    }\n}\nclass C extends B {\n    C() {\n        super();\n        System.out.print(\"C\");\n    }\n}\nnew C();\nSystem.out.println();"},
+    {"section":"Inheritance and super","question":"What gets printed, in order?","options":["Report (PDF), Report","Report, Report","Report (PDF), Report (PDF)"," (PDF), Report"],"correct":0,"explanation":"super.header() calls the parent's version from inside the override. A plain Report object still uses its own method.","code":"class Report {\n    String header() {\n        return \"Report\";\n    }\n}\nclass PdfReport extends Report {\n    @Override\n    String header() {\n        return super.header() + \" (PDF)\";\n    }\n}\nReport r = new PdfReport();\nSystem.out.println(r.header());\nSystem.out.println(new Report().header());"},
+    {"section":"Inheritance and super","question":"What happens when this code is compiled and run?","options":["It prints dog, then null for the name","It prints dog, then the empty string","Compile error — Dog must call super(name)","It throws NullPointerException after dog"],"correct":2,"explanation":"Dog() implicitly calls super(), but Animal has no no-arg constructor, so it won't compile. Dog must call super(...) explicitly.","code":"class Animal {\n    String name;\n    Animal(String name) {\n        this.name = name;\n    }\n}\nclass Dog extends Animal {\n    Dog() {\n        System.out.println(\"dog\");\n    }\n}\nSystem.out.println(new Dog().name);"},
+    {"section":"Inheritance and super","question":"What does this print?","options":["24","6","8","4"],"correct":1,"explanation":"Bike inherits the protected field and sets it to 2. Both calls return ints, so + adds them: 2 + 4.","code":"class Vehicle {\n    protected int wheels = 4;\n    int describe() {\n        return wheels;\n    }\n}\nclass Bike extends Vehicle {\n    Bike() {\n        wheels = 2;\n    }\n}\nVehicle v = new Bike();\nSystem.out.println(v.describe() + new Vehicle().describe());"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["shape shape shape","circle shape square","circle circle square","shape circle shape"],"correct":1,"explanation":"Dynamic dispatch: the actual object's method runs, even though every element is declared as a Shape.","code":"class Shape {\n    String name() {\n        return \"shape\";\n    }\n}\nclass Circle extends Shape {\n    String name() {\n        return \"circle\";\n    }\n}\nclass Square extends Shape {\n    String name() {\n        return \"square\";\n    }\n}\n\nShape[] shapes = { new Circle(), new Shape(), new Square() };\nString out = \"\";\nfor (Shape s : shapes) out += s.name() + \" \";\nSystem.out.println(out.trim());"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What gets printed, in order?","options":["string, string","object, object","object, string","string, object"],"correct":2,"explanation":"Overloads are chosen at compile time from the declared argument type. x is declared Object, so print(Object) is picked even though it holds a String.","code":"class Printer {\n    String print(Object o) {\n        return \"object\";\n    }\n    String print(String s) {\n        return \"string\";\n    }\n}\nPrinter p = new Printer();\nObject x = \"hello\";\nSystem.out.println(p.print(x));\nSystem.out.println(p.print(\"hello\"));"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["Meow ...x2","... ...x2","Meow Meowx2","Meow Meow"],"correct":0,"explanation":"Cat overrides only the no-arg speak(), so that call runs Cat's version. speak(int) is a different overload that Cat inherits unchanged.","code":"class Animal {\n    String speak() {\n        return \"...\";\n    }\n    String speak(int times) {\n        return \"...x\" + times;\n    }\n}\nclass Cat extends Animal {\n    @Override\n    String speak() {\n        return \"Meow\";\n    }\n}\nAnimal a = new Cat();\nSystem.out.println(a.speak() + \" \" + a.speak(2));"},
+    {"section":"Common Traps","question":"What does this print?","options":["Integer double","long double","double double","Integer Integer"],"correct":1,"explanation":"Overload resolution prefers widening over boxing, so 5 widens to long. A float widens to double.","code":"class Calc {\n    String take(long x) {\n        return \"long\";\n    }\n    String take(Integer x) {\n        return \"Integer\";\n    }\n    String take(double x) {\n        return \"double\";\n    }\n}\nCalc c = new Calc();\nSystem.out.println(c.take(5) + \" \" + c.take(5.0f));"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["double double object","int double int","int double object","int int object"],"correct":2,"explanation":"5 / 2 is int division (an int), 5 / 2.0 is a double, and a String only matches the Object overload.","code":"class Printer {\n    String print(int x) {\n        return \"int\";\n    }\n    String print(double x) {\n        return \"double\";\n    }\n    String print(Object x) {\n        return \"object\";\n    }\n}\nPrinter p = new Printer();\nSystem.out.println(p.print(5 / 2) + \" \" + p.print(5 / 2.0) + \" \" + p.print(\"5\"));"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What happens when this code is compiled and run?","options":["hi — greeet is just an extra method on Child","hey — @Override links greeet to greet","Compile error — greeet doesn't override anything","It compiles but throws when greet() runs"],"correct":2,"explanation":"@Override makes the compiler check that the method really overrides one in the parent. The typo is caught at compile time.","code":"class Base {\n    String greet() {\n        return \"hi\";\n    }\n}\nclass Child extends Base {\n    @Override\n    String greeet() {\n        return \"hey\";\n    }\n}\nSystem.out.println(new Child().greet());"},
+    {"section":"Common Traps","question":"What happens when this code is compiled and run?","options":["Compile error — run() can't be less visible","fast","ok","fast — package access is still enough here"],"correct":0,"explanation":"An override can't reduce visibility: public in the parent can't become package-private in the child.","code":"class Service {\n    public String run() {\n        return \"ok\";\n    }\n}\nclass Fast extends Service {\n    @Override\n    String run() {\n        return \"fast\";\n    }\n}\nSystem.out.println(new Fast().run());"},
+    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What does this print?","options":["Area: 9","Area: 0.0","Area: 9.0","Compile error — Shape is abstract"],"correct":2,"explanation":"The abstract class's normal method calls area(), which runs Square's implementation. It returns a double, so 9.0.","code":"abstract class Shape {\n    abstract double area();\n    String describe() {\n        return \"Area: \" + area();\n    }\n}\nclass Square extends Shape {\n    double side;\n    Square(double side) {\n        this.side = side;\n    }\n    double area() {\n        return side * side;\n    }\n}\nSystem.out.println(new Square(3).describe());"},
     {"section":"Abstraction: Abstract Classes and Interfaces","question":"What happens when this code is compiled and run?","options":["It prints 0.0","It throws at runtime because area() has no body","It prints null","Compile error — Shape is abstract"],"correct":3,"explanation":"An abstract class can't be instantiated with new. Only concrete subclasses can.","code":"abstract class Shape {\n    abstract double area();\n}\nShape s = new Shape();\nSystem.out.println(s.area());"},
-    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What does this print?","options":["INV-1 120.5","INV-1 120","Compile error — a class can implement only one interface","120.5 INV-1"],"correct":0,"explanation":"A class can implement many interfaces (but extend only one class), and the same object can be used through either interface.","code":"interface Payable { double amountDue(); }\ninterface Printable { String label(); }\nclass Invoice implements Payable, Printable {\n    public double amountDue() { return 120.5; }\n    public String label() { return \"INV-1\"; }\n}\nInvoice inv = new Invoice();\nPayable p = inv;\nPrintable q = inv;\nSystem.out.println(q.label() + \" \" + p.amountDue());"},
-    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What happens when this code is compiled and run?","options":["It prints ...","It prints I say null","Compile error — Fish doesn't implement sound()","It throws an error when sound() is called"],"correct":2,"explanation":"A concrete subclass must implement every abstract method. Overriding intro() doesn't remove the need for sound().","code":"abstract class Animal {\n    abstract String sound();\n    String intro() { return \"I say \" + sound(); }\n}\nclass Fish extends Animal {\n    String intro() { return \"...\"; }\n}\nSystem.out.println(new Fish().intro());"},
-    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["1 1 1","3 3 3","1 3 3","1 3 1"],"correct":2,"explanation":"The static field is shared by every Ticket, so it counts all three. Each object keeps its own number.","code":"class Ticket {\n    static int issued = 0;\n    int number;\n    Ticket() { issued++; number = issued; }\n}\nTicket a = new Ticket();\nTicket b = new Ticket();\nTicket c = new Ticket();\nSystem.out.println(a.number + \" \" + c.number + \" \" + Ticket.issued);"},
-    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["child Child C","parent Parent C","parent Child C","child Parent C"],"correct":1,"explanation":"Fields and static methods use the declared type (Parent); only instance methods are overridden and chosen by the actual object.","code":"class Parent {\n    String name = \"parent\";\n    static String kind() { return \"Parent\"; }\n    String who() { return \"P\"; }\n}\nclass Child extends Parent {\n    String name = \"child\";\n    static String kind() { return \"Child\"; }\n    String who() { return \"C\"; }\n}\nParent p = new Child();\nSystem.out.println(p.name + \" \" + p.kind() + \" \" + p.who());"},
-    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["BBA","ABA","BBB","AAA"],"correct":1,"explanation":"Static methods are hidden, not overridden, so the call follows the variable's declared type, not the object.","code":"class A { static String id() { return \"A\"; } }\nclass B extends A { static String id() { return \"B\"; } }\n\nA x = new B();\nB y = new B();\nSystem.out.println(x.id() + y.id() + A.id());"},
-    {"section":"static, final and Hiding vs Overriding","question":"What happens when this code is compiled and run?","options":["child","base","Compile error — id() is final","child — final only applies to other packages"],"correct":2,"explanation":"A final method can't be overridden, so declaring id() in Child is a compile error.","code":"class Base {\n    final String id() { return \"base\"; }\n}\nclass Child extends Base {\n    String id() { return \"child\"; }\n}\nSystem.out.println(new Child().id());"},
+    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What does this print?","options":["INV-1 120.5","INV-1 120","Compile error — a class can implement only one interface","120.5 INV-1"],"correct":0,"explanation":"A class can implement many interfaces (but extend only one class), and the same object can be used through either interface.","code":"interface Payable {\n    double amountDue();\n}\ninterface Printable {\n    String label();\n}\nclass Invoice implements Payable, Printable {\n    public double amountDue() {\n        return 120.5;\n    }\n    public String label() {\n        return \"INV-1\";\n    }\n}\nInvoice inv = new Invoice();\nPayable p = inv;\nPrintable q = inv;\nSystem.out.println(q.label() + \" \" + p.amountDue());"},
+    {"section":"Abstraction: Abstract Classes and Interfaces","question":"What happens when this code is compiled and run?","options":["It prints ...","It prints I say null","Compile error — Fish doesn't implement sound()","It throws an error when sound() is called"],"correct":2,"explanation":"A concrete subclass must implement every abstract method. Overriding intro() doesn't remove the need for sound().","code":"abstract class Animal {\n    abstract String sound();\n    String intro() {\n        return \"I say \" + sound();\n    }\n}\nclass Fish extends Animal {\n    String intro() {\n        return \"...\";\n    }\n}\nSystem.out.println(new Fish().intro());"},
+    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["1 1 1","3 3 3","1 3 3","1 3 1"],"correct":2,"explanation":"The static field is shared by every Ticket, so it counts all three. Each object keeps its own number.","code":"class Ticket {\n    static int issued = 0;\n    int number;\n    Ticket() {\n        issued++;\n        number = issued;\n    }\n}\nTicket a = new Ticket();\nTicket b = new Ticket();\nTicket c = new Ticket();\nSystem.out.println(a.number + \" \" + c.number + \" \" + Ticket.issued);"},
+    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["child Child C","parent Parent C","parent Child C","child Parent C"],"correct":1,"explanation":"Fields and static methods use the declared type (Parent); only instance methods are overridden and chosen by the actual object.","code":"class Parent {\n    String name = \"parent\";\n    static String kind() {\n        return \"Parent\";\n    }\n    String who() {\n        return \"P\";\n    }\n}\nclass Child extends Parent {\n    String name = \"child\";\n    static String kind() {\n        return \"Child\";\n    }\n    String who() {\n        return \"C\";\n    }\n}\nParent p = new Child();\nSystem.out.println(p.name + \" \" + p.kind() + \" \" + p.who());"},
+    {"section":"static, final and Hiding vs Overriding","question":"What does this print?","options":["BBA","ABA","BBB","AAA"],"correct":1,"explanation":"Static methods are hidden, not overridden, so the call follows the variable's declared type, not the object.","code":"class A {\n    static String id() {\n        return \"A\";\n    }\n}\nclass B extends A {\n    static String id() {\n        return \"B\";\n    }\n}\n\nA x = new B();\nB y = new B();\nSystem.out.println(x.id() + y.id() + A.id());"},
+    {"section":"static, final and Hiding vs Overriding","question":"What happens when this code is compiled and run?","options":["child","base","Compile error — id() is final","child — final only applies to other packages"],"correct":2,"explanation":"A final method can't be overridden, so declaring id() in Child is a compile error.","code":"class Base {\n    final String id() {\n        return \"base\";\n    }\n}\nclass Child extends Base {\n    String id() {\n        return \"child\";\n    }\n}\nSystem.out.println(new Child().id());"},
     {"section":"static, final and Hiding vs Overriding","question":"What happens when this code is compiled and run?","options":["100","Compile error — Money is final","0","100 — final only locks the fields"],"correct":1,"explanation":"A final class can't be extended (String is a familiar example).","code":"final class Money {\n    int cents = 100;\n}\nclass Coin extends Money { }\nSystem.out.println(new Coin().cents);"},
-    {"section":"Common Traps","question":"What does this print?","options":["qty=5","qty=0","base","qty=null"],"correct":1,"explanation":"The parent constructor runs before Item's fields are set, but the call already uses Item's override, so it sees the default 0.","code":"class Base {\n    Base() { System.out.println(describe()); }\n    String describe() { return \"base\"; }\n}\nclass Item extends Base {\n    private int qty = 5;\n    @Override String describe() { return \"qty=\" + qty; }\n}\nnew Item();"},
-    {"section":"Common Traps","question":"What does this print?","options":["true 1","true 2","false 2","false 1"],"correct":1,"explanation":"equals() was overridden but hashCode() wasn't, so equal points get different hash codes and the HashSet stores both.","code":"class Point {\n    int x, y;\n    Point(int x, int y) { this.x = x; this.y = y; }\n    @Override public boolean equals(Object o) {\n        Point p = (Point) o;\n        return p.x == x && p.y == y;\n    }\n}\nSet<Point> set = new HashSet<>();\nset.add(new Point(1, 2)); set.add(new Point(1, 2));\nSystem.out.println(new Point(1, 2).equals(new Point(1, 2)) + \" \" + set.size());"},
-    {"section":"Common Traps","question":"What does this print?","options":["Integer Integer","long long","long Integer","Integer long"],"correct":2,"explanation":"For the int literal, widening to long beats boxing to Integer. A value that's already an Integer matches log(Integer) exactly.","code":"class Logger {\n    String log(long x) { return \"long\"; }\n    String log(Integer x) { return \"Integer\"; }\n}\nLogger lg = new Logger();\nInteger boxed = 7;\nSystem.out.println(lg.log(7) + \" \" + lg.log(boxed));"},
-    {"section":"Common Traps","question":"What gets printed, in order?","options":["init null, after prod","init prod, after prod","after prod","init null, after null"],"correct":0,"explanation":"Base() calls the overridden init() before Config's field initializer runs, so env is still null. Afterwards it's \"prod\".","code":"class Base {\n    Base() { init(); }\n    void init() { }\n}\nclass Config extends Base {\n    String env = \"prod\";\n    @Override void init() { System.out.println(\"init \" + env); }\n}\nConfig c = new Config();\nSystem.out.println(\"after \" + c.env);"},
-    {"section":"Inheritance and super","question":"What does this print?","options":["A BA","CBA CBA","C B","CBA BA"],"correct":3,"explanation":"The actual object decides which who() runs, and each super.who() calls the next version up the chain.","code":"class A { String who() { return \"A\"; } }\nclass B extends A { String who() { return \"B\" + super.who(); } }\nclass C extends B { String who() { return \"C\" + super.who(); } }\n\nA x = new C();\nB y = new B();\nSystem.out.println(x.who() + \" \" + y.who());"},
-    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["15","19","910","6"],"correct":1,"explanation":"Box(3) calls this(3, 3), giving an area of 9. The other box is 10, and adding two ints gives 19.","code":"class Box {\n    int width, height;\n    Box(int side) { this(side, side); }\n    Box(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n    int area() { return width * height; }\n}\nSystem.out.println(new Box(3).area() + new Box(2, 5).area());"},
+    {"section":"Common Traps","question":"What does this print?","options":["qty=5","qty=0","base","qty=null"],"correct":1,"explanation":"The parent constructor runs before Item's fields are set, but the call already uses Item's override, so it sees the default 0.","code":"class Base {\n    Base() {\n        System.out.println(describe());\n    }\n    String describe() {\n        return \"base\";\n    }\n}\nclass Item extends Base {\n    private int qty = 5;\n    @Override\n    String describe() {\n        return \"qty=\" + qty;\n    }\n}\nnew Item();"},
+    {"section":"Common Traps","question":"What does this print?","options":["true 1","true 2","false 2","false 1"],"correct":1,"explanation":"equals() was overridden but hashCode() wasn't, so equal points get different hash codes and the HashSet stores both.","code":"class Point {\n    int x, y;\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n    @Override\n    public boolean equals(Object o) {\n        Point p = (Point) o;\n        return p.x == x && p.y == y;\n    }\n}\nSet<Point> set = new HashSet<>();\nset.add(new Point(1, 2));\nset.add(new Point(1, 2));\nSystem.out.println(new Point(1, 2).equals(new Point(1, 2)) + \" \" + set.size());"},
+    {"section":"Common Traps","question":"What does this print?","options":["Integer Integer","long long","long Integer","Integer long"],"correct":2,"explanation":"For the int literal, widening to long beats boxing to Integer. A value that's already an Integer matches log(Integer) exactly.","code":"class Logger {\n    String log(long x) {\n        return \"long\";\n    }\n    String log(Integer x) {\n        return \"Integer\";\n    }\n}\nLogger lg = new Logger();\nInteger boxed = 7;\nSystem.out.println(lg.log(7) + \" \" + lg.log(boxed));"},
+    {"section":"Common Traps","question":"What gets printed, in order?","options":["init null, after prod","init prod, after prod","after prod","init null, after null"],"correct":0,"explanation":"Base() calls the overridden init() before Config's field initializer runs, so env is still null. Afterwards it's \"prod\".","code":"class Base {\n    Base() {\n        init();\n    }\n    void init() { }\n}\nclass Config extends Base {\n    String env = \"prod\";\n    @Override\n    void init() {\n        System.out.println(\"init \" + env);\n    }\n}\nConfig c = new Config();\nSystem.out.println(\"after \" + c.env);"},
+    {"section":"Inheritance and super","question":"What does this print?","options":["A BA","CBA CBA","C B","CBA BA"],"correct":3,"explanation":"The actual object decides which who() runs, and each super.who() calls the next version up the chain.","code":"class A {\n    String who() {\n        return \"A\";\n    }\n}\nclass B extends A {\n    String who() {\n        return \"B\" + super.who();\n    }\n}\nclass C extends B {\n    String who() {\n        return \"C\" + super.who();\n    }\n}\n\nA x = new C();\nB y = new B();\nSystem.out.println(x.who() + \" \" + y.who());"},
+    {"section":"Classes, Objects and Constructors","question":"What does this print?","options":["15","19","910","6"],"correct":1,"explanation":"Box(3) calls this(3, 3), giving an area of 9. The other box is 10, and adding two ints gives 19.","code":"class Box {\n    int width, height;\n    Box(int side) {\n        this(side, side);\n    }\n    Box(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n    int area() {\n        return width * height;\n    }\n}\nSystem.out.println(new Box(3).area() + new Box(2, 5).area());"},
     {"section":"Polymorphism: Overriding vs Overloading","question":"A checkout service calls payment.process() on a Payment variable. Adding a new WalletPayment class needed no change to the service. Which idea made that possible?","options":["Polymorphism — the object's own process() runs at runtime","Encapsulation — the service can't see each payment's fields","Overloading — Java picks process() from the argument types","Static dispatch — the declared type decides the code that runs"],"correct":0,"explanation":"With overriding, the actual object's method runs (dynamic dispatch), so new types plug in without changing the caller."},
     {"section":"Polymorphism: Overriding vs Overloading","question":"Which statement about overloading and overriding is false?","options":["Overriding keeps the same signature in a subclass","Overloading uses the same name with different parameters","Overloaded methods are chosen at runtime from the object","@Override makes the compiler check the override exists"],"correct":2,"explanation":"Overloads are chosen at compile time from the argument types. Overrides are chosen at runtime from the object."},
     {"section":"Abstraction: Abstract Classes and Interfaces","question":"When should you choose an abstract class over an interface?","options":["When the subclasses share code and state","When unrelated classes need a common capability","When a class needs to use several of them at once","When none of the methods are going to have a body"],"correct":0,"explanation":"Abstract classes can hold shared fields and method bodies for related subclasses. Interfaces describe a capability that unrelated classes can share, and a class can implement many."},
@@ -362,6 +431,6 @@ Dog d = (Dog) a;`,
     {"section":"Common Traps","question":"A User class overrides equals() so two users with the same email are equal, yet a HashSet still keeps both. What's missing?","options":["A matching hashCode() override","A compareTo() method for sorting","Marking the email field as final","A call to super.equals() inside it"],"correct":0,"explanation":"HashSet and HashMap find objects by hashCode() first. If you override equals(), you must override hashCode() to match."},
     {"section":"Encapsulation","question":"Which access modifier lets subclasses use a field — even in another package — while keeping it hidden from unrelated classes there?","options":["protected","private","package-private (no modifier)","public"],"correct":0,"explanation":"protected means the same package plus subclasses. private is the same class only, package-private is the same package only, and public is everywhere."},
     {"section":"Inheritance and super","question":"Why must super(name) be the first line in Dog's constructor?","options":["The parent part of the object is built first, so it must come before anything else","super(...) may go anywhere in the constructor, as long as it runs only once","Java runs the parent constructor after the child's body has finished anyway","A constructor can't contain any other code besides the super(...) call"],"correct":0,"explanation":"A subclass constructor always starts by building its parent — with super(...) as its first statement, or an implicit super()."},
-    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["ppp","cwc","cww","Compile error — an interface can't be a List type"],"correct":1,"explanation":"Each element is declared as a Payment, but each object's own process() runs, so you get c, w, c.","code":"interface Payment { String process(); }\nclass Card implements Payment { public String process() { return \"card\"; } }\nclass Wallet implements Payment { public String process() { return \"wallet\"; } }\n\nList<Payment> payments = List.of(new Card(), new Wallet(), new Card());\nString log = \"\";\nfor (Payment p : payments) log += p.process().charAt(0);\nSystem.out.println(log);"},
+    {"section":"Polymorphism: Overriding vs Overloading","question":"What does this print?","options":["ppp","cwc","cww","Compile error — an interface can't be a List type"],"correct":1,"explanation":"Each element is declared as a Payment, but each object's own process() runs, so you get c, w, c.","code":"interface Payment {\n    String process();\n}\nclass Card implements Payment {\n    public String process() {\n        return \"card\";\n    }\n}\nclass Wallet implements Payment {\n    public String process() {\n        return \"wallet\";\n    }\n}\n\nList<Payment> payments = List.of(new Card(), new Wallet(), new Card());\nString log = \"\";\nfor (Payment p : payments) log += p.process().charAt(0);\nSystem.out.println(log);"},
   ] as SeedQuestion[]).map(retireAt([7,18,19,27,28,30,34,38,45,46,47,48,49,50,4])),
 };

@@ -16,7 +16,12 @@ export const pool: TopicPool = {
   topicSlug: "generics",
   idPrefix: "je.generics",
   questions: [
-    q(A, "What happens on the last line?", ["It stores 42 as a plain Object", "Compile error: int can't convert to String", "A ClassCastException at runtime", "It stores the string \"42\" instead"], 1, "Box<String> only accepts Strings — generics catch the mistake at compile time.", `class Box<T> { private T value; void set(T v) { value = v; } }
+    q(A, "What happens on the last line?", ["It stores 42 as a plain Object", "Compile error: int can't convert to String", "A ClassCastException at runtime", "It stores the string \"42\" instead"], 1, "Box<String> only accepts Strings — generics catch the mistake at compile time.", `class Box<T> {
+    private T value;
+    void set(T v) {
+        value = v;
+    }
+}
 Box<String> b = new Box<>();
 b.set(42);`),
     q(A, "What is the main benefit of generics?", ["Faster bytecode in tight loops", "Compile-time type safety, no casts", "Smaller objects on the heap", "Multiple inheritance for classes"], 1, "Type errors are caught by the compiler and casts disappear."),
@@ -24,12 +29,20 @@ b.set(42);`),
     q(A, "What does the diamond operator <> in new Box<>() do?", ["Makes the box start out completely empty", "Lets the compiler infer the type argument", "Creates a raw, unchecked Box type", "Makes the box immutable after creation"], 1, "The type is inferred from the variable's declared type."),
     q(A, "By convention, what does the type parameter name E usually stand for?", ["Exception", "Element", "Entity", "Enum"], 1, "E = element (collections), K/V = key/value, T = type."),
     q(A, "What is the type of p.getValue()?", ["Object", "String", "Integer", "int"], 2, "Pair<String, Integer> makes V = Integer.", `class Pair<K, V> {
-    private final K key; private final V value;
-    Pair(K key, V value) { this.key = key; this.value = value; }
-    V getValue() { return value; }
+    private final K key;
+    private final V value;
+    Pair(K key, V value) {
+        this.key = key;
+        this.value = value;
+    }
+    V getValue() {
+        return value;
+    }
 }
 Pair<String, Integer> p = new Pair<>("a", 1);`),
-    q(A, "UserRepo implements Repository<User, Long>. What are T and ID?", ["T = Long, ID = User", "T = User, ID = Long", "Both Object", "They're inferred at runtime"], 1, "Type arguments map to parameters in order.", `interface Repository<T, ID> { T findById(ID id); }`),
+    q(A, "UserRepo implements Repository<User, Long>. What are T and ID?", ["T = Long, ID = User", "T = User, ID = Long", "Both Object", "They're inferred at runtime"], 1, "Type arguments map to parameters in order.", `interface Repository<T, ID> {
+    T findById(ID id);
+}`),
     q(A, "Can you nest generic types, e.g. Map<String, List<Integer>>?", ["No", "Yes", "Only two levels", "Only with raw types"], 1, "Type arguments can themselves be parameterized types."),
 
     q(B, "Where is a generic method's type parameter declared?", ["After the method name", "Before the return type", "In the class header only", "After the parameter list"], 1, "e.g. static <T> T first(List<T> list)."),

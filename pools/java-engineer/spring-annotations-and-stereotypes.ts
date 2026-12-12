@@ -52,7 +52,9 @@ export const pool: TopicPool = {
     q(C, "What is the bean's name here?", ["RestTemplate", "restTemplate", "appConfig", "template"], 1, "A @Bean's name defaults to the method name.", `@Configuration
 public class AppConfig {
     @Bean
-    public RestTemplate restTemplate() { return new RestTemplate(); }
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
 }`),
     q(C, "What name does @Bean(name = \"client\") give the bean?", ["The method name", "client", "The return type", "default"], 1, "name/value overrides the method name."),
     q(C, "Inside a @Configuration class, paymentClient() calls httpClient(). How many HttpClient beans exist?", ["Two separate HttpClient beans", "One — the proxied call returns it", "Zero, since it's called directly", "One for each incoming request"], 1, "@Configuration classes are proxied so inter-bean calls return the managed singleton."),

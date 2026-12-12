@@ -72,10 +72,15 @@ if (s != null & s.length() > 0) {
       question: "What does this print?",
       code: `int day = 2;
 switch (day) {
-    case 1: System.out.println("Mon");
-    case 2: System.out.println("Tue");
-    case 3: System.out.println("Wed"); break;
-    default: System.out.println("Other");
+    case 1:
+        System.out.println("Mon");
+    case 2:
+        System.out.println("Tue");
+    case 3:
+        System.out.println("Wed");
+        break;
+    default:
+        System.out.println("Other");
 }`,
       options: ["Tue", "Tue Wed", "Tue Wed Other", "Mon Tue Wed"], correct: 1,
       explanation: "Execution starts at case 2 and falls through into case 3 because there's no break, stopping at the break after Wed." },
@@ -83,9 +88,13 @@ switch (day) {
       question: "What does this print?",
       code: `int x = 5;
 switch (x) {
-    default: System.out.print("D");
-    case 1:  System.out.print("1");
-    case 2:  System.out.print("2"); break;
+    default:
+        System.out.print("D");
+    case 1:
+        System.out.print("1");
+    case 2:
+        System.out.print("2");
+        break;
 }`,
       options: ["D", "D12", "D1", "12"], correct: 1,
       explanation: "No case matches 5, so execution jumps to default — wherever it is — and then falls through case 1 and case 2 until the break." },
@@ -101,16 +110,23 @@ switch (x) {
       question: "What does this print?",
       code: `String role = "Admin";
 switch (role) {
-    case "admin": System.out.println("full access"); break;
-    default:      System.out.println("limited");
+    case "admin":
+        System.out.println("full access");
+        break;
+    default:
+        System.out.println("limited");
 }`,
       options: ["full access", "limited", "full access limited", "Compile error"], correct: 1,
       explanation: "String switches use equals, which is case-sensitive. \"Admin\" doesn't equal \"admin\", so default runs." },
     { section: "Classic switch and Fall-Through",
       question: "Does this compile?",
       code: `switch (code) {
-    case 1: System.out.println("one"); break;
-    case 1: System.out.println("uno"); break;
+    case 1:
+        System.out.println("one");
+        break;
+    case 1:
+        System.out.println("uno");
+        break;
 }`,
       options: ["Yes, both lines run", "Yes, only the first case runs", "No — duplicate case label", "Yes, only the last case runs"], correct: 2,
       explanation: "Each case label must be unique. Two case 1 labels is a compile error." },
@@ -118,8 +134,11 @@ switch (role) {
       question: "What happens when this runs?",
       code: `String status = null;
 switch (status) {
-    case "OK": System.out.println("ok"); break;
-    default:   System.out.println("other");
+    case "OK":
+        System.out.println("ok");
+        break;
+    default:
+        System.out.println("other");
 }`,
       options: ["It prints \"other\" to the console", "It prints \"ok\" to the console", "It throws NullPointerException", "It's a compile error for the switch"], correct: 2,
       explanation: "A classic switch on a null String (or null enum) throws NullPointerException before any case is checked." },
@@ -155,7 +174,9 @@ String name = switch (code) {
     { section: "Switch Expressions (Arrow Syntax)",
       question: "Does this compile?",
       code: `switch (day) {
-    case 1: System.out.println("Mon"); break;
+    case 1:
+        System.out.println("Mon");
+        break;
     case 2 -> System.out.println("Tue");
 }`,
       options: ["Yes, it compiles fine", "No — : and -> can't be mixed", "Yes, but case 2 never runs", "No — case 2 needs a break"], correct: 1,
@@ -314,8 +335,12 @@ System.out.println(Status.PENDING.compareTo(Status.SHIPPED));`,
       code: `enum Plan {
     FREE(0), PRO(15), TEAM(40);
     private final int price;
-    Plan(int price) { this.price = price; }
-    int getPrice() { return price; }
+    Plan(int price) {
+        this.price = price;
+    }
+    int getPrice() {
+        return price;
+    }
 }
 System.out.println(Plan.PRO.getPrice());`,
       options: ["0", "15", "40", "1"], correct: 1,
@@ -363,17 +388,17 @@ String describe(Plan p) {
     {"section":"if / else and the Ternary Operator","question":"What does this print?","options":["C honours","B honours","B standard","BC honours"],"correct":1,"explanation":"else-if branches are checked top to bottom and only the first true one runs. 80 >= 80, so the ternary picks \"honours\".","code":"int score = 80;\nString grade;\nif (score >= 90) grade = \"A\";\nelse if (score >= 80) grade = \"B\";\nelse if (score >= 70) grade = \"C\";\nelse grade = \"F\";\nString label = score >= 80 ? \"honours\" : \"standard\";\nSystem.out.println(grade + \" \" + label);"},
     {"section":"if / else and the Ternary Operator","question":"What happens when this code is compiled and run?","options":["It prints has items","It prints empty","Compile error — an int isn't a boolean","has items — any non-zero int counts as true"],"correct":2,"explanation":"A Java condition must be a boolean. Unlike some languages, an int can't be used as a condition — write items > 0.","code":"int items = 3;\nif (items) {\n    System.out.println(\"has items\");\n} else {\n    System.out.println(\"empty\");\n}"},
     {"section":"if / else and the Ternary Operator","question":"What gets printed, in order?","options":["mild 15, ok","cold 15, ok","mild 10, ok","mild 510, ok"],"correct":0,"explanation":"Chained ternaries are checked left to right: 18 > 25 is false and 18 > 15 is true. The parentheses make fee + 10 add numbers before the string is joined.","code":"int temp = 18;\nString feel = temp > 25 ? \"hot\" : temp > 15 ? \"mild\" : \"cold\";\nint fee = temp < 20 ? 5 : 0;\nSystem.out.println(feel + \" \" + (fee + 10));\nSystem.out.println(temp > 30 ? \"warning\" : \"ok\");"},
-    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["b","bc","bcdz","bcz"],"correct":1,"explanation":"Execution starts at case 2 and falls through into case 3 until the break.","code":"int level = 2;\nString out = \"\";\nswitch (level) {\n    case 1: out += \"a\";\n    case 2: out += \"b\";\n    case 3: out += \"c\"; break;\n    case 4: out += \"d\";\n    default: out += \"z\";\n}\nSystem.out.println(out);"},
-    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["other","other two three","other two","one other two"],"correct":2,"explanation":"No case matches 9, so execution starts at default — and default falls through into the case below it until the break.","code":"int code = 9;\nString out = \"\";\nswitch (code) {\n    case 1: out += \"one \";\n    default: out += \"other \";\n    case 2: out += \"two \";\n        break;\n    case 3: out += \"three \";\n}\nSystem.out.println(out.trim());"},
-    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["full","write","Compile error — you can't switch on a String","read"],"correct":3,"explanation":"switch on a String works, but the match is case-sensitive: \"Admin\" isn't \"admin\", so default runs.","code":"String role = \"Admin\";\nString access;\nswitch (role) {\n    case \"admin\": access = \"full\"; break;\n    case \"editor\": access = \"write\"; break;\n    default: access = \"read\";\n}\nSystem.out.println(access);"},
-    {"section":"Classic switch and Fall-Through","question":"What happens when this code is compiled and run?","options":["Compile error — a switch can't use a long","It prints two, then done","It prints done — no case matches a long","It prints one, two, then done"],"correct":0,"explanation":"A switch works on int-compatible types (byte, short, char, int), their wrappers, String and enums — not on long, double or boolean.","code":"long id = 2L;\nswitch (id) {\n    case 1: System.out.println(\"one\"); break;\n    case 2: System.out.println(\"two\"); break;\n}\nSystem.out.println(\"done\");"},
+    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["b","bc","bcdz","bcz"],"correct":1,"explanation":"Execution starts at case 2 and falls through into case 3 until the break.","code":"int level = 2;\nString out = \"\";\nswitch (level) {\n    case 1:\n        out += \"a\";\n    case 2:\n        out += \"b\";\n    case 3:\n        out += \"c\";\n        break;\n    case 4:\n        out += \"d\";\n    default:\n        out += \"z\";\n}\nSystem.out.println(out);"},
+    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["other","other two three","other two","one other two"],"correct":2,"explanation":"No case matches 9, so execution starts at default — and default falls through into the case below it until the break.","code":"int code = 9;\nString out = \"\";\nswitch (code) {\n    case 1:\n        out += \"one \";\n    default:\n        out += \"other \";\n    case 2:\n        out += \"two \";\n        break;\n    case 3:\n        out += \"three \";\n}\nSystem.out.println(out.trim());"},
+    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["full","write","Compile error — you can't switch on a String","read"],"correct":3,"explanation":"switch on a String works, but the match is case-sensitive: \"Admin\" isn't \"admin\", so default runs.","code":"String role = \"Admin\";\nString access;\nswitch (role) {\n    case \"admin\":\n        access = \"full\";\n        break;\n    case \"editor\":\n        access = \"write\";\n        break;\n    default:\n        access = \"read\";\n}\nSystem.out.println(access);"},
+    {"section":"Classic switch and Fall-Through","question":"What happens when this code is compiled and run?","options":["Compile error — a switch can't use a long","It prints two, then done","It prints done — no case matches a long","It prints one, two, then done"],"correct":0,"explanation":"A switch works on int-compatible types (byte, short, char, int), their wrappers, String and enums — not on long, double or boolean.","code":"long id = 2L;\nswitch (id) {\n    case 1:\n        System.out.println(\"one\");\n        break;\n    case 2:\n        System.out.println(\"two\");\n        break;\n}\nSystem.out.println(\"done\");"},
     {"section":"Switch Expressions (Arrow Syntax)","question":"What does this print?","options":["spring summer autumn","spring","autumn","winter"],"correct":1,"explanation":"Several labels can share an arrow case, and arrow cases never fall through.","code":"int month = 4;\nString season = switch (month) {\n    case 12, 1, 2 -> \"winter\";\n    case 3, 4, 5 -> \"spring\";\n    case 6, 7, 8 -> \"summer\";\n    default -> \"autumn\";\n};\nSystem.out.println(season);"},
     {"section":"Switch Expressions (Arrow Syntax)","question":"What does this print?","options":["15","99","60","0"],"correct":2,"explanation":"A case with a block uses yield to return the switch expression's value: 15 × 4.","code":"String plan = \"PRO\";\nint seats = 4;\nint price = switch (plan) {\n    case \"FREE\" -> 0;\n    case \"PRO\" -> {\n        int perSeat = 15;\n        yield perSeat * seats;\n    }\n    default -> 99;\n};\nSystem.out.println(price);"},
     {"section":"Switch Expressions (Arrow Syntax)","question":"What does this print?","options":["Mon","Mon Tue Other","Mon Tue","Other"],"correct":0,"explanation":"Arrow cases never fall through, so only the matching case runs — no break needed.","code":"int day = 1;\nString out = \"\";\nswitch (day) {\n    case 1 -> out += \"Mon \";\n    case 2 -> out += \"Tue \";\n    default -> out += \"Other \";\n}\nSystem.out.println(out.trim());"},
     {"section":"Switch Expressions (Arrow Syntax)","question":"What happens when this code is compiled and run?","options":["It prints two","two — 1 and 2 are the only values used here","Compile error — the switch isn't exhaustive","It prints null"],"correct":2,"explanation":"A switch expression must handle every possible value. An int has many more values than 1 and 2, so it needs a default.","code":"int n = 2;\nString word = switch (n) {\n    case 1 -> \"one\";\n    case 2 -> \"two\";\n};\nSystem.out.println(word);"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["4","3","10","5"],"correct":0,"explanation":"i takes the values 1, 4, 7 and 10 — <= includes 10 — then 13 ends the loop.","code":"int count = 0;\nfor (int i = 1; i <= 10; i += 3) {\n    count++;\n}\nSystem.out.println(count);"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["135","024","1","13"],"correct":3,"explanation":"continue skips the even numbers. At i = 5, break ends the loop before 5 is added.","code":"String out = \"\";\nfor (int i = 0; i < 6; i++) {\n    if (i % 2 == 0) continue;\n    if (i == 5) break;\n    out += i;\n}\nSystem.out.println(out);"},
-    {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["0 0","0 1","1 1","1 0"],"correct":1,"explanation":"while checks first, so it may run zero times. do-while checks after the body, so it always runs at least once.","code":"int a = 5, runsA = 0;\nwhile (a < 5) { runsA++; a++; }\n\nint b = 5, runsB = 0;\ndo { runsB++; b++; } while (b < 5);\n\nSystem.out.println(runsA + \" \" + runsB);"},
+    {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["0 0","0 1","1 1","1 0"],"correct":1,"explanation":"while checks first, so it may run zero times. do-while checks after the body, so it always runs at least once.","code":"int a = 5, runsA = 0;\nwhile (a < 5) {\n    runsA++;\n    a++;\n}\n\nint b = 5, runsB = 0;\ndo {\n    runsB++;\n    b++;\n} while (b < 5);\n\nSystem.out.println(runsA + \" \" + runsB);"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["1 2 3 2 3 6 9","1 2 3","1 2 3 2","1 2 3 2 6 3 6 9"],"correct":2,"explanation":"break outer exits both loops at i = 2, j = 2. A plain break would only have left the inner loop.","code":"String out = \"\";\nouter:\nfor (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 3; j++) {\n        if (i * j == 4) break outer;\n        out += i * j + \" \";\n    }\n}\nSystem.out.println(out.trim());"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["245 1","175 2","245 2","245 3"],"correct":2,"explanation":"The index loop adds all three scores. The enhanced for walks every element and counts the two that are at least 85.","code":"int[] scores = {70, 85, 90};\nint total = 0;\nfor (int i = 0; i < scores.length; i++) total += scores[i];\nint count = 0;\nfor (int s : scores) if (s >= 85) count++;\nSystem.out.println(total + \" \" + count);"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["6","9","3","4"],"correct":0,"explanation":"The inner loop starts at i, so it runs 3, then 2, then 1 times.","code":"int count = 0;\nfor (int i = 0; i < 3; i++) {\n    for (int j = i; j < 3; j++) {\n        count++;\n    }\n}\nSystem.out.println(count);"},
@@ -381,14 +406,14 @@ String describe(Plan p) {
     {"section":"Enums","question":"What gets printed, in order?","options":["SHIPPED 3, 4 true","SHIPPED 2, 4 true","SHIPPED 2, 3 true","SHIPPED 2, 4 false"],"correct":1,"explanation":"ordinal() is zero-based. values() has all four constants, and valueOf returns the same single instance, so == is true.","code":"enum Status { PENDING, PAID, SHIPPED, DELIVERED }\n\nStatus s = Status.SHIPPED;\nSystem.out.println(s.name() + \" \" + s.ordinal());\nSystem.out.println(Status.values().length + \" \" + (s == Status.valueOf(\"SHIPPED\")));"},
     {"section":"Enums","question":"What does this print?","options":["1","MEDIUM","bad size","null"],"correct":2,"explanation":"valueOf is case-sensitive and throws IllegalArgumentException when the name doesn't match exactly.","code":"enum Size { SMALL, MEDIUM, LARGE }\n\nString input = \"medium\";\ntry {\n    Size s = Size.valueOf(input);\n    System.out.println(s.ordinal());\n} catch (IllegalArgumentException e) {\n    System.out.println(\"bad size\");\n}"},
     {"section":"Enums","question":"What does this print?","options":["L0H1","L0H2","L1H3","L0M1H2"],"correct":1,"explanation":"values() returns the constants in declaration order, and skipping MEDIUM doesn't change HIGH's ordinal (2).","code":"enum Level { LOW, MEDIUM, HIGH }\n\nString out = \"\";\nfor (Level l : Level.values()) {\n    if (l == Level.MEDIUM) continue;\n    out += l.name().charAt(0) + \"\" + l.ordinal();\n}\nSystem.out.println(out);"},
-    {"section":"Enums with Fields, Constructors and Methods","question":"What does this print?","options":["55 40","0 2","55 3","55 2"],"correct":3,"explanation":"Each constant passes its own price to the constructor. TEAM is the third constant, so its ordinal is 2.","code":"enum Plan {\n    FREE(0), PRO(15), TEAM(40);\n    private final int price;\n    Plan(int price) { this.price = price; }\n    int getPrice() { return price; }\n}\nint total = 0;\nfor (Plan p : Plan.values()) total += p.getPrice();\nSystem.out.println(total + \" \" + Plan.TEAM.ordinal());"},
-    {"section":"Enums with Fields, Constructors and Methods","question":"What happens when this code is compiled and run?","options":["Compile error — enums can't be created with new","It prints PRO","It prints null","It prints a new constant with a price of 25"],"correct":0,"explanation":"An enum's constructor is always private and only runs for the declared constants. You can't call new on an enum.","code":"enum Plan {\n    FREE(0), PRO(15);\n    private final int price;\n    Plan(int price) { this.price = price; }\n}\nPlan custom = new Plan(25);\nSystem.out.println(custom);"},
-    {"section":"Enums with Fields, Constructors and Methods","question":"What does this print?","options":["pack","wait pack track","pack track","track"],"correct":2,"explanation":"Enum case labels use the bare constant names. A classic switch on an enum falls through too, so PAID runs into SHIPPED.","code":"enum Status { PENDING, PAID, SHIPPED }\n\nStatus s = Status.PAID;\nString out = \"\";\nswitch (s) {\n    case PENDING: out += \"wait \";\n    case PAID: out += \"pack \";\n    case SHIPPED: out += \"track \";\n}\nSystem.out.println(out.trim());"},
-    {"section":"Common Traps","question":"What happens when this runs?","options":["It prints other","It prints wait","Compile error — s might be null","It throws NullPointerException"],"correct":3,"explanation":"Switching on a null enum (or String) throws NullPointerException. default doesn't catch null.","code":"enum Status { PENDING, PAID }\n\nStatus s = null;\nString out;\nswitch (s) {\n    case PENDING: out = \"wait\"; break;\n    default: out = \"other\";\n}\nSystem.out.println(out);"},
+    {"section":"Enums with Fields, Constructors and Methods","question":"What does this print?","options":["55 40","0 2","55 3","55 2"],"correct":3,"explanation":"Each constant passes its own price to the constructor. TEAM is the third constant, so its ordinal is 2.","code":"enum Plan {\n    FREE(0), PRO(15), TEAM(40);\n    private final int price;\n    Plan(int price) {\n        this.price = price;\n    }\n    int getPrice() {\n        return price;\n    }\n}\nint total = 0;\nfor (Plan p : Plan.values()) total += p.getPrice();\nSystem.out.println(total + \" \" + Plan.TEAM.ordinal());"},
+    {"section":"Enums with Fields, Constructors and Methods","question":"What happens when this code is compiled and run?","options":["Compile error — enums can't be created with new","It prints PRO","It prints null","It prints a new constant with a price of 25"],"correct":0,"explanation":"An enum's constructor is always private and only runs for the declared constants. You can't call new on an enum.","code":"enum Plan {\n    FREE(0), PRO(15);\n    private final int price;\n    Plan(int price) {\n        this.price = price;\n    }\n}\nPlan custom = new Plan(25);\nSystem.out.println(custom);"},
+    {"section":"Enums with Fields, Constructors and Methods","question":"What does this print?","options":["pack","wait pack track","pack track","track"],"correct":2,"explanation":"Enum case labels use the bare constant names. A classic switch on an enum falls through too, so PAID runs into SHIPPED.","code":"enum Status { PENDING, PAID, SHIPPED }\n\nStatus s = Status.PAID;\nString out = \"\";\nswitch (s) {\n    case PENDING:\n        out += \"wait \";\n    case PAID:\n        out += \"pack \";\n    case SHIPPED:\n        out += \"track \";\n}\nSystem.out.println(out.trim());"},
+    {"section":"Common Traps","question":"What happens when this runs?","options":["It prints other","It prints wait","Compile error — s might be null","It throws NullPointerException"],"correct":3,"explanation":"Switching on a null enum (or String) throws NullPointerException. default doesn't catch null.","code":"enum Status { PENDING, PAID }\n\nStatus s = null;\nString out;\nswitch (s) {\n    case PENDING:\n        out = \"wait\";\n        break;\n    default:\n        out = \"other\";\n}\nSystem.out.println(out);"},
     {"section":"Enums with Fields, Constructors and Methods","question":"What does this print?","options":["Paid 3","No cost","Paid 2","Compile error — a default case is required"],"correct":2,"explanation":"Every constant is handled, so the enum switch expression is exhaustive without a default.","code":"enum Plan { FREE, PRO, TEAM }\n\nPlan p = Plan.TEAM;\nString label = switch (p) {\n    case FREE -> \"No cost\";\n    case PRO, TEAM -> \"Paid \" + p.ordinal();\n};\nSystem.out.println(label);"},
     {"section":"Common Traps","question":"A system saved Priority.HIGH.ordinal() under the old enum, then loads it with the new enum. What does this print?","options":["1 HIGH","2 HIGH","1 MEDIUM","2 MEDIUM"],"correct":2,"explanation":"ordinal() is just the position. Adding MEDIUM moved HIGH to 2, so the saved 1 now means MEDIUM — which is why ordinals shouldn't be stored.","code":"enum Priority { LOW, HIGH }\nenum PriorityV2 { LOW, MEDIUM, HIGH }\n\nint saved = Priority.HIGH.ordinal();\nPriorityV2 loaded = PriorityV2.values()[saved];\nSystem.out.println(saved + \" \" + loaded);"},
     {"section":"Common Traps","question":"What does this print?","options":["out of bounds after 15","out of bounds after 0","out of bounds after 9","It never prints — the loop stops at 6"],"correct":0,"explanation":"<= runs one extra time. Index 3 doesn't exist, but by then all three values (15) have been added.","code":"int[] data = {4, 5, 6};\nint sum = 0;\ntry {\n    for (int i = 0; i <= data.length; i++) sum += data[i];\n} catch (ArrayIndexOutOfBoundsException e) {\n    System.out.println(\"out of bounds after \" + sum);\n}"},
-    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["3","2","0","4"],"correct":1,"explanation":"An empty case 'B' falls through into case 'C', so the two labels share code. char works in a switch.","code":"char grade = 'B';\nint points;\nswitch (grade) {\n    case 'A': points = 4; break;\n    case 'B':\n    case 'C': points = 2; break;\n    default: points = 0;\n}\nSystem.out.println(points);"},
+    {"section":"Classic switch and Fall-Through","question":"What does this print?","options":["3","2","0","4"],"correct":1,"explanation":"An empty case 'B' falls through into case 'C', so the two labels share code. char works in a switch.","code":"char grade = 'B';\nint points;\nswitch (grade) {\n    case 'A':\n        points = 4;\n        break;\n    case 'B':\n    case 'C':\n        points = 2;\n        break;\n    default:\n        points = 0;\n}\nSystem.out.println(points);"},
     {"section":"Switch Expressions (Arrow Syntax)","question":"What does this print?","options":["error","ok","missing","missing /users"],"correct":3,"explanation":"The block case runs its statements and yields the value for the whole switch expression.","code":"String status = \"404\";\nString msg = switch (status) {\n    case \"200\", \"201\" -> \"ok\";\n    case \"404\" -> {\n        String path = \"/users\";\n        yield \"missing \" + path;\n    }\n    default -> \"error\";\n};\nSystem.out.println(msg);"},
     {"section":"Loops, break, continue and Labels","question":"What does this print?","options":["3","6","9","1"],"correct":1,"explanation":"continue outer moves to the next i as soon as j passes i, so the counts are 1, 2 and 3.","code":"int found = 0;\nouter:\nfor (int i = 0; i < 3; i++) {\n    for (int j = 0; j < 3; j++) {\n        if (j > i) continue outer;\n        found++;\n    }\n}\nSystem.out.println(found);"},
     {"section":"Enums","question":"What does this print?","options":["true 3 1","false 3 1","true 3 2","true 5 1"],"correct":0,"explanation":"Each constant is a single instance, so == is true. name() is \"RED\", and GREEN is at position 1.","code":"enum Color { RED, GREEN }\n\nColor a = Color.valueOf(\"RED\");\nColor b = Color.RED;\nString n = a.name();\nSystem.out.println((a == b) + \" \" + n.length() + \" \" + Color.GREEN.ordinal());"},

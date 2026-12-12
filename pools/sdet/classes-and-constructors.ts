@@ -42,9 +42,16 @@ export const pool: TopicPool = {
     q(C, "Where must this(...) appear?", ["Anywhere in the constructor body", "As the first statement of the constructor", "As the last statement of the constructor", "In a regular method, not a constructor"], 1, "First line."),
     q(C, "Can a constructor call both this(...) and super(...)?", ["Yes, in either order", "No — only one, and it must be first", "Only this(...) then super(...)", "Only in abstract classes"], 1, "One or the other."),
     q(C, "Why chain constructors?", ["It makes construction faster", "Keeps defaults and assignments in one place", "Java requires constructors to chain", "It makes the fields static"], 1, "DRY."),
-    q(C, "What does new User() set role to?", ["null", "\"STUDENT\"", "\"ADMIN\"", "Compile error"], 1, "Chain to (email, \"STUDENT\").", `User() { this("test@example.com"); }
-User(String email) { this(email, "STUDENT"); }
-User(String email, String role) { this.email = email; this.role = role; }`),
+    q(C, "What does new User() set role to?", ["null", "\"STUDENT\"", "\"ADMIN\"", "Compile error"], 1, "Chain to (email, \"STUDENT\").", `User() {
+    this("test@example.com");
+}
+User(String email) {
+    this(email, "STUDENT");
+}
+User(String email, String role) {
+    this.email = email;
+    this.role = role;
+}`),
     q(C, "Two constructors User(String a) and User(String b). Result?", ["They're overloaded correctly", "Compile error — same signature", "It works; the last one wins", "A runtime error on creation"], 1, "Names don't matter, types do."),
     q(C, "Constructor A calls this(...) on B, B calls this(...) on A. Result?", ["It works, alternating between them", "Compile error — recursive constructor invocation", "A stack overflow, but only at runtime", "It creates objects without end"], 1, "Detected by compiler."),
     q(C, "Which is a common alternative to many overloaded constructors?", ["Static fields", "The builder pattern", "Interfaces", "Enums only"], 1, "Readable object creation."),
@@ -53,8 +60,16 @@ User(String email, String role) { this.email = email; this.role = role; }`),
     q(D, "What does every subclass constructor do first?", ["Nothing — it starts with its own body", "Calls a superclass constructor (explicitly or not)", "Calls the main method of the application", "Calls toString on the new object"], 1, "super() chain."),
     q(D, "Parent has only Parent(String). Child has Child() { }. Result?", ["It works — Java adds the matching call", "Compile error — implicit super() has no match", "A runtime error when Child is created", "The parent part of the object is left null"], 1, "Must call super(arg)."),
     q(D, "Where must super(...) appear?", ["Anywhere in the constructor", "The first statement in the constructor", "The last statement in the constructor", "Inside a static block"], 1, "First line."),
-    q(D, "What does this print?", ["CA", "AC", "C", "A"], 1, "Parent constructor runs first.", `class A { A() { System.out.print("A"); } }
-class C extends A { C() { System.out.print("C"); } }
+    q(D, "What does this print?", ["CA", "AC", "C", "A"], 1, "Parent constructor runs first.", `class A {
+    A() {
+        System.out.print("A");
+    }
+}
+class C extends A {
+    C() {
+        System.out.print("C");
+    }
+}
 new C();`),
     q(D, "In a Page Object hierarchy, BasePage(WebDriver) is the only constructor. DashboardPage must?", ["Nothing extra — it's inherited", "Call super(driver) in its constructor", "Be declared abstract", "Be declared static"], 1, "Explicit super."),
     q(D, "protected fields in BasePage are accessible to?", ["Nobody outside BasePage itself", "Subclasses and classes in the same package", "Only BasePage and its inner classes", "Every class in every package"], 1, "protected access."),
@@ -64,9 +79,15 @@ new C();`),
     q(E, "When do static initialisers run?", ["Each time an object is created", "Once, when the class is first loaded", "Never, unless called", "On garbage collection"], 1, "Class initialisation."),
     q(E, "For a new object, what runs first?", ["Subclass field initialisers", "The superclass constructor", "Subclass constructor body", "Static blocks every time"], 1, "Parent first."),
     q(E, "What does this print?", ["CBS", "SBC", "BSC", "BCS"], 1, "Static, then instance block, then constructor.", `class X {
-    static { System.out.print("S"); }
-    { System.out.print("B"); }
-    X() { System.out.print("C"); }
+    static {
+        System.out.print("S");
+    }
+    {
+        System.out.print("B");
+    }
+    X() {
+        System.out.print("C");
+    }
 }
 new X();`),
     q(E, "Same class X, new X() called twice. Output?", ["SBCSBC", "SBCBC", "SBC", "BCBC"], 1, "Static runs once."),
@@ -75,8 +96,14 @@ new X();`),
     q(E, "Why avoid calling overridable methods in a constructor?", ["It makes object construction noticeably slower", "A subclass override may run before its fields are set", "It's a compile error in all recent Java versions", "The JVM refuses to call overridable methods there"], 1, "Partially built object."),
     q(E, "A final instance field can be assigned in?", ["Any method of the class, as long as it's only once", "Its declaration, an instance initialiser, or every constructor", "A static initialiser block when the class first loads", "Only the main method, before any objects are created"], 1, "Exactly once."),
     q(E, "A static final constant like MAX = 10 is initialised?", ["Per object", "Once per class", "Never", "In each constructor"], 1, "Class constant."),
-    q(A, "What does this print?", ["0", "2", "1", "Compile error"], 1, "Static counter shared.", `class Page { static int created = 0; Page() { created++; } }
-new Page(); new Page();
+    q(A, "What does this print?", ["0", "2", "1", "Compile error"], 1, "Static counter shared.", `class Page {
+    static int created = 0;
+    Page() {
+        created++;
+    }
+}
+new Page();
+new Page();
 System.out.println(Page.created);`),
   ],
 };

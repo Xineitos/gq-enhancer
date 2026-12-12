@@ -35,7 +35,10 @@ export const pool: TopicPool = {
     q(B, "What's wrong with this singleton?", ["Nothing — it's thread-safe as written", "currentUser is shared; requests overwrite it", "It won't compile without synchronized", "It's actually a prototype bean"], 1, "Per-request data must not live in singleton fields.", `@Service
 public class CheckoutService {
     private String currentUser;
-    public void checkout(String user) { this.currentUser = user; ... }
+    public void checkout(String user) {
+        this.currentUser = user;
+                ...
+    }
 }`),
     q(B, "Where should per-request data live instead of singleton fields?", ["Static fields on the singleton", "Method variables or request-scoped beans", "System properties set per request", "The singleton's own instance fields"], 1, "Local variables are per call, so per thread."),
     q(B, "Which singleton fields are safe?", ["Mutable counters and per-request data fields", "Final injected dependencies and immutable config", "Data that belongs to the current request", "Details about the current user's session"], 1, "Things that never change after startup are safe to share."),
