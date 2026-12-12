@@ -154,5 +154,7 @@ export async function masterPoolSizes(userId: string, pathId: string): Promise<R
 
 /** True when the topic has an active question pool. */
 export async function hasTopicPool(userId: string, subject: string, slug: string): Promise<boolean> {
-  return ((await topicRows(userId)).get(topicKey(subject, slug))?.active ?? 0) > 0;
+  // Pool mode only once a full test can be drawn (same size rule as the draw itself).
+  const active = (await topicRows(userId)).get(topicKey(subject, slug))?.active ?? 0;
+  return active > 0 && active >= testSizeFor(active);
 }

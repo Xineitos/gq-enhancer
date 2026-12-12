@@ -8,8 +8,7 @@ import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pathIncludesTopic } from "@/lib/pools/path-topics";
 import { canAccessMasterTest, canAccessTopicOrCustom } from "@/lib/custom-master-paths";
-import {
-  QUESTIONS_PER_TEST,
+import {
   testSizeFor,
   availableQuestionIds,
   drawTest,
@@ -103,23 +102,6 @@ function topicInfo(subject: string, slug: string) {
   return { subject, slug, title: getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ") };
 }
 
-/** True when a topic has an active pool (used by the test page to pick pool mode vs legacy tests). */
-export async function topicHasPool(subject: string, topicSlug: string): Promise<boolean> {
-  try {
-    const admin = createAdminClient();
-    const { count, error } = await admin
-      .from("pool_questions")
-      .select("id", { count: "exact", head: true })
-      .eq("kind", "topic")
-      .eq("subject", subject)
-      .eq("topic_slug", topicSlug)
-      .eq("status", "active");
-    if (error) return false; // e.g. migration not run yet → fall back to legacy tests
-    return (count ?? 0) >= QUESTIONS_PER_TEST;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Resume the student's open test for this topic, or draw a new one.
@@ -127,6 +109,8 @@ export async function topicHasPool(subject: string, topicSlug: string): Promise<
  */
 export async function startTopicTest(subject: string, topicSlug: string, pathId?: string): Promise<StartResult> {
   try {
+    // Master sessions share the sessions table ("master:<domain>"); they only go through startMasterTest.
+    if (topicSlug.startsWith("master:")) return { status: "unavailable" };
     const userId = await requireUserId();
     if (!(await canAccessTopicOrCustom(userId, subject, topicSlug))) return { status: "unavailable" };
     const admin = createAdminClient();
@@ -200,6 +184,8 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
       blocked,
     });
 
+    // Fewer active questions than one test needs: the pool isn't ready (not "you used everything").
+    if (pool.length + extras.length < testSizeFor(pool.length)) return { status: "unavailable" };
     const drawn = drawTest(available, testSizeFor(pool.length));
     if (!drawn) return { status: "exhausted" };
 
@@ -259,6 +245,7 @@ export async function submitTopicTest(sessionId: string, answers: Record<number,
     if (error) throw new Error(error.message);
     if (!sessionData) throw new Error("Test not found");
     const session = sessionData as SessionRow;
+    if (session.topic_slug.startsWith("master:")) throw new Error("Test not found");
     if (session.submitted_at) throw new Error("This test has already been submitted");
 
     const total = session.question_ids.length;
@@ -348,23 +335,6 @@ export type MasterSubmitResult =
     }
   | { status: "error"; message: string };
 
-/** Active master-pool counts per topic for a path (used to show which master tests are ready). */
-export async function masterPoolCounts(pathId: string): Promise<Record<string, number>> {
-  try {
-    const { data, error } = await createAdminClient()
-      .from("pool_questions")
-      .select("subject, topic_slug")
-      .eq("kind", "master")
-      .eq("path_id", pathId)
-      .eq("status", "active");
-    if (error) return {};
-    const out: Record<string, number> = {};
-    for (const r of data ?? []) out[`${r.subject}/${r.topic_slug}`] = (out[`${r.subject}/${r.topic_slug}`] ?? 0) + 1;
-    return out;
-  } catch {
-    return {};
-  }
-}
 
 export async function startMasterTest(pathId: string, domainSlug: string): Promise<StartResult> {
   try {
@@ -398,6 +368,12 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
     const pool = (poolRes.data ?? []) as { id: string; subject: string; topic_slug: string }[];
     if (pool.length === 0) return { status: "unavailable" };
 
+    // A topic with fewer active questions than its quota (e.g. a lesson added before its master
+    // questions) means the test isn't stocked yet — not that the student used everything.
+    for (const t of spec.topics) {
+      const stocked = pool.filter((q) => q.subject === t.subject && q.topic_slug === t.slug).length;
+      if (stocked < t.quota) return { status: "unavailable" };
+    }
     const drawn: string[] = [];
     for (const t of spec.topics) {
       const available = pool
@@ -434,6 +410,10 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
     const session = sessionData as SessionRow | null;
     if (!session || !session.topic_slug.startsWith("master:")) throw new Error("Master test not found");
     if (session.submitted_at) throw new Error("This test has already been submitted");
+    // The path (or custom master path) may have been hidden since the test started.
+    if (!(await canAccessMasterTest(userId, session.subject, session.topic_slug.slice("master:".length)))) {
+      throw new Error("This master test is no longer available to you");
+    }
     const total = session.question_ids.length;
     for (let i = 0; i < total; i++) if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
 

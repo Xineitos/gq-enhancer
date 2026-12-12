@@ -128,7 +128,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
         <span>/</span>
         <Link href="/admin/users" className="hover:text-ink-muted transition-colors">Users</Link>
         <span>/</span>
-        <span className="text-ink-muted truncate">{displayName}</span>
+        <span aria-current="page" className="text-ink font-semibold truncate">{displayName}</span>
       </div>
 
       {/* Student card: who they are, actions, and path access (opens a row of path pills, like the

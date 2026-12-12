@@ -5,7 +5,17 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
+/** Server actions can be called directly, so every admin action checks the caller is an admin. */
+async function requireAdmin(): Promise<void> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+  const { data: me } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
+  if (me?.role !== 1) throw new Error("Only admins can do this");
+}
+
 export async function clearTestHistory(userId: string) {
+  await requireAdmin();
   const supabase = createAdminClient();
   await Promise.all([
     supabase.from("topic_test_results").delete().eq("user_id", userId),
@@ -14,6 +24,7 @@ export async function clearTestHistory(userId: string) {
 }
 
 export async function deleteAccount(userId: string) {
+  await requireAdmin();
   const supabase = createAdminClient();
   await supabase.auth.admin.deleteUser(userId);
   redirect("/admin/users");

@@ -36,9 +36,9 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
       <div className="flex items-center gap-2 text-xs text-ink-muted">
         <Link href={from ? `/learning-paths?custom=${from.id}` : `/learning-paths?path=${spec.path.id}`} className="hover:text-ink">Learning Paths</Link>
         <span>/</span>
-        <span className={from ? "text-ink" : meta.text}>{from ? from.name : spec.path.label}</span>
+        <span>{from ? from.name : spec.path.label}</span>
         <span>/</span>
-        <span className="text-ink-muted">{title}</span>
+        <span aria-current="page" className="text-ink font-semibold">{title}</span>
       </div>
       <TestHeader
         title={title}

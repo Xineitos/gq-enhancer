@@ -107,7 +107,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
     } finally {
       setSaving(false);
     }
-  }, [subject, topicSlug, variantIndex, score, questions.length]);
+  }, [subject, topicSlug, variantIndex, score, questions, answers]);
 
   function toggleFlag(qi: number) {
     setFlagged((prev) => {

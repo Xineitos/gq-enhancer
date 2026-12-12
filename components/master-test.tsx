@@ -137,7 +137,7 @@ export default function MasterTest({ testSet }: Props) {
     } finally {
       setSaving(false);
     }
-  }, [testSet.subject, variantIndex, score, questions.length]);
+  }, [testSet.subject, variantIndex, score, questions, answers, missedTopics, topicScores]);
 
   function toggleFlag(qi: number) {
     setFlagged((prev) => {
