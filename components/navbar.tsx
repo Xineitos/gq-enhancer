@@ -19,13 +19,10 @@ import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export default function Navbar({
   user,
-  darkModeAccess = false,
   initialDark = false,
   isAdmin = false,
 }: {
   user: AuthUser | null;
-  /** Granted per user by an admin; only then is the theme toggle shown */
-  darkModeAccess?: boolean;
   initialDark?: boolean;
   /** Admins see the Admin link */
   isAdmin?: boolean;
@@ -137,8 +134,7 @@ export default function Navbar({
         </nav>
 
         <div className="mt-auto flex flex-col gap-1">
-          {darkModeAccess && (
-            <button
+          <button
               type="button"
               onClick={toggleTheme}
               role="switch"
@@ -154,7 +150,6 @@ export default function Navbar({
                 <span className={`absolute top-[3px] w-[14px] h-[14px] rounded-full bg-panel shadow-sm transition-[left] duration-200 ${dark ? "left-[19px]" : "left-[3px]"}`} />
               </span>}
             </button>
-          )}
           <Link
             href="/profile"
             title={mini ? "Profile" : undefined}
@@ -209,8 +204,7 @@ export default function Navbar({
               {navLink("/learning-paths", "Learning Paths")}
               {isAdmin && navLink("/admin", "Admin")}
 
-              {darkModeAccess && (
-                <button
+              <button
                   type="button"
                   onClick={toggleTheme}
                   aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
@@ -228,7 +222,6 @@ export default function Navbar({
                     </svg>
                   )}
                 </button>
-              )}
 
               <div className="relative ml-3" ref={dropdownRef}>
                 <button onClick={() => setOpen(!open)} className="focus:outline-none">

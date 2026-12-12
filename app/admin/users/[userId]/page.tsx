@@ -2,7 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import UserActions from "./user-actions";
-import DarkModeAccess from "./dark-mode-access";
 import PathAccess from "./path-access";
 import ToReviewCard, { CompletedCard } from "@/components/to-review-card";
 import { completedList, reviewList } from "@/lib/pools/review-list";
@@ -53,7 +52,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     { data: topicRows, error: topicError },
     { data: masterRows, error: masterError },
     testsLeft,
-    { data: profileRow },
     pathSettings,
     pathOverrides,
     customPathList,
@@ -70,8 +68,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     ),
     // Tests left per topic (pool usage) — only needed on the overview tab.
     showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
-    // "*" so this still works before migration 015 adds dark_mode_access
-    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     getPathSettings(),
     getUserPathOverrides(userId),
     listCustomMasterPaths(),
@@ -95,7 +91,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       mode: (o === undefined ? "default" : o ? "show" : "hide") as PathAccessMode,
     };
   });
-  const darkModeAccess = Boolean((profileRow as { dark_mode_access?: boolean } | null)?.dark_mode_access);
 
   if (userError || !user) notFound();
 
@@ -160,7 +155,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
         </div>
       </section>
 
-      <DarkModeAccess userId={userId} initial={darkModeAccess} />
 
       {/* Tabs */}
       <div className="flex gap-6 border-b border-line">
