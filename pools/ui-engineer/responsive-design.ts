@@ -38,7 +38,7 @@ export const pool: TopicPool = {
     q(B, "What does @media (hover: hover) detect?", ["The mouse's current position", "If the main input can hover", "Whether there's a touch screen", "Whether a keyboard is attached"], 1, "Avoid hover-only UI on touch."),
 
     q(C, "What is rem relative to?", ["The parent font size", "The root (html) font size", "The viewport", "Pixels"], 1, "Predictable scaling."),
-    q(C, "What is em relative to?", ["The root font size", "Its own font size", "The viewport width", "A fixed 16px"], 1, "Compounds when nested."),
+    q(C, "What is em relative to?", ["The root font size", "Its own font size", "The viewport width", "A fixed 16px"], 1, "The element's own font size — or the parent's when used in font-size itself — which is why nested em sizes compound."),
     q(C, "Why prefer rem over px for font sizes?", ["Browsers require rem for fonts", "It follows user font settings", "It renders faster than px", "It makes the CSS file smaller"], 1, "Accessibility."),
     q(C, "What does 1vw equal?", ["1px", "1% of the viewport width", "1% of the parent", "1rem"], 1, "vh for height."),
     q(C, "Why is 100vh tricky on mobile browsers?", ["It's invalid on mobile browsers", "Toolbars change it; use dvh/svh", "It's always slightly too small", "It's fine — it works everywhere"], 1, "Dynamic viewport units."),

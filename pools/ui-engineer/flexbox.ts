@@ -44,7 +44,7 @@ export const pool: TopicPool = {
 
     q(C, "What is the default flex-wrap?", ["wrap", "nowrap", "wrap-reverse", "auto"], 1, "Items squeeze onto one line."),
     q(C, "What does flex-wrap: wrap do?", ["Hides any overflow", "Lets items move to new lines", "Reverses the item order", "Always stacks them vertically"], 1, "Multi-line flex."),
-    q(C, "When does align-content have an effect?", ["Always, on any single-line flex container", "With multiple lines and spare cross space", "Never — it's a grid-only property", "Only when flex-direction is column"], 1, "Aligns the lines."),
+    q(C, "When does align-content have an effect?", ["Always, on any single-line flex container", "When it can wrap and has spare cross space", "Never — it's a grid-only property", "Only when flex-direction is column"], 1, "It positions the flex lines, so it needs flex-wrap: wrap and extra room on the cross axis; without wrap it does nothing."),
     q(C, "What's the difference between align-items and align-content?", ["None — they're aliases", "Items within a line vs lines in the box", "Lines in the box vs items in a line", "align-content is grid-only"], 1, "Lines vs items."),
     q(C, "What does flex-flow: row wrap mean?", ["It's invalid shorthand", "Short for direction row + wrap", "Sets wrap only", "Sets row only"], 1, "Shorthand."),
     q(C, "Cards should wrap onto new rows on small screens. What's needed?", ["float: left on each card with a width", "flex-wrap: wrap plus a min card width", "flex-wrap: nowrap with a larger gap", "display: block on each of the cards"], 1, "Responsive wrapping."),
@@ -54,7 +54,7 @@ export const pool: TopicPool = {
     q(D, "Two items have flex-grow 1 and 2. How is extra space shared?", ["Equally between them", "The second gets twice as much", "All of it to the first", "None — it stays empty"], 1, "Ratios of free space."),
     q(D, "What does flex-shrink: 0 do?", ["Grows the item", "Stops it shrinking", "Hides the item", "Wraps the item"], 1, "Good for fixed sidebars."),
     q(D, "What is flex-basis?", ["The item's colour or background", "Its starting main-axis size", "The gap placed after the item", "Its visual order in the row"], 1, "Like width in a row."),
-    q(D, "What does flex: 1 expand to?", ["flex: 1 1 auto", "flex: 1 1 0%", "flex: 0 0 auto", "flex: 1 0 auto"], 1, "Equal-width items regardless of content."),
+    q(D, "What does flex: 1 expand to?", ["flex: 1 1 auto", "flex: 1 1 0%", "flex: 0 0 auto", "flex: 1 0 auto"], 1, "flex: 1 is flex: 1 1 0% — grow, shrink, start from zero — so items share space equally, unless content can't shrink (min-width: auto)."),
     q(D, "What's the default flex value for an item?", ["1 1 0", "0 1 auto", "1 0 auto", "0 0 auto"], 1, "Don't grow, can shrink, size by content."),
     q(D, "What does flex: none mean?", ["The item is hidden", "0 0 auto — fixed size", "1 1 0 — fully flexible", "It's invalid syntax"], 1, "Rigid item."),
     q(D, "What does order: -1 do on one item?", ["Hides the item", "Moves it before order-0 items", "Reverses all the items", "Nothing, as -1 is invalid"], 1, "Visual only."),
