@@ -4,7 +4,6 @@ import { getTestBySlug } from "@/lib/tests";
 import { getLearningPath } from "@/lib/paths/data";
 import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { getLessonBySlug } from "@/lib/lessons";
 import { lessonSteps } from "@/components/lesson-renderer";
@@ -16,6 +15,7 @@ import type { PathId } from "@/lib/paths/data";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 import { createClient } from "@/lib/supabase/server";
+import TopicCrumbs from "@/components/topic-crumbs";
 import { reviewByDomain } from "@/lib/pools/review";
 
 interface Props {
@@ -46,8 +46,6 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   const hasTest = Boolean(getTestBySlug(subject, topicSlug)) || (await hasTopicPool(user.id, subject, topicSlug));
 
   const meta = getSubjectMeta(subject)!;
-  const subjectLabel = meta.label;
-  const subjectColor = meta.text;
 
   // A topic shared between paths is shown under the name the student's path gives it.
   const title = (pathId && pathTopicTitle(pathId, subject, topicSlug)) || topic.title;
@@ -72,12 +70,8 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   return (
     <div className={`${extras ? "max-w-6xl xl:max-w-[1760px]" : "max-w-6xl"} mx-auto px-4 sm:px-6 lg:px-8 py-10`}>
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
-        <Link href={custom ? `/learning-paths?custom=${custom.id}&tab=topics` : meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
-        <span>/</span>
-        <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
-        <span>/</span>
-        <span className="text-ink-muted">{title}</span>
+      <div className="mb-8">
+        <TopicCrumbs subject={subject} slug={topicSlug} title={title} pathId={pathId} custom={custom} />
       </div>
 
       {/* Lesson, one section at a time, ending in the topic test */}

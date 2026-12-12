@@ -1,7 +1,6 @@
 import { getAuthUser } from "@/lib/auth";
 import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { getTestBySlug } from "@/lib/tests";
 import TopicTest from "@/components/topic-test";
@@ -11,6 +10,7 @@ import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
 import TestHeader from "@/components/test-header";
+import TopicCrumbs from "@/components/topic-crumbs";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 
 interface Props {
@@ -55,17 +55,15 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-ink-muted">
-        <Link href={custom ? `/learning-paths?custom=${custom.id}&tab=topics` : meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
-        <span>/</span>
-        <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
-        <span>/</span>
-        <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-ink transition-colors">
-          {title}
-        </Link>
-        <span>/</span>
-        <span className="text-ink-muted">Topic Test</span>
-      </div>
+      <TopicCrumbs
+        subject={subject}
+        slug={topicSlug}
+        title={title}
+        pathId={pathId}
+        custom={custom}
+        titleHref={`/topics/${subject}/${topicSlug}${pathQuery}`}
+        tail="Topic test"
+      />
 
       {/* Header */}
       <TestHeader
