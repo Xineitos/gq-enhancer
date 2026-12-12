@@ -54,7 +54,7 @@ export default async function CustomPathProgress({
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-ink uppercase tracking-wider mb-1">Custom master paths</h2>
+      <h2 className="text-[15px] font-semibold text-ink mb-1">Custom master paths</h2>
       <p className="text-xs text-ink-soft mb-4">
         Paths assigned to this student. Each test is the regular master test, so these results also appear under its learning path.
       </p>

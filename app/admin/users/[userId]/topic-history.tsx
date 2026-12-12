@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Collapsible from "@/components/collapsible";
+import AreaDrill from "@/components/area-drill";
 
 interface QuestionResponse {
   question: string;
@@ -28,9 +29,13 @@ function pct(score: number, total: number) {
   return Math.round((score / total) * 100);
 }
 
+function shortDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 function scoreColor(p: number) {
-  if (p >= 80) return "text-success";
-  if (p >= 60) return "text-warning";
+  if (p === 100) return "text-success";
+  if (p >= 80) return "text-warning";
   return "text-danger";
 }
 
@@ -68,7 +73,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
   return (
     <>
       <section>
-        <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Full Topic Test History</h2>
+        <h2 className="text-[15px] font-semibold text-ink mb-3">Full topic test history</h2>
         <div className="space-y-6">
           {courses.map((course) => {
             const courseCount = course.groups.reduce((n, g) => n + g.topics.reduce((m, t) => m + t.rows.length, 0), 0);
@@ -80,62 +85,68 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                 title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
                 meta={<span className="text-xs text-ink-muted">{courseCount} tests</span>}
               >
-                <div className="space-y-1">
-                  {course.groups.map((group) => {
+                <AreaDrill
+                  areas={course.groups.map((group) => {
                     const groupCount = group.topics.reduce((m, t) => m + t.rows.length, 0);
-                    return (
-                      <Collapsible
-                        key={group.name}
-                        defaultOpen
-                        headerClassName="pl-4 pr-1 py-2"
-                        title={
-                          <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>{group.name}</span>
-                        }
-                        meta={<span className="text-xs text-ink-soft">{groupCount} tests</span>}
-                      >
-                        {group.topics.map((topic) => {
-                          const bestP = Math.max(...topic.rows.map((r) => pct(r.score, r.total)));
-                          return (
-                            <Collapsible
-                              key={topic.key}
-                              className="border-t border-line"
-                              headerClassName="pl-8 pr-1 py-2 hover:bg-subtle transition-colors"
-                              title={<span className="text-sm text-ink capitalize">{topic.title}</span>}
-                              meta={
-                                <span className="flex items-center gap-4">
-                                  <span className="text-xs text-ink-soft">{topic.rows.length}x</span>
-                                  <span className={`text-xs font-semibold ${scoreColor(bestP)}`}>Best {bestP}%</span>
-                                </span>
-                              }
-                            >
-                              {topic.rows.map((r) => {
-                                const p = pct(r.score, r.total);
-                                const hasDetail = !!r.question_responses && r.question_responses.length > 0;
-                                return (
-                                  <div
-                                    key={r.id}
-                                    onClick={() => hasDetail && setModal({ row: r, title: topic.title, text: group.text })}
-                                    className={`flex items-center justify-between pl-16 pr-1 py-2 border-t border-line ${
-                                      hasDetail ? "cursor-pointer hover:bg-subtle transition-colors" : ""
-                                    }`}
-                                  >
-                                    <p className="text-xs text-ink-muted">
-                                      {formatDate(r.created_at)}
-                                      {hasDetail && <span className="text-ink-soft"> · click for details</span>}
-                                    </p>
-                                    <span className={`text-xs font-bold ${scoreColor(p)}`}>
-                                      {r.score}/{r.total} ({p}%)
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </Collapsible>
-                          );
-                        })}
-                      </Collapsible>
-                    );
+                    const scores = group.topics.flatMap((tp) => tp.rows.map((r) => pct(r.score, r.total)));
+                    return {
+                      key: group.name,
+                      name: group.name,
+                      text: group.text,
+                      meta: `${groupCount} tests · ${group.topics.length} topic${group.topics.length === 1 ? "" : "s"}`,
+                      bar: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+                      content: (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2">
+                          {group.topics.map((topic) => {
+                            const bestP = Math.max(...topic.rows.map((r) => pct(r.score, r.total)));
+                            return (
+                              <div key={topic.key} className="rounded-[14px] border border-line bg-panel px-3.5 pt-2.5 pb-3">
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{topic.title}</span>
+                                  <span className={`shrink-0 text-[14px] font-bold tabular-nums ${scoreColor(bestP)}`}>{bestP}%</span>
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-ink-muted">
+                                  {topic.rows.length} attempt{topic.rows.length === 1 ? "" : "s"} · best score
+                                </p>
+                                {/* Every attempt, newest first; ones with saved answers open the question breakdown. */}
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {topic.rows.map((r) => {
+                                    const p = pct(r.score, r.total);
+                                    const hasDetail = !!r.question_responses && r.question_responses.length > 0;
+                                    const tone = p === 100 ? "border-success/30 bg-success-tint" : p >= 80 ? "border-warning/30 bg-warning-tint" : "border-danger/25 bg-danger-tint";
+                                    const label = (
+                                      <>
+                                        <span className="text-ink-muted">{shortDate(r.created_at)}</span>
+                                        <span className={`font-semibold tabular-nums ${scoreColor(p)}`}>
+                                          {r.score}/{r.total}
+                                        </span>
+                                      </>
+                                    );
+                                    return hasDetail ? (
+                                      <button
+                                        key={r.id}
+                                        type="button"
+                                        onClick={() => setModal({ row: r, title: topic.title, text: group.text })}
+                                        title={`${formatDate(r.created_at)} · ${p}% — click for the question breakdown`}
+                                        className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-full border text-[11px] hover:brightness-95 transition outline-none focus-visible:ring-2 focus-visible:ring-primary/20 ${tone}`}
+                                      >
+                                        {label}
+                                      </button>
+                                    ) : (
+                                      <span key={r.id} title={`${formatDate(r.created_at)} · ${p}%`} className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-full border text-[11px] ${tone}`}>
+                                        {label}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ),
+                    };
                   })}
-                </div>
+                />
               </Collapsible>
             );
           })}

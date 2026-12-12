@@ -1,14 +1,15 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
 import DarkModeAccess from "./dark-mode-access";
 import PathAccess from "./path-access";
-import SmoothDisclosure from "@/components/smooth-disclosure";
+import ToReviewCard from "@/components/to-review-card";
+import { reviewList } from "@/lib/pools/review-list";
+import { pathIcon } from "@/components/topic-icon";
 import { SUBJECTS } from "@/lib/subjects";
 import { learningPaths } from "@/lib/paths/data";
-import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/lib/paths/access";
+import { getPathSettings, getUserPathOverrides, visiblePathIds, type PathAccessMode } from "@/lib/paths/access";
 import { listCustomMasterPaths, specsFor } from "@/lib/custom-master-paths";
 import MasterHistory from "./master-history";
 import CustomPathProgress from "./custom-path-progress";
@@ -55,6 +56,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     pathSettings,
     pathOverrides,
     customPathList,
+    visible,
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
     supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
@@ -66,6 +68,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     getPathSettings(),
     getUserPathOverrides(userId),
     listCustomMasterPaths(),
+    visiblePathIds(userId),
   ]);
   const customPathRows = customPathList.paths.map((c) => ({
     id: c.id,
@@ -79,6 +82,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       id: p.id,
       label: p.label,
       text: SUBJECTS[p.id].text,
+      badge: SUBJECTS[p.id].badge,
+      icon: pathIcon(p.id, p.label),
       globalEnabled: pathSettings.get(p.id) ?? true,
       mode: (o === undefined ? "default" : o ? "show" : "hide") as PathAccessMode,
     };
@@ -95,17 +100,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const avg = allScores.length > 0 ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length) : null;
   const best = allScores.length > 0 ? Math.max(...allScores) : null;
 
-  // Group topic results by slug
-  const topicMap = new Map<string, typeof topicResults>();
-  for (const r of topicResults) {
-    topicMap.set(r.topic_slug, [...(topicMap.get(r.topic_slug) ?? []), r]);
-  }
-
-  const masterMap = new Map<string, typeof masterResults>();
-  for (const r of masterResults) {
-    masterMap.set(r.subject, [...(masterMap.get(r.subject) ?? []), r]);
-  }
-
   const history: HistoryCourse[] = groupResults(topicResults).map((c) => ({
     id: c.course.id,
     label: c.course.label,
@@ -119,16 +113,15 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
 
-  return (
-    <div className={`${showPool ? "max-w-[1960px]" : "max-w-[1760px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10`}>
-      {/* Three columns on wide screens: path access hangs off the left, the student's work stays centred,
-          and an empty column of the same width on the right keeps it centred. Stacks on smaller screens. */}
-      <div className="grid gap-8 xl:grid-cols-[300px_minmax(0,1fr)_300px] items-start">
-      <aside className="xl:sticky xl:top-6 order-2 xl:order-1">
-        <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
-      </aside>
+  const initials = displayName
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w: string) => w[0]?.toUpperCase())
+    .join("");
 
-      <div className="min-w-0 space-y-10 order-1 xl:order-2">
+  return (
+    <div className={`${showPool ? "max-w-[1960px]" : "max-w-[1720px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6`}>
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-ink-soft">
         <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
@@ -138,15 +131,27 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
         <span className="text-ink-muted truncate">{displayName}</span>
       </div>
 
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">{displayName}</h1>
-          <p className="text-sm text-ink-muted mt-0.5">{user.email}</p>
-          <p className="text-xs text-ink-soft mt-0.5">Joined {formatDate(user.created_at)}</p>
+      {/* Student card: who they are, actions, and path access (opens a row of path pills, like the
+          learning-path switcher) */}
+      <section className="rounded-[22px] border border-line bg-panel p-6">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4 min-w-0">
+            <span className="w-14 h-14 shrink-0 rounded-full bg-primary text-on-solid text-[18px] font-bold inline-flex items-center justify-center ring-4 ring-tint">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-[22px] font-bold text-ink truncate">{displayName}</h1>
+              <p className="text-[13px] text-ink-muted truncate">
+                {user.email} · joined {formatDate(user.created_at)}
+              </p>
+            </div>
+          </div>
+          <UserActions userId={userId} />
         </div>
-        <UserActions userId={userId} />
-      </div>
+        <div className="mt-5 pt-4 border-t border-line">
+          <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
+        </div>
+      </section>
 
       <DarkModeAccess userId={userId} initial={darkModeAccess} />
 
@@ -188,166 +193,22 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
         {[
           { label: "Topic tests", value: topicResults.length || "—" },
           { label: "Master tests", value: masterResults.length || "—" },
           { label: "Average score", value: avg !== null ? `${avg}%` : "—", p: avg },
           { label: "Best score", value: best !== null ? `${best}%` : "—", p: best },
         ].map((s) => (
-          <div key={s.label} className="bg-panel border border-line rounded-card px-5 py-4">
+          <div key={s.label} className="bg-panel border border-line rounded-[22px] p-5">
             <p className="text-xs font-medium text-ink-muted">{s.label}</p>
             <p className={`text-[24px] leading-[1.25] font-semibold mt-1 ${s.p != null ? scoreColor(s.p) : "text-ink"}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Topics to Review / Completed Topics */}
-      {masterResults.length > 0 && (() => {
-        type MasterRow = (typeof masterResults)[number];
-        type QR = { reviewSlug: string; chosen: number; correct: number };
-
-        // Per-topic { correct, total } for one master attempt. Uses topic_scores, falling back
-        // to question_responses for older rows saved before topic_scores existed.
-        const topicScoresOf = (r: MasterRow): Record<string, { correct: number; total: number }> => {
-          const saved = r.topic_scores as Record<string, { correct: number; total: number }> | null;
-          if (saved && Object.keys(saved).length > 0) return saved;
-          const out: Record<string, { correct: number; total: number }> = {};
-          for (const q of (r.question_responses as QR[] | null) ?? []) {
-            const s = (out[q.reviewSlug] ??= { correct: 0, total: 0 });
-            s.total++;
-            if (q.chosen === q.correct) s.correct++;
-          }
-          return out;
-        };
-
-        // Latest master test in which each topic was missed (masterResults is newest first).
-        const lastMissAt = new Map<string, string>();
-        for (const r of masterResults) {
-          const missed = new Set<string>((r.missed_topics as string[] | null) ?? []);
-          for (const [slug, sc] of Object.entries(topicScoresOf(r))) {
-            if (sc.total > 0 && sc.correct < sc.total) missed.add(slug);
-          }
-          for (const slug of missed) if (!lastMissAt.has(slug)) lastMissAt.set(slug, r.created_at);
-        }
-
-        // Topic test attempts only count if taken after the latest master-test miss of that topic.
-        // A new miss therefore "resets" the topic: earlier topic scores, even 100%, no longer count.
-        const bestSinceMiss = (slug: string) => {
-          const since = lastMissAt.get(slug);
-          const sinceMs = since ? new Date(since).getTime() : -Infinity;
-          const attempts = (topicMap.get(slug) ?? []).filter((r) => new Date(r.created_at).getTime() > sinceMs);
-          return attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
-        };
-
-        const allTopics = [...jsTopics.map(t => ({ ...t, subject: "javascript" })), ...reactTopics.map(t => ({ ...t, subject: "react" }))];
-
-        // Completed = 100% on the topic test since the latest master-test miss (or ever, if never missed).
-        const completedTopics = allTopics.filter((t) => bestSinceMiss(t.slug) === 100);
-        // To review = not completed, and missed in a master test, below 80%, or not attempted.
-        const weakTopics = allTopics.filter((t) => {
-          const best = bestSinceMiss(t.slug);
-          if (best === 100) return false;
-          return lastMissAt.has(t.slug) || best === null || best < 80;
-        });
-
-        type TopicRow = (typeof allTopics)[number];
-        const SUBJECT_LABEL: Record<string, string> = { javascript: "JavaScript", react: "React" };
-        // Chips grouped under a small subject label, so long lists read in two short blocks.
-        const bySubject = (list: TopicRow[], render: (t: TopicRow) => React.ReactNode) =>
-          Object.keys(SUBJECT_LABEL)
-            .map((s) => ({ s, items: list.filter((t) => t.subject === s) }))
-            .filter((g) => g.items.length > 0)
-            .map((g) => (
-              <div key={g.s} className="flex flex-wrap items-center gap-2">
-                <span className="w-24 shrink-0 text-[12px] font-medium uppercase tracking-wide text-ink-soft">{SUBJECT_LABEL[g.s]}</span>
-                {g.items.map(render)}
-              </div>
-            ));
-
-        // Review chips are tinted by why they need review: missed in a master test (red),
-        // under 80% on topic tests (amber), or not attempted yet (plain).
-        const reviewChip = (t: TopicRow) => {
-          const best = bestSinceMiss(t.slug);
-          const missed = lastMissAt.has(t.slug);
-          const tone = missed
-            ? "border-danger/30 bg-danger-tint text-ink hover:border-danger/60"
-            : best !== null
-              ? "border-warning/30 bg-warning-tint text-ink hover:border-warning/60"
-              : "border-line bg-panel text-ink-muted hover:border-ink-muted";
-          return (
-            <Link
-              key={t.slug}
-              href={`/topics/${t.subject}/${t.slug}`}
-              title={missed ? "Missed in a master test" : best !== null ? `Best topic test ${best}%` : "Not attempted yet"}
-              className={`inline-flex items-center gap-1.5 text-[14px] px-3 py-1 rounded-control border transition-colors ${tone}`}
-            >
-              {missed && <span className="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden />}
-              {t.title}
-              {best !== null && <span className={`text-[12px] ${missed ? "text-danger" : "text-warning"}`}>{best}%</span>}
-            </Link>
-          );
-        };
-
-        const legendDot = (cls: string, label: string) => (
-          <span className="inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${cls}`} aria-hidden />{label}</span>
-        );
-
-        return (
-          <>
-            {weakTopics.length > 0 ? (
-              <SmoothDisclosure
-                defaultOpen
-                inlineChevron
-                summaryClassName="select-none rounded-control"
-                summary={
-                  <span role="heading" aria-level={2} className="block text-[18px] font-semibold text-danger uppercase tracking-wider">
-                    Topics to Review <span className="text-ink-soft font-normal normal-case tracking-normal text-[14px]">· {weakTopics.length}</span>
-                  </span>
-                }
-              >
-                <div className="flex items-center gap-4 text-[12px] text-ink-muted mt-1 mb-3">
-                  {legendDot("bg-danger", "Missed in master")}
-                  {legendDot("bg-warning", "Under 80%")}
-                  {legendDot("border border-ink-muted", "Not attempted")}
-                </div>
-                <div className="space-y-2.5">{bySubject(weakTopics, reviewChip)}</div>
-              </SmoothDisclosure>
-            ) : (
-              <section>
-                <h2 className="text-[18px] font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
-                <p className="text-[18px] text-ink-muted">Nothing left to review — GQ ready.</p>
-              </section>
-            )}
-
-            {completedTopics.length > 0 && (
-              <SmoothDisclosure
-                inlineChevron
-                summaryClassName="select-none rounded-control"
-                summary={
-                  <span role="heading" aria-level={2} className="block text-[18px] font-semibold text-success uppercase tracking-wider">
-                    Completed Topics <span className="text-ink-soft font-normal normal-case tracking-normal text-[14px]">· {completedTopics.length}</span>
-                  </span>
-                }
-              >
-                <p className="text-[13px] text-ink-soft mt-1 mb-3">100% on the topic test since it was last missed in a master test.</p>
-                <div className="space-y-2.5">
-                  {bySubject(completedTopics, (t) => (
-                    <Link
-                      key={t.slug}
-                      href={`/topics/${t.subject}/${t.slug}`}
-                      className="inline-flex items-center gap-1.5 text-[14px] px-3 py-1 rounded-control border border-success/25 bg-success-tint text-ink hover:border-success/60 transition-colors"
-                    >
-                      {t.title}
-                      <span className="text-success text-[12px]" aria-hidden>✓</span>
-                    </Link>
-                  ))}
-                </div>
-              </SmoothDisclosure>
-            )}
-          </>
-        );
-      })()}
+      {/* Topics to review — every path the student can see (same card as their profile) */}
+      <ToReviewCard items={reviewList(topicResults, masterResults, visible)} emptyText="Nothing to review — every topic they've tried is at 100%." />
 
       {/* Custom master paths assigned to this student */}
       <CustomPathProgress
@@ -379,8 +240,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <TopicHistory courses={history} />
       </>
       )}
-      </div>
-      </div>
     </div>
   );
 }

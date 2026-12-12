@@ -1,6 +1,7 @@
 import { courses, groupResults, OTHER_COURSE_ID } from "@/lib/admin/course-groups";
 import Link from "next/link";
 import Collapsible from "@/components/collapsible";
+import AreaDrill from "@/components/area-drill";
 import type { Attempts } from "@/lib/pools/remaining";
 import { resultPathId } from "@/lib/pools/path-topics";
 
@@ -16,13 +17,42 @@ function pct(score: number, total: number) {
   return Math.round((score / total) * 100);
 }
 
-function scoreColor(p: number) {
-  if (p >= 80) return "text-success";
-  if (p >= 60) return "text-warning";
-  return "text-danger";
+const GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2";
+
+/** Slim topic tile: name and best score, attempts and tests left, then a score bar. Links to the topic's question pool when it has one. */
+function ProgressTile({ title, best, attempts, left, href }: { title: string; best: number | null; attempts: number; left: string | null; href: string | null }) {
+  const tone = best === null ? "" : best === 100 ? "text-success" : best >= 80 ? "text-warning" : "text-danger";
+  const bar = best === null ? "" : best === 100 ? "bg-success" : best >= 80 ? "bg-warning" : "bg-danger";
+  const body = (
+    <>
+      <span className="flex items-center justify-between gap-3">
+        <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{title}</span>
+        {best !== null ? (
+          <span className={`shrink-0 text-[14px] font-bold tabular-nums ${tone}`}>{best}%</span>
+        ) : (
+          <span className="shrink-0 text-[12px] text-ink-soft">Not tried</span>
+        )}
+      </span>
+      <span className="mt-0.5 flex items-center justify-between gap-3 text-[11px] text-ink-muted">
+        <span>{attempts ? `${attempts} attempt${attempts === 1 ? "" : "s"}` : "No attempts yet"}</span>
+        {left && <span className="shrink-0 tabular-nums">{left}</span>}
+      </span>
+      <span className="mt-2 block h-1 rounded-full bg-tint overflow-hidden">
+        {best !== null && <span className={`block h-full ${bar}`} style={{ width: `${Math.max(best, 4)}%` }} />}
+      </span>
+    </>
+  );
+  const cls = "block rounded-[14px] border border-line bg-panel px-3.5 pt-2.5 pb-3";
+  return href ? (
+    <Link href={href} title="Open this topic's question pool" className={`${cls} hover:border-primary/40 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/20`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
 }
 
-/** Per-topic attempts and best score, grouped course → group → topic. Collapsible. */
+/** Per-topic attempts and best score as slim tiles, grouped course → group. Collapsible. */
 export default function TopicProgress({
   userId,
   results,
@@ -52,7 +82,7 @@ export default function TopicProgress({
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-4">Topic Progress</h2>
+      <h2 className="text-[15px] font-semibold text-ink mb-3">Topic progress</h2>
       <div className="space-y-6">
         {shown.map((course) => {
           const courseKeys = course.groups.flatMap((g) => g.topics.map((t) => t.key));
@@ -69,77 +99,39 @@ export default function TopicProgress({
                 </span>
               }
             >
-              <div className="space-y-1">
-                {course.groups.map((group) => {
+              <AreaDrill
+                areas={course.groups.map((group) => {
                   const attempted = group.topics.filter((t) => attemptsByKey.has(t.key)).length;
-                  return (
-                    <Collapsible
-                      key={group.name}
-                      defaultOpen={attempted > 0}
-                      headerClassName="pl-4 pr-1 py-2"
-                      title={
-                        <span className={`text-xs font-semibold uppercase tracking-wider ${group.text}`}>
-                          {group.name}
-                        </span>
-                      }
-                      meta={
-                        <span className="text-xs text-ink-soft">
-                          {attempted} / {group.topics.length}
-                        </span>
-                      }
-                    >
-                      {group.topics.map((t) => {
-                        const attempts = attemptsByKey.get(t.key) ?? [];
-                        const bestP = attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
-                        // Topics with a pool open this student's Question Pool tab on that topic.
-                        const poolHref = testsLeft.has(t.key)
-                          ? `/admin/users/${userId}?tab=pool&path=${course.id}&subject=${t.subject}&topic=${t.slug}`
-                          : null;
-                        const rowClass = `flex items-center justify-between pl-10 pr-1 py-2 border-t border-line ${
-                          poolHref ? "hover:bg-subtle transition-colors outline-none focus-visible:bg-subtle" : ""
-                        }`;
-                        const content = (
-                          <>
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  bestP === null ? "bg-line" : bestP >= 80 ? "bg-success" : "bg-primary"
-                                }`}
-                              />
-                              <span className="text-sm text-ink">{t.title}</span>
-                            </div>
-                            {/* Fixed-width columns so every row lines up: tests left · attempts · best */}
-                            <div className="flex items-center text-xs tabular-nums">
-                              <span
-                                className={`w-28 text-right ${
-                                  testsLeft.get(t.key)?.left === 0 ? "text-ink-soft" : "text-ink-muted"
-                                }`}
-                              >
-                                {testsLeft.get(t.key)
-                                  ? `${testsLeft.get(t.key)!.left} of ${testsLeft.get(t.key)!.total} tests left`
-                                  : ""}
-                              </span>
-                              <span className="w-10 text-right text-ink-soft">{bestP !== null ? `${attempts.length}x` : ""}</span>
-                              <span className={`w-12 text-right font-semibold ${bestP !== null ? scoreColor(bestP) : "text-ink-soft"}`}>
-                                {bestP !== null ? `${bestP}%` : "—"}
-                              </span>
-                            </div>
-                          </>
-                        );
-                        return poolHref ? (
-                          <Link key={t.key} href={poolHref} title="Open this topic's question pool" className={rowClass}>
-                            {content}
-                          </Link>
-                        ) : (
-                          <div key={t.key} className={rowClass}>
-                            {content}
-                          </div>
-                        );
-                      })}
-                    </Collapsible>
-                  );
+                  return {
+                    key: group.name,
+                    name: group.name,
+                    text: group.text,
+                    meta: `${attempted} / ${group.topics.length} attempted`,
+                    bar: group.topics.length ? Math.round((attempted / group.topics.length) * 100) : 0,
+                    content: (
+                      <div className={GRID}>
+                        {group.topics.map((t) => {
+                          const attempts = attemptsByKey.get(t.key) ?? [];
+                          const bestP = attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
+                          const left = testsLeft.get(t.key);
+                          // Topics with a pool open this student's Question Pool tab on that topic.
+                          const poolHref = left ? `/admin/users/${userId}?tab=pool&path=${course.id}&subject=${t.subject}&topic=${t.slug}` : null;
+                          return (
+                            <ProgressTile
+                              key={t.key}
+                              title={t.title}
+                              best={bestP}
+                              attempts={attempts.length}
+                              left={left ? `${left.left} of ${left.total} left` : null}
+                              href={poolHref}
+                            />
+                          );
+                        })}
+                      </div>
+                    ),
+                  };
                 })}
-              </div>
+              />
             </Collapsible>
           );
         })}
@@ -150,21 +142,20 @@ export default function TopicProgress({
             headerClassName="px-1 py-2"
             title={<span className="text-sm font-semibold text-ink-muted">Other (topics no longer in a course)</span>}
           >
-            {unmapped.groups.flatMap((g) =>
-              g.topics.map(({ topic, rows }) => {
-                const bestP = Math.max(...rows.map((r) => pct(r.score, r.total)));
-                return (
-                  <div key={topic.key} className="flex items-center justify-between pl-10 pr-1 py-2 border-t border-line">
-                    <span className="text-sm text-ink capitalize">{topic.title}</span>
-                    <span className="flex items-center text-xs tabular-nums">
-                      <span className="w-28" />
-                      <span className="w-10 text-right text-ink-soft">{rows.length}x</span>
-                      <span className={`w-12 text-right font-semibold ${scoreColor(bestP)}`}>{bestP}%</span>
-                    </span>
-                  </div>
-                );
-              })
-            )}
+            <div className={`${GRID} pt-1 pb-3`}>
+              {unmapped.groups.flatMap((g) =>
+                g.topics.map(({ topic, rows }) => (
+                  <ProgressTile
+                    key={topic.key}
+                    title={topic.title}
+                    best={Math.max(...rows.map((r) => pct(r.score, r.total)))}
+                    attempts={rows.length}
+                    left={null}
+                    href={null}
+                  />
+                ))
+              )}
+            </div>
           </Collapsible>
         )}
       </div>

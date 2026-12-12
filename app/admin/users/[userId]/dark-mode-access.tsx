@@ -23,7 +23,7 @@ export default function DarkModeAccess({ userId, initial }: { userId: string; in
   }
 
   return (
-    <div className="bg-panel border border-line rounded-card px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+    <div className="bg-panel border border-line rounded-[22px] px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
       <div>
         <p className="text-sm font-bold text-ink">Dark mode access</p>
         <p className="text-xs text-ink-muted mt-0.5">
