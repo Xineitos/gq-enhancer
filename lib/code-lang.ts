@@ -149,7 +149,7 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   // YAML
   if (/^\s*[\w.-]+:(\s+\S.*)?$/m.test(c) && /^\s*([\w.-]+:\s*$|- )/m.test(c) && !/;\s*$/m.test(c) && !/^\s*(def |class |import )/m.test(c)) return "yaml";
   // Python (including Spark / boto3 snippets that can't run in the browser)
-  if (/^\s*(def |class \w+(\(.*\))?:|from \w[\w.]* import |import \w+(\s*,\s*\w+)*(\s+as \w+)?\s*$|print\(|for \w+ in .*:\s*$|@\w+)/m.test(c) && !/[;{]\s*$/m.test(c)) return "python";
+  if (/^\s*(def |class \w+(\(.*\))?:|from \w[\w.]* import |import \w+(\s*,\s*\w+)*(\s+as \w+)?\s*$|print\(|for \w+ in .*:\s*$|@\w+[^\n]*\n\s*(def|class|async def) )/m.test(c) && !/[;{]\s*$/m.test(c)) return "python"; // a decorator only counts when a def/class follows it
   if (/\bspark\.|\bdf\.\w+\(|\bF\.col\(|\bboto3\b|\bfor \w+ in \w+( if .*)?[\]}]/.test(c) && !/[;{]\s*$/m.test(c)) return "python";
   // Shell
   if (/^\s*(\$ |#!|sudo |ls\b|grep |cd |chmod |chown |aws |az |kubectl |docker |git |npm |npx |mvn |gradle|dotnet |curl |pip |find |ssh |scp |ps |kill |top\b|tail |head |cat |echo |export |systemctl |jmeter |helm |terraform |wget |java -|vmstat|iostat|jstat |jcmd |jmap |jstack |amqs\w+ |kafka-\w+|bin\/|for \w+ in .*; do|if \[)/m.test(c)) return "bash";
