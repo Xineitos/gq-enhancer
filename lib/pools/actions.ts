@@ -8,7 +8,7 @@ import { getAuthUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pathIncludesTopic } from "@/lib/pools/path-topics";
 import { canAccessMasterTest, canAccessTopicOrCustom } from "@/lib/custom-master-paths";
-import {
+import {
   testSizeFor,
   availableQuestionIds,
   drawTest,
@@ -227,94 +227,198 @@ export async function saveTopicAnswer(sessionId: string, position: number, shown
   await admin.from("topic_test_sessions").update({ answers }).eq("id", sessionId).is("submitted_at", null);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Submitting. Closing the session (setting submitted_at, with the answers, score and total) is
+// the commit point: it uses up the attempt. The history rows and the result row are written
+// after it, so if either write fails the student can press Submit again — the retry re-grades
+// from the answers stored on the session and writes whatever is missing, instead of reporting
+// "already submitted" with no result saved.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+/** Postgres unique_violation — the result for this session is already saved (migration 020). */
+const UNIQUE_VIOLATION = "23505";
+
+/** Shown when the session is closed but saving its history/result failed — a retry finishes it. */
+const RETRY_HINT = " Your answers are saved: press Submit again to finish.";
+
+/** How a submit call relates to the session's state. */
+type SubmitMode =
+  | "first"     // this call closed the session — it owns the writes
+  | "recovery"  // the session was already closed when this call began — redo any missing writes
+  | "raced";    // another request closed the session while this one was grading — it owns the writes
+
+async function loadOwnSession(admin: Admin, sessionId: string, userId: string): Promise<SessionRow | null> {
+  const { data, error } = await admin
+    .from("topic_test_sessions")
+    .select("*")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as SessionRow | null) ?? null;
+}
+
+function hasEveryAnswer(total: number, answers: Record<number, number>): boolean {
+  for (let i = 0; i < total; i++) if (typeof answers[i] !== "number") return false;
+  return true;
+}
+
+/** Grade the session's questions against `answers` (position → shown option index). */
+async function gradeSession(
+  admin: Admin,
+  session: SessionRow,
+  answers: Record<number, number>,
+  withTopics: boolean
+): Promise<GradedQuestion[]> {
+  const byId = await loadQuestions(admin, session.question_ids);
+  return session.question_ids.map((id, i) => {
+    const q = byId.get(id);
+    if (!q) throw new Error(`Question ${id} is missing from the pool`);
+    const g = gradeQuestion(q, session.option_orders[i], answers[i]);
+    if (withTopics) g.topic = topicInfo(q.subject, q.topic_slug);
+    return g;
+  });
+}
+
+/**
+ * Close an open session with its answers and score. Returns false when another request closed
+ * it first — the submitted_at guard is what stops a double submit.
+ */
+async function closeSession(
+  admin: Admin,
+  sessionId: string,
+  fields: { submitted_at: string; score: number; total: number; answers: Record<number, number> }
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("topic_test_sessions")
+    .update(fields)
+    .eq("id", sessionId)
+    .is("submitted_at", null)
+    .select("id");
+  if (error) throw new Error(error.message);
+  return !!data && data.length > 0;
+}
+
+/** Block the test's questions for this student. Safe to repeat (keyed on user + question). */
+async function writeHistory(
+  admin: Admin,
+  userId: string,
+  session: SessionRow,
+  graded: GradedQuestion[],
+  submittedAt: string,
+  mode: SubmitMode
+): Promise<void> {
+  const { error } = await admin.from("user_question_history").upsert(
+    graded.map((g) => ({
+      user_id: userId,
+      question_id: g.id,
+      subject: session.subject,
+      topic_slug: session.topic_slug,
+      session_id: session.id,
+      correct: g.chosen === g.correct,
+      submitted_at: submittedAt,
+    })),
+    // A retry only fills in missing rows, so it never overwrites a row written since
+    // (e.g. after an admin reset freed the question and a later test used it).
+    { onConflict: "user_id,question_id", ignoreDuplicates: mode === "recovery" }
+  );
+  if (error) throw new Error(error.message);
+}
+
+/** True when a result row for this session is already saved. */
+async function resultExists(admin: Admin, table: "topic_test_results" | "master_test_results", userId: string, sessionId: string) {
+  const { data, error } = await admin.from(table).select("id").eq("user_id", userId).eq("session_id", sessionId).limit(1);
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 0;
+}
+
+/**
+ * Work out which answers grade this submit, and whether this call is a first submit or a retry
+ * of one that was closed but not fully saved. Throws for anything the student must fix.
+ */
+function submitPlan(session: SessionRow, answers: Record<number, number>) {
+  const total = session.question_ids.length;
+  if (session.submitted_at) {
+    // Already closed: the stored answers are what was submitted — ignore whatever the client sent.
+    const stored = answersFromJson(session.answers);
+    if (!hasEveryAnswer(total, stored)) throw new Error("This test has already been submitted");
+    return { mode: "recovery" as SubmitMode, answers: stored, submittedAt: session.submitted_at, total };
+  }
+  if (!hasEveryAnswer(total, answers)) throw new Error("Answer every question before submitting");
+  return { mode: "first" as SubmitMode, answers, submittedAt: new Date().toISOString(), total };
+}
+
 /**
  * Grade the test, block its questions for this student, and save the result.
  * `answers` are the student's picks (position → shown option index).
+ * Calling it again for a test that was closed but whose result didn't save finishes the save
+ * and returns the same score.
  */
 export async function submitTopicTest(sessionId: string, answers: Record<number, number>): Promise<SubmitResult> {
   try {
     const userId = await requireUserId();
     const admin = createAdminClient();
 
-    const { data: sessionData, error } = await admin
-      .from("topic_test_sessions")
-      .select("*")
-      .eq("id", sessionId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!sessionData) throw new Error("Test not found");
-    const session = sessionData as SessionRow;
-    if (session.topic_slug.startsWith("master:")) throw new Error("Test not found");
-    if (session.submitted_at) throw new Error("This test has already been submitted");
+    let session = await loadOwnSession(admin, sessionId, userId);
+    if (!session || session.topic_slug.startsWith("master:")) throw new Error("Test not found");
+    let plan = submitPlan(session, answers);
+    let graded = await gradeSession(admin, session, plan.answers, false);
+    let score = graded.filter((g) => g.chosen === g.correct).length;
 
-    const total = session.question_ids.length;
-    for (let i = 0; i < total; i++) {
-      if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
+    if (plan.mode === "first") {
+      const won = await closeSession(admin, sessionId, { submitted_at: plan.submittedAt, score, total: plan.total, answers: plan.answers });
+      if (!won) {
+        // Another request (a second tab, a double click) closed it first and is saving the result.
+        // Show the score from what it stored, but leave the writes to it so there is only one result.
+        session = await loadOwnSession(admin, sessionId, userId);
+        if (!session?.submitted_at) throw new Error("This test has already been submitted");
+        plan = { ...submitPlan(session, answers), mode: "raced" };
+        graded = await gradeSession(admin, session, plan.answers, false);
+        score = graded.filter((g) => g.chosen === g.correct).length;
+      }
     }
 
-    const byId = await loadQuestions(admin, session.question_ids);
-    const graded = session.question_ids.map((id, i) => gradeQuestion(byId.get(id)!, session.option_orders[i], answers[i]));
-    const score = graded.filter((g) => g.chosen === g.correct).length;
-    const submittedAt = new Date().toISOString();
+    if (plan.mode !== "raced") {
+      const s = session;
+      try {
+        // Save the result where the profile, dashboard and admin pages already read it.
+        // Each response is a snapshot, so later edits to a question never change history.
+        const saveResult = async () => {
+          if (plan.mode === "recovery" && (await resultExists(admin, "topic_test_results", userId, sessionId))) return;
+          const result: Record<string, unknown> = {
+            user_id: userId,
+            subject: s.subject,
+            topic_slug: s.topic_slug,
+            score,
+            total: plan.total,
+            variant_index: null,
+            session_id: sessionId,
+            question_responses: graded.map((g) => ({
+              question_id: g.id,
+              question: g.question,
+              options: g.options,
+              chosen: g.chosen,
+              correct: g.correct,
+              chosen_text: g.options[g.chosen],
+              correct_text: g.options[g.correct],
+              explanation: g.explanation,
+              reviewSlug: s.topic_slug,
+            })),
+          };
+          let { error } = await admin.from("topic_test_results").insert(s.path_id ? { ...result, path_id: s.path_id } : result);
+          if (s.path_id && missingPathColumn(error)) ({ error } = await admin.from("topic_test_results").insert(result));
+          if (error && error.code !== UNIQUE_VIOLATION) throw new Error(error.message);
+        };
+        // Blocking the questions and saving the result don't depend on each other — do both at once.
+        await Promise.all([writeHistory(admin, userId, s, graded, plan.submittedAt, plan.mode), saveResult()]);
+      } catch (e) {
+        throw new Error((e instanceof Error ? e.message : "Could not save the result") + RETRY_HINT);
+      }
+    }
 
-    // Close the session first; the submitted_at guard stops a double submit.
-    const { data: closed, error: closeError } = await admin
-      .from("topic_test_sessions")
-      .update({ submitted_at: submittedAt, score, total, answers })
-      .eq("id", sessionId)
-      .is("submitted_at", null)
-      .select("id");
-    if (closeError) throw new Error(closeError.message);
-    if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
-
-    // Block the questions for this student.
-    const historyWrite = admin.from("user_question_history").upsert(
-      graded.map((g) => ({
-        user_id: userId,
-        question_id: g.id,
-        subject: session.subject,
-        topic_slug: session.topic_slug,
-        session_id: sessionId,
-        correct: g.chosen === g.correct,
-        submitted_at: submittedAt,
-      })),
-      { onConflict: "user_id,question_id" }
-    );
-
-    // Save the result where the profile, dashboard and admin pages already read it.
-    // Each response is a snapshot, so later edits to a question never change history.
-    const result: Record<string, unknown> = {
-      user_id: userId,
-      subject: session.subject,
-      topic_slug: session.topic_slug,
-      score,
-      total,
-      variant_index: null,
-      session_id: sessionId,
-      question_responses: graded.map((g) => ({
-        question_id: g.id,
-        question: g.question,
-        options: g.options,
-        chosen: g.chosen,
-        correct: g.correct,
-        chosen_text: g.options[g.chosen],
-        correct_text: g.options[g.correct],
-        explanation: g.explanation,
-        reviewSlug: session.topic_slug,
-      })),
-    };
-    // Blocking the questions and saving the result don't depend on each other — do both at once.
-    const [{ error: historyError }, firstInsert] = await Promise.all([
-      historyWrite,
-      admin.from("topic_test_results").insert(session.path_id ? { ...result, path_id: session.path_id } : result),
-    ]);
-    if (historyError) throw new Error(historyError.message);
-    let resultError = firstInsert.error;
-    if (session.path_id && missingPathColumn(resultError)) ({ error: resultError } = await admin.from("topic_test_results").insert(result));
-    if (resultError) throw new Error(resultError.message);
-
-    return { status: "submitted", score, total, questions: graded };
+    return { status: "submitted", score, total: plan.total, questions: graded };
   } catch (e) {
     return { status: "error", message: e instanceof Error ? e.message : "Could not submit the test" };
   }
@@ -405,46 +509,32 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
   try {
     const userId = await requireUserId();
     const admin = createAdminClient();
-    const { data: sessionData, error } = await admin.from("topic_test_sessions").select("*").eq("id", sessionId).eq("user_id", userId).maybeSingle();
-    if (error) throw new Error(error.message);
-    const session = sessionData as SessionRow | null;
+    let session = await loadOwnSession(admin, sessionId, userId);
     if (!session || !session.topic_slug.startsWith("master:")) throw new Error("Master test not found");
-    if (session.submitted_at) throw new Error("This test has already been submitted");
-    // The path (or custom master path) may have been hidden since the test started.
-    if (!(await canAccessMasterTest(userId, session.subject, session.topic_slug.slice("master:".length)))) {
+    let plan = submitPlan(session, answers);
+    // The path (or custom master path) may have been hidden since the test started. A retry of an
+    // already-closed test skips this: the attempt is used, so its result is still saved and shown.
+    if (plan.mode === "first" && !(await canAccessMasterTest(userId, session.subject, session.topic_slug.slice("master:".length)))) {
       throw new Error("This master test is no longer available to you");
     }
-    const total = session.question_ids.length;
-    for (let i = 0; i < total; i++) if (typeof answers[i] !== "number") throw new Error("Answer every question before submitting");
+    let graded = await gradeSession(admin, session, plan.answers, true);
+    let score = graded.filter((g) => g.chosen === g.correct).length;
 
-    // Questions and the previous-attempt count load together.
-    const testKey = `${session.subject}:${session.topic_slug.slice("master:".length)}`;
-    const [byId, { count: previous }] = await Promise.all([
-      loadQuestions(admin, session.question_ids),
-      admin.from("master_test_results").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("test_key", testKey),
-    ]);
-    const graded = session.question_ids.map((id, i) => {
-      const q = byId.get(id)!;
-      const g = gradeQuestion(q, session.option_orders[i], answers[i]);
-      g.topic = topicInfo(q.subject, q.topic_slug);
-      return g;
-    });
-    const score = graded.filter((g) => g.chosen === g.correct).length;
-    const submittedAt = new Date().toISOString();
-
-    const { data: closed, error: closeError } = await admin.from("topic_test_sessions")
-      .update({ submitted_at: submittedAt, score, total, answers })
-      .eq("id", sessionId).is("submitted_at", null).select("id");
-    if (closeError) throw new Error(closeError.message);
-    if (!closed || closed.length === 0) throw new Error("This test has already been submitted");
-
-    const historyWrite = admin.from("user_question_history").upsert(
-      graded.map((g) => ({
-        user_id: userId, question_id: g.id, subject: session.subject, topic_slug: session.topic_slug,
-        session_id: sessionId, correct: g.chosen === g.correct, submitted_at: submittedAt,
-      })),
-      { onConflict: "user_id,question_id" }
-    );
+    if (plan.mode === "first") {
+      const won = await closeSession(admin, sessionId, { submitted_at: plan.submittedAt, score, total: plan.total, answers: plan.answers });
+      if (!won) {
+        // Another request closed it first and is saving the result — show the score from what it
+        // stored, but leave the writes to it so there is only one result.
+        session = await loadOwnSession(admin, sessionId, userId);
+        if (!session?.submitted_at) throw new Error("This test has already been submitted");
+        plan = { ...submitPlan(session, answers), mode: "raced" };
+        graded = await gradeSession(admin, session, plan.answers, true);
+        score = graded.filter((g) => g.chosen === g.correct).length;
+      }
+    }
+    const total = plan.total;
+    const s = session;
+    const testKey = `${s.subject}:${s.topic_slug.slice("master:".length)}`;
 
     // Per-topic breakdown and missed topics.
     const byTopic = new Map<string, { subject: string; slug: string; title: string; correct: number; total: number }>();
@@ -458,25 +548,40 @@ export async function submitMasterTest(sessionId: string, answers: Record<number
     }
     const topicScores = [...byTopic.values()];
 
-    // Blocking the questions and saving the result don't depend on each other — do both at once.
-    const resultWrite = admin.from("master_test_results").insert({
-      user_id: userId,
-      subject: session.subject,
-      test_key: testKey,
-      session_id: sessionId,
-      variant_index: (previous ?? 0) % 3,
-      score,
-      total,
-      missed_topics: topicScores.filter((t) => t.correct < t.total).map((t) => t.slug),
-      topic_scores: Object.fromEntries(topicScores.map((t) => [t.slug, { correct: t.correct, total: t.total }])),
-      question_responses: graded.map((g) => ({
-        question_id: g.id, question: g.question, options: g.options, chosen: g.chosen, correct: g.correct,
-        chosen_text: g.options[g.chosen], correct_text: g.options[g.correct], explanation: g.explanation, reviewSlug: g.topic!.slug,
-      })),
-    });
-    const [{ error: historyError }, { error: resultError }] = await Promise.all([historyWrite, resultWrite]);
-    if (historyError) throw new Error(historyError.message);
-    if (resultError) throw new Error(resultError.message);
+    if (plan.mode !== "raced") {
+      try {
+        const saveResult = async () => {
+          if (plan.mode === "recovery" && (await resultExists(admin, "master_test_results", userId, sessionId))) return;
+          // Earlier attempts at this master test (this session's result isn't saved yet).
+          const { count: previous, error: countError } = await admin
+            .from("master_test_results")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .eq("test_key", testKey);
+          if (countError) throw new Error(countError.message);
+          const { error } = await admin.from("master_test_results").insert({
+            user_id: userId,
+            subject: s.subject,
+            test_key: testKey,
+            session_id: sessionId,
+            variant_index: (previous ?? 0) % 3,
+            score,
+            total,
+            missed_topics: topicScores.filter((t) => t.correct < t.total).map((t) => t.slug),
+            topic_scores: Object.fromEntries(topicScores.map((t) => [t.slug, { correct: t.correct, total: t.total }])),
+            question_responses: graded.map((g) => ({
+              question_id: g.id, question: g.question, options: g.options, chosen: g.chosen, correct: g.correct,
+              chosen_text: g.options[g.chosen], correct_text: g.options[g.correct], explanation: g.explanation, reviewSlug: g.topic!.slug,
+            })),
+          });
+          if (error && error.code !== UNIQUE_VIOLATION) throw new Error(error.message);
+        };
+        // Blocking the questions and saving the result don't depend on each other — do both at once.
+        await Promise.all([writeHistory(admin, userId, s, graded, plan.submittedAt, plan.mode), saveResult()]);
+      } catch (e) {
+        throw new Error((e instanceof Error ? e.message : "Could not save the result") + RETRY_HINT);
+      }
+    }
 
     return { status: "submitted", score, total, questions: graded, topicScores };
   } catch (e) {
