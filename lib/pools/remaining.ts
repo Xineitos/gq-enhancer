@@ -1,6 +1,6 @@
 // Tests remaining for a student, worked out from pool usage with the same rules the test engine
 // uses to draw questions: (active pool ∪ extras) − already taken − blocked.
-//   topic test:  10 questions per test, so left = unseen questions ÷ 10 (normally 5 per topic)
+//   topic test:  10 questions per test (15 for 75-question pools), so left = unseen ÷ test size (normally 5 per topic)
 //   master test: each topic gives its share per test, so left = the fewest full shares any topic
 //                can still supply (normally 3 per area)
 //
@@ -12,12 +12,14 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { QUESTIONS_PER_TEST } from "@/lib/pools/engine";
+import { testSizeFor } from "@/lib/pools/engine";
 import type { MasterSpec } from "@/lib/pools/master";
 
 export interface Attempts {
   left: number;
   total: number;
+  /** Topic tests: questions per test (10, or 15 for 75-question pools) */
+  size?: number;
 }
 
 export interface PoolUsageRow {
@@ -97,8 +99,9 @@ export async function topicAttempts(userId: string, topics: { subject: string; s
     const r = rows.get(topicKey(t.subject, t.slug));
     if (!r || r.active === 0) continue;
     out.set(topicKey(t.subject, t.slug), {
-      left: Math.floor(r.available / QUESTIONS_PER_TEST),
-      total: Math.floor(r.total / QUESTIONS_PER_TEST),
+      left: Math.floor(r.available / testSizeFor(r.active)),
+      total: Math.floor(r.total / testSizeFor(r.active)),
+      size: testSizeFor(r.active),
     });
   }
   return out;
@@ -109,7 +112,8 @@ export async function allTopicAttempts(userId: string): Promise<Map<string, Atte
   const out = new Map<string, Attempts>();
   for (const [key, r] of await topicRows(userId)) {
     if (r.active === 0) continue;
-    out.set(key, { left: Math.floor(r.available / QUESTIONS_PER_TEST), total: Math.floor(r.total / QUESTIONS_PER_TEST) });
+    const size = testSizeFor(r.active);
+    out.set(key, { left: Math.floor(r.available / size), total: Math.floor(r.total / size), size });
   }
   return out;
 }

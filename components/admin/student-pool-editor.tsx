@@ -44,7 +44,7 @@ export default function StudentPoolEditor({ userId, subject, topic, questions, t
   const bank = questions.filter((q) => q.status !== "active" && !isExtra(q.id));
   const available = main.filter((q) => !isTaken(q.id) && !isBlocked(q.id)).length;
   const pending = unblockTaken.size + block.size + unblock.size + addExtra.size + removeExtra.size;
-  const sizeProblem = studentAvailableProblem(available);
+  const sizeProblem = studentAvailableProblem(available, questions.filter((q) => q.status === "active").length);
 
   function discard() {
     setUnblockTaken(new Set()); setBlock(new Set()); setUnblock(new Set()); setAddExtra(new Set()); setRemoveExtra(new Set()); setProblems([]);

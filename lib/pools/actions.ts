@@ -10,6 +10,7 @@ import { pathIncludesTopic } from "@/lib/pools/path-topics";
 import { canAccessMasterTest, canAccessTopicOrCustom } from "@/lib/custom-master-paths";
 import {
   QUESTIONS_PER_TEST,
+  testSizeFor,
   availableQuestionIds,
   drawTest,
   gradeQuestion,
@@ -185,7 +186,7 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
       blocked,
     });
 
-    const drawn = drawTest(available);
+    const drawn = drawTest(available, testSizeFor(pool.length));
     if (!drawn) return { status: "exhausted" };
 
     const byId = await loadQuestions(admin, drawn);

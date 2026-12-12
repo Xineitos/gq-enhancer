@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POOLS_DIR = join(ROOT, "pools");
 const TOPIC_POOL_SIZE = 50;
+const LARGE_TOPIC_POOL_SIZE = 75; // upgraded pools: 15-question tests, still 5 per student
 const MASTER_POOL_SIZE = 120; // 40 questions × 3 tests
 
 const checkOnly = process.argv.includes("--check");
@@ -38,7 +39,7 @@ function validate(file, pool) {
   if (pool.kind === "topic") {
     // Retired questions stay in the file (so ids keep their positions) but aren't part of the pool.
     const active = pool.questions.filter((q) => q.status !== "retired").length;
-    if (active !== TOPIC_POOL_SIZE) problems.push(`has ${active} active questions — topic pools need exactly ${TOPIC_POOL_SIZE}`);
+    if (active !== TOPIC_POOL_SIZE && active !== LARGE_TOPIC_POOL_SIZE) problems.push(`has ${active} active questions — topic pools need exactly ${TOPIC_POOL_SIZE} (10-question tests) or ${LARGE_TOPIC_POOL_SIZE} (15-question tests)`);
   } else if (pool.kind === "master") {
     const activeQs = pool.questions.filter((q) => q.status !== "retired");
     if (activeQs.length !== MASTER_POOL_SIZE) problems.push(`has ${activeQs.length} active questions — master pools need exactly ${MASTER_POOL_SIZE}`);

@@ -183,7 +183,7 @@ export async function saveStudentPoolChanges(userId: string, subject: string, to
     c.addExtra.filter((id) => topicIds.has(id)).forEach((id) => extras.add(id));
 
     const available = [...new Set([...active, ...extras])].filter((id) => !taken.has(id) && !blocked.has(id)).length;
-    const problem = studentAvailableProblem(available);
+    const problem = studentAvailableProblem(available, active.size);
     if (problem) return { ok: false, problems: [problem] };
 
     if (c.unblockTaken.length) {

@@ -83,7 +83,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
         <p className="text-ink-muted text-sm mb-1">Topic Test</p>
         <p className="text-ink-muted text-xs">
           {usePool
-            ? `10 questions · Answer all questions then submit · New questions each test${attempts ? ` · ${attempts.left} of ${attempts.total} tests left` : ""}`
+            ? `${attempts?.size ?? 10} questions · Answer all questions then submit · New questions each test${attempts ? ` · ${attempts.left} of ${attempts.total} tests left` : ""}`
             : "10 questions · Answer all questions then submit · New variant each attempt"}
         </p>
       </div>

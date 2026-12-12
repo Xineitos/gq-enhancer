@@ -79,7 +79,7 @@ function detectScriptLang(code: string): RunnableLang | null {
     return "jsx";
   }
   // CSS-in-file without JS keywords was ruled out above; plain JS from here.
-  if (/^\s*[.#]?[\w-]+[^{=]*\{\s*$/m.test(c) && /:\s*[^;]+;/.test(c) && !/\b(const|let|function|=>)/.test(c)) return null;
+  if (/^\s*[.#]?[\w-]+[^{=]*\{\s*$/m.test(c) && /:\s*[^;]+;/.test(c) && !/\b(const|let|function|=>|switch|case)\b/.test(c)) return null;
   return "js";
 }
 

@@ -2,6 +2,15 @@
 
 export const QUESTIONS_PER_TEST = 10;
 
+/** Pools upgraded to 75+ active questions give 15-question tests — still 5 tests per pool. */
+export const LARGE_POOL = 75;
+export const LARGE_TEST = 15;
+
+/** Questions per topic test for a pool of this many active questions. */
+export function testSizeFor(poolSize: number): number {
+  return poolSize >= LARGE_POOL ? LARGE_TEST : QUESTIONS_PER_TEST;
+}
+
 /** A question as stored in pool_questions. */
 export interface PoolQuestionRow {
   id: string;
@@ -67,10 +76,10 @@ export function availableQuestionIds(opts: {
   return out;
 }
 
-/** Draw a test: 10 random questions, or null if fewer than 10 remain (pool finished). */
-export function drawTest(available: readonly string[], random: RandomInt = defaultRandom): string[] | null {
-  if (available.length < QUESTIONS_PER_TEST) return null;
-  return shuffle(available, random).slice(0, QUESTIONS_PER_TEST);
+/** Draw a test: `size` random questions, or null if fewer than that remain (pool finished). */
+export function drawTest(available: readonly string[], size: number = QUESTIONS_PER_TEST, random: RandomInt = defaultRandom): string[] | null {
+  if (available.length < size) return null;
+  return shuffle(available, random).slice(0, size);
 }
 
 /** A shuffled display order for a question's options: shownOrder[shownIndex] = originalIndex. */

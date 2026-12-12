@@ -28,7 +28,7 @@ type Phase =
   | { kind: "exhausted" }
   | { kind: "error"; message: string };
 
-/** Pool-backed test — a topic test (10 questions) or a domain master test (40 questions). */
+/** Pool-backed test — a topic test (10 or 15 questions) or a domain master test (40 questions). */
 export default function PoolTest({ test }: { test: PoolTestTarget }) {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [answers, setAnswers] = useState<Record<number, number>>({});

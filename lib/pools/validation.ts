@@ -1,5 +1,7 @@
 // Shared pool rules — used by the editor (instant feedback) and the server (final check).
 
+import { LARGE_POOL, LARGE_TEST, testSizeFor } from "./engine";
+
 export const MIN_POOL = 50;
 export const TEST_SIZE = 10;
 
@@ -22,18 +24,27 @@ export function questionProblems(f: QuestionFields, label: string): string[] {
   return p;
 }
 
-/** A topic pool must be empty (not started) or at least 50 and a multiple of 10. */
+/**
+ * A topic pool must be empty (not started) or at least 50 and a multiple of 10. Pools of 75 or more
+ * give 15-question tests, so they must be a multiple of 15 instead.
+ */
 export function poolSizeProblem(size: number): string | null {
   if (size === 0) return null;
   if (size < MIN_POOL) return `The pool would have ${size} questions — it needs at least ${MIN_POOL}. Add questions before removing any.`;
-  if (size % TEST_SIZE !== 0) return `The pool would have ${size} questions — it must be a multiple of ${TEST_SIZE} so every test is a full ${TEST_SIZE}.`;
+  const test = testSizeFor(size);
+  if (size % test !== 0) {
+    return size >= LARGE_POOL
+      ? `The pool would have ${size} questions — pools of ${LARGE_POOL} or more give ${LARGE_TEST}-question tests, so it must be a multiple of ${LARGE_TEST}.`
+      : `The pool would have ${size} questions — it must be a multiple of ${TEST_SIZE} so every test is a full ${TEST_SIZE}.`;
+  }
   return null;
 }
 
-/** A student's remaining (untaken, unblocked) questions must come in full sets of 10. */
-export function studentAvailableProblem(available: number): string | null {
-  if (available % TEST_SIZE === 0) return null;
-  return `This student would have ${available} questions available — it must be a multiple of ${TEST_SIZE} so every test is a full ${TEST_SIZE}.`;
+/** A student's remaining (untaken, unblocked) questions must come in full tests (10, or 15 for large pools). */
+export function studentAvailableProblem(available: number, poolSize: number): string | null {
+  const test = testSizeFor(poolSize);
+  if (available % test === 0) return null;
+  return `This student would have ${available} questions available — it must be a multiple of ${test} so every test is a full ${test}.`;
 }
 
 export function duplicateProblems(items: { label: string; question: string; code: string }[]): string[] {
