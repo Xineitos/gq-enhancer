@@ -75,7 +75,7 @@ export default function ActivityDetails({ activity: a, tracked }: { activity: Pa
         )}
       </div>
       <p className="text-[11px] text-ink-soft leading-relaxed">
-        Recorded by the browser while the test was open. Screenshots are counted only from keys the browser can see (Print Screen, Cmd+Shift+3/4/5) — snipping tools, phone photos and screen recorders can&apos;t be detected, so treat this as a signal, not proof.
+        Recorded by the browser while the test was open. Screenshot keys are counted only when the browser can see them (Print Screen, Cmd+Shift+3/4/5, Ctrl+Shift+Esc) — snipping tools, phone photos and screen recorders can&apos;t be detected, so treat this as a signal, not proof.
       </p>
     </div>
   );

@@ -2,8 +2,8 @@
 
 // Records test activity while a pool test is being answered and sends it to the server in small
 // batches (lib/pools/activity.ts): leaving the page (tab/window switch, minimise) and for how long,
-// copy / cut / paste, right-click, and screenshot keys the browser can see (Print Screen,
-// Cmd+Shift+3/4/5). Tools like Win+Shift+S or a phone camera are invisible to a web page.
+// copy / cut / paste, right-click, and screenshot / snipping keys the browser can see (Print Screen,
+// Cmd+Shift+3/4/5, Ctrl+Shift+Esc). Tools like Win+Shift+S or a phone camera are invisible to a web page.
 
 import { useCallback, useEffect, useRef } from "react";
 import { recordTestActivity, type ActivityDelta, type ActivityEvent } from "@/lib/pools/activity";
@@ -48,14 +48,39 @@ export function useTestActivity(sessionId: string | null) {
       add("back", { ms });
     };
     const onVisibility = () => (document.visibilityState === "hidden" ? goAway() : comeBack());
-    const onCopy = () => { pending.current.copy++; add("copy"); };
-    const onCut = () => { pending.current.cut++; add("cut"); };
-    const onPaste = () => { pending.current.paste++; add("paste"); };
+    // Copy / cut / paste are caught two ways: the Ctrl/Cmd+C/X/V key press (fires even with nothing
+    // selected or no text box focused) and the browser's copy/cut/paste event (also covers right-click
+    // → Copy). A key press and the event it triggers are counted once.
+    const lastKey = { copy: 0, cut: 0, paste: 0 };
+    const clip = (kind: "copy" | "cut" | "paste", fromKey: boolean) => {
+      const now = Date.now();
+      if (!fromKey && now - lastKey[kind] < 400) return; // the event right after the key press
+      if (fromKey) lastKey[kind] = now;
+      pending.current[kind]++;
+      add(kind);
+    };
+    const onCopy = () => clip("copy", false);
+    const onCut = () => clip("cut", false);
+    const onPaste = () => clip("paste", false);
     const onContext = () => { pending.current.rightClick++; add("rightClick"); };
     const shot = () => { pending.current.screenshot++; add("screenshot"); };
-    // Print Screen often only reaches the page on key-up; Cmd+Shift+3/4/5 on key-down. One each, no doubles.
+    // Print Screen often only reaches the page on key-up; the rest on key-down. One count each, no doubles.
+    //  - Cmd+Shift+3/4/5: macOS screenshots
+    //  - Ctrl+Shift+Esc: Windows Task Manager (often used to reach other tools). Windows usually takes
+    //    this before the browser sees it — when it does, the window loses focus and it's counted as
+    //    "left the page" instead.
     const onKeyUp = (e: KeyboardEvent) => { if (e.key === "PrintScreen") shot(); };
-    const onKeyDown = (e: KeyboardEvent) => { if (e.metaKey && e.shiftKey && ["Digit3", "Digit4", "Digit5"].includes(e.code)) shot(); };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !e.repeat) {
+        const k = e.key.toLowerCase();
+        if (k === "c") clip("copy", true);
+        else if (k === "x") clip("cut", true);
+        else if (k === "v") clip("paste", true);
+      }
+      const macShot = e.metaKey && e.shiftKey && ["Digit3", "Digit4", "Digit5"].includes(e.code);
+      const taskManager = e.ctrlKey && e.shiftKey && e.key === "Escape";
+      if (macShot || taskManager) shot();
+    };
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", goAway);
