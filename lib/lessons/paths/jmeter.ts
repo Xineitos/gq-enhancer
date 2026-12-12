@@ -478,7 +478,7 @@ export const jmeterLessons: Lesson[] = [
       {
         "heading": "Groovy: per-worker data and labels",
         "content": "In a setUp Thread Group, give each worker its own data file based on its hostname, then set the CSV Data Set Config file name to ${__P(dataFile)}. For a debug run only, you can tag every result with the worker name; it multiplies report rows, so remove it afterwards.",
-        "code": "def host = InetAddress.getLocalHost().getHostName()\nprops.put(\"dataFile\", \"users_${host}.csv\")\nlog.info(\"Worker ${host} uses ${props.get('dataFile')}\")\n// CSV Data Set Config filename: ${__P(dataFile)}\n\n// JSR223 PostProcessor at Test Plan level (debug runs only)\nprev.setSampleLabel(prev.getSampleLabel() + \" [\" + InetAddress.getLocalHost().getHostName() + \"]\")"
+        "code": "def host = InetAddress.getLocalHost().getHostName()\nprops.put(\"dataFile\", \"users_${host}.csv\".toString())  // a plain String: getProperty/__P ignore Groovy GStrings\nlog.info(\"Worker ${host} uses ${props.get('dataFile')}\")\n// CSV Data Set Config filename: ${__P(dataFile)}\n\n// JSR223 PostProcessor at Test Plan level (debug runs only)\nprev.setSampleLabel(prev.getSampleLabel() + \" [\" + InetAddress.getLocalHost().getHostName() + \"]\")"
       },
       {
         "heading": "Hands-on lab: 1 controller plus 2 workers on EC2",
