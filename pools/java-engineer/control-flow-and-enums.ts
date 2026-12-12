@@ -348,7 +348,7 @@ System.out.println(Plan.PRO.getPrice());`,
     { section: "Enums with Fields, Constructors and Methods",
       question: "In a switch on an enum, how are the case labels usually written?",
       options: ["case Status.PAID:", "case \"PAID\":", "case PAID:", "case 1:"], correct: 2,
-      explanation: "Inside a switch on an enum, case labels use the bare constant name, e.g. case PAID." },
+      explanation: "Inside a switch on an enum, case labels usually use the bare constant name, e.g. case PAID (since Java 21, case Status.PAID also compiles)." },
     { section: "Enums with Fields, Constructors and Methods",
       question: "Does this compile?",
       code: `enum Plan { FREE, PRO, TEAM }
