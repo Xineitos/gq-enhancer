@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A merchant's $100 sale pays out less than $100. Why?",
-      "options": [
-        "The card network keeps half",
-        "Interchange and other fees are deducted",
-        "The customer underpaid",
-        "It's a bug"
-      ],
+      "options": ["The card network keeps half of the amount", "Interchange and other fees are deducted", "The customer underpaid at the checkout", "It's a bug in the merchant's systems"],
       "correct": 1,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "Online checkout must support extra security. Which two features does the lesson name?",
-      "options": [
-        "Cheques and cash",
-        "ACH and RTGS",
-        "3-D Secure and tokenization",
-        "Nostro and Vostro"
-      ],
+      "options": ["Cheques and cash on delivery", "ACH and RTGS bank transfers", "3-D Secure and tokenization", "Nostro and Vostro accounts"],
       "correct": 2,
       "explanation": "Use case 3."
     },
@@ -46,12 +36,7 @@ export const pool: TopicPool = {
     {
       "section": "Card types and channels",
       "question": "What is a card-present payment?",
-      "options": [
-        "An online payment",
-        "A phone payment",
-        "A bank transfer",
-        "A payment made in person at a terminal"
-      ],
+      "options": ["An online payment made on a website", "A payment taken over the phone", "A bank transfer from the customer", "A payment made in person at a terminal"],
       "correct": 3,
       "explanation": "Card-present."
     },
@@ -70,24 +55,14 @@ export const pool: TopicPool = {
     {
       "section": "Card types and channels",
       "question": "Why is fraud risk higher for card-not-present payments?",
-      "options": [
-        "The physical card and chip aren't used, so stolen card details are easier to misuse",
-        "Online payments are faster",
-        "Merchants are smaller",
-        "There's no risk"
-      ],
+      "options": ["No card or chip, so stolen details are easier to use", "Online payments are processed faster", "Online merchants are usually smaller", "There's no extra risk for online payments"],
       "correct": 0,
       "explanation": "CNP risk."
     },
     {
       "section": "Card types and channels",
       "question": "What does the EMV chip provide for card-present payments?",
-      "options": [
-        "Free interest",
-        "A larger credit limit",
-        "A unique code for each payment, making cloned cards harder to use",
-        "Faster settlement"
-      ],
+      "options": ["Free interest on the card's outstanding balance", "A larger credit limit on the customer's card", "A one-time code per payment, defeating clones", "Faster settlement of funds to the merchant"],
       "correct": 2,
       "explanation": "EMV."
     },
@@ -106,60 +81,35 @@ export const pool: TopicPool = {
     {
       "section": "The participants",
       "question": "What does a gateway do?",
-      "options": [
-        "Passes payment details securely from the merchant's checkout to the processor",
-        "Approves the payment",
-        "Issues the card",
-        "Sets interchange"
-      ],
+      "options": ["Securely passes checkout details to the processor", "Approves the payment for the issuer", "Issues the card to the customer", "Sets the interchange fees for the card"],
       "correct": 0,
       "explanation": "Gateway."
     },
     {
       "section": "The participants",
       "question": "What does a processor do?",
-      "options": [
-        "Owns the card",
-        "Handles the technical processing of transactions",
-        "Sets the law",
-        "Holds customer deposits"
-      ],
+      "options": ["Owns the card and the customer's account", "Handles the technical processing of transactions", "Sets the law for card payments", "Holds customer deposits for the issuer"],
       "correct": 1,
       "explanation": "Processor."
     },
     {
       "section": "The participants",
       "question": "Who is the acquirer?",
-      "options": [
-        "The cardholder's bank",
-        "The card network",
-        "The merchant's bank, which accepts card payments for the merchant",
-        "The central bank"
-      ],
+      "options": ["The cardholder's bank, which issued the card", "The card network that routes the message", "The merchant's bank, accepting card payments", "The central bank that settles the payment"],
       "correct": 2,
       "explanation": "Acquirer."
     },
     {
       "section": "The participants",
       "question": "Who is the issuer?",
-      "options": [
-        "The cardholder's bank, which approves or declines and bills the cardholder",
-        "The merchant's bank",
-        "The gateway",
-        "The processor"
-      ],
+      "options": ["The cardholder's bank: approves, declines, bills", "The merchant's bank, which accepts payments", "The gateway at the merchant's checkout", "The processor that handles transactions"],
       "correct": 0,
       "explanation": "Issuer."
     },
     {
       "section": "The participants",
       "question": "What does the card network do?",
-      "options": [
-        "Routes messages and sets the rules between acquirers and issuers",
-        "Holds the cardholder's account",
-        "Ships the goods",
-        "Sets the merchant's prices"
-      ],
+      "options": ["Routes messages and sets rules between banks", "Holds the cardholder's account and balance", "Ships the goods to the cardholder", "Sets the merchant's prices for goods"],
       "correct": 0,
       "explanation": "Network."
     },
@@ -202,60 +152,35 @@ export const pool: TopicPool = {
     {
       "section": "Authorization, capture, clearing and settlement",
       "question": "What happens at authorization?",
-      "options": [
-        "The issuer checks card, funds and risk, approves or declines, and places a hold",
-        "Funds reach the merchant",
-        "The merchant ships goods",
-        "The network sets rules"
-      ],
+      "options": ["The issuer checks, approves or declines, and holds", "Funds reach the merchant's bank account", "The merchant ships the goods to the customer", "The card network sets new rules"],
       "correct": 0,
       "explanation": "Authorization."
     },
     {
       "section": "Authorization, capture, clearing and settlement",
       "question": "What is capture?",
-      "options": [
-        "The issuer declines",
-        "The card is cloned",
-        "The network settles",
-        "The merchant confirms it wants the authorized amount"
-      ],
+      "options": ["The issuer declines the payment", "The card is cloned by fraudsters", "The card network settles the funds", "The merchant confirms the authorized amount"],
       "correct": 3,
       "explanation": "Capture."
     },
     {
       "section": "Authorization, capture, clearing and settlement",
       "question": "What happens at clearing?",
-      "options": [
-        "The cardholder logs in",
-        "The hold is placed",
-        "The merchant is refunded",
-        "Transaction details are exchanged through the network so each party knows what's owed"
-      ],
+      "options": ["The cardholder logs in to their online bank", "The hold is placed on the card's balance", "The merchant refunds the customer in full", "Details are exchanged so each party knows its dues"],
       "correct": 3,
       "explanation": "Clearing."
     },
     {
       "section": "Authorization, capture, clearing and settlement",
       "question": "What happens at settlement?",
-      "options": [
-        "The issuer approves",
-        "Funds move from the issuer through the network to the acquirer, which pays the merchant",
-        "The gateway encrypts data",
-        "The cardholder disputes"
-      ],
+      "options": ["The issuer approves the authorization request", "Funds flow issuer → network → acquirer → merchant", "The gateway encrypts the card data in transit", "The cardholder raises a dispute with the bank"],
       "correct": 1,
       "explanation": "Settlement."
     },
     {
       "section": "Authorization, capture, clearing and settlement",
       "question": "When does the merchant actually receive funds?",
-      "options": [
-        "At authorization",
-        "At capture",
-        "Before the purchase",
-        "After clearing and settlement"
-      ],
+      "options": ["At authorization, when it's approved", "At capture, when it's confirmed", "Before the purchase is completed", "After clearing and settlement"],
       "correct": 3,
       "explanation": "Funds timing."
     },
@@ -298,12 +223,7 @@ export const pool: TopicPool = {
     {
       "section": "Fees and interchange",
       "question": "What is interchange?",
-      "options": [
-        "A fee the customer pays the merchant",
-        "Interest on deposits",
-        "A fee paid by the acquirer to the issuer on each transaction, set by the card network",
-        "A currency conversion"
-      ],
+      "options": ["A fee the customer pays the merchant", "Interest earned on card deposits", "A per-transaction fee from acquirer to issuer", "A currency conversion on the purchase"],
       "correct": 2,
       "explanation": "Interchange."
     },
@@ -346,24 +266,14 @@ export const pool: TopicPool = {
     {
       "section": "Security: tokenization, EMV and 3-D Secure",
       "question": "What does tokenization do?",
-      "options": [
-        "Increases the credit limit",
-        "Settles payments faster",
-        "Replaces the real card number with a token that's useless if stolen",
-        "Converts currencies"
-      ],
+      "options": ["Increases the credit limit on the customer's card", "Settles payments faster between the banks", "Swaps the card number for a token that's useless if stolen", "Converts currencies on foreign purchases automatically"],
       "correct": 2,
       "explanation": "Tokenization."
     },
     {
       "section": "Security: tokenization, EMV and 3-D Secure",
       "question": "What does 3-D Secure add?",
-      "options": [
-        "An extra check with the issuer for online payments",
-        "A chip in the card",
-        "Free shipping",
-        "Faster settlement"
-      ],
+      "options": ["An extra issuer check for online payments", "A chip embedded in the card", "Free shipping for online orders", "Faster settlement to the merchant"],
       "correct": 0,
       "explanation": "3DS."
     },
@@ -382,12 +292,7 @@ export const pool: TopicPool = {
     {
       "section": "Security: tokenization, EMV and 3-D Secure",
       "question": "Why do digital wallets use tokens?",
-      "options": [
-        "To raise prices",
-        "To skip authorization",
-        "So the real card number isn't stored or exposed in the wallet",
-        "To avoid the network"
-      ],
+      "options": ["To raise prices for wallet payments", "To skip authorization with the issuer", "So the real card number isn't exposed", "To avoid the card network entirely"],
       "correct": 2,
       "explanation": "Wallet tokens."
     },
@@ -430,24 +335,14 @@ export const pool: TopicPool = {
     {
       "section": "Refunds, disputes and chargebacks",
       "question": "What is a chargeback?",
-      "options": [
-        "A merchant refund",
-        "A fee",
-        "The issuer reversing an upheld dispute through the network",
-        "A new card"
-      ],
+      "options": ["A refund given by the merchant", "A fee charged to the cardholder", "The issuer reversing an upheld dispute", "A replacement card for the customer"],
       "correct": 2,
       "explanation": "Chargeback."
     },
     {
       "section": "Refunds, disputes and chargebacks",
       "question": "Can a merchant respond to a chargeback?",
-      "options": [
-        "No, never",
-        "Yes, with evidence under the network's rules",
-        "Only by phone",
-        "Only with cash"
-      ],
+      "options": ["No, never — the chargeback is final", "Yes, with evidence under the network's rules", "Only by calling the issuer by phone", "Only by paying the amount in cash"],
       "correct": 1,
       "explanation": "Representment."
     },
@@ -466,36 +361,21 @@ export const pool: TopicPool = {
     {
       "section": "Practical: simulate a card payment",
       "question": "Which participants does the card payment simulation include?",
-      "options": [
-        "Only merchant and customer",
-        "Only the bank",
-        "Only the network",
-        "Cardholder, merchant, gateway, processor, acquirer, network and issuer"
-      ],
+      "options": ["Only the merchant and the customer at checkout", "Only the cardholder's bank and its systems", "Only the card network that routes the messages", "Cardholder, merchant, gateway, processor, banks, network"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Practical: simulate a card payment",
       "question": "What do you record for each step of the simulation?",
-      "options": [
-        "Only the time",
-        "The weather",
-        "Nothing",
-        "The message sent, the response and the effect on the cardholder's available balance"
-      ],
+      "options": ["Only the time each step happened", "The weather when the payment was made", "Nothing — the simulation runs by itself", "The message, the response and the balance effect"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Practical: simulate a card payment",
       "question": "After the main payment, what do you add to the simulation?",
-      "options": [
-        "A mortgage",
-        "A refund and a chargeback, showing how each flows back",
-        "A new merchant",
-        "Nothing"
-      ],
+      "options": ["A mortgage application for the cardholder", "A refund and a chargeback, showing each flow back", "A new merchant with a different acquirer", "Nothing more — the simulation is complete"],
       "correct": 1,
       "explanation": "Practical."
     },
@@ -538,36 +418,21 @@ export const pool: TopicPool = {
     {
       "section": "Fees and interchange",
       "question": "Which two kinds of charges reduce what the merchant receives from a card sale?",
-      "options": [
-        "Interchange (via the acquirer) and the acquirer and processor fees",
-        "Only the customer's tip",
-        "Only taxes",
-        "FX spreads only"
-      ],
+      "options": ["Interchange, plus acquirer and processor fees", "Only the customer's tip at checkout", "Only the sales taxes on the purchase", "Only FX spreads on foreign cards"],
       "correct": 0,
       "explanation": "Merchant costs."
     },
     {
       "section": "Refunds, disputes and chargebacks",
       "question": "A customer says they never received the goods. What path might follow if the merchant won't refund?",
-      "options": [
-        "A wire transfer",
-        "An RTGS payment",
-        "A new account",
-        "A dispute with the issuer and possibly a chargeback"
-      ],
+      "options": ["A wire transfer from the merchant to the customer", "An RTGS payment sent to the customer's bank", "A new account opened at the issuing bank", "A dispute with the issuer, maybe a chargeback"],
       "correct": 3,
       "explanation": "Dispute path."
     },
     {
       "section": "Security: tokenization, EMV and 3-D Secure",
       "question": "If a merchant's database of tokens is stolen, what is the impact on card numbers?",
-      "options": [
-        "Lower, because tokens aren't the real card numbers",
-        "Total exposure",
-        "Cards are automatically cancelled",
-        "No security difference"
-      ],
+      "options": ["Lower — tokens aren't the real card numbers", "Total exposure of every card number", "The cards are cancelled automatically", "There's no security difference at all"],
       "correct": 0,
       "explanation": "Tokenization value."
     },
@@ -586,12 +451,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A customer disputes a purchase. What should you know to support them?",
-      "options": [
-        "How a chargeback flows through issuer, network and acquirer",
-        "How to delete the purchase",
-        "How to change interest",
-        "Nothing"
-      ],
+      "options": ["How chargebacks flow through the parties", "How to delete the purchase from records", "How to change the card's interest rate", "Nothing — disputes resolve themselves"],
       "correct": 0,
       "explanation": "Use case 2."
     },

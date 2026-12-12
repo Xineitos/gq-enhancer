@@ -13,7 +13,7 @@ export const pool: TopicPool = {
 if (flag) {
     System.out.println("on");
 }`,
-      options: ["Yes, prints on", "Yes, prints nothing", "No — int cannot be converted to boolean", "No — if needs an else"], correct: 2,
+      options: ["Yes, and it prints \"on\"", "Yes, but it prints nothing", "No — int can't be converted to boolean", "No — an if always needs an else"], correct: 2,
       explanation: "An if condition must be a boolean. Java never treats 1 or 0 as true or false." },
     { section: "if / else and the Ternary Operator",
       question: "What does this print?",
@@ -59,7 +59,7 @@ if (s != null && s.length() > 0) {
 if (s != null & s.length() > 0) {
     System.out.println("has text");
 }`,
-      options: ["Prints nothing", "Prints has text", "Throws NullPointerException", "Compile error"], correct: 2,
+      options: ["It prints nothing at all", "It prints \"has text\"", "It throws NullPointerException", "It's a compile error"], correct: 2,
       explanation: "Single & does NOT short-circuit — both sides are evaluated, so s.length() runs on null and throws." },
 
     // ── Classic switch and Fall-Through ──
@@ -86,7 +86,7 @@ switch (x) {
       explanation: "No case matches 5, so execution jumps to default — wherever it is — and then falls through case 1 and case 2 until the break." },
     { section: "Classic switch and Fall-Through",
       question: "What happens when no case matches and there is no default?",
-      options: ["A compile error", "An exception is thrown", "Nothing — the switch is skipped", "The first case runs"], correct: 2,
+      options: ["It's a compile error for the switch", "An exception is thrown at runtime", "Nothing — the switch is simply skipped", "The first case runs by default"], correct: 2,
       explanation: "A classic switch statement without a matching case or default simply does nothing." },
     { section: "Classic switch and Fall-Through",
       question: "Which of these types can NOT be used in a switch?",
@@ -116,7 +116,7 @@ switch (status) {
     case "OK": System.out.println("ok"); break;
     default:   System.out.println("other");
 }`,
-      options: ["Prints other", "Prints ok", "Throws NullPointerException", "Compile error"], correct: 2,
+      options: ["It prints \"other\" to the console", "It prints \"ok\" to the console", "It throws NullPointerException", "It's a compile error for the switch"], correct: 2,
       explanation: "A classic switch on a null String (or null enum) throws NullPointerException before any case is checked." },
 
     // ── Switch Expressions (Arrow Syntax) ──
@@ -145,7 +145,7 @@ String name = switch (code) {
     case 1 -> "one";
     case 2 -> "two";
 };`,
-      options: ["Arrow cases need break", "A switch expression on an int must be exhaustive — it needs a default", "Switch expressions can't return Strings", "case labels must be Strings"], correct: 1,
+      options: ["Arrow cases need a break statement", "Int switch expressions must be exhaustive", "Switch expressions can't return Strings", "case labels must be Strings, not ints"], correct: 1,
       explanation: "A switch expression must produce a value for every possible input. For an int that means adding default." },
     { section: "Switch Expressions (Arrow Syntax)",
       question: "Does this compile?",
@@ -153,7 +153,7 @@ String name = switch (code) {
     case 1: System.out.println("Mon"); break;
     case 2 -> System.out.println("Tue");
 }`,
-      options: ["Yes", "No — you can't mix : and -> cases in one switch", "Yes, but case 2 never runs", "No — case 2 needs a break"], correct: 1,
+      options: ["Yes, it compiles fine", "No — : and -> can't be mixed", "Yes, but case 2 never runs", "No — case 2 needs a break"], correct: 1,
       explanation: "A switch must use either classic colon cases or arrow cases throughout — mixing them is a compile error." },
     { section: "Switch Expressions (Arrow Syntax)",
       question: "What is the value of bonus?",
@@ -229,7 +229,7 @@ for (int i = 0; i < 3; i++) {
       explanation: "break without a label leaves the nearest enclosing loop or switch. Use a label to break out of an outer loop." },
     { section: "Loops, break, continue and Labels",
       question: "What does for (;;) { } do?",
-      options: ["Compile error", "Runs once", "Loops forever until a break or return", "Never runs"], correct: 2,
+      options: ["It's a compile error for the loop", "It runs exactly once and stops", "It loops until break or return", "It never runs at all"], correct: 2,
       explanation: "All three parts of a for loop are optional. With no condition, it's an infinite loop." },
     { section: "Loops, break, continue and Labels",
       question: "What does this print?",
@@ -251,7 +251,7 @@ System.out.println(i);`,
       question: "What happens when this is compiled?",
       code: `for (int i = 0; i < 3; i++) { }
 System.out.println(i);`,
-      options: ["Prints 3", "Prints 2", "Compile error: cannot find symbol i", "Prints 0"], correct: 2,
+      options: ["It prints 3 to the console", "It prints 2 to the console", "Compile error: i isn't in scope", "It prints 0 to the console"], correct: 2,
       explanation: "A variable declared in the for header only exists inside the loop." },
     { section: "Loops, break, continue and Labels",
       question: "How many times does this loop run?",
@@ -278,11 +278,11 @@ System.out.println(Status.PAID.ordinal());`,
       question: "What happens when this runs?",
       code: `enum Status { PENDING, PAID, SHIPPED }
 Status s = Status.valueOf("shipped");`,
-      options: ["s is SHIPPED", "s is null", "Throws IllegalArgumentException", "Compile error"], correct: 2,
+      options: ["s is SHIPPED", "s is null", "It throws IllegalArgumentException", "It's a compile error for the enum"], correct: 2,
       explanation: "valueOf is case-sensitive and must match a constant name exactly. \"shipped\" doesn't, so it throws." },
     { section: "Enums",
       question: "Is it safe to compare two enum values with ==?",
-      options: ["No, always use equals", "Yes — each constant is a single instance", "Only for enums with fields", "Only inside a switch"], correct: 1,
+      options: ["No — always use equals() for enums", "Yes — each constant is a single instance", "Only for enums that have fields", "Only inside a switch statement"], correct: 1,
       explanation: "Each enum constant exists exactly once, so == is safe (and null-safe on the left side, unlike equals)." },
     { section: "Enums",
       question: "What is the default output of System.out.println(Status.PAID)?",
@@ -290,7 +290,7 @@ Status s = Status.valueOf("shipped");`,
       explanation: "An enum's default toString() returns its name." },
     { section: "Enums",
       question: "What happens when you write new Status() for an enum Status?",
-      options: ["It creates a new constant", "Compile error — enums can't be instantiated with new", "It returns the first constant", "It throws at runtime"], correct: 1,
+      options: ["It creates a new constant at runtime", "Compile error — enums can't use new", "It returns the enum's first constant", "It throws an exception at runtime"], correct: 1,
       explanation: "The set of enum constants is fixed. Enum constructors can only be called by the constants themselves." },
     { section: "Enums",
       question: "What does this print?",
@@ -337,21 +337,21 @@ String describe(Plan p) {
       explanation: "Enums can implement any number of interfaces, and each constant can even provide its own implementation." },
     { section: "Enums with Fields, Constructors and Methods",
       question: "Can an enum extend another class?",
-      options: ["Yes, any class", "Only abstract classes", "No — every enum already extends java.lang.Enum", "Only other enums"], correct: 2,
+      options: ["Yes — any class it likes to extend", "Only abstract classes, not concrete ones", "No — enums already extend Enum", "Only other enum types in the package"], correct: 2,
       explanation: "Enums implicitly extend java.lang.Enum, and Java allows only one superclass, so they can't extend anything else." },
     { section: "Enums with Fields, Constructors and Methods",
       question: "What is EnumMap best used for?",
-      options: ["Mapping Strings to enums", "A fast map whose keys are constants of one enum", "Converting enums to JSON", "Storing enum ordinals in a database"], correct: 1,
+      options: ["Mapping Strings to enum constants", "A fast map keyed by one enum's constants", "Converting enums to and from JSON", "Storing enum ordinals in a database"], correct: 1,
       explanation: "EnumMap is a compact, very fast Map implementation for keys that are constants of a single enum type." },
     { section: "Enums with Fields, Constructors and Methods",
       question: "Can each enum constant provide its own implementation of a method?",
-      options: ["No, all constants share one implementation", "Yes — with a constant-specific class body overriding an abstract or regular method", "Only for static methods", "Only in Java 21"], correct: 1,
+      options: ["No — all constants share one implementation", "Yes — via a constant-specific class body", "Only for static methods on the enum", "Only from Java 21 onwards"], correct: 1,
       explanation: "A constant can have its own body, e.g. PRO { double discount() { return 0.1; } }, overriding a method declared in the enum." },
 
     // ── Common Traps ──
     { section: "Common Traps",
       question: "Why is storing an enum's ordinal() in a database risky?",
-      options: ["Ordinals are random", "Reordering or inserting constants changes every ordinal", "Ordinals can't be saved as numbers", "Ordinals change every run"], correct: 1,
+      options: ["Ordinals are assigned at random", "Reordering or adding constants changes ordinals", "Ordinals can't be stored as numbers", "Ordinals change on every run of the JVM"], correct: 1,
       explanation: "ordinal() comes from declaration order. Add or reorder a constant and stored numbers start pointing at the wrong values — store the name instead." },
   ],
 };

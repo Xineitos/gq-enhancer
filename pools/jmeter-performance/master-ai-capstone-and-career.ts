@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Which task is AI good at in performance work?",
-      "options": [
-        "Guaranteeing correct numbers",
-        "Replacing all testing",
-        "Drafting scripts, summarising results and suggesting causes",
-        "Signing off releases"
-      ],
+      "options": ["Guaranteeing the numbers it reports", "Replacing the whole testing effort", "Drafting scripts, summaries and possible causes", "Signing off releases on the team's behalf"],
       "correct": 2,
       "explanation": "Assistant."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "AI writes a JMeter script. What must you do?",
-      "options": [
-        "Trust it fully",
-        "Deploy it",
-        "Review it, run it with 1 user and check correlation and assertions",
-        "Delete it"
-      ],
+      "options": ["Trust it — AI scripts are tested", "Deploy it straight to the pipeline", "Review it, run 1 user, check correlation", "Delete it and record by hand instead"],
       "correct": 2,
       "explanation": "Verify."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "AI says p95 is 400 ms. What do you do?",
-      "options": [
-        "Check against the real report data",
-        "Publish it",
-        "Ignore data",
-        "Trust it"
-      ],
+      "options": ["Check it against the real report", "Publish it in the summary", "Round it and move on", "Trust it if it sounds right"],
       "correct": 0,
       "explanation": "Verify numbers."
     },
@@ -50,12 +35,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Biggest risk of AI analysis?",
-      "options": [
-        "Too slow",
-        "Too cheap",
-        "Too accurate",
-        "Confident but wrong conclusions (hallucination)"
-      ],
+      "options": ["It's too slow for big result files", "It's too cheap to be trusted", "It's too accurate for real data", "Confident but wrong conclusions"],
       "correct": 3,
       "explanation": "Hallucination."
     },
@@ -63,12 +43,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Who is accountable for the final performance report?",
-      "options": [
-        "The AI",
-        "Nobody",
-        "The engineer, not the AI",
-        "The vendor"
-      ],
+      "options": ["The AI tool that drafted it", "Nobody, if AI wrote it", "The engineer, not the AI", "The AI tool's vendor"],
       "correct": 2,
       "explanation": "Accountability."
     },
@@ -76,12 +51,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "AI suggests increasing heap to fix rising memory. Your response?",
-      "options": [
-        "Check heap dumps for a leak before accepting",
-        "Accept blindly",
-        "Add heap now",
-        "Ignore memory"
-      ],
+      "options": ["Check heap dumps for a leak first", "Accept it — more heap always helps", "Double the heap now, then test", "Ignore memory and watch CPU"],
       "correct": 0,
       "explanation": "Verify cause."
     },
@@ -89,12 +59,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Good AI use for reports?",
-      "options": [
-        "Turning findings into a clear summary for managers",
-        "Inventing results",
-        "Hiding failures",
-        "Changing NFRs"
-      ],
+      "options": ["Turning findings into a clear manager summary", "Filling gaps where results are missing", "Softening failures so they read better", "Adjusting NFRs to match the results"],
       "correct": 0,
       "explanation": "Summaries."
     },
@@ -102,12 +67,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Good AI use for log analysis?",
-      "options": [
-        "Deleting logs",
-        "Grouping errors and spotting patterns in large logs",
-        "Writing fake logs",
-        "Nothing"
-      ],
+      "options": ["Deleting noisy log lines", "Grouping errors and spotting patterns", "Writing sample logs for tests", "Rotating logs on the servers"],
       "correct": 1,
       "explanation": "Patterns."
     },
@@ -141,12 +101,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Anomaly detection learns what?",
-      "options": [
-        "Exact future values",
-        "Passwords",
-        "Normal patterns, then flags values that deviate",
-        "Code style"
-      ],
+      "options": ["Exact future values, down to the ms", "The credentials the app uses to log in", "Normal patterns, then flags deviations", "The team's coding style and conventions"],
       "correct": 2,
       "explanation": "Baseline."
     },
@@ -154,12 +109,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Forecasting in performance work predicts what?",
-      "options": [
-        "Future load or resource usage trends",
-        "Past errors",
-        "Code bugs",
-        "Team mood"
-      ],
+      "options": ["Future load or resource trends", "The errors seen in past runs", "Bugs hidden in the code", "How busy the team will be"],
       "correct": 0,
       "explanation": "Capacity planning."
     },
@@ -167,12 +117,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Clustering helps with what?",
-      "options": [
-        "Grouping similar errors or user sessions",
-        "Encrypting data",
-        "Speeding servers",
-        "Nothing"
-      ],
+      "options": ["Grouping similar errors or sessions", "Encrypting sensitive test data", "Making the servers run faster", "Ordering requests by time"],
       "correct": 0,
       "explanation": "Grouping."
     },
@@ -180,12 +125,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Seasonality means what?",
-      "options": [
-        "Random noise",
-        "Server temperature",
-        "Regular patterns like daily or weekly peaks",
-        "Code releases only"
-      ],
+      "options": ["Random noise in the metrics", "Server room temperature changes", "Regular daily or weekly peaks", "Spikes caused by code releases"],
       "correct": 2,
       "explanation": "Patterns."
     },
@@ -193,12 +133,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Why does a model need training data?",
-      "options": [
-        "To slow it",
-        "Required by law",
-        "No reason",
-        "To learn what normal looks like"
-      ],
+      "options": ["To slow down its predictions", "Because regulations require it", "There's no real reason to", "To learn what normal looks like"],
       "correct": 3,
       "explanation": "Learning."
     },
@@ -219,12 +154,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Regression (ML) can estimate what for performance?",
-      "options": [
-        "Font size",
-        "Response time as load grows",
-        "Code style",
-        "Nothing"
-      ],
+      "options": ["The UI font size per page", "Response time as load grows", "The team's code style", "The test's start time"],
       "correct": 1,
       "explanation": "Modelling."
     },
@@ -232,12 +162,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "LLMs are best described as?",
-      "options": [
-        "Databases of facts",
-        "Models that predict text, useful for drafting and explaining",
-        "Load generators",
-        "Compilers"
-      ],
+      "options": ["Databases of verified facts", "Text predictors, good for drafts", "Load generators for APIs", "Compilers for test scripts"],
       "correct": 1,
       "explanation": "LLMs."
     },
@@ -245,12 +170,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Good prompt for analysis includes what?",
-      "options": [
-        "Just 'analyse'",
-        "Nothing",
-        "Context, NFRs, actual data and the format you want",
-        "Only a greeting"
-      ],
+      "options": ["Just the word \"analyse\" and the file", "Nothing — let the model decide context", "Context, NFRs, data, output format", "A friendly greeting and a thank-you"],
       "correct": 2,
       "explanation": "Context."
     },
@@ -258,12 +178,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Ask AI to 'cite the numbers it used'. Why?",
-      "options": [
-        "To slow it",
-        "To confuse it",
-        "No reason",
-        "So you can check its claims against the data"
-      ],
+      "options": ["To slow its answer down", "To test whether it gets confused", "It makes the answer shorter", "So you can check its claims"],
       "correct": 3,
       "explanation": "Traceability."
     },
@@ -271,12 +186,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Give AI a role like 'senior performance engineer'. Effect?",
-      "options": [
-        "Wrong answers",
-        "Answers match the expected expertise and tone",
-        "No effect ever",
-        "Crashes"
-      ],
+      "options": ["It gives less accurate answers", "Answers match that expertise and tone", "It has no effect on any model", "It makes the model crash"],
       "correct": 1,
       "explanation": "Role prompting."
     },
@@ -284,12 +194,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Large JTL file too big for a prompt. What do you send?",
-      "options": [
-        "Aggregated statistics, not raw rows",
-        "The whole file",
-        "Nothing",
-        "Screenshots of raw rows"
-      ],
+      "options": ["Aggregated stats, not raw rows", "The whole raw file, split up", "Nothing — describe it instead", "Screenshots of the raw rows"],
       "correct": 0,
       "explanation": "Summarise first."
     },
@@ -297,12 +202,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Why ask for step-by-step reasoning?",
-      "options": [
-        "Faster",
-        "Required",
-        "No reason",
-        "Easier to check how the conclusion was reached"
-      ],
+      "options": ["It makes the answer come faster", "The model requires it to answer", "It has no real benefit", "You can check how it concluded"],
       "correct": 3,
       "explanation": "Transparency."
     },
@@ -323,12 +223,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Ask for output as a table or JSON. Why?",
-      "options": [
-        "Required",
-        "Slower",
-        "Easier to read or parse in scripts",
-        "No reason"
-      ],
+      "options": ["The API requires that format", "It slows the model down usefully", "Easier to read or parse in scripts", "It has no real benefit"],
       "correct": 2,
       "explanation": "Format."
     },
@@ -336,12 +231,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Should prompts include secrets like API keys?",
-      "options": [
-        "Yes",
-        "Only test keys",
-        "No, remove or mask them",
-        "Always"
-      ],
+      "options": ["Yes, so it can call the APIs", "Only test or sandbox keys", "No — remove or mask them", "Yes, if the tool is private"],
       "correct": 2,
       "explanation": "Security."
     },
@@ -349,12 +239,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "What is an AI agent?",
-      "options": [
-        "An AI that can take actions with tools, not just answer",
-        "A browser",
-        "A JMeter plugin",
-        "A load generator only"
-      ],
+      "options": ["An AI that acts with tools, not just answers", "A headless browser driven by scripts", "A JMeter plugin for running tests", "A load generator with an AI name"],
       "correct": 0,
       "explanation": "Agents."
     },
@@ -362,12 +247,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "Which action should an AI agent never do without approval?",
-      "options": [
-        "Start a large load test against production",
-        "Summarise a report",
-        "Format a table",
-        "Draft a script"
-      ],
+      "options": ["Start a big load test on production", "Summarise a finished report", "Format a results table", "Draft a new test script"],
       "correct": 0,
       "explanation": "Guardrail."
     },
@@ -375,12 +255,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "Guardrail for agents running tests?",
-      "options": [
-        "No limits",
-        "Limits on users, duration and allowed targets",
-        "Unlimited budget",
-        "Production only"
-      ],
+      "options": ["No limits, so it can explore", "Limits on users, time and targets", "An unlimited cloud budget", "Allow production targets only"],
       "correct": 1,
       "explanation": "Limits."
     },
@@ -401,12 +276,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "Human in the loop means what?",
-      "options": [
-        "No humans",
-        "A person approves key decisions",
-        "AI approves itself",
-        "Random approval"
-      ],
+      "options": ["No humans are involved", "A person approves key decisions", "The AI approves its own work", "Approvals are given at random"],
       "correct": 1,
       "explanation": "Oversight."
     },
@@ -427,12 +297,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "Agent misreads results and declares pass. Prevention?",
-      "options": [
-        "Trust the agent",
-        "Automated gate checks with real thresholds plus human review",
-        "Remove gates",
-        "Nothing"
-      ],
+      "options": ["Trust the agent's verdict", "Real threshold gates plus human review", "Remove the gates to avoid conflict", "Nothing — it'll learn over time"],
       "correct": 1,
       "explanation": "Checks."
     },
@@ -440,12 +305,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "Groovy: which class can send an HTTP POST to an LLM API?",
-      "options": [
-        "vars",
-        "props",
-        "java.net.http.HttpClient (or HttpURLConnection)",
-        "log"
-      ],
+      "options": ["JMeterVariables, via the vars object", "JMeterProperties, via the props object", "java.net.http.HttpClient (or HttpURLConnection)", "groovy.json.JsonSlurper with a POST method"],
       "correct": 2,
       "explanation": "HTTP client."
     },
@@ -453,12 +313,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "Where should the LLM API key come from?",
-      "options": [
-        "An environment variable or CI secret",
-        "Hard-coded in the script",
-        "Public repo",
-        "Comments"
-      ],
+      "options": ["An env variable or CI secret", "Hard-coded in the script", "A public repository file", "A comment in the test plan"],
       "correct": 0,
       "explanation": "Secrets."
     },
@@ -466,12 +321,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "What do you send the LLM in a pipeline step?",
-      "options": [
-        "Raw customer data",
-        "Aggregated statistics and NFRs",
-        "Passwords",
-        "Everything"
-      ],
+      "options": ["Raw customer records", "Aggregated stats and NFRs", "Database passwords", "Everything it can read"],
       "correct": 1,
       "explanation": "Minimal data."
     },
@@ -479,12 +329,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "Should the LLM's verdict fail the build alone?",
-      "options": [
-        "No, the threshold gate decides; the LLM summary is advice",
-        "Yes always",
-        "Only on Fridays",
-        "Random"
-      ],
+      "options": ["No — the gate decides; the LLM summary advises", "Yes — its verdict should always be final", "Only on release days, as a second check", "Only when the gate itself is unavailable"],
       "correct": 0,
       "explanation": "Deterministic gate."
     },
@@ -492,12 +337,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "LLM API call fails in the pipeline. What should happen?",
-      "options": [
-        "Continue with the normal report and log a warning",
-        "Fail all builds",
-        "Delete results",
-        "Retry forever"
-      ],
+      "options": ["Carry on with the normal report and warn", "Fail every build until it's fixed", "Delete that run's results to be safe", "Retry the call forever until it works"],
       "correct": 0,
       "explanation": "Graceful."
     },
@@ -505,12 +345,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: a simple anomaly flag without AI",
       "question": "Simple anomaly rule without AI?",
-      "options": [
-        "Flag everything",
-        "Flag nothing",
-        "Flag values more than 3 standard deviations from the mean",
-        "Random flags"
-      ],
+      "options": ["Flag every value above the mean", "Flag nothing until users complain", "Flag values > 3 std devs from mean", "Flag a random sample for review"],
       "correct": 2,
       "explanation": "Z-score."
     },
@@ -518,12 +353,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: a simple anomaly flag without AI",
       "question": "Groovy: compute the mean of list xs?",
-      "options": [
-        "xs.mean()",
-        "xs.sum() / xs.size()",
-        "avg(xs)",
-        "xs / 2"
-      ],
+      "options": ["xs.mean() on the list", "xs.sum() / xs.size()", "avg(xs) from Math", "xs.average() / 2"],
       "correct": 1,
       "explanation": "Mean.",
       "code": "def mean = xs.sum() / xs.size()"
@@ -545,12 +375,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: a simple anomaly flag without AI",
       "question": "Compare today's p95 with the last 7 builds. Flag when?",
-      "options": [
-        "Never",
-        "Always",
-        "It exceeds the recent average by a set margin like 20%",
-        "Randomly"
-      ],
+      "options": ["Never — build-to-build trends are noise", "Always, on every single build", "It beats the recent average by ~20%", "Only when the build itself fails"],
       "correct": 2,
       "explanation": "Regression flag."
     },
@@ -558,12 +383,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Hands-on lab: AI-driven end-to-end mini project",
       "question": "Lab goal?",
-      "options": [
-        "Let AI do everything unchecked",
-        "Skip testing",
-        "Only write prompts",
-        "Use AI to help script, run, analyse and report, verifying each step"
-      ],
+      "options": ["Let AI do everything unchecked", "Skip the testing steps entirely", "Only practise writing prompts", "Use AI at each step, verifying it"],
       "correct": 3,
       "explanation": "End to end."
     },
@@ -571,12 +391,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Hands-on lab: AI-driven end-to-end mini project",
       "question": "Lab: AI drafts the JMX. First check?",
-      "options": [
-        "Run 1000 users",
-        "Publish report",
-        "Run with 1 user and view results",
-        "Ignore"
-      ],
+      "options": ["Run it at 1,000 users", "Publish the report", "Run 1 user, view results", "Ignore the draft"],
       "correct": 2,
       "explanation": "Smoke."
     },
@@ -584,12 +399,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Hands-on lab: AI-driven end-to-end mini project",
       "question": "Lab: AI summary claims 'no errors' but report shows 2%. What do you do?",
-      "options": [
-        "Publish AI's version",
-        "Hide errors",
-        "Correct the summary using the real data",
-        "Delete the report"
-      ],
+      "options": ["Publish the AI's version", "Hide the errors", "Fix it from the real data", "Delete the report"],
       "correct": 2,
       "explanation": "Verify."
     },
@@ -597,12 +407,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Hands-on lab: AI-driven end-to-end mini project",
       "question": "Lab deliverable?",
-      "options": [
-        "Script, results, AI-assisted report and notes on what you verified",
-        "Only prompts",
-        "Only screenshots",
-        "Nothing"
-      ],
+      "options": ["Script, results, AI-assisted report, verification notes", "Only the prompts that were used along the way", "Only screenshots of the AI conversations", "Nothing — the lab is ungraded practice"],
       "correct": 0,
       "explanation": "Portfolio."
     },
@@ -610,12 +415,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: how do you use AI in performance testing?",
-      "options": [
-        "For drafting scripts, analysing logs and summarising, always verifying results",
-        "It replaces testers",
-        "I don't trust any tool",
-        "It runs prod tests alone"
-      ],
+      "options": ["Drafting, log analysis and summaries — always verified", "It mostly replaces manual testers on the team", "I avoid it — I don't trust any of these tools", "It can run production tests for me on its own"],
       "correct": 0,
       "explanation": "Balanced."
     },
@@ -623,12 +423,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: what are AI's limits in this field?",
-      "options": [
-        "None",
-        "It's always right",
-        "Only slow",
-        "Can hallucinate, lacks your system context, needs verification"
-      ],
+      "options": ["None — it's reliable now", "It's always right with data", "It's only a bit slow", "It hallucinates and lacks context"],
       "correct": 3,
       "explanation": "Limits."
     },
@@ -636,12 +431,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: how do you keep data safe when using AI?",
-      "options": [
-        "Paste everything",
-        "Mask sensitive data and use approved tools",
-        "Share passwords",
-        "Ignore policy"
-      ],
+      "options": ["Paste everything for context", "Mask data; use approved tools", "Share passwords when needed", "Ignore policy for speed"],
       "correct": 1,
       "explanation": "Safety."
     },
@@ -649,12 +439,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: give an example of AI catching something useful.",
-      "options": [
-        "Inventing metrics",
-        "Changing NFRs",
-        "Grouping thousands of errors into a few root causes",
-        "Nothing"
-      ],
+      "options": ["Filling in metrics that were missing", "Proposing NFRs that results would pass", "Grouping thousands of errors into a few causes", "Rewriting the report in a friendlier tone"],
       "correct": 2,
       "explanation": "Example."
     },
@@ -662,12 +447,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: what is anomaly detection?",
-      "options": [
-        "Finding data points that don't match learned normal behaviour",
-        "Load testing",
-        "Correlation",
-        "Unit testing"
-      ],
+      "options": ["Finding points that break learned normal behaviour", "Running a load test at a fixed rate", "Capturing dynamic values from responses", "Testing a single function in isolation"],
       "correct": 0,
       "explanation": "Definition."
     },
@@ -675,12 +455,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "AI suggests a Groovy script that uses ${var} inside code. Concern?",
-      "options": [
-        "Breaks script caching; use vars.get",
-        "Fine",
-        "Faster",
-        "Required"
-      ],
+      "options": ["It breaks caching — use vars.get", "It's fine — it works as written", "It makes the script run faster", "JMeter requires that syntax"],
       "correct": 0,
       "explanation": "Review AI code."
     },
@@ -688,12 +463,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Where AI helps, and what you must verify",
       "question": "Can AI choose NFRs for you?",
-      "options": [
-        "It can suggest; stakeholders must agree them",
-        "Yes alone",
-        "No input ever",
-        "Only AI"
-      ],
+      "options": ["It can suggest; stakeholders agree them", "Yes — it can set them by itself", "No — it can't offer any input", "Only AI should set them"],
       "correct": 0,
       "explanation": "Ownership."
     },
@@ -701,12 +471,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "The ML ideas behind it",
       "question": "Precision vs recall in anomaly alerts?",
-      "options": [
-        "Precision: flagged ones are real; recall: real ones get flagged",
-        "Same",
-        "Recall is speed",
-        "Precision is cost"
-      ],
+      "options": ["Precision: flags are real; recall: real ones are flagged", "They mean exactly the same thing for alerting", "Recall measures alert speed; precision its cost", "Precision is the cost; recall is the accuracy"],
       "correct": 0,
       "explanation": "Trade-off."
     },
@@ -714,12 +479,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Prompting well for performance work",
       "question": "Follow-up prompt after a vague answer?",
-      "options": [
-        "Ask for specific evidence and the data it relied on",
-        "Accept it",
-        "Give up",
-        "Restart"
-      ],
+      "options": ["Ask for evidence and the data it used", "Accept it and move on to the next step", "Give up on AI for this kind of question", "Restart in a new chat with the same prompt"],
       "correct": 0,
       "explanation": "Iterate."
     },
@@ -727,12 +487,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "AI agents and guardrails",
       "question": "Agent can scale infrastructure. Safe limit?",
-      "options": [
-        "Unlimited",
-        "No logging",
-        "Admin rights",
-        "A max instance count and budget cap"
-      ],
+      "options": ["No limit, to handle any load", "No logging, to save cost", "Admin rights on the account", "A max instance count and budget"],
       "correct": 3,
       "explanation": "Cost guardrail."
     },
@@ -740,12 +495,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Groovy: call an LLM from a pipeline step",
       "question": "Why set a timeout on the LLM HTTP call?",
-      "options": [
-        "Faster model",
-        "Required by JSON",
-        "So a slow API doesn't hang the pipeline",
-        "No reason"
-      ],
+      "options": ["It makes the model respond faster", "The JSON body requires a timeout", "A slow API can't hang the pipeline", "There's no real reason to set one"],
       "correct": 2,
       "explanation": "Timeout."
     },
@@ -766,12 +516,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Hands-on lab: AI-driven end-to-end mini project",
       "question": "Why record which AI suggestions you rejected?",
-      "options": [
-        "Required",
-        "Shows judgment and helps improve prompts",
-        "No reason",
-        "To hide work"
-      ],
+      "options": ["Reviewers require a full list of them", "It shows judgment; improves prompts", "There's no real reason to record them", "It hides how much AI did the work"],
       "correct": 1,
       "explanation": "Learning."
     },
@@ -779,12 +524,7 @@ export const pool: MasterPool = {
       "topic": "ai-in-performance-testing-and-engineering",
       "section": "Interview questions",
       "question": "Interviewer: would you let AI run tests against production?",
-      "options": [
-        "Only with approvals, strict limits and monitoring",
-        "Yes freely",
-        "Always",
-        "No checks"
-      ],
+      "options": ["Only with approvals, strict limits, monitoring", "Yes, freely — it's faster and it's tested", "Always, as long as it runs during off-peak", "Yes, with no checks once it's been piloted"],
       "correct": 0,
       "explanation": "Guardrails."
     },
@@ -792,12 +532,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Capstone scope?",
-      "options": [
-        "Only record a script",
-        "Only write a resume",
-        "Only read docs",
-        "Plan, script, run, monitor, analyse and report on a shop application"
-      ],
+      "options": ["Only record a single checkout script", "Only write the resume and cover letter", "Only read the docs and summarise them", "Plan, script, run, monitor, analyse, report"],
       "correct": 3,
       "explanation": "End to end."
     },
@@ -805,12 +540,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Which test types should the capstone include?",
-      "options": [
-        "Load, stress and soak (plus a baseline)",
-        "Only smoke",
-        "Only unit",
-        "None"
-      ],
+      "options": ["Load, stress and soak, plus a baseline", "Only a smoke test at 1 user", "Only unit tests for the scripts", "None — scripting is enough"],
       "correct": 0,
       "explanation": "Coverage."
     },
@@ -818,12 +548,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Where should capstone work be published?",
-      "options": [
-        "Nowhere",
-        "Private email",
-        "USB stick",
-        "GitHub with README and reports"
-      ],
+      "options": ["Nowhere — keep it private", "Sent by private email", "On a USB stick", "GitHub with README and reports"],
       "correct": 3,
       "explanation": "Portfolio."
     },
@@ -831,12 +556,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Capstone must show a bottleneck and what?",
-      "options": [
-        "Only the bottleneck",
-        "Nothing else",
-        "A new tool",
-        "The fix and a rerun proving improvement"
-      ],
+      "options": ["Only the bottleneck itself", "Nothing else is needed", "A new tool to replace JMeter", "The fix and a rerun proving it"],
       "correct": 3,
       "explanation": "Before/after."
     },
@@ -844,12 +564,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Why include monitoring screenshots?",
-      "options": [
-        "Decoration",
-        "Required by Git",
-        "No reason",
-        "Evidence linking client results to server behaviour"
-      ],
+      "options": ["Decoration for the report", "Git requires images", "There's no real reason", "Evidence tying results to servers"],
       "correct": 3,
       "explanation": "Evidence."
     },
@@ -857,12 +572,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Capstone CI part?",
-      "options": [
-        "A pipeline that runs a smoke test and enforces an NFR gate",
-        "Manual runs only",
-        "No CI",
-        "Only deploy"
-      ],
+      "options": ["A pipeline with a smoke test and an NFR gate", "Manual runs from the GUI before each release", "No CI — the capstone is run locally only", "A deploy step with no test or gate in it"],
       "correct": 0,
       "explanation": "Automation."
     },
@@ -870,12 +580,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "First section of the final report?",
-      "options": [
-        "Raw JTL",
-        "Appendix",
-        "Executive summary",
-        "Glossary"
-      ],
+      "options": ["Raw JTL data", "Appendix", "Executive summary", "Glossary"],
       "correct": 2,
       "explanation": "Summary first."
     },
@@ -883,12 +588,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "What goes in the executive summary?",
-      "options": [
-        "All raw data",
-        "Pass/fail vs NFRs, key risks and recommendations in plain language",
-        "Code listings",
-        "Nothing"
-      ],
+      "options": ["All the raw data, unfiltered", "Pass/fail vs NFRs, risks and advice, plainly", "Full code listings for each script", "Nothing — it's optional"],
       "correct": 1,
       "explanation": "Audience."
     },
@@ -909,12 +609,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "Results section should compare what?",
-      "options": [
-        "Colours",
-        "Team members",
-        "Nothing",
-        "Measured KPIs against NFRs"
-      ],
+      "options": ["Colours on the graphs", "Team member effort", "Nothing in particular", "Measured KPIs vs NFRs"],
       "correct": 3,
       "explanation": "Comparison."
     },
@@ -935,12 +630,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "Recommendations should be what?",
-      "options": [
-        "Vague",
-        "Unrelated",
-        "Hidden",
-        "Specific, prioritised and linked to evidence"
-      ],
+      "options": ["Vague, so they stay flexible", "Unrelated to the findings", "Hidden in the appendix", "Specific, prioritised, evidenced"],
       "correct": 3,
       "explanation": "Actionable."
     },
@@ -948,12 +638,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "Why state limitations in the report?",
-      "options": [
-        "To lengthen",
-        "Required",
-        "No reason",
-        "Readers know how far results can be trusted"
-      ],
+      "options": ["To make the report look more thorough", "Because the client contract requires it", "To excuse any failed NFRs in advance", "So readers know how far to trust it"],
       "correct": 3,
       "explanation": "Honesty."
     },
@@ -961,12 +646,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "Best way to answer 'tell me about a performance issue you found'?",
-      "options": [
-        "Talk generally",
-        "Blame others",
-        "Say none",
-        "STAR: situation, task, action, result with numbers"
-      ],
+      "options": ["Talk in general terms", "Blame other teams", "Say you found none", "STAR, with real numbers"],
       "correct": 3,
       "explanation": "STAR."
     },
@@ -974,12 +654,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "Why bring numbers to interview stories?",
-      "options": [
-        "Required",
-        "To confuse",
-        "They show measurable impact (e.g. p95 from 3 s to 800 ms)",
-        "No reason"
-      ],
+      "options": ["Interviewers ask for numbers on every answer", "They make the story harder to challenge", "They show measurable impact, e.g. p95 3 s → 800 ms", "They make the answer sound more technical"],
       "correct": 2,
       "explanation": "Impact."
     },
@@ -987,12 +662,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "Which tools should you be ready to discuss?",
-      "options": [
-        "Only Excel",
-        "JMeter, monitoring/APM, CI and JVM analysis tools",
-        "Only Paint",
-        "None"
-      ],
+      "options": ["Only Excel and charts", "JMeter, APM, CI and JVM tools", "Only Selenium and UI tools", "None — tools don't matter"],
       "correct": 1,
       "explanation": "Toolkit."
     },
@@ -1000,12 +670,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "How to prepare for whiteboard questions?",
-      "options": [
-        "Memorise colours",
-        "Skip",
-        "Learn HTML only",
-        "Practise Little's Law, workload models and bottleneck reasoning"
-      ],
+      "options": ["Memorise the report colour schemes", "Skip them and hope they don't come up", "Learn HTML and CSS layout rules", "Practise Little's Law, models, bottlenecks"],
       "correct": 3,
       "explanation": "Practice."
     },
@@ -1013,12 +678,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "How should you explain a capstone in an interview?",
-      "options": [
-        "Read the README aloud",
-        "Skip it",
-        "Goal, approach, key finding, fix and measured result",
-        "Only say 'it worked'"
-      ],
+      "options": ["Read the README out loud, top to bottom", "Skip it — it's already on the resume", "Goal, approach, finding, fix, measured result", "Only say that it worked and passed"],
       "correct": 2,
       "explanation": "Clear story."
     },
@@ -1026,12 +686,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: response time doubles after a release. First step?",
-      "options": [
-        "Roll back blindly",
-        "Compare against the baseline and check what changed in the release",
-        "Add servers",
-        "Ignore"
-      ],
+      "options": ["Roll back without checking", "Compare to baseline; check the changes", "Add more servers right away", "Ignore it until users complain"],
       "correct": 1,
       "explanation": "Investigate."
     },
@@ -1039,12 +694,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: test passes in staging but production is slow. Possible reason?",
-      "options": [
-        "JMeter bug",
-        "Different data volumes, configuration or traffic patterns",
-        "Fonts",
-        "Nothing"
-      ],
+      "options": ["A bug in the JMeter version", "Different data, config or traffic", "Different fonts on the pages", "Nothing — it's random"],
       "correct": 1,
       "explanation": "Environment gap."
     },
@@ -1052,12 +702,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: errors appear only above 300 users. What do you investigate?",
-      "options": [
-        "Pool limits, thread limits, locks and timeouts",
-        "Script colours",
-        "Report theme",
-        "Nothing"
-      ],
+      "options": ["Pool and thread limits, locks, timeouts", "The script's sampler naming labels", "The HTML report's colour theme", "Nothing — errors are normal there"],
       "correct": 0,
       "explanation": "Limits."
     },
@@ -1065,12 +710,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: manager wants results tomorrow but no NFRs exist. What do you do?",
-      "options": [
-        "Run with no targets",
-        "Propose measurable targets from data and get quick agreement",
-        "Refuse",
-        "Invent pass"
-      ],
+      "options": ["Run it anyway with no targets at all", "Propose data-based targets and agree fast", "Refuse to run any test without NFRs", "Declare a pass and fill in targets later"],
       "correct": 1,
       "explanation": "Pragmatic."
     },
@@ -1078,12 +718,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: soak test shows slow memory growth. Next?",
-      "options": [
-        "Heap dumps at intervals and MAT comparison",
-        "Ignore",
-        "Shorter test",
-        "More users"
-      ],
+      "options": ["Heap dumps over time, compared in MAT", "Ignore it — slow growth is expected", "Run a shorter test to avoid it", "Add more users to speed up growth"],
       "correct": 0,
       "explanation": "Leak hunt."
     },
@@ -1091,12 +726,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: load generator CPU at 95%. What does it mean?",
-      "options": [
-        "Server is slow",
-        "Perfect",
-        "Nothing",
-        "Results are unreliable; add workers or reduce client work"
-      ],
+      "options": ["The server is slow under load", "It's perfect — fully utilised", "Nothing to worry about", "Unreliable results — add workers"],
       "correct": 3,
       "explanation": "Client bottleneck."
     },
@@ -1104,12 +734,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: DB CPU 100% and slow queries. Recommendation?",
-      "options": [
-        "Analyse query plans, add indexes, cache hot reads",
-        "Add app servers only",
-        "More JMeter threads",
-        "Nothing"
-      ],
+      "options": ["Query plans, indexes, cache hot reads", "Add app servers, and nothing else", "Add more JMeter threads", "Nothing — it's expected"],
       "correct": 0,
       "explanation": "DB tuning."
     },
@@ -1117,12 +742,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: third-party payment API is slow in tests. Approach?",
-      "options": [
-        "Stub or virtualise it and test it separately with permission",
-        "Hammer it",
-        "Ignore",
-        "Remove payments"
-      ],
+      "options": ["Stub/virtualise it; test it separately with permission", "Hammer it at full load to prove it's the bottleneck", "Ignore it and report the slow results as they are", "Remove payments from every test flow permanently"],
       "correct": 0,
       "explanation": "Service virtualisation."
     },
@@ -1130,12 +750,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: results vary a lot between identical runs. Cause?",
-      "options": [
-        "Perfect setup",
-        "Unstable environment or shared resources",
-        "Good data",
-        "Nothing"
-      ],
+      "options": ["A perfectly stable setup", "Unstable env or shared resources", "Good, varied test data", "Nothing — it's normal"],
       "correct": 1,
       "explanation": "Noise."
     },
@@ -1143,12 +758,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: CDN added and static load disappears from servers. Test change?",
-      "options": [
-        "Exclude static assets or point them at the CDN in the test",
-        "Keep hammering origin",
-        "Ignore",
-        "Delete test"
-      ],
+      "options": ["Exclude static files or point them at the CDN", "Keep hitting the origin for static files", "Ignore the CDN — results won't change", "Delete the test and record a new one"],
       "correct": 0,
       "explanation": "Realism."
     },
@@ -1156,12 +766,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "Strong resume bullet?",
-      "options": [
-        "Did performance testing",
-        "Cut checkout p95 from 3.1 s to 900 ms by finding a DB lock under 500-user load",
-        "Used JMeter sometimes",
-        "Worked hard"
-      ],
+      "options": ["Did performance testing on several projects", "Cut checkout p95 3.1 s → 900 ms by finding a DB lock", "Used JMeter regularly for load tests", "Worked hard on improving app speed"],
       "correct": 1,
       "explanation": "Impact."
     },
@@ -1169,12 +774,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "What should a performance resume highlight?",
-      "options": [
-        "Hobbies only",
-        "Tools, results with numbers, and bottlenecks solved",
-        "Only education",
-        "Nothing"
-      ],
+      "options": ["Hobbies and interests outside work", "Tools, numbers and bottlenecks solved", "Only education and certifications", "A long list of every tool ever used"],
       "correct": 1,
       "explanation": "Focus."
     },
@@ -1182,12 +782,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "Why link GitHub on the resume?",
-      "options": [
-        "Required",
-        "To fill space",
-        "No reason",
-        "Shows real scripts and reports"
-      ],
+      "options": ["Recruiters require a GitHub link", "To fill space on a one-page resume", "It shows you can use Git commands", "It shows real scripts and reports"],
       "correct": 3,
       "explanation": "Proof."
     },
@@ -1195,12 +790,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "Which job titles fit this skill set?",
-      "options": [
-        "Graphic Designer",
-        "Accountant",
-        "Copywriter",
-        "Performance Test Engineer, Performance Engineer, SRE"
-      ],
+      "options": ["QA Analyst (Manual Testing)", "Front-end Developer (React)", "Data Analyst (Power BI)", "Performance Test Engineer / SRE"],
       "correct": 3,
       "explanation": "Titles."
     },
@@ -1208,12 +798,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "How to tailor a resume per job?",
-      "options": [
-        "Never change it",
-        "Add unrelated skills",
-        "Match keywords and tools in the job description",
-        "Remove numbers"
-      ],
+      "options": ["Never change it per job", "Add every skill you know", "Match the job's keywords and tools", "Remove the numbers to keep it short"],
       "correct": 2,
       "explanation": "Tailoring."
     },
@@ -1221,12 +806,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Resume and job search",
       "question": "LinkedIn tip for job search?",
-      "options": [
-        "Stay inactive",
-        "Post short write-ups of your capstone findings",
-        "Hide skills",
-        "Only like posts"
-      ],
+      "options": ["Stay inactive until hired", "Post short capstone write-ups", "Hide your skills section", "Only like other posts"],
       "correct": 1,
       "explanation": "Visibility."
     },
@@ -1234,12 +814,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Command cheat sheet",
       "question": "Run a test headless and build the report in one command?",
-      "options": [
-        "jmeter -gui -r",
-        "jmeter -t only",
-        "jmeter -n -t plan.jmx -l res.jtl -e -o report",
-        "jmeter -g plan"
-      ],
+      "options": ["jmeter -gui -t plan.jmx -l res.jtl -e", "jmeter -t plan.jmx -o report", "jmeter -n -t plan.jmx -l res.jtl -e -o report", "jmeter -g plan.jmx -l res.jtl -o report"],
       "correct": 2,
       "explanation": "One liner."
     },
@@ -1260,12 +835,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Command cheat sheet",
       "question": "Heap dump command?",
-      "options": [
-        "jstack <pid>",
-        "top",
-        "kill -3",
-        "jmap -dump:live,format=b,file=h.hprof <pid>"
-      ],
+      "options": ["jmap -histo:live,file=h.hprof <pid>", "jcmd <pid> Thread.print -l > h.hprof", "jstat -gc -dump:file=h.hprof <pid>", "jmap -dump:live,format=b,file=h.hprof <pid>"],
       "correct": 3,
       "explanation": "Heap."
     },
@@ -1312,12 +882,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Throughput?",
-      "options": [
-        "Requests processed per unit of time",
-        "Response size",
-        "Users idle",
-        "Heap size"
-      ],
+      "options": ["Requests per unit of time", "Size of each response", "Users sitting idle", "Heap memory used"],
       "correct": 0,
       "explanation": "Term."
     },
@@ -1325,12 +890,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Latency?",
-      "options": [
-        "Total download",
-        "Time to first byte of a response",
-        "Think time",
-        "Ramp-up"
-      ],
+      "options": ["Total download time", "Time to first byte", "User think time", "Ramp-up time"],
       "correct": 1,
       "explanation": "Term."
     },
@@ -1338,12 +898,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Think time?",
-      "options": [
-        "Server CPU time",
-        "Pause a user takes between actions",
-        "GC time",
-        "Network time"
-      ],
+      "options": ["Server CPU time per request", "A user's pause between actions", "GC pause time in the JVM", "Network transfer time"],
       "correct": 1,
       "explanation": "Term."
     },
@@ -1351,12 +906,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Ramp-up?",
-      "options": [
-        "Time to start all virtual users",
-        "Test duration",
-        "Think time",
-        "Heap"
-      ],
+      "options": ["Time to start all users", "Total test duration", "Pause between steps", "Heap allocated"],
       "correct": 0,
       "explanation": "Term."
     },
@@ -1364,12 +914,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "NFR?",
-      "options": [
-        "Non-functional requirement such as a response time target",
-        "New feature request",
-        "Network fault report",
-        "Null field rule"
-      ],
+      "options": ["Non-functional requirement, e.g. a time target", "New feature request from the business", "Network fault report from operations", "Null-field validation rule for data"],
       "correct": 0,
       "explanation": "Term."
     },
@@ -1377,12 +922,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Baseline?",
-      "options": [
-        "Final report",
-        "Peak test",
-        "A reference result to compare future runs against",
-        "Error log"
-      ],
+      "options": ["The final signed-off report", "A peak load test at max users", "A reference to compare runs against", "The error log from the first run"],
       "correct": 2,
       "explanation": "Term."
     },
@@ -1390,12 +930,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Correlation?",
-      "options": [
-        "Comparing two charts",
-        "Merging tests",
-        "Sorting logs",
-        "Capturing dynamic values and reusing them in later requests"
-      ],
+      "options": ["Comparing two charts side by side", "Merging two tests into one", "Sorting log files by time", "Capturing values to reuse later"],
       "correct": 3,
       "explanation": "Term."
     },
@@ -1403,12 +938,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Saturation?",
-      "options": [
-        "Idle system",
-        "Empty heap",
-        "A resource is fully used and extra load only queues",
-        "No users"
-      ],
+      "options": ["The system is mostly idle", "The heap is nearly empty", "A resource is maxed; more load queues", "There are no users active at all"],
       "correct": 2,
       "explanation": "Term."
     },
@@ -1416,12 +946,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "APDEX?",
-      "options": [
-        "A Java tool",
-        "A GC type",
-        "A protocol",
-        "A satisfaction score based on response time thresholds"
-      ],
+      "options": ["A Java profiling tool for CPU", "A type of garbage collector", "A network protocol for metrics", "A satisfaction score from response time"],
       "correct": 3,
       "explanation": "Term."
     },
@@ -1429,12 +954,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Soak test?",
-      "options": [
-        "A long test at steady load to find leaks and degradation",
-        "A quick sanity check",
-        "A spike",
-        "A unit test"
-      ],
+      "options": ["A long steady test for leaks and decline", "A quick sanity check with just 1 user", "A sudden burst of extra users at once", "A step-by-step climb to the breaking point"],
       "correct": 0,
       "explanation": "Term."
     },
@@ -1442,12 +962,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Glossary",
       "question": "Percentile (p95)?",
-      "options": [
-        "The value below which 95% of measurements fall",
-        "The average",
-        "The maximum",
-        "The error rate"
-      ],
+      "options": ["The value 95% of results fall under", "The average of the slowest 5%", "The maximum result seen in a run", "The error rate for 95% of users"],
       "correct": 0,
       "explanation": "Term."
     },
@@ -1455,12 +970,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Recommended resources",
       "question": "Where are official JMeter changes listed?",
-      "options": [
-        "Wikipedia only",
-        "jmeter.apache.org changes page",
-        "Random blogs",
-        "Nowhere"
-      ],
+      "options": ["Wikipedia's JMeter article", "The jmeter.apache.org changes page", "The JMeter GitHub wiki homepage", "Stack Overflow's jmeter tag"],
       "correct": 1,
       "explanation": "Release notes."
     },
@@ -1468,12 +978,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Recommended resources",
       "question": "Where are JMeter plugins found?",
-      "options": [
-        "npm",
-        "jmeter-plugins.org (Plugins Manager)",
-        "PyPI",
-        "App Store"
-      ],
+      "options": ["npm, as jmeter-* packages", "jmeter-plugins.org (Plugins Manager)", "Maven Central, added by hand only", "Bundled inside the JMeter download"],
       "correct": 1,
       "explanation": "Plugins."
     },
@@ -1481,12 +986,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Recommended resources",
       "question": "Why follow the JMeter changes page?",
-      "options": [
-        "Required to run",
-        "For pricing",
-        "No reason",
-        "To learn new features, fixes and removed items"
-      ],
+      "options": ["It's required to run", "For pricing changes", "There's no real reason", "New features, fixes, removals"],
       "correct": 3,
       "explanation": "Stay current."
     },
@@ -1494,12 +994,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Recommended resources",
       "question": "Where can you practise JVM analysis tools?",
-      "options": [
-        "Only in production",
-        "Nowhere",
-        "Using sample apps and JDK tools on your own machine",
-        "Only paid courses"
-      ],
+      "options": ["Only in production, under real load", "Nowhere — it's too risky to try", "Sample apps and JDK tools locally", "Only on a paid training platform"],
       "correct": 2,
       "explanation": "Practice."
     },
@@ -1507,12 +1002,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Final report outline",
       "question": "Should the report include the test scripts?",
-      "options": [
-        "Yes, link or attach them for reproducibility",
-        "No",
-        "Only screenshots",
-        "Never"
-      ],
+      "options": ["Yes — link or attach them so it's reproducible", "No — scripts stay internal to the test team", "Only screenshots of the scripts in the GUI", "Never — scripts reveal too much about the app"],
       "correct": 0,
       "explanation": "Reproducible."
     },
@@ -1520,12 +1010,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Interview preparation",
       "question": "How do you answer a question you don't know?",
-      "options": [
-        "Make something up",
-        "Change topic",
-        "Stay silent",
-        "Say so and explain how you'd find out"
-      ],
+      "options": ["Make up a confident answer", "Change the topic quickly", "Stay silent and wait", "Admit it; say how you'd find out"],
       "correct": 3,
       "explanation": "Honesty."
     },
@@ -1533,12 +1018,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Scenario questions",
       "question": "Scenario: product owner disputes your findings. What do you do?",
-      "options": [
-        "Walk through the evidence and reproduce together",
-        "Change the numbers",
-        "Give up",
-        "Escalate angrily"
-      ],
+      "options": ["Walk through the evidence and reproduce it together", "Adjust the numbers until both sides can agree", "Drop the finding to keep the release moving", "Escalate it to management straight away"],
       "correct": 0,
       "explanation": "Evidence."
     },
@@ -1546,12 +1026,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Capstone: performance engineering of a shop",
       "question": "Why repeat the capstone baseline after each fix?",
-      "options": [
-        "To waste time",
-        "To measure the effect of each change",
-        "Required",
-        "No reason"
-      ],
+      "options": ["To fill time between fixes", "To measure each change's effect", "It's required by JMeter", "There's no real reason"],
       "correct": 1,
       "explanation": "Measurement."
     },
@@ -1559,12 +1034,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-interviews-and-career",
       "section": "Command cheat sheet",
       "question": "Generate a report from an old JTL?",
-      "options": [
-        "jmeter -g res.jtl -o report2",
-        "jmeter -n res.jtl",
-        "jmeter -r res",
-        "jmeter report"
-      ],
+      "options": ["jmeter -g res.jtl -o report2", "jmeter -n -t res.jtl -o report2", "jmeter -r res.jtl -o report2", "jmeter -l res.jtl -e report2"],
       "correct": 0,
       "explanation": "Report."
     }

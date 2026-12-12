@@ -154,12 +154,7 @@ export const pool: TopicPool = {
     {
       "section": "Comparing the three technologies",
       "question": "Which pairing is correct?",
-      "options": [
-        "MSMQ — partitions; Kafka — Active Directory",
-        "IBM MQ — consumer groups; MSMQ — offsets",
-        "Kafka — transmission queues",
-        "IBM MQ — queue managers and channels; Kafka — topics, partitions and consumer groups"
-      ],
+      "options": ["MSMQ — partitions; Kafka — Active Directory", "IBM MQ — consumer groups; MSMQ — offsets", "Kafka — transmission queues and channels", "IBM MQ — managers/channels; Kafka — topics/partitions"],
       "correct": 3,
       "explanation": "Concepts."
     },
@@ -178,12 +173,7 @@ export const pool: TopicPool = {
     {
       "section": "When to choose IBM MQ",
       "question": "When should you choose IBM MQ?",
-      "options": [
-        "For replaying event streams to many analytics teams",
-        "When enterprise application integration and reliable transactional messaging are required",
-        "Only for Windows legacy apps",
-        "For static websites"
-      ],
+      "options": ["For replaying event streams to many teams", "For reliable, transactional enterprise integration", "Only for legacy Windows applications", "For hosting static websites"],
       "correct": 1,
       "explanation": "IBM MQ."
     },
@@ -202,12 +192,7 @@ export const pool: TopicPool = {
     {
       "section": "When to choose IBM MQ",
       "question": "The company already runs IBM MQ infrastructure. What does the course suggest?",
-      "options": [
-        "That's a reason to choose IBM MQ",
-        "Replace it with MSMQ",
-        "Ignore it",
-        "It rules out IBM MQ"
-      ],
+      "options": ["A reason to choose IBM MQ", "Replace it with MSMQ", "Ignore it in the decision", "It rules IBM MQ out"],
       "correct": 0,
       "explanation": "Existing infrastructure."
     },
@@ -226,24 +211,14 @@ export const pool: TopicPool = {
     {
       "section": "When to choose IBM MQ",
       "question": "Which is NOT one of the course's reasons to choose IBM MQ?",
-      "options": [
-        "Enterprise application integration",
-        "Reliable transactional messaging",
-        "Replaying large event streams to many independent consumers",
-        "Existing IBM MQ infrastructure"
-      ],
+      "options": ["Enterprise application integration", "Reliable transactional messaging", "Replaying big event streams to many consumers", "Existing IBM MQ infrastructure in place"],
       "correct": 2,
       "explanation": "That's Kafka."
     },
     {
       "section": "When to choose MSMQ",
       "question": "When should you choose MSMQ?",
-      "options": [
-        "For every new cloud architecture",
-        "When supporting existing Windows-based applications that already depend on it",
-        "For high-volume event streaming",
-        "For mainframe integration"
-      ],
+      "options": ["For every new cloud-native architecture", "Supporting Windows apps that already use it", "For high-volume, real-time event streaming", "For mainframe transactional integration"],
       "correct": 1,
       "explanation": "MSMQ."
     },
@@ -274,24 +249,14 @@ export const pool: TopicPool = {
     {
       "section": "When to choose MSMQ",
       "question": "Before choosing MSMQ for a new deployment, what should an organisation assess?",
-      "options": [
-        "Only the logo",
-        "Windows Server version, supported APIs, lifecycle requirements and migration strategy",
-        "The number of consumer groups",
-        "Kafka retention"
-      ],
+      "options": ["Only the vendor's logo and brand", "Server version, APIs, lifecycle, migration plan", "The number of consumer groups it needs", "Kafka retention settings for the data"],
       "correct": 1,
       "explanation": "Assessment."
     },
     {
       "section": "When to choose MSMQ",
       "question": "How should MSMQ be treated in the course?",
-      "options": [
-        "As the newest streaming platform",
-        "As a replacement for IBM MQ everywhere",
-        "As unsupported and unusable",
-        "As a technology for legacy and existing-system support"
-      ],
+      "options": ["As the newest streaming platform", "As an IBM MQ replacement everywhere", "As unsupported and unusable", "For legacy and existing-system support"],
       "correct": 3,
       "explanation": "Legacy support."
     },
@@ -310,12 +275,7 @@ export const pool: TopicPool = {
     {
       "section": "When to choose Kafka",
       "question": "When should you choose Kafka?",
-      "options": [
-        "When a legacy Windows app depends on MSMQ",
-        "For tiny single-machine queues only",
-        "When real-time event streaming of large volumes is required",
-        "For mainframe transactions only"
-      ],
+      "options": ["A legacy Windows app depends on MSMQ", "Tiny single-machine queues, and nothing else", "Large-volume, real-time event streaming", "Mainframe transactions, and nothing else"],
       "correct": 2,
       "explanation": "Kafka."
     },
@@ -346,12 +306,7 @@ export const pool: TopicPool = {
     {
       "section": "When to choose Kafka",
       "question": "Which is a reason to choose Kafka?",
-      "options": [
-        "The app already depends on MSMQ",
-        "Mainframe transactional integration",
-        "Event replay and distributed stream processing are important",
-        "Windows-only deployment"
-      ],
+      "options": ["The app already depends on MSMQ", "Mainframe transactional integration", "Event replay and stream processing matter", "A Windows-only deployment is required"],
       "correct": 2,
       "explanation": "Kafka reasons."
     },
@@ -370,36 +325,21 @@ export const pool: TopicPool = {
     {
       "section": "When to choose Kafka",
       "question": "Which is NOT one of the course's reasons to choose Kafka?",
-      "options": [
-        "Real-time event streaming",
-        "A legacy Windows app already depends on it",
-        "Large volumes of events",
-        "Event replay"
-      ],
+      "options": ["Real-time event streaming", "A legacy Windows app depends on it", "Large volumes of events to process", "Replaying past events on demand"],
       "correct": 1,
       "explanation": "That's MSMQ."
     },
     {
       "section": "Why should you know this?",
       "question": "Why does picking the right messaging technology matter?",
-      "options": [
-        "All three are identical",
-        "The wrong choice is expensive to undo",
-        "It only affects colours",
-        "It can be changed instantly"
-      ],
+      "options": ["All three are identical anyway", "The wrong choice is costly to undo", "It only affects dashboard colours", "It can be switched instantly"],
       "correct": 1,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "Why might interviewers ask you to compare IBM MQ, MSMQ and Kafka?",
-      "options": [
-        "It shows you understand when each fits",
-        "They want trivia only",
-        "It's never asked",
-        "To test typing speed"
-      ],
+      "options": ["It shows you know when each fits", "They want product trivia only", "It's never actually asked", "To test how fast you type"],
       "correct": 0,
       "explanation": "Interviews."
     },
@@ -430,12 +370,7 @@ export const pool: TopicPool = {
     {
       "section": "Comparing the three technologies",
       "question": "In which technology would you talk about a queue manager?",
-      "options": [
-        "IBM MQ (and MSMQ has a queue manager component too)",
-        "Kafka only",
-        "None",
-        "Only Kafka clusters"
-      ],
+      "options": ["IBM MQ (and MSMQ has one too)", "Kafka, through its brokers", "None of the three products", "Kafka's consumer group coordinator"],
       "correct": 0,
       "explanation": "Queue managers."
     },
@@ -478,24 +413,14 @@ export const pool: TopicPool = {
     {
       "section": "When to choose IBM MQ",
       "question": "Which industries does the course associate with IBM MQ?",
-      "options": [
-        "Banking, insurance, payments and government",
-        "Gaming and social media",
-        "Video streaming only",
-        "Retail POS only"
-      ],
+      "options": ["Banking, insurance, payments, government", "Gaming, social media and ad-tech apps", "Video streaming and media platforms only", "Retail point-of-sale terminals only"],
       "correct": 0,
       "explanation": "IBM MQ users."
     },
     {
       "section": "When to choose MSMQ",
       "question": "A team is designing a brand-new cloud microservices platform. Should MSMQ be the default choice?",
-      "options": [
-        "Yes, always",
-        "Yes, it's the only option",
-        "Only if it's free",
-        "No; assess it carefully, as it's mainly for existing Windows systems"
-      ],
+      "options": ["Yes — it's always the safe default", "Yes — it's the only option on Windows", "Only if the licence is free", "No — it's mainly for existing Windows systems"],
       "correct": 3,
       "explanation": "Not automatic."
     },
@@ -526,24 +451,14 @@ export const pool: TopicPool = {
     {
       "section": "Comparing the three technologies",
       "question": "Where is Kafka's ordering guarantee weaker than a single queue's?",
-      "options": [
-        "Within a partition",
-        "Within one consumer",
-        "Across partitions of a multi-partition topic",
-        "It's never weaker"
-      ],
+      "options": ["Within a single partition", "Within one consumer's reads", "Across a topic's partitions", "It's never weaker at all"],
       "correct": 2,
       "explanation": "Partition ordering."
     },
     {
       "section": "Official references",
       "question": "Where is the official IBM MQ documentation?",
-      "options": [
-        "The IBM MQ 9.4 documentation on ibm.com",
-        "Microsoft Learn",
-        "The Apache Kafka website",
-        "Stack Overflow only"
-      ],
+      "options": ["IBM MQ 9.4 docs on ibm.com", "Microsoft Learn", "The Apache Kafka site", "Stack Overflow only"],
       "correct": 0,
       "explanation": "Official docs."
     },
@@ -574,36 +489,21 @@ export const pool: TopicPool = {
     {
       "section": "Official references",
       "question": "Why use official product documentation?",
-      "options": [
-        "To keep your knowledge current and aligned with the product",
-        "It's the only place with colours",
-        "It's required to log in",
-        "No reason"
-      ],
+      "options": ["It keeps your knowledge current and accurate", "It's the only place with diagrams", "You need it to log in to the product", "There's no real reason to"],
       "correct": 0,
       "explanation": "Stay current."
     },
     {
       "section": "Official references",
       "question": "Which IBM MQ topics does the course point you to in the docs?",
-      "options": [
-        "Kafka partitions",
-        "MSMQ PowerShell",
-        "Introduction, dead-letter queues, and distributed queuing and clusters",
-        "JSON schemas"
-      ],
+      "options": ["Kafka partitions and consumer groups", "MSMQ PowerShell cmdlets", "Intro, DLQs, distributed queuing, clusters", "JSON schema design for payloads"],
       "correct": 2,
       "explanation": "IBM references."
     },
     {
       "section": "Comparing the three technologies",
       "question": "Which statement is correct?",
-      "options": [
-        "MSMQ retains everything forever",
-        "Kafka retains consumed events; a traditional queue removes a received message",
-        "IBM MQ has consumer groups",
-        "Kafka deletes events as soon as they're read"
-      ],
+      "options": ["MSMQ retains every message forever", "Kafka keeps consumed events; a queue removes them", "IBM MQ uses consumer groups for scaling", "Kafka deletes events as soon as they're read"],
       "correct": 1,
       "explanation": "Key difference."
     }

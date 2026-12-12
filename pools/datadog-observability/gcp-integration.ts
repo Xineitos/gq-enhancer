@@ -22,24 +22,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why is impersonation safer than a key file?",
-      "options": [
-        "It's faster",
-        "It's free",
-        "It needs no roles",
-        "No JSON key leaves your project to leak or rotate"
-      ],
+      "options": ["It's faster for Datadog to poll the APIs", "It's free, while key files cost extra", "It needs no IAM roles to be granted", "No JSON key leaves your project to leak or rotate"],
       "correct": 3,
       "explanation": "Quiz answer."
     },
     {
       "section": "Concepts",
       "question": "Which roles does the service account need at minimum?",
-      "options": [
-        "Owner",
-        "Editor only",
-        "Billing Admin",
-        "Compute Viewer, Monitoring Viewer and Cloud Asset Viewer"
-      ],
+      "options": ["Owner on the project, for full access", "Editor only, on the whole project", "Billing Account Administrator", "Compute, Monitoring and Cloud Asset Viewer"],
       "correct": 3,
       "explanation": "Read-only roles."
     },
@@ -58,24 +48,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "How do you control GCP metric volume?",
-      "options": [
-        "Enable everything",
-        "Limit projects, services and labels collected",
-        "Use a bigger VM",
-        "Change regions"
-      ],
+      "options": ["Enable every service and every label", "Limit projects, services and labels collected", "Use a bigger VM for the lab", "Move the project to another region"],
       "correct": 1,
       "explanation": "Cost control."
     },
     {
       "section": "Concepts",
       "question": "What does Datadog's principal need on your service account?",
-      "options": [
-        "Owner",
-        "Service Account Token Creator",
-        "Storage Admin",
-        "Network Admin"
-      ],
+      "options": ["Owner on the whole project", "Service Account Token Creator", "Storage Admin on every bucket", "Network Admin on the VPC"],
       "correct": 1,
       "explanation": "Allows impersonation."
     },
@@ -118,36 +98,21 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: connect GCP",
       "question": "Which APIs are enabled in the lab?",
-      "options": [
-        "Cloud Monitoring, Compute Engine and Cloud Resource Manager",
-        "Only Maps",
-        "Only BigQuery",
-        "None"
-      ],
+      "options": ["Cloud Monitoring, Compute Engine, Resource Manager", "Only the Maps JavaScript API for the project", "Only the BigQuery API for the project", "None — no APIs need to be enabled at all"],
       "correct": 0,
       "explanation": "Required APIs."
     },
     {
       "section": "Hands-on lab: connect GCP",
       "question": "Service account name in the lab?",
-      "options": [
-        "owner-sa",
-        "datadog-integration",
-        "root",
-        "admin"
-      ],
+      "options": ["owner-service-account", "datadog-integration", "root-account", "admin-account"],
       "correct": 1,
       "explanation": "Lab name."
     },
     {
       "section": "Hands-on lab: connect GCP",
       "question": "Where do you add the account in Datadog?",
-      "options": [
-        "Integrations > Google Cloud Platform > Add GCP Account",
-        "APM > Services",
-        "Logs > Archives",
-        "Monitors"
-      ],
+      "options": ["Integrations > Google Cloud Platform > Add account", "APM > Services > Add Google Cloud service", "Logs > Archives > Add Google Cloud bucket", "Monitors > New monitor > Google Cloud"],
       "correct": 0,
       "explanation": "Integration tile."
     },
@@ -214,12 +179,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is a service account in GCP?",
-      "options": [
-        "A billing plan",
-        "A VM type",
-        "An identity for applications or services",
-        "A firewall rule"
-      ],
+      "options": ["A billing plan attached to a project", "A VM machine type for small workloads", "An identity for applications or services", "A firewall rule attached to a VPC"],
       "correct": 2,
       "explanation": "Machine identity."
     },
@@ -262,24 +222,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Pub/Sub is what kind of service?",
-      "options": [
-        "A database",
-        "A VM",
-        "A CDN",
-        "Messaging (publish/subscribe)"
-      ],
+      "options": ["A managed database service", "A VM type for workers", "A CDN for static content", "Messaging (publish/subscribe)"],
       "correct": 3,
       "explanation": "Messaging."
     },
     {
       "section": "Concepts",
       "question": "Cloud Asset Viewer lets Datadog see what?",
-      "options": [
-        "Billing payments",
-        "User passwords",
-        "Resource inventory metadata",
-        "Source code"
-      ],
+      "options": ["Billing payments made by the project", "User passwords stored in the project", "Resource inventory metadata", "Source code in Cloud Source Repositories"],
       "correct": 2,
       "explanation": "Assets."
     },
@@ -298,12 +248,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Compute Viewer lets Datadog read what?",
-      "options": [
-        "Bucket objects",
-        "Compute Engine resource info",
-        "SQL data",
-        "Secrets"
-      ],
+      "options": ["Objects stored in Cloud Storage", "Compute Engine resource info", "Data in Cloud SQL tables", "Secrets in Secret Manager"],
       "correct": 1,
       "explanation": "VM metadata."
     },
@@ -322,12 +267,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why limit labels collected?",
-      "options": [
-        "Labels are illegal",
-        "Labels create more metric combinations and cost",
-        "They break GCP",
-        "No reason"
-      ],
+      "options": ["Labels aren't allowed on GCP metrics", "Labels create more metric combinations and cost", "Too many labels break the GCP project", "There's no real reason to limit them"],
       "correct": 1,
       "explanation": "Cardinality."
     },
@@ -370,24 +310,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Datadog impersonation means Datadog acts as what?",
-      "options": [
-        "Your service account, with its read-only roles",
-        "Your owner account",
-        "Any user",
-        "Google support"
-      ],
+      "options": ["Your service account, with its read-only roles", "Your project owner's personal account", "Any user in your Google organisation", "A Google Cloud support engineer"],
       "correct": 0,
       "explanation": "Scoped access."
     },
     {
       "section": "Concepts",
       "question": "If you delete the service account, what happens?",
-      "options": [
-        "Nothing",
-        "Data doubles",
-        "Billing increases",
-        "Datadog loses access to the project"
-      ],
+      "options": ["Nothing changes in Datadog", "The collected data doubles", "Billing increases for the project", "Datadog loses access to the project"],
       "correct": 3,
       "explanation": "Revocation."
     },
@@ -406,60 +336,35 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What controls which projects Datadog collects?",
-      "options": [
-        "Random selection",
-        "Google decides",
-        "AWS settings",
-        "Which projects you connect and filters you set"
-      ],
+      "options": ["A random selection made by Datadog", "Google decides which projects to share", "The AWS integration's settings", "Which projects you connect and filters you set"],
       "correct": 3,
       "explanation": "Scope control."
     },
     {
       "section": "Hands-on lab: connect GCP",
       "question": "Which resource confirms the integration works?",
-      "options": [
-        "A new email",
-        "A billing report",
-        "A DNS record",
-        "The e2-small VM appearing in the Host Map"
-      ],
+      "options": ["A new confirmation email from Google", "A billing report showing Datadog usage", "A DNS record created in Cloud DNS", "The e2-small VM appearing in the Host Map"],
       "correct": 3,
       "explanation": "Verification."
     },
     {
       "section": "Concepts",
       "question": "Why enable the Cloud Resource Manager API?",
-      "options": [
-        "To host websites",
-        "To store logs",
-        "So project and resource metadata can be read",
-        "To run Kubernetes"
-      ],
+      "options": ["To host websites from the GCP project", "To store logs written by the lab VM", "So project and resource metadata can be read", "To run Kubernetes clusters in the project"],
       "correct": 2,
       "explanation": "Metadata API."
     },
     {
       "section": "Concepts",
       "question": "Granting Owner to Datadog's service account is…",
-      "options": [
-        "Too much access; use viewer roles",
-        "Recommended",
-        "Required",
-        "Harmless"
-      ],
+      "options": ["Too much access; use viewer roles", "Recommended for simplicity", "Required by Datadog", "Harmless, since it's read-only"],
       "correct": 0,
       "explanation": "Least privilege."
     },
     {
       "section": "Concepts",
       "question": "Which integration method is shared by AWS and GCP setups?",
-      "options": [
-        "SSH access",
-        "Read-only access without handing over long-lived keys",
-        "Root passwords",
-        "Public buckets"
-      ],
+      "options": ["SSH access to every VM in the account", "Read-only access without handing over long-lived keys", "Root passwords shared with Datadog support", "Public buckets that Datadog can read from"],
       "correct": 1,
       "explanation": "Security pattern."
     },
@@ -526,24 +431,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Which role allows creating short-lived tokens for a service account?",
-      "options": [
-        "Service Account Token Creator",
-        "Viewer",
-        "Logs Writer",
-        "Billing User"
-      ],
+      "options": ["Service Account Token Creator", "Viewer on the project", "Logs Writer on the project", "Billing Account User"],
       "correct": 0,
       "explanation": "Impersonation."
     },
     {
       "section": "Concepts",
       "question": "Does the GCP integration require installing the Agent?",
-      "options": [
-        "Yes always",
-        "No, it's API based; the Agent adds richer VM data",
-        "Only for metrics",
-        "Only for logs"
-      ],
+      "options": ["Yes — always, on every VM it monitors", "No — it's API based; the Agent adds VM detail", "Only for metrics; logs come from the API", "Only for logs; metrics come from the API"],
       "correct": 1,
       "explanation": "Agentless."
     },
@@ -562,24 +457,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: connect GCP",
       "question": "In which order are steps done?",
-      "options": [
-        "Launch VM first and never connect",
-        "Create project and APIs, create service account, add in Datadog and grant impersonation, launch VM",
-        "Upload key first",
-        "Delete project"
-      ],
+      "options": ["Launch the VM first, then upload a key file to Datadog, and never grant any roles", "Create project and APIs, create service account, add in Datadog and grant impersonation, launch VM", "Upload a JSON key first, then create the project and the service account last", "Delete the default project, create a new one, then share the Owner role"],
       "correct": 1,
       "explanation": "Lab flow."
     },
     {
       "section": "Concepts",
       "question": "What does least privilege mean here?",
-      "options": [
-        "Give only the read roles needed",
-        "Give everyone Owner",
-        "Disable IAM",
-        "Share keys"
-      ],
+      "options": ["Give only the read roles needed", "Give everyone Owner", "Disable IAM checks", "Share keys with Datadog"],
       "correct": 0,
       "explanation": "Security."
     },

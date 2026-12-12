@@ -50,12 +50,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Error handling and status codes",
       "question": "A client requests booking 99999, which doesn't exist. Which status?",
-      "options": [
-        "400",
-        "404 Not Found",
-        "500",
-        "201"
-      ],
+      "options": ["400 Bad Request", "404 Not Found", "410 Gone", "204 No Content"],
       "correct": 1,
       "explanation": "Missing."
     },
@@ -63,12 +58,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Error handling and status codes",
       "question": "A null pointer bug crashes the request handler. Which status will the client see?",
-      "options": [
-        "404",
-        "403",
-        "500 Internal Server Error",
-        "201"
-      ],
+      "options": ["502 Bad Gateway", "503 Service Unavailable", "500 Internal Server Error", "400 Bad Request"],
       "correct": 2,
       "explanation": "Server error."
     },
@@ -102,12 +92,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Error handling and status codes",
       "question": "An API returns 200 with an error message in the body for failures. What's the problem?",
-      "options": [
-        "Nothing",
-        "It's faster",
-        "It's best practice",
-        "Clients can't tell failure from success by status code"
-      ],
+      "options": ["Nothing — the body explains it", "It's faster than using codes", "It's recommended for APIs", "Clients can't tell failure by status"],
       "correct": 3,
       "explanation": "Status codes."
     },
@@ -115,12 +100,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "API contracts and specifications",
       "question": "The frontend team needs to start before the backend is built. What should both teams agree first?",
-      "options": [
-        "The API specification (e.g. OpenAPI)",
-        "The colour scheme",
-        "The database server",
-        "Nothing"
-      ],
+      "options": ["The API specification (e.g. OpenAPI)", "The colour scheme for both apps", "The database server and schema", "Nothing — they can adapt later"],
       "correct": 0,
       "explanation": "Contract-first."
     },
@@ -128,12 +108,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "API contracts and specifications",
       "question": "The backend adds a required field without updating the spec, and the mobile app breaks. What went wrong?",
-      "options": [
-        "The phone is old",
-        "The network is slow",
-        "Nothing",
-        "The API contract changed without agreement"
-      ],
+      "options": ["The phones are too old for it", "The network is too slow", "Nothing — apps should adapt", "The contract changed unagreed"],
       "correct": 3,
       "explanation": "Contract change."
     },
@@ -141,12 +116,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Authentication and authorization",
       "question": "A user's session expires mid-booking. What should the integration handle?",
-      "options": [
-        "Nothing",
-        "Delete the booking",
-        "Crash",
-        "The expired credential, prompting re-authentication"
-      ],
+      "options": ["Nothing — the booking can carry on", "Delete the booking and start over", "Crash so the user notices", "The expired credential: re-authenticate"],
       "correct": 3,
       "explanation": "Expiry."
     },
@@ -167,12 +137,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Authentication and authorization",
       "question": "An API key is passed in a URL and appears in server logs. What's wrong?",
-      "options": [
-        "Nothing",
-        "Credentials should be passed securely, not in URLs or logs",
-        "It's best practice",
-        "It's faster"
-      ],
+      "options": ["Nothing — it's a common, accepted pattern", "Pass credentials securely, not in URLs/logs", "It's the recommended way to send API keys", "It's faster than sending them in headers"],
       "correct": 1,
       "explanation": "Secure credentials."
     },
@@ -180,12 +145,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Database and third-party integration",
       "question": "The database connection pool runs out under load. Which integration area must handle this?",
-      "options": [
-        "CSS",
-        "Documentation",
-        "UAT",
-        "Database integration (connection failures)"
-      ],
+      "options": ["The CSS layer", "The documentation", "User acceptance testing", "Database integration (failures)"],
       "correct": 3,
       "explanation": "Database."
     },
@@ -193,12 +153,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Database and third-party integration",
       "question": "The maps provider changes its response format without warning. What risk does this show?",
-      "options": [
-        "Third-party services can change in ways you don't control",
-        "Third parties never change",
-        "Maps aren't integrations",
-        "No risk"
-      ],
+      "options": ["Third parties can change outside your control", "Third parties never change their APIs", "Maps aren't really an integration", "There's no real risk in it"],
       "correct": 0,
       "explanation": "Third-party risk."
     },
@@ -206,12 +161,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Database and third-party integration",
       "question": "The SMS provider is slow, delaying booking confirmations. What's a reasonable integration design?",
-      "options": [
-        "Make the booking wait forever",
-        "Remove SMS",
-        "Retry instantly forever",
-        "Send SMS asynchronously and handle failure without blocking the booking"
-      ],
+      "options": ["Make the booking wait until SMS sends", "Remove the SMS step from the flow", "Retry the SMS instantly, forever", "Send SMS async; don't block the booking"],
       "correct": 3,
       "explanation": "Resilience."
     },
@@ -219,12 +169,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Mocking and configuration",
       "question": "Tests keep sending real emails to customers. What should the team do?",
-      "options": [
-        "Stop testing",
-        "Mock the email service in tests",
-        "Send more emails",
-        "Ignore it"
-      ],
+      "options": ["Stop testing that flow", "Mock the email service", "Send more test emails", "Ignore it for now"],
       "correct": 1,
       "explanation": "Mocking."
     },
@@ -245,12 +190,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Mocking and configuration",
       "question": "Testing and production use different versions of a library, causing surprises. What practice prevents this?",
-      "options": [
-        "More meetings",
-        "Longer docs",
-        "Bigger servers",
-        "Dependency and configuration management"
-      ],
+      "options": ["More planning meetings", "Longer setup documents", "Bigger test servers", "Dependency/config management"],
       "correct": 3,
       "explanation": "Consistency."
     },
@@ -258,12 +198,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Troubleshooting integration failures",
       "question": "A booking request fails. What's the first thing to check?",
-      "options": [
-        "Rewrite the backend",
-        "Whether the request itself is correct",
-        "Blame the provider",
-        "Restart everything"
-      ],
+      "options": ["Rewrite the failing backend endpoint", "Whether the request is correct", "Blame the external provider first", "Restart every service involved"],
       "correct": 1,
       "explanation": "Outside in."
     },
@@ -271,12 +206,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Troubleshooting integration failures",
       "question": "The request looks correct and the response is a 500. Where do you look next?",
-      "options": [
-        "The CSS",
-        "The README",
-        "The server-side logs",
-        "Nowhere"
-      ],
+      "options": ["The CSS", "The README", "The server logs", "Nowhere"],
       "correct": 2,
       "explanation": "Logs."
     },
@@ -284,12 +214,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Troubleshooting integration failures",
       "question": "The integration works in staging but not in testing. What do you compare?",
-      "options": [
-        "The team members",
-        "The logos",
-        "Nothing",
-        "Configuration between the two environments"
-      ],
+      "options": ["The team members", "The logos", "Nothing at all", "Config between them"],
       "correct": 3,
       "explanation": "Config diff."
     },
@@ -297,12 +222,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Troubleshooting integration failures",
       "question": "You suspect the payment provider. How do you confirm?",
-      "options": [
-        "Assume it",
-        "Ignore it",
-        "Rewrite your app",
-        "Test the provider on its own, outside your app"
-      ],
+      "options": ["Assume it's at fault", "Ignore it for now", "Rewrite your app", "Test it on its own"],
       "correct": 3,
       "explanation": "Isolate."
     },
@@ -310,12 +230,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Practical: integrate a full application",
       "question": "In the practical, the external service is switched off. What should your app do?",
-      "options": [
-        "Crash",
-        "Hang forever",
-        "Charge the customer",
-        "Handle it gracefully with a clear message"
-      ],
+      "options": ["Crash with a stack trace", "Hang until it returns", "Charge the customer anyway", "Degrade gracefully with a message"],
       "correct": 3,
       "explanation": "Graceful degradation."
     },
@@ -323,12 +238,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Practical: integrate a full application",
       "question": "Which four pieces does the full integration practical connect?",
-      "options": [
-        "Only frontend and CSS",
-        "Only the database",
-        "Frontend, backend, database and an external service",
-        "Only Postman"
-      ],
+      "options": ["Only the frontend and its stylesheets", "Only the database and its schema", "Frontend, backend, DB and an external service", "Only the Postman collection and tests"],
       "correct": 2,
       "explanation": "Pieces."
     },
@@ -336,12 +246,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Why should you know this?",
       "question": "A payment provider goes down. Why does integration design matter here?",
-      "options": [
-        "A good design shows a clear message instead of crashing",
-        "It doesn't matter",
-        "Providers never fail",
-        "Users won't notice"
-      ],
+      "options": ["Good design shows a message instead of crashing", "It doesn't matter for the user's experience", "Payment providers never actually go down", "Users won't notice a short outage"],
       "correct": 0,
       "explanation": "Failure handling."
     },
@@ -375,12 +280,7 @@ export const pool: MasterPool = {
       "topic": "application-and-system-integration",
       "section": "Mocking and configuration",
       "question": "What is the main purpose of mocking?",
-      "options": [
-        "Making production faster",
-        "Testing without depending on the real external service",
-        "Deleting tests",
-        "Documenting code"
-      ],
+      "options": ["Making production calls run faster", "Testing without the real external service", "Deleting flaky tests from the suite", "Documenting how the code behaves"],
       "correct": 1,
       "explanation": "Mocks."
     },
@@ -466,12 +366,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Test data and regression",
       "question": "Two tests both edit the same test customer and randomly fail when run together. What's the fix?",
-      "options": [
-        "Give each test its own known, independent data",
-        "Run tests less often",
-        "Delete the tests",
-        "Ignore failures"
-      ],
+      "options": ["Give each test its own known, independent data", "Run the tests less often to avoid collisions", "Delete the tests that fail together", "Ignore the failures when run in parallel"],
       "correct": 0,
       "explanation": "Independence."
     },
@@ -505,12 +400,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Coverage, severity and priority",
       "question": "Coverage is 92%, yet a major bug ships. How can that happen?",
-      "options": [
-        "Coverage guarantees quality",
-        "The bug doesn't exist",
-        "Coverage was 100%",
-        "Coverage measures what ran, not whether the right things were checked"
-      ],
+      "options": ["Coverage guarantees quality", "The bug doesn't really exist", "Coverage was actually 100%", "It measures what ran, not the checks"],
       "correct": 3,
       "explanation": "Coverage limits."
     },
@@ -557,12 +447,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Coverage, severity and priority",
       "question": "Who usually decides priority?",
-      "options": [
-        "Only the tester",
-        "The team with business input",
-        "Only the compiler",
-        "No one"
-      ],
+      "options": ["Only the tester who found it", "The team, with business input", "Only the developer assigned", "Whoever logged it first"],
       "correct": 1,
       "explanation": "Priority."
     },
@@ -570,12 +455,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Automation and CI/CD",
       "question": "A pull request breaks the integration suite, and the pipeline blocks the merge. What did CI do?",
-      "options": [
-        "Caused the bug",
-        "Released to production",
-        "Caught the problem before merging",
-        "Nothing"
-      ],
+      "options": ["Caused the bug", "Released to production", "Caught it before merging", "Nothing at all"],
       "correct": 2,
       "explanation": "CI gate."
     },
@@ -583,12 +463,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Automation and CI/CD",
       "question": "Automated tests only run when a developer remembers. What's the improvement?",
-      "options": [
-        "Run them yearly",
-        "Delete them",
-        "Run them on every change in the pipeline",
-        "Run them in production only"
-      ],
+      "options": ["Run them once a year", "Delete them entirely", "Run them on every change in CI", "Run them in production only"],
       "correct": 2,
       "explanation": "Automation."
     },
@@ -648,12 +523,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "The testing layers",
       "question": "All technical tests pass, but the business says the flow is wrong. What does this show?",
-      "options": [
-        "Passing technical tests doesn't guarantee business requirements are met",
-        "The tests are useless",
-        "The business is wrong",
-        "Nothing"
-      ],
+      "options": ["Passing tech tests ≠ meeting business needs", "The automated tests are useless here", "The business has misunderstood the flow", "Nothing important — ship it anyway"],
       "correct": 0,
       "explanation": "Course point."
     },
@@ -700,12 +570,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Why should you know this?",
       "question": "Why aren't passing unit tests enough before release?",
-      "options": [
-        "They test everything",
-        "They're too slow",
-        "They test the UI",
-        "They don't prove components work together"
-      ],
+      "options": ["They test everything that matters", "They're too slow to rely on", "They only test the user interface", "They don't prove parts work together"],
       "correct": 3,
       "explanation": "Integration gap."
     },
@@ -713,12 +578,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Why should you know this?",
       "question": "A regression suite catches a bug before release. Who benefits?",
-      "options": [
-        "No one",
-        "Only the tester",
-        "Customers, who never see the bug",
-        "Competitors"
-      ],
+      "options": ["No one in particular", "Only the tester", "Customers, who never see it", "Competitors"],
       "correct": 2,
       "explanation": "Value."
     },
@@ -765,12 +625,7 @@ export const pool: MasterPool = {
       "topic": "integration-testing-and-quality-assurance",
       "section": "Integration test strategies",
       "question": "Why use realistic dependencies in integration tests?",
-      "options": [
-        "To catch real mismatches between components",
-        "Mocks are illegal",
-        "To slow tests",
-        "No reason"
-      ],
+      "options": ["To catch real mismatches between components", "Mocks aren't allowed in integration tests", "To make the tests deliberately slower", "There's no real reason to"],
       "correct": 0,
       "explanation": "Realism."
     },
@@ -804,12 +659,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "UAT versus QA versus system testing",
       "question": "Who should perform UAT?",
-      "options": [
-        "Only developers",
-        "Business users, or the team with them",
-        "Only automated scripts",
-        "No one"
-      ],
+      "options": ["Only developers", "Business users, or with them", "Only automated scripts", "No one"],
       "correct": 1,
       "explanation": "UAT owners."
     },
@@ -843,12 +693,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Which acceptance criterion is testable?",
-      "options": [
-        "The list is nice",
-        "Today's bookings list shows guest name and time, sorted by time",
-        "Receptionists like it",
-        "It's quick-ish"
-      ],
+      "options": ["The bookings list should look nice", "Today's list shows guest name and time, sorted by time", "Receptionists should like the new list", "The list should load quick-ish for most users"],
       "correct": 1,
       "explanation": "Testable."
     },
@@ -856,12 +701,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Requirements, user stories and acceptance criteria",
       "question": "A story has no acceptance criteria. What's the problem at UAT time?",
-      "options": [
-        "Nothing",
-        "It's faster",
-        "It passes automatically",
-        "No one can agree whether it's done"
-      ],
+      "options": ["Nothing — it can still be tested", "It makes UAT faster", "It passes automatically", "No one can agree it's done"],
       "correct": 3,
       "explanation": "No criteria."
     },
@@ -869,12 +709,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Requirements, user stories and acceptance criteria",
       "question": "In a user story, what does the 'so that' part give the team?",
-      "options": [
-        "The user's role",
-        "The release date",
-        "The test result",
-        "The benefit or reason behind the need"
-      ],
+      "options": ["The user's role in the story", "The planned release date", "The test result for it", "The benefit behind the need"],
       "correct": 3,
       "explanation": "Why."
     },
@@ -895,12 +730,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Given, When, Then",
       "question": "Write the When for the same scenario.",
-      "options": [
-        "When the guest cancels the booking",
-        "Given a booking",
-        "Then the refund is issued",
-        "When nothing happens"
-      ],
+      "options": ["When the guest cancels the booking", "Given a confirmed booking for tomorrow", "Then a full refund is issued", "When the system is ready"],
       "correct": 0,
       "explanation": "When."
     },
@@ -908,12 +738,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Given, When, Then",
       "question": "Write a good Then for the cancellation scenario.",
-      "options": [
-        "Then the booking is cancelled and a full refund is issued",
-        "Then it works",
-        "Then good things happen",
-        "Then done"
-      ],
+      "options": ["Then the booking is cancelled and a full refund is issued", "Then the cancellation works as expected for the guest", "Then the guest is happy with the cancellation outcome", "Then the request is done and the page closes"],
       "correct": 0,
       "explanation": "Then."
     },
@@ -921,12 +746,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Given, When, Then",
       "question": "A scenario says 'When the user does stuff, Then it works'. What's wrong?",
-      "options": [
-        "The action and expected outcome are too vague to test",
-        "Nothing",
-        "It's too long",
-        "It has no title"
-      ],
+      "options": ["Action and outcome are too vague to test", "Nothing — it's a valid scenario", "It's too long to read easily", "It doesn't have a title"],
       "correct": 0,
       "explanation": "Specific."
     },
@@ -934,12 +754,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Traceability",
       "question": "An auditor asks how you know requirement R7 was tested. What do you show?",
-      "options": [
-        "Your memory",
-        "The traceability matrix row linking R7 to its tests and results",
-        "The code",
-        "Nothing"
-      ],
+      "options": ["Your memory of the UAT session itself", "The matrix row linking R7 to tests and results", "The source code that implements R7", "A verbal assurance from the test lead"],
       "correct": 1,
       "explanation": "Evidence."
     },
@@ -947,12 +762,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Traceability",
       "question": "The traceability matrix shows R9 has no test. What should happen before sign-off?",
-      "options": [
-        "Sign off anyway",
-        "Add and run a test for R9",
-        "Delete R9",
-        "Ignore it"
-      ],
+      "options": ["Sign off anyway and test later", "Add and run a test for R9", "Remove R9 from the scope", "Ignore it — R9 is minor"],
       "correct": 1,
       "explanation": "Gap."
     },
@@ -960,12 +770,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Traceability",
       "question": "What does a traceability matrix link?",
-      "options": [
-        "Developers to salaries",
-        "Requirements to tests and their results",
-        "Logos to colours",
-        "Servers to costs"
-      ],
+      "options": ["Developers to their salaries", "Requirements to tests and results", "Logos to brand colours", "Servers to monthly costs"],
       "correct": 1,
       "explanation": "Links."
     },
@@ -1012,12 +817,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Planning and running UAT",
       "question": "What is the final step of a UAT cycle?",
-      "options": [
-        "Planning",
-        "Briefing",
-        "Formal acceptance and sign-off",
-        "Data preparation"
-      ],
+      "options": ["Planning the UAT scope", "Briefing the business testers", "Formal acceptance and sign-off", "Preparing the test data"],
       "correct": 2,
       "explanation": "Sign-off."
     },
@@ -1025,12 +825,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Planning and running UAT",
       "question": "Why use realistic data in UAT?",
-      "options": [
-        "It's faster",
-        "It's required by CSS",
-        "So business users can judge real-world behaviour",
-        "No reason"
-      ],
+      "options": ["It makes the tests run faster", "The UAT tooling requires it", "So users can judge real-world behaviour", "It avoids creating fake records"],
       "correct": 2,
       "explanation": "Realism."
     },
@@ -1038,12 +833,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Planning and running UAT",
       "question": "Which belongs in a UAT plan?",
-      "options": [
-        "Only the logo",
-        "Only the code",
-        "Nothing",
-        "Scope, participants, schedule and entry criteria"
-      ],
+      "options": ["Only the project logo and branding", "Only the source code under test", "Nothing formal — just start testing", "Scope, people, schedule, entry criteria"],
       "correct": 3,
       "explanation": "Plan."
     },
@@ -1051,12 +841,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Practical: a simulated UAT session",
       "question": "In your simulated UAT session, what should you record?",
-      "options": [
-        "Only who attended",
-        "Nothing",
-        "The lunch menu",
-        "Results, triaged defects and the sign-off decision"
-      ],
+      "options": ["Only who attended the session", "Nothing formal is needed", "The meeting agenda and notes", "Results, triaged defects, sign-off"],
       "correct": 3,
       "explanation": "Records."
     },
@@ -1064,12 +849,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Practical: a simulated UAT session",
       "question": "A stakeholder refuses to sign off because of a defect. What do you document?",
-      "options": [
-        "Nothing",
-        "The decision, the reason and what's needed to resolve it",
-        "That they signed off anyway",
-        "Only the defect title"
-      ],
+      "options": ["Nothing — a refusal is informal and needs no record", "The decision, the reason and what's needed to resolve it", "That they signed off anyway, so the release can go", "Only the title of the defect that blocked sign-off"],
       "correct": 1,
       "explanation": "Decision."
     },
@@ -1090,12 +870,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Why should you know this?",
       "question": "Why can software pass every technical test and still fail UAT?",
-      "options": [
-        "UAT is random",
-        "Technical tests are always wrong",
-        "Technical tests check the specification; UAT checks real business needs",
-        "It can't happen"
-      ],
+      "options": ["UAT outcomes are mostly random", "Technical tests are usually wrong anyway", "Tech tests check the spec; UAT checks real needs", "It can't really happen if coverage is high"],
       "correct": 2,
       "explanation": "Difference."
     },
@@ -1116,12 +891,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Who is acceptance criteria written for?",
-      "options": [
-        "Only the compiler",
-        "The whole team and the business, so everyone agrees what 'done' means",
-        "Only testers privately",
-        "No one"
-      ],
+      "options": ["Only the compiler and the test tools", "The team and the business, so all agree on 'done'", "Only the testers, for their private use", "Mainly the auditors after the release ships"],
       "correct": 1,
       "explanation": "Shared."
     },
@@ -1142,12 +912,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Traceability",
       "question": "Which document proves every requirement was tested?",
-      "options": [
-        "The changelog",
-        "The README",
-        "The requirements traceability matrix",
-        "The ADR"
-      ],
+      "options": ["The release changelog", "The project README", "The traceability matrix", "The ADR for testing"],
       "correct": 2,
       "explanation": "RTM."
     },
@@ -1168,12 +933,7 @@ export const pool: MasterPool = {
       "topic": "user-acceptance-testing",
       "section": "Planning and running UAT",
       "question": "Why get formal sign-off rather than a thumbs-up in chat?",
-      "options": [
-        "It's slower",
-        "It's a clear, lasting record of the business decision",
-        "Chat is better",
-        "It's decoration"
-      ],
+      "options": ["It's slower, so people take more care", "It's a clear, lasting record of the decision", "Chat approval is actually more reliable", "It's only decoration for the project file"],
       "correct": 1,
       "explanation": "Record."
     },
@@ -1181,12 +941,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Requirements and design documents",
       "question": "A new engineer asks how the booking, payment and email services connect. Which document answers fastest?",
-      "options": [
-        "A changelog",
-        "A test report",
-        "A user guide",
-        "An architecture diagram"
-      ],
+      "options": ["The release changelog", "The latest test report", "The end-user guide", "An architecture diagram"],
       "correct": 3,
       "explanation": "Architecture."
     },
@@ -1220,12 +975,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Requirements and design documents",
       "question": "Where would the agreed performance and security requirements be written?",
-      "options": [
-        "The changelog",
-        "The README",
-        "The sequence diagram",
-        "The software requirements specification"
-      ],
+      "options": ["The changelog", "The README", "The sequence diagram", "The SRS"],
       "correct": 3,
       "explanation": "SRS."
     },
@@ -1233,12 +983,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "API documentation and ADRs",
       "question": "A partner wants to integrate with your booking API without meetings. What should you give them?",
-      "options": [
-        "A screenshot",
-        "OpenAPI documentation",
-        "A changelog",
-        "An ERD"
-      ],
+      "options": ["A screenshot of the API", "OpenAPI documentation", "The release changelog", "The ERD for bookings"],
       "correct": 1,
       "explanation": "OpenAPI."
     },
@@ -1259,12 +1004,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "API documentation and ADRs",
       "question": "Which four parts does an ADR include?",
-      "options": [
-        "Title, date, author, logo",
-        "Context, options considered, the decision and its consequences",
-        "Code, tests, docs, release",
-        "Only the decision"
-      ],
+      "options": ["Title, date, author and logo", "Context, options, decision, consequences", "Code, tests, docs and release plan", "Only the final decision taken"],
       "correct": 1,
       "explanation": "ADR parts."
     },
@@ -1272,12 +1012,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "API documentation and ADRs",
       "question": "A new engineer wants to replace the message queue, unaware why it was chosen. What would have helped?",
-      "options": [
-        "An ADR explaining the decision",
-        "A changelog",
-        "A user guide",
-        "A smoke test"
-      ],
+      "options": ["An ADR on the decision", "A changelog entry", "A user guide", "A smoke test"],
       "correct": 0,
       "explanation": "Context."
     },
@@ -1363,12 +1098,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "User and test documentation",
       "question": "A test report says '38 of 40 passed' but not which failed. What's missing?",
-      "options": [
-        "Nothing",
-        "More colours",
-        "Which tests failed and their impact",
-        "The tester's hobbies"
-      ],
+      "options": ["Nothing — the count is enough", "A chart of the results", "Which tests failed and their impact", "The tester's name"],
       "correct": 2,
       "explanation": "Detail."
     },
@@ -1402,12 +1132,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Documentation reviews",
       "question": "Who should review a design document?",
-      "options": [
-        "Only the author",
-        "No one",
-        "Someone other than the author",
-        "A compiler"
-      ],
+      "options": ["Only the author who wrote it", "No one — it's a draft", "Someone other than the author", "An automated spell checker"],
       "correct": 2,
       "explanation": "Fresh eyes."
     },
@@ -1415,12 +1140,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Documentation reviews",
       "question": "How should documents be reviewed?",
-      "options": [
-        "Not at all",
-        "Only for spelling",
-        "Like code: for accuracy, clarity and completeness",
-        "Only once a year"
-      ],
+      "options": ["Not at all once they've been written", "Only for spelling and grammar errors", "Like code: accuracy, clarity, completeness", "Only once a year as part of an audit"],
       "correct": 2,
       "explanation": "Like code."
     },
@@ -1428,12 +1148,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Practical: a documentation package",
       "question": "Your documentation package has diagrams and an API spec but no ADR. What do you add?",
-      "options": [
-        "Nothing",
-        "A logo",
-        "At least one ADR for an important decision",
-        "A second README"
-      ],
+      "options": ["Nothing — the package is complete", "A project logo for the cover page", "At least one ADR for a key decision", "A second README for the backend"],
       "correct": 2,
       "explanation": "ADR."
     },
@@ -1454,12 +1169,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Level 2 exit criteria",
       "question": "Which Level 2 outcome does the documentation package show?",
-      "options": [
-        "Leading release governance",
-        "Writing a first README with guidance",
-        "Producing professional documentation with limited supervision",
-        "Designing chaos experiments"
-      ],
+      "options": ["Leading release governance for the team", "Writing a first README with guidance", "Professional docs, limited supervision", "Designing chaos experiments for services"],
       "correct": 2,
       "explanation": "Level 2."
     },
@@ -1467,12 +1177,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Why should you know this?",
       "question": "Why do growing teams need more than a README?",
-      "options": [
-        "READMEs are banned",
-        "Teams shrink",
-        "They need documents explaining decisions, design and behaviour",
-        "No one reads docs"
-      ],
+      "options": ["READMEs aren't allowed for large systems", "Teams shrink as systems grow", "They need docs on decisions, design, behaviour", "No one reads docs once a system is large"],
       "correct": 2,
       "explanation": "Growth."
     },
@@ -1480,12 +1185,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Why should you know this?",
       "question": "An OpenAPI spec lets a partner integrate without meetings. What does this show?",
-      "options": [
-        "Meetings are illegal",
-        "Specs replace code",
-        "Nothing",
-        "Good API documentation removes back-and-forth"
-      ],
+      "options": ["Meetings aren't allowed with partners", "Specs replace the need for code", "Nothing in particular", "Good API docs cut back-and-forth"],
       "correct": 3,
       "explanation": "Value."
     },
@@ -1532,12 +1232,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Documentation reviews",
       "question": "Which three qualities does a documentation review check?",
-      "options": [
-        "Speed, cost, size",
-        "Accuracy, clarity and completeness",
-        "Colour, font, layout",
-        "None"
-      ],
+      "options": ["Speed, cost and size", "Accuracy, clarity, completeness", "Colour, font and layout", "None of these"],
       "correct": 1,
       "explanation": "Checks."
     },
@@ -1545,12 +1240,7 @@ export const pool: MasterPool = {
       "topic": "technical-and-functional-documentation",
       "section": "Requirements and design documents",
       "question": "Which document captures both functional and non-functional requirements?",
-      "options": [
-        "A changelog",
-        "An ERD",
-        "A sequence diagram",
-        "The software requirements specification"
-      ],
+      "options": ["A changelog", "An ERD", "A sequence diagram", "The SRS"],
       "correct": 3,
       "explanation": "SRS."
     },

@@ -24,12 +24,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "Which description of Kafka matches the course?",
-      "options": [
-        "A Windows queue service",
-        "A distributed event-streaming platform for high volumes of event data",
-        "A relational database",
-        "A web framework"
-      ],
+      "options": ["A Windows queue service for local apps", "A distributed platform for streaming events", "A relational database with change logs", "A web framework for event-driven sites"],
       "correct": 1,
       "explanation": "Definition."
     },
@@ -50,12 +45,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "Services react to 'order placed' events instead of calling each other. Which Kafka use is this?",
-      "options": [
-        "Batch printing",
-        "Event-driven architecture / microservices communication",
-        "File compression",
-        "Image editing"
-      ],
+      "options": ["Batch printing of order slips", "Event-driven microservices communication", "Compressing files between services", "Image editing on upload"],
       "correct": 1,
       "explanation": "Event-driven."
     },
@@ -63,12 +53,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "A dashboard shows live sales per minute computed from events. Which Kafka use is this?",
-      "options": [
-        "Long-term tape backup",
-        "Static HTML hosting",
-        "Streaming analytics / real-time data processing",
-        "Password storage"
-      ],
+      "options": ["Long-term tape backup of events", "Static HTML hosting for dashboards", "Streaming analytics in real time", "Password storage for the dashboard"],
       "correct": 2,
       "explanation": "Real-time."
     },
@@ -76,12 +61,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "What happens to a Kafka event after one consumer reads it?",
-      "options": [
-        "It's deleted immediately",
-        "It stays in the topic until retention removes it",
-        "It moves to a dead-letter topic",
-        "It's sent back to the producer"
-      ],
+      "options": ["It's deleted immediately", "It stays until retention removes it", "It moves to a dead-letter topic", "It's sent back to the producer"],
       "correct": 1,
       "explanation": "Retention."
     },
@@ -89,12 +69,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "Unlike a traditional queue, what can several Kafka consumers do with the same events?",
-      "options": [
-        "Read them independently, subject to retention and access",
-        "Only one can ever read them",
-        "They must share a single copy",
-        "They must read in lockstep"
-      ],
+      "options": ["Read them independently, within retention", "Only one consumer can ever read them", "They must share a single copy between them", "They must read in lockstep with each other"],
       "correct": 0,
       "explanation": "Independent reads."
     },
@@ -206,12 +181,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Kafka architecture",
       "question": "A broker holding a partition fails, but data is still available. Why?",
-      "options": [
-        "Consumers kept copies",
-        "The producer resent everything",
-        "Offsets store data",
-        "The partition was replicated to another broker"
-      ],
+      "options": ["Consumers kept their own copies", "The producer resent everything", "Offsets store the data", "It was replicated to another broker"],
       "correct": 3,
       "explanation": "Resilience."
     },
@@ -310,12 +280,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "Create a topic called payments with 6 partitions and replication factor 3.",
-      "options": [
-        "kafka-topics.sh --bootstrap-server localhost:9092 --create --topic payments --partitions 6 --replication-factor 3",
-        "kafka-console-producer.sh --create payments",
-        "DEFINE QLOCAL(payments)",
-        "New-MsmqQueue -Name \"payments\""
-      ],
+      "options": ["kafka-topics.sh --bootstrap-server localhost:9092 --create --topic payments --partitions 6 --replication-factor 3", "kafka-topics.sh --bootstrap-server localhost:9092 --create --topic payments --partitions 3 --replication-factor 6", "kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic payments --partitions 6 --replication-factor 3", "kafka-console-producer.sh --bootstrap-server localhost:9092 --create --topic payments --partitions 6"],
       "correct": 0,
       "explanation": "kafka-topics.sh --create."
     },
@@ -323,12 +288,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "Which command shows how many partitions and replicas the payments topic has?",
-      "options": [
-        "kafka-topics.sh --list",
-        "kafka-console-consumer.sh --topic payments",
-        "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic payments",
-        "DISPLAY QSTATUS(payments)"
-      ],
+      "options": ["kafka-topics.sh --bootstrap-server localhost:9092 --list", "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic payments", "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic payments", "kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe"],
       "correct": 2,
       "explanation": "Describe."
     },
@@ -336,12 +296,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "Which command lists all topics on the broker?",
-      "options": [
-        "kafka-topics.sh --describe",
-        "kafka-console-producer.sh --list",
-        "kafka-topics.sh --bootstrap-server localhost:9092 --list",
-        "Get-MsmqQueue"
-      ],
+      "options": ["kafka-topics.sh --bootstrap-server localhost:9092 --describe", "kafka-console-producer.sh --bootstrap-server localhost:9092 --list", "kafka-topics.sh --bootstrap-server localhost:9092 --list", "kafka-consumer-groups.sh --bootstrap-server localhost:9092 --list"],
       "correct": 2,
       "explanation": "List."
     },
@@ -349,12 +304,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "A learner creates a topic with replication factor 1 on a single broker. Is that OK?",
-      "options": [
-        "Yes, it's ideal for production",
-        "No, it's impossible",
-        "Yes for learning, but not for a resilient production cluster",
-        "Only with 1 partition"
-      ],
+      "options": ["Yes — it's ideal for production", "No — Kafka won't allow it", "Fine for learning; not for resilient prod", "Only if the topic has 1 partition"],
       "correct": 2,
       "explanation": "Course note."
     },
@@ -362,12 +312,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "Why would replication factor 3 need at least 3 brokers?",
-      "options": [
-        "It doesn't",
-        "Each copy of a partition must live on a different broker",
-        "Topics need 3 names",
-        "Consumers need 3 groups"
-      ],
+      "options": ["It doesn't — one broker is enough", "Each copy must sit on a different broker", "Topics need three separate names", "Consumers need three groups to read"],
       "correct": 1,
       "explanation": "Replicas on separate brokers."
     },
@@ -401,12 +346,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Producing Kafka messages",
       "question": "Which tool lets you type test events into the orders topic?",
-      "options": [
-        "kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders",
-        "kafka-console-consumer.sh --topic orders",
-        "amqsput orders QM1",
-        "kafka-topics.sh --produce"
-      ],
+      "options": ["kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders", "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders", "kafka-topics.sh --bootstrap-server localhost:9092 --produce --topic orders", "kafka-producer-perf-test.sh --bootstrap-server localhost:9092 --topic orders"],
       "correct": 0,
       "explanation": "Console producer."
     },
@@ -454,12 +394,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Consuming Kafka messages",
       "question": "Read every retained event on the orders topic from the start.",
-      "options": [
-        "kafka-console-producer.sh --topic orders",
-        "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning",
-        "kafka-topics.sh --describe --topic orders",
-        "amqsget orders QM1"
-      ],
+      "options": ["kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning", "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning", "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders --from-beginning", "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --offset latest"],
       "correct": 1,
       "explanation": "From beginning."
     },
@@ -467,12 +402,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Consuming Kafka messages",
       "question": "You run the console consumer without --from-beginning on a busy topic. What does it typically show?",
-      "options": [
-        "Every past event",
-        "Only new events from now on",
-        "Nothing ever",
-        "Deleted events"
-      ],
+      "options": ["Every past event in the topic", "Only new events from now on", "Nothing, ever, until restarted", "Events already deleted by retention"],
       "correct": 1,
       "explanation": "Latest by default."
     },
@@ -480,12 +410,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Consuming Kafka messages",
       "question": "Two teams both run the console consumer with --from-beginning. Do they see the same events?",
-      "options": [
-        "Only the first team does",
-        "They split the events",
-        "Neither sees anything",
-        "Yes, each reads the retained events independently"
-      ],
+      "options": ["Only the first team sees them", "They split the events between them", "Neither sees anything at all", "Yes — each reads them independently"],
       "correct": 3,
       "explanation": "Independent."
     },
@@ -493,12 +418,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Consuming Kafka messages",
       "question": "After consuming, a learner checks the topic again. Are the events gone?",
-      "options": [
-        "No, they remain until retention removes them",
-        "Yes, consumed events are deleted",
-        "Only the last one remains",
-        "They move to a DLQ"
-      ],
+      "options": ["No — they stay until retention", "Yes — consumed events are deleted", "Only the last one remains", "They move to a dead-letter topic"],
       "correct": 0,
       "explanation": "Retention."
     },
@@ -519,12 +439,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Practical lab: Kafka topics",
       "question": "In the lab, what do you do right after creating the orders topic with three partitions?",
-      "options": [
-        "Delete the topic",
-        "Restart the broker",
-        "Create a consumer group in AD",
-        "List the topics, then describe the topic"
-      ],
+      "options": ["Delete the topic and recreate it", "Restart the broker to apply it", "Create a consumer group in AD", "List the topics, then describe it"],
       "correct": 3,
       "explanation": "Order of exercises."
     },
@@ -532,12 +447,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Practical lab: Kafka topics",
       "question": "Which tools does the Kafka lab rely on?",
-      "options": [
-        "MQSC and runmqsc",
-        "PowerShell MSMQ cmdlets",
-        "The Kafka command-line tools and terminal access",
-        "A web browser only"
-      ],
+      "options": ["MQSC commands and runmqsc", "PowerShell MSMQ cmdlets", "The Kafka CLI tools in a terminal", "A web browser, and nothing else"],
       "correct": 2,
       "explanation": "Lab tools."
     },
@@ -545,12 +455,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Practical lab: Kafka topics",
       "question": "Why does the Kafka lab end by investigating offsets?",
-      "options": [
-        "To see each record's position within its partition",
-        "To delete the topic",
-        "To create a new broker",
-        "To configure TLS"
-      ],
+      "options": ["To see each record's position in its partition", "To delete the topic once the lab is over", "To create a new broker for the cluster", "To configure TLS between the clients"],
       "correct": 0,
       "explanation": "Offsets."
     },
@@ -571,12 +476,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Why should you know this?",
       "question": "Why is Kafka different to learn if you only know IBM MQ or MSMQ?",
-      "options": [
-        "It's exactly the same",
-        "It has no consumers",
-        "It's an event log with retention, partitions and consumer groups, not a traditional queue",
-        "It only runs on Windows"
-      ],
+      "options": ["It's exactly the same queue model", "It has no consumers, only producers", "It's a retained, partitioned log with groups", "It only runs on Windows Server hosts"],
       "correct": 2,
       "explanation": "Different model."
     },
@@ -584,12 +484,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Why should you know this?",
       "question": "A new fraud model must be trained on last week's events. Which Kafka property makes this possible?",
-      "options": [
-        "Point-to-point delivery",
-        "Message expiry",
-        "Retention, so events can be replayed",
-        "Queue depth"
-      ],
+      "options": ["Point-to-point delivery", "Message expiry", "Retention, so events replay", "Queue depth"],
       "correct": 2,
       "explanation": "Replay."
     },
@@ -597,12 +492,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "Which statement is true?",
-      "options": [
-        "Kafka retains events by policy; consumers track their own position",
-        "Kafka deletes events when read",
-        "Kafka has no producers",
-        "Kafka needs Active Directory"
-      ],
+      "options": ["Kafka retains by policy; consumers track their position", "Kafka deletes each event once it's been read", "Kafka works without any producers at all", "Kafka requires Active Directory to run"],
       "correct": 0,
       "explanation": "Core idea."
     },
@@ -610,12 +500,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Kafka architecture",
       "question": "Consumer group vs topic: which is the stream of events and which is a set of readers?",
-      "options": [
-        "Both are streams",
-        "The consumer group is the stream",
-        "Neither",
-        "The topic is the stream; the consumer group is a set of readers"
-      ],
+      "options": ["Both are streams of events", "The consumer group is the stream", "Neither — both are readers", "Topic: the stream; group: the readers"],
       "correct": 3,
       "explanation": "Roles."
     },
@@ -623,12 +508,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Creating and inspecting a topic",
       "question": "kafka-topics.sh --describe shows 'ReplicationFactor: 1'. What risk does that carry in production?",
-      "options": [
-        "Too many copies",
-        "Faster consumers",
-        "No risk",
-        "Losing data if that broker fails"
-      ],
+      "options": ["Too many copies of each partition", "Consumers reading faster than expected", "No risk — one copy is enough", "Data loss if that broker fails"],
       "correct": 3,
       "explanation": "Single copy."
     },
@@ -636,12 +516,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Understanding Kafka topics",
       "question": "A topic named notifications carries email and SMS events. Who produces to it?",
-      "options": [
-        "Only the broker",
-        "Only the consumer group",
-        "Active Directory",
-        "Any service that needs to send a notification event"
-      ],
+      "options": ["Only the broker itself", "Only the consumer group", "Active Directory, on a schedule", "Any service sending notifications"],
       "correct": 3,
       "explanation": "Producers."
     },
@@ -675,12 +550,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "What is Apache Kafka?",
       "question": "Kafka is used for data integration. What does that mean in practice?",
-      "options": [
-        "Merging spreadsheets by hand",
-        "Emailing CSV files",
-        "Moving data between systems as streams of events",
-        "Printing reports"
-      ],
+      "options": ["Merging spreadsheets from each team by hand", "Emailing CSV extracts to each system daily", "Moving data between systems as event streams", "Printing reports for each downstream team"],
       "correct": 2,
       "explanation": "Integration."
     },
@@ -688,12 +558,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Producing Kafka messages",
       "question": "What does the console producer do with each line you press Enter on?",
-      "options": [
-        "Deletes it",
-        "Sends it to a DLQ",
-        "Prints it locally only",
-        "Publishes it as a record to the topic"
-      ],
+      "options": ["Deletes it from the topic", "Sends it to a dead-letter topic", "Prints it locally and nothing else", "Publishes it as a record"],
       "correct": 3,
       "explanation": "Publish."
     },
@@ -701,12 +566,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Consuming Kafka messages",
       "question": "The console consumer shows events from all three partitions mixed together. Why might they appear out of the order they were sent?",
-      "options": [
-        "Ordering is only guaranteed within each partition",
-        "Kafka shuffles everything randomly",
-        "The consumer is broken",
-        "The producer sent them backwards"
-      ],
+      "options": ["Order is only guaranteed within a partition", "Kafka shuffles every event at random", "The console consumer is broken", "The producer sent them backwards"],
       "correct": 0,
       "explanation": "Partition ordering."
     },
@@ -727,12 +587,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Kafka architecture",
       "question": "Which concept is the Kafka equivalent of 'how far have I read'?",
-      "options": [
-        "The replication factor",
-        "The broker count",
-        "The consumer's committed offset",
-        "The topic name"
-      ],
+      "options": ["The replication factor", "The broker count", "The committed offset", "The topic name"],
       "correct": 2,
       "explanation": "Offset."
     },
@@ -753,12 +608,7 @@ export const pool: MasterPool = {
       "topic": "kafka-fundamentals-and-topics",
       "section": "Practical lab: Kafka topics",
       "question": "What is the expected result of the Kafka lab?",
-      "options": [
-        "An IBM MQ channel is started",
-        "An MSMQ queue is created",
-        "A topic is created and events are produced and consumed",
-        "A database is restored"
-      ],
+      "options": ["An IBM MQ channel is started and running", "An MSMQ private queue is created and secured", "A topic is made; events produced and consumed", "A database is restored from last night's backup"],
       "correct": 2,
       "explanation": "Expected result."
     },
@@ -792,12 +642,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka partitions",
       "question": "An orders topic has 4 partitions. How is the data organised?",
-      "options": [
-        "Into one global sequence",
-        "Into 4 separate topics",
-        "Into 4 consumer groups",
-        "Into 4 ordered sequences spread across brokers"
-      ],
+      "options": ["Into one global sequence across brokers", "Into four separate topics with one name", "Into four consumer groups that read it", "Into 4 ordered logs spread across brokers"],
       "correct": 3,
       "explanation": "Partitions."
     },
@@ -805,12 +650,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka partitions",
       "question": "Why does Kafka split topics into partitions?",
-      "options": [
-        "To guarantee global order",
-        "To spread storage and processing across brokers",
-        "To delete events faster",
-        "To avoid producers"
-      ],
+      "options": ["To guarantee global ordering", "To spread storage and processing", "To delete events faster", "To avoid needing producers"],
       "correct": 1,
       "explanation": "Distribution."
     },
@@ -831,12 +671,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka partitions",
       "question": "Does an event get copied into every partition?",
-      "options": [
-        "Yes, always",
-        "Only keyed events",
-        "No, each record goes to one partition (replicas are copies on other brokers)",
-        "Only for small topics"
-      ],
+      "options": ["Yes — every partition gets a copy", "Only events that have a key", "No — each goes to one partition", "Only for small topics"],
       "correct": 2,
       "explanation": "One partition."
     },
@@ -844,12 +679,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "All updates for account A-17 must be processed in order. What do you do?",
-      "options": [
-        "Use A-17 as the record key so they share a partition",
-        "Use a random key",
-        "Create a topic per update",
-        "Set replication factor to 1"
-      ],
+      "options": ["Use A-17 as the key so they share a partition", "Use a random key so load is spread evenly", "Create a separate topic for each update", "Set the replication factor to 1 for speed"],
       "correct": 0,
       "explanation": "Keyed ordering."
     },
@@ -883,12 +713,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "What is a side effect of adding partitions to an existing keyed topic?",
-      "options": [
-        "Nothing changes",
-        "Keys may map to different partitions, affecting ordering",
-        "All data is deleted",
-        "Consumers stop forever"
-      ],
+      "options": ["Nothing changes for existing keys", "Keys may move partitions, affecting order", "All existing data is deleted", "Consumers stop permanently"],
       "correct": 1,
       "explanation": "Key distribution."
     },
@@ -922,12 +747,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "You need strict global ordering of every event. What's the trade-off?",
-      "options": [
-        "One partition, which limits parallelism to one consumer per group",
-        "More partitions",
-        "No consumers",
-        "Turning off retention"
-      ],
+      "options": ["One partition — one consumer per group", "More partitions, one per event type", "No consumers until it's all written", "Turning off retention entirely"],
       "correct": 0,
       "explanation": "Trade-off."
     },
@@ -935,12 +755,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "Order 1001's 'created' and 'paid' events used no key and landed in different partitions. What can go wrong?",
-      "options": [
-        "Nothing",
-        "'paid' may be processed before 'created'",
-        "Both are deleted",
-        "They merge into one event"
-      ],
+      "options": ["Nothing — Kafka orders them for you", "'paid' may be processed before 'created'", "Both are deleted as duplicates", "They merge into a single event"],
       "correct": 1,
       "explanation": "Unkeyed ordering risk."
     },
@@ -948,12 +763,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "Lag is high and the group already has one consumer per partition. Adding more consumers will:",
-      "options": [
-        "Halve the lag",
-        "Double throughput",
-        "Not help, since extra consumers sit idle",
-        "Delete old events"
-      ],
+      "options": ["Halve the lag right away", "Double the throughput", "Not help — extras sit idle", "Delete the oldest events"],
       "correct": 2,
       "explanation": "Partition cap."
     },
@@ -1000,12 +810,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka consumer groups",
       "question": "A consumer in order-processors crashes. What happens to its partition?",
-      "options": [
-        "Another member of the group takes it over",
-        "It's never read again",
-        "It's deleted",
-        "It moves to another topic"
-      ],
+      "options": ["Another group member takes it over", "It's never read again by anyone", "It's deleted along with its events", "It moves to another topic for safety"],
       "correct": 0,
       "explanation": "Reassignment."
     },
@@ -1013,12 +818,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka consumer groups",
       "question": "A new group, audit-service, subscribes to orders. What does it process?",
-      "options": [
-        "Nothing, they were consumed",
-        "Only events after other groups finish",
-        "Half of the events",
-        "The retained events independently of other groups"
-      ],
+      "options": ["Nothing — the events were already consumed", "Only events after other groups finish", "Half of the events, shared with others", "The retained events, independently"],
       "correct": 3,
       "explanation": "Independent groups."
     },
@@ -1104,12 +904,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka offsets",
       "question": "A consumer restarts after a crash. Where does it continue?",
-      "options": [
-        "Always from offset 0",
-        "From its committed offset, subject to configuration and retention",
-        "From the newest record only",
-        "It can't continue"
-      ],
+      "options": ["Always from offset 0 of the partition", "Its committed offset, within retention", "The newest record, skipping the rest", "It can't continue once it crashed"],
       "correct": 1,
       "explanation": "Committed offset."
     },
@@ -1117,12 +912,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka offsets",
       "question": "A consumer processes records but never commits offsets, then restarts. What risk is there?",
-      "options": [
-        "It loses all data",
-        "It skips the topic",
-        "The broker crashes",
-        "It may reprocess records it already handled"
-      ],
+      "options": ["It loses all its data", "It skips the topic", "The broker crashes", "It may reprocess records"],
       "correct": 3,
       "explanation": "Duplicates."
     },
@@ -1130,12 +920,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka offsets",
       "question": "A consumer commits an offset before processing, then crashes mid-processing. What risk is there?",
-      "options": [
-        "That record may be skipped (lost for this consumer)",
-        "It's duplicated",
-        "Nothing",
-        "The topic is deleted"
-      ],
+      "options": ["That record may be skipped", "The record is duplicated", "Nothing happens", "The topic is deleted"],
       "correct": 0,
       "explanation": "Loss."
     },
@@ -1156,12 +941,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka offsets",
       "question": "What limits how far back a consumer can resume?",
-      "options": [
-        "The topic name",
-        "Retention, since deleted records can't be read",
-        "The broker's IP",
-        "Nothing"
-      ],
+      "options": ["The topic's name", "Retention — deleted data is gone", "The broker's IP address", "Nothing — it can always resume"],
       "correct": 1,
       "explanation": "Subject to retention."
     },
@@ -1169,12 +949,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "What controls how long events stay in a topic?",
-      "options": [
-        "Topic and broker retention configuration",
-        "How many consumers read them",
-        "The producer's speed",
-        "The event's colour"
-      ],
+      "options": ["Topic and broker retention config", "How many consumers read them", "How fast the producer sends", "The event's priority level"],
       "correct": 0,
       "explanation": "Retention."
     },
@@ -1182,12 +957,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "A topic is set to keep data for 7 days. A new consumer starts on day 3. What can it read?",
-      "options": [
-        "Nothing",
-        "Everything still within the 7-day window",
-        "Only today's events",
-        "Only events from day 8"
-      ],
+      "options": ["Nothing from before it started", "Everything within the 7-day window", "Only today's events", "Only events from day 8 on"],
       "correct": 1,
       "explanation": "Within retention."
     },
@@ -1234,12 +1004,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "Why can Kafka replay events but a traditional queue usually can't?",
-      "options": [
-        "Kafka keeps consumed events until retention removes them; a queue removes received messages",
-        "Queues are faster",
-        "Kafka copies events to every consumer",
-        "Queues don't store messages"
-      ],
+      "options": ["Kafka keeps consumed events until retention; queues remove them", "Queues are faster, so they don't need to keep messages", "Kafka copies every event to each consumer's own store", "Queues don't store messages at any point in time"],
       "correct": 0,
       "explanation": "Key difference."
     },
@@ -1247,12 +1012,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "A bug corrupted a consumer's output yesterday. The team fixes it. How can it rebuild the output?",
-      "options": [
-        "Ask producers to resend",
-        "It's impossible",
-        "Reset the consumer's offset and re-read retained events",
-        "Restore the DLQ"
-      ],
+      "options": ["Ask every producer to resend yesterday's data", "It's impossible once the output is corrupted", "Reset its offset; re-read retained events", "Restore the data from the dead-letter queue"],
       "correct": 2,
       "explanation": "Replay."
     },
@@ -1286,12 +1046,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "Latest offset 10,000; committed offset 9,200. What's the lag?",
-      "options": [
-        "10,000",
-        "19,200",
-        "0",
-        "About 800 records"
-      ],
+      "options": ["10,000 records", "19,200 records", "0 records", "About 800 records"],
       "correct": 3,
       "explanation": "Difference."
     },
@@ -1299,12 +1054,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "Lag rises steadily during a promotion. What does it tell you?",
-      "options": [
-        "Consumers can't keep up with producers",
-        "Producers stopped",
-        "The topic is empty",
-        "Everything is faster"
-      ],
+      "options": ["Consumers can't keep up with producers", "Producers have stopped sending events", "The topic has emptied out completely", "Everything is running faster than usual"],
       "correct": 0,
       "explanation": "Falling behind."
     },
@@ -1312,12 +1062,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "What do you investigate when lag grows?",
-      "options": [
-        "Consumer throughput and partition assignment",
-        "Queue path format",
-        "Active Directory",
-        "The topic's name"
-      ],
+      "options": ["Consumer throughput and partition assignment", "The queue path format on each host", "Active Directory group membership", "The topic's name and description"],
       "correct": 0,
       "explanation": "Course table."
     },
@@ -1325,12 +1070,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "Lag is high on one partition only. What could explain it?",
-      "options": [
-        "The cluster is down",
-        "That partition's consumer is slow, stuck or overloaded by a hot key",
-        "All consumers are idle",
-        "Retention is too long"
-      ],
+      "options": ["The whole Kafka cluster is down", "That partition's consumer is slow or has a hot key", "All the consumers in the group are idle", "Retention on that topic is set too long"],
       "correct": 1,
       "explanation": "Partition-specific."
     },
@@ -1338,12 +1078,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "Lag drops to near zero after scaling. What does that confirm?",
-      "options": [
-        "The topic was deleted",
-        "Producers stopped",
-        "Consumers are keeping up again",
-        "Retention expired"
-      ],
+      "options": ["The topic was deleted", "Producers stopped sending", "Consumers are keeping up again", "Retention expired the backlog"],
       "correct": 2,
       "explanation": "Healthy."
     },
@@ -1364,12 +1099,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "Lag is rising and consumers are already one per partition. What's a valid fix?",
-      "options": [
-        "Add idle consumers",
-        "Rename the topic",
-        "Add partitions with more consumers, or make processing faster",
-        "Lower the replication factor"
-      ],
+      "options": ["Add more idle consumers to the group", "Rename the topic so the lag resets", "More partitions and consumers, or faster processing", "Lower the replication factor to speed up reads"],
       "correct": 2,
       "explanation": "Scale."
     },
@@ -1377,12 +1107,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Why should you know this?",
       "question": "A team keys orders by order ID. Which property does that give them?",
-      "options": [
-        "Global ordering of all orders",
-        "Events for each order stay in sequence within one partition",
-        "No duplicates ever",
-        "Automatic deletion"
-      ],
+      "options": ["Global ordering of all orders", "Each order's events stay in sequence", "No duplicates are ever delivered", "Old orders are deleted automatically"],
       "correct": 1,
       "explanation": "Keying."
     },
@@ -1416,12 +1141,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Partition rules to remember",
       "question": "Which statement is correct?",
-      "options": [
-        "More partitions guarantee global ordering",
-        "More partitions allow more parallel consumers but can affect ordering and key distribution",
-        "Partitions have no effect on consumers",
-        "Partitions are the same as topics"
-      ],
+      "options": ["More partitions guarantee global ordering across the whole topic", "More partitions: more parallel consumers, but ordering/key spread can change", "Partitions have no effect on how consumers in a group share the work", "Partitions are just another name for topics within a Kafka cluster"],
       "correct": 1,
       "explanation": "Rule 4."
     },
@@ -1442,12 +1162,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "Retention removed events older than 3 days. A consumer whose committed offset pointed to a 5-day-old event restarts. What happens?",
-      "options": [
-        "It can't resume there; that data is gone",
-        "It reads the deleted events",
-        "It crashes the broker",
-        "Nothing changes"
-      ],
+      "options": ["It can't resume there; that data is gone", "It reads the deleted events anyway", "It crashes the broker on restart", "Nothing changes — it carries on"],
       "correct": 0,
       "explanation": "Subject to retention."
     },
@@ -1455,12 +1170,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Consumer lag",
       "question": "How is consumer lag defined in the course?",
-      "options": [
-        "The network delay to the broker",
-        "The time to create a topic",
-        "The difference between the latest available records and the consumer's progress",
-        "The size of each message"
-      ],
+      "options": ["The network round-trip delay to the broker", "The time it takes to create a new topic", "Latest available records minus the consumer's progress", "The average size of each message in bytes"],
       "correct": 2,
       "explanation": "Definition."
     },
@@ -1507,12 +1217,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka offsets",
       "question": "Which statement about committed offsets is correct?",
-      "options": [
-        "They let a consumer resume where it left off",
-        "They delete events",
-        "They create partitions",
-        "They replace replication"
-      ],
+      "options": ["They let a consumer resume where it left off", "They delete events that have been read", "They create new partitions as needed", "They replace the need for replication"],
       "correct": 0,
       "explanation": "Purpose."
     },
@@ -1546,12 +1251,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Understanding Kafka partitions",
       "question": "Orders 1001 and 1004 are in partition 0. In what order will a consumer read them?",
-      "options": [
-        "Random order",
-        "1004 then 1001",
-        "At the same time",
-        "1001 then 1004, the order they were written to the partition"
-      ],
+      "options": ["In a random order", "1004, then 1001", "Both at the same time", "1001 then 1004, as written"],
       "correct": 3,
       "explanation": "Partition order."
     },
@@ -1559,12 +1259,7 @@ export const pool: MasterPool = {
       "topic": "partitions-consumer-groups-offsets-and-retention",
       "section": "Kafka retention",
       "question": "Why is replay useful when launching a new reporting service?",
-      "options": [
-        "It can process historical events still in retention",
-        "It makes producers faster",
-        "It deletes old reports",
-        "It avoids consumer groups"
-      ],
+      "options": ["It can process historical events still retained", "It makes the producers send faster", "It deletes the old reports automatically", "It avoids needing consumer groups"],
       "correct": 0,
       "explanation": "Replay value."
     }

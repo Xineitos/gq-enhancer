@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ message processing",
       "question": "What is the first step of IBM MQ message processing?",
-      "options": [
-        "The application gets a message",
-        "The application connects to a queue manager",
-        "The message is committed",
-        "IBM MQ stores the message"
-      ],
+      "options": ["The app gets a message from a queue", "The app connects to a queue manager", "The app commits its unit of work", "The app opens the dead-letter queue"],
       "correct": 1,
       "explanation": "Step 1."
     },
@@ -34,12 +29,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ message processing",
       "question": "What does IBM MQ do after the application puts a message?",
-      "options": [
-        "Deletes it",
-        "Stores it according to its settings",
-        "Sends it to all queues",
-        "Prints it"
-      ],
+      "options": ["Deletes it once delivered", "Stores it per its settings", "Sends it to all queues", "Prints it to the log"],
       "correct": 1,
       "explanation": "Step 4."
     },
@@ -58,12 +48,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ message processing",
       "question": "What is the final step of IBM MQ message processing?",
-      "options": [
-        "The message is committed or backed out according to transaction handling",
-        "The queue is deleted",
-        "The channel stops",
-        "A new queue manager is created"
-      ],
+      "options": ["It's committed or backed out", "The queue is deleted", "The channel stops", "A new queue manager is made"],
       "correct": 0,
       "explanation": "Step 7."
     },
@@ -82,24 +67,14 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ message processing",
       "question": "What does 'backed out' mean?",
-      "options": [
-        "The work is undone and the message goes back on the queue",
-        "The message is permanently deleted",
-        "The message is sent to every consumer",
-        "The channel is restarted"
-      ],
+      "options": ["Work is undone; message is back on the queue", "The message is permanently deleted", "The message goes to every consumer", "The channel is restarted"],
       "correct": 0,
       "explanation": "Backout."
     },
     {
       "section": "IBM MQ message processing",
       "question": "A consumer gets a message, then crashes before committing. What happens under transaction handling?",
-      "options": [
-        "The message is lost",
-        "The get is backed out and the message is available again",
-        "The message is sent to Kafka",
-        "Nothing can be done"
-      ],
+      "options": ["The message is lost for good", "It's backed out and available again", "The message is forwarded to Kafka", "Nothing can be done to recover it"],
       "correct": 1,
       "explanation": "Backout on failure."
     },
@@ -118,12 +93,7 @@ export const pool: TopicPool = {
     {
       "section": "Introduction to MQSC commands",
       "question": "What is MQSC?",
-      "options": [
-        "A Kafka client library",
-        "IBM MQ Script Commands, used to administer IBM MQ resources",
-        "A Windows service",
-        "A message payload format"
-      ],
+      "options": ["A Kafka client library for MQ", "IBM MQ Script Commands for admin", "A Windows service for MQ", "A message payload format"],
       "correct": 1,
       "explanation": "MQSC."
     },
@@ -202,12 +172,7 @@ export const pool: TopicPool = {
     {
       "section": "Introduction to MQSC commands",
       "question": "Clients can't connect over the network. Which object would you display first?",
-      "options": [
-        "DISPLAY QUEUE(*) only",
-        "amqsget",
-        "DEFINE QLOCAL",
-        "The listener: DISPLAY LISTENER(*)"
-      ],
+      "options": ["DISPLAY QUEUE(*) only", "DISPLAY CHANNEL(*) only", "DEFINE QLOCAL(*)", "DISPLAY LISTENER(*)"],
       "correct": 3,
       "explanation": "Listener accepts connections."
     },
@@ -251,36 +216,21 @@ export const pool: TopicPool = {
     {
       "section": "Creating and viewing a queue",
       "question": "Which attribute of a local queue shows how many messages are on it now?",
-      "options": [
-        "MAXDEPTH",
-        "DESCR",
-        "DEFPSIST",
-        "CURDEPTH (current depth)"
-      ],
+      "options": ["MAXDEPTH", "DESCR", "DEFPSIST", "CURDEPTH"],
       "correct": 3,
       "explanation": "Queue depth."
     },
     {
       "section": "Creating and viewing a queue",
       "question": "What does DEFINE do in MQSC?",
-      "options": [
-        "Creates an MQ object such as a queue",
-        "Shows an object",
-        "Deletes an object",
-        "Sends a message"
-      ],
+      "options": ["Creates an MQ object, e.g. a queue", "Shows an object's attributes", "Deletes an existing object", "Sends a test message"],
       "correct": 0,
       "explanation": "DEFINE creates."
     },
     {
       "section": "Creating and viewing a queue",
       "question": "What does DISPLAY do in MQSC?",
-      "options": [
-        "Creates an object",
-        "Starts the queue manager",
-        "Shows an MQ object's attributes or status",
-        "Gets a message"
-      ],
+      "options": ["Creates a new MQ object", "Starts the queue manager", "Shows an object's attributes or status", "Gets the next message off a queue"],
       "correct": 2,
       "explanation": "DISPLAY shows."
     },
@@ -349,12 +299,7 @@ export const pool: TopicPool = {
     {
       "section": "Sending and receiving with the sample programs",
       "question": "What do the sample programs let you do before any application code exists?",
-      "options": [
-        "Compile Java",
-        "Test a queue by sending and receiving messages",
-        "Create Kafka topics",
-        "Configure Active Directory"
-      ],
+      "options": ["Compile and package the Java client", "Test a queue by sending and receiving", "Create Kafka topics for later use", "Register queues in Active Directory"],
       "correct": 1,
       "explanation": "Testing."
     },
@@ -373,12 +318,7 @@ export const pool: TopicPool = {
     {
       "section": "Sending and receiving with the sample programs",
       "question": "What do the sample programs require to work?",
-      "options": [
-        "A Kafka broker",
-        "MSMQ installed",
-        "An appropriately configured IBM MQ installation with the samples installed",
-        "Nothing"
-      ],
+      "options": ["A running Kafka broker on the same host", "MSMQ installed alongside IBM MQ", "A configured IBM MQ with samples installed", "Nothing — they run fully standalone"],
       "correct": 2,
       "explanation": "Prerequisites."
     },
@@ -397,12 +337,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ troubleshooting",
       "question": "An application cannot connect. What's the possible cause in the course table?",
-      "options": [
-        "Channel stopped",
-        "Queue manager unavailable",
-        "Queue full",
-        "Invalid payload"
-      ],
+      "options": ["The channel stopped", "The queue manager is down", "The queue is full", "The payload is invalid"],
       "correct": 1,
       "explanation": "First check: queue manager status."
     },
@@ -433,12 +368,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ troubleshooting",
       "question": "A message cannot be sent. What do you check first?",
-      "options": [
-        "Queue depth and authorization",
-        "The listener only",
-        "The DLQ header",
-        "The consumer code"
-      ],
+      "options": ["Queue depth and authorisation", "The listener, and nothing else", "The dead-letter header", "The consumer's code"],
       "correct": 0,
       "explanation": "First check."
     },
@@ -481,60 +411,35 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ troubleshooting",
       "question": "A remote message is not delivered. What do you check first?",
-      "options": [
-        "The payload only",
-        "The channel and the transmission queue",
-        "Active Directory",
-        "The consumer group"
-      ],
+      "options": ["The payload, and nothing else", "The channel and transmission queue", "Active Directory registration", "The consumer group"],
       "correct": 1,
       "explanation": "First check."
     },
     {
       "section": "IBM MQ troubleshooting",
       "question": "A message ended up in the dead-letter queue. What do you examine first?",
-      "options": [
-        "The listener port",
-        "The producer's laptop",
-        "The reason code and the MQ dead-letter header",
-        "The queue manager name"
-      ],
+      "options": ["The listener port", "The producer's laptop", "The reason code and DLQ header", "The queue manager's name"],
       "correct": 2,
       "explanation": "First check."
     },
     {
       "section": "IBM MQ troubleshooting",
       "question": "A connection fails with a TLS error. What do you check?",
-      "options": [
-        "Queue depth only",
-        "The listener, connection settings and certificates",
-        "The payload format",
-        "The dead-letter queue only"
-      ],
+      "options": ["Queue depth on the target queue only", "Listener, connection settings, certificates", "The message payload format and schema", "Only the contents of the dead-letter queue"],
       "correct": 1,
       "explanation": "Network or TLS."
     },
     {
       "section": "IBM MQ troubleshooting",
       "question": "What does the MQ dead-letter header tell you?",
-      "options": [
-        "The consumer's password",
-        "The queue manager's licence",
-        "Nothing useful",
-        "Why the message couldn't be delivered (the reason code) and its original destination"
-      ],
+      "options": ["The consumer's user ID and password", "The queue manager's licence details", "Only the time the message arrived", "The reason code and original destination"],
       "correct": 3,
       "explanation": "Diagnostic info."
     },
     {
       "section": "Practical lab: IBM MQ",
       "question": "What is the objective of the IBM MQ lab?",
-      "options": [
-        "Install Kafka",
-        "Create an MSMQ private queue",
-        "Write a JSON schema",
-        "Create a local queue, then send and receive a test message"
-      ],
+      "options": ["Install Kafka", "Create an MSMQ private queue", "Write a JSON schema", "Create a queue; send and receive"],
       "correct": 3,
       "explanation": "Lab objective."
     },
@@ -553,12 +458,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical lab: IBM MQ",
       "question": "What kind of IBM MQ installation should you use for the lab?",
-      "options": [
-        "A production system",
-        "A licensed or otherwise authorised training installation",
-        "Any pirated copy",
-        "A customer's server"
-      ],
+      "options": ["A live production system", "A licensed or authorised training install", "Any copy you can find online", "A customer's server, with no approval"],
       "correct": 1,
       "explanation": "Authorised use."
     },
@@ -577,36 +477,21 @@ export const pool: TopicPool = {
     {
       "section": "Practical lab: IBM MQ",
       "question": "What is the expected result of the IBM MQ lab?",
-      "options": [
-        "You delete the queue manager",
-        "You create a Kafka topic",
-        "You configure Active Directory",
-        "You successfully send and retrieve a message using IBM MQ"
-      ],
+      "options": ["You delete the queue manager", "You create a Kafka topic", "You configure Active Directory", "You send and retrieve a message"],
       "correct": 3,
       "explanation": "Expected result."
     },
     {
       "section": "Lab commands",
       "question": "In the lab, which message text do you type into amqsput?",
-      "options": [
-        "Hello world",
-        "Order 1001 created successfully",
-        "ORDER_CREATED",
-        "Test 123"
-      ],
+      "options": ["Hello world, from the sample", "Order 1001 created successfully", "ORDER_CREATED as a single token", "Test 123, then a blank line"],
       "correct": 1,
       "explanation": "Lab message."
     },
     {
       "section": "Lab commands",
       "question": "In the lab, how do you watch the queue depth change?",
-      "options": [
-        "Restart the queue manager",
-        "Run DEFINE QLOCAL again",
-        "Check CURDEPTH with DISPLAY QLOCAL before and after",
-        "Open the listener log"
-      ],
+      "options": ["Restart the queue manager", "Run DEFINE QLOCAL again", "Check CURDEPTH before and after", "Open the listener log"],
       "correct": 2,
       "explanation": "Before/after."
     }

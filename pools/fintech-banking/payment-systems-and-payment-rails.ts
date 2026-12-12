@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why does choosing the right payment rail matter?",
-      "options": [
-        "The wrong rail makes a product slow, expensive or unable to meet customer needs",
-        "All rails are identical",
-        "Rails only affect branding",
-        "It doesn't matter"
-      ],
+      "options": ["The wrong rail can make it slow, costly or unfit", "All rails are identical apart from their names", "Rails only affect the product's branding", "It doesn't matter which rail is chosen"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
@@ -34,60 +29,35 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A peer-to-peer app needs money to arrive in seconds. Which rail fits?",
-      "options": [
-        "ACH batch",
-        "Paper cheques",
-        "Monthly batch",
-        "An instant payment system"
-      ],
+      "options": ["An ACH batch file sent nightly", "Paper cheques sent by post", "A monthly batch settlement run", "An instant payment system"],
       "correct": 3,
       "explanation": "Use case 3."
     },
     {
       "section": "On-us and off-us",
       "question": "What is an on-us transaction?",
-      "options": [
-        "A payment between two countries",
-        "A card chargeback",
-        "A transfer to another bank",
-        "Money moving between two accounts at the same bank"
-      ],
+      "options": ["A payment between two different countries", "A chargeback raised on a card purchase", "A transfer sent to another bank", "A move between two accounts at one bank"],
       "correct": 3,
       "explanation": "On-us."
     },
     {
       "section": "On-us and off-us",
       "question": "What must an off-us transaction do that an on-us one doesn't?",
-      "options": [
-        "Skip all checks",
-        "Avoid the ledger",
-        "Travel over a payment rail and be cleared and settled between institutions",
-        "Be cancelled"
-      ],
+      "options": ["Skip all of the usual checks", "Avoid being recorded in the ledger", "Go over a rail and be cleared and settled", "Be cancelled before it's settled"],
       "correct": 2,
       "explanation": "Off-us."
     },
     {
       "section": "On-us and off-us",
       "question": "Why can a bank process an on-us payment internally?",
-      "options": [
-        "It uses a card network",
-        "The central bank does it",
-        "Both accounts are on its own books",
-        "It skips posting"
-      ],
+      "options": ["It sends it over a card network", "The central bank processes it", "Both accounts are on its own books", "It skips posting to the ledger"],
       "correct": 2,
       "explanation": "Internal."
     },
     {
       "section": "The main payment rails",
       "question": "What is a payment rail?",
-      "options": [
-        "A type of bank account",
-        "A loan product",
-        "The network and rules that move money between institutions",
-        "A card design"
-      ],
+      "options": ["A type of bank account used for payments", "A loan product for payment companies", "The network and rules that move money", "A card design used for payments"],
       "correct": 2,
       "explanation": "Definition."
     },
@@ -166,12 +136,7 @@ export const pool: TopicPool = {
     {
       "section": "The main payment rails",
       "question": "What do mobile and digital wallets do?",
-      "options": [
-        "Initiate payments over cards, bank transfers or their own balances",
-        "Settle in central bank money",
-        "Replace the ledger",
-        "Issue currency"
-      ],
+      "options": ["Start payments over cards, transfers or balances", "Settle payments in central bank money", "Replace the bank's ledger entirely", "Issue currency for their own users"],
       "correct": 0,
       "explanation": "Wallets."
     },
@@ -202,12 +167,7 @@ export const pool: TopicPool = {
     {
       "section": "Batch versus real-time, push versus pull",
       "question": "What is batch processing?",
-      "options": [
-        "Processing each payment instantly",
-        "Collecting many payments and processing them together at set times",
-        "Processing only cash",
-        "Never processing"
-      ],
+      "options": ["Processing each payment instantly, one by one", "Gathering payments and processing them at set times", "Processing only cash deposits at branches", "Never processing payments until requested"],
       "correct": 1,
       "explanation": "Batch."
     },
@@ -274,24 +234,14 @@ export const pool: TopicPool = {
     {
       "section": "Gross versus net settlement",
       "question": "What is gross settlement?",
-      "options": [
-        "Settling only the difference",
-        "Settling once a year",
-        "Settling each payment individually and in full",
-        "Never settling"
-      ],
+      "options": ["Settling only the net difference", "Settling once a year in one batch", "Settling each payment on its own, in full", "Never settling the payments at all"],
       "correct": 2,
       "explanation": "Gross."
     },
     {
       "section": "Gross versus net settlement",
       "question": "What is net settlement?",
-      "options": [
-        "Settling each payment in full",
-        "Settling in cash",
-        "Offsetting obligations and settling only the difference",
-        "Skipping settlement"
-      ],
+      "options": ["Settling each payment on its own, in full", "Settling every payment in cash", "Offsetting obligations and settling the difference", "Skipping settlement for small amounts"],
       "correct": 2,
       "explanation": "Net."
     },
@@ -334,60 +284,35 @@ export const pool: TopicPool = {
     {
       "section": "Gross versus net settlement",
       "question": "Under gross settlement in the same scenario, what moves?",
-      "options": [
-        "$100 from A to B and $70 from B to A separately",
-        "$30 only",
-        "Nothing",
-        "$170 from A"
-      ],
+      "options": ["$100 from A to B, and $70 from B to A", "Only the $30 difference, from A to B", "Nothing, since the amounts cancel out", "$170 from A to B in one payment"],
       "correct": 0,
       "explanation": "Gross."
     },
     {
       "section": "Cut-off times and business days",
       "question": "What happens to a payment submitted after the rail's cut-off time?",
-      "options": [
-        "It's processed the next business day",
-        "It's rejected forever",
-        "It's processed instantly",
-        "It's refunded"
-      ],
+      "options": ["It's processed the next business day", "It's rejected and never processed", "It's processed instantly anyway", "It's refunded to the sender"],
       "correct": 0,
       "explanation": "Cut-off."
     },
     {
       "section": "Cut-off times and business days",
       "question": "Which days are usually not business days?",
-      "options": [
-        "Weekends and public holidays",
-        "Mondays",
-        "Fridays",
-        "Every day is"
-      ],
+      "options": ["Weekends and public holidays", "Mondays, after the weekend", "Fridays, before the weekend", "None — every day is one"],
       "correct": 0,
       "explanation": "Business days."
     },
     {
       "section": "Cut-off times and business days",
       "question": "What should products show customers about delivery?",
-      "options": [
-        "Always 'instant'",
-        "Nothing",
-        "Realistic delivery dates that account for cut-offs and holidays",
-        "Random dates"
-      ],
+      "options": ["Always \"instant\", whatever the rail", "Nothing about delivery at all", "Realistic dates allowing for cut-offs", "Random dates within the week"],
       "correct": 2,
       "explanation": "Expectations."
     },
     {
       "section": "Cut-off times and business days",
       "question": "A batch payment is sent at 6 pm Friday after a 5 pm cut-off. When is it likely processed?",
-      "options": [
-        "Friday at 6 pm",
-        "The next business day, Monday",
-        "Saturday",
-        "Never"
-      ],
+      "options": ["Friday at 6 pm, straight away", "The next business day, Monday", "Saturday morning, in a batch", "Never — it's rejected outright"],
       "correct": 1,
       "explanation": "Next business day."
     },
@@ -430,12 +355,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: choose the right rail",
       "question": "Which payment fits a monthly gym membership?",
-      "options": [
-        "A one-off wire each month",
-        "RTGS",
-        "Cash at the branch",
-        "A recurring pull payment such as a direct debit or card on file"
-      ],
+      "options": ["A one-off wire transfer each month", "An RTGS payment every month", "Cash paid at the branch each month", "A recurring pull payment, e.g. direct debit"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -454,12 +374,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: choose the right rail",
       "question": "Which factors do you compare rails on in the practical?",
-      "options": [
-        "Logo colour",
-        "Number of staff",
-        "Office location",
-        "Speed, cost, value limits, settlement type and availability"
-      ],
+      "options": ["The colour of each rail's logo", "The number of staff each rail employs", "The office location of each rail", "Speed, cost, limits, settlement, availability"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -478,12 +393,7 @@ export const pool: TopicPool = {
     {
       "section": "On-us and off-us",
       "question": "A customer pays another customer of the same bank. Does it need to go over ACH?",
-      "options": [
-        "Yes, always",
-        "Only on weekends",
-        "Only via SWIFT",
-        "No, it can be processed on-us"
-      ],
+      "options": ["Yes — always, for every payment", "Only on weekends, when it's closed", "Only via SWIFT, between branches", "No — it can be processed on-us"],
       "correct": 3,
       "explanation": "On-us."
     },
@@ -526,36 +436,21 @@ export const pool: TopicPool = {
     {
       "section": "The main payment rails",
       "question": "Which rail would a card-present purchase at a shop travel over?",
-      "options": [
-        "RTGS",
-        "ACH",
-        "SWIFT",
-        "A card network"
-      ],
+      "options": ["An RTGS system", "An ACH batch", "The SWIFT network", "A card network"],
       "correct": 3,
       "explanation": "Card network."
     },
     {
       "section": "Cut-off times and business days",
       "question": "Why do cut-off times exist?",
-      "options": [
-        "Rails process in set windows and settlement cycles",
-        "To annoy customers",
-        "For marketing",
-        "They don't exist"
-      ],
+      "options": ["Rails process in set windows and cycles", "To annoy customers into paying higher fees", "For marketing of premium, faster services", "They don't actually exist any more today"],
       "correct": 0,
       "explanation": "Processing windows."
     },
     {
       "section": "The main payment rails",
       "question": "Instant payments differ from ACH mainly because they are:",
-      "options": [
-        "Batch only",
-        "Processed in real time, often 24/7",
-        "Paper based",
-        "Only for cards"
-      ],
+      "options": ["Batch only, like ACH files", "Processed in real time, often 24/7", "Paper-based, using cheques", "Only usable for card payments"],
       "correct": 1,
       "explanation": "Instant."
     },

@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "A trace shows a 900 ms span for a SQL query inside a 1 s request. Conclusion?",
-      "options": [
-        "The network is idle",
-        "JVM is fine so ignore",
-        "The database query is the bottleneck",
-        "The Agent is broken"
-      ],
+      "options": ["The network is idle between the services", "The JVM is fine, so the span can be ignored", "The database query is the bottleneck", "The Agent is broken and timing is wrong"],
       "correct": 2,
       "explanation": "Longest span."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "What is the root span?",
-      "options": [
-        "The slowest span",
-        "A log line",
-        "A metric",
-        "The first span representing the whole request entry"
-      ],
+      "options": ["The slowest span in the whole trace", "A log line written at the request's start", "A metric recording the request count", "The first span representing the whole request entry"],
       "correct": 3,
       "explanation": "Entry point."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Child spans represent what?",
-      "options": [
-        "Work done inside the parent, like DB or HTTP calls",
-        "Other users",
-        "Logs",
-        "Dashboards"
-      ],
+      "options": ["Work done inside the parent, like DB or HTTP calls", "Other users' requests made at the same time", "Logs written by the parent operation", "Dashboards that display the trace"],
       "correct": 0,
       "explanation": "Nested operations."
     },
@@ -63,12 +48,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "How does trace context pass between services?",
-      "options": [
-        "Email",
-        "Shared database",
-        "HTTP headers carry trace and span IDs",
-        "Cookies only"
-      ],
+      "options": ["By email between the two services", "Through a shared database table", "HTTP headers carry trace and span IDs", "Through cookies only, set in browsers"],
       "correct": 2,
       "explanation": "Propagation."
     },
@@ -76,12 +56,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Which header standard is supported for propagation?",
-      "options": [
-        "X-Colour",
-        "Content-Type",
-        "W3C traceparent (and Datadog headers)",
-        "Accept"
-      ],
+      "options": ["X-Colour and X-Theme headers", "Content-Type and Content-Length", "W3C traceparent (and Datadog headers)", "Accept and Accept-Encoding"],
       "correct": 2,
       "explanation": "Standards."
     },
@@ -89,12 +64,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Waterfall view shows what?",
-      "options": [
-        "Spans laid out in time order",
-        "Billing",
-        "Logs only",
-        "Host list"
-      ],
+      "options": ["Spans laid out in time order", "Billing for each service in the trace", "Log lines only, with no timings", "The list of hosts the request touched"],
       "correct": 0,
       "explanation": "Timeline."
     },
@@ -102,12 +72,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "An error span is marked how?",
-      "options": [
-        "Red with error type and message",
-        "Green",
-        "Hidden",
-        "Deleted"
-      ],
+      "options": ["Red with error type and message", "Green, with no extra detail shown", "Hidden from the trace by default", "Deleted after the trace is stored"],
       "correct": 0,
       "explanation": "Errors."
     },
@@ -115,12 +80,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Service map shows what?",
-      "options": [
-        "CPU per core",
-        "Services and the calls between them",
-        "Billing",
-        "Log pipelines"
-      ],
+      "options": ["CPU usage broken down per core", "Services and the calls between them", "Billing for each service per month", "Log pipelines for each service"],
       "correct": 1,
       "explanation": "Topology."
     },
@@ -128,12 +88,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "How do you auto-instrument a Java app?",
-      "options": [
-        "Rewrite the code",
-        "Add -javaagent:dd-java-agent.jar at startup",
-        "Install a browser plugin",
-        "Use JMeter"
-      ],
+      "options": ["Rewrite the code to call the tracer", "Add -javaagent:dd-java-agent.jar at startup", "Install a browser plugin on clients", "Use JMeter to record the traffic"],
       "correct": 1,
       "explanation": "Java agent."
     },
@@ -141,12 +96,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Where does the Java tracer send traces?",
-      "options": [
-        "Directly to S3",
-        "To Slack",
-        "The local Agent on port 8126",
-        "To port 22"
-      ],
+      "options": ["Directly to an S3 bucket", "To a Slack channel", "The local Agent on port 8126", "To port 22 on the host"],
       "correct": 2,
       "explanation": "Trace Agent."
     },
@@ -154,12 +104,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Which property sets the service name in Java?",
-      "options": [
-        "-Dservice=",
-        "-Ddd.service=order-service",
-        "-Xservice",
-        "-Dname="
-      ],
+      "options": ["-Dservice=order-service", "-Ddd.service=order-service", "-Xservice=order-service", "-Dname=order-service"],
       "correct": 1,
       "explanation": "Service."
     },
@@ -167,12 +112,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Which property connects logs to traces?",
-      "options": [
-        "-Ddd.logs=false",
-        "-Dtrace.logs",
-        "-Xlog",
-        "-Ddd.logs.injection=true"
-      ],
+      "options": ["-Ddd.logs.injection=false", "-Dtrace.logs.enabled=true", "-Xlog:trace=info", "-Ddd.logs.injection=true"],
       "correct": 3,
       "explanation": "Log injection."
     },
@@ -180,12 +120,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Custom span for business logic in Java?",
-      "options": [
-        "Not possible",
-        "@Trace annotation (dd-trace-api) or OpenTelemetry API",
-        "Only logs",
-        "Comments"
-      ],
+      "options": ["It isn't possible to add custom spans", "@Trace (dd-trace-api) or the OpenTelemetry API", "Only by writing extra log lines", "Only through code comments"],
       "correct": 1,
       "explanation": "Manual spans."
     },
@@ -193,12 +128,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Single Step Instrumentation does what?",
-      "options": [
-        "Deletes apps",
-        "Installs Java",
-        "Instruments apps automatically when the Agent is installed",
-        "Writes code"
-      ],
+      "options": ["Deletes apps that aren't instrumented", "Installs Java on every host", "Instruments apps when the Agent is installed", "Writes tracing code into the source"],
       "correct": 2,
       "explanation": "Auto setup."
     },
@@ -206,12 +136,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Can Datadog accept OpenTelemetry traces?",
-      "options": [
-        "No",
-        "Only metrics",
-        "Only logs",
-        "Yes, via the Agent's OTLP intake or the Collector"
-      ],
+      "options": ["No — only Datadog's own tracers work", "Only OpenTelemetry metrics, not traces", "Only OpenTelemetry logs, not traces", "Yes, via the Agent's OTLP intake or the Collector"],
       "correct": 3,
       "explanation": "OTel."
     },
@@ -219,12 +144,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Which libraries are traced automatically in Java?",
-      "options": [
-        "None",
-        "Only custom code",
-        "Common ones like Spring, JDBC, HTTP clients",
-        "Only CSS"
-      ],
+      "options": ["None — every library must be manual", "Only your own custom code", "Common ones: Spring, JDBC, HTTP clients", "Only CSS and front-end assets"],
       "correct": 2,
       "explanation": "Integrations."
     },
@@ -232,12 +152,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Where is apm_config usually enabled by default?",
-      "options": [
-        "Never",
-        "Only on Windows",
-        "The Agent accepts traces by default on 8126 (localhost)",
-        "Only on GCP"
-      ],
+      "options": ["Never — APM must be switched on before any traces", "Only on Windows hosts, through the installer", "Traces are accepted on localhost:8126 by default", "Only on GCP virtual machines, via metadata"],
       "correct": 2,
       "explanation": "Default."
     },
@@ -258,12 +173,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Why set version in unified tagging?",
-      "options": [
-        "To compare deploys and spot regressions",
-        "Colours",
-        "Billing",
-        "No reason"
-      ],
+      "options": ["To compare deploys and spot regressions", "To colour graphs by release number", "To split the APM bill by version", "There's no real reason to set it"],
       "correct": 0,
       "explanation": "Deploy tracking."
     },
@@ -284,12 +194,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Are RED metrics from APM based on all requests or only kept traces?",
-      "options": [
-        "Only kept traces",
-        "Only errors",
-        "All requests (computed before sampling)",
-        "Only 1%"
-      ],
+      "options": ["Only the traces that were kept", "Only the requests that errored", "All requests (computed before sampling)", "Only a 1% sample of requests"],
       "correct": 2,
       "explanation": "Accurate metrics."
     },
@@ -310,12 +215,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Ingestion controls decide what?",
-      "options": [
-        "Which dashboards exist",
-        "Who logs in",
-        "How many traces are sent from tracers to Datadog",
-        "Host size"
-      ],
+      "options": ["Which dashboards exist for each service", "Who can log in to view traces", "How many traces are sent from tracers to Datadog", "How large each host must be"],
       "correct": 2,
       "explanation": "Ingestion."
     },
@@ -323,12 +223,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Retention filters decide what?",
-      "options": [
-        "Which hosts report",
-        "Agent version",
-        "Which ingested spans are indexed for search for 15 days",
-        "Billing currency"
-      ],
+      "options": ["Which hosts are allowed to report traces", "Which Agent version collects the traces", "Which ingested spans are searchable for 15 days", "Which currency the APM bill is in"],
       "correct": 2,
       "explanation": "Retention."
     },
@@ -336,12 +231,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Are error and slow traces kept by default?",
-      "options": [
-        "No, never",
-        "Yes, Datadog keeps a share of errors and rare traces",
-        "Only on Sundays",
-        "Only in staging"
-      ],
+      "options": ["No, never — they're sampled like others", "Yes — a share of errors and rare traces is kept", "Only on Sundays, when traffic is low", "Only in staging, never in production"],
       "correct": 1,
       "explanation": "Default retention."
     },
@@ -349,12 +239,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Environment variables for UST?",
-      "options": [
-        "ENV, NAME, VER",
-        "DD_HOST, DD_IP",
-        "DD_ENV, DD_SERVICE, DD_VERSION",
-        "JAVA_HOME"
-      ],
+      "options": ["ENV, NAME and VERSION", "DD_HOST and DD_HOST_IP", "DD_ENV, DD_SERVICE, DD_VERSION", "JAVA_HOME and the PATH"],
       "correct": 2,
       "explanation": "Env vars."
     },
@@ -375,12 +260,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab services?",
-      "options": [
-        "One Python app",
-        "A static site",
-        "order-service calling payment-service",
-        "None"
-      ],
+      "options": ["One Python app with a worker", "A static site served by nginx", "order-service calling payment-service", "None — the lab uses sample data"],
       "correct": 2,
       "explanation": "Two services."
     },
@@ -388,12 +268,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab: how do you see both services in one trace?",
-      "options": [
-        "Merge code",
-        "Propagation headers flow from order to payment automatically",
-        "Manual copying",
-        "Not possible"
-      ],
+      "options": ["Merge the two services' code into one app", "Headers carry context from order to payment", "Copy the trace ID across between services manually", "It isn't possible once a request crosses services"],
       "correct": 1,
       "explanation": "Distributed trace."
     },
@@ -401,12 +276,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab: you add a sleep to payment-service. What appears?",
-      "options": [
-        "Nothing",
-        "Faster order",
-        "A new host",
-        "A long payment span in the order trace"
-      ],
+      "options": ["Nothing — sleeps aren't traced", "A faster order-service response", "A new host on the Host Map", "A long payment span in the order trace"],
       "correct": 3,
       "explanation": "Latency injection."
     },
@@ -414,12 +284,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab: payment returns 500. What shows in APM?",
-      "options": [
-        "Nothing",
-        "Error spans and higher error rate on both services' pages",
-        "Lower latency",
-        "Only CPU"
-      ],
+      "options": ["Nothing — APM ignores 500 responses", "Error spans and higher error rates on both", "Lower latency on both services", "Only CPU changes on the hosts"],
       "correct": 1,
       "explanation": "Errors."
     },
@@ -427,12 +292,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab: how do you jump from a trace to its logs?",
-      "options": [
-        "Logs tab in the trace (via injected trace_id)",
-        "Search Slack",
-        "Not possible",
-        "Restart"
-      ],
+      "options": ["The Logs tab in the trace (via trace_id)", "Search Slack for the trace ID from the alert", "It isn't possible to go from a trace to logs", "Restart the service and retry the request"],
       "correct": 0,
       "explanation": "Correlation."
     },
@@ -440,12 +300,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Hands-on lab: two Java services talking to each other",
       "question": "Lab: how do you generate traffic?",
-      "options": [
-        "Wait for users",
-        "A curl loop or load script hitting /order",
-        "Nothing",
-        "Email"
-      ],
+      "options": ["Wait for real users to arrive", "A curl loop or script hitting /order", "Nothing — sample data is used", "Email the team to click links"],
       "correct": 1,
       "explanation": "Traffic."
     },
@@ -466,12 +321,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Trace search filters like service:order-service @http.status_code:500 find what?",
-      "options": [
-        "All hosts",
-        "Billing",
-        "Dashboards",
-        "Failing requests for that service"
-      ],
+      "options": ["All hosts running the service", "Billing for the service's spans", "Dashboards that show the service", "Failing requests for that service"],
       "correct": 3,
       "explanation": "Search."
     },
@@ -479,12 +329,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Where do you download dd-java-agent.jar?",
-      "options": [
-        "Random mirror",
-        "Maven Central only for apps",
-        "Not available",
-        "Datadog's official download link (dtdg.co/latest-java-tracer)"
-      ],
+      "options": ["A random mirror found online", "Maven Central, as an app dependency", "It isn't available for download", "Datadog's official link (dtdg.co)"],
       "correct": 3,
       "explanation": "Official."
     },
@@ -505,12 +350,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Span tags like @http.url help with what?",
-      "options": [
-        "Billing",
-        "Filtering and grouping traces",
-        "Encryption",
-        "Nothing"
-      ],
+      "options": ["Billing for each URL called", "Filtering and grouping traces", "Encryption of the URL values", "Nothing useful for traces"],
       "correct": 1,
       "explanation": "Facets."
     },
@@ -518,12 +358,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Instrumentation",
       "question": "Java tracer start with Spring Boot jar?",
-      "options": [
-        "java -javaagent:dd-java-agent.jar -jar app.jar",
-        "java -jar dd.jar app.jar",
-        "mvn dd",
-        "spring dd"
-      ],
+      "options": ["java -javaagent:dd-java-agent.jar -jar app.jar", "java -jar dd-java-agent.jar app.jar --trace", "mvn dd:run -Dapp=app.jar -Dtrace=true", "spring-boot run --agent dd --jar app.jar"],
       "correct": 0,
       "explanation": "Command."
     },
@@ -531,12 +366,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Unified service tagging, RED metrics and sampling",
       "question": "Apdex in APM uses what?",
-      "options": [
-        "CPU",
-        "Disk",
-        "A response time threshold to score satisfaction",
-        "Logs"
-      ],
+      "options": ["CPU usage of the service's hosts over time", "Disk usage of the service's hosts over time", "A response time threshold for satisfaction", "Log volume written by the service over time"],
       "correct": 2,
       "explanation": "Satisfaction."
     },
@@ -544,12 +374,7 @@ export const pool: MasterPool = {
       "topic": "apm-and-distributed-tracing",
       "section": "Traces, spans and flame graphs",
       "question": "Service page 'Endpoints' list shows what?",
-      "options": [
-        "Hosts",
-        "Billing",
-        "Resources like GET /order with latency and errors",
-        "Dashboards"
-      ],
+      "options": ["Hosts running the service, with their CPU", "Billing totals for each endpoint per month", "Resources like GET /order, latency, errors", "Dashboards that include the service's graphs"],
       "correct": 2,
       "explanation": "Resources."
     },
@@ -557,12 +382,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "How is the Agent deployed on Kubernetes nodes?",
-      "options": [
-        "One pod per cluster only",
-        "Inside every app container",
-        "As a DaemonSet, one Agent pod per node",
-        "Not possible"
-      ],
+      "options": ["One Agent pod for the whole cluster", "Inside every application container", "As a DaemonSet, one Agent pod per node", "It isn't possible on Kubernetes"],
       "correct": 2,
       "explanation": "DaemonSet."
     },
@@ -570,12 +390,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "What does the Cluster Agent do?",
-      "options": [
-        "Replaces node Agents",
-        "Collects cluster-level data and serves metadata to node Agents",
-        "Runs apps",
-        "Stores logs"
-      ],
+      "options": ["Replaces the node Agents running on each node", "Collects cluster data and serves node Agents metadata", "Runs the applications deployed to the cluster", "Stores the logs from every pod in the cluster"],
       "correct": 1,
       "explanation": "Cluster level."
     },
@@ -596,12 +411,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "What does kube-state-metrics provide?",
-      "options": [
-        "CPU per method",
-        "Object state such as deployments, replicas and pod phases",
-        "Logs",
-        "Traces"
-      ],
+      "options": ["CPU time spent inside each method of each pod", "Object state: deployments, replicas, pod phases", "Log lines written by each pod in the cluster", "Traces for each deployment rolled out to pods"],
       "correct": 1,
       "explanation": "State metrics."
     },
@@ -609,12 +419,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Pod in CrashLoopBackOff. What does it mean?",
-      "options": [
-        "Healthy",
-        "Scaling up",
-        "The container keeps crashing and restarting",
-        "Idle"
-      ],
+      "options": ["The pod is healthy and serving all its traffic", "The pod is scaling up normally under load", "The container keeps crashing and restarting", "The pod is idle because it has no traffic"],
       "correct": 2,
       "explanation": "Crash loop."
     },
@@ -622,12 +427,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "OOMKilled status means what?",
-      "options": [
-        "Container exceeded its memory limit",
-        "Disk full",
-        "Network down",
-        "CPU idle"
-      ],
+      "options": ["Container exceeded its memory limit", "The node's disk is full", "The pod's network is down", "The container's CPU is idle"],
       "correct": 0,
       "explanation": "Memory limit."
     },
@@ -635,12 +435,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "How do apps in pods reach the node Agent for traces?",
-      "options": [
-        "localhost only always",
-        "Public internet",
-        "Not possible",
-        "Via the host IP (status.hostIP) or a Unix socket"
-      ],
+      "options": ["Always localhost, in every setup", "Over the public internet to Datadog", "It isn't possible from pods", "Via the host IP or a Unix socket"],
       "correct": 3,
       "explanation": "Node Agent."
     },
@@ -648,12 +443,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Autodiscovery does what?",
-      "options": [
-        "Deletes pods",
-        "Scales nodes",
-        "Writes YAML",
-        "Configures integrations automatically for containers using annotations"
-      ],
+      "options": ["Deletes pods that aren't annotated", "Scales nodes when checks fail", "Writes YAML for each new pod", "Configures integrations from pod annotations"],
       "correct": 3,
       "explanation": "Auto config."
     },
@@ -661,12 +451,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Annotation prefix for Autodiscovery?",
-      "options": [
-        "ad.datadoghq.com/<container>.checks",
-        "k8s.io/datadog",
-        "dd/check",
-        "datadog.yaml"
-      ],
+      "options": ["ad.datadoghq.com/<container>.checks", "k8s.io/datadog.<container>.checks", "dd/check.<container>.config", "datadog.yaml on each node"],
       "correct": 0,
       "explanation": "Annotations."
     },
@@ -674,12 +459,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "How do you tag pods with UST?",
-      "options": [
-        "Pod names",
-        "Labels tags.datadoghq.com/env, service, version",
-        "Node labels only",
-        "Not possible"
-      ],
+      "options": ["By the pods' automatically generated names", "tags.datadoghq.com/env, service and version labels", "With labels on the nodes only, not on pods", "It isn't possible for pods on Kubernetes"],
       "correct": 1,
       "explanation": "UST labels."
     },
@@ -687,12 +467,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Where do you see pods, nodes and deployments visually?",
-      "options": [
-        "Kubernetes Explorer / Orchestrator view",
-        "Notebooks",
-        "Billing",
-        "Synthetics"
-      ],
+      "options": ["Kubernetes Explorer (Orchestrator)", "Notebooks with pod and node graphs", "The billing usage page by container", "Synthetics test results per cluster"],
       "correct": 0,
       "explanation": "K8s views."
     },
@@ -700,12 +475,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Requests vs limits?",
-      "options": [
-        "Same",
-        "Limits reserve",
-        "Requests cap",
-        "Requests reserve resources for scheduling; limits cap usage"
-      ],
+      "options": ["They're the same setting", "Limits reserve; requests cap usage", "Requests cap usage; limits do nothing", "Requests reserve for scheduling; limits cap use"],
       "correct": 3,
       "explanation": "Resources."
     },
@@ -713,12 +483,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "CPU throttling happens when?",
-      "options": [
-        "Memory is full",
-        "A container hits its CPU limit",
-        "Disk is full",
-        "Never"
-      ],
+      "options": ["The container's memory is full", "A container hits its CPU limit", "The node's disk is full", "Never — Kubernetes doesn't throttle"],
       "correct": 1,
       "explanation": "CPU limit."
     },
@@ -726,12 +491,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Which metric shows container restarts?",
-      "options": [
-        "kubernetes.containers.restarts",
-        "system.cpu.idle",
-        "aws.ec2.cpu",
-        "trace.hits"
-      ],
+      "options": ["kubernetes.containers.restarts", "system.cpu.idle", "aws.ec2.cpuutilization", "trace.servlet.request.hits"],
       "correct": 0,
       "explanation": "Restarts."
     },
@@ -739,12 +499,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Pending pods usually mean what?",
-      "options": [
-        "Healthy",
-        "Finished",
-        "Not enough cluster resources to schedule them",
-        "Crashed"
-      ],
+      "options": ["The pod is healthy and running normally", "The pod has finished its job successfully", "Not enough cluster resources to schedule", "The pod crashed as soon as it started"],
       "correct": 2,
       "explanation": "Scheduling."
     },
@@ -765,12 +520,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Where do you put the API key for Helm installs?",
-      "options": [
-        "Plain text in public repo",
-        "Pod name",
-        "Nowhere",
-        "A Kubernetes secret referenced in values (datadog.apiKeyExistingSecret)"
-      ],
+      "options": ["In plain text inside a public Git repository", "In the name of the Agent pod on each node", "Nowhere — the chart doesn't need an API key", "A Kubernetes secret, referenced in values"],
       "correct": 3,
       "explanation": "Secrets."
     },
@@ -778,12 +528,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Helm value to enable APM?",
-      "options": [
-        "apm: off",
-        "datadog.apm.portEnabled: true (or socketEnabled)",
-        "trace: 0",
-        "datadog.logs: false"
-      ],
+      "options": ["apm: off, so traces go direct", "datadog.apm.portEnabled: true", "trace: 0 for unlimited traces", "datadog.logs: false to free ports"],
       "correct": 1,
       "explanation": "APM."
     },
@@ -791,12 +536,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Helm values to collect all container logs?",
-      "options": [
-        "logs: false",
-        "collectNone",
-        "datadog.logs.enabled: true and containerCollectAll: true",
-        "logs.disable"
-      ],
+      "options": ["logs: false, with collection still turned on", "collectNone: true set on every container", "logs.enabled and containerCollectAll: true", "logs.disable: false set on each pod's spec"],
       "correct": 2,
       "explanation": "Logs."
     },
@@ -804,12 +544,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Helm value to enable live processes?",
-      "options": [
-        "process: off",
-        "ps: 1",
-        "datadog.processAgent.processCollection: true",
-        "datadog.live: no"
-      ],
+      "options": ["process: off on each node", "ps: 1 in the Agent config", "processAgent.processCollection: true", "datadog.live: no on the chart"],
       "correct": 2,
       "explanation": "Processes."
     },
@@ -817,12 +552,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Helm value for cluster name?",
-      "options": [
-        "cluster.id",
-        "datadog.clusterName",
-        "k8s.name",
-        "None"
-      ],
+      "options": ["cluster.id", "datadog.clusterName", "k8s.name", "cluster.label"],
       "correct": 1,
       "explanation": "Cluster name."
     },
@@ -830,12 +560,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Is the Cluster Agent enabled in the chart by default?",
-      "options": [
-        "No",
-        "Only on GKE",
-        "Yes (clusterAgent.enabled: true)",
-        "Not available"
-      ],
+      "options": ["No — it must be enabled", "Only on GKE clusters", "Yes (clusterAgent.enabled: true)", "It isn't available in Helm"],
       "correct": 2,
       "explanation": "Default."
     },
@@ -843,12 +568,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Command to install the Datadog chart?",
-      "options": [
-        "kubectl install datadog",
-        "apt install datadog-k8s",
-        "helm install datadog -f values.yaml datadog/datadog",
-        "npm i datadog"
-      ],
+      "options": ["kubectl install datadog -f values.yaml datadog/agent", "apt install datadog-k8s-agent on every node", "helm install datadog -f values.yaml datadog/datadog", "npm install -g datadog-helm && datadog-helm up"],
       "correct": 2,
       "explanation": "Helm."
     },
@@ -856,12 +576,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Command to apply changed values?",
-      "options": [
-        "helm delete",
-        "kubectl restart",
-        "helm upgrade datadog -f values.yaml datadog/datadog",
-        "helm new"
-      ],
+      "options": ["helm delete datadog -f values.yaml datadog/datadog", "kubectl rollout restart daemonset/datadog", "helm upgrade datadog -f values.yaml datadog/datadog", "helm new datadog -f values.yaml datadog/datadog"],
       "correct": 2,
       "explanation": "Upgrade."
     },
@@ -869,12 +584,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "First lab step?",
-      "options": [
-        "Create a local cluster with kind",
-        "Buy EKS",
-        "Install Windows",
-        "Write monitors"
-      ],
+      "options": ["Create a local cluster with kind", "Buy and set up an EKS cluster", "Install Windows nodes in a cluster", "Write the monitors before anything"],
       "correct": 0,
       "explanation": "Cluster."
     },
@@ -895,12 +605,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "How do you check Agent pods are running?",
-      "options": [
-        "ls pods",
-        "helm status only",
-        "kubectl get pods (in the Datadog namespace)",
-        "docker ps only"
-      ],
+      "options": ["ls pods inside the namespace's folder", "helm status, and nothing more than that", "kubectl get pods in the Datadog namespace", "docker ps on each node, and nothing else"],
       "correct": 2,
       "explanation": "Pods."
     },
@@ -908,12 +613,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Lab: deploy a pod with a tiny memory limit. Expected result?",
-      "options": [
-        "Nothing",
-        "OOMKilled restarts visible in Datadog",
-        "Faster pod",
-        "Billing alert"
-      ],
+      "options": ["Nothing — limits are only advisory", "OOMKilled restarts visible in Datadog", "The pod starts and runs faster", "A billing alert for the pod"],
       "correct": 1,
       "explanation": "Break it."
     },
@@ -921,12 +621,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Lab: a pod crashes on start. Where do you see why?",
-      "options": [
-        "Billing",
-        "Notebook list",
-        "Profiles",
-        "Container logs and events in Datadog"
-      ],
+      "options": ["The billing page for the pod", "The notebook list for the lab", "Profiles for the pod's service", "Container logs and events in Datadog"],
       "correct": 3,
       "explanation": "Debug."
     },
@@ -947,12 +642,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Run Agent status inside an Agent pod?",
-      "options": [
-        "kubectl exec -it <agent-pod> -- agent status",
-        "helm status agent",
-        "kubectl agent",
-        "docker agent"
-      ],
+      "options": ["kubectl exec -it <pod> -- agent status", "helm status datadog-agent --show-desc", "kubectl agent status --all-namespaces", "docker exec datadog-agent agent status"],
       "correct": 0,
       "explanation": "Status."
     },
@@ -986,12 +676,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Horizontal Pod Autoscaler can scale on Datadog metrics via?",
-      "options": [
-        "Not possible",
-        "Email",
-        "The Cluster Agent's external metrics provider",
-        "Only CPU"
-      ],
+      "options": ["It isn't possible with HPA", "Through email notifications", "The Cluster Agent's external metrics", "Only on CPU, never on metrics"],
       "correct": 2,
       "explanation": "Custom scaling."
     },
@@ -999,12 +684,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Helm values",
       "question": "Why use the Operator instead of Helm?",
-      "options": [
-        "Manages Agent config as a Kubernetes custom resource",
-        "Required",
-        "Faster pods",
-        "No reason"
-      ],
+      "options": ["It manages config as a custom resource", "Helm isn't supported any more", "It makes the pods start faster", "There's no real reason to use it"],
       "correct": 0,
       "explanation": "CRD."
     },
@@ -1012,12 +692,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Container image tags help Datadog how?",
-      "options": [
-        "Show which version is running",
-        "Cost",
-        "Nothing",
-        "Fonts"
-      ],
+      "options": ["Show which version is running", "They lower monitoring cost", "Nothing — tags are ignored", "They set fonts on dashboards"],
       "correct": 0,
       "explanation": "Version."
     },
@@ -1025,12 +700,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Readiness probe failing means?",
-      "options": [
-        "Pod deleted",
-        "Pod is removed from service endpoints until ready",
-        "Node removed",
-        "Nothing"
-      ],
+      "options": ["The pod is deleted from the node", "The pod leaves service endpoints until ready", "The node is removed from the cluster", "Nothing — readiness is informational"],
       "correct": 1,
       "explanation": "Readiness."
     },
@@ -1038,12 +708,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Liveness probe failing means?",
-      "options": [
-        "Kubelet restarts the container",
-        "Pod scaled",
-        "Nothing",
-        "Node reboots"
-      ],
+      "options": ["Kubelet restarts the container", "The pod is scaled out", "Nothing — it's informational", "The node reboots itself"],
       "correct": 0,
       "explanation": "Liveness."
     },
@@ -1051,12 +716,7 @@ export const pool: MasterPool = {
       "topic": "kubernetes-observability",
       "section": "Concepts",
       "question": "Which Datadog view lists containers and their resource usage?",
-      "options": [
-        "Synthetics",
-        "Notebooks",
-        "Billing",
-        "Containers view (Live Containers)"
-      ],
+      "options": ["Synthetics test results by container", "Notebooks with container graphs", "The billing usage page by container", "Containers view (Live Containers)"],
       "correct": 3,
       "explanation": "Containers."
     },
@@ -1064,12 +724,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "What does Database Monitoring add beyond integration metrics?",
-      "options": [
-        "Only CPU",
-        "Nothing",
-        "Only logs",
-        "Query-level metrics, samples and explain plans"
-      ],
+      "options": ["Only CPU usage of the database host", "Nothing beyond the integration's metrics", "Only the database's own server logs", "Query metrics, samples and explain plans"],
       "correct": 3,
       "explanation": "Query insight."
     },
@@ -1077,12 +732,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Which databases does DBM support?",
-      "options": [
-        "Only Excel",
-        "Only Redis",
-        "Postgres, MySQL, SQL Server, Oracle and more",
-        "None"
-      ],
+      "options": ["Only Excel workbooks on shared drives", "Only Redis caches, not SQL databases", "Postgres, MySQL, SQL Server, Oracle, more", "None — DBM is only in private preview"],
       "correct": 2,
       "explanation": "Engines."
     },
@@ -1090,12 +740,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Which Postgres extension does DBM need?",
-      "options": [
-        "postgis",
-        "uuid-ossp",
-        "hstore",
-        "pg_stat_statements"
-      ],
+      "options": ["postgis, for spatial stats", "uuid-ossp, for query ids", "hstore, for key/value stats", "pg_stat_statements"],
       "correct": 3,
       "explanation": "Query stats."
     },
@@ -1103,12 +748,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Why create a dedicated datadog database user?",
-      "options": [
-        "Least privilege and auditability",
-        "Required by AWS",
-        "Faster",
-        "No reason"
-      ],
+      "options": ["Least privilege and auditability", "AWS requires a datadog user", "Queries run faster as datadog", "There's no real reason"],
       "correct": 0,
       "explanation": "Security."
     },
@@ -1116,12 +756,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Query metrics show what?",
-      "options": [
-        "Calls, total time and average latency per normalized query",
-        "Billing",
-        "Host tags",
-        "Dashboards"
-      ],
+      "options": ["Calls, total time and latency per query", "Billing totals for each query per month", "Host tags attached to each query run", "Dashboards that use each query's data"],
       "correct": 0,
       "explanation": "Normalized queries."
     },
@@ -1129,12 +764,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Query samples show what?",
-      "options": [
-        "Individual executions with full text and explain plan",
-        "CPU only",
-        "Logs only",
-        "Nothing"
-      ],
+      "options": ["Single executions with text and plan", "CPU usage taken by each query execution", "Logs written by each query execution", "Nothing beyond the count of queries run"],
       "correct": 0,
       "explanation": "Samples."
     },
@@ -1142,12 +772,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "What is an explain plan?",
-      "options": [
-        "A billing statement",
-        "A dashboard",
-        "A trace",
-        "How the database executes a query (scans, joins, indexes)"
-      ],
+      "options": ["A billing statement for the database", "A dashboard of database health", "A trace of a single request", "How the database runs a query"],
       "correct": 3,
       "explanation": "Plan."
     },
@@ -1168,12 +793,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "How does DBM connect to APM?",
-      "options": [
-        "They don't",
-        "Through billing",
-        "Traces link to the queries they ran",
-        "Only via email"
-      ],
+      "options": ["They don't link to each other at all", "Through the billing page for both products", "Traces link to the queries they ran", "Only through weekly email reports"],
       "correct": 2,
       "explanation": "Correlation."
     },
@@ -1181,12 +801,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Setting that propagates trace info into SQL comments?",
-      "options": [
-        "DD_SQL=on",
-        "dbm.link",
-        "DD_DBM_PROPAGATION_MODE=full",
-        "None"
-      ],
+      "options": ["DD_SQL_TRACING=on", "DD_DBM_LINK=true", "DD_DBM_PROPAGATION_MODE=full", "None — it's automatic"],
       "correct": 2,
       "explanation": "Propagation."
     },
@@ -1194,12 +809,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Where do you see blocking queries and waits?",
-      "options": [
-        "Host Map",
-        "Notebooks",
-        "Synthetics",
-        "DBM Active Connections / Waits views"
-      ],
+      "options": ["The Host Map, by database host", "Notebooks with wait graphs", "Synthetics database tests", "DBM Active Connections / Waits views"],
       "correct": 3,
       "explanation": "Waits."
     },
@@ -1207,12 +817,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Is query text with literals sent to Datadog?",
-      "options": [
-        "Always with all values",
-        "Queries are normalised/obfuscated to remove literal values",
-        "Never any text",
-        "Only passwords"
-      ],
+      "options": ["Always, with every literal value included", "Queries are obfuscated to strip literal values", "Never — no query text is sent at all", "Only the passwords used in each query"],
       "correct": 1,
       "explanation": "Obfuscation."
     },
@@ -1233,12 +838,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Why sort queries by total time, not average only?",
-      "options": [
-        "Averages are wrong",
-        "Required",
-        "A fast query called millions of times can cost most",
-        "No reason"
-      ],
+      "options": ["Averages are always wrong for SQL queries", "Datadog requires sorting by total time", "A fast query run millions of times costs most", "There's no real reason to sort that way"],
       "correct": 2,
       "explanation": "Total impact."
     },
@@ -1246,12 +846,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Config file location for Postgres check?",
-      "options": [
-        "datadog.yaml only",
-        "conf.d/postgres.d/conf.yaml",
-        "/etc/postgres.yaml",
-        "pg_hba.conf"
-      ],
+      "options": ["datadog.yaml only, under postgres:", "conf.d/postgres.d/conf.yaml", "/etc/postgresql/postgres.yaml", "pg_hba.conf, beside auth rules"],
       "correct": 1,
       "explanation": "Check config."
     },
@@ -1272,12 +867,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Fields required in the instance config?",
-      "options": [
-        "Only host",
-        "Only API key",
-        "Nothing",
-        "host, port, username and password"
-      ],
+      "options": ["Only the host name", "Only the API key", "Nothing — it auto-detects", "host, port, username and password"],
       "correct": 3,
       "explanation": "Connection."
     },
@@ -1298,12 +888,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Where should the DB password come from ideally?",
-      "options": [
-        "A secrets backend or ENC[] reference",
-        "Plain text in public repo",
-        "A comment",
-        "The URL"
-      ],
+      "options": ["A secrets backend or an ENC[] reference", "Plain text committed to a public repo", "A comment inside the check's YAML file", "The connection URL printed in the logs"],
       "correct": 0,
       "explanation": "Secrets."
     },
@@ -1311,12 +896,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Postgres setting to load pg_stat_statements?",
-      "options": [
-        "max_connections",
-        "work_mem",
-        "shared_preload_libraries = 'pg_stat_statements'",
-        "port"
-      ],
+      "options": ["max_connections = 200 in postgresql.conf", "work_mem = '64MB' in postgresql.conf", "shared_preload_libraries = 'pg_stat_statements'", "port = 5432 in postgresql.conf"],
       "correct": 2,
       "explanation": "Preload."
     },
@@ -1337,12 +917,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Command to confirm the Postgres check works?",
-      "options": [
-        "datadog-agent status (postgres section) or datadog-agent check postgres",
-        "psql status",
-        "pg check",
-        "helm status"
-      ],
+      "options": ["datadog-agent check postgres (or status)", "psql -c \"status datadog\" on the host", "pg_ctl check postgres -D /var/lib/pg", "helm status postgres --namespace db"],
       "correct": 0,
       "explanation": "Verify."
     },
@@ -1350,12 +925,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Explain plans need which function in the DB?",
-      "options": [
-        "None",
-        "A datadog.explain_statement function created during setup",
-        "pg_cancel",
-        "now()"
-      ],
+      "options": ["None — explain plans need no database setup", "A datadog.explain_statement function", "The built-in pg_cancel_backend() function", "The now() function called inside each query"],
       "correct": 1,
       "explanation": "Explain."
     },
@@ -1363,12 +933,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: which table becomes slow?",
-      "options": [
-        "Empty table",
-        "A large orders table queried by customer without an index",
-        "Users with 1 row",
-        "None"
-      ],
+      "options": ["An empty table that has no rows in it yet", "A large orders table filtered without an index", "A users table that has a single row in it", "None — every table in the lab stays fast"],
       "correct": 1,
       "explanation": "Lab table."
     },
@@ -1376,12 +941,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: how do you find the slow query?",
-      "options": [
-        "Sort DBM query metrics by average/total latency",
-        "Guess",
-        "Read code",
-        "Restart DB"
-      ],
+      "options": ["Sort DBM query metrics by latency", "Guess from the order service's code", "Read every query by hand in the code", "Restart the database and watch again"],
       "correct": 0,
       "explanation": "Sort."
     },
@@ -1389,12 +949,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: explain plan shows Seq Scan. Fix?",
-      "options": [
-        "DROP TABLE",
-        "Restart",
-        "Add RAM only",
-        "CREATE INDEX on the filtered column"
-      ],
+      "options": ["DROP TABLE and reload it", "Restart the database server", "Add more RAM to the host only", "CREATE INDEX on the filtered column"],
       "correct": 3,
       "explanation": "Index."
     },
@@ -1402,12 +957,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: how do you prove the fix?",
-      "options": [
-        "Assume",
-        "Delete the query",
-        "Nothing",
-        "Latency drops and plan shows Index Scan"
-      ],
+      "options": ["Assume it worked once the change deploys", "Delete the query from the DBM views", "Nothing — DBM proves the fix by itself", "Latency drops; the plan shows Index Scan"],
       "correct": 3,
       "explanation": "Verify."
     },
@@ -1415,12 +965,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: how do you see which service calls the slow query?",
-      "options": [
-        "Ask everyone",
-        "Not possible",
-        "Billing",
-        "Linked APM traces from the query sample"
-      ],
+      "options": ["Ask everyone on the team", "It isn't possible from DBM", "The billing page for DBM", "Linked APM traces from the sample"],
       "correct": 3,
       "explanation": "Correlation."
     },
@@ -1428,12 +973,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Lab: generate load for the query with?",
-      "options": [
-        "Nothing",
-        "A loop calling the service endpoint",
-        "Email",
-        "Notebook"
-      ],
+      "options": ["Nothing — it runs by itself", "A loop calling the service endpoint", "An email to the database team", "A notebook with a query cell"],
       "correct": 1,
       "explanation": "Traffic."
     },
@@ -1441,12 +981,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Why should you know this?",
       "question": "Why do SREs value DBM?",
-      "options": [
-        "Databases never slow",
-        "Billing",
-        "No reason",
-        "Most slow requests trace back to database queries"
-      ],
+      "options": ["Databases are never the slow part", "Billing totals for each query run", "There's no real reason to value it", "Most slow requests trace back to queries"],
       "correct": 3,
       "explanation": "Common bottleneck."
     },
@@ -1454,12 +989,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Why should you know this?",
       "question": "DBM helps which team members?",
-      "options": [
-        "Only accountants",
-        "Only designers",
-        "Developers, DBAs and SREs",
-        "Nobody"
-      ],
+      "options": ["Only accountants on finance", "Only designers on the UI team", "Developers, DBAs and SREs", "Nobody uses it in practice"],
       "correct": 2,
       "explanation": "Shared view."
     },
@@ -1467,12 +997,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Host-level DB integration metrics vs DBM?",
-      "options": [
-        "Same",
-        "Integration shows DB health; DBM shows per-query detail",
-        "DBM is host only",
-        "Integration shows plans"
-      ],
+      "options": ["They're the same thing", "Integration: DB health. DBM: per-query detail", "DBM shows host metrics only", "The integration shows explain plans"],
       "correct": 1,
       "explanation": "Depth."
     },
@@ -1480,12 +1005,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Managed RDS Postgres with DBM requires?",
-      "options": [
-        "The Agent running elsewhere and connecting to RDS endpoint",
-        "Agent inside RDS",
-        "Not possible",
-        "Only CloudWatch"
-      ],
+      "options": ["The Agent runs elsewhere and connects to RDS", "The Agent installed directly inside RDS", "It isn't possible with managed RDS", "Only CloudWatch metrics are supported"],
       "correct": 0,
       "explanation": "Remote."
     },
@@ -1493,12 +1013,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Agent configuration for Postgres",
       "question": "Why set collect_schemas or relations settings?",
-      "options": [
-        "To see table sizes, indexes and schema details",
-        "Billing",
-        "Faster DB",
-        "No reason"
-      ],
+      "options": ["To see table sizes, indexes and schemas", "To bill each team for its own schema", "To make the database run faster", "There's no real reason to set them"],
       "correct": 0,
       "explanation": "Schemas."
     },
@@ -1506,12 +1021,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Missing index symptom in metrics?",
-      "options": [
-        "Low disk",
-        "Fast queries",
-        "Nothing",
-        "High rows read per row returned"
-      ],
+      "options": ["Low disk usage on the host", "Fast queries on every table", "Nothing visible in metrics", "High rows read per row returned"],
       "correct": 3,
       "explanation": "Rows examined."
     },
@@ -1519,12 +1029,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "N+1 queries show how in traces?",
-      "options": [
-        "One big span",
-        "Many repeated small DB spans in one request",
-        "No spans",
-        "Only logs"
-      ],
+      "options": ["One big span for the whole request", "Many repeated small DB spans in one request", "No spans at all for the queries", "Only log lines, never spans"],
       "correct": 1,
       "explanation": "Pattern."
     },
@@ -1532,12 +1037,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Concepts",
       "question": "Fix for N+1 queries?",
-      "options": [
-        "More threads",
-        "Bigger heap",
-        "Batch or join the queries",
-        "Nothing"
-      ],
+      "options": ["More threads in the app", "A bigger JVM heap", "Batch or join the queries", "Nothing — it's harmless"],
       "correct": 2,
       "explanation": "Batching."
     },
@@ -1545,12 +1045,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Why not just add indexes everywhere?",
-      "options": [
-        "They're free",
-        "Required",
-        "Indexes slow writes and use storage",
-        "No reason"
-      ],
+      "options": ["Indexes are free to add and keep", "Postgres requires an index on every column", "Indexes slow writes and use storage", "There's no real reason not to add them"],
       "correct": 2,
       "explanation": "Trade-off."
     },
@@ -1558,12 +1053,7 @@ export const pool: MasterPool = {
       "topic": "database-monitoring",
       "section": "Why should you know this?",
       "question": "Which interview skill does the DBM lab demonstrate?",
-      "options": [
-        "Writing CSS",
-        "Designing logos",
-        "Nothing",
-        "Finding and fixing a slow query with evidence"
-      ],
+      "options": ["Writing CSS for the dashboard", "Designing logos for the shop", "Nothing useful for interviews", "Fixing a slow query with evidence"],
       "correct": 3,
       "explanation": "Skill."
     }

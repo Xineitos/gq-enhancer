@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: observe a mini shop end to end",
       "question": "How many Java services does the capstone use?",
-      "options": [
-        "One",
-        "Ten",
-        "Three: order, payment and inventory",
-        "None"
-      ],
+      "options": ["One service that handles every step", "Ten services, one per business domain", "Three: order, payment and inventory", "None — the capstone uses sample data"],
       "correct": 2,
       "explanation": "Plus Postgres."
     },
@@ -34,12 +29,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: observe a mini shop end to end",
       "question": "How is Datadog installed in the capstone?",
-      "options": [
-        "Manually per pod",
-        "Not installed",
-        "Only RUM",
-        "Helm, with APM, profiling, logs, DBM and unified service tagging"
-      ],
+      "options": ["Manually on each pod using kubectl exec", "It isn't installed; data comes from AWS", "Only through browser RUM on the frontend", "Helm, with APM, profiling, logs, DBM and tagging"],
       "correct": 3,
       "explanation": "Full setup."
     },
@@ -70,48 +60,28 @@ export const pool: TopicPool = {
     {
       "section": "Deliverables checklist",
       "question": "What should the service map show?",
-      "options": [
-        "Only one service",
-        "Billing",
-        "Nothing",
-        "All three services and the database"
-      ],
+      "options": ["Only the order service and nothing else", "The billing usage for each service", "Nothing until traffic is generated", "All three services and the database"],
       "correct": 3,
       "explanation": "Topology."
     },
     {
       "section": "Deliverables checklist",
       "question": "What log deliverables are required?",
-      "options": [
-        "JSON logs correlated with traces, one Grok pipeline and one log-based metric",
-        "Plain text only",
-        "No logs",
-        "Only archives"
-      ],
+      "options": ["JSON logs tied to traces, a Grok pipeline, a log metric", "Plain text logs with no trace correlation at all", "No logs — only metrics and traces are required", "Only log archives stored in S3, never indexed"],
       "correct": 0,
       "explanation": "Logs."
     },
     {
       "section": "Deliverables checklist",
       "question": "Which custom business metrics are required?",
-      "options": [
-        "CPU and RAM",
-        "Billing",
-        "Orders placed and payment failures via DogStatsD",
-        "None"
-      ],
+      "options": ["CPU and RAM usage of each pod", "The Datadog bill broken down by service", "Orders placed and payment failures via DogStatsD", "None — only built-in metrics are needed"],
       "correct": 2,
       "explanation": "Business metrics."
     },
     {
       "section": "Deliverables checklist",
       "question": "What must the Shop Health dashboard include?",
-      "options": [
-        "Only text",
-        "No widgets",
-        "Template variables and deploy overlays",
-        "Passwords"
-      ],
+      "options": ["Only text widgets that describe the shop", "No widgets — the README replaces them", "Template variables and deploy overlays", "Passwords for the lab environment"],
       "correct": 2,
       "explanation": "Dashboard."
     },
@@ -130,24 +100,14 @@ export const pool: TopicPool = {
     {
       "section": "Deliverables checklist",
       "question": "Which monitors are listed?",
-      "options": [
-        "Only CPU",
-        "Billing only",
-        "DNS only",
-        "Error rate, p95 latency, heap, anomaly on orders, synthetic API test"
-      ],
+      "options": ["Only CPU monitors for each pod", "Billing monitors only, for cost control", "DNS monitors only, for each service", "Error rate, p95, heap, order anomaly, API test"],
       "correct": 3,
       "explanation": "Coverage."
     },
     {
       "section": "Deliverables checklist",
       "question": "What SLO deliverable is required?",
-      "options": [
-        "One SLO with a burn-rate alert",
-        "No SLO",
-        "Ten SLOs",
-        "An SLO without alerts"
-      ],
+      "options": ["One SLO with a burn-rate alert", "No SLO — monitors are enough", "Ten SLOs, one per endpoint", "An SLO with no alerts attached"],
       "correct": 0,
       "explanation": "Reliability."
     },
@@ -166,36 +126,21 @@ export const pool: TopicPool = {
     {
       "section": "Deliverables checklist",
       "question": "Which automation is required?",
-      "options": [
-        "A workflow restarting a crashing deployment and posting to Slack/Teams",
-        "Deleting pods",
-        "None",
-        "Emailing customers"
-      ],
+      "options": ["A workflow that restarts a crashing deploy and posts to chat", "A workflow that deletes every failing pod at once", "None — automation isn't part of the capstone", "A workflow that emails customers when orders fail"],
       "correct": 0,
       "explanation": "Self-heal."
     },
     {
       "section": "Deliverables checklist",
       "question": "What goes in the incident notebook?",
-      "options": [
-        "Only a title",
-        "Passwords",
-        "Timeline, root cause, fix and before/after comparison",
-        "Nothing"
-      ],
+      "options": ["Only a title and the date of the incident", "Passwords used while fixing the issue", "Timeline, root cause, fix and before/after comparison", "Nothing — notebooks are optional extras"],
       "correct": 2,
       "explanation": "Postmortem."
     },
     {
       "section": "Deliverables checklist",
       "question": "What must the README explain?",
-      "options": [
-        "Your salary",
-        "Nothing",
-        "The architecture and what each alert means",
-        "Datadog pricing"
-      ],
+      "options": ["Your salary and full job history", "Nothing at all — a README is optional", "The architecture and what each alert means", "Datadog's pricing for each product"],
       "correct": 2,
       "explanation": "Documentation."
     },
@@ -238,12 +183,7 @@ export const pool: TopicPool = {
     {
       "section": "Cost-saving tips: Datadog",
       "question": "When should the trial start?",
-      "options": [
-        "Before reading",
-        "The day you start the lab setup module",
-        "After the course",
-        "Never"
-      ],
+      "options": ["Before reading any of the course", "The day you start the lab setup module", "After finishing the whole course", "Never — the free tier covers it"],
       "correct": 1,
       "explanation": "Timing."
     },
@@ -274,24 +214,14 @@ export const pool: TopicPool = {
     {
       "section": "Cost-saving tips: Datadog",
       "question": "What exclusion filter should you add from day one?",
-      "options": [
-        "Error logs",
-        "Security logs",
-        "Health-check and debug logs",
-        "Payments"
-      ],
+      "options": ["Error logs from every service", "Security logs from the cluster", "Health-check and debug logs", "Payment logs from payment-service"],
       "correct": 2,
       "explanation": "Noise."
     },
     {
       "section": "Cost-saving tips: Datadog",
       "question": "How often should lab Synthetics run?",
-      "options": [
-        "Every second",
-        "From 50 locations",
-        "Every 15 to 60 minutes from 1 or 2 locations",
-        "Continuously"
-      ],
+      "options": ["Every second, from every available location", "From 50 locations, every minute", "Every 15 to 60 minutes from 1 or 2 locations", "Continuously, with no interval at all"],
       "correct": 2,
       "explanation": "Lab cost."
     },
@@ -334,24 +264,14 @@ export const pool: TopicPool = {
     {
       "section": "Cost-saving tips: AWS and GCP",
       "question": "What budget alerts should you set on day one?",
-      "options": [
-        "$5 on AWS and GCP",
-        "$5,000",
-        "None",
-        "$500"
-      ],
+      "options": ["$5 on AWS and GCP", "$5,000 on each cloud account", "None — the free tiers cover it", "$500 on AWS only"],
       "correct": 0,
       "explanation": "Safety."
     },
     {
       "section": "Cost-saving tips: AWS and GCP",
       "question": "Why use kind or minikube instead of EKS/GKE for labs?",
-      "options": [
-        "EKS doesn't support Datadog",
-        "kind is production grade",
-        "EKS control planes cost about $0.10/hour even when idle",
-        "No reason"
-      ],
+      "options": ["EKS and GKE don't support Datadog at all", "kind is production-grade for any workload", "Idle EKS control planes still cost ~$0.10/hour", "There's no reason; it's only a preference"],
       "correct": 2,
       "explanation": "Cost."
     },
@@ -370,12 +290,7 @@ export const pool: TopicPool = {
     {
       "section": "Cost-saving tips: AWS and GCP",
       "question": "What should be deleted in the final week?",
-      "options": [
-        "Your GitHub account",
-        "Nothing",
-        "Forwarder Lambda, log subscriptions, CloudFormation stack and test VMs",
-        "Only dashboards"
-      ],
+      "options": ["Your GitHub account and repositories", "Nothing — everything can stay running", "The Forwarder, log subscriptions, stack and VMs", "Only the dashboards, keeping the rest"],
       "correct": 2,
       "explanation": "Cleanup."
     },
@@ -406,48 +321,28 @@ export const pool: TopicPool = {
     {
       "section": "Good habits at work",
       "question": "Usual top Datadog cost drivers?",
-      "options": [
-        "Dashboards and notebooks",
-        "Users",
-        "Tags only",
-        "Indexed logs, custom metrics and APM hosts"
-      ],
+      "options": ["Dashboards and notebooks built per team", "The number of users invited to the org", "Tags alone, whatever the data volume", "Indexed logs, custom metrics and APM hosts"],
       "correct": 3,
       "explanation": "Billing."
     },
     {
       "section": "Good habits at work",
       "question": "How do you cut log costs at work?",
-      "options": [
-        "Archive to S3 and generate metrics instead of indexing everything",
-        "Index everything",
-        "Delete monitoring",
-        "Disable the Agent"
-      ],
+      "options": ["Archive to S3 and use log metrics, not indexing", "Index everything so it's always searchable", "Delete monitoring for low-value services", "Disable the Agent on non-production hosts"],
       "correct": 0,
       "explanation": "Log strategy."
     },
     {
       "section": "Good habits at work",
       "question": "Which feature drops unused tag combinations?",
-      "options": [
-        "Watchdog",
-        "Synthetics",
-        "Metrics without Limits",
-        "Notebooks"
-      ],
+      "options": ["Watchdog anomaly detection", "Synthetics private locations", "Metrics without Limits", "Notebooks with cost graphs"],
       "correct": 2,
       "explanation": "Metric cost."
     },
     {
       "section": "Good habits at work",
       "question": "Why tag everything with team?",
-      "options": [
-        "So each team sees its own bill",
-        "For colour",
-        "Required by AWS",
-        "No reason"
-      ],
+      "options": ["So each team sees its own bill", "So dashboards get team colours", "Because AWS requires a team tag", "There's no reason; it's optional"],
       "correct": 0,
       "explanation": "Chargeback."
     },
@@ -478,24 +373,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why build a capstone?",
-      "options": [
-        "To spend credits",
-        "To prove you can set up, debug and automate a system yourself",
-        "Required for login",
-        "No reason"
-      ],
+      "options": ["To spend the remaining trial credits", "To prove you can set up, debug and automate it", "It's required to log in to Datadog", "There's no reason; it's optional"],
       "correct": 1,
       "explanation": "Portfolio."
     },
     {
       "section": "Why should you know this?",
       "question": "Which interviews value this capstone?",
-      "options": [
-        "Accounting",
-        "DevOps and SRE interviews",
-        "Design only",
-        "None"
-      ],
+      "options": ["Accounting and finance interviews", "DevOps and SRE interviews", "UI design interviews only", "None — it's for practice only"],
       "correct": 1,
       "explanation": "Relevance."
     },
@@ -526,12 +411,7 @@ export const pool: TopicPool = {
     {
       "section": "Deliverables checklist",
       "question": "Why include deploy overlays on the dashboard?",
-      "options": [
-        "Decoration",
-        "To relate changes to graph movements",
-        "Required",
-        "To slow load"
-      ],
+      "options": ["Purely decoration for the dashboard", "To relate changes to graph movements", "Datadog requires overlays on dashboards", "To slow the dashboard's load time"],
       "correct": 1,
       "explanation": "Change context."
     },
@@ -562,24 +442,14 @@ export const pool: TopicPool = {
     {
       "section": "Good habits at work",
       "question": "Generating metrics from logs is cheaper because?",
-      "options": [
-        "Metrics are free",
-        "Logs are deleted",
-        "You keep a small metric instead of indexing every log",
-        "No reason"
-      ],
+      "options": ["Metrics are always free in Datadog", "Logs are deleted once metrics exist", "A small metric replaces indexing every log", "There's no reason; costs are the same"],
       "correct": 2,
       "explanation": "Retention."
     },
     {
       "section": "Capstone: observe a mini shop end to end",
       "question": "What tagging must be on everything in the capstone?",
-      "options": [
-        "user_id tags",
-        "Unified service tagging",
-        "No tags",
-        "Random tags"
-      ],
+      "options": ["user_id tags on every metric", "Unified service tagging", "No tags, to save on cost", "Random tags for testing"],
       "correct": 1,
       "explanation": "Consistency."
     },

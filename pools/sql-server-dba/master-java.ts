@@ -111,12 +111,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What is needed to assign a long to an int?",
-      "options": [
-        "Nothing",
-        "An explicit cast, e.g. (int) value",
-        "A wrapper class",
-        "It's impossible"
-      ],
+      "options": ["Nothing — it converts on its own", "An explicit cast, e.g. (int) value", "A wrapper class such as Integer", "It's impossible to assign at all"],
       "correct": 1,
       "explanation": "Narrowing conversions need a cast and can lose data.",
       "subject": "java-engineer"
@@ -139,12 +134,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What does == compare for two String objects?",
-      "options": [
-        "Their characters",
-        "Whether they are the same object reference",
-        "Their lengths",
-        "Their hash codes"
-      ],
+      "options": ["Their characters, compared one by one", "Whether they're the same object", "Their lengths, and nothing else", "Their hash codes, and nothing else"],
       "correct": 1,
       "explanation": "Use equals() to compare content.",
       "subject": "java-engineer"
@@ -195,12 +185,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What does Integer.parseInt(\"12a\") do?",
-      "options": [
-        "Returns 12",
-        "Throws NumberFormatException",
-        "Returns 0",
-        "Returns null"
-      ],
+      "options": ["Returns 12, ignoring the a", "Throws NumberFormatException", "Returns 0 for bad input", "Returns null for bad input"],
       "correct": 1,
       "explanation": "The whole string must be a valid integer.",
       "subject": "java-engineer"
@@ -252,12 +237,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What is the result of Integer.MAX_VALUE + 1?",
-      "options": [
-        "An exception",
-        "Integer.MIN_VALUE (overflow wraps around)",
-        "A long value",
-        "0"
-      ],
+      "options": ["An ArithmeticException is thrown", "Integer.MIN_VALUE (overflow wraps around)", "A long value holding the result", "0, after the overflow"],
       "correct": 1,
       "explanation": "int arithmetic overflows silently.",
       "subject": "java-engineer"
@@ -406,12 +386,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "Why use StringBuilder in a loop building a long string?",
-      "options": [
-        "Required",
-        "Avoids creating many intermediate String objects",
-        "Thread safety",
-        "Shorter syntax"
-      ],
+      "options": ["The compiler requires it", "It avoids many temporary Strings", "It's thread-safe, unlike String", "It has shorter syntax than +"],
       "correct": 1,
       "explanation": "Mutable buffer.",
       "subject": "java-engineer"
@@ -462,12 +437,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "Assigning a long to an int without a cast?",
-      "options": [
-        "Works",
-        "Compile error — possible lossy conversion",
-        "Rounds",
-        "Runtime error"
-      ],
+      "options": ["It works silently", "A compile error: lossy conversion", "It rounds to the nearest int", "It throws at runtime"],
       "correct": 1,
       "explanation": "Narrowing needs a cast.",
       "subject": "java-engineer"
@@ -518,12 +488,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What does var do in Java 10+?",
-      "options": [
-        "Dynamic typing",
-        "Local variable type inference",
-        "Global variable",
-        "Constant"
-      ],
+      "options": ["Dynamic typing", "Local type inference", "A global variable", "A constant"],
       "correct": 1,
       "explanation": "Still static typing.",
       "subject": "java-engineer"
@@ -588,12 +553,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "Which is the entry point signature of a Java program?",
-      "options": [
-        "void main()",
-        "public static void main(String[] args)",
-        "static int main()",
-        "public main(String args)"
-      ],
+      "options": ["void main() on its own", "public static void main(String[] args)", "public static int main(String[] args)", "public void main(String args)"],
       "correct": 1,
       "explanation": "main method.",
       "subject": "java-engineer"
@@ -616,12 +576,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What happens when you add a duplicate to a HashSet?",
-      "options": [
-        "It's stored twice",
-        "add returns false and the set is unchanged",
-        "An exception",
-        "It replaces the original"
-      ],
+      "options": ["It's stored a second time", "add returns false; the set is unchanged", "An exception is thrown", "It replaces the original element"],
       "correct": 1,
       "explanation": "Sets hold unique elements.",
       "subject": "java-engineer"
@@ -687,12 +642,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What is the difference between map and flatMap?",
-      "options": [
-        "None",
-        "flatMap flattens each element's stream into one stream",
-        "map is terminal",
-        "flatMap sorts"
-      ],
+      "options": ["There's no difference at all", "flatMap flattens each element's stream into one", "map is a terminal operation; flatMap isn't", "flatMap sorts the elements as it maps them"],
       "correct": 1,
       "explanation": "Useful for lists of lists.",
       "subject": "java-engineer"
@@ -715,12 +665,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What does Collectors.groupingBy(Order::getStatus) produce?",
-      "options": [
-        "A List",
-        "A Map from status to a list of orders",
-        "A Set",
-        "A count"
-      ],
+      "options": ["A List of the orders", "A Map from status to lists of orders", "A Set of the statuses", "A count of orders per status"],
       "correct": 1,
       "explanation": "Group elements by a key.",
       "subject": "java-engineer"
@@ -729,12 +674,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What does List.of(1, 2).add(3) do?",
-      "options": [
-        "Adds 3",
-        "Throws UnsupportedOperationException",
-        "Returns false",
-        "Creates a new list"
-      ],
+      "options": ["Adds 3 to the end of the list", "Throws UnsupportedOperationException", "Returns false and keeps the list", "Creates a new list containing 3"],
       "correct": 1,
       "explanation": "List.of returns an immutable list.",
       "subject": "java-engineer"
@@ -827,12 +767,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "Why use StringBuilder when building a string in a loop?",
-      "options": [
-        "Thread safety",
-        "It avoids creating a new String object on each concatenation",
-        "It's required",
-        "It sorts"
-      ],
+      "options": ["It's thread-safe, unlike String", "It avoids a new String per concatenation", "The compiler requires it in loops", "It keeps the pieces sorted"],
       "correct": 1,
       "explanation": "Strings are immutable.",
       "subject": "java-engineer"
@@ -911,12 +846,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What does map.merge(\"apple\", 1, Integer::sum) do?",
-      "options": [
-        "Deletes apple",
-        "Adds 1 to apple's count, or sets it to 1 if missing",
-        "Always sets 1",
-        "Throws if missing"
-      ],
+      "options": ["Removes apple from the map", "Adds 1 to apple, or sets it to 1", "Always sets apple to 1", "Throws if apple is missing"],
       "correct": 1,
       "explanation": "Handy for counting.",
       "subject": "java-engineer"
@@ -995,12 +925,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "Grouping 1M result rows by region efficiently uses?",
-      "options": [
-        "Nested loops",
-        "Collectors.groupingBy(Row::region)",
-        "Arrays.sort",
-        "String.join"
-      ],
+      "options": ["Nested loops over each row", "Collectors.groupingBy(Row::region)", "Arrays.sort on the region field", "String.join on the region names"],
       "correct": 1,
       "explanation": "One pass.",
       "subject": "java-engineer"
@@ -1023,12 +948,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "List.of(1, 2).add(3) throws?",
-      "options": [
-        "Nothing",
-        "UnsupportedOperationException",
-        "NullPointerException",
-        "IndexOutOfBounds"
-      ],
+      "options": ["Nothing — it returns true", "UnsupportedOperationException", "NullPointerException", "IndexOutOfBoundsException"],
       "correct": 1,
       "explanation": "Immutable.",
       "subject": "java-engineer"
@@ -1037,12 +957,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "Summing a column of BigDecimal amounts with streams?",
-      "options": [
-        "sum()",
-        "reduce(BigDecimal.ZERO, BigDecimal::add)",
-        "count()",
-        "average()"
-      ],
+      "options": ["mapToDouble(BigDecimal::doubleValue).sum()", "reduce(BigDecimal.ZERO, BigDecimal::add)", "collect(Collectors.counting()) on the amounts", "mapToInt(BigDecimal::intValue).sum()"],
       "correct": 1,
       "explanation": "Reduce with identity.",
       "subject": "java-engineer"
@@ -1093,12 +1008,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "What does map.computeIfAbsent(k, x -> new ArrayList<>()).add(v) do?",
-      "options": [
-        "Throws if missing",
-        "Creates the list if absent, then adds v",
-        "Replaces the map",
-        "Nothing"
-      ],
+      "options": ["It throws if k is missing", "Creates the list if absent, adds v", "Replaces the map with a new list", "Nothing if k is missing"],
       "correct": 1,
       "explanation": "Multimap idiom.",
       "subject": "java-engineer"
@@ -1107,12 +1017,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "Sort a list of rows by amount descending?",
-      "options": [
-        "rows.sort()",
-        "rows.sort(Comparator.comparing(Row::amount).reversed())",
-        "Collections.reverse(rows)",
-        "rows.stream().count()"
-      ],
+      "options": ["rows.sort(null) for natural order", "rows.sort(Comparator.comparing(Row::amount).reversed())", "rows.sort(Comparator.comparing(Row::amount))", "Collections.reverse(rows) on the list"],
       "correct": 1,
       "explanation": "Comparator.",
       "subject": "java-engineer"
@@ -1121,12 +1026,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Collections and Streams",
       "question": "Stream that keeps rows with amount > 100 then counts them?",
-      "options": [
-        "map(...).sum()",
-        "filter(r -> r.amount() > 100).count()",
-        "sorted().limit(100)",
-        "distinct().count()"
-      ],
+      "options": ["map(r -> r.amount() > 100).count()", "filter(r -> r.amount() > 100).count()", "sorted().limit(100).count()", "filter(r -> r.amount() < 100).count()"],
       "correct": 1,
       "explanation": "Filter then count.",
       "subject": "java-engineer"
@@ -1149,12 +1049,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What is encapsulation?",
-      "options": [
-        "Using many classes",
-        "Keeping fields private and exposing behaviour through methods",
-        "Inheriting from a parent",
-        "Writing interfaces"
-      ],
+      "options": ["Using many small classes in a package", "Keeping fields private, exposing behaviour via methods", "Inheriting fields and methods from a parent class", "Writing interfaces for every class"],
       "correct": 1,
       "explanation": "It protects an object's internal state.",
       "subject": "java-engineer"
@@ -1163,12 +1058,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What is method overloading?",
-      "options": [
-        "Same signature in a subclass",
-        "Same method name with different parameter lists in one class",
-        "Calling super",
-        "Making a method final"
-      ],
+      "options": ["The same signature redefined in a subclass", "The same name with different parameter lists", "Calling the parent's version with super", "Making a method final so it can't change"],
       "correct": 1,
       "explanation": "Resolved at compile time.",
       "subject": "java-engineer"
@@ -1177,12 +1067,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "When is the overriding method chosen?",
-      "options": [
-        "At compile time",
-        "At runtime, based on the object's actual type",
-        "At class loading",
-        "Never"
-      ],
+      "options": ["At compile time, from the variable type", "At runtime, from the object's actual type", "When the class is first loaded", "Never — the parent's always runs"],
       "correct": 1,
       "explanation": "Dynamic dispatch.",
       "subject": "java-engineer"
@@ -1275,12 +1160,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What breaks if you override equals() but not hashCode()?",
-      "options": [
-        "Nothing",
-        "Hash-based collections like HashSet and HashMap behave incorrectly",
-        "toString",
-        "Serialization only"
-      ],
+      "options": ["Nothing — equals is enough", "Hash collections like HashSet and HashMap misbehave", "toString starts returning wrong values", "Only serialization of the objects breaks"],
       "correct": 1,
       "explanation": "Equal objects must have equal hash codes.",
       "subject": "java-engineer"
@@ -1303,12 +1183,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What does marking a method final do?",
-      "options": [
-        "Makes it static",
-        "Prevents subclasses from overriding it",
-        "Makes it faster",
-        "Prevents calling it"
-      ],
+      "options": ["Makes the method static", "Stops subclasses overriding it", "Makes the method run faster", "Stops anyone calling it"],
       "correct": 1,
       "explanation": "Overloading is still allowed.",
       "subject": "java-engineer"
@@ -1345,12 +1220,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What does if (a instanceof Dog d) give you?",
-      "options": [
-        "A compile error",
-        "A d variable already cast to Dog inside the if",
-        "A new Dog",
-        "A boolean named d"
-      ],
+      "options": ["A compile error for the extra name", "A d variable already cast to Dog in the if", "A new Dog object created from a", "A boolean variable named d"],
       "correct": 1,
       "explanation": "Pattern matching for instanceof.",
       "subject": "java-engineer"
@@ -1387,12 +1257,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "A subclass overriding a public method declares it protected. What happens?",
-      "options": [
-        "It works",
-        "Compile error — you can't reduce visibility",
-        "It becomes private",
-        "Runtime error"
-      ],
+      "options": ["It works — narrowing is always allowed", "Compile error: can't reduce visibility", "It quietly becomes a private method", "An error is raised at runtime only"],
       "correct": 1,
       "explanation": "Overrides can widen but not narrow access.",
       "subject": "java-engineer"
@@ -1415,12 +1280,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "Why were default methods added to interfaces?",
-      "options": [
-        "To replace abstract classes",
-        "To add methods to interfaces without breaking existing implementations",
-        "For performance",
-        "To allow fields"
-      ],
+      "options": ["To replace abstract classes entirely", "To add methods without breaking implementers", "To make interface method calls faster", "To allow instance fields in interfaces"],
       "correct": 1,
       "explanation": "e.g. Collection.stream() was added this way.",
       "subject": "java-engineer"
@@ -1429,12 +1289,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "A class implements A and B, which both define default void hello(). What must it do?",
-      "options": [
-        "Nothing",
-        "Override hello() to resolve the conflict",
-        "Extend one of them",
-        "Mark hello() static"
-      ],
+      "options": ["Nothing — Java picks A's version", "Override hello() to resolve the conflict", "Extend one of the interfaces instead", "Mark hello() static in the class"],
       "correct": 1,
       "explanation": "Otherwise it's a compile error.",
       "subject": "java-engineer"
@@ -1471,12 +1326,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What are fields declared in an interface?",
-      "options": [
-        "Instance fields",
-        "public static final constants",
-        "private variables",
-        "Not allowed"
-      ],
+      "options": ["Instance fields for each object", "public static final constants", "private variables for each object", "They aren't allowed in interfaces"],
       "correct": 1,
       "explanation": "They must be initialised.",
       "subject": "java-engineer"
@@ -1499,12 +1349,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What makes an interface a functional interface?",
-      "options": [
-        "It has default methods",
-        "It has exactly one abstract method",
-        "It has no methods",
-        "It's annotated @Override"
-      ],
+      "options": ["It has at least one default method", "It has exactly one abstract method", "It has no methods at all", "It's annotated with @Override"],
       "correct": 1,
       "explanation": "Lambdas can implement it.",
       "subject": "java-engineer"
@@ -1513,12 +1358,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What does @FunctionalInterface do?",
-      "options": [
-        "Makes it faster",
-        "Makes the compiler check there is exactly one abstract method",
-        "Generates a lambda",
-        "Nothing"
-      ],
+      "options": ["Makes the interface faster to call", "Compiler checks for one abstract method", "Generates a lambda implementation", "Nothing at all at compile time"],
       "correct": 1,
       "explanation": "It's optional but documents intent.",
       "subject": "java-engineer"
@@ -1527,12 +1367,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What are private interface methods (Java 9+) for?",
-      "options": [
-        "Hiding constants",
-        "Sharing helper code between default methods",
-        "Overriding",
-        "Making the interface private"
-      ],
+      "options": ["Hiding the interface's constants", "Sharing helper code between defaults", "Overriding methods from Object", "Making the interface itself private"],
       "correct": 1,
       "explanation": "Implementers can't see them.",
       "subject": "java-engineer"
@@ -1555,12 +1390,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "A class inherits hello() from its superclass and a default hello() from an interface. Which wins?",
-      "options": [
-        "The interface default",
-        "The superclass method — classes win",
-        "Compile error",
-        "Neither runs"
-      ],
+      "options": ["The interface's default method", "The superclass method — classes win", "A compile error for the clash", "Neither of them runs"],
       "correct": 1,
       "explanation": "Class methods take priority over defaults.",
       "subject": "java-engineer"
@@ -1611,12 +1441,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "Object-Oriented Programming",
       "question": "Why use try-with-resources for JDBC connections?",
-      "options": [
-        "Faster queries",
-        "Connections are closed even if an exception is thrown",
-        "Required by SQL",
-        "Retries"
-      ],
+      "options": ["It makes each query run noticeably faster", "They close even if an exception is thrown", "JDBC drivers require that exact syntax", "Failed queries are retried automatically"],
       "correct": 1,
       "explanation": "No leaks.",
       "subject": "java-engineer"
@@ -1625,12 +1450,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "Object-Oriented Programming",
       "question": "A checked exception like SQLException must be?",
-      "options": [
-        "Ignored",
-        "Caught or declared with throws",
-        "Converted to int",
-        "Logged only"
-      ],
+      "options": ["Ignored by the compiler", "Caught or declared with throws", "Converted to an error code", "Logged and nothing else"],
       "correct": 1,
       "explanation": "Compiler-enforced.",
       "subject": "java-engineer"
@@ -1639,12 +1459,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "Object-Oriented Programming",
       "question": "Connection pooling helps by?",
-      "options": [
-        "Opening a new connection per query",
-        "Reusing established connections to cut overhead",
-        "Encrypting data",
-        "Caching results"
-      ],
+      "options": ["Opening a new connection each query", "Reusing open connections to cut overhead", "Encrypting data sent over the wire", "Caching query results in memory"],
       "correct": 1,
       "explanation": "e.g. HikariCP.",
       "subject": "java-engineer"
@@ -1667,12 +1482,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "Object-Oriented Programming",
       "question": "An abstract class differs from an interface in that it can?",
-      "options": [
-        "Not have methods",
-        "Hold instance state and constructors",
-        "Be instantiated",
-        "Have no subclasses"
-      ],
+      "options": ["Have no methods at all", "Hold state and constructors", "Be instantiated directly", "Have no subclasses"],
       "correct": 1,
       "explanation": "State.",
       "subject": "java-engineer"

@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why do financial integrations fail?",
-      "options": [
-        "Messages never fail",
-        "Only users cause failures",
-        "Integrations don't exist",
-        "Messages are malformed, mapped wrongly or lost"
-      ],
+      "options": ["Messages never fail in practice", "Only end users cause integration failures", "Integrations don't exist between banks", "Messages are malformed, mapped wrongly or lost"],
       "correct": 3,
       "explanation": "Lesson intro."
     },
@@ -70,24 +65,14 @@ export const pool: TopicPool = {
     {
       "section": "Message standards",
       "question": "What are SWIFT MT messages?",
-      "options": [
-        "Card messages",
-        "SWIFT's older message types for international payments",
-        "Mobile wallet tokens",
-        "ACH files"
-      ],
+      "options": ["Card authorization messages", "Older SWIFT types for cross-border payments", "Mobile wallet payment tokens", "ACH batch files for local payments"],
       "correct": 1,
       "explanation": "MT."
     },
     {
       "section": "Message standards",
       "question": "What are SWIFT MX messages?",
-      "options": [
-        "Card authorizations",
-        "Older SWIFT formats",
-        "Bank statements in PDF",
-        "SWIFT's ISO 20022-based messages, replacing MT"
-      ],
+      "options": ["Card authorization messages", "Older SWIFT formats, now retired", "Bank statements sent as PDFs", "SWIFT's ISO 20022 messages, replacing MT"],
       "correct": 3,
       "explanation": "MX."
     },
@@ -130,12 +115,7 @@ export const pool: TopicPool = {
     {
       "section": "Contracts, validation and mapping",
       "question": "What does a message contract define?",
-      "options": [
-        "Fields, formats and rules",
-        "Prices",
-        "Staff names",
-        "Branch hours"
-      ],
+      "options": ["Fields, formats and rules", "Prices for each message type", "Names of the staff involved", "Opening hours of each branch"],
       "correct": 0,
       "explanation": "Contract."
     },
@@ -154,12 +134,7 @@ export const pool: TopicPool = {
     {
       "section": "Contracts, validation and mapping",
       "question": "What do transformation and mapping do?",
-      "options": [
-        "Encrypt messages",
-        "Delete messages",
-        "Convert one format into another without losing or misreading data",
-        "Settle payments"
-      ],
+      "options": ["Encrypt every message before it's sent out", "Delete any messages that fail validation", "Convert formats without losing or misreading data", "Settle the payments between the two banks"],
       "correct": 2,
       "explanation": "Mapping."
     },
@@ -178,156 +153,91 @@ export const pool: TopicPool = {
     {
       "section": "Contracts, validation and mapping",
       "question": "A message arrives with a missing mandatory field. What should happen?",
-      "options": [
-        "Reject it with a clear error",
-        "Guess the value",
-        "Process it anyway",
-        "Ignore it silently"
-      ],
+      "options": ["Reject it with a clear error", "Guess the missing value from context", "Process it anyway and fix it later", "Ignore it silently and move on"],
       "correct": 0,
       "explanation": "Validation."
     },
     {
       "section": "Contracts, validation and mapping",
       "question": "Converting an ISO 20022 message into your internal payment model is what?",
-      "options": [
-        "Settlement",
-        "Clearing",
-        "Transformation and mapping",
-        "Capture"
-      ],
+      "options": ["Settlement between the two banks", "Clearing of the payment details", "Transformation and mapping", "Capture of the payment amount"],
       "correct": 2,
       "explanation": "Mapping."
     },
     {
       "section": "Asynchronous integration",
       "question": "Why do many payment providers respond later rather than immediately?",
-      "options": [
-        "Their processing completes asynchronously",
-        "They're broken",
-        "They don't respond at all",
-        "Regulators require delays"
-      ],
+      "options": ["Their processing completes asynchronously", "Their systems are broken most of the time", "They don't respond at all to requests", "Regulators require a delay on every reply"],
       "correct": 0,
       "explanation": "Async."
     },
     {
       "section": "Asynchronous integration",
       "question": "What is a webhook?",
-      "options": [
-        "A type of loan",
-        "A card network",
-        "A database index",
-        "A notification sent to your system when something happens"
-      ],
+      "options": ["A type of loan for platforms", "A card network for online payments", "A database index for payments", "A notification sent when something happens"],
       "correct": 3,
       "explanation": "Webhook."
     },
     {
       "section": "Asynchronous integration",
       "question": "Why must webhook handlers be idempotent?",
-      "options": [
-        "Webhooks never repeat",
-        "To slow them down",
-        "The same notification can arrive more than once",
-        "It's optional"
-      ],
+      "options": ["Webhooks never repeat, so it's optional", "To slow handlers down under load", "The same notification can arrive more than once", "It's optional, depending on the provider"],
       "correct": 2,
       "explanation": "Repeats."
     },
     {
       "section": "Asynchronous integration",
       "question": "What should handlers verify about a notification?",
-      "options": [
-        "That it really came from the provider",
-        "Its font",
-        "Its colour",
-        "Nothing"
-      ],
+      "options": ["That it really came from the provider", "The font used in the payload", "The colour of the provider's logo", "Nothing — notifications are trusted"],
       "correct": 0,
       "explanation": "Authenticity."
     },
     {
       "section": "Asynchronous integration",
       "question": "Which mechanism tells your system that a payment has settled later on?",
-      "options": [
-        "A synchronous reply only",
-        "A customer email",
-        "A trial balance",
-        "An asynchronous callback or webhook"
-      ],
+      "options": ["A synchronous reply sent at once", "An email sent to the customer", "A trial balance run at day end", "An asynchronous callback/webhook"],
       "correct": 3,
       "explanation": "Callbacks."
     },
     {
       "section": "Asynchronous integration",
       "question": "A fake webhook claims a payment succeeded. What protects you?",
-      "options": [
-        "Trusting all webhooks",
-        "Faster servers",
-        "More logs",
-        "Verifying the notification came from the provider, e.g. via a signature"
-      ],
+      "options": ["Trusting every webhook that arrives", "Faster servers to handle webhooks", "More logs for each webhook received", "Verifying it's from the provider, e.g. signed"],
       "correct": 3,
       "explanation": "Verification."
     },
     {
       "section": "Correlation and traceability",
       "question": "What does a correlation ID do?",
-      "options": [
-        "Encrypts the payment",
-        "Sets interest",
-        "Generates fees",
-        "Links every message and log entry for one payment across systems"
-      ],
+      "options": ["Encrypts the payment's details", "Sets the interest rate on the payment", "Generates fees for each message", "Links one payment's messages and logs everywhere"],
       "correct": 3,
       "explanation": "Correlation."
     },
     {
       "section": "Correlation and traceability",
       "question": "How should errors be handled in integrations?",
-      "options": [
-        "Explicitly, recorded with enough detail to investigate",
-        "Silently ignored",
-        "Only shown to users",
-        "Deleted"
-      ],
+      "options": ["Explicitly, with enough detail to investigate", "Silently ignored to keep things running", "Only shown to users on the screen", "Deleted once they've been seen"],
       "correct": 0,
       "explanation": "Errors."
     },
     {
       "section": "Correlation and traceability",
       "question": "Support needs to see every system a payment passed through. What enables this?",
-      "options": [
-        "Separate random IDs per system",
-        "Traceability with a shared correlation ID",
-        "No logging",
-        "Screenshots"
-      ],
+      "options": ["Separate random IDs in each system", "Traceability with a shared correlation ID", "No logging, to protect privacy", "Screenshots from each system"],
       "correct": 1,
       "explanation": "Tracing."
     },
     {
       "section": "Secure communication",
       "question": "How are gateway and partner connections protected?",
-      "options": [
-        "Encrypted channels authenticated with keys or certificates",
-        "Plain HTTP",
-        "Shared passwords in email",
-        "No protection"
-      ],
+      "options": ["Encrypted, authenticated channels (keys/certs)", "Plain HTTP connections over the internet", "Shared passwords that are sent by email", "No protection on private network links"],
       "correct": 0,
       "explanation": "Secure channels."
     },
     {
       "section": "Secure communication",
       "question": "Why might payloads be signed?",
-      "options": [
-        "So the receiver can check they weren't altered",
-        "To compress them",
-        "To slow them",
-        "For decoration"
-      ],
+      "options": ["So the receiver can detect any changes", "To compress payloads before sending", "To slow down senders that misbehave", "For decoration in the message logs"],
       "correct": 0,
       "explanation": "Integrity."
     },
@@ -358,12 +268,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: route financial messages",
       "question": "What happens to invalid messages in the pipeline?",
-      "options": [
-        "They're rejected with clear errors",
-        "They're processed anyway",
-        "They're silently dropped",
-        "They're settled"
-      ],
+      "options": ["They're rejected with clear errors", "They're processed anyway, with a flag", "They're silently dropped from the queue", "They're settled as normal at day end"],
       "correct": 0,
       "explanation": "Practical."
     },
@@ -382,12 +287,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: route financial messages",
       "question": "After validation, what happens to valid messages?",
-      "options": [
-        "They're deleted",
-        "They're transformed into an internal format and routed",
-        "They're emailed",
-        "They're printed"
-      ],
+      "options": ["They're deleted after validation", "They're mapped to an internal format and routed", "They're emailed to the operations team", "They're printed for manual processing"],
       "correct": 1,
       "explanation": "Practical."
     },
@@ -406,48 +306,28 @@ export const pool: TopicPool = {
     {
       "section": "Contracts, validation and mapping",
       "question": "Why is mapping error-prone?",
-      "options": [
-        "Mapping never fails",
-        "It only renames files",
-        "Fields can be lost, misread or put in the wrong units",
-        "It's done by networks"
-      ],
+      "options": ["Mapping never fails if it compiles", "It only renames files between systems", "Fields can be lost, misread or in wrong units", "It's done by the payment networks"],
       "correct": 2,
       "explanation": "Risk."
     },
     {
       "section": "Asynchronous integration",
       "question": "Synchronous vs asynchronous: which waits for an immediate response?",
-      "options": [
-        "Webhooks",
-        "Callbacks",
-        "Event notifications",
-        "Synchronous request/response"
-      ],
+      "options": ["Webhooks sent by the provider", "Callbacks registered with it", "Event notifications published", "Synchronous request/response"],
       "correct": 3,
       "explanation": "Sync."
     },
     {
       "section": "Correlation and traceability",
       "question": "Without a correlation ID, what becomes hard?",
-      "options": [
-        "Following one payment end to end across systems",
-        "Encrypting data",
-        "Calculating fees",
-        "Opening accounts"
-      ],
+      "options": ["Following one payment across all systems", "Encrypting data between systems", "Calculating fees on each payment", "Opening accounts for customers"],
       "correct": 0,
       "explanation": "Tracing."
     },
     {
       "section": "Secure communication",
       "question": "Which is an example of authenticating a partner connection?",
-      "options": [
-        "Plain HTTP",
-        "Mutual TLS with certificates",
-        "No authentication",
-        "A public password"
-      ],
+      "options": ["Plain HTTP with no keys", "Mutual TLS with certificates", "No authentication at all", "A password on a public page"],
       "correct": 1,
       "explanation": "Certificates."
     },
@@ -490,24 +370,14 @@ export const pool: TopicPool = {
     {
       "section": "Asynchronous integration",
       "question": "Your system receives a 'payment settled' webhook for a payment it doesn't know. What should it do?",
-      "options": [
-        "Create a random payment",
-        "Record and investigate it rather than guess",
-        "Credit a random customer",
-        "Ignore it forever"
-      ],
+      "options": ["Create a new payment to match it", "Record and investigate it rather than guess", "Credit a random customer's account", "Ignore it forever, since it's unknown"],
       "correct": 1,
       "explanation": "Unknown event."
     },
     {
       "section": "Correlation and traceability",
       "question": "Where should the correlation ID appear?",
-      "options": [
-        "Only in the first message",
-        "In every message and log entry for that payment",
-        "Only in the UI",
-        "Nowhere"
-      ],
+      "options": ["Only in the first message sent", "In every message and log for that payment", "Only in the user interface", "Nowhere — it's only for debugging"],
       "correct": 1,
       "explanation": "Everywhere."
     },
@@ -538,12 +408,7 @@ export const pool: TopicPool = {
     {
       "section": "Contracts, validation and mapping",
       "question": "What should happen if you can't map a field from an incoming message?",
-      "options": [
-        "Fill in a default silently",
-        "Drop the message silently",
-        "Duplicate it",
-        "Fail clearly and record the error rather than guess"
-      ],
+      "options": ["Fill in a default value silently", "Drop the message silently", "Duplicate the message to retry", "Fail clearly and log it rather than guess"],
       "correct": 3,
       "explanation": "No guessing."
     },
@@ -562,48 +427,28 @@ export const pool: TopicPool = {
     {
       "section": "Practical: route financial messages",
       "question": "What kind of messages does the practical use?",
-      "options": [
-        "Live bank messages",
-        "Customer emails",
-        "Card numbers",
-        "Simulated financial messages"
-      ],
+      "options": ["Live messages from real banks", "Customer emails about payments", "Real card numbers from customers", "Simulated financial messages"],
       "correct": 3,
       "explanation": "Simulated."
     },
     {
       "section": "Why should you know this?",
       "question": "Which skill does mapping an ISO 8583 authorization build?",
-      "options": [
-        "Transforming external financial messages into your internal format",
-        "Designing logos",
-        "Writing CSS",
-        "Opening branches"
-      ],
+      "options": ["Turning external messages into your format", "Designing logos for payment pages", "Writing CSS for payment forms", "Opening branches for new customers"],
       "correct": 0,
       "explanation": "Mapping skill."
     },
     {
       "section": "Correlation and traceability",
       "question": "What makes an integration 'traceable'?",
-      "options": [
-        "It's encrypted",
-        "It's fast",
-        "You can follow each payment through every system and log",
-        "It's cheap"
-      ],
+      "options": ["It's encrypted from end to end everywhere", "It stays fast under very heavy load", "Each payment can be followed through every system", "It's cheap to run and easy to maintain"],
       "correct": 2,
       "explanation": "Traceability."
     },
     {
       "section": "Contracts, validation and mapping",
       "question": "Why agree an API contract before building an integration?",
-      "options": [
-        "It's a legal formality only",
-        "It slows teams",
-        "It's not needed",
-        "Both sides then know exactly what to send and expect"
-      ],
+      "options": ["It's a legal formality, nothing more", "It slows the teams down needlessly", "It's not needed for simple integrations", "Both sides know what to send and expect"],
       "correct": 3,
       "explanation": "Contracts."
     }

@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "Login works when replayed once, then fails with 'invalid token'. Likely cause?",
-      "options": [
-        "Too few listeners",
-        "A dynamic token was hard-coded and not correlated",
-        "Timers too long",
-        "Heap too large"
-      ],
+      "options": ["Too few listeners recording it", "A dynamic token was hard-coded", "Timers set too long between steps", "The JMeter heap is set too large"],
       "correct": 1,
       "explanation": "Correlation."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "What does correlation mean in JMeter?",
-      "options": [
-        "Comparing two scripts",
-        "Capturing a dynamic value from one response and reusing it in later requests",
-        "Graphing results",
-        "Running workers"
-      ],
+      "options": ["Comparing two scripts line by line", "Capturing a response value to reuse later", "Graphing two metrics against each other", "Spreading the run across workers"],
       "correct": 1,
       "explanation": "Definition."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "How do you find values that need correlation?",
-      "options": [
-        "Guess",
-        "Increase users",
-        "Read the JMX only",
-        "Record twice and compare which values change"
-      ],
+      "options": ["Guess from the parameter names", "Increase users and watch failures", "Read through the JMX file only", "Record twice; compare what changes"],
       "correct": 3,
       "explanation": "Diff recordings."
     },
@@ -50,12 +35,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "Which values commonly need correlation?",
-      "options": [
-        "Static image names",
-        "Session IDs, CSRF tokens, view states, order IDs",
-        "Hostnames",
-        "Font sizes"
-      ],
+      "options": ["Static image, CSS and script file names", "Session IDs, CSRF tokens, view state, order IDs", "Hostnames and ports used in each request URL", "Accept and User-Agent headers on every call"],
       "correct": 1,
       "explanation": "Dynamic."
     },
@@ -63,12 +43,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "Where is a captured value stored?",
-      "options": [
-        "In a JMeter variable such as ${token}",
-        "In the HTML report",
-        "In a timer",
-        "In JVM flags"
-      ],
+      "options": ["A JMeter variable like ${token}", "A row in the HTML report", "A timer attached to the sampler", "A JVM flag set at startup"],
       "correct": 0,
       "explanation": "Variables."
     },
@@ -141,12 +116,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Extractors",
       "question": "Match No. -1 means what?",
-      "options": [
-        "First only",
-        "Random",
-        "Error",
-        "Extract all matches into var_1, var_2… and var_matchNr"
-      ],
+      "options": ["Only the first match is stored", "One match is picked at random", "An error is raised at runtime", "All matches: var_1… + var_matchNr"],
       "correct": 3,
       "explanation": "All matches."
     },
@@ -154,12 +124,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Extractors",
       "question": "Why set a default value like NOT_FOUND?",
-      "options": [
-        "Required",
-        "To speed up",
-        "To hide errors",
-        "To spot failed extractions easily"
-      ],
+      "options": ["It's required syntax", "It speeds up extraction", "It hides failed extractions", "Failed extractions stand out"],
       "correct": 3,
       "explanation": "Debugging."
     },
@@ -167,12 +132,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Extractors",
       "question": "Extractor placed at Thread Group level runs after which samplers?",
-      "options": [
-        "Only the first",
-        "Every sampler in scope, which can overwrite the variable",
-        "None",
-        "Only listeners"
-      ],
+      "options": ["Only the first sampler in the group", "Every sampler in scope, overwriting it", "None — extractors are ignored there", "Only the listeners attached to it"],
       "correct": 1,
       "explanation": "Scope pitfall."
     },
@@ -193,12 +153,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Regex essentials for JMeter",
       "question": "Why use .+? instead of .+?",
-      "options": [
-        "Greedy is safer",
-        "No difference",
-        ".+? is invalid",
-        "Lazy matching stops at the first closing quote"
-      ],
+      "options": ["Greedy matching is safer", "There's no difference", ".+? isn't valid regex", "Lazy stops at the first quote"],
       "correct": 3,
       "explanation": "Lazy vs greedy."
     },
@@ -206,12 +161,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Regex essentials for JMeter",
       "question": "Template $1$ in Regex Extractor refers to what?",
-      "options": [
-        "The whole page",
-        "Match number 1",
-        "The first capture group",
-        "Variable 1"
-      ],
+      "options": ["The whole page", "Match number 1", "The first capture group", "Variable number 1"],
       "correct": 2,
       "explanation": "Groups."
     },
@@ -245,12 +195,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Regex essentials for JMeter",
       "question": "Field to apply regex to response headers?",
-      "options": [
-        "Body only",
-        "URL only",
-        "Field to check: Response Headers",
-        "Cannot"
-      ],
+      "options": ["Body (unescaped) only", "URL of the sampler only", "Field to check: Response Headers", "Request Headers, as sent"],
       "correct": 2,
       "explanation": "Headers."
     },
@@ -258,12 +203,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Groovy: extract in code with clear failures",
       "question": "Groovy: get the response body in a JSR223 PostProcessor?",
-      "options": [
-        "vars.body",
-        "ctx.response",
-        "prev.getResponseDataAsString()",
-        "log.body"
-      ],
+      "options": ["vars.get(\"responseBody\")", "ctx.getPreviousResult().body", "prev.getResponseDataAsString()", "sampler.getResponseData()"],
       "correct": 2,
       "explanation": "Body."
     },
@@ -271,12 +211,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Groovy: extract in code with clear failures",
       "question": "Groovy: parse JSON?",
-      "options": [
-        "JSON.parse(body)",
-        "json.load(body)",
-        "new groovy.json.JsonSlurper().parseText(body)",
-        "body.toJson()"
-      ],
+      "options": ["JSON.parse(body) from Groovy", "new groovy.json.JsonOutput().parse(body)", "new groovy.json.JsonSlurper().parseText(body)", "body.toJson() on the string"],
       "correct": 2,
       "explanation": "JsonSlurper."
     },
@@ -284,12 +219,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Groovy: extract in code with clear failures",
       "question": "Groovy: mark the sample failed if token is missing?",
-      "options": [
-        "vars.fail()",
-        "log.fail()",
-        "ctx.stop",
-        "prev.setSuccessful(false); prev.setResponseMessage('token missing')"
-      ],
+      "options": ["vars.put(\"fail\", \"true\") on missing token", "log.error('token missing') and continue", "ctx.getThread().stop() for that user", "prev.setSuccessful(false) + a message"],
       "correct": 3,
       "explanation": "Clear failure.",
       "code": "if (!token) {\n  prev.setSuccessful(false)\n  prev.setResponseMessage(\"token missing\")\n}"
@@ -311,12 +241,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Groovy: pick a random match",
       "question": "Groovy: pick a random product id from a list ids?",
-      "options": [
-        "ids[new Random().nextInt(ids.size())]",
-        "ids.random",
-        "ids[ids.size()]",
-        "random(ids)"
-      ],
+      "options": ["ids[new Random().nextInt(ids.size())]", "ids[new Random().nextInt(ids.size() + 1)]", "ids[ids.size()]", "ids[new Random().nextInt(ids.size() - 1)]"],
       "correct": 0,
       "explanation": "Random index."
     },
@@ -324,12 +249,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Groovy: pick a random match",
       "question": "Why pick a random product instead of the first?",
-      "options": [
-        "First is invalid",
-        "Required",
-        "Faster",
-        "Spreads load realistically and avoids cache bias"
-      ],
+      "options": ["The first item is invalid", "JMeter requires random picks", "It makes the test faster", "Realistic spread; avoids cache bias"],
       "correct": 3,
       "explanation": "Realism."
     },
@@ -337,12 +257,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Interview questions",
       "question": "Interviewer: how do you debug a failed correlation?",
-      "options": [
-        "Run 1000 users",
-        "Use Debug Sampler and View Results Tree with 1 user to check the extracted value",
-        "Disable assertions",
-        "Rewrite in another tool"
-      ],
+      "options": ["Run 1,000 users and read the errors", "1 user, Debug Sampler + View Results Tree", "Disable the assertions and rerun", "Rewrite it in another tool"],
       "correct": 1,
       "explanation": "Debug."
     },
@@ -350,12 +265,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Interview questions",
       "question": "Interviewer: JSON Extractor vs Regex — when do you pick each?",
-      "options": [
-        "Regex always",
-        "JSON for HTML",
-        "Same",
-        "JSON Extractor for JSON; regex for text or HTML when no structured option fits"
-      ],
+      "options": ["Regex always — it handles everything", "JSON Extractor for HTML pages", "They're the same in practice", "JSON for JSON; regex for text/HTML"],
       "correct": 3,
       "explanation": "Right tool."
     },
@@ -363,12 +273,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Interview questions",
       "question": "Interviewer: what is a CSRF token and why correlate it?",
-      "options": [
-        "A per-session anti-forgery value the server checks; hard-coding it fails",
-        "A static header",
-        "A cookie name only",
-        "A password"
-      ],
+      "options": ["A per-session anti-forgery value; hard-coding fails", "A static header the browser always sends", "Just the name of the session cookie", "The user's password, hashed for safety"],
       "correct": 0,
       "explanation": "Security token."
     },
@@ -376,12 +281,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Interview questions",
       "question": "Interviewer: how do you correlate a value from a redirect Location header?",
-      "options": [
-        "Regex Extractor on Response Headers",
-        "JSON Extractor on body",
-        "Timer",
-        "Listener"
-      ],
+      "options": ["Regex Extractor on Response Headers", "JSON Extractor on the response body", "Boundary Extractor on the request URL", "CSS Selector Extractor on the body"],
       "correct": 0,
       "explanation": "Headers."
     },
@@ -389,12 +289,7 @@ export const pool: MasterPool = {
       "topic": "correlation-regex-and-extractors",
       "section": "Correlation",
       "question": "A view state value changes every page. What do you do?",
-      "options": [
-        "Hard-code it",
-        "Extract it from each response and send it in the next request",
-        "Delete it",
-        "Ignore it"
-      ],
+      "options": ["Hard-code it from the recording", "Extract it each time and send it on", "Delete it from the requests", "Ignore it — it's optional"],
       "correct": 1,
       "explanation": "Correlate each step."
     },
@@ -402,12 +297,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "All 200 threads log in as the same user and the server locks the account. Fix?",
-      "options": [
-        "Feed unique users from a CSV Data Set Config",
-        "Add more timers",
-        "Use GUI mode",
-        "Remove the login"
-      ],
+      "options": ["Unique users from a CSV Data Set Config", "Add timers so logins are spread out", "Run the test in GUI mode", "Remove the login step entirely"],
       "correct": 0,
       "explanation": "Unique data."
     },
@@ -428,12 +318,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "Sharing mode 'All threads' means what?",
-      "options": [
-        "Each thread reads the whole file",
-        "Only thread 1 reads",
-        "Each row is handed out once across all threads in order",
-        "Rows are random"
-      ],
+      "options": ["Each thread reads the whole file", "Only thread 1 reads the file", "Each row goes to one thread, in order", "Rows are handed out at random"],
       "correct": 2,
       "explanation": "Shared reading."
     },
@@ -441,12 +326,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "'Recycle on EOF = False' and 'Stop thread on EOF = True' do what?",
-      "options": [
-        "Loop forever",
-        "Repeat rows",
-        "Each row is used once, then threads stop",
-        "Error at start"
-      ],
+      "options": ["Threads loop over the file forever", "Rows repeat once the file ends", "Each row is used once; then threads stop", "The test errors out at start"],
       "correct": 2,
       "explanation": "Unique use."
     },
@@ -480,12 +360,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "Which function gives a formatted date?",
-      "options": [
-        "${__date}",
-        "${now}",
-        "${__time(yyyy-MM-dd)}",
-        "${__Today}"
-      ],
+      "options": ["${__date(yyyy-MM-dd)}", "${__now(yyyy-MM-dd)}", "${__time(yyyy-MM-dd)}", "${__Today(yyyy-MM-dd)}"],
       "correct": 2,
       "explanation": "Time function."
     },
@@ -493,12 +368,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "Where should CSV files sit for distributed runs?",
-      "options": [
-        "Only on the controller",
-        "In the JTL",
-        "In the HTML report",
-        "On every worker at the same path"
-      ],
+      "options": ["Only on the controller", "Inside the JTL file", "Inside the HTML report", "On every worker, same path"],
       "correct": 3,
       "explanation": "Workers read locally."
     },
@@ -506,12 +376,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "Why avoid production personal data in CSVs?",
-      "options": [
-        "It's slower",
-        "CSV can't hold it",
-        "Privacy and compliance risks",
-        "No reason"
-      ],
+      "options": ["It slows the test down", "CSV can't hold that data", "Privacy and compliance risks", "There's no real reason"],
       "correct": 2,
       "explanation": "Data safety."
     },
@@ -519,12 +384,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Think time and pacing",
       "question": "Users wait about 3-7 s between pages. Which timer models this?",
-      "options": [
-        "Uniform Random Timer (constant 3000 + random 4000)",
-        "No timer",
-        "Synchronizing Timer",
-        "Constant 0"
-      ],
+      "options": ["Uniform Random Timer (3000 + random 4000)", "Gaussian Random Timer (deviation 7000)", "Synchronizing Timer with group size 3", "Constant Timer of 0 ms, then a pause"],
       "correct": 0,
       "explanation": "Random think time."
     },
@@ -558,12 +418,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Think time and pacing",
       "question": "What is pacing?",
-      "options": [
-        "The ramp-up",
-        "The test duration",
-        "Controlling time between iterations so each user runs at a set rate",
-        "Heap size"
-      ],
+      "options": ["The ramp-up period of the test", "The total test duration", "Fixed time between iterations", "The pause between each step"],
       "correct": 2,
       "explanation": "Iteration rate."
     },
@@ -584,12 +439,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Think time and pacing",
       "question": "Why is zero think time unrealistic?",
-      "options": [
-        "It crashes JMeter",
-        "Timers are mandatory",
-        "Real users read and type between requests",
-        "No reason"
-      ],
+      "options": ["It crashes JMeter", "Timers are mandatory", "Real users read and type", "There's no real reason"],
       "correct": 2,
       "explanation": "Realism."
     },
@@ -597,12 +447,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Test design in JMeter",
       "question": "Good naming for samplers?",
-      "options": [
-        "Random names",
-        "Raw URLs only",
-        "Numbered business steps like 01_Home, 02_Search",
-        "Blank"
-      ],
+      "options": ["Random but unique names", "The raw URL of each request", "Numbered steps, e.g. 01_Home", "The HTTP method plus a number"],
       "correct": 2,
       "explanation": "Readable reports."
     },
@@ -610,12 +455,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Test design in JMeter",
       "question": "Why use variables for host and port?",
-      "options": [
-        "Required",
-        "To switch environments without editing every sampler",
-        "To slow tests",
-        "Hide errors"
-      ],
+      "options": ["JMeter requires host variables", "Switch environments without edits", "It slows each request down a bit", "It hides the server name in reports"],
       "correct": 1,
       "explanation": "Reuse."
     },
@@ -623,12 +463,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Test design in JMeter",
       "question": "Why modularise with Test Fragments and Module Controllers?",
-      "options": [
-        "Reuse common flows like login across tests",
-        "Faster CPU",
-        "Required by Java",
-        "Fewer results"
-      ],
+      "options": ["Reuse common flows like login across tests", "Run each flow on a faster CPU thread", "Java requires modular test plans", "Produce fewer result rows per run"],
       "correct": 0,
       "explanation": "Reuse."
     },
@@ -636,12 +471,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Test design in JMeter",
       "question": "Every key step should have what?",
-      "options": [
-        "A listener",
-        "A timer only",
-        "An assertion that proves the right page came back",
-        "Nothing"
-      ],
+      "options": ["A listener of its own to record it", "A timer, and nothing else after it", "An assertion proving the right page", "A Debug Sampler placed right after it"],
       "correct": 2,
       "explanation": "Validation."
     },
@@ -649,12 +479,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Test design in JMeter",
       "question": "Where should environment settings like base URL live?",
-      "options": [
-        "Hard-coded in each sampler",
-        "In the HTML report",
-        "User Defined Variables or properties",
-        "In the CSV of users"
-      ],
+      "options": ["Hard-coded in each HTTP sampler", "Inside the generated HTML report", "User Defined Variables or properties", "As a column in the users CSV file"],
       "correct": 2,
       "explanation": "Config."
     },
@@ -662,12 +487,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Hands-on lab: end-to-end shop flow, fully correlated",
       "question": "Lab flow order?",
-      "options": [
-        "Checkout, home, login",
-        "Home, login, search, add to cart, checkout",
-        "Random order",
-        "Only login"
-      ],
+      "options": ["Checkout, home, search, then login", "Home, login, search, cart, checkout", "A random order chosen for each user", "Login, checkout, then home and search"],
       "correct": 1,
       "explanation": "Journey."
     },
@@ -688,12 +508,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Hands-on lab: end-to-end shop flow, fully correlated",
       "question": "How do you prove the lab is correct with many users?",
-      "options": [
-        "The run is fast",
-        "Each user's checkout shows its own order and no errors",
-        "No assertions",
-        "Only one user tested"
-      ],
+      "options": ["The run finishes quickly", "Each checkout shows its own order, no errors", "No assertions fail because none exist", "Only one user is tested"],
       "correct": 1,
       "explanation": "Validation."
     },
@@ -701,12 +516,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Hands-on lab: end-to-end shop flow, fully correlated",
       "question": "Search term should come from where?",
-      "options": [
-        "Hard-coded 'test'",
-        "Random bytes",
-        "The report",
-        "A CSV of realistic search terms"
-      ],
+      "options": ["A hard-coded 'test' term", "Random bytes per request", "Values from the report", "A CSV of realistic terms"],
       "correct": 3,
       "explanation": "Data."
     },
@@ -714,12 +524,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Interview questions",
       "question": "Interviewer: how do you parameterise login for 500 users?",
-      "options": [
-        "One user",
-        "Random strings",
-        "CSV Data Set Config with 500 unique users, shared across threads",
-        "Hard-coded headers"
-      ],
+      "options": ["One shared user account", "Random strings for each user", "CSV of 500 unique users, shared", "Hard-coded auth headers"],
       "correct": 2,
       "explanation": "Unique users."
     },
@@ -727,12 +532,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Interview questions",
       "question": "Interviewer: difference between think time and pacing?",
-      "options": [
-        "Same",
-        "Think time is the pause between steps; pacing controls time between iterations",
-        "Pacing is ramp-up",
-        "Think time is heap"
-      ],
+      "options": ["They're the same setting with two names", "Think time pauses steps; pacing spaces iterations", "Pacing is just another name for ramp-up", "Think time is set per test, pacing per user"],
       "correct": 1,
       "explanation": "Classic."
     },
@@ -740,12 +540,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Interview questions",
       "question": "Interviewer: how do you keep CSV rows unique across distributed workers?",
-      "options": [
-        "Split the file so each worker gets different rows",
-        "Same file everywhere",
-        "Random only",
-        "Not possible"
-      ],
+      "options": ["Split the file so each worker gets its own rows", "Use the same full file on every worker, as is", "Pick random rows on each worker instead", "It isn't possible in distributed mode"],
       "correct": 0,
       "explanation": "Split data."
     },
@@ -753,12 +548,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Interview questions",
       "question": "Interviewer: when do you use Synchronizing Timer?",
-      "options": [
-        "Always",
-        "For soak tests",
-        "When you need many users hitting a step at the same moment",
-        "Never"
-      ],
+      "options": ["Always, on every step in the flow", "For long soak tests at steady load", "Many users hitting a step at once", "Never — it's deprecated in JMeter 5"],
       "correct": 2,
       "explanation": "Spike."
     },
@@ -779,12 +569,7 @@ export const pool: MasterPool = {
       "topic": "parameterization-and-test-design",
       "section": "Parameterization",
       "question": "CSV has a header row. What do you do?",
-      "options": [
-        "Delete all rows",
-        "Nothing works",
-        "Set 'Ignore first line' to true (or leave Variable Names empty to use it)",
-        "Use XML"
-      ],
+      "options": ["Delete the header and every data row", "Nothing — headers break CSV config", "Tick 'Ignore first line' (or use it as names)", "Convert the data to XML first"],
       "correct": 2,
       "explanation": "Header."
     },
@@ -792,12 +577,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy vs BeanShell",
       "question": "Why prefer Groovy over BeanShell in JMeter?",
-      "options": [
-        "Groovy compiles and caches scripts, so it's much faster",
-        "BeanShell is newer",
-        "Groovy is slower but nicer",
-        "No difference"
-      ],
+      "options": ["Groovy compiles and caches, so it's far faster", "BeanShell is newer and better supported", "Groovy is slower but nicer to write", "There's no difference in practice"],
       "correct": 0,
       "explanation": "Performance."
     },
@@ -805,12 +585,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy vs BeanShell",
       "question": "Which setting lets JSR223 cache compiled scripts?",
-      "options": [
-        "Use BeanShell",
-        "Disable JSR223",
-        "Increase timers",
-        "'Cache compiled script if available' ticked"
-      ],
+      "options": ["Switch the script to BeanShell", "Disable JSR223 elements", "Increase the timer delays", "Tick 'Cache compiled script'"],
       "correct": 3,
       "explanation": "Caching."
     },
@@ -818,12 +593,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy vs BeanShell",
       "question": "Why avoid ${var} inside Groovy script text?",
-      "options": [
-        "It's invalid Groovy",
-        "It breaks compiled script caching; use vars.get('var')",
-        "Faster",
-        "No reason"
-      ],
+      "options": ["It's invalid Groovy syntax", "It breaks caching — use vars.get('var')", "It makes the script run faster", "There's no real reason"],
       "correct": 1,
       "explanation": "Caching pitfall."
     },
@@ -831,12 +601,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Objects available in JSR223",
       "question": "What does vars hold?",
-      "options": [
-        "Thread-local JMeter variables",
-        "Global properties",
-        "The log",
-        "The response"
-      ],
+      "options": ["Thread-local JMeter variables", "Properties shared by all threads", "The script's log object", "The previous response"],
       "correct": 0,
       "explanation": "Per thread."
     },
@@ -844,12 +609,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Objects available in JSR223",
       "question": "What does props hold?",
-      "options": [
-        "Per-thread variables",
-        "Response body",
-        "Log file",
-        "JMeter properties shared across all threads"
-      ],
+      "options": ["Per-thread JMeter variables", "The response body text", "The JMeter log file", "Properties shared by all threads"],
       "correct": 3,
       "explanation": "Global."
     },
@@ -857,12 +617,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Objects available in JSR223",
       "question": "What does ctx give you?",
-      "options": [
-        "CSV data",
-        "The JMeterContext: thread number, current sampler, previous result",
-        "Heap size",
-        "Nothing"
-      ],
+      "options": ["The CSV data rows for this thread", "JMeterContext: thread, sampler, prev result", "The JVM heap size and GC settings", "The test plan's user variables only"],
       "correct": 1,
       "explanation": "Context."
     },
@@ -909,12 +664,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: build a JSON request body",
       "question": "Groovy: build JSON from a map?",
-      "options": [
-        "groovy.json.JsonOutput.toJson([user: 'a', qty: 2])",
-        "map.json()",
-        "JSON.stringify(map)",
-        "toJson map"
-      ],
+      "options": ["groovy.json.JsonOutput.toJson([user: 'a', qty: 2])", "new groovy.json.JsonSlurper().toJson([user: 'a'])", "JSON.stringify([user: 'a', qty: 2])", "[user: 'a', qty: 2].toJsonString()"],
       "correct": 0,
       "explanation": "JsonOutput."
     },
@@ -922,12 +672,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: build a JSON request body",
       "question": "Where do you store the built body for the sampler?",
-      "options": [
-        "vars.put('body', json) and use ${body} in the sampler",
-        "props.body only",
-        "In a timer",
-        "In a listener"
-      ],
+      "options": ["vars.put('body', json); use ${body}", "props.put('body', json) only", "Store it in a timer element", "Store it in a listener"],
       "correct": 0,
       "explanation": "Variable."
     },
@@ -935,12 +680,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: build a JSON request body",
       "question": "Why build bodies in Groovy instead of hand-written text?",
-      "options": [
-        "Required",
-        "Dynamic fields and correct escaping",
-        "Slower is better",
-        "No reason"
-      ],
+      "options": ["JMeter requires it", "Dynamic fields and correct escaping", "Slower bodies are more realistic", "There's no real reason"],
       "correct": 1,
       "explanation": "Flexibility."
     },
@@ -948,12 +688,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: parse and assert JSON",
       "question": "Groovy assertion: fail when status isn't 'OK'?",
-      "options": [
-        "assert.fail()",
-        "if (json.status != 'OK') { AssertionResult.setFailure(true); AssertionResult.setFailureMessage('bad status') }",
-        "vars.fail",
-        "log.fail('x')"
-      ],
+      "options": ["assert.fail('bad status') when it doesn't match", "if status != 'OK', AssertionResult.setFailure(true) + a message", "vars.put('failed', 'true') whenever the status differs", "log.error('bad status') and let the sample pass as is"],
       "correct": 1,
       "explanation": "JSR223 Assertion.",
       "code": "def json = new groovy.json.JsonSlurper().parse(prev.getResponseData())\nif (json.status != \"OK\") {\n  AssertionResult.setFailure(true)\n  AssertionResult.setFailureMessage(\"bad status\")\n}"
@@ -988,12 +723,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: change the request at run time",
       "question": "Groovy PreProcessor: add a header at run time?",
-      "options": [
-        "vars.header",
-        "props.addHeader",
-        "log.header",
-        "sampler.getHeaderManager().add(new Header('X-Trace', id))"
-      ],
+      "options": ["vars.put('X-Trace', id) before the sampler runs", "props.put('header.X-Trace', id) for all threads", "HeaderManager.add('X-Trace', id) as a static call", "sampler.getHeaderManager().add(new Header('X-Trace', id))"],
       "correct": 3,
       "explanation": "Header manager."
     },
@@ -1001,12 +731,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: change the request at run time",
       "question": "Groovy: change the request path?",
-      "options": [
-        "sampler.setPath('/api/v2/orders')",
-        "vars.path = ...",
-        "ctx.path",
-        "props.path"
-      ],
+      "options": ["sampler.setPath('/api/v2/orders')", "vars.put('path', '/api/v2/orders')", "ctx.setPath('/api/v2/orders')", "props.put('path', '/api/v2/orders')"],
       "correct": 0,
       "explanation": "Sampler API."
     },
@@ -1014,12 +739,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: change the request at run time",
       "question": "Why add a unique trace ID header per request?",
-      "options": [
-        "To slow requests",
-        "To find the request in server logs and traces",
-        "Required by HTTP",
-        "To hide errors"
-      ],
+      "options": ["To slow the requests realistically", "To find it in server logs and traces", "HTTP requires a trace header", "To hide errors from reports"],
       "correct": 1,
       "explanation": "Traceability."
     },
@@ -1027,12 +747,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: save failed responses for later",
       "question": "Groovy: save failed response bodies?",
-      "options": [
-        "log.save()",
-        "vars.file",
-        "if (!prev.isSuccessful()) new File(path).text = prev.getResponseDataAsString()",
-        "Always save all"
-      ],
+      "options": ["log.save(prev) when it fails", "vars.putObject('file', prev) on failure", "if (!prev.isSuccessful()) write it to a file", "Save every response body to disk"],
       "correct": 2,
       "explanation": "Failure capture."
     },
@@ -1040,12 +755,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: save failed responses for later",
       "question": "Why save only failed responses?",
-      "options": [
-        "Saving all responses wastes disk and memory under load",
-        "Required",
-        "Success bodies are empty",
-        "No reason"
-      ],
+      "options": ["Saving every response wastes disk and memory", "JMeter requires failures to be saved", "Successful bodies are always empty", "There's no real reason"],
       "correct": 0,
       "explanation": "Efficiency."
     },
@@ -1053,12 +763,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: save failed responses for later",
       "question": "Name failed-response files with what?",
-      "options": [
-        "Random emojis",
-        "Always the same name",
-        "Nothing",
-        "Thread number, label and timestamp"
-      ],
+      "options": ["Random emoji names", "Always the same name", "No name at all", "Thread, label, timestamp"],
       "correct": 3,
       "explanation": "Unique names."
     },
@@ -1066,12 +771,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Interview questions",
       "question": "Interviewer: vars vs props?",
-      "options": [
-        "Same",
-        "vars is per thread; props is shared across threads",
-        "props per thread",
-        "vars global"
-      ],
+      "options": ["They're the same thing", "vars per thread; props shared", "props per thread; vars shared", "vars are global constants"],
       "correct": 1,
       "explanation": "Scope."
     },
@@ -1079,12 +779,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Interview questions",
       "question": "Interviewer: why is Groovy the recommended JSR223 language?",
-      "options": [
-        "BeanShell removed",
-        "It's compiled, cached and fast, with Java compatibility",
-        "It's JavaScript",
-        "It's required"
-      ],
+      "options": ["BeanShell has been removed from JMeter", "Compiled, cached, fast, Java-compatible", "It's actually JavaScript under the hood", "JMeter only supports Groovy in JSR223"],
       "correct": 1,
       "explanation": "Performance."
     },
@@ -1092,12 +787,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Interview questions",
       "question": "Interviewer: how would you share a token across thread groups?",
-      "options": [
-        "vars.put",
-        "Not possible",
-        "CSV only",
-        "Store it in props (props.put) and read with __P or props.get"
-      ],
+      "options": ["vars.put in the first group", "It isn't possible to share", "Write it to a CSV only", "props.put, then __P or props.get"],
       "correct": 3,
       "explanation": "Properties."
     },
@@ -1105,12 +795,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Interview questions",
       "question": "Interviewer: give an example of a JSR223 PreProcessor use.",
-      "options": [
-        "Generating a signed request or dynamic body before the sampler runs",
-        "Drawing graphs",
-        "Writing reports",
-        "Stopping JMeter"
-      ],
+      "options": ["Building a signed request or dynamic body first", "Drawing graphs of the results as they arrive", "Writing the HTML report after each sample", "Stopping JMeter when a threshold is crossed"],
       "correct": 0,
       "explanation": "Use case."
     },
@@ -1131,12 +816,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Objects available in JSR223",
       "question": "Groovy: stop the current thread?",
-      "options": [
-        "ctx.getThread().stop() (or prev.setStopThread(true))",
-        "vars.stop",
-        "log.stop",
-        "props.stop"
-      ],
+      "options": ["ctx.getThread().stop() (or prev.setStopThread(true))", "vars.put(\"stop\", \"true\") and wait for it", "log.error(\"stop\") to end the thread", "props.put(\"stopThread\", true) on the thread"],
       "correct": 0,
       "explanation": "Stop thread."
     },
@@ -1144,12 +824,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy vs BeanShell",
       "question": "Groovy script heavy logic runs on every sample under load. Concern?",
-      "options": [
-        "None",
-        "It speeds the server",
-        "It reduces heap",
-        "Script cost adds client-side CPU and can skew results"
-      ],
+      "options": ["None — client CPU doesn't matter", "It speeds the server up", "It reduces heap use", "Client CPU cost can skew results"],
       "correct": 3,
       "explanation": "Overhead."
     },
@@ -1157,12 +832,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: parse and assert JSON",
       "question": "Groovy: check a response time limit in an assertion?",
-      "options": [
-        "if (prev.getTime() > 1500) AssertionResult.setFailure(true)",
-        "prev.limit(1500)",
-        "vars.time",
-        "log.time"
-      ],
+      "options": ["if (prev.getTime() > 1500) AssertionResult.setFailure(true)", "if (prev.getLatency() > 1500) prev.setSuccessful(false)", "if (vars.get('time') > 1500) log.error('slow')", "prev.setTimeLimit(1500); AssertionResult.check()"],
       "correct": 0,
       "explanation": "Duration check."
     },
@@ -1170,12 +840,7 @@ export const pool: MasterPool = {
       "topic": "groovy-and-jsr223-scripting",
       "section": "Groovy: build a JSON request body",
       "question": "Groovy: pretty-print JSON for debugging?",
-      "options": [
-        "map.pretty()",
-        "JsonOutput.prettyPrint(JsonOutput.toJson(map))",
-        "print map",
-        "JSON.pretty"
-      ],
+      "options": ["map.pretty() on the parsed map", "JsonOutput.prettyPrint(JsonOutput.toJson(map))", "println map.toString() in the log", "JsonSlurper.prettyPrint(map) directly"],
       "correct": 1,
       "explanation": "Pretty print."
     },
@@ -1183,12 +848,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Logic controllers in depth",
       "question": "Only 30% of users should add a review. Which controller?",
-      "options": [
-        "Once Only Controller",
-        "Loop Controller",
-        "Simple Controller",
-        "Throughput Controller (percent executions 30)"
-      ],
+      "options": ["Once Only Controller", "Loop Controller", "Random Controller", "Throughput Controller (30%)"],
       "correct": 3,
       "explanation": "Percentage."
     },
@@ -1209,12 +869,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Logic controllers in depth",
       "question": "Run a step only if ${stock} > 0. Which controller?",
-      "options": [
-        "If Controller with ${__groovy(vars.get('stock').toInteger() > 0)}",
-        "Loop Controller",
-        "Throughput Controller",
-        "Random Order"
-      ],
+      "options": ["If Controller with ${__groovy(vars.get('stock').toInteger() > 0)}", "While Controller with ${__groovy(vars.get('stock') > 0)}", "Throughput Controller set to the stock percentage", "Switch Controller with ${stock} as the index value"],
       "correct": 0,
       "explanation": "Condition."
     },
@@ -1222,12 +877,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Logic controllers in depth",
       "question": "Why tick 'Interpret condition as variable expression' in If Controller?",
-      "options": [
-        "Required",
-        "Slower",
-        "Faster evaluation using a function result instead of JavaScript",
-        "No effect"
-      ],
+      "options": ["It's required for any condition", "It makes evaluation slower", "Faster: uses a function, not JavaScript", "It has no effect at all"],
       "correct": 2,
       "explanation": "Performance."
     },
@@ -1313,12 +963,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Thread group types",
       "question": "Which thread group type gives a stepped ramp-up with plugins?",
-      "options": [
-        "setUp Thread Group",
-        "Concurrency Thread Group (Custom Thread Groups plugin)",
-        "tearDown Thread Group",
-        "Simple Controller"
-      ],
+      "options": ["setUp Thread Group", "Concurrency Thread Group (plugin)", "tearDown Thread Group", "Ultimate Thread Group (core)"],
       "correct": 1,
       "explanation": "Plugins."
     },
@@ -1326,12 +971,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Thread group types",
       "question": "Which thread group targets a request rate rather than user count?",
-      "options": [
-        "Standard Thread Group",
-        "setUp",
-        "Arrivals or Free-Form Arrivals Thread Group",
-        "tearDown"
-      ],
+      "options": ["Standard Thread Group with a timer", "setUp Thread Group run in a loop", "Arrivals / Free-Form Arrivals Thread Group", "Stepping Thread Group with a ramp"],
       "correct": 2,
       "explanation": "Open model."
     },
@@ -1339,12 +979,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Thread group types",
       "question": "Which plugin pairs with Concurrency Thread Group to hit a throughput goal?",
-      "options": [
-        "Constant Timer",
-        "Debug Sampler",
-        "Throughput Shaping Timer",
-        "Gaussian"
-      ],
+      "options": ["Constant Timer", "Gaussian Random Timer", "Throughput Shaping Timer", "Synchronizing Timer"],
       "correct": 2,
       "explanation": "Feedback."
     },
@@ -1352,12 +987,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Thread group types",
       "question": "Open Model Thread Group (JMeter 5.5+) is configured how?",
-      "options": [
-        "Thread count only",
-        "CSV only",
-        "With a schedule like rate(10/sec) random_arrivals(5 min)",
-        "No settings"
-      ],
+      "options": ["A thread count and ramp-up, nothing else", "A CSV file listing each arrival time", "A schedule like rate(10/sec) random_arrivals(5 min)", "No settings — it adapts to the server"],
       "correct": 2,
       "explanation": "Schedule expression."
     },
@@ -1365,12 +995,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Closed vs open workload model",
       "question": "In a closed model, what happens when the server slows down?",
-      "options": [
-        "Arrival rate stays fixed",
-        "Users multiply",
-        "Users wait, so arrival rate drops",
-        "Nothing"
-      ],
+      "options": ["Arrival rate stays fixed", "More users get added", "Users wait; arrivals drop", "Nothing changes"],
       "correct": 2,
       "explanation": "Closed loop."
     },
@@ -1378,12 +1003,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Closed vs open workload model",
       "question": "In an open model, what happens when the server slows down?",
-      "options": [
-        "Arrivals drop",
-        "New users keep arriving at the same rate and queue up",
-        "Test stops",
-        "Nothing"
-      ],
+      "options": ["Arrivals drop as it slows", "New users keep arriving and queue", "The test stops itself", "Nothing changes"],
       "correct": 1,
       "explanation": "Open loop."
     },
@@ -1417,12 +1037,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Closed vs open workload model",
       "question": "Why can closed models hide problems?",
-      "options": [
-        "Slow responses reduce load, masking the overload",
-        "They create too much load",
-        "They need no users",
-        "They don't"
-      ],
+      "options": ["Slow responses cut load, masking overload", "They always create too much load", "They don't need any users to run", "They don't hide anything"],
       "correct": 0,
       "explanation": "Coordinated omission."
     },
@@ -1443,12 +1058,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Useful functions and debugging",
       "question": "Function to run inline Groovy?",
-      "options": [
-        "${__js}",
-        "${__bash}",
-        "${__groovy(expression)}",
-        "${__eval}"
-      ],
+      "options": ["${__javaScript(expression)}", "${__jexl3(expression)}", "${__groovy(expression)}", "${__eval(expression)}"],
       "correct": 2,
       "explanation": "Groovy function."
     },
@@ -1456,12 +1066,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Useful functions and debugging",
       "question": "Function to read a variable whose name is built dynamically?",
-      "options": [
-        "${__P}",
-        "${__V(product_${i})}",
-        "${__Random}",
-        "${__time}"
-      ],
+      "options": ["${__P(product_${i})}", "${__V(product_${i})}", "${__eval(product_${i})}", "${__property(product_${i})}"],
       "correct": 1,
       "explanation": "Nested names."
     },
@@ -1469,12 +1074,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Useful functions and debugging",
       "question": "Function to increment a counter per thread or globally?",
-      "options": [
-        "${__count}",
-        "${__UUID}",
-        "${__P(c)}",
-        "${__counter(TRUE,c)}"
-      ],
+      "options": ["${__intSum(c,1)}", "${__UUID()}", "${__P(c)}", "${__counter(TRUE,c)}"],
       "correct": 3,
       "explanation": "Counter."
     },
@@ -1495,12 +1095,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Hands-on lab: smart scripting with Groovy",
       "question": "Lab: keep checking an order status until shipped, max 10 tries. Which combination?",
-      "options": [
-        "Once Only Controller",
-        "Random Controller",
-        "While Controller with a counter condition",
-        "Constant Timer only"
-      ],
+      "options": ["Once Only Controller with a retry", "Random Controller with a limit", "While Controller with a counter", "Constant Timer and a Loop of 1"],
       "correct": 2,
       "explanation": "Bounded polling."
     },
@@ -1508,12 +1103,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Hands-on lab: smart scripting with Groovy",
       "question": "Why cap while loops with a max count?",
-      "options": [
-        "Required",
-        "Faster",
-        "No reason",
-        "To avoid infinite loops when the condition never changes"
-      ],
+      "options": ["JMeter requires a cap", "It makes loops faster", "There's no real reason", "To avoid infinite loops"],
       "correct": 3,
       "explanation": "Safety."
     },
@@ -1521,12 +1111,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Interview questions",
       "question": "Interviewer: Throughput Controller vs Constant Throughput Timer?",
-      "options": [
-        "Same",
-        "Timer picks branches",
-        "Controller controls how often a branch runs; timer controls request rate",
-        "Controller sets heap"
-      ],
+      "options": ["They're the same thing with two names", "The timer picks which branch runs", "Controller: how often a branch runs; timer: request rate", "The controller sets the rate; the timer sets branches"],
       "correct": 2,
       "explanation": "Different purpose."
     },
@@ -1534,12 +1119,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Interview questions",
       "question": "Interviewer: open vs closed workload — which do you use for an e-commerce site and why?",
-      "options": [
-        "Open, because visitors arrive independently of response time",
-        "Closed always",
-        "Neither",
-        "Doesn't matter"
-      ],
+      "options": ["Open — visitors arrive regardless of response time", "Closed — users wait for each page to load", "Neither — use a fixed loop count only", "It doesn't matter for an online shop"],
       "correct": 0,
       "explanation": "Reasoning."
     },
@@ -1547,12 +1127,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Interview questions",
       "question": "Interviewer: how do you simulate 20% of users checking out?",
-      "options": [
-        "Hard-code 20 threads",
-        "Throughput Controller at 20% or a Random/Switch based on a ratio",
-        "Use a timer",
-        "Impossible"
-      ],
+      "options": ["Hard-code 20 threads in a separate checkout group", "Throughput Controller at 20% or a ratio-based switch", "Add a timer that delays 80% of users at checkout", "It isn't possible within one script in JMeter"],
       "correct": 1,
       "explanation": "Mix."
     },
@@ -1560,12 +1135,7 @@ export const pool: MasterPool = {
       "topic": "logic-controllers-thread-groups-and-workload-models",
       "section": "Interview questions",
       "question": "Interviewer: how do you debug a script that works for 1 user but fails for 50?",
-      "options": [
-        "Check data uniqueness, correlation scope and shared variables",
-        "Add more listeners",
-        "Use GUI",
-        "Increase ramp-up only"
-      ],
+      "options": ["Check data uniqueness, correlation scope, shared vars", "Add more listeners and rerun at 50 users", "Run the 50 users in GUI mode instead", "Increase the ramp-up time and nothing else"],
       "correct": 0,
       "explanation": "Concurrency issues."
     }

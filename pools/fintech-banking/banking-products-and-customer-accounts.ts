@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A customer sees different balances on their statement and in the app. What concept explains it?",
-      "options": [
-        "Exchange rates",
-        "Interest rates",
-        "Ledger balance versus available balance",
-        "Branch hours"
-      ],
+      "options": ["Exchange rates applied to the account", "Interest rates applied to the balance", "Ledger balance versus available balance", "Branch opening hours for the bank"],
       "correct": 2,
       "explanation": "Use case 2."
     },
@@ -34,12 +29,7 @@ export const pool: TopicPool = {
     {
       "section": "Deposit accounts",
       "question": "Which account is the everyday account for payments, cards and transfers?",
-      "options": [
-        "Current or checking account",
-        "Fixed deposit",
-        "Mortgage",
-        "Prepaid card"
-      ],
+      "options": ["Current or checking account", "Fixed deposit account", "Mortgage loan account", "Prepaid card account"],
       "correct": 0,
       "explanation": "Current account."
     },
@@ -82,12 +72,7 @@ export const pool: TopicPool = {
     {
       "section": "Deposit accounts",
       "question": "Which account usually pays little or no interest?",
-      "options": [
-        "Current or checking account",
-        "Fixed deposit",
-        "Savings account",
-        "Term deposit"
-      ],
+      "options": ["Current or checking account", "Fixed deposit account", "Savings account", "Term deposit account"],
       "correct": 0,
       "explanation": "Low interest."
     },
@@ -154,12 +139,7 @@ export const pool: TopicPool = {
     {
       "section": "Loans and cards",
       "question": "What does a digital wallet store?",
-      "options": [
-        "Only photos",
-        "Only loyalty points",
-        "Payment credentials or a balance in an app or phone",
-        "Bank branch locations"
-      ],
+      "options": ["Only photos of the customer's cards", "Only loyalty points from shops", "Payment credentials or a balance on a phone", "Bank branch locations near the user"],
       "correct": 2,
       "explanation": "Wallet."
     },
@@ -178,24 +158,14 @@ export const pool: TopicPool = {
     {
       "section": "The account lifecycle",
       "question": "What is the first stage of the account lifecycle?",
-      "options": [
-        "Closure",
-        "Freeze",
-        "Active use",
-        "Application and onboarding"
-      ],
+      "options": ["Closure of the account", "A freeze on the account", "Active everyday use", "Application and onboarding"],
       "correct": 3,
       "explanation": "Stage 1."
     },
     {
       "section": "The account lifecycle",
       "question": "What happens during onboarding?",
-      "options": [
-        "Paying interest",
-        "Closing the account",
-        "Collecting customer details and identity documents",
-        "Issuing chargebacks"
-      ],
+      "options": ["Paying interest on the opening balance", "Closing any older accounts first", "Collecting details and identity documents", "Issuing chargebacks for old disputes"],
       "correct": 2,
       "explanation": "Onboarding."
     },
@@ -226,12 +196,7 @@ export const pool: TopicPool = {
     {
       "section": "The account lifecycle",
       "question": "What happens at closure?",
-      "options": [
-        "The balance is settled and the account is closed",
-        "The account is frozen forever",
-        "Interest doubles",
-        "The account reopens"
-      ],
+      "options": ["The balance is settled; the account closes", "The account is frozen forever with its balance", "Interest on the remaining balance doubles", "The account reopens automatically after a month"],
       "correct": 0,
       "explanation": "Closure."
     },
@@ -262,36 +227,21 @@ export const pool: TopicPool = {
     {
       "section": "Ownership, permissions and restrictions",
       "question": "What does ownership define?",
-      "options": [
-        "The interest rate",
-        "The card design",
-        "Who the account belongs to",
-        "The branch"
-      ],
+      "options": ["The interest rate on the account", "The design on the account's card", "Who the account belongs to", "The branch that holds the account"],
       "correct": 2,
       "explanation": "Ownership."
     },
     {
       "section": "Ownership, permissions and restrictions",
       "question": "Which ownership options exist?",
-      "options": [
-        "Only one person",
-        "Only businesses",
-        "One person, joint owners or a business",
-        "Only banks"
-      ],
+      "options": ["Only one person, never joint", "Only businesses, never people", "One person, joint owners or a business", "Only banks, on behalf of customers"],
       "correct": 2,
       "explanation": "Ownership types."
     },
     {
       "section": "Ownership, permissions and restrictions",
       "question": "What do permissions define?",
-      "options": [
-        "The account number format",
-        "Who can do what, such as view, pay or approve",
-        "The interest rate",
-        "The currency"
-      ],
+      "options": ["The format of the account number", "Who can do what, e.g. view, pay or approve", "The interest rate paid on the account", "The currency the account is held in"],
       "correct": 1,
       "explanation": "Permissions."
     },
@@ -310,36 +260,21 @@ export const pool: TopicPool = {
     {
       "section": "Ownership, permissions and restrictions",
       "question": "Restriction vs freeze: which is stronger?",
-      "options": [
-        "A restriction",
-        "They're identical",
-        "Neither affects money",
-        "A freeze, because it stops money leaving the account"
-      ],
+      "options": ["A restriction, which closes the account", "They're identical in effect", "Neither one affects the money", "A freeze — it stops money leaving"],
       "correct": 3,
       "explanation": "Freeze."
     },
     {
       "section": "Ownership, permissions and restrictions",
       "question": "Where must account rules like freezes be enforced?",
-      "options": [
-        "On every transaction, not just in the user interface",
-        "Only in the app UI",
-        "Only in monthly statements",
-        "Nowhere"
-      ],
+      "options": ["On every transaction, not just in the UI", "Only in the mobile app's screens", "Only on the monthly statements", "Nowhere — they're only advisory"],
       "correct": 0,
       "explanation": "Server-side enforcement."
     },
     {
       "section": "Ownership, permissions and restrictions",
       "question": "A frozen account receives a payment from an API that skips the UI. What should happen if rules are built correctly?",
-      "options": [
-        "The payment ignores the freeze",
-        "The rules still apply because they're enforced on every transaction",
-        "The account closes",
-        "The UI crashes"
-      ],
+      "options": ["The payment ignores the freeze completely", "The rules still apply on every transaction", "The account is closed automatically", "The user interface crashes"],
       "correct": 1,
       "explanation": "Enforcement."
     },
@@ -358,24 +293,14 @@ export const pool: TopicPool = {
     {
       "section": "Interest, fees and balances",
       "question": "What is the available balance usually?",
-      "options": [
-        "The ledger balance plus holds",
-        "The ledger balance minus holds and pending debits",
-        "The credit limit",
-        "Last month's balance"
-      ],
+      "options": ["The ledger balance plus any holds on it", "Ledger balance minus holds and pending debits", "The credit limit agreed on the account", "Last month's closing balance on the statement"],
       "correct": 1,
       "explanation": "Available balance."
     },
     {
       "section": "Interest, fees and balances",
       "question": "When do ledger and available balances differ?",
-      "options": [
-        "Never",
-        "When money is reserved but not yet posted",
-        "Only on weekends",
-        "Only for loans"
-      ],
+      "options": ["Never — the two always match exactly", "When money is reserved but not yet posted", "Only on weekends and bank holidays", "Only for loan and mortgage accounts"],
       "correct": 1,
       "explanation": "Holds."
     },
@@ -406,12 +331,7 @@ export const pool: TopicPool = {
     {
       "section": "Interest, fees and balances",
       "question": "Who is charged interest on a loan?",
-      "options": [
-        "The customer (borrower)",
-        "The bank",
-        "The regulator",
-        "The merchant"
-      ],
+      "options": ["The customer (borrower)", "The bank lending the money", "The regulator overseeing it", "The merchant selling the goods"],
       "correct": 0,
       "explanation": "Loan interest."
     },
@@ -442,24 +362,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: design a digital account lifecycle",
       "question": "What should the lifecycle design show besides the states?",
-      "options": [
-        "Only the logo",
-        "The checks between states and who or what can move an account between them",
-        "Only the interest rate",
-        "Nothing"
-      ],
+      "options": ["Only the logo shown on each of the screens", "The checks between states, and who moves accounts", "Only the interest rate that applies in each state", "Nothing beyond the list of states themselves"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Practical: design a digital account lifecycle",
       "question": "For each state, what should you list?",
-      "options": [
-        "The staff on duty",
-        "What actions the state allows",
-        "The branch address",
-        "The card colour"
-      ],
+      "options": ["The staff on duty for that state", "What actions the state allows", "The branch address for the account", "The colour of the account's card"],
       "correct": 1,
       "explanation": "Practical."
     },
@@ -490,12 +400,7 @@ export const pool: TopicPool = {
     {
       "section": "The account lifecycle",
       "question": "Why might an account be restricted rather than frozen?",
-      "options": [
-        "Restrictions close accounts",
-        "Restrictions delete data",
-        "To limit certain actions while keeping it usable",
-        "They're the same"
-      ],
+      "options": ["Restrictions close the account entirely", "Restrictions delete the customer's data", "To limit some actions but keep it usable", "They're the same thing in practice"],
       "correct": 2,
       "explanation": "Partial limits."
     },
@@ -526,36 +431,21 @@ export const pool: TopicPool = {
     {
       "section": "Loans and cards",
       "question": "Which product could be stored in a digital wallet on a phone?",
-      "options": [
-        "A mortgage deed",
-        "A branch",
-        "A trial balance",
-        "A card's payment credentials"
-      ],
+      "options": ["A mortgage deed for a house", "A bank branch's address", "A trial balance for the bank", "A card's payment credentials"],
       "correct": 3,
       "explanation": "Wallet."
     },
     {
       "section": "The account lifecycle",
       "question": "A customer fails identity verification. What should happen?",
-      "options": [
-        "It opens anyway",
-        "It's closed with a balance",
-        "The account isn't opened until checks are passed",
-        "It's frozen with money in it"
-      ],
+      "options": ["The account opens anyway, to be fixed later", "It's opened, then closed with a balance", "It isn't opened until checks pass", "It's frozen with money already in it"],
       "correct": 2,
       "explanation": "Verification gate."
     },
     {
       "section": "Interest, fees and balances",
       "question": "Can the available balance ever be higher than the ledger balance?",
-      "options": [
-        "Always",
-        "Only on Fridays",
-        "Only for loans",
-        "Not usually; holds and pending debits make it lower or equal"
-      ],
+      "options": ["Yes — always, for every type of account", "Only on Fridays, before weekend posting", "Only for loan accounts with overpayments", "Not usually — holds keep it lower or equal"],
       "correct": 3,
       "explanation": "Typical rule."
     },
@@ -574,12 +464,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why is account design central to banking software?",
-      "options": [
-        "Accounts rarely change",
-        "Banks don't use accounts",
-        "Only marketing uses accounts",
-        "Most banking software is about opening, changing and enforcing rules on products and accounts"
-      ],
+      "options": ["Accounts rarely change once they're opened", "Banks don't really use accounts any more", "Only the marketing team works with accounts", "Most banking software manages products and accounts"],
       "correct": 3,
       "explanation": "Lesson intro."
     },
@@ -598,12 +483,7 @@ export const pool: TopicPool = {
     {
       "section": "Interest, fees and balances",
       "question": "A $10 transfer fee is applied. Which balance changes once it posts?",
-      "options": [
-        "Only the credit limit",
-        "Nothing",
-        "Only the interest rate",
-        "The ledger balance (and available balance)"
-      ],
+      "options": ["Only the credit limit on the account", "Nothing — fees don't touch balances", "Only the interest rate on the account", "The ledger balance (and the available one)"],
       "correct": 3,
       "explanation": "Posted fee."
     }

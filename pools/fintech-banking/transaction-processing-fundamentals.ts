@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A card purchase is approved but the merchant hasn't been paid. Why?",
-      "options": [
-        "The card network lost the money",
-        "Approval means no payment is due",
-        "The bank forgot",
-        "Authorization comes before clearing and settlement"
-      ],
+      "options": ["The card network lost the money in transit", "Approval means no payment is due at all", "The bank forgot to send the payment", "Authorization comes before clearing and settlement"],
       "correct": 3,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "A transfer is stuck in 'pending'. What helps you investigate?",
-      "options": [
-        "Changing its amount",
-        "Deleting it",
-        "Restarting the app",
-        "Knowing which processing stages it must pass through"
-      ],
+      "options": ["Changing its amount to force a retry", "Deleting it and asking for a new one", "Restarting the app to refresh the status", "Knowing which stages it must pass through"],
       "correct": 3,
       "explanation": "Use case 2."
     },
@@ -154,24 +144,14 @@ export const pool: TopicPool = {
     {
       "section": "The transaction lifecycle",
       "question": "What is the final stage of the lifecycle?",
-      "options": [
-        "Initiation",
-        "Validation",
-        "Notification and reporting",
-        "Routing"
-      ],
+      "options": ["Initiation by the customer", "Validation of the details", "Notification and reporting", "Routing to the right rail"],
       "correct": 2,
       "explanation": "Stage 11."
     },
     {
       "section": "The transaction lifecycle",
       "question": "Do all payment rails go through every stage in the same order?",
-      "options": [
-        "Yes, always identical",
-        "Only card payments do",
-        "Only wires do",
-        "No, stages vary by rail and may be asynchronous or combined"
-      ],
+      "options": ["Yes — always identical for every rail", "Only card payments follow every stage", "Only wire transfers follow every stage", "No — stages vary by rail and may overlap"],
       "correct": 3,
       "explanation": "Course note."
     },
@@ -214,12 +194,7 @@ export const pool: TopicPool = {
     {
       "section": "Authentication versus authorization",
       "question": "What does authorization decide?",
-      "options": [
-        "Whether this transaction is allowed",
-        "Who the customer is",
-        "The customer's address",
-        "The bank's logo"
-      ],
+      "options": ["Whether this transaction may proceed", "Who the customer really is, by ID check", "Where the customer lives, for statements", "Which logo the bank shows on the receipt"],
       "correct": 0,
       "explanation": "Authorization."
     },
@@ -262,36 +237,21 @@ export const pool: TopicPool = {
     {
       "section": "Limits, screening and holds",
       "question": "Which limits might a transaction be checked against?",
-      "options": [
-        "Only yearly",
-        "Only by branch colour",
-        "None",
-        "Per transaction, daily or by channel"
-      ],
+      "options": ["Only yearly totals for the account", "Only by the colour of the branch", "None — amounts are never limited", "Per transaction, per day or by channel"],
       "correct": 3,
       "explanation": "Limits."
     },
     {
       "section": "Limits, screening and holds",
       "question": "What does a hold do?",
-      "options": [
-        "Posts the transaction immediately",
-        "Deletes the transaction",
-        "Reserves funds so the available balance drops before anything is posted",
-        "Increases the ledger balance"
-      ],
+      "options": ["Posts the transaction to the ledger at once", "Deletes the transaction from the records", "Reserves funds, lowering the available balance", "Increases the ledger balance temporarily"],
       "correct": 2,
       "explanation": "Hold."
     },
     {
       "section": "Limits, screening and holds",
       "question": "When is a hold released?",
-      "options": [
-        "When the transaction posts, or is cancelled or expires",
-        "Never",
-        "Only at year end",
-        "When the customer logs in"
-      ],
+      "options": ["When it posts, is cancelled or expires", "Never — holds are permanent", "Only at the end of the year", "When the customer next logs in"],
       "correct": 0,
       "explanation": "Release."
     },
@@ -322,48 +282,28 @@ export const pool: TopicPool = {
     {
       "section": "Posting, clearing and settlement",
       "question": "What does posting do?",
-      "options": [
-        "Moves money between banks",
-        "Authenticates the user",
-        "Routes the payment",
-        "Records the financial entries in the ledger"
-      ],
+      "options": ["Moves money between two banks", "Authenticates the customer's login", "Routes the payment to a rail", "Records the entries in the ledger"],
       "correct": 3,
       "explanation": "Posting."
     },
     {
       "section": "Posting, clearing and settlement",
       "question": "What is clearing?",
-      "options": [
-        "Recording entries in the ledger",
-        "Exchanging transaction details between institutions and calculating who owes whom",
-        "Verifying identity",
-        "Sending a receipt"
-      ],
+      "options": ["Recording the entries in the bank's ledger", "Banks exchanging details and netting what's owed", "Verifying the customer's identity at login", "Sending the customer a receipt by email"],
       "correct": 1,
       "explanation": "Clearing."
     },
     {
       "section": "Posting, clearing and settlement",
       "question": "What is settlement?",
-      "options": [
-        "The actual discharge of obligations, when funds move between institutions",
-        "Checking the PIN",
-        "Placing a hold",
-        "Calculating interest"
-      ],
+      "options": ["Funds actually moving between institutions", "Checking the customer's PIN at the terminal", "Placing a hold on the customer's balance", "Calculating interest on the account"],
       "correct": 0,
       "explanation": "Settlement."
     },
     {
       "section": "Posting, clearing and settlement",
       "question": "Does authorization mean the merchant has received funds?",
-      "options": [
-        "Yes, always",
-        "No, settlement often happens later",
-        "Only for debit cards",
-        "Only online"
-      ],
+      "options": ["Yes — always, at the same moment", "No — settlement often happens later", "Only for debit card payments", "Only for online payments"],
       "correct": 1,
       "explanation": "Course point."
     },
@@ -418,24 +358,14 @@ export const pool: TopicPool = {
     {
       "section": "Completion, failure, decline and pending",
       "question": "When is a transaction completed?",
-      "options": [
-        "When it's initiated",
-        "When it's declined",
-        "When all required stages are done",
-        "When it's pending"
-      ],
+      "options": ["When it's first initiated", "When it's declined by the bank", "When all required stages are done", "While it's still pending"],
       "correct": 2,
       "explanation": "Completed."
     },
     {
       "section": "Completion, failure, decline and pending",
       "question": "Why must statuses be accurate?",
-      "options": [
-        "For decoration",
-        "They don't matter",
-        "So a pending payment isn't shown as failed or completed to customers and support",
-        "To slow processing"
-      ],
+      "options": ["It's decoration for the app's screens", "They don't really matter to anyone", "So pending isn't shown as failed or done", "To slow processing down deliberately"],
       "correct": 2,
       "explanation": "Accuracy."
     },
@@ -478,24 +408,14 @@ export const pool: TopicPool = {
     {
       "section": "Example: a $100 card payment",
       "question": "Who approves or declines the card payment?",
-      "options": [
-        "The merchant",
-        "The issuer (the customer's bank)",
-        "The acquirer",
-        "The card network"
-      ],
+      "options": ["The merchant selling the goods", "The issuer (the customer's bank)", "The acquirer (the merchant's bank)", "The card network routing it"],
       "correct": 1,
       "explanation": "Issuer."
     },
     {
       "section": "Example: a $100 card payment",
       "question": "What happens after the customer gets a receipt?",
-      "options": [
-        "Capture, clearing and settlement follow as applicable",
-        "Nothing else",
-        "The card is cancelled",
-        "The issuer pays the customer"
-      ],
+      "options": ["Capture, clearing and settlement, as applicable", "Nothing else happens after the receipt", "The card is cancelled for security", "The issuer pays the customer back"],
       "correct": 0,
       "explanation": "After auth."
     },
@@ -514,24 +434,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: trace two transactions",
       "question": "Which two transactions do you trace in the practical?",
-      "options": [
-        "A mortgage and a fixed deposit",
-        "A debit card purchase and a bank transfer",
-        "Two balance inquiries",
-        "Two refunds"
-      ],
+      "options": ["A mortgage and a fixed deposit account", "A debit card purchase and a bank transfer", "Two balance inquiries on one account", "Two refunds for the same purchase"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Practical: trace two transactions",
       "question": "For each stage in the practical, what do you record?",
-      "options": [
-        "Only the time",
-        "Only the amount",
-        "Which system does the work, what's checked, and the effect on ledger and available balances",
-        "Nothing"
-      ],
+      "options": ["Only the time at which each stage happened", "Only the amount at each of the stages", "The system, its checks and balance effects", "Nothing — the stages are only read through"],
       "correct": 2,
       "explanation": "Practical."
     },
@@ -574,24 +484,14 @@ export const pool: TopicPool = {
     {
       "section": "Limits, screening and holds",
       "question": "A customer tries to send $6,000 with a $5,000 daily limit. What should happen?",
-      "options": [
-        "The transaction is declined or held for review",
-        "It goes through",
-        "The limit doubles",
-        "The account closes"
-      ],
+      "options": ["It's declined, or held for review", "It goes through anyway", "The limit doubles for the day", "The account is closed"],
       "correct": 0,
       "explanation": "Limits."
     },
     {
       "section": "Why should you know this?",
       "question": "Where do bugs and failures in transaction processing tend to happen?",
-      "options": [
-        "Only in the app's colours",
-        "Only at the ATM",
-        "Nowhere",
-        "Between the many steps behind a payment"
-      ],
+      "options": ["Only in the colours used by the app", "Only at the ATM when cash is dispensed", "Nowhere — processing is reliable", "In the gaps between a payment's many steps"],
       "correct": 3,
       "explanation": "Lesson intro."
     },

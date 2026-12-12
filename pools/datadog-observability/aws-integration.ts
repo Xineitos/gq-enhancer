@@ -22,12 +22,7 @@ export const pool: TopicPool = {
     {
       "section": "Agentless vs Agent",
       "question": "Why use the AWS integration if you also install the Agent?",
-      "options": [
-        "The Agent doesn't work on AWS",
-        "It's required by law",
-        "Managed services like RDS, Lambda and ELB can't run the Agent",
-        "It replaces logs"
-      ],
+      "options": ["The Agent doesn't work on AWS virtual machines", "Using it is required by AWS's terms of service", "Managed services like RDS and Lambda can't run it", "It replaces the need to collect any logs"],
       "correct": 2,
       "explanation": "Both are used."
     },
@@ -46,24 +41,14 @@ export const pool: TopicPool = {
     {
       "section": "Agentless vs Agent",
       "question": "How does the integration read data?",
-      "options": [
-        "By SSH into each service",
-        "Through the Agent only",
-        "By email",
-        "Through CloudWatch using an IAM role"
-      ],
+      "options": ["By opening SSH sessions to each managed service", "Through the Agent installed on every service", "By parsing AWS billing emails sent each day", "Through CloudWatch using an IAM role"],
       "correct": 3,
       "explanation": "Agentless."
     },
     {
       "section": "How it connects",
       "question": "What does Datadog's CloudFormation template create?",
-      "options": [
-        "An IAM role Datadog's AWS account can assume",
-        "Access keys emailed to Datadog",
-        "An EC2 instance",
-        "A database"
-      ],
+      "options": ["An IAM role Datadog's AWS account can assume", "Access keys that are emailed to Datadog", "An EC2 instance that runs the Datadog Agent", "A database that stores the AWS metrics"],
       "correct": 0,
       "explanation": "Role delegation."
     },
@@ -94,72 +79,42 @@ export const pool: TopicPool = {
     {
       "section": "Metric polling vs Metric Streams",
       "question": "How often does Datadog poll CloudWatch by default?",
-      "options": [
-        "Every second",
-        "About every 10 minutes",
-        "Once a day",
-        "Never"
-      ],
+      "options": ["Every second, for near-real-time graphs", "About every 10 minutes", "Once a day, after AWS billing closes", "Never — CloudWatch has to push the data"],
       "correct": 1,
       "explanation": "Polling interval."
     },
     {
       "section": "Metric polling vs Metric Streams",
       "question": "What do CloudWatch Metric Streams do?",
-      "options": [
-        "Poll every hour",
-        "Push metrics through Kinesis Firehose in 2 to 3 minutes",
-        "Delete metrics",
-        "Store logs"
-      ],
+      "options": ["Poll CloudWatch every hour for every namespace", "Push metrics through Kinesis Firehose in 2 to 3 minutes", "Delete old metrics from CloudWatch after export", "Store CloudWatch logs in Datadog's archive"],
       "correct": 1,
       "explanation": "Lower latency."
     },
     {
       "section": "Metric polling vs Metric Streams",
       "question": "Downside of Metric Streams?",
-      "options": [
-        "Slower data",
-        "No metrics",
-        "More cost on the AWS side",
-        "Needs SSH"
-      ],
+      "options": ["The data arrives more slowly than polling", "No metrics are sent until the stream warms up", "More cost on the AWS side", "Each stream needs SSH access to work"],
       "correct": 2,
       "explanation": "Cost trade-off."
     },
     {
       "section": "Metric polling vs Metric Streams",
       "question": "Should labs use Metric Streams?",
-      "options": [
-        "Yes always",
-        "No, default polling is enough",
-        "Only on weekends",
-        "Required"
-      ],
+      "options": ["Yes, always, for every account and region", "No, default polling is enough", "Only on weekends, when traffic is lower", "Yes — the integration requires them"],
       "correct": 1,
       "explanation": "Save cost."
     },
     {
       "section": "Controlling metric flow and cost",
       "question": "Why turn off unused namespaces?",
-      "options": [
-        "They break the Agent",
-        "AWS requires it",
-        "To speed SSH",
-        "Each enabled namespace creates metrics you pay for"
-      ],
+      "options": ["They break the Agent on EC2 instances", "AWS requires them to be disabled", "To make SSH connections faster", "Each namespace creates metrics you pay for"],
       "correct": 3,
       "explanation": "Cost control."
     },
     {
       "section": "Controlling metric flow and cost",
       "question": "How can you limit collection to some instances?",
-      "options": [
-        "Delete other instances",
-        "Filter by tag, e.g. datadog:monitored",
-        "Use a different site",
-        "Disable IAM"
-      ],
+      "options": ["Delete the instances you don't want to see", "Filter by tag, e.g. datadog:monitored", "Use a different Datadog site for them", "Disable IAM for the other instances"],
       "correct": 1,
       "explanation": "Tag filters."
     },
@@ -190,12 +145,7 @@ export const pool: TopicPool = {
     {
       "section": "CloudWatch logs",
       "question": "What ships CloudWatch logs to Datadog?",
-      "options": [
-        "The Datadog Forwarder Lambda or a Firehose delivery stream",
-        "The Agent on RDS",
-        "S3 lifecycle rules",
-        "IAM"
-      ],
+      "options": ["The Datadog Forwarder Lambda or Firehose", "The Agent installed on each RDS instance", "S3 lifecycle rules that copy the logs", "An IAM policy attached to each log group"],
       "correct": 0,
       "explanation": "Log shipping."
     },
@@ -226,36 +176,21 @@ export const pool: TopicPool = {
     {
       "section": "CloudWatch logs",
       "question": "How do you find Lambda logs in Datadog?",
-      "options": [
-        "Logs > Explorer with source:lambda",
-        "APM > Profiles",
-        "Host Map",
-        "Synthetics"
-      ],
+      "options": ["Logs > Explorer with source:lambda", "APM > Profiles, filtered by function", "Host Map, grouped by function", "Synthetics, under API tests"],
       "correct": 0,
       "explanation": "Search."
     },
     {
       "section": "Hands-on lab: connect AWS",
       "question": "Where do you start the AWS integration in Datadog?",
-      "options": [
-        "APM > Services",
-        "Logs > Pipelines",
-        "Monitors > New",
-        "Integrations > Amazon Web Services > Add AWS Account"
-      ],
+      "options": ["APM > Services > Add service from AWS", "Logs > Pipelines > Add AWS source", "Monitors > New monitor > AWS account", "Integrations > Amazon Web Services > Add account"],
       "correct": 3,
       "explanation": "Integration tile."
     },
     {
       "section": "Hands-on lab: connect AWS",
       "question": "Which setup option does the lab choose?",
-      "options": [
-        "CloudFormation quick-create",
-        "Manual access keys",
-        "Email setup",
-        "SSH tunnel"
-      ],
+      "options": ["CloudFormation quick-create", "Manual access keys pasted into Datadog", "Email setup with a link from AWS support", "An SSH tunnel into the AWS account"],
       "correct": 0,
       "explanation": "Recommended path."
     },
@@ -274,24 +209,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: connect AWS",
       "question": "Where should the EC2 instance appear?",
-      "options": [
-        "Logs > Explorer",
-        "Synthetics",
-        "Notebooks",
-        "Infrastructure > Host Map"
-      ],
+      "options": ["Logs > Explorer, as a log source", "Synthetics, as a monitored endpoint", "Notebooks, as an embedded graph", "Infrastructure > Host Map"],
       "correct": 3,
       "explanation": "Host Map."
     },
     {
       "section": "Hands-on lab: connect AWS",
       "question": "Which services does the lab keep enabled?",
-      "options": [
-        "EC2, Lambda and later RDS",
-        "All of them",
-        "None",
-        "Only S3"
-      ],
+      "options": ["EC2, Lambda and later RDS", "Every service, with all namespaces", "None — only the Agent is used", "Only S3, for the log archive"],
       "correct": 0,
       "explanation": "Minimal set."
     },
@@ -418,36 +343,21 @@ export const pool: TopicPool = {
     {
       "section": "How it connects",
       "question": "Who assumes the IAM role?",
-      "options": [
-        "Your laptop",
-        "Datadog's AWS account",
-        "Every user",
-        "CloudWatch"
-      ],
+      "options": ["Your laptop, through the AWS CLI", "Datadog's AWS account", "Every user who logs in to Datadog", "CloudWatch, on Datadog's behalf"],
       "correct": 1,
       "explanation": "Cross-account role."
     },
     {
       "section": "Hands-on lab: connect AWS",
       "question": "What should you check if the instance doesn't appear?",
-      "options": [
-        "The CSS",
-        "The JVM heap",
-        "The integration setup and tag filters",
-        "The DNS of Datadog"
-      ],
+      "options": ["The CSS of the Datadog web app", "The JVM heap of the lab service", "The integration setup and tag filters", "The DNS records for Datadog's site"],
       "correct": 2,
       "explanation": "Troubleshooting."
     },
     {
       "section": "Controlling metric flow and cost",
       "question": "Where do you disable unused services?",
-      "options": [
-        "Host Map",
-        "APM",
-        "Notebooks",
-        "The integration's Metric Collection tab"
-      ],
+      "options": ["The Host Map's filter settings", "The APM service settings page", "A notebook that lists services", "The integration's Metric Collection tab"],
       "correct": 3,
       "explanation": "Integration settings."
     },
@@ -466,24 +376,14 @@ export const pool: TopicPool = {
     {
       "section": "CloudWatch logs",
       "question": "What triggers the Forwarder for new log lines?",
-      "options": [
-        "The CloudWatch log subscription",
-        "A cron job on EC2",
-        "A dashboard",
-        "A monitor"
-      ],
+      "options": ["The CloudWatch log subscription", "A cron job that runs on the EC2 instance", "A dashboard that refreshes every minute", "A monitor that fires on new log groups"],
       "correct": 0,
       "explanation": "Event-driven."
     },
     {
       "section": "How it connects",
       "question": "Do you need to rotate keys with the role-based setup?",
-      "options": [
-        "No long-lived keys to rotate",
-        "Yes, daily",
-        "Yes, hourly",
-        "Only secret keys"
-      ],
+      "options": ["No long-lived keys to rotate", "Yes, daily, using a scheduled Lambda", "Yes, hourly, through CloudFormation", "Only the secret keys, not the access keys"],
       "correct": 0,
       "explanation": "Role benefit."
     },
@@ -526,24 +426,14 @@ export const pool: TopicPool = {
     {
       "section": "Agentless vs Agent",
       "question": "What do AWS tags add when imported?",
-      "options": [
-        "Context to filter and group AWS resources",
-        "Extra cost only",
-        "Nothing",
-        "Security keys"
-      ],
+      "options": ["Context to filter and group AWS resources", "Extra cost, with nothing gained in return", "Nothing — tags are dropped on import", "Security keys used to read the resources"],
       "correct": 0,
       "explanation": "Tag enrichment."
     },
     {
       "section": "How it connects",
       "question": "Which IAM concept lets another account act in yours safely?",
-      "options": [
-        "Role assumption with a trust policy",
-        "Sharing root password",
-        "Public S3 bucket",
-        "Open security group"
-      ],
+      "options": ["Role assumption with a trust policy", "Sharing the root account password", "A public S3 bucket for the data", "An open security group to Datadog"],
       "correct": 0,
       "explanation": "Trust policy."
     },
@@ -562,24 +452,14 @@ export const pool: TopicPool = {
     {
       "section": "Controlling metric flow and cost",
       "question": "Why disable namespaces you don't use in a lab?",
-      "options": [
-        "They're illegal",
-        "To save cost and keep the account clean",
-        "They slow SSH",
-        "Required by AWS"
-      ],
+      "options": ["Unused namespaces are against AWS policy", "To save cost and keep the account clean", "They slow down SSH access to the VM", "AWS requires them to be disabled"],
       "correct": 1,
       "explanation": "Hygiene."
     },
     {
       "section": "Hands-on lab: connect AWS",
       "question": "Check yourself: what three things confirm success?",
-      "options": [
-        "Only a login",
-        "A green AWS icon",
-        "VM in Host Map, aws.ec2.cpuutilization data, Lambda logs searchable",
-        "A new tag"
-      ],
+      "options": ["Only a successful login to the Datadog console", "A green AWS icon on the integrations page", "VM in Host Map, EC2 CPU data, Lambda logs found", "A new tag appears on the EC2 instance in AWS"],
       "correct": 2,
       "explanation": "Verification."
     },
@@ -598,12 +478,7 @@ export const pool: TopicPool = {
     {
       "section": "Metric polling vs Metric Streams",
       "question": "When might Metric Streams be worth the cost?",
-      "options": [
-        "In a hobby lab",
-        "When you need fresher cloud metrics for alerting",
-        "Never",
-        "For logs only"
-      ],
+      "options": ["In a hobby lab with a handful of resources", "When you need fresher cloud metrics for alerting", "Never — polling is always good enough", "For logs only, since metrics are polled"],
       "correct": 1,
       "explanation": "Latency need."
     }

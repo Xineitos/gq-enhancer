@@ -24,12 +24,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Why should you know this?",
       "question": "Why profile in production instead of only locally?",
-      "options": [
-        "Local is always the same",
-        "Required by law",
-        "Real traffic and data reveal problems local runs miss",
-        "No reason"
-      ],
+      "options": ["Local runs always behave the same as production", "Regulations require production profiling", "Real traffic and data show issues local runs miss", "There's no real reason to profile production"],
       "correct": 2,
       "explanation": "Realism."
     },
@@ -50,12 +45,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Why should you know this?",
       "question": "Profiler answers which question that traces can't?",
-      "options": [
-        "Which service called which",
-        "What the user clicked",
-        "Which method inside the service is using CPU or memory",
-        "What DNS returned"
-      ],
+      "options": ["Which service called which other service", "What the user clicked before the error", "Which method in the service uses CPU or memory", "What DNS returned for each outbound call"],
       "correct": 2,
       "explanation": "Inside code."
     },
@@ -63,12 +53,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Correct SRE debugging order?",
-      "options": [
-        "Fix first, then alert",
-        "Profile first always",
-        "Alert, dashboard, trace, profile or logs, fix, verify",
-        "Random"
-      ],
+      "options": ["Fix first, then add an alert for next time", "Profile first, always, before anything else", "Alert, dashboard, trace, profile or logs, fix, verify", "In any order, as long as it's fixed"],
       "correct": 2,
       "explanation": "Loop."
     },
@@ -76,12 +61,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "After deploying a fix, what's the last step?",
-      "options": [
-        "Verify metrics return to normal and compare profiles",
-        "Close laptop",
-        "Delete monitors",
-        "Nothing"
-      ],
+      "options": ["Verify metrics recover; compare profiles", "Close the incident and move on to the next task", "Delete the monitors that fired during the incident", "Nothing — a successful deploy is enough proof"],
       "correct": 0,
       "explanation": "Verify."
     },
@@ -89,12 +69,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Where do you jump from a slow trace to profiles?",
-      "options": [
-        "Billing",
-        "The Code Hotspots / Profiles tab on the span",
-        "Host Map",
-        "Notebook list"
-      ],
+      "options": ["The billing page for the service", "The span's Code Hotspots / Profiles tab", "The Host Map for the host", "The notebook list for the service"],
       "correct": 1,
       "explanation": "Linked."
     },
@@ -102,12 +77,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Why compare profiles before and after a deploy?",
-      "options": [
-        "Decoration",
-        "To prove what changed in CPU or allocation",
-        "Required",
-        "No reason"
-      ],
+      "options": ["It's decoration for the release notes", "To prove what changed in CPU or allocation", "Datadog requires a comparison per deploy", "There's no real reason to compare them"],
       "correct": 1,
       "explanation": "Comparison."
     },
@@ -180,12 +150,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Wall time profile includes what?",
-      "options": [
-        "Only CPU",
-        "Only GC",
-        "Only allocations",
-        "All time, including waiting on I/O and locks"
-      ],
+      "options": ["Only time spent running on the CPU", "Only time spent in garbage collection", "Only time spent allocating memory", "All time, including I/O and lock waits"],
       "correct": 3,
       "explanation": "Wall clock."
     },
@@ -193,12 +158,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Which profile counts thrown exceptions?",
-      "options": [
-        "CPU",
-        "Lock",
-        "Heap",
-        "Exception profile"
-      ],
+      "options": ["CPU profile", "Lock profile", "Heap profile", "Exception profile"],
       "correct": 3,
       "explanation": "Exceptions."
     },
@@ -206,12 +166,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Which profile shows I/O reads and writes?",
-      "options": [
-        "CPU",
-        "File and socket I/O profiles",
-        "Lock",
-        "Allocation"
-      ],
+      "options": ["CPU time profile", "File and socket I/O profiles", "Lock contention profile", "Allocation profile"],
       "correct": 1,
       "explanation": "I/O."
     },
@@ -219,12 +174,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Flame graph in a CPU profile: widest frame means?",
-      "options": [
-        "Most recent call",
-        "Most CPU time spent there (including children)",
-        "Alphabetical",
-        "Least time"
-      ],
+      "options": ["The most recent call in the stack", "Most CPU time spent there (including children)", "Frames are sorted alphabetically by name", "The least time spent anywhere in the code"],
       "correct": 1,
       "explanation": "Width."
     },
@@ -232,12 +182,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "How do you enable the Java profiler?",
-      "options": [
-        "Install a new Agent type",
-        "Not possible",
-        "Only on Windows",
-        "-Ddd.profiling.enabled=true with the Java tracer"
-      ],
+      "options": ["Install a separate profiler Agent type", "It isn't possible for Java services", "Only on Windows hosts, via the MSI", "-Ddd.profiling.enabled=true with the tracer"],
       "correct": 3,
       "explanation": "Flag."
     },
@@ -245,12 +190,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Which JDK feature powers parts of Java profiling?",
-      "options": [
-        "JMX only",
-        "Java Flight Recorder (and Datadog's native profiler)",
-        "Javadoc",
-        "JShell"
-      ],
+      "options": ["JMX beans exposed by the JVM", "Java Flight Recorder (plus Datadog's)", "Javadoc comments in the code", "JShell sessions run on the host"],
       "correct": 1,
       "explanation": "JFR."
     },
@@ -258,12 +198,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "GC time high in profiles. Likely cause?",
-      "options": [
-        "Network latency",
-        "Low traffic",
-        "Heavy allocations or a growing heap",
-        "Nothing"
-      ],
+      "options": ["Network latency to other services", "Low traffic reaching the service", "Heavy allocations or a growing heap", "Nothing — GC time is always high"],
       "correct": 2,
       "explanation": "GC."
     },
@@ -271,12 +206,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Self time vs total time in a frame?",
-      "options": [
-        "Same",
-        "Total excludes callees",
-        "Self is time in the method itself; total includes callees",
-        "Self includes callees"
-      ],
+      "options": ["They're the same measurement", "Total excludes callees; self includes them", "Self: the method alone; total: with callees", "Self includes callees; total doesn't"],
       "correct": 2,
       "explanation": "Times."
     },
@@ -284,12 +214,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: you add a CPU-heavy loop. Where does it show?",
-      "options": [
-        "CPU profile flame graph as a wide frame",
-        "Billing",
-        "Synthetics",
-        "Nothing"
-      ],
+      "options": ["CPU profile flame graph as a wide frame", "The billing page as a cost spike", "Synthetics as a failed test", "Nothing — loops aren't profiled"],
       "correct": 0,
       "explanation": "CPU break."
     },
@@ -297,12 +222,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: you add a list that grows forever. Which profile reveals it?",
-      "options": [
-        "Lock profile",
-        "Exception profile only",
-        "None",
-        "Live heap / allocation profiles"
-      ],
+      "options": ["The lock profile, as blocked threads", "The exception profile, and only that", "None — growth isn't profiled", "Live heap / allocation profiles"],
       "correct": 3,
       "explanation": "Leak."
     },
@@ -323,12 +243,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: you add slow string concatenation in a loop. Which profile?",
-      "options": [
-        "Allocation (and CPU) profile",
-        "Lock profile",
-        "Exceptions",
-        "None"
-      ],
+      "options": ["Allocation (and CPU) profile", "The lock profile, as contention", "The exception profile, as errors", "None — strings aren't profiled"],
       "correct": 0,
       "explanation": "Churn."
     },
@@ -336,12 +251,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: how do you confirm the fix?",
-      "options": [
-        "Assume",
-        "Compare profiles before and after the deploy",
-        "Restart",
-        "Delete profiles"
-      ],
+      "options": ["Assume it worked once deployed", "Compare profiles before and after the deploy", "Restart the service and watch it", "Delete the old profiles and start again"],
       "correct": 1,
       "explanation": "Compare."
     },
@@ -349,12 +259,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: how do you filter profiles to one version?",
-      "options": [
-        "Not possible",
-        "By colour",
-        "By host only",
-        "Filter by version tag"
-      ],
+      "options": ["It isn't possible to filter profiles", "By the colour of the flame graph", "By host only, not by version", "Filter by version tag"],
       "correct": 3,
       "explanation": "UST."
     },
@@ -362,12 +267,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: Code Hotspots on a span shows what?",
-      "options": [
-        "Billing",
-        "Which methods ran during that specific request",
-        "Monitors",
-        "Logs only"
-      ],
+      "options": ["Billing for the request's span", "Which methods ran during that request", "Monitors that fired for the request", "Logs only, with no code detail"],
       "correct": 1,
       "explanation": "Per-request."
     },
@@ -375,12 +275,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Why should you know this?",
       "question": "Profiling helps cut cloud cost how?",
-      "options": [
-        "It raises cost",
-        "No link",
-        "Finding wasteful code lets you use fewer resources",
-        "Only for logs"
-      ],
+      "options": ["It raises cost by adding profiling overhead", "There's no link between profiling and cost", "Removing waste lets you use fewer resources", "It only helps by reducing log volume"],
       "correct": 2,
       "explanation": "Efficiency."
     },
@@ -388,12 +283,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Watchdog flags a latency anomaly. Next step in the loop?",
-      "options": [
-        "Ignore",
-        "Delete Watchdog",
-        "Open the service page and slow traces",
-        "Restart all"
-      ],
+      "options": ["Ignore it until a monitor fires", "Delete the Watchdog story", "Open the service page and slow traces", "Restart every service at once"],
       "correct": 2,
       "explanation": "Investigate."
     },
@@ -401,12 +291,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Thread states over time are visible in which view?",
-      "options": [
-        "Billing",
-        "Synthetics",
-        "Timeline view of the profile",
-        "Host Map"
-      ],
+      "options": ["The billing usage page", "Synthetics test results", "Timeline view of the profile", "The Host Map by thread"],
       "correct": 2,
       "explanation": "Timeline."
     },
@@ -414,12 +299,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Which metric pairs well with an allocation profile?",
-      "options": [
-        "DNS time",
-        "CLS",
-        "GC pause time / jvm.gc metrics",
-        "Billing"
-      ],
+      "options": ["DNS resolution time", "CLS from RUM sessions", "GC pause time / jvm.gc metrics", "Monthly billing totals"],
       "correct": 2,
       "explanation": "GC metrics."
     },
@@ -427,12 +307,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: Comparison view highlights what?",
-      "options": [
-        "Methods whose CPU or allocation changed most",
-        "New hosts",
-        "Billing",
-        "Nothing"
-      ],
+      "options": ["Methods whose CPU or allocation changed most", "New hosts added since the last deploy", "Billing changes between versions", "Nothing beyond the version labels"],
       "correct": 0,
       "explanation": "Diff."
     },
@@ -440,12 +315,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Why should you know this?",
       "question": "Who benefits from profiling data?",
-      "options": [
-        "Only finance",
-        "Developers and SREs fixing performance",
-        "Only designers",
-        "Nobody"
-      ],
+      "options": ["Only the finance team, for budgets", "Developers and SREs fixing performance", "Only the design team, for UX", "Nobody in practice, day to day"],
       "correct": 1,
       "explanation": "Users."
     },
@@ -453,12 +323,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Trace shows a slow span with no child calls. Next?",
-      "options": [
-        "Assume network",
-        "Ignore",
-        "Add hosts",
-        "Check the profile for that span's code"
-      ],
+      "options": ["Assume it's the network and move on", "Ignore it as a one-off", "Add more hosts to spread the load", "Check the profile for that span's code"],
       "correct": 3,
       "explanation": "In-process time."
     },
@@ -466,12 +331,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Regex compiled on every request appears where?",
-      "options": [
-        "CPU and allocation profiles",
-        "Lock profile only",
-        "Nowhere",
-        "Billing"
-      ],
+      "options": ["CPU and allocation profiles", "The lock profile only", "Nowhere in any profile", "The billing page"],
       "correct": 0,
       "explanation": "Hot spot."
     },
@@ -479,12 +339,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "Profiles are aggregated over what period by default?",
-      "options": [
-        "Once a day",
-        "Short intervals (e.g. 60 s) collected continuously",
-        "Once a year",
-        "Only on demand"
-      ],
+      "options": ["Once a day, in a single snapshot", "Short intervals (about 60 s), continuously", "Once a year, for capacity reviews", "Only on demand, when you click record"],
       "correct": 1,
       "explanation": "Continuous."
     },
@@ -492,12 +347,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Hands-on lab: break it, then find it",
       "question": "Lab: why inject one problem at a time?",
-      "options": [
-        "Faster",
-        "So each profile change maps to one cause",
-        "Required",
-        "No reason"
-      ],
+      "options": ["It makes each lab step faster", "So each profile change maps to one cause", "Datadog requires one change at a time", "There's no real reason to do it"],
       "correct": 1,
       "explanation": "Isolation."
     },
@@ -505,12 +355,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Why should you know this?",
       "question": "Profiler vs APM traces?",
-      "options": [
-        "Same",
-        "Profiles show service map",
-        "Traces show memory",
-        "Traces show request flow across services; profiles show code cost inside a service"
-      ],
+      "options": ["They're the same thing with two names", "Profiles show the service map; traces show code", "Traces show memory; profiles show requests", "Traces: request flow; profiles: code cost"],
       "correct": 3,
       "explanation": "Complementary."
     },
@@ -518,12 +363,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "Profile types for Java",
       "question": "High lock wait but low CPU suggests?",
-      "options": [
-        "CPU-bound",
-        "Idle healthy",
-        "Disk full",
-        "Threads blocked on contention"
-      ],
+      "options": ["The service is CPU-bound", "The service is idle and healthy", "The disk is full on the host", "Threads blocked on contention"],
       "correct": 3,
       "explanation": "Contention."
     },
@@ -531,12 +371,7 @@ export const pool: MasterPool = {
       "topic": "continuous-profiler",
       "section": "The SRE debugging loop",
       "question": "Where should you write down the investigation?",
-      "options": [
-        "Nowhere",
-        "Slack only",
-        "A notebook or incident timeline",
-        "Memory"
-      ],
+      "options": ["Nowhere — it's in your head", "Only in Slack threads", "A notebook or incident timeline", "Only in your memory of it"],
       "correct": 2,
       "explanation": "Record."
     },
@@ -557,12 +392,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Why should you know this?",
       "question": "A bug only happens in production and you can't redeploy. Which tool helps?",
-      "options": [
-        "Synthetics",
-        "Live Debugging with dynamic instrumentation",
-        "Billing",
-        "Notebooks"
-      ],
+      "options": ["Synthetics browser tests on a schedule", "Live Debugging (dynamic instrumentation)", "The billing usage page for the service", "Notebooks with saved graphs from before"],
       "correct": 1,
       "explanation": "No redeploy."
     },
@@ -570,12 +400,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Why should you know this?",
       "question": "Main benefit of dynamic instrumentation?",
-      "options": [
-        "Add logs or snapshots to running code without restarting",
-        "Replaces testing",
-        "Speeds the CPU",
-        "Deletes logs"
-      ],
+      "options": ["Add logs or snapshots to running code, no restart", "It replaces the need for automated tests", "It speeds up the CPU of the running service", "It deletes noisy logs from the running service"],
       "correct": 0,
       "explanation": "Live."
     },
@@ -583,12 +408,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Why should you know this?",
       "question": "Why is it safer than adding print statements and redeploying?",
-      "options": [
-        "It isn't",
-        "Prints are faster",
-        "No reason",
-        "No code change or deploy risk, and probes are time-limited"
-      ],
+      "options": ["It isn't any safer than printing values", "Print statements are faster to add and remove", "There's no real reason it's safer", "No code change or deploy, and probes expire"],
       "correct": 3,
       "explanation": "Low risk."
     },
@@ -596,12 +416,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "What is a log probe?",
-      "options": [
-        "A health check",
-        "A dynamic log line added at a code location",
-        "A synthetic test",
-        "A dashboard"
-      ],
+      "options": ["A health check on an endpoint", "A dynamic log line added at a code line", "A synthetic test of a method", "A dashboard widget for a method"],
       "correct": 1,
       "explanation": "Log probe."
     },
@@ -609,12 +424,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "What does a snapshot capture?",
-      "options": [
-        "Only CPU",
-        "Only network",
-        "Billing",
-        "Local variables, arguments and the stack at that line"
-      ],
+      "options": ["Only CPU usage at that exact line", "Only network calls made at that line", "Billing information for that line", "Locals, arguments and the stack at that line"],
       "correct": 3,
       "explanation": "Snapshot."
     },
@@ -622,12 +432,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "What is a metric probe?",
-      "options": [
-        "A log index",
-        "A trace filter",
-        "Emits a metric from a code location, like a counter or value",
-        "A host tag"
-      ],
+      "options": ["A log index created for the probe's output", "A trace filter applied to the span", "Emits a metric (counter or value) from code", "A host tag added to the service"],
       "correct": 2,
       "explanation": "Metric probe."
     },
@@ -635,12 +440,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "What is a span probe?",
-      "options": [
-        "Deletes spans",
-        "Samples logs",
-        "Adds a span around a method to measure it",
-        "Creates hosts"
-      ],
+      "options": ["Deletes the spans around a method", "Samples the logs written by a method", "Adds a span around a method to time it", "Creates new hosts for a method"],
       "correct": 2,
       "explanation": "Span probe."
     },
@@ -648,12 +448,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "What enables dynamic instrumentation in Java?",
-      "options": [
-        "-Ddd.dynamic.instrumentation.enabled=true with the tracer",
-        "A new Agent binary only",
-        "Recompiling",
-        "Not possible"
-      ],
+      "options": ["-Ddd.dynamic.instrumentation.enabled=true", "A new Agent binary, with nothing else", "Recompiling the app with debug flags", "It isn't possible in Java"],
       "correct": 0,
       "explanation": "Flag."
     },
@@ -661,12 +456,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Why does Datadog link source code to probes?",
-      "options": [
-        "So you pick the exact file and line to instrument",
-        "Billing",
-        "Colours",
-        "No reason"
-      ],
+      "options": ["To pick the exact file and line to probe", "It splits the bill by source file", "It colours code by its owner's team", "There's no real reason to link it"],
       "correct": 0,
       "explanation": "Source integration."
     },
@@ -674,12 +464,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Source code integration uses which tags?",
-      "options": [
-        "host and region",
-        "user_id",
-        "git.repository_url and git.commit.sha",
-        "none"
-      ],
+      "options": ["host and region tags on the service", "user_id and session_id on each request", "git.repository_url and git.commit.sha", "None — no tags are used for source code"],
       "correct": 2,
       "explanation": "Git metadata."
     },
@@ -687,12 +472,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "How are sensitive values in snapshots handled?",
-      "options": [
-        "Sent in plain text always",
-        "Never captured",
-        "Emailed",
-        "Redacted by default for common sensitive names, with extra rules configurable"
-      ],
+      "options": ["Sent in plain text, every single time", "Never captured at all in any snapshot", "Emailed to the security team for review", "Common sensitive names redacted by default"],
       "correct": 3,
       "explanation": "Redaction."
     },
@@ -700,12 +480,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Why do probes expire?",
-      "options": [
-        "To limit overhead and data volume",
-        "Required by Java",
-        "Billing trick",
-        "No reason"
-      ],
+      "options": ["To limit overhead and data volume", "Java requires them to expire", "It's a billing trick", "There's no real reason"],
       "correct": 0,
       "explanation": "Time limit."
     },
@@ -713,12 +488,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Snapshot rate is limited to?",
-      "options": [
-        "A small number per second per probe",
-        "Unlimited",
-        "1 per year",
-        "1000 per ms"
-      ],
+      "options": ["A few per second, per probe", "Unlimited, for every call", "One per year per probe", "A thousand per millisecond"],
       "correct": 0,
       "explanation": "Rate limit."
     },
@@ -726,12 +496,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Conditional probes do what?",
-      "options": [
-        "Fire always",
-        "Never fire",
-        "Fire only when an expression is true, like orderId == 42",
-        "Delete code"
-      ],
+      "options": ["They fire on every single call", "They never fire at all in production", "They fire only when a condition is true", "They delete code that matches the condition"],
       "correct": 2,
       "explanation": "Conditions."
     },
@@ -739,12 +504,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Who should be allowed to create probes?",
-      "options": [
-        "Users with the right role and permissions",
-        "Everyone anonymous",
-        "Nobody",
-        "Customers"
-      ],
+      "options": ["Users with the right role and rights", "Everyone, anonymously, with no login", "Nobody — probes are always disabled", "Customers using the production app"],
       "correct": 0,
       "explanation": "RBAC."
     },
@@ -752,12 +512,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Probe template message with {orderId} does what?",
-      "options": [
-        "Inserts the variable value into the log line",
-        "Prints literally",
-        "Errors",
-        "Deletes the var"
-      ],
+      "options": ["Inserts the variable's value into the line", "Prints the text {orderId} literally", "Raises a template error at run time", "Deletes the variable from the method"],
       "correct": 0,
       "explanation": "Templates."
     },
@@ -765,12 +520,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Where do probe log lines appear?",
-      "options": [
-        "Only Slack",
-        "Nowhere",
-        "Billing",
-        "In Log Explorer, tagged with the service"
-      ],
+      "options": ["Only in Slack messages to the team", "Nowhere — the lines are discarded", "On the billing page for the service", "Log Explorer, tagged with the service"],
       "correct": 3,
       "explanation": "Logs."
     },
@@ -778,12 +528,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Does dynamic instrumentation change your source code?",
-      "options": [
-        "Yes, it commits",
-        "Yes, it rewrites files",
-        "No, it instruments bytecode at run time",
-        "Only on Windows"
-      ],
+      "options": ["Yes, it commits a change to the repo", "Yes, it rewrites the source files on disk", "No — it instruments bytecode at run time", "Only on Windows hosts running the app"],
       "correct": 2,
       "explanation": "Runtime."
     },
@@ -791,12 +536,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Exception Replay captures what?",
-      "options": [
-        "Variable values when an exception is thrown",
-        "Screen video",
-        "Billing",
-        "DNS"
-      ],
+      "options": ["Variable values when an exception is thrown", "A screen recording of the user's session", "Billing details for each exception thrown", "DNS lookups made just before the error"],
       "correct": 0,
       "explanation": "Exception context."
     },
@@ -804,12 +544,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Overhead concern for snapshots?",
-      "options": [
-        "None ever",
-        "Faster app",
-        "No data",
-        "Capturing deep objects costs CPU, so limits apply"
-      ],
+      "options": ["None, ever, at any object depth", "The app runs faster when snapshots are on", "No data is ever captured from objects", "Deep objects cost CPU, so limits apply"],
       "correct": 3,
       "explanation": "Overhead."
     },
@@ -817,12 +552,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Which environments should you start probes in?",
-      "options": [
-        "Only production",
-        "Staging first, then production with care",
-        "Never staging",
-        "Random"
-      ],
+      "options": ["Only in production, right away", "Staging first, then production with care", "Never in staging, only production", "In a random environment each time"],
       "correct": 1,
       "explanation": "Safety."
     },
@@ -830,12 +560,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Remote Configuration is needed for what?",
-      "options": [
-        "Sending probe definitions from Datadog to the tracer",
-        "Billing",
-        "Dashboards",
-        "Nothing"
-      ],
+      "options": ["Sending probe definitions to the tracer", "Billing for each probe that's created", "Dashboards that show probe activity", "Nothing at all for dynamic instrumentation"],
       "correct": 0,
       "explanation": "Delivery."
     },
@@ -843,12 +568,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "A probe doesn't fire. First check?",
-      "options": [
-        "Restart AWS",
-        "Delete account",
-        "Is the code path executed and the line correct for this version?",
-        "Add monitors"
-      ],
+      "options": ["Restart the AWS account's services", "Delete the Datadog account", "Does that code path run in this version?", "Add monitors for the probe"],
       "correct": 2,
       "explanation": "Debug."
     },
@@ -856,12 +576,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: which service do you probe?",
-      "options": [
-        "A static page",
-        "The running Java order-service",
-        "The database",
-        "Nothing"
-      ],
+      "options": ["A static HTML page served by nginx", "The running Java order-service", "The Postgres database behind it", "Nothing — it's only a demo"],
       "correct": 1,
       "explanation": "Lab target."
     },
@@ -869,12 +584,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: first probe type you add?",
-      "options": [
-        "Delete probe",
-        "A log probe on the order handler",
-        "Billing probe",
-        "None"
-      ],
+      "options": ["A delete probe on a method", "A log probe on the order handler", "A billing probe on checkout", "None — probes come later"],
       "correct": 1,
       "explanation": "Start simple."
     },
@@ -882,12 +592,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: why add a snapshot on the error path?",
-      "options": [
-        "To see variable values when the bug happens",
-        "Decoration",
-        "Required",
-        "No reason"
-      ],
+      "options": ["To see variable values when the bug occurs", "It's decoration that makes the lab look done", "Datadog requires a snapshot on error paths", "There's no real reason to add one there"],
       "correct": 0,
       "explanation": "Context."
     },
@@ -895,12 +600,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: condition to capture only big orders?",
-      "options": [
-        "Always",
-        "Never",
-        "Random",
-        "@total > 1000 (probe condition)"
-      ],
+      "options": ["Always — no condition at all", "Never — conditions are off", "A random sample of orders", "@total > 1000 (probe condition)"],
       "correct": 3,
       "explanation": "Condition."
     },
@@ -908,12 +608,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: metric probe counting discount usage shows where?",
-      "options": [
-        "Billing",
-        "Profiles only",
-        "Nowhere",
-        "Metrics Explorer / dashboards"
-      ],
+      "options": ["The billing usage page", "Profiles only, as a frame", "Nowhere — they're logs", "Metrics Explorer / dashboards"],
       "correct": 3,
       "explanation": "Metric."
     },
@@ -921,12 +616,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: how do you clean up?",
-      "options": [
-        "Delete or let probes expire",
-        "Leave forever",
-        "Redeploy",
-        "Nothing"
-      ],
+      "options": ["Delete or let probes expire", "Leave them running forever", "Redeploy the service", "Nothing — they're free"],
       "correct": 0,
       "explanation": "Cleanup."
     },
@@ -960,12 +650,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Span probe vs trace annotation in code?",
-      "options": [
-        "Same",
-        "Span probe adds a span at run time without code changes",
-        "Probe needs deploy",
-        "Annotation is dynamic"
-      ],
+      "options": ["They're the same thing", "Span probes add spans at run time, no code change", "A probe needs a deploy; an annotation doesn't", "An annotation is dynamic; a probe is compiled"],
       "correct": 1,
       "explanation": "No code."
     },
@@ -973,12 +658,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Can probes be added to third-party library code?",
-      "options": [
-        "Never",
-        "Only on Fridays",
-        "Only JS",
-        "Yes, at method level where supported"
-      ],
+      "options": ["Never — only your own application code", "Only on Fridays, during change windows", "Only for JavaScript, not for Java", "Yes, at method level, where supported"],
       "correct": 3,
       "explanation": "Methods."
     },
@@ -999,12 +679,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Dynamic instrumentation requires which Datadog tracer?",
-      "options": [
-        "The Datadog APM tracer for the language",
-        "No tracer",
-        "Only Synthetics",
-        "Only RUM"
-      ],
+      "options": ["The Datadog APM tracer for that language", "No tracer is needed for probes", "Only Synthetics is needed for probes", "Only RUM is needed for probes"],
       "correct": 0,
       "explanation": "Tracer."
     },
@@ -1025,12 +700,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Why should you know this?",
       "question": "Biggest risk with dynamic instrumentation?",
-      "options": [
-        "None",
-        "Capturing sensitive data or too much volume if misconfigured",
-        "Faster code",
-        "Deleting code"
-      ],
+      "options": ["None — it's completely safe to use", "Capturing sensitive data or too much volume", "It makes the instrumented code run faster", "It deletes code from the production build"],
       "correct": 1,
       "explanation": "Care."
     },
@@ -1038,12 +708,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Concepts",
       "question": "Probe on a line with a loop of 1M iterations. Concern?",
-      "options": [
-        "None",
-        "Faster loop",
-        "Code deleted",
-        "Rate limits cap it, but keep probes targeted"
-      ],
+      "options": ["None — loops are skipped by probes", "The loop runs faster with a probe", "The loop's code is deleted by the probe", "Rate limits cap it; keep probes targeted"],
       "correct": 3,
       "explanation": "Placement."
     },
@@ -1051,12 +716,7 @@ export const pool: MasterPool = {
       "topic": "live-debugging-and-dynamic-instrumentation",
       "section": "Hands-on lab: probe a running service",
       "question": "Lab: how do you link a snapshot to its trace?",
-      "options": [
-        "Not possible",
-        "Snapshots carry trace and span IDs",
-        "Email",
-        "Manually"
-      ],
+      "options": ["It isn't possible to link them", "Snapshots carry trace and span IDs", "Through an email from Datadog", "By copying IDs by hand"],
       "correct": 1,
       "explanation": "Correlation."
     },
@@ -1103,12 +763,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "HISTOGRAM metrics compute what on the Agent?",
-      "options": [
-        "Global percentiles",
-        "avg, count, max, median, p95 per host",
-        "Only sums",
-        "Nothing"
-      ],
+      "options": ["Global percentiles across hosts", "avg, count, max, median, p95 per host", "Only sums, nothing else", "Nothing — it's stored raw"],
       "correct": 1,
       "explanation": "Agent-side."
     },
@@ -1129,12 +784,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "What makes a metric 'custom'?",
-      "options": [
-        "Comes from AWS",
-        "Sent by your code or not from a standard integration",
-        "Agent CPU",
-        "Free always"
-      ],
+      "options": ["It comes from the AWS integration", "Sent by your code, not a standard integration", "It measures the Agent's own CPU usage", "It's always free to send to Datadog"],
       "correct": 1,
       "explanation": "Custom."
     },
@@ -1142,12 +792,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "How is custom metric billing counted?",
-      "options": [
-        "Each unique metric name plus tag combination",
-        "Per dashboard",
-        "Per user",
-        "Per log"
-      ],
+      "options": ["Each unique metric name and tag combination", "Per dashboard that uses the metric", "Per user who views the metric", "Per log line that mentions the metric"],
       "correct": 0,
       "explanation": "Timeseries."
     },
@@ -1168,12 +813,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Good metric naming?",
-      "options": [
-        "Orders Placed!!",
-        "metric1",
-        "shop.orders.placed (lowercase, dot-separated)",
-        "ORDERS-PLACED"
-      ],
+      "options": ["Orders Placed!!", "metric1", "shop.orders.placed", "ORDERS-PLACED"],
       "correct": 2,
       "explanation": "Naming."
     },
@@ -1181,12 +821,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Why keep tag values bounded?",
-      "options": [
-        "Faster graphs only",
-        "Required by YAML",
-        "Unbounded values explode cardinality and cost",
-        "No reason"
-      ],
+      "options": ["It only makes graphs faster", "YAML requires bounded values", "Unbounded values explode cardinality and cost", "There's no real reason to bound them"],
       "correct": 2,
       "explanation": "Cost."
     },
@@ -1194,12 +829,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Metrics without Limits lets you do what?",
-      "options": [
-        "Remove all limits on billing",
-        "Choose which tags are queryable to cut cost",
-        "Unlimited free metrics",
-        "Delete hosts"
-      ],
+      "options": ["Remove all limits on billing", "Choose which tags stay queryable", "Get unlimited free custom metrics", "Delete hosts with too many tags"],
       "correct": 1,
       "explanation": "Tag config."
     },
@@ -1207,12 +837,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Log-based metrics are useful when?",
-      "options": [
-        "Never",
-        "You need a count from logs without indexing all of them",
-        "Only for traces",
-        "Only for billing"
-      ],
+      "options": ["Never — log metrics aren't useful", "You need a count from logs you don't index", "Only for traces, not for logs", "Only for billing reports"],
       "correct": 1,
       "explanation": "Generate metrics."
     },
@@ -1233,12 +858,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Why should you know this?",
       "question": "Business metric example?",
-      "options": [
-        "Orders placed per minute",
-        "CPU idle",
-        "Disk inodes",
-        "Agent version"
-      ],
+      "options": ["Orders placed per minute", "CPU idle percentage", "Disk inode usage", "The Agent's version"],
       "correct": 0,
       "explanation": "Business."
     },
@@ -1246,12 +866,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Why should you know this?",
       "question": "Why send business metrics to Datadog?",
-      "options": [
-        "To pay more",
-        "Required",
-        "No reason",
-        "Tie technical issues to business impact"
-      ],
+      "options": ["To pay more for monitoring each month", "Datadog requires them for every account", "There's no real reason to send them", "To tie tech issues to business impact"],
       "correct": 3,
       "explanation": "Impact."
     },
@@ -1259,12 +874,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Why should you know this?",
       "question": "Silent failure that business metrics catch?",
-      "options": [
-        "Orders drop to zero while servers look healthy",
-        "CPU spike",
-        "Disk full",
-        "Nothing"
-      ],
+      "options": ["Orders fall to zero while servers look fine", "A CPU spike on one host in the cluster", "A disk filling up slowly on a database", "Nothing that system metrics would miss"],
       "correct": 0,
       "explanation": "Silent."
     },
@@ -1272,12 +882,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Java client library for DogStatsD?",
-      "options": [
-        "log4j",
-        "java-dogstatsd-client",
-        "jdbc",
-        "jackson"
-      ],
+      "options": ["log4j-core", "java-dogstatsd-client", "jdbc-postgres", "jackson-databind"],
       "correct": 1,
       "explanation": "Client."
     },
@@ -1285,12 +890,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Create a client in Java?",
-      "options": [
-        "new NonBlockingStatsDClientBuilder().prefix(\"shop\").hostname(\"localhost\").port(8125).build()",
-        "new Datadog()",
-        "StatsD.open()",
-        "Client.get()"
-      ],
+      "options": ["new NonBlockingStatsDClientBuilder()...build()", "new Datadog(\"localhost\", 8125).statsd()", "StatsD.open(\"shop\", \"localhost:8125\")", "DogStatsD.Client.get(\"shop\", 8125)"],
       "correct": 0,
       "explanation": "Builder.",
       "code": "StatsDClient statsd = new NonBlockingStatsDClientBuilder()\n    .prefix(\"shop\")\n    .hostname(\"localhost\")\n    .port(8125)\n    .build();"
@@ -1299,12 +899,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Increment orders placed with a tag?",
-      "options": [
-        "statsd.add(orders)",
-        "statsd.incrementCounter(\"orders.placed\", \"payment:card\")",
-        "statsd.log()",
-        "statsd.put"
-      ],
+      "options": ["statsd.add(\"orders.placed\", \"payment:card\")", "statsd.incrementCounter(\"orders.placed\", \"payment:card\")", "statsd.log(\"orders.placed\", \"payment:card\")", "statsd.put(\"orders.placed\", 1, \"payment:card\")"],
       "correct": 1,
       "explanation": "Counter."
     },
@@ -1312,12 +907,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Record a current queue size?",
-      "options": [
-        "statsd.count",
-        "statsd.recordGaugeValue(\"queue.size\", size)",
-        "statsd.time",
-        "statsd.set"
-      ],
+      "options": ["statsd.count(\"queue.size\", size)", "statsd.recordGaugeValue(\"queue.size\", n)", "statsd.time(\"queue.size\", size)", "statsd.set(\"queue.size\", size)"],
       "correct": 1,
       "explanation": "Gauge."
     },
@@ -1325,12 +915,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Record checkout duration for percentiles?",
-      "options": [
-        "statsd.recordDistributionValue(\"checkout.duration\", ms)",
-        "statsd.gauge",
-        "statsd.count",
-        "statsd.event"
-      ],
+      "options": ["statsd.recordDistributionValue(\"checkout.duration\", ms)", "statsd.gauge(\"checkout.duration\", ms, \"type:p95\")", "statsd.count(\"checkout.duration\", ms, \"type:avg\")", "statsd.event(\"checkout.duration\", \"took \" + ms + \" ms\")"],
       "correct": 0,
       "explanation": "Distribution."
     },
@@ -1351,12 +936,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Why is UDP used?",
-      "options": [
-        "Fire-and-forget, never blocks the app",
-        "Guaranteed delivery",
-        "Encryption",
-        "Required by Java"
-      ],
+      "options": ["Fire-and-forget, never blocks the app", "It guarantees every packet's delivery", "It encrypts metrics in transit", "Java requires UDP for metrics"],
       "correct": 0,
       "explanation": "Non-blocking."
     },
@@ -1364,12 +944,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "In Kubernetes, how does the app reach DogStatsD?",
-      "options": [
-        "Public internet",
-        "Host IP or a Unix domain socket to the node Agent",
-        "localhost always",
-        "Not possible"
-      ],
+      "options": ["Over the public internet to Datadog", "The host IP, or a Unix socket to the node Agent", "localhost, always, in every single pod", "It isn't possible from inside pods"],
       "correct": 1,
       "explanation": "Networking."
     },
@@ -1377,12 +952,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "DogStatsD from Java",
       "question": "Setting for the Agent to accept DogStatsD from other containers?",
-      "options": [
-        "dogstatsd_non_local_traffic: true",
-        "dogstatsd: off",
-        "statsd_local",
-        "none"
-      ],
+      "options": ["dogstatsd_non_local_traffic: true", "dogstatsd_enabled: false", "statsd_local_only: true", "None — it's automatic in all setups"],
       "correct": 0,
       "explanation": "Non-local."
     },
@@ -1416,12 +986,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Sending a metric with the API",
       "question": "When is the API better than DogStatsD?",
-      "options": [
-        "Always",
-        "Batch jobs or places without an Agent",
-        "Never",
-        "Only Java"
-      ],
+      "options": ["Always, for every case", "Batch jobs, or places with no Agent", "Never — DogStatsD is better", "Only for Java apps"],
       "correct": 1,
       "explanation": "No Agent."
     },
@@ -1442,12 +1007,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Sending a metric with the API",
       "question": "Can you send metrics with timestamps in the past?",
-      "options": [
-        "Never",
-        "Only future",
-        "Only years ago",
-        "Yes, within the allowed window"
-      ],
+      "options": ["Never — only current points", "Only future timestamps", "Only years in the past", "Yes, within the allowed window"],
       "correct": 3,
       "explanation": "Backfill."
     },
@@ -1455,12 +1015,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Three ways in the lab?",
-      "options": [
-        "Email, SMS, fax",
-        "Only Agent CPU",
-        "DogStatsD from Java, the HTTP API, and a log-based metric",
-        "None"
-      ],
+      "options": ["Email, SMS and fax notification gateways", "Only the Agent's own CPU metrics", "DogStatsD, the HTTP API and a log-based metric", "None — custom metrics are built in"],
       "correct": 2,
       "explanation": "Three methods."
     },
@@ -1468,12 +1023,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Lab: test DogStatsD quickly from the shell?",
-      "options": [
-        "curl 8125",
-        "ping 8125",
-        "ssh 8125",
-        "echo -n \"shop.test:1|c\" | nc -u -w1 localhost 8125"
-      ],
+      "options": ["curl -X POST localhost:8125 -d \"shop.test:1|c\"", "ping -c1 localhost:8125 shop.test:1|c", "ssh -p 8125 localhost \"shop.test:1|c\"", "echo -n \"shop.test:1|c\" | nc -u -w1 localhost 8125"],
       "correct": 3,
       "explanation": "Netcat."
     },
@@ -1481,12 +1031,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Lab: where do you check the metric arrived?",
-      "options": [
-        "Billing",
-        "Metrics Explorer or Metrics Summary",
-        "Synthetics",
-        "Profiles"
-      ],
+      "options": ["The billing usage page for the account", "Metrics Explorer / Metrics Summary", "Synthetics test results for the service", "Profiles for the payment service"],
       "correct": 1,
       "explanation": "Verify."
     },
@@ -1494,12 +1039,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Lab: payment failures metric should be tagged with?",
-      "options": [
-        "user_id",
-        "card number",
-        "request_id",
-        "Bounded values like reason:declined"
-      ],
+      "options": ["user_id of each customer that paid", "The card number used for the payment", "request_id of each payment call", "Bounded values, e.g. reason:declined"],
       "correct": 3,
       "explanation": "Safe tags."
     },
@@ -1507,12 +1047,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Lab: log-based metric counts what?",
-      "options": [
-        "CPU",
-        "Disk",
-        "DNS",
-        "ERROR logs from a service grouped by a facet"
-      ],
+      "options": ["CPU usage per host in the cluster", "Disk usage per host in the cluster", "DNS lookups per minute per service", "ERROR logs from a service, by facet"],
       "correct": 3,
       "explanation": "From logs."
     },
@@ -1533,12 +1068,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Metric with type 'rate' shows what?",
-      "options": [
-        "Total since start",
-        "Current value",
-        "Unique count",
-        "Per-second rate over the interval"
-      ],
+      "options": ["The total since the process started", "The current value at each point", "A count of unique values", "Per-second rate over the interval"],
       "correct": 3,
       "explanation": "Rate."
     },
@@ -1546,12 +1076,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Concepts",
       "question": "Why not tag metrics with full URLs including IDs?",
-      "options": [
-        "URLs too short",
-        "Each ID makes a new series",
-        "Required",
-        "No reason"
-      ],
+      "options": ["URLs are too short to be tags", "Each ID makes a new series", "Datadog requires full URLs", "There's no real reason"],
       "correct": 1,
       "explanation": "Normalise."
     },
@@ -1559,12 +1084,7 @@ export const pool: MasterPool = {
       "topic": "custom-metrics",
       "section": "Why should you know this?",
       "question": "Who usually asks for custom business metrics?",
-      "options": [
-        "Nobody",
-        "Product owners and leadership",
-        "Only DBAs",
-        "Only HR"
-      ],
+      "options": ["Nobody — engineers add them", "Product owners and leadership", "Only the DBA team", "Only HR and recruiting"],
       "correct": 1,
       "explanation": "Stakeholders."
     }

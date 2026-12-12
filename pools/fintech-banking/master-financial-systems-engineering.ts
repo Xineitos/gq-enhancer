@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "core-banking-systems-and-financial-architecture",
       "section": "Core banking components",
       "question": "A customer updates their phone number in the app, and every bank system should see it. Which system holds the master record?",
-      "options": [
-        "The ledger engine",
-        "The customer information system",
-        "The switch",
-        "The treasury system"
-      ],
+      "options": ["The core ledger engine", "The customer information system", "The card authorization switch", "The treasury management system"],
       "correct": 1,
       "explanation": "CIS."
     },
@@ -141,12 +136,7 @@ export const pool: MasterPool = {
       "topic": "core-banking-systems-and-financial-architecture",
       "section": "Legacy infrastructure",
       "question": "Balances in a bank's app only update overnight. What legacy trait is likely behind this?",
-      "options": [
-        "Real-time events",
-        "Open banking",
-        "Instant payments",
-        "Batch processing on a mainframe core"
-      ],
+      "options": ["Real-time events published by the core", "Open banking APIs called each night", "Instant payments settled overnight", "Batch processing on a mainframe core"],
       "correct": 3,
       "explanation": "Batch."
     },
@@ -154,12 +144,7 @@ export const pool: MasterPool = {
       "topic": "core-banking-systems-and-financial-architecture",
       "section": "Legacy infrastructure",
       "question": "A bank wants a new mobile app but its core is a 30-year-old mainframe. What's the usual approach?",
-      "options": [
-        "Replace the core overnight",
-        "Delete the mainframe",
-        "Build new services around the core rather than replacing it all at once",
-        "Stop offering apps"
-      ],
+      "options": ["Replace the whole core overnight in one go", "Delete the mainframe and migrate later", "Build new services around the core, step by step", "Stop offering apps until the core is replaced"],
       "correct": 2,
       "explanation": "Wrap the core."
     },
@@ -167,12 +152,7 @@ export const pool: MasterPool = {
       "topic": "core-banking-systems-and-financial-architecture",
       "section": "Legacy infrastructure",
       "question": "Why are banks cautious about changing legacy cores?",
-      "options": [
-        "They're critical and reliable, and changing them is risky and slow",
-        "They're cheap to replace",
-        "They hold no data",
-        "Regulators ban changes"
-      ],
+      "options": ["They're critical, and changing them is risky and slow", "They're cheap and quick to replace when needed", "They hold no customer data worth migrating", "Regulators ban any changes to core systems"],
       "correct": 0,
       "explanation": "Risk."
     },
@@ -271,12 +251,7 @@ export const pool: MasterPool = {
       "topic": "core-banking-systems-and-financial-architecture",
       "section": "Why should you know this?",
       "question": "Why do fintech engineers need to know core banking components?",
-      "options": [
-        "They never interact",
-        "Only auditors use them",
-        "They're optional",
-        "New products must connect to or modernise these systems"
-      ],
+      "options": ["They never interact with the core systems", "Only auditors ever use the core systems", "They're optional for most banking products", "New products must connect to or modernise them"],
       "correct": 3,
       "explanation": "Relevance."
     },
@@ -336,12 +311,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Concurrency and race conditions",
       "question": "Which fix stops two withdrawals from reading the same stale balance?",
-      "options": [
-        "A bigger server",
-        "More logging",
-        "Row locking or optimistic concurrency checks",
-        "A faster network"
-      ],
+      "options": ["A bigger server that runs requests faster", "More logging around each withdrawal", "Row locks or optimistic concurrency checks", "A faster network between the services"],
       "correct": 2,
       "explanation": "Locking."
     },
@@ -349,12 +319,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Double spending and idempotency",
       "question": "A mobile app retries a payment after a timeout with the same idempotency key. What should the server do?",
-      "options": [
-        "Charge again",
-        "Return the original result without charging again",
-        "Reject the customer",
-        "Create a new key"
-      ],
+      "options": ["Charge the customer again for the retry", "Return the original result, charging nothing new", "Reject the customer as a likely fraudster", "Create a new key and process it as new"],
       "correct": 1,
       "explanation": "Idempotency."
     },
@@ -375,12 +340,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "State machines",
       "question": "A bug lets a declined payment move to 'posted'. Which design would have prevented it?",
-      "options": [
-        "More logging",
-        "A faster database",
-        "A new UI",
-        "A state machine enforcing allowed transitions"
-      ],
+      "options": ["More logging around each status change", "A faster database for status updates", "A new UI that hides declined payments", "A state machine enforcing allowed transitions"],
       "correct": 3,
       "explanation": "Transitions."
     },
@@ -401,12 +361,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Transaction statuses",
       "question": "A transfer's entries are recorded, but interbank obligations aren't discharged yet. Which status fits best?",
-      "options": [
-        "Posted (not yet settled)",
-        "Settled",
-        "Initiated",
-        "Declined"
-      ],
+      "options": ["Posted (not yet settled)", "Settled with the other bank", "Initiated by the customer", "Declined by the issuer"],
       "correct": 0,
       "explanation": "Posted vs settled."
     },
@@ -427,12 +382,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Distributed transactions and sagas",
       "question": "A payment spans the account, fraud and ledger services. Why can't one database transaction cover it?",
-      "options": [
-        "Databases are too small",
-        "It's illegal",
-        "Services share one table",
-        "Each service owns its own data across the network"
-      ],
+      "options": ["Databases are too small for payments", "It's illegal for one transaction to span services", "All the services share one database table", "Each service owns its data, across a network"],
       "correct": 3,
       "explanation": "Distributed."
     },
@@ -440,12 +390,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Distributed transactions and sagas",
       "question": "In a saga, step 3 fails after steps 1 and 2 succeeded. What runs?",
-      "options": [
-        "Nothing",
-        "Step 3 again forever",
-        "The compensating steps for 1 and 2",
-        "A new saga"
-      ],
+      "options": ["Nothing — the saga simply stops", "Step 3 again, forever, until it works", "The compensating steps for 1 and 2", "A new saga starting from step 1"],
       "correct": 2,
       "explanation": "Compensation."
     },
@@ -453,12 +398,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Distributed transactions and sagas",
       "question": "A service saves a payment but crashes before publishing the 'payment created' event. Which pattern prevents a lost event?",
-      "options": [
-        "The transactional outbox",
-        "A larger queue",
-        "Manual emails",
-        "More retries"
-      ],
+      "options": ["The transactional outbox", "A larger message queue", "Manual emails to teams", "More retries on publish"],
       "correct": 0,
       "explanation": "Outbox."
     },
@@ -466,12 +406,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Retries, timeouts and ordering",
       "question": "A downstream call times out. What must happen before deciding whether to retry?",
-      "options": [
-        "Retry immediately",
-        "Assume failure",
-        "Check the transaction's actual status",
-        "Assume success"
-      ],
+      "options": ["Retry immediately, just in case", "Assume the call failed", "Check the transaction's actual status", "Assume the call succeeded"],
       "correct": 2,
       "explanation": "Status check."
     },
@@ -505,12 +440,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Precision, rounding and currencies",
       "question": "A developer stores $19.99 as a float and totals are off by a cent. What's the fix?",
-      "options": [
-        "Use integer minor units or a decimal type",
-        "Round randomly",
-        "Use larger floats",
-        "Ignore it"
-      ],
+      "options": ["Use integer minor units or a decimal type", "Round the totals randomly to hide it", "Use larger floats with more precision", "Ignore it, since it's only a cent"],
       "correct": 0,
       "explanation": "Precision."
     },
@@ -518,12 +448,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Precision, rounding and currencies",
       "question": "A system stores 100 without a currency. Why is that dangerous?",
-      "options": [
-        "It isn't",
-        "100 could be JMD or USD, and currencies have different decimal places",
-        "Currencies are all equal",
-        "It saves space safely"
-      ],
+      "options": ["It isn't — a number means the same everywhere", "100 JMD and 100 USD differ, with different decimals", "All currencies are equal in value anyway", "It saves space in the database without risk"],
       "correct": 1,
       "explanation": "Currency."
     },
@@ -531,12 +456,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Precision, rounding and currencies",
       "question": "Interest calculations produce fractions of a cent. What should the system have?",
-      "options": [
-        "No rounding",
-        "An explicit, defined rounding rule",
-        "Random rounding",
-        "Rounding left to defaults"
-      ],
+      "options": ["No rounding — keep every fraction", "An explicit, defined rounding rule", "Random rounding to average out", "Rounding left to the language default"],
       "correct": 1,
       "explanation": "Rounding."
     },
@@ -544,12 +464,7 @@ export const pool: MasterPool = {
       "topic": "advanced-transaction-processing-and-reliability",
       "section": "Practical: a safe transfer service",
       "question": "Your transfer service crashes between the debit and the credit. On recovery, what must it do?",
-      "options": [
-        "Complete the transfer or compensate the debit",
-        "Leave it half-done",
-        "Delete both",
-        "Debit again"
-      ],
+      "options": ["Complete the transfer or compensate the debit", "Leave it half-done for the support team", "Delete both the debit and the credit", "Debit the customer again to be safe"],
       "correct": 0,
       "explanation": "Recovery."
     },
@@ -583,12 +498,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Message standards",
       "question": "SWIFT is moving banks from MT messages to which format?",
-      "options": [
-        "MX (ISO 20022-based)",
-        "ISO 8583",
-        "JSON only",
-        "Fax"
-      ],
+      "options": ["MX (ISO 20022-based)", "ISO 8583 card messages", "JSON over REST only", "Fax for large payments"],
       "correct": 0,
       "explanation": "MX."
     },
@@ -596,12 +506,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Contracts, validation and mapping",
       "question": "An incoming payment message is missing the beneficiary account. What should the system do?",
-      "options": [
-        "Guess the account",
-        "Process it anyway",
-        "Drop it silently",
-        "Reject it with a clear validation error"
-      ],
+      "options": ["Guess the account from the name", "Process it anyway and fix it later", "Drop it silently from the queue", "Reject it with a clear validation error"],
       "correct": 3,
       "explanation": "Validation."
     },
@@ -609,12 +514,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Contracts, validation and mapping",
       "question": "You convert ISO 20022 payments into your internal model, and amounts arrive 100× too large. Where is the bug?",
-      "options": [
-        "In SWIFT",
-        "In the customer's bank",
-        "In settlement",
-        "In the mapping (units conversion)"
-      ],
+      "options": ["In the SWIFT network's handling", "In the customer's own bank", "In the settlement with the other bank", "In the mapping (a units conversion)"],
       "correct": 3,
       "explanation": "Mapping."
     },
@@ -622,12 +522,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Contracts, validation and mapping",
       "question": "Why validate messages before processing rather than after?",
-      "options": [
-        "It's faster afterwards",
-        "Validation is optional",
-        "So bad data never reaches the ledger or downstream systems",
-        "To slow processing"
-      ],
+      "options": ["It's faster to validate afterwards", "Validation is optional for trusted partners", "So bad data never reaches the ledger", "To slow processing down for safety"],
       "correct": 2,
       "explanation": "Validate first."
     },
@@ -635,12 +530,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Asynchronous integration",
       "question": "A payment provider calls your URL to say a payment settled. What is this?",
-      "options": [
-        "A synchronous reply",
-        "A batch file",
-        "A SWIFT message",
-        "A webhook (asynchronous callback)"
-      ],
+      "options": ["A synchronous reply to a request", "A batch file sent overnight", "A SWIFT message to your bank", "A webhook (asynchronous callback)"],
       "correct": 3,
       "explanation": "Webhook."
     },
@@ -648,12 +538,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Asynchronous integration",
       "question": "The provider sends the same 'payment settled' webhook three times. How should your handler behave?",
-      "options": [
-        "Credit three times",
-        "Ignore all of them",
-        "Crash",
-        "Process it once (idempotently)"
-      ],
+      "options": ["Credit the customer three times", "Ignore all of them as duplicates", "Crash so someone investigates", "Process it once (idempotently)"],
       "correct": 3,
       "explanation": "Idempotent handler."
     },
@@ -661,12 +546,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Asynchronous integration",
       "question": "An attacker posts a fake 'payment succeeded' webhook to your endpoint. What protects you?",
-      "options": [
-        "Trusting all webhooks",
-        "Verifying that the notification came from the provider",
-        "A faster server",
-        "More logs"
-      ],
+      "options": ["Trusting every webhook that arrives", "Verifying it came from the provider", "A faster server to handle webhooks", "More logs for every webhook"],
       "correct": 1,
       "explanation": "Authenticity."
     },
@@ -687,12 +567,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Correlation and traceability",
       "question": "An integration error is logged as just 'failed'. What's missing?",
-      "options": [
-        "Enough detail to investigate",
-        "Nothing",
-        "A smaller message",
-        "A colour"
-      ],
+      "options": ["Enough detail to investigate", "Nothing — failed is enough", "A shorter, smaller message", "A colour code for the level"],
       "correct": 0,
       "explanation": "Error detail."
     },
@@ -700,12 +575,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Secure communication",
       "question": "A partner wants to connect over plain HTTP to send payment files. What should you require?",
-      "options": [
-        "Nothing",
-        "A shared password by email",
-        "A faster connection",
-        "An encrypted channel authenticated with keys or certificates"
-      ],
+      "options": ["Nothing — plain HTTP is fine for files", "A shared password sent by email", "A faster connection for large files", "An encrypted, authenticated channel"],
       "correct": 3,
       "explanation": "Secure channel."
     },
@@ -713,12 +583,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Secure communication",
       "question": "How can a receiver tell a payment file wasn't altered in transit?",
-      "options": [
-        "The file is large",
-        "The file name",
-        "The payload is signed and the signature checks out",
-        "The time it arrived"
-      ],
+      "options": ["The file is unusually large", "The file's name matches", "The payload's signature checks out", "The time the file arrived"],
       "correct": 2,
       "explanation": "Signatures."
     },
@@ -726,12 +591,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Practical: route financial messages",
       "question": "In your routing pipeline, a message fails validation. What happens to it?",
-      "options": [
-        "It's routed anyway",
-        "It's silently dropped",
-        "It's settled",
-        "It's rejected with a clear error and not routed"
-      ],
+      "options": ["It's routed anyway, with a warning", "It's silently dropped from the pipeline", "It's settled at the end of the day", "It's rejected with a clear error"],
       "correct": 3,
       "explanation": "Reject."
     },
@@ -752,12 +612,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Practical: route financial messages",
       "question": "After validation, what are the pipeline's next two steps?",
-      "options": [
-        "Transform into the internal format, then route to the destination",
-        "Delete, then email",
-        "Settle, then audit",
-        "Nothing"
-      ],
+      "options": ["Transform to the internal format, then route it", "Delete the message, then email the sender", "Settle the payment, then audit it", "Nothing further happens to it"],
       "correct": 0,
       "explanation": "Pipeline."
     },
@@ -778,12 +633,7 @@ export const pool: MasterPool = {
       "topic": "financial-messaging-and-systems-integration",
       "section": "Contracts, validation and mapping",
       "question": "Why agree a message contract with a partner before building?",
-      "options": [
-        "Both sides know exactly what fields and rules to expect",
-        "It's a formality",
-        "It slows delivery",
-        "It's never needed"
-      ],
+      "options": ["Both sides know exactly what to expect", "It's only a legal formality", "It slows delivery down needlessly", "It's never needed for partners"],
       "correct": 0,
       "explanation": "Contracts."
     },
@@ -791,12 +641,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Identity and access",
       "question": "A bank employee logs in with a password and a code from a hardware token. What control is this?",
-      "options": [
-        "Role-based access",
-        "Multi-factor authentication",
-        "Tokenization",
-        "Maker-checker"
-      ],
+      "options": ["Role-based access control", "Multi-factor authentication", "Tokenization of credentials", "Maker-checker approval"],
       "correct": 1,
       "explanation": "MFA."
     },
@@ -843,12 +688,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Segregation of duties and maker-checker",
       "question": "A payments clerk enters a $250,000 payment. What should happen before it's sent?",
-      "options": [
-        "The clerk approves it",
-        "It's sent automatically",
-        "It's deleted",
-        "A different person approves it (maker-checker)"
-      ],
+      "options": ["The clerk approves it themselves", "It's sent automatically once entered", "It's deleted for being too large", "A different person approves it"],
       "correct": 3,
       "explanation": "Maker-checker."
     },
@@ -856,12 +696,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Segregation of duties and maker-checker",
       "question": "One administrator can create users, grant themselves approval rights and approve payments. Which principle is broken?",
-      "options": [
-        "Idempotency",
-        "Netting",
-        "Value dating",
-        "Segregation of duties"
-      ],
+      "options": ["Idempotency of payment requests", "Netting of interbank obligations", "Value dating of entries", "Segregation of duties"],
       "correct": 3,
       "explanation": "SoD."
     },
@@ -869,12 +704,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Segregation of duties and maker-checker",
       "question": "Maker-checker catches a payment typed as $50,000 instead of $5,000. What did it prevent?",
-      "options": [
-        "An error, not just fraud",
-        "Nothing",
-        "A chargeback",
-        "A KYC failure"
-      ],
+      "options": ["An error, not just fraud", "Nothing of any value", "A chargeback later on", "A KYC failure at onboarding"],
       "correct": 0,
       "explanation": "Errors."
     },
@@ -908,12 +738,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Keys, HSMs and tokenization",
       "question": "A merchant stores tokens instead of card numbers. Its database is breached. What's the main benefit?",
-      "options": [
-        "The stolen tokens can't be used as real card numbers",
-        "Nothing",
-        "The bank closes",
-        "Interest rises"
-      ],
+      "options": ["Stolen tokens aren't real card numbers", "Nothing — it's the same as cards", "The bank is closed by regulators", "Interest rates rise for customers"],
       "correct": 0,
       "explanation": "Tokenization."
     },
@@ -973,12 +798,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Fraud detection",
       "question": "A purchase gets a high risk score mid-transaction and the customer is asked for a one-time code. What is this?",
-      "options": [
-        "Batch review",
-        "Settlement",
-        "Real-time risk scoring with a challenge",
-        "Netting"
-      ],
+      "options": ["A batch review run overnight", "Settlement of the payment funds", "Real-time scoring with a challenge", "Netting of the bank's obligations"],
       "correct": 2,
       "explanation": "Real-time."
     },
@@ -1025,12 +845,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Practical: an auditable fraud workflow",
       "question": "In your fraud workflow, who may release a payment held for review?",
-      "options": [
-        "The payment's creator",
-        "The customer",
-        "Anyone",
-        "An approver who didn't create the payment"
-      ],
+      "options": ["The person who created the payment", "The customer who sent the payment", "Anyone on the operations team", "An approver who didn't create it"],
       "correct": 3,
       "explanation": "Maker-checker."
     },
@@ -1038,12 +853,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-security-and-fraud-detection",
       "section": "Practical: an auditable fraud workflow",
       "question": "Auditors ask why a payment was released. What must your workflow be able to show?",
-      "options": [
-        "Only the amount",
-        "The decision, who made it and when",
-        "Nothing",
-        "The logo"
-      ],
+      "options": ["Only the amount of the payment", "The decision, who made it and when", "Nothing — releases aren't recorded", "The logo on the release screen"],
       "correct": 1,
       "explanation": "Audit."
     },
@@ -1064,12 +874,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Functional testing",
       "question": "The daily limit is $5,000. Which three values make a good boundary test set?",
-      "options": [
-        "$10, $20, $30",
-        "$4,999.99, $5,000 and $5,000.01",
-        "$2,500 only",
-        "$100,000 only"
-      ],
+      "options": ["$10, $20 and $30", "$4,999.99, $5,000 and $5,000.01", "$2,500 only, in the middle", "$100,000 only, far above it"],
       "correct": 1,
       "explanation": "Boundaries."
     },
@@ -1129,12 +934,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Failure and recovery testing",
       "question": "A test fires 50 simultaneous withdrawals at one account. What should it prove?",
-      "options": [
-        "All 50 succeed",
-        "The balance never goes negative and totals stay correct",
-        "The account closes",
-        "Nothing"
-      ],
+      "options": ["That all 50 of the withdrawals succeed", "The balance never goes negative", "That the account is closed for safety", "Nothing beyond response times"],
       "correct": 1,
       "explanation": "Concurrency."
     },
@@ -1142,12 +942,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Failure and recovery testing",
       "question": "A test kills the service between the debit and the credit. What should happen on restart?",
-      "options": [
-        "Money is lost",
-        "Money is created",
-        "Nothing",
-        "The transfer completes or is compensated"
-      ],
+      "options": ["The money is lost for good", "Extra money is created", "Nothing happens at all", "It completes or is compensated"],
       "correct": 3,
       "explanation": "Recovery."
     },
@@ -1155,12 +950,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Failure and recovery testing",
       "question": "A test feeds a processor report with one missing record into reconciliation. What should it prove?",
-      "options": [
-        "It's ignored",
-        "The ledger is deleted",
-        "The missing record is flagged as an exception",
-        "Nothing"
-      ],
+      "options": ["It's ignored as a rounding issue", "The ledger is deleted and rebuilt", "It's flagged as an exception", "Nothing — reconciliation passes"],
       "correct": 2,
       "explanation": "Reconciliation."
     },
@@ -1168,12 +958,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Failure and recovery testing",
       "question": "What should every failure test ultimately prove?",
-      "options": [
-        "The UI looks nice",
-        "Money is neither lost nor created, and statuses end correctly",
-        "Tests are fast",
-        "Logs are long"
-      ],
+      "options": ["The UI looks the same afterwards", "No money is lost or created; statuses end right", "The tests run quickly in the pipeline", "The logs are long enough to explain it"],
       "correct": 1,
       "explanation": "Integrity."
     },
@@ -1246,12 +1031,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Production readiness",
       "question": "The primary data centre floods. Which plans keep the bank operating?",
-      "options": [
-        "Marketing plans",
-        "Test plans only",
-        "Nothing",
-        "Disaster recovery and business continuity plans"
-      ],
+      "options": ["Marketing plans for the outage", "Test plans, and nothing else", "Nothing — the bank simply closes", "Disaster recovery and continuity plans"],
       "correct": 3,
       "explanation": "DR/BCP."
     },
@@ -1285,12 +1065,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Practical: a financial test suite",
       "question": "Your test report lists 3 failures. Which should be fixed first?",
-      "options": [
-        "A typo in a label",
-        "The fastest to fix only",
-        "The one with the highest financial risk, such as a duplicate debit",
-        "Any random one"
-      ],
+      "options": ["A typo in a label on one screen", "Whichever one is fastest to fix", "The highest risk, e.g. a double debit", "Any one of them, picked at random"],
       "correct": 2,
       "explanation": "Risk-based."
     },
@@ -1324,12 +1099,7 @@ export const pool: MasterPool = {
       "topic": "financial-system-testing-and-production-readiness",
       "section": "Failure and recovery testing",
       "question": "Why include recovery tests and not just success paths?",
-      "options": [
-        "Real systems fail, and failures must not lose or create money",
-        "Success paths cover everything",
-        "Failures never happen",
-        "To slow testing"
-      ],
+      "options": ["Real systems fail; failures mustn't lose money", "Success paths cover every case already", "Failures never happen in production", "To slow the test suite down on purpose"],
       "correct": 0,
       "explanation": "Reality."
     },
@@ -1337,12 +1107,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Open and embedded finance",
       "question": "A ride-hailing app offers drivers a wallet and instant cash-out of earnings. Which trend?",
-      "options": [
-        "CBDC",
-        "Correspondent banking",
-        "Mainframe batch",
-        "Embedded finance (and wallets)"
-      ],
+      "options": ["A central bank digital currency", "Correspondent banking", "Mainframe batch processing", "Embedded finance (and wallets)"],
       "correct": 3,
       "explanation": "Embedded."
     },
@@ -1350,12 +1115,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Open and embedded finance",
       "question": "A customer shares their bank data with a lending app to get a faster loan decision. Which trend?",
-      "options": [
-        "BaaS",
-        "Stablecoins",
-        "RTGS",
-        "Open finance / open banking"
-      ],
+      "options": ["Banking as a service", "Stablecoins", "RTGS settlement", "Open finance / open banking"],
       "correct": 3,
       "explanation": "Open finance."
     },
@@ -1389,12 +1149,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "AI in banking",
       "question": "A lender uses AI to read payslips and bank statements automatically. Which capability?",
-      "options": [
-        "RegTech reporting",
-        "Tokenization",
-        "Clearing",
-        "Intelligent document processing"
-      ],
+      "options": ["RegTech compliance reporting", "Tokenization of document data", "Clearing of payslip payments", "Intelligent document processing"],
       "correct": 3,
       "explanation": "IDP."
     },
@@ -1428,12 +1183,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "AI in banking",
       "question": "An AI credit model treats some groups unfairly. Which responsible AI controls apply?",
-      "options": [
-        "Faster servers",
-        "Fairness checks and human review",
-        "No oversight",
-        "More marketing"
-      ],
+      "options": ["Faster servers for the model", "Fairness checks and human review", "No oversight, to avoid bias", "More marketing to explain it"],
       "correct": 1,
       "explanation": "Fairness."
     },
@@ -1519,12 +1269,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Practical: evaluate a fintech product",
       "question": "Evaluating a buy-now-pay-later product, which four areas do you assess?",
-      "options": [
-        "Logo, slogan, colours, fonts",
-        "Business model, infrastructure, risks and regulation",
-        "Office, staff, cars, coffee",
-        "Nothing"
-      ],
+      "options": ["Logo, slogan, colours and fonts used", "Business model, infrastructure, risk, regulation", "Office space, staff, cars and coffee", "Nothing — the product's already approved"],
       "correct": 1,
       "explanation": "Evaluation."
     },
@@ -1532,12 +1277,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Capstone: a simulated digital banking platform",
       "question": "Your capstone needs customer data. What must you use?",
-      "options": [
-        "Real customer data",
-        "Synthetic data and simulated funds only",
-        "Production accounts",
-        "Scraped data"
-      ],
+      "options": ["Real customer data from production", "Synthetic data and simulated funds only", "Real production accounts and balances", "Data scraped from public websites"],
       "correct": 1,
       "explanation": "Synthetic."
     },
@@ -1545,12 +1285,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Assessment and competency",
       "question": "A learner scores well on quizzes but can't trace a transaction from initiation to settlement. Have they met the gates?",
-      "options": [
-        "Yes",
-        "Only if quiz is 100%",
-        "Gates are optional",
-        "No, tracing transactions is a mandatory competency gate"
-      ],
+      "options": ["Yes — the quiz scores are enough", "Only if the quiz score is 100%", "Gates are optional extras", "No — tracing is a mandatory gate"],
       "correct": 3,
       "explanation": "Gates."
     },
@@ -1558,12 +1293,7 @@ export const pool: MasterPool = {
       "topic": "emerging-fintech-technologies-and-financial-innovation",
       "section": "Why should you know this?",
       "question": "Why judge new fintech technologies on value and risk, not hype?",
-      "options": [
-        "Hype is always right",
-        "Risk doesn't matter",
-        "Hype doesn't tell you the business value, infrastructure or regulatory risks",
-        "Value is irrelevant"
-      ],
+      "options": ["Hype is always a reliable guide", "Risk doesn't matter for new technology", "Hype says nothing of value, infrastructure or risk", "Business value is irrelevant to engineers"],
       "correct": 2,
       "explanation": "Judgement."
     }

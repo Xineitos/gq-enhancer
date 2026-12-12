@@ -67,12 +67,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "Why avoid SELECT * in pipelines?",
-      "options": [
-        "Invalid",
-        "Reads extra columns and breaks on schema changes",
-        "Slower to type",
-        "Fewer rows"
-      ],
+      "options": ["It's invalid in pipeline code", "Reads extra columns and breaks on schema changes", "It's slower to type than column lists", "It returns fewer rows than named columns"],
       "correct": 1,
       "explanation": "Be explicit.",
       "subject": "data-engineer-aws"
@@ -81,12 +76,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does BETWEEN 5 AND 10 include?",
-      "options": [
-        "6–9",
-        "5 through 10 inclusive",
-        "Only 5 and 10",
-        "Above 10"
-      ],
+      "options": ["6 through 9, excluding both ends", "5 through 10 inclusive", "Only exactly 5 and exactly 10", "Values above 10 only"],
       "correct": 1,
       "explanation": "Inclusive.",
       "subject": "data-engineer-aws"
@@ -165,12 +155,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does col = NULL evaluate to?",
-      "options": [
-        "TRUE",
-        "UNKNOWN (no rows match)",
-        "FALSE always",
-        "Error"
-      ],
+      "options": ["TRUE for rows where col is NULL", "UNKNOWN (no rows match)", "FALSE, matching every row", "An error in every database"],
       "correct": 1,
       "explanation": "Three-valued logic.",
       "subject": "data-engineer-aws"
@@ -179,12 +164,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does COALESCE(a, b, 0) return?",
-      "options": [
-        "Always 0",
-        "The first non-NULL of a, b, 0",
-        "a always",
-        "NULL"
-      ],
+      "options": ["Always 0, whatever a and b are", "The first non-NULL of a, b, 0", "a, even if a is NULL", "NULL whenever a is NULL"],
       "correct": 1,
       "explanation": "Fallback chain.",
       "subject": "data-engineer-aws"
@@ -221,12 +201,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does NULLIF(x, 0) help avoid?",
-      "options": [
-        "Duplicates",
-        "Division-by-zero errors",
-        "NULLs",
-        "Joins"
-      ],
+      "options": ["Duplicate rows in results", "Division-by-zero errors", "NULLs in the output", "Fan-out in joins"],
       "correct": 1,
       "explanation": "x / NULLIF(y, 0).",
       "subject": "data-engineer-aws"
@@ -249,12 +224,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What is a CTE?",
-      "options": [
-        "Index",
-        "A named temporary result set in a WITH clause",
-        "Stored table",
-        "Trigger"
-      ],
+      "options": ["An index on a temporary table", "A named temporary result set in a WITH clause", "A table stored permanently in the schema", "A trigger that runs before the query"],
       "correct": 1,
       "explanation": "Readable steps.",
       "subject": "data-engineer-aws"
@@ -263,12 +233,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does EXISTS check?",
-      "options": [
-        "Count",
-        "Whether a subquery returns any row",
-        "Equality",
-        "NULLs"
-      ],
+      "options": ["The number of rows a subquery returns", "Whether a subquery returns any row", "Whether two values are exactly equal", "Whether a subquery returns any NULLs"],
       "correct": 1,
       "explanation": "Semi-join.",
       "subject": "data-engineer-aws"
@@ -277,12 +242,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What is a correlated subquery?",
-      "options": [
-        "Runs once",
-        "References the outer query, evaluated per outer row",
-        "A join",
-        "A CTE"
-      ],
+      "options": ["A subquery that runs once in total", "It references the outer query, run per outer row", "A join written in nested subquery form", "A CTE that's referenced more than once"],
       "correct": 1,
       "explanation": "Can be slow.",
       "subject": "data-engineer-aws"
@@ -305,12 +265,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "Why can't WHERE use a SELECT alias?",
-      "options": [
-        "Bug",
-        "WHERE runs before SELECT",
-        "Aliases invalid",
-        "Only MySQL"
-      ],
+      "options": ["A bug in most SQL engines", "WHERE runs before SELECT", "Aliases are invalid in WHERE", "Only MySQL blocks it"],
       "correct": 1,
       "explanation": "Logical order.",
       "subject": "data-engineer-aws"
@@ -333,12 +288,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "Why is WHERE YEAR(dt) = 2026 slow on large tables?",
-      "options": [
-        "It isn't",
-        "Functions on columns can prevent index/partition use",
-        "YEAR invalid",
-        "Wrong year"
-      ],
+      "options": ["It isn't — YEAR() always uses the index", "Functions on columns can prevent index/partition use", "YEAR() is invalid on date columns in most engines", "It returns the wrong year because of time zones"],
       "correct": 1,
       "explanation": "Use a date range.",
       "subject": "data-engineer-aws"
@@ -361,12 +311,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "Why might '10' < '9' be true?",
-      "options": [
-        "Bug",
-        "String comparison",
-        "Math",
-        "Never"
-      ],
+      "options": ["A bug in the database engine", "String comparison", "A rounding error", "It's never true"],
       "correct": 1,
       "explanation": "Store numbers as numbers.",
       "subject": "data-engineer-aws"
@@ -403,12 +348,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does COUNT(*) count compared with COUNT(col)?",
-      "options": [
-        "Same",
-        "All rows vs non-NULL col values",
-        "Distinct",
-        "Columns"
-      ],
+      "options": ["They're the same count every time", "All rows vs non-NULL col values", "Distinct rows vs all col values", "Columns vs rows in the table"],
       "correct": 1,
       "explanation": "NULL handling.",
       "subject": "data-engineer-aws"
@@ -417,12 +357,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does UNION do compared with UNION ALL?",
-      "options": [
-        "Same",
-        "UNION removes duplicates; UNION ALL keeps all rows",
-        "UNION ALL removes",
-        "Neither"
-      ],
+      "options": ["They're the same apart from speed", "UNION removes duplicates; UNION ALL keeps all rows", "UNION ALL removes duplicates; UNION keeps all rows", "Neither removes duplicates unless DISTINCT is added"],
       "correct": 1,
       "explanation": "UNION ALL is cheaper.",
       "subject": "data-engineer-aws"
@@ -431,12 +366,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does INTERSECT return?",
-      "options": [
-        "All rows",
-        "Rows present in both queries",
-        "Rows in first only",
-        "Errors"
-      ],
+      "options": ["All rows from both queries", "Rows present in both queries", "Rows in the first query only", "An error unless types differ"],
       "correct": 1,
       "explanation": "Set operation.",
       "subject": "data-engineer-aws"
@@ -445,12 +375,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does CAST('42' AS INT) do?",
-      "options": [
-        "Error",
-        "Converts the string to integer",
-        "Rounds",
-        "Formats"
-      ],
+      "options": ["Raises an error for quoted input", "Converts the string to integer", "Rounds the value to the nearest 10", "Formats 42 as a padded string"],
       "correct": 1,
       "explanation": "Explicit conversion.",
       "subject": "data-engineer-aws"
@@ -459,12 +384,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does TRIM(name) remove?",
-      "options": [
-        "Vowels",
-        "Leading and trailing spaces",
-        "All spaces",
-        "Case"
-      ],
+      "options": ["All vowels from the name", "Leading and trailing spaces", "Every space in the name", "Upper case from the name"],
       "correct": 1,
       "explanation": "Whitespace.",
       "subject": "data-engineer-aws"
@@ -515,12 +435,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does SELECT 1 FROM t WHERE ... LIMIT 1 often test?",
-      "options": [
-        "Speed",
-        "Whether any matching row exists",
-        "Count",
-        "Order"
-      ],
+      "options": ["How fast the table can be read", "Whether any matching row exists", "How many rows match the filter", "The order rows are stored in"],
       "correct": 1,
       "explanation": "Existence check.",
       "subject": "data-engineer-aws"
@@ -529,12 +444,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "Where should row filters go for performance?",
-      "options": [
-        "HAVING",
-        "WHERE (as early as possible)",
-        "ORDER BY",
-        "SELECT"
-      ],
+      "options": ["In HAVING, after grouping", "WHERE (as early as possible)", "In ORDER BY, before sorting", "In SELECT, as CASE expressions"],
       "correct": 1,
       "explanation": "Reduce early.",
       "subject": "data-engineer-aws"
@@ -543,12 +453,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does IS DISTINCT FROM handle better than <>?",
-      "options": [
-        "Nothing",
-        "NULLs — treats NULL vs value as different",
-        "Strings",
-        "Dates"
-      ],
+      "options": ["Nothing — they behave the same", "NULLs — treats NULL vs value as different", "Strings with trailing spaces", "Dates stored in other time zones"],
       "correct": 1,
       "explanation": "NULL-safe comparison.",
       "subject": "data-engineer-aws"
@@ -585,12 +490,7 @@ export const pool: MasterPool = {
       "topic": "sql-fundamentals",
       "section": "SQL Fundamentals",
       "question": "What does SUM(CASE WHEN x THEN 1 ELSE 0 END) compute?",
-      "options": [
-        "Total",
-        "Count of rows meeting x",
-        "Average",
-        "Error"
-      ],
+      "options": ["The total of the x column", "Count of rows meeting x", "The average of rows meeting x", "An error, since CASE can't be summed"],
       "correct": 1,
       "explanation": "Conditional count.",
       "subject": "data-engineer-aws"
@@ -599,12 +499,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What does INNER JOIN return?",
-      "options": [
-        "All rows",
-        "Only matching rows from both",
-        "Left rows",
-        "Unmatched"
-      ],
+      "options": ["All rows from both tables", "Only matching rows from both", "All rows from the left table", "Only the unmatched rows"],
       "correct": 1,
       "explanation": "Intersection.",
       "subject": "data-engineer-aws"
@@ -613,12 +508,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What does LEFT JOIN keep?",
-      "options": [
-        "Matches only",
-        "All left rows, with NULLs where no match",
-        "Right rows",
-        "Nothing"
-      ],
+      "options": ["Only the matching rows", "All left rows, with NULLs where no match", "All right rows, with NULLs where none", "Nothing unless the keys are indexed"],
       "correct": 1,
       "explanation": "Preserve left.",
       "subject": "data-engineer-aws"
@@ -627,12 +517,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "How do you find left rows with no match?",
-      "options": [
-        "INNER JOIN",
-        "LEFT JOIN ... WHERE right.key IS NULL",
-        "CROSS JOIN",
-        "UNION"
-      ],
+      "options": ["INNER JOIN ... WHERE right.key IS NULL", "LEFT JOIN ... WHERE right.key IS NULL", "LEFT JOIN ... WHERE right.key IS NOT NULL", "CROSS JOIN ... WHERE right.key IS NULL"],
       "correct": 1,
       "explanation": "Anti-join.",
       "subject": "data-engineer-aws"
@@ -641,12 +526,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What does FULL OUTER JOIN return?",
-      "options": [
-        "Matches",
-        "All rows from both sides",
-        "Left only",
-        "Right only"
-      ],
+      "options": ["Only the rows that match", "All rows from both sides", "Only the left table's rows", "Only the right table's rows"],
       "correct": 1,
       "explanation": "Union of both.",
       "subject": "data-engineer-aws"
@@ -655,12 +535,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What does CROSS JOIN produce?",
-      "options": [
-        "Matches",
-        "Every row combination",
-        "Left rows",
-        "Nothing"
-      ],
+      "options": ["Only the rows that match", "Every row combination", "Only the left table's rows", "Nothing without an ON clause"],
       "correct": 1,
       "explanation": "Cartesian product.",
       "subject": "data-engineer-aws"
@@ -683,12 +558,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What is a self-join?",
-      "options": [
-        "Two DBs",
-        "A table joined to itself",
-        "A cross join",
-        "A union"
-      ],
+      "options": ["A join across two databases", "A table joined to itself", "A cross join with no keys", "A union of one table twice"],
       "correct": 1,
       "explanation": "Employees → managers.",
       "subject": "data-engineer-aws"
@@ -697,12 +567,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why LEFT JOIN in an employee-manager self-join?",
-      "options": [
-        "Speed",
-        "Keep employees without a manager",
-        "Required",
-        "Sort"
-      ],
+      "options": ["It's faster than an INNER JOIN", "Keep employees without a manager", "SQL requires it for self-joins", "It sorts employees by manager"],
       "correct": 1,
       "explanation": "e.g. CEO.",
       "subject": "data-engineer-aws"
@@ -711,12 +576,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What happens if you SELECT id when both tables have id?",
-      "options": [
-        "Works",
-        "Ambiguous column error",
-        "Both returned",
-        "NULL"
-      ],
+      "options": ["It works and returns the left id", "Ambiguous column error", "Both id columns are returned", "It returns NULL for id"],
       "correct": 1,
       "explanation": "Qualify it.",
       "subject": "data-engineer-aws"
@@ -725,12 +585,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "WHERE right.col = 'x' after a LEFT JOIN does what?",
-      "options": [
-        "Nothing",
-        "Drops unmatched rows, acting like INNER JOIN",
-        "Adds rows",
-        "Errors"
-      ],
+      "options": ["Nothing — the LEFT JOIN is kept", "Drops unmatched rows, acting like INNER JOIN", "Adds extra rows for every unmatched key", "Raises an error in most SQL dialects"],
       "correct": 1,
       "explanation": "Move to ON.",
       "subject": "data-engineer-aws"
@@ -753,12 +608,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why can joins inflate totals?",
-      "options": [
-        "They can't",
-        "One-to-many matches repeat rows",
-        "Indexes",
-        "NULLs"
-      ],
+      "options": ["They can't — joins never add rows", "One-to-many matches repeat rows", "Indexes duplicate the joined rows", "NULLs are counted more than once"],
       "correct": 1,
       "explanation": "Fan-out.",
       "subject": "data-engineer-aws"
@@ -781,12 +631,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Best fix for fan-out when summing two child tables?",
-      "options": [
-        "SUM(DISTINCT)",
-        "Pre-aggregate each child, then join",
-        "CROSS JOIN",
-        "More joins"
-      ],
+      "options": ["Use SUM(DISTINCT) on both totals", "Pre-aggregate each child, then join", "CROSS JOIN the children, then divide", "Add more joins to balance the rows"],
       "correct": 1,
       "explanation": "Right grain.",
       "subject": "data-engineer-aws"
@@ -795,12 +640,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why is SUM(DISTINCT x) a bad fan-out fix?",
-      "options": [
-        "Not allowed",
-        "Collapses legitimately equal values",
-        "Slow",
-        "Fine"
-      ],
+      "options": ["It's not allowed with SUM in SQL", "Collapses legitimately equal values", "It's slow, though totals stay right", "It's fine — it fixes fan-out fully"],
       "correct": 1,
       "explanation": "Wrong totals.",
       "subject": "data-engineer-aws"
@@ -823,12 +663,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What's a semi-join?",
-      "options": [
-        "Half table",
-        "Return rows that have a match without duplicating (EXISTS/IN)",
-        "Left join",
-        "Cross join"
-      ],
+      "options": ["A table that's been split in two", "Rows that have a match, without duplicates (EXISTS/IN)", "A LEFT JOIN keeping only the first match per row", "A CROSS JOIN limited to half of the rows"],
       "correct": 1,
       "explanation": "No fan-out.",
       "subject": "data-engineer-aws"
@@ -851,12 +686,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What is a broadcast join?",
-      "options": [
-        "Cross join",
-        "Sending a small table to every node to avoid shuffling a big one",
-        "Self join",
-        "Union"
-      ],
+      "options": ["A cross join run on every node", "Sending a small table to every node so the big one isn't shuffled", "A self join that's spread across nodes in the cluster", "A union of the partial tables held on each node"],
       "correct": 1,
       "explanation": "Spark/Redshift.",
       "subject": "data-engineer-aws"
@@ -865,12 +695,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why check row counts before and after a join?",
-      "options": [
-        "Habit",
-        "Reveal fan-out or lost rows",
-        "Required",
-        "Speed"
-      ],
+      "options": ["It's only a habit with no benefit", "Reveal fan-out or lost rows", "Engines require counts first", "It makes joins faster"],
       "correct": 1,
       "explanation": "Validate.",
       "subject": "data-engineer-aws"
@@ -879,12 +704,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Join on name instead of id gives wrong matches because?",
-      "options": [
-        "Slow",
-        "Names aren't unique",
-        "Bug",
-        "Types"
-      ],
+      "options": ["Joins on names are slow", "Names aren't unique", "A bug in text joins", "Name columns have bad types"],
       "correct": 1,
       "explanation": "Join on keys.",
       "subject": "data-engineer-aws"
@@ -893,12 +713,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What's the risk of mismatched key types (INT vs VARCHAR)?",
-      "options": [
-        "None",
-        "Implicit casts, missed matches and poor performance",
-        "Faster",
-        "Required"
-      ],
+      "options": ["None — engines convert both sides safely", "Implicit casts, missed matches and poor performance", "It's faster, since text compares quicker", "SQL requires keys of different types"],
       "correct": 1,
       "explanation": "Align types.",
       "subject": "data-engineer-aws"
@@ -907,12 +722,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Does MySQL support FULL OUTER JOIN natively?",
-      "options": [
-        "Yes",
-        "No — emulate with UNION",
-        "Only 8.x",
-        "Only InnoDB"
-      ],
+      "options": ["Yes, like other databases", "No — emulate with UNION", "Only in version 8.x", "Only with InnoDB tables"],
       "correct": 1,
       "explanation": "Known gap.",
       "subject": "data-engineer-aws"
@@ -921,12 +731,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What does USING (id) do?",
-      "options": [
-        "Filters",
-        "Joins on same-named columns",
-        "Sorts",
-        "Groups"
-      ],
+      "options": ["Filters rows on the id column", "Joins on same-named columns", "Sorts the result by id", "Groups rows by id"],
       "correct": 1,
       "explanation": "Shorthand.",
       "subject": "data-engineer-aws"
@@ -963,12 +768,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why use table aliases?",
-      "options": [
-        "Required",
-        "Shorter queries and disambiguation",
-        "Faster",
-        "Security"
-      ],
+      "options": ["SQL requires an alias for each table", "Shorter queries and disambiguation", "Aliased queries run faster", "Aliases hide table names"],
       "correct": 1,
       "explanation": "c.id, o.id.",
       "subject": "data-engineer-aws"
@@ -977,12 +777,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Duplicate keys in a dimension cause what when joined to a fact?",
-      "options": [
-        "Nothing",
-        "Fact rows duplicate",
-        "Faster",
-        "Errors"
-      ],
+      "options": ["Nothing — the first row wins", "Fact rows duplicate", "Queries run faster", "An error is raised"],
       "correct": 1,
       "explanation": "Keys must be unique.",
       "subject": "data-engineer-aws"
@@ -991,12 +786,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Chaining LEFT JOINs then an INNER JOIN can?",
-      "options": [
-        "Nothing",
-        "Drop rows the LEFT JOINs preserved",
-        "Speed up",
-        "Error"
-      ],
+      "options": ["Nothing — the INNER JOIN adds columns only", "Drop rows the LEFT JOINs preserved", "Speed the query up with no other effect", "Raise a syntax error in most dialects"],
       "correct": 1,
       "explanation": "Order matters.",
       "subject": "data-engineer-aws"
@@ -1019,12 +809,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "How do you find duplicate emails with a self-join?",
-      "options": [
-        "CROSS JOIN",
-        "Join ON c1.email = c2.email AND c1.id < c2.id",
-        "ORDER BY",
-        "GROUP BY only"
-      ],
+      "options": ["CROSS JOIN customers to itself, keeping all rows", "Join ON c1.email = c2.email AND c1.id < c2.id", "Join ON c1.id = c2.id AND c1.email <> c2.email", "ORDER BY email and compare adjacent rows by eye"],
       "correct": 1,
       "explanation": "Avoid self-pairs.",
       "subject": "data-engineer-aws"
@@ -1033,12 +818,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Unmatched LEFT JOIN totals show NULL. Display?",
-      "options": [
-        "NULL",
-        "COALESCE(total, 0)",
-        "Remove",
-        "Error"
-      ],
+      "options": ["NULL, so readers know data is missing", "COALESCE(total, 0)", "Remove those customers from the report", "An error until the data is fixed"],
       "correct": 1,
       "explanation": "Zero for missing.",
       "subject": "data-engineer-aws"
@@ -1075,12 +855,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Can you join on two columns?",
-      "options": [
-        "No",
-        "Yes — ON a.x = b.x AND a.y = b.y",
-        "Only USING",
-        "Only views"
-      ],
+      "options": ["No — joins take only one condition", "Yes — ON a.x = b.x AND a.y = b.y", "Only with USING, not with ON", "Only when joining two views"],
       "correct": 1,
       "explanation": "Composite keys.",
       "subject": "data-engineer-aws"
@@ -1103,12 +878,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What is an equi-join?",
-      "options": [
-        "Any join",
-        "A join using equality conditions",
-        "A cross join",
-        "A union"
-      ],
+      "options": ["Any join with an ON clause", "A join using equality conditions", "A cross join with no conditions", "A union of two equal tables"],
       "correct": 1,
       "explanation": "Most common.",
       "subject": "data-engineer-aws"
@@ -1117,12 +887,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "What's a non-equi join example?",
-      "options": [
-        "a.id = b.id",
-        "Joining a date to a range: o.dt BETWEEN p.start AND p.end",
-        "USING",
-        "NATURAL"
-      ],
+      "options": ["a.id = b.id AND a.type = b.type", "Joining a date to a range: o.dt BETWEEN p.start AND p.end", "JOIN p USING (start_date, end_date) on matching columns", "NATURAL JOIN p, matching every same-named column"],
       "correct": 1,
       "explanation": "Range joins (e.g. SCD2 lookups).",
       "subject": "data-engineer-aws"
@@ -1131,12 +896,7 @@ export const pool: MasterPool = {
       "topic": "joins",
       "section": "Joins",
       "question": "Why avoid NATURAL JOIN?",
-      "options": [
-        "Fast",
-        "It joins on all same-named columns implicitly, which can change silently",
-        "Invalid",
-        "Required"
-      ],
+      "options": ["It's slower than every other join type", "It joins on all same-named columns implicitly, which can change silently", "It's invalid syntax in most modern SQL databases and fails to parse", "SQL requires it whenever two tables share column names"],
       "correct": 1,
       "explanation": "Be explicit.",
       "subject": "data-engineer-aws"
@@ -1201,12 +961,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does GROUP BY do?",
-      "options": [
-        "Sorts",
-        "One output row per group for aggregates",
-        "Filters",
-        "Joins"
-      ],
+      "options": ["Sorts rows by the grouped columns", "One output row per group for aggregates", "Filters rows before they're aggregated", "Joins tables that share the grouped column"],
       "correct": 1,
       "explanation": "Aggregation.",
       "subject": "data-engineer-aws"
@@ -1215,12 +970,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Which columns may appear in SELECT with GROUP BY?",
-      "options": [
-        "Any",
-        "Grouped columns and aggregates",
-        "Aggregates only",
-        "One"
-      ],
+      "options": ["Any column from the table", "Grouped columns and aggregates", "Aggregates only, nothing else", "One column, the grouped one"],
       "correct": 1,
       "explanation": "Otherwise error.",
       "subject": "data-engineer-aws"
@@ -1229,12 +979,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does HAVING filter?",
-      "options": [
-        "Rows",
-        "Groups after aggregation",
-        "Columns",
-        "Joins"
-      ],
+      "options": ["Individual rows before grouping", "Groups after aggregation", "Columns in the output", "Joins between tables"],
       "correct": 1,
       "explanation": "Aggregate filter.",
       "subject": "data-engineer-aws"
@@ -1243,12 +988,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Which finds customers with over 5 orders?",
-      "options": [
-        "WHERE COUNT(*) > 5",
-        "GROUP BY customer_id HAVING COUNT(*) > 5",
-        "ORDER BY 5",
-        "LIMIT 5"
-      ],
+      "options": ["WHERE COUNT(*) > 5 GROUP BY customer_id", "GROUP BY customer_id HAVING COUNT(*) > 5", "GROUP BY customer_id WHERE COUNT(*) > 5", "HAVING customer_id > 5 GROUP BY COUNT(*)"],
       "correct": 1,
       "explanation": "HAVING.",
       "subject": "data-engineer-aws"
@@ -1271,12 +1011,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Are NULLs grouped together?",
-      "options": [
-        "No",
-        "Yes — one NULL group",
-        "Excluded",
-        "Error"
-      ],
+      "options": ["No — each NULL is its own group", "Yes — one NULL group", "They're excluded from groups", "An error for NULL keys"],
       "correct": 1,
       "explanation": "Single group.",
       "subject": "data-engineer-aws"
@@ -1285,12 +1020,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does ROLLUP add?",
-      "options": [
-        "Nothing",
-        "Subtotals and a grand total",
-        "Sorting",
-        "Filtering"
-      ],
+      "options": ["Nothing beyond GROUP BY", "Subtotals and a grand total", "Sorting of the groups", "Filtering of empty groups"],
       "correct": 1,
       "explanation": "Hierarchical totals.",
       "subject": "data-engineer-aws"
@@ -1313,12 +1043,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "ROW_NUMBER() OVER (ORDER BY x DESC) gives?",
-      "options": [
-        "Ranks with ties",
-        "Unique sequential numbers",
-        "Sums",
-        "Counts"
-      ],
+      "options": ["Ranks, with ties sharing a number", "Unique sequential numbers", "A running sum of x", "A count of rows per x"],
       "correct": 1,
       "explanation": "1, 2, 3...",
       "subject": "data-engineer-aws"
@@ -1327,12 +1052,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "RANK vs DENSE_RANK for 50, 50, 40?",
-      "options": [
-        "Same",
-        "RANK 1,1,3; DENSE_RANK 1,1,2",
-        "RANK 1,2,3",
-        "DENSE 1,2,3"
-      ],
+      "options": ["Same for both: 1, 1, 2", "RANK 1,1,3; DENSE_RANK 1,1,2", "RANK 1,2,3; DENSE_RANK 1,1,2", "RANK 1,1,2; DENSE_RANK 1,1,3"],
       "correct": 1,
       "explanation": "Gaps vs no gaps.",
       "subject": "data-engineer-aws"
@@ -1341,12 +1061,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does PARTITION BY do in a window?",
-      "options": [
-        "Filters",
-        "Restarts the calculation per group",
-        "Collapses rows",
-        "Sorts output"
-      ],
+      "options": ["Filters rows to one group at a time", "Restarts the calculation per group", "Collapses each group into one row", "Sorts the final output by group"],
       "correct": 1,
       "explanation": "Per-group windows.",
       "subject": "data-engineer-aws"
@@ -1355,12 +1070,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Top earner per department pattern?",
-      "options": [
-        "MAX in WHERE",
-        "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) = 1",
-        "GROUP BY salary",
-        "LIMIT 1"
-      ],
+      "options": ["MAX(salary) in the WHERE clause for each department", "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) = 1", "RANK() OVER (ORDER BY salary DESC) = 1 across all departments", "GROUP BY salary, dept and keep the first row returned for each"],
       "correct": 1,
       "explanation": "Filter in outer query.",
       "subject": "data-engineer-aws"
@@ -1383,12 +1093,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "LAG(x) returns?",
-      "options": [
-        "Next row",
-        "Previous row's value",
-        "Total",
-        "Rank"
-      ],
+      "options": ["The next row's value", "Previous row's value", "The partition's total", "The row's rank"],
       "correct": 1,
       "explanation": "LEAD is next.",
       "subject": "data-engineer-aws"
@@ -1397,12 +1102,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Day-over-day change formula?",
-      "options": [
-        "x - 1",
-        "x - LAG(x) OVER (ORDER BY day)",
-        "SUM(x)",
-        "RANK()"
-      ],
+      "options": ["x - LEAD(x) OVER (ORDER BY day)", "x - LAG(x) OVER (ORDER BY day)", "SUM(x) OVER (ORDER BY day) - x", "x - FIRST_VALUE(x) OVER (ORDER BY day)"],
       "correct": 1,
       "explanation": "Compare rows.",
       "subject": "data-engineer-aws"
@@ -1411,12 +1111,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "7-day moving average frame?",
-      "options": [
-        "ROWS UNBOUNDED",
-        "ROWS BETWEEN 6 PRECEDING AND CURRENT ROW",
-        "RANGE 7",
-        "PARTITION 7"
-      ],
+      "options": ["ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW", "ROWS BETWEEN 6 PRECEDING AND CURRENT ROW", "ROWS BETWEEN 7 PRECEDING AND 7 FOLLOWING", "ROWS BETWEEN CURRENT ROW AND 6 FOLLOWING"],
       "correct": 1,
       "explanation": "Window frame.",
       "subject": "data-engineer-aws"
@@ -1425,12 +1120,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Can window functions be used in WHERE?",
-      "options": [
-        "Yes",
-        "No — filter in an outer query (or QUALIFY)",
-        "Only RANK",
-        "Only MySQL"
-      ],
+      "options": ["Yes, like any other function", "No — filter in an outer query (or QUALIFY)", "Only RANK, not other window functions", "Only in MySQL, before WHERE runs"],
       "correct": 1,
       "explanation": "Run after WHERE.",
       "subject": "data-engineer-aws"
@@ -1439,12 +1129,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Deduplicate keeping latest per id?",
-      "options": [
-        "DISTINCT",
-        "ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1",
-        "GROUP BY *",
-        "MAX(*)"
-      ],
+      "options": ["SELECT DISTINCT on every column of the table", "ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1", "RANK() OVER (ORDER BY updated_at DESC) = 1 across the whole table", "GROUP BY id with MAX(updated_at) and every other column listed"],
       "correct": 1,
       "explanation": "Common pattern.",
       "subject": "data-engineer-aws"
@@ -1453,12 +1138,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "SUM(x) OVER (PARTITION BY c) adds?",
-      "options": [
-        "Running total",
-        "Each group's total on every row",
-        "Rank",
-        "Nothing"
-      ],
+      "options": ["A running total within the group", "Each group's total on every row", "A rank of the row within the group", "Nothing without an ORDER BY"],
       "correct": 1,
       "explanation": "For % of group.",
       "subject": "data-engineer-aws"
@@ -1467,12 +1147,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Why is averaging averages misleading?",
-      "options": [
-        "Rounding",
-        "Groups differ in size; use SUM/COUNT",
-        "NULLs",
-        "Bug"
-      ],
+      "options": ["Rounding errors in each average", "Groups differ in size; use SUM/COUNT", "NULLs are counted as zero", "A bug in nested aggregates"],
       "correct": 1,
       "explanation": "Weighting.",
       "subject": "data-engineer-aws"
@@ -1495,12 +1170,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "ROW_NUMBER varies between runs for ties. Fix?",
-      "options": [
-        "Nothing",
-        "Add a tie-breaker to ORDER BY",
-        "Use RANK",
-        "Use DISTINCT"
-      ],
+      "options": ["Nothing — it's random by design", "Add a tie-breaker to ORDER BY", "Switch to RANK instead", "Add DISTINCT to the query"],
       "correct": 1,
       "explanation": "Deterministic ordering.",
       "subject": "data-engineer-aws"
@@ -1509,12 +1179,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Grouping by timestamps to the second creates too many groups. Fix?",
-      "options": [
-        "HAVING",
-        "DATE_TRUNC to the needed grain",
-        "DISTINCT",
-        "ORDER BY"
-      ],
+      "options": ["Add a HAVING clause on the timestamp", "DATE_TRUNC to the needed grain", "SELECT DISTINCT on the timestamp", "ORDER BY the timestamp first"],
       "correct": 1,
       "explanation": "Right grain.",
       "subject": "data-engineer-aws"
@@ -1523,12 +1188,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "COUNT(DISTINCT a, b) unsupported. Alternative?",
-      "options": [
-        "None",
-        "COUNT(*) over SELECT DISTINCT a, b",
-        "SUM(a, b)",
-        "GROUP BY only"
-      ],
+      "options": ["None — pairs can't be counted", "COUNT(*) over SELECT DISTINCT a, b", "SUM(DISTINCT a) + SUM(DISTINCT b)", "COUNT(DISTINCT a) * COUNT(DISTINCT b)"],
       "correct": 1,
       "explanation": "Portable.",
       "subject": "data-engineer-aws"
@@ -1537,12 +1197,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "A running total OVER() without ORDER BY gives?",
-      "options": [
-        "Running total",
-        "Partition total on every row",
-        "Error",
-        "Zero"
-      ],
+      "options": ["A running total in table order", "Partition total on every row", "An error without ORDER BY", "Zero on every row"],
       "correct": 1,
       "explanation": "ORDER BY defines frame.",
       "subject": "data-engineer-aws"
@@ -1551,12 +1206,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does NTILE(4) OVER (ORDER BY x) do?",
-      "options": [
-        "Ranks",
-        "Splits rows into 4 roughly equal buckets",
-        "Sums",
-        "Filters"
-      ],
+      "options": ["Ranks rows from 1 to 4 by x", "Splits rows into 4 roughly equal buckets", "Sums x across 4 neighbouring rows", "Keeps only the top 4 rows by x"],
       "correct": 1,
       "explanation": "Quartiles.",
       "subject": "data-engineer-aws"
@@ -1565,12 +1215,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does FIRST_VALUE(x) OVER (PARTITION BY g ORDER BY dt) return?",
-      "options": [
-        "Last value",
-        "The first value in each group by date",
-        "Count",
-        "Sum"
-      ],
+      "options": ["The last value in each group by date", "The first value in each group by date", "The number of rows in each group", "The total of x within each group"],
       "correct": 1,
       "explanation": "Window value function.",
       "subject": "data-engineer-aws"
@@ -1579,12 +1224,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Total sales per year query?",
-      "options": [
-        "SUM without GROUP BY",
-        "GROUP BY year with SUM(amount)",
-        "ORDER BY year",
-        "COUNT(year)"
-      ],
+      "options": ["SUM(amount) with no GROUP BY at all", "GROUP BY year with SUM(amount)", "ORDER BY year with SUM(amount)", "COUNT(year) grouped by amount"],
       "correct": 1,
       "explanation": "Group by year.",
       "subject": "data-engineer-aws"
@@ -1593,12 +1233,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Why put row conditions in WHERE rather than HAVING?",
-      "options": [
-        "Style",
-        "Fewer rows to group — faster and clearer",
-        "HAVING can't",
-        "Required"
-      ],
+      "options": ["It's only a style preference", "Fewer rows to group — faster and clearer", "HAVING can't filter on plain columns", "SQL requires all filters in WHERE"],
       "correct": 1,
       "explanation": "Filter early.",
       "subject": "data-engineer-aws"
@@ -1621,12 +1256,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "What does GROUPING SETS allow?",
-      "options": [
-        "Joins",
-        "Several grouping combinations in one query",
-        "Sorting",
-        "Filtering"
-      ],
+      "options": ["Joining several tables in one step", "Several grouping combinations in one query", "Sorting by several columns at once", "Filtering several groups in one clause"],
       "correct": 1,
       "explanation": "Flexible subtotals.",
       "subject": "data-engineer-aws"
@@ -1635,12 +1265,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "MIN on a text column returns?",
-      "options": [
-        "Error",
-        "The alphabetically first value",
-        "Shortest string",
-        "NULL"
-      ],
+      "options": ["An error for text columns", "The alphabetically first value", "The shortest string in the column", "NULL unless the column is numeric"],
       "correct": 1,
       "explanation": "Works on text.",
       "subject": "data-engineer-aws"
@@ -1649,12 +1274,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Which aggregate concatenates strings across rows?",
-      "options": [
-        "SUM",
-        "STRING_AGG / LISTAGG",
-        "COUNT",
-        "MAX"
-      ],
+      "options": ["SUM, with a separator argument", "STRING_AGG / LISTAGG", "COUNT, with DISTINCT", "MAX, over concatenated text"],
       "correct": 1,
       "explanation": "Name varies.",
       "subject": "data-engineer-aws"
@@ -1663,12 +1283,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "HAVING SUM(amount) > 1000 with WHERE status = 'PAID' returns?",
-      "options": [
-        "All customers",
-        "Customers whose paid orders exceed 1000",
-        "Paid orders",
-        "Error"
-      ],
+      "options": ["All customers with their paid totals", "Customers whose paid orders exceed 1000", "Every paid order over 1000 in amount", "An error, since WHERE and HAVING clash"],
       "correct": 1,
       "explanation": "Both filters.",
       "subject": "data-engineer-aws"
@@ -1677,12 +1292,7 @@ export const pool: MasterPool = {
       "topic": "aggregation-and-grouping",
       "section": "Aggregation & Grouping",
       "question": "Integer AVG truncation fix?",
-      "options": [
-        "Nothing",
-        "Cast to DECIMAL before averaging",
-        "Use SUM",
-        "Use COUNT"
-      ],
+      "options": ["Nothing — AVG is always exact", "Cast to DECIMAL before averaging", "Use SUM instead of AVG", "Use COUNT instead of AVG"],
       "correct": 1,
       "explanation": "Avoid integer division.",
       "subject": "data-engineer-aws"

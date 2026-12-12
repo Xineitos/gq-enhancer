@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is the Datadog site?",
-      "options": [
-        "Your company website",
-        "The region your account lives in, such as US1 or EU",
-        "A dashboard",
-        "A host name"
-      ],
+      "options": ["Your company's public marketing website", "The region your account lives in, e.g. US1 or EU", "A dashboard that lists your monitored hosts", "The host name the Agent reports for the VM"],
       "correct": 1,
       "explanation": "Region."
     },
@@ -46,12 +41,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Install command uses datadoghq.com but the account is on datadoghq.eu. Result?",
-      "options": [
-        "Works perfectly",
-        "Data is rejected or sent to the wrong region",
-        "Data is duplicated",
-        "Agent upgrades"
-      ],
+      "options": ["It works perfectly either way", "Data is rejected or sent to the wrong region", "The data is duplicated in both sites", "The Agent upgrades itself to fix it"],
       "correct": 1,
       "explanation": "Site mismatch."
     },
@@ -82,12 +72,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is the application key for?",
-      "options": [
-        "Sending metrics from the Agent",
-        "SSH access",
-        "Scripts that read and change your account, like dashboards and monitors",
-        "Encrypting logs"
-      ],
+      "options": ["Sending metrics from the Agent to Datadog", "SSH access to the hosts running the Agent", "Scripts that read and change your account's config", "Encrypting logs before they leave the host"],
       "correct": 2,
       "explanation": "Read/write API."
     },
@@ -130,12 +115,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is a security group?",
-      "options": [
-        "A team of admins",
-        "A firewall for the instance",
-        "A dashboard",
-        "A billing group"
-      ],
+      "options": ["A team of admins for the instance", "A firewall for the instance", "A dashboard for the instance", "A billing group for the instance"],
       "correct": 1,
       "explanation": "Network rules."
     },
@@ -154,12 +134,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Where do you create an API key?",
-      "options": [
-        "APM > Services",
-        "Logs > Explorer",
-        "Integrations > AWS",
-        "Organization Settings > API Keys"
-      ],
+      "options": ["APM > Services > Keys", "Logs > Explorer > Keys", "Integrations > AWS > Keys", "Organization Settings > API Keys"],
       "correct": 3,
       "explanation": "Key management."
     },
@@ -190,24 +165,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Why not t2.micro for the lab VM?",
-      "options": [
-        "It's not available",
-        "It costs too much",
-        "It has no network",
-        "Too small for the Agent plus a Java app"
-      ],
+      "options": ["It's not available in every region", "It costs too much for a lab", "It has no public network access", "Too small for the Agent plus a Java app"],
       "correct": 3,
       "explanation": "Memory."
     },
     {
       "section": "Hands-on lab: account and VM",
       "question": "Which OS does the lab VM use?",
-      "options": [
-        "Windows 95",
-        "macOS",
-        "Ubuntu 22.04 or 24.04",
-        "DOS"
-      ],
+      "options": ["Windows Server 2012", "macOS on a Mac instance", "Ubuntu 22.04 or 24.04", "Amazon Linux 1"],
       "correct": 2,
       "explanation": "Linux."
     },
@@ -238,36 +203,21 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Which packages are installed for later labs?",
-      "options": [
-        "nginx only",
-        "php",
-        "openjdk-17-jdk and maven",
-        "nothing"
-      ],
+      "options": ["nginx only, for a web server", "php and composer", "openjdk-17-jdk and maven", "Nothing — it's done later"],
       "correct": 2,
       "explanation": "Java tooling."
     },
     {
       "section": "Hands-on lab: account and VM",
       "question": "Which tags are added to the instance in AWS?",
-      "options": [
-        "prod=true",
-        "owner=root",
-        "env=lab and team=learning",
-        "none"
-      ],
+      "options": ["prod=true and tier=web", "owner=root and admin=yes", "env=lab and team=learning", "None — tags aren't used"],
       "correct": 2,
       "explanation": "Picked up later."
     },
     {
       "section": "Hands-on lab: account and VM",
       "question": "How do you SSH in?",
-      "options": [
-        "ssh -i lab.pem ubuntu@<public-ip>",
-        "telnet ubuntu",
-        "ftp <ip>",
-        "http://<ip>:22"
-      ],
+      "options": ["ssh -i lab.pem ubuntu@<public-ip>", "telnet ubuntu@<public-ip> 22", "ftp ubuntu@<public-ip>", "curl http://<public-ip>:22"],
       "correct": 0,
       "explanation": "Key-based SSH."
     },
@@ -298,24 +248,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Who can see data if an API key leaks?",
-      "options": [
-        "Nobody",
-        "Only AWS",
-        "Anyone could send data to your account",
-        "Only you"
-      ],
+      "options": ["Nobody — keys can only read data", "Only AWS, which issued the key", "Anyone could send data to your account", "Only you, from your own laptop"],
       "correct": 2,
       "explanation": "Rotate leaked keys."
     },
     {
       "section": "Concepts",
       "question": "Which key would a script that creates dashboards need?",
-      "options": [
-        "Only an SSH key",
-        "No key",
-        "An AWS key",
-        "An application key (with an API key)"
-      ],
+      "options": ["Only an SSH key for the host", "No key — scripts use your login", "An AWS access key and secret", "An application key (with an API key)"],
       "correct": 3,
       "explanation": "Write access."
     },
@@ -346,12 +286,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Why pick the Datadog site closest to you?",
-      "options": [
-        "It's cheaper always",
-        "Lower latency and data residency",
-        "Required by AWS",
-        "No reason"
-      ],
+      "options": ["It's always the cheapest option", "Lower latency and data residency", "AWS requires a matching region", "There's no real reason to choose"],
       "correct": 1,
       "explanation": "Region choice."
     },
@@ -370,36 +305,21 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "What is 'My IP' in a security group rule?",
-      "options": [
-        "Any IP",
-        "The VPC only",
-        "Only your current public IP can connect",
-        "Datadog's IPs"
-      ],
+      "options": ["Any IP address on the internet", "Only addresses inside the VPC", "Only your current public IP can connect", "Datadog's intake IP addresses"],
       "correct": 2,
       "explanation": "Restricted access."
     },
     {
       "section": "Concepts",
       "question": "Where does the Agent connect?",
-      "options": [
-        "Datadog intake endpoints for your site",
-        "Your laptop",
-        "AWS CloudWatch only",
-        "GitHub"
-      ],
+      "options": ["Datadog intake endpoints for your site", "Your laptop, through an SSH tunnel", "AWS CloudWatch only, as a proxy", "GitHub, for configuration updates"],
       "correct": 0,
       "explanation": "Site-specific intake."
     },
     {
       "section": "Hands-on lab: account and VM",
       "question": "Why tag the EC2 instance in AWS?",
-      "options": [
-        "To speed it up",
-        "Required to boot",
-        "Datadog's AWS integration imports those tags",
-        "To change price"
-      ],
+      "options": ["To speed the instance up on boot", "AWS needs tags before it can boot", "Datadog's AWS integration imports those tags", "To change the instance's hourly price"],
       "correct": 2,
       "explanation": "Tag reuse."
     },
@@ -430,12 +350,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "A team in Germany wants data stored in the EU. Which site?",
-      "options": [
-        "US1",
-        "EU (datadoghq.eu)",
-        "US5",
-        "Any"
-      ],
+      "options": ["US1 (datadoghq.com)", "EU (datadoghq.eu)", "US5 (us5.datadoghq.com)", "Any site; data stays local"],
       "correct": 1,
       "explanation": "Data residency."
     },
@@ -454,12 +369,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Can you rotate a Datadog API key?",
-      "options": [
-        "No, never",
-        "Only once",
-        "Yes, create a new key and revoke the old one",
-        "Only by support"
-      ],
+      "options": ["No — a key can never be changed", "Only once for each account", "Yes, create a new key and revoke the old one", "Only by contacting Datadog support"],
       "correct": 2,
       "explanation": "Key hygiene."
     },
@@ -490,48 +400,28 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Which Ubuntu versions does the lab name?",
-      "options": [
-        "14.04",
-        "22.04 or 24.04",
-        "10.10",
-        "8.04"
-      ],
+      "options": ["14.04 or 16.04", "22.04 or 24.04", "10.10 or 12.04", "8.04 or 9.10"],
       "correct": 1,
       "explanation": "Supported releases."
     },
     {
       "section": "Concepts",
       "question": "Application keys are tied to what?",
-      "options": [
-        "A host",
-        "A tag",
-        "A metric",
-        "A user (or service account) and their permissions"
-      ],
+      "options": ["A host that the key was made on", "A tag on the hosts it can read", "A metric the key is allowed to send", "A user (or service account) and their rights"],
       "correct": 3,
       "explanation": "Identity."
     },
     {
       "section": "Hands-on lab: account and VM",
       "question": "Why install Maven in the setup lab?",
-      "options": [
-        "Datadog requires it",
-        "To run SSH",
-        "To install the Agent",
-        "To build the Java apps in later labs"
-      ],
+      "options": ["Datadog requires Maven on every host", "To run the SSH server on the VM", "To install the Datadog Agent package", "To build the Java apps in later labs"],
       "correct": 3,
       "explanation": "Later labs."
     },
     {
       "section": "Concepts",
       "question": "Your install command must use what?",
-      "options": [
-        "Your AWS secret",
-        "Your password",
-        "Any random site",
-        "Your Datadog site and API key"
-      ],
+      "options": ["Your AWS secret access key", "Your Datadog login password", "Any site, since keys work everywhere", "Your Datadog site and API key"],
       "correct": 3,
       "explanation": "Correct config."
     },
@@ -562,12 +452,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: account and VM",
       "question": "Datadog home page with no hosts means?",
-      "options": [
-        "Account is broken",
-        "Trial expired",
-        "Wrong site always",
-        "Setup is done; no data is sent yet"
-      ],
+      "options": ["The account is broken and needs support", "The trial has already expired", "The site is wrong, every time", "Setup is done; no data is sent yet"],
       "correct": 3,
       "explanation": "Expected state."
     },

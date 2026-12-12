@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What must reliable integrations in distributed systems handle?",
-      "options": [
-        "Other services being slow, failing or sending the same message twice",
-        "Nothing; networks are perfect",
-        "Only UI bugs",
-        "Only typos"
-      ],
+      "options": ["Slow, failing or duplicate-sending services", "Nothing — internal networks are reliable", "Only bugs in the user interface", "Only typos in the API docs"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
@@ -58,24 +53,14 @@ export const pool: TopicPool = {
     {
       "section": "Monoliths and distributed systems",
       "question": "What is a monolith?",
-      "options": [
-        "Many small services",
-        "An application that runs as one unit",
-        "A database only",
-        "A test framework"
-      ],
+      "options": ["Many small services", "One deployable unit", "A database only", "A test framework"],
       "correct": 1,
       "explanation": "Monolith."
     },
     {
       "section": "Monoliths and distributed systems",
       "question": "What is a distributed architecture?",
-      "options": [
-        "One big application",
-        "A single file",
-        "A spreadsheet",
-        "An application split into services that communicate over the network"
-      ],
+      "options": ["One big deployable application", "A single source file", "A shared spreadsheet", "Services talking over the network"],
       "correct": 3,
       "explanation": "Distributed."
     },
@@ -94,72 +79,42 @@ export const pool: TopicPool = {
     {
       "section": "Monoliths and distributed systems",
       "question": "What is an advantage of distributed services?",
-      "options": [
-        "Teams can scale and deploy independently",
-        "No network failures",
-        "No complexity",
-        "No need for monitoring"
-      ],
+      "options": ["Independent scaling and deployment", "No network failures to handle", "No added complexity at all", "No need for monitoring"],
       "correct": 0,
       "explanation": "Independence."
     },
     {
       "section": "Monoliths and distributed systems",
       "question": "What do distributed systems add that monoliths largely avoid?",
-      "options": [
-        "Simplicity",
-        "Network failures and complexity",
-        "Fewer services",
-        "No deployments"
-      ],
+      "options": ["Simplicity for every team", "Network failures and complexity", "Fewer services to run", "No deployments at all"],
       "correct": 1,
       "explanation": "Trade-off."
     },
     {
       "section": "Synchronous, asynchronous and event-driven",
       "question": "What is synchronous communication?",
-      "options": [
-        "The caller waits for a response, such as an HTTP call",
-        "Sending a message and carrying on",
-        "Publishing an event",
-        "Writing a log"
-      ],
+      "options": ["The caller waits for a response, e.g. HTTP", "Sending a message and carrying on", "Publishing an event for others", "Writing a log line for later"],
       "correct": 0,
       "explanation": "Sync."
     },
     {
       "section": "Synchronous, asynchronous and event-driven",
       "question": "What is asynchronous communication?",
-      "options": [
-        "Waiting for a reply",
-        "A database join",
-        "A UI click",
-        "Sending a message and carrying on, often via a message queue"
-      ],
+      "options": ["Waiting for the reply before continuing", "A join across two databases", "A UI click handled in the browser", "Sending and carrying on, often via a queue"],
       "correct": 3,
       "explanation": "Async."
     },
     {
       "section": "Synchronous, asynchronous and event-driven",
       "question": "What is event-driven integration?",
-      "options": [
-        "Services call each other directly always",
-        "No communication",
-        "Services publish events, such as 'order placed', that others react to",
-        "Manual emails"
-      ],
+      "options": ["Services always call each other directly", "There's no communication between them", "Services publish events others react to", "Teams email each other about changes"],
       "correct": 2,
       "explanation": "Events."
     },
     {
       "section": "Synchronous, asynchronous and event-driven",
       "question": "What is a webhook?",
-      "options": [
-        "A database trigger only",
-        "A UI component",
-        "A test runner",
-        "An HTTP callback a provider sends to notify you of an event"
-      ],
+      "options": ["A database trigger, and nothing else", "A reusable UI component", "A runner for integration tests", "An HTTP callback announcing an event"],
       "correct": 3,
       "explanation": "Webhook."
     },
@@ -202,36 +157,21 @@ export const pool: TopicPool = {
     {
       "section": "Versioning and contract testing",
       "question": "What does API versioning let you do?",
-      "options": [
-        "Delete old clients",
-        "Skip testing",
-        "Change an API without breaking existing clients",
-        "Remove documentation"
-      ],
+      "options": ["Delete clients on the old version", "Skip testing for new endpoints", "Change it without breaking clients", "Remove the old documentation"],
       "correct": 2,
       "explanation": "Versioning."
     },
     {
       "section": "Versioning and contract testing",
       "question": "What is backward compatibility?",
-      "options": [
-        "Old versions are deleted",
-        "New clients only",
-        "New versions still accept what old clients send",
-        "No changes allowed"
-      ],
+      "options": ["Old versions are deleted on release", "Only new clients are supported", "New versions accept what old clients send", "No changes to the API are allowed"],
       "correct": 2,
       "explanation": "Compatibility."
     },
     {
       "section": "Versioning and contract testing",
       "question": "What does contract testing check?",
-      "options": [
-        "That a provider still meets what each consumer expects",
-        "The UI layout",
-        "Server CPU",
-        "Spelling"
-      ],
+      "options": ["A provider still meets each consumer's needs", "The UI layout across supported browsers", "Server CPU and memory under heavy load", "Spelling and grammar in the API docs"],
       "correct": 0,
       "explanation": "Contract testing."
     },
@@ -262,72 +202,42 @@ export const pool: TopicPool = {
     {
       "section": "Versioning and contract testing",
       "question": "An API removes a field clients use. What should the team do?",
-      "options": [
-        "Remove it silently",
-        "Delete the clients",
-        "Release it as a new version and keep the old one for existing clients",
-        "Nothing"
-      ],
+      "options": ["Remove it silently in the next release", "Force the clients to upgrade immediately", "Ship a new version; keep the old for current clients", "Nothing — clients should handle it"],
       "correct": 2,
       "explanation": "Breaking change."
     },
     {
       "section": "Resilience patterns",
       "question": "Why use timeouts?",
-      "options": [
-        "To slow requests",
-        "To retry forever",
-        "To skip errors",
-        "Never wait forever for a response"
-      ],
+      "options": ["To slow requests down", "To retry forever", "To skip errors", "Never wait forever"],
       "correct": 3,
       "explanation": "Timeouts."
     },
     {
       "section": "Resilience patterns",
       "question": "What are retries for?",
-      "options": [
-        "Trying again after a temporary failure, with increasing delays",
-        "Repeating forever instantly",
-        "Duplicating payments",
-        "Skipping errors"
-      ],
+      "options": ["Trying again after a blip, with growing delays", "Repeating instantly until it succeeds", "Sending each payment twice to be safe", "Skipping errors without logging them"],
       "correct": 0,
       "explanation": "Retries."
     },
     {
       "section": "Resilience patterns",
       "question": "What does a circuit breaker do?",
-      "options": [
-        "Turns off the server",
-        "Deletes data",
-        "Retries forever",
-        "Stops calling a failing service for a while so it can recover"
-      ],
+      "options": ["Turns off the failing server", "Deletes the queued data", "Retries the call forever", "Pauses calls so it can recover"],
       "correct": 3,
       "explanation": "Circuit breaker."
     },
     {
       "section": "Resilience patterns",
       "question": "What does idempotency make safe?",
-      "options": [
-        "Repeated requests, so retries don't duplicate effects",
-        "Deleting data",
-        "Skipping tests",
-        "Unlimited traffic"
-      ],
+      "options": ["Repeated requests, so retries don't duplicate", "Deleting data without any further checks", "Skipping slow tests in the pipeline", "Unlimited traffic to any downstream service"],
       "correct": 0,
       "explanation": "Idempotency."
     },
     {
       "section": "Resilience patterns",
       "question": "Why increase the delay between retries?",
-      "options": [
-        "To finish faster",
-        "It's random",
-        "To duplicate work",
-        "To avoid overwhelming a struggling service"
-      ],
+      "options": ["To finish the work faster", "It's just random jitter", "To duplicate the work", "To avoid swamping it"],
       "correct": 3,
       "explanation": "Backoff."
     },
@@ -358,12 +268,7 @@ export const pool: TopicPool = {
     {
       "section": "Resilience patterns",
       "question": "Name the four resilience patterns in the lesson.",
-      "options": [
-        "Timeouts, retries, circuit breakers and idempotency",
-        "Logs, metrics, traces, alerts",
-        "Unit, integration, system, UAT",
-        "Blue, green, canary, big bang"
-      ],
+      "options": ["Timeouts, retries, circuit breakers, idempotency", "Logs, metrics, traces and on-call alerts", "Unit, integration, system and UAT testing", "Blue-green, canary, flags and big bang"],
       "correct": 0,
       "explanation": "Four patterns."
     },
@@ -382,72 +287,42 @@ export const pool: TopicPool = {
     {
       "section": "Observability and security",
       "question": "What does monitoring do?",
-      "options": [
-        "Tracks metrics and raises alerts",
-        "Writes documentation",
-        "Designs UIs",
-        "Merges code"
-      ],
+      "options": ["Tracks metrics; raises alerts", "Writes the documentation", "Designs the user interface", "Merges code changes"],
       "correct": 0,
       "explanation": "Monitoring."
     },
     {
       "section": "Observability and security",
       "question": "What does distributed tracing do?",
-      "options": [
-        "Compresses logs",
-        "Encrypts data",
-        "Follows one request across services",
-        "Writes tests"
-      ],
+      "options": ["Compresses each service's log files", "Encrypts the data in transit", "Follows one request across services", "Writes the integration tests"],
       "correct": 2,
       "explanation": "Tracing."
     },
     {
       "section": "Observability and security",
       "question": "What does integration security cover?",
-      "options": [
-        "Authenticating callers, encrypting traffic and validating every input",
-        "Choosing colours",
-        "Writing READMEs",
-        "Nothing"
-      ],
+      "options": ["Authenticating callers, encrypting traffic, validating input", "Choosing a consistent colour scheme for the APIs", "Writing clear READMEs for each integration", "Nothing — internal networks are trusted"],
       "correct": 0,
       "explanation": "Security."
     },
     {
       "section": "Observability and security",
       "question": "Should a webhook receiver trust any request that arrives?",
-      "options": [
-        "Yes",
-        "Only on weekends",
-        "No, it should verify the caller and validate input",
-        "Only small ones"
-      ],
+      "options": ["Yes — it's an inbound callback", "Only on weekends", "No — verify the caller; validate input", "Only small payloads"],
       "correct": 2,
       "explanation": "Verify."
     },
     {
       "section": "Practical: a resilient integration",
       "question": "What must the resilient integration avoid?",
-      "options": [
-        "Using timeouts",
-        "Corrupting data or duplicating transactions when services fail",
-        "Logging",
-        "Retries"
-      ],
+      "options": ["Using timeouts on any of the calls", "Corrupting data or duplicating transactions", "Writing logs while services are failing", "Retrying calls that failed temporarily"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Practical: a resilient integration",
       "question": "Which techniques does the practical use?",
-      "options": [
-        "Only bigger servers",
-        "Only a README",
-        "None",
-        "Timeouts, retries, idempotency and clear logging"
-      ],
+      "options": ["Only bigger servers for the services", "Only a README for the integration", "No special techniques at all", "Timeouts, retries, idempotency, logging"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -502,24 +377,14 @@ export const pool: TopicPool = {
     {
       "section": "Versioning and contract testing",
       "question": "A provider's contract test fails for one consumer before release. What does that prevent?",
-      "options": [
-        "All bugs",
-        "Deployments",
-        "Breaking that consumer in production",
-        "Nothing"
-      ],
+      "options": ["Every bug in the release", "Any deployment going ahead", "Breaking that consumer in production", "Nothing — it's informational"],
       "correct": 2,
       "explanation": "Early warning."
     },
     {
       "section": "Resilience patterns",
       "question": "Why combine retries with circuit breakers?",
-      "options": [
-        "Retries handle brief blips; breakers stop hammering a service that's really down",
-        "They do the same thing",
-        "To slow everything",
-        "They conflict"
-      ],
+      "options": ["Retries cover blips; breakers stop hammering a dead service", "They do exactly the same thing, so it's redundant", "It slows everything down on purpose", "They conflict, so you should pick only one"],
       "correct": 0,
       "explanation": "Combination."
     },
@@ -562,48 +427,28 @@ export const pool: TopicPool = {
     {
       "section": "Resilience patterns",
       "question": "A client sends the same 'create order' request twice after a timeout. What should an idempotent API return the second time?",
-      "options": [
-        "A second order",
-        "An error always",
-        "Nothing",
-        "The original order, without creating a new one"
-      ],
+      "options": ["A second, duplicate order", "An error, in every case", "Nothing at all", "The original order, unchanged"],
       "correct": 3,
       "explanation": "Idempotent."
     },
     {
       "section": "Versioning and contract testing",
       "question": "Why keep old API versions running for a while?",
-      "options": [
-        "Existing clients need time to move to the new version",
-        "It's required by HTTP",
-        "To confuse clients",
-        "No reason"
-      ],
+      "options": ["Clients need time to move to the new one", "HTTP requires old versions to stay up", "To confuse clients into upgrading", "There's no real reason to"],
       "correct": 0,
       "explanation": "Migration."
     },
     {
       "section": "Practical: a resilient integration",
       "question": "In the practical, a downstream service fails mid-request. What must remain true?",
-      "options": [
-        "The app crashes",
-        "Data is lost",
-        "Nothing",
-        "Data isn't corrupted and nothing is duplicated"
-      ],
+      "options": ["The app crashes cleanly", "Some data is lost", "Nothing in particular", "No corruption, no duplicates"],
       "correct": 3,
       "explanation": "Integrity."
     },
     {
       "section": "Observability and security",
       "question": "Name the three observability practices in the lesson.",
-      "options": [
-        "Logging, monitoring and distributed tracing",
-        "Timeouts, retries, breakers",
-        "Unit, system, UAT",
-        "Docs, ADRs, notes"
-      ],
+      "options": ["Logging, monitoring and distributed tracing", "Timeouts, retries and circuit breakers", "Unit, system and acceptance testing", "Docs, ADRs and engineering notes"],
       "correct": 0,
       "explanation": "Observability."
     }

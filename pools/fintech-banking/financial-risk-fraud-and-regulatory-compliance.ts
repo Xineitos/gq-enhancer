@@ -22,12 +22,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "An unusually large cash deposit triggers a compliance review. What created the alert?",
-      "options": [
-        "A chargeback",
-        "Interest posting",
-        "A card network",
-        "A transaction monitoring rule"
-      ],
+      "options": ["A chargeback from the customer's bank", "Interest posting on the account", "A card network's risk system", "A transaction monitoring rule"],
       "correct": 3,
       "explanation": "Use case 1."
     },
@@ -142,12 +137,7 @@ export const pool: TopicPool = {
     {
       "section": "Fraud typologies",
       "question": "A customer is tricked into sending money to a scammer. What is this called?",
-      "options": [
-        "An authorized push payment scam",
-        "Account takeover",
-        "Internal fraud",
-        "Card skimming"
-      ],
+      "options": ["An authorized push payment scam", "An account takeover by a hacker", "Internal fraud by a bank employee", "Card skimming at a cash machine"],
       "correct": 0,
       "explanation": "APP scam."
     },
@@ -166,12 +156,7 @@ export const pool: TopicPool = {
     {
       "section": "Fraud typologies",
       "question": "How does fraud detection usually spot fraud?",
-      "options": [
-        "Random selection",
-        "Customer birthdays",
-        "Account colours",
-        "Patterns that differ from a customer's normal behaviour"
-      ],
+      "options": ["Random selection of payments to check", "Customers' birthdays and ages", "The colours customers choose for accounts", "Patterns unlike the customer's usual behaviour"],
       "correct": 3,
       "explanation": "Anomalies."
     },
@@ -190,24 +175,14 @@ export const pool: TopicPool = {
     {
       "section": "Know your customer and anti-money laundering",
       "question": "What does KYB mean?",
-      "options": [
-        "Keep your balance",
-        "Know your bank",
-        "Key business budget",
-        "Know your business: verifying a business and its owners"
-      ],
+      "options": ["Keep your balance above a minimum", "Know your bank before opening an account", "Key business budget for a company", "Know your business: verifying firms and owners"],
       "correct": 3,
       "explanation": "KYB."
     },
     {
       "section": "Know your customer and anti-money laundering",
       "question": "What is due diligence?",
-      "options": [
-        "Assessing the risk a customer poses",
-        "A loan product",
-        "A payment rail",
-        "A card fee"
-      ],
+      "options": ["Assessing the risk a customer poses", "A loan product for new customers", "A payment rail for risky payments", "A card fee for high-risk customers"],
       "correct": 0,
       "explanation": "Due diligence."
     },
@@ -226,12 +201,7 @@ export const pool: TopicPool = {
     {
       "section": "Know your customer and anti-money laundering",
       "question": "What does AML aim to prevent?",
-      "options": [
-        "Card cloning only",
-        "Disguising the source of illegal money",
-        "Late payments",
-        "Branch closures"
-      ],
+      "options": ["Card cloning, and nothing else", "Disguising the source of illegal money", "Late payments on loans and cards", "Branch closures in remote areas"],
       "correct": 1,
       "explanation": "AML."
     },
@@ -250,36 +220,21 @@ export const pool: TopicPool = {
     {
       "section": "Know your customer and anti-money laundering",
       "question": "Who are PEPs?",
-      "options": [
-        "Politically exposed persons: public officials and their associates",
-        "Premium e-payment users",
-        "Payment exception processors",
-        "Private equity partners"
-      ],
+      "options": ["Politically exposed persons and their associates", "Premium e-payment users with high limits", "Payment exception processors in operations", "Private equity partners who own the bank"],
       "correct": 0,
       "explanation": "PEPs."
     },
     {
       "section": "Know your customer and anti-money laundering",
       "question": "Why do PEPs need extra scrutiny?",
-      "options": [
-        "Their position raises corruption and money laundering risk",
-        "They pay more fees",
-        "They're always fraudsters",
-        "Regulators require nothing"
-      ],
+      "options": ["Their roles raise corruption and laundering risk", "They pay more fees than other customers", "They're always fraudsters, by definition", "Regulators don't require anything extra"],
       "correct": 0,
       "explanation": "Risk."
     },
     {
       "section": "Know your customer and anti-money laundering",
       "question": "What is sanctions screening?",
-      "options": [
-        "Checking credit scores",
-        "Checking customers and payments against government sanctions lists",
-        "Checking card expiry",
-        "Checking interest rates"
-      ],
+      "options": ["Checking each customer's credit score", "Checking parties against sanctions lists", "Checking the expiry dates on customer cards", "Checking interest rates on every account"],
       "correct": 1,
       "explanation": "Sanctions."
     },
@@ -298,24 +253,14 @@ export const pool: TopicPool = {
     {
       "section": "Monitoring and reporting",
       "question": "What do transaction monitoring rules do?",
-      "options": [
-        "Flag unusual activity such as large or rapid transfers",
-        "Set interest rates",
-        "Approve every payment",
-        "Issue cards"
-      ],
+      "options": ["Flag unusual activity, e.g. rapid transfers", "Set the interest rates for each account", "Approve every payment without any review", "Issue new cards to customers who are flagged"],
       "correct": 0,
       "explanation": "Monitoring."
     },
     {
       "section": "Monitoring and reporting",
       "question": "When activity looks suspicious, what does the bank file?",
-      "options": [
-        "A suspicious activity report with the relevant authority",
-        "A chargeback",
-        "A new loan",
-        "A refund"
-      ],
+      "options": ["A suspicious activity report to the authority", "A chargeback on the customer's card", "A new loan for the customer", "A refund of the suspicious payment"],
       "correct": 0,
       "explanation": "SAR."
     },
@@ -334,24 +279,14 @@ export const pool: TopicPool = {
     {
       "section": "Data protection and audit",
       "question": "What is PCI DSS?",
-      "options": [
-        "The security standard for anyone handling card data",
-        "A payment rail",
-        "A currency code",
-        "A loan type"
-      ],
+      "options": ["The security standard for handling card data", "A payment rail for card transactions", "A three-letter currency code", "A loan type for card holders"],
       "correct": 0,
       "explanation": "PCI DSS."
     },
     {
       "section": "Data protection and audit",
       "question": "What do data privacy laws govern?",
-      "options": [
-        "Exchange rates",
-        "Interest rates",
-        "How customer information is collected, used and kept",
-        "Branch hours"
-      ],
+      "options": ["Exchange rates for foreign payments", "Interest rates on savings accounts", "How customer data is collected and kept", "Branch opening hours for customers"],
       "correct": 2,
       "explanation": "Privacy."
     },
@@ -406,24 +341,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: review synthetic transactions",
       "question": "Money arriving and leaving an account rapidly is which red flag?",
-      "options": [
-        "Rapid in-and-out movement",
-        "Normal saving",
-        "Loan repayment",
-        "Fee assessment"
-      ],
+      "options": ["Rapid in-and-out movement", "Normal saving behaviour", "Regular loan repayment", "Routine fee assessment"],
       "correct": 0,
       "explanation": "Pass-through."
     },
     {
       "section": "Practical: review synthetic transactions",
       "question": "A student's account suddenly receives large business payments. Which red flag?",
-      "options": [
-        "Activity inconsistent with the customer's profile",
-        "Structuring only",
-        "Normal behaviour",
-        "Interest posting"
-      ],
+      "options": ["Activity inconsistent with the customer's profile", "Structuring, and nothing else", "Normal behaviour for a student account", "Interest posting on a savings balance"],
       "correct": 0,
       "explanation": "Profile mismatch."
     },
@@ -442,12 +367,7 @@ export const pool: TopicPool = {
     {
       "section": "Level 2 exit criteria",
       "question": "Which is NOT a Level 2 exit criterion?",
-      "options": [
-        "Trace payment flows",
-        "Investigate failures",
-        "Reconcile records",
-        "Design an integrated digital bank architecture"
-      ],
+      "options": ["Trace payment flows end to end", "Investigate transaction failures", "Reconcile records across systems", "Design a full digital bank architecture"],
       "correct": 3,
       "explanation": "That's Level 3."
     },
@@ -502,12 +422,7 @@ export const pool: TopicPool = {
     {
       "section": "Data protection and audit",
       "question": "Why do banks need audit trails?",
-      "options": [
-        "To speed up payments",
-        "To raise interest",
-        "For marketing",
-        "So actions can be reviewed and proven"
-      ],
+      "options": ["To speed up payments between banks", "To raise interest rates on loans", "For marketing about transparency", "So actions can be reviewed and proven"],
       "correct": 3,
       "explanation": "Proof."
     },
@@ -538,12 +453,7 @@ export const pool: TopicPool = {
     {
       "section": "Fraud typologies",
       "question": "Which fraud is hardest to stop with login security, because the real customer sends the money?",
-      "options": [
-        "Account takeover",
-        "Authorized push payment scams",
-        "Card cloning",
-        "Identity fraud"
-      ],
+      "options": ["Account takeover by a hacker", "Authorized push payment scams", "Card cloning at a terminal", "Identity fraud at onboarding"],
       "correct": 1,
       "explanation": "APP."
     },
@@ -574,24 +484,14 @@ export const pool: TopicPool = {
     {
       "section": "Monitoring and reporting",
       "question": "A monitoring rule flags every transaction over $1. What's the problem?",
-      "options": [
-        "Far too many false alerts to investigate",
-        "It's perfect",
-        "It misses fraud only",
-        "It's illegal"
-      ],
+      "options": ["Far too many false alerts to investigate", "It's perfect, since nothing is missed", "It only misses fraud, nothing else", "It's illegal under monitoring rules"],
       "correct": 0,
       "explanation": "Tuning."
     },
     {
       "section": "Types of financial risk",
       "question": "Name the five financial risks in the lesson.",
-      "options": [
-        "Fraud, theft, typo, delay, cost",
-        "Credit, market, liquidity, operational and settlement risk",
-        "KYC, KYB, AML, CTF, PEP",
-        "Gross, net, final, intraday, batch"
-      ],
+      "options": ["Fraud, theft, typing errors, delays, costs", "Credit, market, liquidity, ops, settlement", "KYC, KYB, AML, CTF and PEP screening", "Gross, net, final, intraday, batch"],
       "correct": 1,
       "explanation": "Five risks."
     },

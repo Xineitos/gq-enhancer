@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "What is Apache Kafka?",
       "question": "What is Apache Kafka?",
-      "options": [
-        "A Windows message queue",
-        "A distributed event-streaming platform for high volumes of event data",
-        "A relational database",
-        "An IBM queue manager"
-      ],
+      "options": ["A Windows message queue for local apps", "A distributed platform for streaming events", "A relational database with change feeds", "An IBM queue manager for mainframes"],
       "correct": 1,
       "explanation": "Definition."
     },
     {
       "section": "What is Apache Kafka?",
       "question": "Which of these is a typical Kafka use?",
-      "options": [
-        "Editing spreadsheets",
-        "Sending faxes",
-        "Rendering web pages",
-        "Real-time data processing and event-driven architectures"
-      ],
+      "options": ["Editing shared spreadsheets", "Sending faxes between offices", "Rendering web pages on servers", "Real-time, event-driven processing"],
       "correct": 3,
       "explanation": "Kafka uses."
     },
@@ -58,12 +48,7 @@ export const pool: TopicPool = {
     {
       "section": "What is Apache Kafka?",
       "question": "How do Kafka topics differ from traditional queues?",
-      "options": [
-        "Topics keep events according to retention policies, and consumers read them independently",
-        "Topics delete each message as soon as one consumer reads it",
-        "Topics can only have one consumer",
-        "Topics never store anything"
-      ],
+      "options": ["Events are kept by retention; consumers read on their own", "Each message is deleted once any consumer reads it", "A topic can only ever have a single consumer", "Topics forward events but never store them"],
       "correct": 0,
       "explanation": "Retention vs queues."
     },
@@ -82,48 +67,28 @@ export const pool: TopicPool = {
     {
       "section": "What is Apache Kafka?",
       "question": "Kafka is used for microservices communication. What does that look like?",
-      "options": [
-        "Services share one database table",
-        "Services email each other",
-        "Services publish and consume events on topics instead of calling each other directly",
-        "Services use FTP"
-      ],
+      "options": ["Services share one database table for updates", "Services send each other emails to coordinate", "Services publish and consume events on topics", "Services exchange files over FTP shares"],
       "correct": 2,
       "explanation": "Event-driven services."
     },
     {
       "section": "Kafka architecture",
       "question": "What is a Kafka broker?",
-      "options": [
-        "A consumer application",
-        "An event payload",
-        "A Kafka server that stores and serves event data",
-        "A Windows service"
-      ],
+      "options": ["A consumer application", "An event payload", "A server storing and serving events", "A Windows background service"],
       "correct": 2,
       "explanation": "Broker."
     },
     {
       "section": "Kafka architecture",
       "question": "What is a Kafka cluster?",
-      "options": [
-        "A single partition",
-        "A group of producers",
-        "A collection of Kafka brokers",
-        "A message header"
-      ],
+      "options": ["A single partition", "A group of producers", "A set of Kafka brokers", "A message header"],
       "correct": 2,
       "explanation": "Cluster."
     },
     {
       "section": "Kafka architecture",
       "question": "What is a Kafka topic?",
-      "options": [
-        "A Windows service",
-        "A named stream (category) of events",
-        "An IBM MQ listener",
-        "A network firewall"
-      ],
+      "options": ["A Windows service", "A named stream of events", "An IBM MQ listener", "A network firewall"],
       "correct": 1,
       "explanation": "Course quiz answer."
     },
@@ -166,36 +131,21 @@ export const pool: TopicPool = {
     {
       "section": "Kafka architecture",
       "question": "What is a consumer group?",
-      "options": [
-        "A group of consumers sharing a topic's partitions",
-        "A group of brokers",
-        "A list of topics",
-        "A replication policy"
-      ],
+      "options": ["Consumers sharing a topic's partitions", "A group of brokers in the cluster", "A list of related topics", "A policy for replicating data"],
       "correct": 0,
       "explanation": "Consumer group."
     },
     {
       "section": "Kafka architecture",
       "question": "What does a Kafka offset represent?",
-      "options": [
-        "The broker IP address",
-        "A consumer password",
-        "A topic security policy",
-        "A record's position within a partition"
-      ],
+      "options": ["The broker's IP address", "A consumer's password", "A topic's security policy", "A record's spot in a partition"],
       "correct": 3,
       "explanation": "Course quiz answer."
     },
     {
       "section": "Kafka architecture",
       "question": "What is replication in Kafka?",
-      "options": [
-        "Sending each event to every consumer",
-        "Copies of partitions kept on other brokers for resilience",
-        "Duplicating topics by name",
-        "Retrying failed consumers"
-      ],
+      "options": ["Sending every event to every consumer", "Partition copies on other brokers", "Duplicating topics under new names", "Retrying consumers that failed"],
       "correct": 1,
       "explanation": "Replication."
     },
@@ -262,12 +212,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka topics",
       "question": "How do other applications get events from the orders topic?",
-      "options": [
-        "The producer calls each one",
-        "They subscribe to the topic and process the events",
-        "They read the producer's disk",
-        "They poll an email inbox"
-      ],
+      "options": ["The producer calls each app directly", "They subscribe and process the events", "They read files from the producer's disk", "They poll a shared email inbox"],
       "correct": 1,
       "explanation": "Subscribe."
     },
@@ -298,12 +243,7 @@ export const pool: TopicPool = {
     {
       "section": "Creating and inspecting a topic",
       "question": "Which option tells the Kafka tools where the broker is?",
-      "options": [
-        "--queue-manager QM1",
-        "--bootstrap-server localhost:9092",
-        "--path .\\Private$",
-        "--listener 1414"
-      ],
+      "options": ["--queue-manager QM1", "--bootstrap-server localhost:9092", "--path .\\Private$\\orders", "--listener localhost:1414"],
       "correct": 1,
       "explanation": "Bootstrap server."
     },
@@ -335,12 +275,7 @@ export const pool: TopicPool = {
     {
       "section": "Creating and inspecting a topic",
       "question": "Is a replication factor of 1 suitable for a resilient production cluster?",
-      "options": [
-        "No, only for a single-broker learning environment",
-        "Yes, always",
-        "Only on weekends",
-        "Yes, with 3 partitions"
-      ],
+      "options": ["No — only for single-broker learning", "Yes — it's fine in any cluster", "Only when traffic is light", "Yes, if there are 3 partitions"],
       "correct": 0,
       "explanation": "Course note."
     },
@@ -371,12 +306,7 @@ export const pool: TopicPool = {
     {
       "section": "Creating and inspecting a topic",
       "question": "What does port 9092 refer to in the course commands?",
-      "options": [
-        "The IBM MQ listener",
-        "The MSMQ service",
-        "A web server",
-        "The Kafka broker's default listener port"
-      ],
+      "options": ["The IBM MQ listener", "The MSMQ service", "A local web server", "Kafka's default listener"],
       "correct": 3,
       "explanation": "localhost:9092."
     },
@@ -395,12 +325,7 @@ export const pool: TopicPool = {
     {
       "section": "Creating and inspecting a topic",
       "question": "You want to confirm the orders topic really has 3 partitions. Which command?",
-      "options": [
-        "kafka-console-consumer.sh --topic orders",
-        "DISPLAY QLOCAL(orders)",
-        "Get-MsmqQueue orders",
-        "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders"
-      ],
+      "options": ["kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders", "kafka-topics.sh --bootstrap-server localhost:9092 --list --topic orders", "kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe", "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders"],
       "correct": 3,
       "explanation": "Describe."
     },
@@ -444,12 +369,7 @@ export const pool: TopicPool = {
     {
       "section": "Producing Kafka messages",
       "question": "How many sample order events does the course publish?",
-      "options": [
-        "Three (1001, 1002, 1003)",
-        "One",
-        "Ten",
-        "One hundred"
-      ],
+      "options": ["Three (1001, 1002, 1003)", "One (just 1001)", "Five (1001–1005)", "Ten (1001–1010)"],
       "correct": 0,
       "explanation": "Three events."
     },
@@ -480,12 +400,7 @@ export const pool: TopicPool = {
     {
       "section": "Consuming Kafka messages",
       "question": "What does --from-beginning do?",
-      "options": [
-        "Deletes old messages",
-        "Starts the broker",
-        "Creates the topic",
-        "Reads all retained messages in the topic, not just new ones"
-      ],
+      "options": ["Deletes the older messages", "Starts the broker for you", "Creates the topic if missing", "Reads all retained messages"],
       "correct": 3,
       "explanation": "From the start.",
       "code": "kafka-console-consumer.sh \\\n  --bootstrap-server localhost:9092 \\\n  --topic orders \\\n  --from-beginning"
@@ -493,24 +408,14 @@ export const pool: TopicPool = {
     {
       "section": "Consuming Kafka messages",
       "question": "You start a consumer without --from-beginning after events were produced. What will it typically show?",
-      "options": [
-        "All past events",
-        "Nothing ever",
-        "Only deleted events",
-        "Only new events produced after it starts"
-      ],
+      "options": ["Every past event in the topic", "Nothing at all, ever", "Only events marked deleted", "Only events produced after it starts"],
       "correct": 3,
       "explanation": "Default starts at the end for a new consumer."
     },
     {
       "section": "Consuming Kafka messages",
       "question": "After the console consumer reads the three events, are they removed from the topic?",
-      "options": [
-        "Yes, immediately",
-        "Only the first one",
-        "Only if acknowledged twice",
-        "No, they stay until retention removes them"
-      ],
+      "options": ["Yes — they're removed as read", "Only the first one is removed", "Only if acknowledged twice", "No — they stay until retention"],
       "correct": 3,
       "explanation": "Consuming doesn't delete."
     },
@@ -529,24 +434,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical lab: Kafka topics",
       "question": "What is the objective of the Kafka lab?",
-      "options": [
-        "Install IBM MQ",
-        "Create a topic, publish events and consume them",
-        "Create an MSMQ private queue",
-        "Write a Groovy script"
-      ],
+      "options": ["Install and configure an IBM MQ manager", "Create a topic, publish and consume events", "Create and secure an MSMQ private queue", "Write a Groovy producer for the topic"],
       "correct": 1,
       "explanation": "Lab objective."
     },
     {
       "section": "Practical lab: Kafka topics",
       "question": "Which is a prerequisite for the Kafka lab?",
-      "options": [
-        "A running broker and the Kafka command-line tools",
-        "Active Directory",
-        "An IBM MQ queue manager",
-        "The MSMQ Windows feature"
-      ],
+      "options": ["A running broker and Kafka CLI tools", "Active Directory domain access", "An IBM MQ queue manager", "The MSMQ Windows feature"],
       "correct": 0,
       "explanation": "Prerequisites."
     },
@@ -565,12 +460,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical lab: Kafka topics",
       "question": "What is the last exercise in the Kafka lab?",
-      "options": [
-        "Create the topic",
-        "Start a producer",
-        "Investigate the topic offsets",
-        "List the topics"
-      ],
+      "options": ["Create the orders topic", "Start a console producer", "Investigate the topic's offsets", "List every topic on the broker"],
       "correct": 2,
       "explanation": "Exercise 10."
     },
@@ -589,12 +479,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical lab: Kafka topics",
       "question": "What is the expected result of the Kafka lab?",
-      "options": [
-        "You delete a broker",
-        "You create an IBM MQ channel",
-        "You create a topic and show events being produced and consumed",
-        "You configure MSMQ"
-      ],
+      "options": ["You delete and recreate a broker", "You create and start an IBM MQ channel", "You create a topic and produce/consume events", "You configure an MSMQ private queue"],
       "correct": 2,
       "explanation": "Expected result."
     },

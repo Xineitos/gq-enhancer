@@ -10,72 +10,42 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "What does CI Visibility show?",
-      "options": [
-        "Pipelines, jobs and steps with duration and failure rate",
-        "Only production traces",
-        "Only billing",
-        "Only logs"
-      ],
+      "options": ["Pipelines, jobs and steps with timing and failures", "Only the production traces from each deploy", "Only the billing for CI usage per pipeline", "Only the logs written by each CI job"],
       "correct": 0,
       "explanation": "Pipeline insight."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Which CI providers does CI Visibility support?",
-      "options": [
-        "Only Jenkins",
-        "Only GitHub",
-        "GitHub Actions, GitLab, Jenkins and others",
-        "None"
-      ],
+      "options": ["Only Jenkins, through its plugin", "Only GitHub, through a GitHub App", "GitHub Actions, GitLab, Jenkins, etc.", "None — it only reads build logs"],
       "correct": 2,
       "explanation": "Providers."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "What does CI Visibility help you find?",
-      "options": [
-        "Slow and flaky jobs and steps",
-        "Memory leaks",
-        "DNS issues",
-        "Billing errors"
-      ],
+      "options": ["Slow and flaky jobs and steps", "Memory leaks in production services", "DNS issues between build agents", "Billing errors in CI usage"],
       "correct": 0,
       "explanation": "Quiz answer."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "What does Test Optimization report?",
-      "options": [
-        "CPU only",
-        "Each test's result and flakiness across runs",
-        "Only logs",
-        "Nothing"
-      ],
+      "options": ["CPU usage of each test runner", "Each test's result and flakiness across runs", "Only logs from each test run", "Nothing beyond pass or fail totals"],
       "correct": 1,
       "explanation": "Test insight."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "How does Test Optimization work for Java?",
-      "options": [
-        "It doesn't",
-        "Only Python",
-        "Only via email",
-        "Via the same Java tracer"
-      ],
+      "options": ["It doesn't support Java tests", "It only supports Python tests", "Only by emailing test reports", "Via the same Java tracer"],
       "correct": 3,
       "explanation": "Tracer."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "A test fails one run in ten. What flags it?",
-      "options": [
-        "Watchdog",
-        "RUM",
-        "Synthetics",
-        "Test Optimization flakiness detection"
-      ],
+      "options": ["Watchdog anomaly detection", "Real User Monitoring sessions", "Synthetics browser tests", "Test Optimization flakiness detection"],
       "correct": 3,
       "explanation": "Flaky test."
     },
@@ -94,24 +64,14 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "Name the four DORA metrics.",
-      "options": [
-        "Deployment frequency, lead time for changes, change failure rate, time to restore",
-        "CPU, RAM, disk, network",
-        "Logs, metrics, traces, profiles",
-        "Speed, cost, scope, quality"
-      ],
+      "options": ["Deploy frequency, lead time, change failure rate, restore time", "CPU, RAM, disk and network usage on build servers", "Logs, metrics, traces and profiles from each service", "Speed, cost, scope and quality of each project"],
       "correct": 0,
       "explanation": "Delivery metrics."
     },
     {
       "section": "DORA metrics",
       "question": "What does deployment frequency measure?",
-      "options": [
-        "How long builds take",
-        "How often you ship to production",
-        "How many tests pass",
-        "Server uptime"
-      ],
+      "options": ["How long each build takes", "How often you ship to production", "How many tests pass per run", "How long servers stay up"],
       "correct": 1,
       "explanation": "Cadence."
     },
@@ -130,12 +90,7 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "What does change failure rate measure?",
-      "options": [
-        "Deploys that cause an incident",
-        "Failed builds only",
-        "Failed tests",
-        "Errors per request"
-      ],
+      "options": ["Deploys that cause an incident", "Builds that fail on the main branch", "Tests that fail in a pipeline run", "Errors returned per request served"],
       "correct": 0,
       "explanation": "Stability."
     },
@@ -154,12 +109,7 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "Elite deployment frequency?",
-      "options": [
-        "On demand, many per day",
-        "Once a year",
-        "Monthly",
-        "Never"
-      ],
+      "options": ["On demand, many per day", "Once a year, after a release review", "Monthly, at the end of each sprint", "Never, with continuous delivery off"],
       "correct": 0,
       "explanation": "Elite."
     },
@@ -178,12 +128,7 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "Elite change failure rate?",
-      "options": [
-        "80%",
-        "50%",
-        "Low, roughly 0 to 15%",
-        "100%"
-      ],
+      "options": ["80% of deploys cause incidents", "50% of deploys cause incidents", "Low, roughly 0 to 15%", "100% of deploys need a fix"],
       "correct": 2,
       "explanation": "Elite."
     },
@@ -214,24 +159,14 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "Where do deployment events come from?",
-      "options": [
-        "CI or the datadog-ci CLI",
-        "Email",
-        "RUM",
-        "DNS"
-      ],
+      "options": ["CI or the datadog-ci CLI", "Emails sent to the release manager", "RUM sessions after each release", "DNS changes made by each deploy"],
       "correct": 0,
       "explanation": "Deploy events."
     },
     {
       "section": "DORA metrics",
       "question": "Where do incidents come from?",
-      "options": [
-        "Datadog Incident Management or PagerDuty",
-        "Billing",
-        "Host Map",
-        "Profiles"
-      ],
+      "options": ["Datadog Incident Management or PagerDuty", "The billing page for each team", "The Host Map, from host restarts", "Continuous profiles of each service"],
       "correct": 0,
       "explanation": "Incident sources."
     },
@@ -262,36 +197,21 @@ export const pool: TopicPool = {
     {
       "section": "DORA metrics",
       "question": "Which metric improves when you shrink batch size?",
-      "options": [
-        "Lead time for changes (and deployment frequency)",
-        "Change failure rate always worse",
-        "Nothing",
-        "Host count"
-      ],
+      "options": ["Lead time for changes (and deployment frequency)", "Change failure rate always gets worse", "Nothing — batch size has no effect", "The number of hosts in production"],
       "correct": 0,
       "explanation": "Smaller changes."
     },
     {
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Which CI runs in the lab?",
-      "options": [
-        "Jenkins only",
-        "No CI",
-        "GitHub Actions running mvn test and building a JAR",
-        "Manual builds"
-      ],
+      "options": ["Jenkins only, with a freestyle job", "No CI — builds are run by hand", "GitHub Actions running mvn test and a build", "Manual builds uploaded to S3"],
       "correct": 2,
       "explanation": "Lab CI."
     },
     {
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Where do you connect GitHub in Datadog?",
-      "options": [
-        "Logs > Pipelines",
-        "APM > Services",
-        "Software Delivery > CI Visibility > Add provider > GitHub",
-        "Host Map"
-      ],
+      "options": ["Logs > Pipelines > Add GitHub source", "APM > Services > Connect repository", "Software Delivery > CI Visibility > Add GitHub", "Host Map > Settings > Add GitHub"],
       "correct": 2,
       "explanation": "Setup path."
     },
@@ -310,12 +230,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Which command marks a deployment?",
-      "options": [
-        "datadog-ci dora deployment",
-        "git push --force",
-        "mvn deploy only",
-        "kubectl apply"
-      ],
+      "options": ["datadog-ci dora deployment", "git push --force to main", "mvn deploy without arguments", "kubectl apply -f deploy.yaml"],
       "correct": 0,
       "explanation": "Deploy event."
     },
@@ -346,60 +261,35 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Why track flaky tests?",
-      "options": [
-        "They're harmless",
-        "They speed CI",
-        "They waste time and hide real failures",
-        "Required"
-      ],
+      "options": ["They're harmless, if a little noisy", "They make the CI pipeline run faster", "They waste time and hide real failures", "They're required for test coverage"],
       "correct": 2,
       "explanation": "Reliability."
     },
     {
       "section": "DORA metrics",
       "question": "Change failure rate high and time to restore long suggests?",
-      "options": [
-        "Elite performance",
-        "Unstable releases and slow recovery",
-        "Nothing",
-        "Perfect CI"
-      ],
+      "options": ["Elite delivery performance overall", "Unstable releases and slow recovery", "Nothing meaningful about delivery", "A near-perfect CI pipeline setup"],
       "correct": 1,
       "explanation": "Interpretation."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Which view shows duration per pipeline step?",
-      "options": [
-        "CI Visibility pipeline view",
-        "Host Map",
-        "RUM",
-        "DBM"
-      ],
+      "options": ["CI Visibility pipeline view", "The Host Map, grouped by job", "RUM session replays", "Database Monitoring samples"],
       "correct": 0,
       "explanation": "Step timings."
     },
     {
       "section": "DORA metrics",
       "question": "Is DORA about code quality or delivery?",
-      "options": [
-        "Only code style",
-        "Delivery speed and stability",
-        "Only security",
-        "Only cost"
-      ],
+      "options": ["Only code style and linting rules", "Delivery speed and stability", "Only security scans in pipelines", "Only the cost of running CI"],
       "correct": 1,
       "explanation": "Delivery."
     },
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Test Impact Analysis does what?",
-      "options": [
-        "Runs only tests affected by a change",
-        "Runs all tests twice",
-        "Deletes tests",
-        "Writes tests"
-      ],
+      "options": ["Runs only tests affected by a change", "Runs every test twice per change", "Deletes tests that rarely fail", "Writes new tests for each change"],
       "correct": 0,
       "explanation": "Faster CI."
     },
@@ -442,24 +332,14 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Why see failure rate per job?",
-      "options": [
-        "For billing",
-        "No reason",
-        "To find unreliable stages to fix first",
-        "To delete jobs"
-      ],
+      "options": ["To charge each team for its CI", "There's no real reason to", "To find unreliable stages to fix first", "To decide which jobs to delete"],
       "correct": 2,
       "explanation": "Prioritization."
     },
     {
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Why run the workflow several times?",
-      "options": [
-        "To waste minutes",
-        "To build data on durations and failures",
-        "Required",
-        "To delete runs"
-      ],
+      "options": ["To use up the spare CI minutes", "To build data on durations and failures", "It's required by GitHub Actions", "So old runs can be deleted later"],
       "correct": 1,
       "explanation": "History."
     },
@@ -478,24 +358,14 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Datadog can trace CI tests with which tool for Java?",
-      "options": [
-        "Lighthouse",
-        "MAT",
-        "jcmd",
-        "The Java tracer attached during mvn test"
-      ],
+      "options": ["Lighthouse, run in the browser", "Eclipse MAT, on heap dumps", "jcmd, attached to the build JVM", "The Java tracer attached during mvn test"],
       "correct": 3,
       "explanation": "Tracer in CI."
     },
     {
       "section": "DORA metrics",
       "question": "Why measure all four DORA metrics together?",
-      "options": [
-        "Speed and stability must be balanced",
-        "Only one matters",
-        "They're identical",
-        "To increase cost"
-      ],
+      "options": ["Speed and stability must be balanced", "Only one of them really matters", "They measure the same thing", "To increase monitoring cost"],
       "correct": 0,
       "explanation": "Balance."
     },
@@ -514,12 +384,7 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "A pipeline step suddenly doubles in duration. What spots it?",
-      "options": [
-        "Watchdog for RUM",
-        "DBM",
-        "CI Visibility duration trends",
-        "Billing"
-      ],
+      "options": ["Watchdog for RUM sessions", "Database Monitoring samples", "CI Visibility duration trends", "The billing usage page"],
       "correct": 2,
       "explanation": "Regression."
     },
@@ -562,12 +427,7 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "Why is a flaky test dangerous?",
-      "options": [
-        "It speeds builds",
-        "It improves coverage",
-        "Teams start ignoring failures",
-        "No danger"
-      ],
+      "options": ["It speeds up every build", "It improves test coverage", "Teams start ignoring failures", "There's no real danger"],
       "correct": 2,
       "explanation": "Trust erosion."
     },
@@ -586,24 +446,14 @@ export const pool: TopicPool = {
     {
       "section": "CI Visibility and Test Optimization",
       "question": "CI Visibility treats pipeline runs like what?",
-      "options": [
-        "Logs only",
-        "Metrics only",
-        "Traces with steps as spans",
-        "Dashboards"
-      ],
+      "options": ["Logs only, with no structure", "Metrics only, per pipeline", "Traces with steps as spans", "Dashboards, one per pipeline"],
       "correct": 2,
       "explanation": "Trace model."
     },
     {
       "section": "DORA metrics",
       "question": "Why are DORA metrics useful to leadership?",
-      "options": [
-        "They show CPU",
-        "They replace OKRs entirely",
-        "No reason",
-        "They measure delivery performance objectively"
-      ],
+      "options": ["They show CPU usage for each team", "They replace OKRs entirely for teams", "There's no real reason to show them", "They measure delivery performance objectively"],
       "correct": 3,
       "explanation": "Objective data."
     }

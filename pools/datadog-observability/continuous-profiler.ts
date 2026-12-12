@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What does the profiler show?",
-      "options": [
-        "Which methods burn CPU, allocate memory or sit blocked",
-        "Only HTTP status codes",
-        "Only logs",
-        "Only uptime"
-      ],
+      "options": ["Which methods burn CPU, allocate memory or sit blocked", "Only the HTTP status codes each endpoint returns", "Only the log lines written by each service", "Only uptime and restarts for each host"],
       "correct": 0,
       "explanation": "Code-level resource use."
     },
     {
       "section": "Why should you know this?",
       "question": "When does the Continuous Profiler run?",
-      "options": [
-        "All the time, in production, at low overhead",
-        "Only on demand in dev",
-        "Once a week",
-        "Never in production"
-      ],
+      "options": ["All the time, in production, at low overhead", "Only on demand, in development environments", "Once a week, during a scheduled window", "Never in production, only in staging"],
       "correct": 0,
       "explanation": "Always on."
     },
     {
       "section": "Why should you know this?",
       "question": "Why is a profiler better than adding timing logs?",
-      "options": [
-        "Always on and shows every method without guessing",
-        "Logs are illegal",
-        "Profilers are free",
-        "Logs are faster"
-      ],
+      "options": ["Always on and shows every method without guessing", "Timing logs are not allowed in production code", "Profilers are free, while logs are billed", "Timing logs are faster to read than profiles"],
       "correct": 0,
       "explanation": "No guesswork."
     },
@@ -82,24 +67,14 @@ export const pool: TopicPool = {
     {
       "section": "The SRE debugging loop",
       "question": "Which step finds the method or query?",
-      "options": [
-        "Detect",
-        "Scope",
-        "Find the root cause",
-        "Ship"
-      ],
+      "options": ["Detect the problem from an alert", "Scope it to a service and time range", "Find the root cause", "Ship the change once it's tested"],
       "correct": 2,
       "explanation": "Profiler and traces."
     },
     {
       "section": "The SRE debugging loop",
       "question": "What is the last step?",
-      "options": [
-        "Detect",
-        "Scope",
-        "Ignore",
-        "Fix and verify with before vs after"
-      ],
+      "options": ["Detect the problem from an alert", "Scope it to a service and time window", "Ignore it if the alert auto-resolves", "Fix and verify with before vs after"],
       "correct": 3,
       "explanation": "Confirm."
     },
@@ -178,108 +153,63 @@ export const pool: TopicPool = {
     {
       "section": "Profile types for Java",
       "question": "High latency but low CPU. Which profile first?",
-      "options": [
-        "CPU profile",
-        "Allocations only",
-        "None",
-        "Wall time or lock profile"
-      ],
+      "options": ["CPU profile, sorted by self time", "Allocation profile only", "None — profiles won't help here", "Wall time or lock profile"],
       "correct": 3,
       "explanation": "Waiting, not computing."
     },
     {
       "section": "Profile types for Java",
       "question": "Typical CPU-profile bugs?",
-      "options": [
-        "Inefficient loops, regex in hot paths, JSON parsing",
-        "Unbounded caches",
-        "Slow downstream calls",
-        "Exhausted pools"
-      ],
+      "options": ["Inefficient loops, hot-path regex, JSON parsing", "Unbounded caches that keep growing over time", "Slow calls to downstream services and APIs", "Exhausted database connection or thread pools"],
       "correct": 0,
       "explanation": "CPU heavy."
     },
     {
       "section": "Profile types for Java",
       "question": "Typical allocation-profile bugs?",
-      "options": [
-        "Deadlocks",
-        "Slow DNS",
-        "Locks",
-        "String concatenation in loops and big temporary lists"
-      ],
+      "options": ["Deadlocks between two worker threads", "Slow DNS lookups to other services", "Lock contention on a hot method", "String concatenation in loops, big temp lists"],
       "correct": 3,
       "explanation": "Object churn."
     },
     {
       "section": "Profile types for Java",
       "question": "Typical live-heap bugs?",
-      "options": [
-        "Regex in hot path",
-        "Slow network",
-        "Lock contention",
-        "Memory leaks and unbounded caches"
-      ],
+      "options": ["Regex compiled inside a hot path", "Slow network calls to downstream APIs", "Lock contention on synchronized code", "Memory leaks and unbounded caches"],
       "correct": 3,
       "explanation": "Retained objects."
     },
     {
       "section": "Profile types for Java",
       "question": "Typical lock-profile bugs?",
-      "options": [
-        "A synchronized hot method or exhausted thread pool",
-        "JSON parsing",
-        "Image size",
-        "CSS"
-      ],
+      "options": ["A synchronized hot method or full thread pool", "JSON parsing inside a hot request-handling loop", "Large container images that slow down startup", "CSS rendering delays in the frontend pages"],
       "correct": 0,
       "explanation": "Waiting threads."
     },
     {
       "section": "Profile types for Java",
       "question": "Typical wall-time bugs?",
-      "options": [
-        "Slow downstream calls and blocking I/O",
-        "Unbounded caches",
-        "String concatenation",
-        "None"
-      ],
+      "options": ["Slow downstream calls and blocking I/O", "Unbounded caches that keep growing", "String concatenation inside loops", "None — wall time rarely shows bugs"],
       "correct": 0,
       "explanation": "Waiting on others."
     },
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "Which flag enables profiling?",
-      "options": [
-        "-Ddd.profiling.enabled=true",
-        "-Xprof",
-        "-Ddd.logs=on",
-        "-verbose:gc"
-      ],
+      "options": ["-Ddd.profiling.enabled=true", "-Xprof -Ddd.profiler=on", "-Ddd.logs.injection=true", "-verbose:gc -Ddd.profiling=on"],
       "correct": 0,
       "explanation": "Profiler flag."
     },
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "Which environment variable also enables profiling?",
-      "options": [
-        "DD_PROFILING_ENABLED=true",
-        "DD_TRACE=off",
-        "PROFILE=1",
-        "JAVA_PROF=yes"
-      ],
+      "options": ["DD_PROFILING_ENABLED=true", "DD_TRACE_ENABLED=false", "PROFILE_ENABLED=1", "JAVA_PROFILER=datadog"],
       "correct": 0,
       "explanation": "Env alternative."
     },
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "What does the /cpu endpoint compute?",
-      "options": [
-        "Nothing",
-        "A database query",
-        "A file upload",
-        "Primes up to 5 million in a loop"
-      ],
+      "options": ["Nothing — it returns a fixed response", "A slow query against the database", "A file upload to object storage", "Primes up to 5 million in a loop"],
       "correct": 3,
       "explanation": "CPU burn."
     },
@@ -310,12 +240,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "What does /leak do?",
-      "options": [
-        "Frees memory",
-        "Locks a thread",
-        "Adds 1 MB byte arrays to a static List on every call",
-        "Calls an API"
-      ],
+      "options": ["Frees the memory held by earlier calls to it", "Locks a worker thread until the call ends", "Adds 1 MB arrays to a static List on each call", "Calls an external API with several retries"],
       "correct": 2,
       "explanation": "Leak simulation."
     },
@@ -394,12 +319,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "What should drop after fixing /cpu?",
-      "options": [
-        "Memory always",
-        "Number of hosts",
-        "Log volume",
-        "The method's share of CPU"
-      ],
+      "options": ["Memory use, in every case", "The number of hosts needed", "The service's log volume", "The method's share of CPU"],
       "correct": 3,
       "explanation": "Verify fix."
     },
@@ -418,12 +338,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "CPU sits at 95%. What does the CPU flame graph show?",
-      "options": [
-        "Network latency",
-        "Which method uses the most CPU",
-        "Log errors",
-        "Billing"
-      ],
+      "options": ["Network latency between services", "Which method uses the most CPU", "Log errors per method", "Billing per method"],
       "correct": 1,
       "explanation": "Hot method."
     },
@@ -442,24 +357,14 @@ export const pool: TopicPool = {
     {
       "section": "Profile types for Java",
       "question": "A wide frame in a CPU flame graph means?",
-      "options": [
-        "It's idle",
-        "That method uses a lot of CPU time",
-        "It errored",
-        "It's a log"
-      ],
+      "options": ["That method is idle most of the time", "That method uses a lot of CPU time", "That method threw an error", "That frame is a log line"],
       "correct": 1,
       "explanation": "Width = time."
     },
     {
       "section": "The SRE debugging loop",
       "question": "Why line up deploy markers with metrics?",
-      "options": [
-        "For colour",
-        "Required by Datadog",
-        "To see if a release caused the change",
-        "To reduce cost"
-      ],
+      "options": ["To colour graphs by release", "Datadog requires deploy markers", "To see if a release caused the change", "To reduce monitoring cost"],
       "correct": 2,
       "explanation": "Change correlation."
     },
@@ -502,24 +407,14 @@ export const pool: TopicPool = {
     {
       "section": "The SRE debugging loop",
       "question": "What evidence verifies a fix?",
-      "options": [
-        "A hunch",
-        "Restarting once",
-        "Deleting alerts",
-        "Before vs after comparison"
-      ],
+      "options": ["A hunch that it's now quicker", "Restarting the service once", "Deleting the alert that fired", "Before vs after comparison"],
       "correct": 3,
       "explanation": "Proof."
     },
     {
       "section": "Why should you know this?",
       "question": "Is the profiler's overhead high?",
-      "options": [
-        "Yes, never use in prod",
-        "It doubles CPU",
-        "It stops the app",
-        "No, it's low enough for production"
-      ],
+      "options": ["Yes — never use it in production", "It roughly doubles CPU usage", "It pauses the app while sampling", "No, it's low enough for production"],
       "correct": 3,
       "explanation": "Low overhead."
     },
@@ -538,12 +433,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "What do you write down for the CPU spike?",
-      "options": [
-        "Only the time",
-        "Nothing",
-        "Which endpoint, which method and what % of CPU",
-        "The host IP"
-      ],
+      "options": ["Only the time the spike started", "Nothing — the profile is enough", "The endpoint, the method and its % of CPU", "The host IP of the busy instance"],
       "correct": 2,
       "explanation": "Root cause notes."
     },
@@ -574,12 +464,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: break it, then find it",
       "question": "Why use Endpoint Profiling during a CPU spike?",
-      "options": [
-        "To see billing",
-        "To restart services",
-        "To add users",
-        "To tie CPU to the endpoint causing it"
-      ],
+      "options": ["To see the bill for each endpoint", "To restart services under load", "To add users to the profiler view", "To tie CPU to the endpoint causing it"],
       "correct": 3,
       "explanation": "Attribution."
     },
@@ -598,12 +483,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "After a deploy, how do you prove the hot method was fixed?",
-      "options": [
-        "Read the source only",
-        "Ask the team",
-        "Restart",
-        "Comparison view between versions"
-      ],
+      "options": ["Read the changed source code only", "Ask the team whether it's fixed", "Restart the service and watch CPU", "Comparison view between versions"],
       "correct": 3,
       "explanation": "Comparison profiler."
     }

@@ -22,24 +22,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A payment provider is down. What should a well-integrated app do?",
-      "options": [
-        "Crash",
-        "Charge twice",
-        "Hide all errors",
-        "Show a clear message instead of crashing"
-      ],
+      "options": ["Crash so the problem is noticed", "Retry the charge until it succeeds", "Hide all errors from the user", "Show a clear message, not crash"],
       "correct": 3,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "Why mock an email service in tests?",
-      "options": [
-        "To send more emails",
-        "To slow tests",
-        "For decoration",
-        "So tests run without sending real emails"
-      ],
+      "options": ["To send more emails per test run", "To slow the tests down realistically", "To get better test coverage figures", "So tests don't send real emails"],
       "correct": 3,
       "explanation": "Use case 2."
     },
@@ -58,12 +48,7 @@ export const pool: TopicPool = {
     {
       "section": "API contracts and specifications",
       "question": "What does an API specification define?",
-      "options": [
-        "Endpoints, request and response formats, status codes and errors",
-        "UI colours",
-        "Staff rotas",
-        "Server hardware"
-      ],
+      "options": ["Endpoints, formats, status codes and errors", "The UI colours and page layouts", "The team's rota and on-call schedule", "The server hardware and its sizing"],
       "correct": 0,
       "explanation": "Specification."
     },
@@ -82,12 +67,7 @@ export const pool: TopicPool = {
     {
       "section": "API contracts and specifications",
       "question": "Why agree the API specification first?",
-      "options": [
-        "It slows teams",
-        "It replaces testing",
-        "It removes the backend",
-        "Frontend and backend teams can work in parallel"
-      ],
+      "options": ["It slows teams down, so it's avoided", "It replaces the need for testing", "It removes the need for a backend", "Front and back end can work in parallel"],
       "correct": 3,
       "explanation": "Parallel work."
     },
@@ -154,60 +134,35 @@ export const pool: TopicPool = {
     {
       "section": "Authentication and authorization",
       "question": "A login session token is an example of what?",
-      "options": [
-        "A database row",
-        "A CSS rule",
-        "A test plan",
-        "An authentication credential"
-      ],
+      "options": ["A row in the database", "A CSS rule for login", "A test plan for auth", "An auth credential"],
       "correct": 3,
       "explanation": "Credential."
     },
     {
       "section": "Database and third-party integration",
       "question": "What does database integration cover?",
-      "options": [
-        "Choosing colours",
-        "Writing release notes",
-        "Hiring",
-        "Connecting, querying and handling connection failures"
-      ],
+      "options": ["Choosing the database vendor and licence", "Writing release notes for schema changes", "Hiring and training database staff", "Connecting, querying, handling failures"],
       "correct": 3,
       "explanation": "Database."
     },
     {
       "section": "Database and third-party integration",
       "question": "What are third-party integrations?",
-      "options": [
-        "Internal functions",
-        "CSS files",
-        "External services such as payments, email or maps",
-        "Unit tests"
-      ],
+      "options": ["Internal helper functions shared across modules", "Shared CSS stylesheets used by several apps", "External services, e.g. payments, email, maps", "Unit tests that cover the integration code"],
       "correct": 2,
       "explanation": "Third-party."
     },
     {
       "section": "Database and third-party integration",
       "question": "Why are third-party services risky?",
-      "options": [
-        "They never fail",
-        "You don't control them, and they may be slow, change or fail",
-        "They're always free",
-        "They're always local"
-      ],
+      "options": ["They never fail, so there's little real risk", "You don't control them; they can fail or change", "They're always free, so costs can't change", "They always run on your own local network"],
       "correct": 1,
       "explanation": "Risk."
     },
     {
       "section": "Database and third-party integration",
       "question": "The maps provider changes its API. What could happen to your app?",
-      "options": [
-        "Nothing",
-        "The integration breaks",
-        "It speeds up",
-        "It fixes bugs"
-      ],
+      "options": ["Nothing — APIs never break clients", "The integration breaks", "It speeds up automatically", "It fixes existing bugs"],
       "correct": 1,
       "explanation": "Change risk."
     },
@@ -262,24 +217,14 @@ export const pool: TopicPool = {
     {
       "section": "Error handling and status codes",
       "question": "What does 403 Forbidden mean?",
-      "options": [
-        "Not authenticated",
-        "Bad input",
-        "Authenticated but not allowed",
-        "Success"
-      ],
+      "options": ["Not authenticated at all", "The input was malformed", "Authenticated, not allowed", "The request succeeded"],
       "correct": 2,
       "explanation": "403."
     },
     {
       "section": "Error handling and status codes",
       "question": "What does 404 Not Found mean?",
-      "options": [
-        "Server failed",
-        "The resource doesn't exist",
-        "Unauthorized",
-        "Created"
-      ],
+      "options": ["The server failed", "It doesn't exist", "Unauthorized", "Created"],
       "correct": 1,
       "explanation": "404."
     },
@@ -298,12 +243,7 @@ export const pool: TopicPool = {
     {
       "section": "Error handling and status codes",
       "question": "What does 503 Service Unavailable mean?",
-      "options": [
-        "Resource created",
-        "Forbidden",
-        "Bad request",
-        "The service is temporarily down"
-      ],
+      "options": ["Resource created", "Forbidden", "Bad request", "Temporarily down"],
       "correct": 3,
       "explanation": "503."
     },
@@ -334,12 +274,7 @@ export const pool: TopicPool = {
     {
       "section": "Error handling and status codes",
       "question": "A booking request is missing the date field. Which status fits?",
-      "options": [
-        "400 Bad Request",
-        "500",
-        "201",
-        "503"
-      ],
+      "options": ["400 Bad Request", "500 Internal Server Error", "201 Created", "503 Service Unavailable"],
       "correct": 0,
       "explanation": "Bad input."
     },
@@ -358,72 +293,42 @@ export const pool: TopicPool = {
     {
       "section": "Mocking and configuration",
       "question": "What is mocking?",
-      "options": [
-        "Insulting the code",
-        "Replacing an external dependency with a fake that behaves predictably",
-        "Deleting tests",
-        "Deploying to production"
-      ],
+      "options": ["Mocking the code's author in review", "Swapping a dependency for a predictable fake", "Deleting tests that keep failing", "Deploying straight to production"],
       "correct": 1,
       "explanation": "Mocking."
     },
     {
       "section": "Mocking and configuration",
       "question": "Why mock a payment provider in tests?",
-      "options": [
-        "To test without the real service",
-        "To charge real cards",
-        "To slow tests",
-        "It's required by law"
-      ],
+      "options": ["To test without the real service", "To charge real cards safely", "To slow the tests down", "It's required by law"],
       "correct": 0,
       "explanation": "Mocks."
     },
     {
       "section": "Mocking and configuration",
       "question": "What does dependency and configuration management keep consistent?",
-      "options": [
-        "Versions and settings across environments",
-        "Team lunch orders",
-        "UI colours",
-        "Nothing"
-      ],
+      "options": ["Versions and settings across environments", "Team lunch orders across offices", "UI colours across pages", "Nothing in particular"],
       "correct": 0,
       "explanation": "Consistency."
     },
     {
       "section": "Troubleshooting integration failures",
       "question": "What is the first step in troubleshooting an integration failure?",
-      "options": [
-        "Rewrite the app",
-        "Confirm the request is correct",
-        "Blame the provider",
-        "Delete logs"
-      ],
+      "options": ["Rewrite the failing part of the app", "Confirm the request is correct", "Blame the provider and raise a ticket", "Delete the logs and try again"],
       "correct": 1,
       "explanation": "Step 1."
     },
     {
       "section": "Troubleshooting integration failures",
       "question": "After confirming the request, what do you check?",
-      "options": [
-        "The team's mood",
-        "The response status and body",
-        "The logo",
-        "Nothing"
-      ],
+      "options": ["The team's on-call rota", "The response status and body", "The frontend's page layout", "Nothing else is needed"],
       "correct": 1,
       "explanation": "Step 2."
     },
     {
       "section": "Troubleshooting integration failures",
       "question": "Where should you read logs?",
-      "options": [
-        "Only the frontend",
-        "Nowhere",
-        "On both sides of the integration",
-        "Only in production"
-      ],
+      "options": ["Only on the frontend", "Nowhere at all", "On both sides of it", "Only in production"],
       "correct": 2,
       "explanation": "Logs."
     },
@@ -466,24 +371,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: integrate a full application",
       "question": "What must the integrated application handle gracefully?",
-      "options": [
-        "The external service being unavailable",
-        "Only perfect conditions",
-        "Nothing",
-        "Only happy paths"
-      ],
+      "options": ["The external service being unavailable", "Only perfect network conditions", "Nothing — it's out of scope", "Only the happy-path cases"],
       "correct": 0,
       "explanation": "Practical."
     },
     {
       "section": "Practical: integrate a full application",
       "question": "Which parts does the practical integrate?",
-      "options": [
-        "Only the database",
-        "Only CSS",
-        "Frontend, backend, database and an external service",
-        "Only Postman"
-      ],
+      "options": ["Only the database layer and schema", "Only the CSS and page layout", "Frontend, backend, DB and an external service", "Only the Postman collections and tests"],
       "correct": 2,
       "explanation": "Practical."
     },
@@ -526,12 +421,7 @@ export const pool: TopicPool = {
     {
       "section": "Database and third-party integration",
       "question": "The database connection drops mid-request. What should the backend do?",
-      "options": [
-        "Crash silently",
-        "Handle the connection failure and return a clear error",
-        "Return 200 with no data",
-        "Delete data"
-      ],
+      "options": ["Crash silently and restart", "Handle it; return a clear error", "Return 200 with no data", "Delete the partial data"],
       "correct": 1,
       "explanation": "Handle failure."
     },
@@ -562,48 +452,28 @@ export const pool: TopicPool = {
     {
       "section": "Troubleshooting integration failures",
       "question": "The request works in staging but not in testing. What's a good next step?",
-      "options": [
-        "Rewrite the API",
-        "Compare configuration between the environments",
-        "Delete staging",
-        "Change the logo"
-      ],
+      "options": ["Rewrite the API from scratch", "Compare config between environments", "Delete the staging environment", "Change the app's logo"],
       "correct": 1,
       "explanation": "Config."
     },
     {
       "section": "Error handling and status codes",
       "question": "Why return proper status codes instead of 200 for everything?",
-      "options": [
-        "It's decoration",
-        "200 is always right",
-        "Callers can tell what happened and react correctly",
-        "It's slower"
-      ],
+      "options": ["It's purely decoration for API docs", "200 is always the correct response", "Callers can tell what happened and react", "Other codes are slower to return"],
       "correct": 2,
       "explanation": "Clarity."
     },
     {
       "section": "Mocking and configuration",
       "question": "Why manage dependency versions explicitly?",
-      "options": [
-        "To make builds random",
-        "It's not useful",
-        "For decoration",
-        "To avoid surprises when versions differ between environments"
-      ],
+      "options": ["To make builds unpredictable", "It isn't really useful", "For decoration in the repo", "To avoid env-to-env surprises"],
       "correct": 3,
       "explanation": "Versions."
     },
     {
       "section": "Error handling and status codes",
       "question": "A bug in your code throws an unhandled exception. Which status will the client likely see?",
-      "options": [
-        "404",
-        "201",
-        "403",
-        "500 Internal Server Error"
-      ],
+      "options": ["502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout", "500 Internal Server Error"],
       "correct": 3,
       "explanation": "Server error."
     }

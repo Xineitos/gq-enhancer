@@ -28,23 +28,23 @@ System.out.println(stock.get("apple"));`),
     q(A, "What does stock.getOrDefault(\"pear\", 0) return when pear isn't in the map?", ["null", "0", "Throws an exception", "pear"], 1, "getOrDefault returns the fallback for missing keys."),
     q(A, "Does Map extend the Collection interface?", ["Yes", "No", "Only HashMap", "Only TreeMap"], 1, "Map is part of the framework but separate from Collection."),
     q(A, "What is the time complexity of ArrayList.get(index)?", ["O(1)", "O(log n)", "O(n)", "O(n²)"], 0, "ArrayList is backed by an array, so index access is constant time."),
-    q(A, "When is LinkedList a better fit than ArrayList?", ["Random index access", "Frequent inserts/removals at the ends", "Sorting", "Memory efficiency"], 1, "LinkedList adds and removes at either end cheaply."),
+    q(A, "When is LinkedList a better fit than ArrayList?", ["Random access to items by their index", "Frequent inserts/removals at the ends", "Sorting very large lists in place", "Storing items using less memory"], 1, "LinkedList adds and removes at either end cheaply."),
     q(A, "How many null keys does HashMap allow?", ["None", "One", "Unlimited", "Only in Java 8+"], 1, "HashMap permits a single null key."),
     q(A, "What happens when you put a null key into a TreeMap using natural ordering?", ["Stored first", "NullPointerException", "Ignored", "Compile error"], 1, "TreeMap must compare keys, and null can't be compared."),
     q(A, "What does this print?", ["[b, a, b]", "[a, b]", "[b, a]", "[a, b, b]"], 1, "TreeSet removes duplicates and sorts.", `System.out.println(new TreeSet<>(List.of("b", "a", "b")));`),
     q(A, "An ArrayDeque used as a stack with push and pop behaves as...", ["FIFO", "LIFO", "Sorted", "Random"], 1, "push/pop work on the head — last in, first out."),
     q(A, "A Queue using offer and poll behaves as...", ["LIFO", "FIFO", "Sorted", "Random"], 1, "Queues process elements first in, first out."),
 
-    q(B, "What happens when this runs?", ["Adds c", "Throws UnsupportedOperationException", "Compile error", "Returns false"], 1, "List.of creates an unmodifiable list.", `List<String> fixed = List.of("a", "b");
+    q(B, "What happens when this runs?", ["It adds \"c\" to the end of the list", "It throws UnsupportedOperationException", "It's a compile error for the call", "It returns false and leaves the list as-is"], 1, "List.of creates an unmodifiable list.", `List<String> fixed = List.of("a", "b");
 fixed.add("c");`),
     q(B, "What happens with List.of(\"a\", null)?", ["A list with a null", "NullPointerException", "Compile error", "The null is skipped"], 1, "The List.of / Set.of / Map.of factories reject null elements."),
-    q(B, "Arrays.asList(1, 2, 3) returns a list that...", ["Is fully mutable", "Allows set() but not add() or remove()", "Allows add() but not set()", "Is completely immutable"], 1, "It's a fixed-size view over the array."),
+    q(B, "Arrays.asList(1, 2, 3) returns a list that...", ["Is fully mutable in every way", "Allows set(), but not add/remove", "Allows add(), but not set()", "Is completely immutable"], 1, "It's a fixed-size view over the array."),
     q(B, "What does counts contain afterwards?", ["{hi=1, yo=1}", "{hi=2, yo=1}", "{hi=3}", "Compile error"], 1, "merge starts at 1 and sums for repeated keys.", `Map<String, Integer> counts = new HashMap<>();
 for (String w : List.of("hi", "yo", "hi")) counts.merge(w, 1, Integer::sum);`),
-    q(B, "What does map.computeIfAbsent(key, k -> new ArrayList<>()) do?", ["Always replaces the value", "Creates and stores a value only if the key is missing, then returns the value", "Removes the key", "Returns null if missing"], 1, "Perfect for grouping into lists without null checks."),
-    q(B, "With Collections.unmodifiableList(original), are later changes to original visible through the wrapper?", ["No, it's a copy", "Yes — it's a read-only view", "Only additions", "It throws"], 1, "unmodifiableList is a view; List.copyOf makes an independent copy."),
+    q(B, "What does map.computeIfAbsent(key, k -> new ArrayList<>()) do?", ["Always replaces the existing value", "Stores a value if the key's missing, then returns it", "Removes the key whenever its value is empty", "Returns null whenever the key is missing"], 1, "Perfect for grouping into lists without null checks."),
+    q(B, "With Collections.unmodifiableList(original), are later changes to original visible through the wrapper?", ["No — the wrapper is a copy", "Yes — it's a read-only view", "Only additions show through", "It throws on any change"], 1, "unmodifiableList is a view; List.copyOf makes an independent copy."),
 
-    q(C, "Intermediate stream operations such as filter and map are...", ["Executed immediately", "Lazy — they run only when a terminal operation is called", "Executed in parallel", "Executed twice"], 1, "Nothing happens until a terminal operation pulls data through."),
+    q(C, "Intermediate stream operations such as filter and map are...", ["Executed immediately when called", "Lazy — run only on a terminal operation", "Executed in parallel by default", "Executed twice for safety"], 1, "Nothing happens until a terminal operation pulls data through."),
     q(C, "Which of these is a terminal operation?", ["filter", "map", "sorted", "collect"], 3, "collect produces a result and ends the pipeline."),
     q(C, "What is result?", ["[5, 8, 9]", "[50, 80, 90]", "[20, 50, 80, 90]", "[90, 80, 50]"], 1, "Filter keeps 5, 8, 9; map multiplies by 10; sorted orders them.", `List<Integer> result = List.of(5, 2, 8, 1, 9).stream()
     .filter(n -> n > 2)
@@ -62,7 +62,7 @@ for (String w : List.of("hi", "yo", "hi")) counts.merge(w, 1, Integer::sum);`),
     .flatMap(List::stream)
     .toList();`),
     q(C, "What does sorted(Comparator.reverseOrder()) give for [3, 1, 2]?", ["[1, 2, 3]", "[3, 2, 1]", "[2, 1, 3]", "[3, 1, 2]"], 1, "reverseOrder sorts descending."),
-    q(C, "What does Comparator.comparing(Person::age).thenComparing(Person::name) sort by?", ["Name, then age", "Age, then name for ties", "Age only", "Name only"], 1, "thenComparing breaks ties from the first comparator."),
+    q(C, "What does Comparator.comparing(Person::age).thenComparing(Person::name) sort by?", ["Name first, then age for ties", "Age first, then name for ties", "Age only, ignoring name", "Name only, ignoring age"], 1, "thenComparing breaks ties from the first comparator."),
     q(C, "What does Stream.of(1, 1, 2).distinct().toList() return?", ["[1, 1, 2]", "[1, 2]", "[2]", "[1]"], 1, "distinct removes duplicates."),
     q(C, "What does Stream.of(5, 6, 7).limit(2).toList() return?", ["[6, 7]", "[5, 6]", "[5]", "[5, 6, 7]"], 1, "limit keeps the first n elements."),
 
@@ -87,7 +87,7 @@ System.out.println(first.orElse("none"));`),
     q(E, "What does allMatch return on an empty stream?", ["false", "true", "Throws", "null"], 1, "Vacuously true — no element fails the condition."),
     q(E, "Which operation is short-circuiting?", ["map", "sorted", "anyMatch", "collect"], 2, "anyMatch stops at the first match."),
 
-    q(F, "What happens when this runs?", ["Removes the even numbers", "Throws ConcurrentModificationException", "Compile error", "Removes nothing"], 1, "Modifying a list while iterating with for-each breaks the iterator.", `List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4));
+    q(F, "What happens when this runs?", ["It removes all of the even numbers", "It throws ConcurrentModificationException", "It's a compile error for the loop", "It removes nothing from the list"], 1, "Modifying a list while iterating with for-each breaks the iterator.", `List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4));
 for (Integer n : list) if (n % 2 == 0) list.remove(n);`),
     q(F, "What does list.removeIf(n -> n % 2 == 0) leave in [1, 2, 3, 4]?", ["[2, 4]", "[1, 3]", "[]", "[1, 2, 3, 4]"], 1, "removeIf safely removes matching elements."),
     q(F, "Is Iterator.remove() safe to call during iteration?", ["No", "Yes", "Only for sets", "Only for maps"], 1, "Removing through the iterator keeps it consistent."),

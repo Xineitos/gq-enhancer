@@ -10,48 +10,28 @@ export const pool: TopicPool = {
     {
       "section": "What is IBM MQ?",
       "question": "What is IBM MQ?",
-      "options": [
-        "A Windows-only file system",
-        "An event-streaming log for analytics only",
-        "An enterprise messaging platform that lets applications exchange information reliably",
-        "A relational database"
-      ],
+      "options": ["A Windows-only shared file system", "An event log used only for analytics", "Enterprise messaging for reliable exchange", "A relational database with queue tables"],
       "correct": 2,
       "explanation": "Definition."
     },
     {
       "section": "What is IBM MQ?",
       "question": "Which industries commonly use IBM MQ?",
-      "options": [
-        "Only gaming",
-        "Only social media",
-        "Only video streaming",
-        "Banking, insurance, payment processing and government"
-      ],
+      "options": ["Mostly gaming and esports companies", "Mostly social media and ad platforms", "Mostly video and music streaming", "Banking, insurance, payments, government"],
       "correct": 3,
       "explanation": "Common users."
     },
     {
       "section": "What is IBM MQ?",
       "question": "What does IBM MQ separate?",
-      "options": [
-        "Code from tests",
-        "Frontend from CSS",
-        "Sending applications from receiving applications",
-        "Users from passwords"
-      ],
+      "options": ["Code from its tests", "Frontend from its CSS", "Senders from receivers", "Users from passwords"],
       "correct": 2,
       "explanation": "Decoupling."
     },
     {
       "section": "What is IBM MQ?",
       "question": "IBM MQ is often used to communicate with which kind of systems?",
-      "options": [
-        "Only brand-new mobile games",
-        "Only spreadsheets",
-        "Only printers",
-        "Legacy applications and enterprise integrations"
-      ],
+      "options": ["Brand-new mobile games", "Spreadsheets on desktops", "Office printers", "Legacy and enterprise systems"],
       "correct": 3,
       "explanation": "Legacy integration."
     },
@@ -178,12 +158,7 @@ export const pool: TopicPool = {
     {
       "section": "IBM MQ architecture",
       "question": "Does a queue in IBM MQ exist on its own, outside any queue manager?",
-      "options": [
-        "Yes, always",
-        "No, a queue belongs to a queue manager",
-        "Only remote queues",
-        "Only on Windows"
-      ],
+      "options": ["Yes — queues are standalone", "No — it belongs to a queue manager", "Only remote queues can", "Only on Windows hosts"],
       "correct": 1,
       "explanation": "Belongs to a QM."
     },
@@ -214,24 +189,14 @@ export const pool: TopicPool = {
     {
       "section": "Types of IBM MQ queues",
       "question": "Can applications both put messages on and get messages from a local queue?",
-      "options": [
-        "Yes, subject to permissions",
-        "Only put",
-        "Only get",
-        "Neither"
-      ],
+      "options": ["Yes, subject to permissions", "Only put, never get", "Only get, never put", "Neither put nor get"],
       "correct": 0,
       "explanation": "Put and get."
     },
     {
       "section": "Types of IBM MQ queues",
       "question": "What does a remote queue definition provide?",
-      "options": [
-        "Routing information to a queue on another queue manager",
-        "Storage for the destination's messages",
-        "A network listener",
-        "A consumer group"
-      ],
+      "options": ["Routing to a queue on another manager", "Storage for the remote messages", "A network listener for the channel", "A consumer group for the queue"],
       "correct": 0,
       "explanation": "Routing info."
     },
@@ -250,12 +215,7 @@ export const pool: TopicPool = {
     {
       "section": "Types of IBM MQ queues",
       "question": "What sits on the transmission queue?",
-      "options": [
-        "Messages that failed permanently",
-        "Consumer passwords",
-        "Channel definitions",
-        "Messages waiting to be sent to another queue manager"
-      ],
+      "options": ["Messages that failed permanently", "Consumer passwords for the channel", "Channel definitions and their status", "Messages waiting to go to another manager"],
       "correct": 3,
       "explanation": "Awaiting transmission."
     },
@@ -274,24 +234,14 @@ export const pool: TopicPool = {
     {
       "section": "Types of IBM MQ queues",
       "question": "How many IBM MQ queue types does this lesson cover?",
-      "options": [
-        "Two",
-        "Seven",
-        "Four: local, remote queue definition, transmission and dead-letter",
-        "One"
-      ],
+      "options": ["Two: local and remote queues only", "Seven, one per MQ object type", "Four: local, remote, transmission, DLQ", "Three: local, alias and model queues"],
       "correct": 2,
       "explanation": "Four types."
     },
     {
       "section": "Types of IBM MQ queues",
       "question": "A message has been sitting on the transmission queue for hours. What does that suggest?",
-      "options": [
-        "It was delivered",
-        "It isn't being sent to the other queue manager, often because the channel is stopped",
-        "The consumer is fast",
-        "It's a dead letter"
-      ],
+      "options": ["It was delivered and is just a copy", "It isn't being sent — often a stopped channel", "The consumer is processing it very quickly", "It's been marked as a dead letter by MQ"],
       "correct": 1,
       "explanation": "Stuck transmission."
     },
@@ -430,36 +380,21 @@ export const pool: TopicPool = {
     {
       "section": "How a message reaches another queue manager",
       "question": "What takes the message across the network?",
-      "options": [
-        "The consumer",
-        "The local queue",
-        "The sender channel's MCA",
-        "The application"
-      ],
+      "options": ["The consuming application", "The local queue itself", "The sender channel's MCA", "The sending application"],
       "correct": 2,
       "explanation": "Step 3."
     },
     {
       "section": "How a message reaches another queue manager",
       "question": "On the receiving side, what accepts the incoming connection?",
-      "options": [
-        "The listener and receiver channel",
-        "The transmission queue",
-        "The sending app",
-        "The dead-letter queue"
-      ],
+      "options": ["The listener and receiver channel", "The local transmission queue", "The sending application itself", "The remote dead-letter queue"],
       "correct": 0,
       "explanation": "Step 4."
     },
     {
       "section": "How a message reaches another queue manager",
       "question": "Where does the message finally arrive?",
-      "options": [
-        "On the transmission queue",
-        "On the real local queue on the other queue manager",
-        "On the remote queue definition",
-        "In the listener"
-      ],
+      "options": ["On the transmission queue", "On the real local queue over there", "On the remote queue definition", "Inside the listener"],
       "correct": 1,
       "explanation": "Step 5."
     },
@@ -490,48 +425,28 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why do support teams spend time with IBM MQ queues and channels?",
-      "options": [
-        "Many banks, insurers and payment processors run on IBM MQ",
-        "It's only used in schools",
-        "It has no queues",
-        "It never fails"
-      ],
+      "options": ["Many banks and payment firms rely on it", "It's mostly used for school projects", "It has very few objects to manage", "It runs itself and never fails"],
       "correct": 0,
       "explanation": "Relevance."
     },
     {
       "section": "Why should you know this?",
       "question": "A payment system on one server sends to a settlement system on another. What connects them in IBM MQ?",
-      "options": [
-        "Queue managers connected by channels",
-        "A shared spreadsheet",
-        "Email",
-        "A USB drive"
-      ],
+      "options": ["Queue managers linked by channels", "A shared database table polled by both", "Email messages between the systems", "A file share both servers can reach"],
       "correct": 0,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "Knowing about transmission queues and channels helps most when:",
-      "options": [
-        "Choosing colours",
-        "Writing CSS",
-        "A message never arrives at a remote system",
-        "Naming servers"
-      ],
+      "options": ["Choosing colours for dashboards", "Writing CSS for the console", "A message never reaches a remote system", "Naming the servers consistently"],
       "correct": 2,
       "explanation": "Use case 2."
     },
     {
       "section": "IBM MQ architecture",
       "question": "What is the difference between a channel and an MCA?",
-      "options": [
-        "They're the same thing",
-        "The channel is the link; MCAs do the actual transfer over it",
-        "MCAs store messages; channels listen",
-        "Channels are consumers"
-      ],
+      "options": ["They're the same thing", "The channel is the link; MCAs move messages", "MCAs store messages; channels listen", "Channels are a kind of consumer"],
       "correct": 1,
       "explanation": "Roles."
     },
@@ -574,12 +489,7 @@ export const pool: TopicPool = {
     {
       "section": "Types of IBM MQ queues",
       "question": "Why does IBM MQ have a dedicated dead-letter queue?",
-      "options": [
-        "So undeliverable messages are kept for investigation instead of lost",
-        "To speed up delivery",
-        "To store channel passwords",
-        "To replace local queues"
-      ],
+      "options": ["To keep undeliverable messages for investigation", "To speed up delivery of urgent messages", "To store channel passwords securely", "To replace local queues on the manager"],
       "correct": 0,
       "explanation": "Keep for investigation."
     },

@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Why should you know this?",
       "question": "Team gets 200 alerts a day and ignores them. Root problem?",
-      "options": [
-        "Too few alerts",
-        "Slack is slow",
-        "Noisy, non-actionable alerts",
-        "Datadog bug"
-      ],
+      "options": ["Too few alerts covering key services", "Slack delivering notifications too slowly", "Noisy, non-actionable alerts", "A bug in Datadog's alert deduplication"],
       "correct": 2,
       "explanation": "Alert fatigue."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert coverage strategy",
       "question": "Which should page on-call at night?",
-      "options": [
-        "Disk at 70%",
-        "Checkout error rate above SLO threshold",
-        "Weekly cost report",
-        "Agent upgrade available"
-      ],
+      "options": ["Disk usage reaching 70% on a host", "Checkout error rate above SLO threshold", "The weekly cost report being ready", "An Agent upgrade becoming available"],
       "correct": 1,
       "explanation": "Urgent symptom."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert coverage strategy",
       "question": "Which belongs in a ticket, not a page?",
-      "options": [
-        "Payments failing now",
-        "Certificate expiring in 21 days",
-        "Site down",
-        "SLO burning fast"
-      ],
+      "options": ["Payments failing for users right now", "Certificate expiring in 21 days", "The whole site being down for users", "An SLO burning its budget fast"],
       "correct": 1,
       "explanation": "Not urgent."
     },
@@ -50,12 +35,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert coverage strategy",
       "question": "A monitor flaps every few minutes. Fix?",
-      "options": [
-        "Page more people",
-        "Delete monitoring",
-        "Lower threshold",
-        "Add recovery thresholds and a longer evaluation window"
-      ],
+      "options": ["Page more people so someone responds", "Delete the monitor and use a dashboard", "Lower the threshold so it fires sooner", "Add recovery thresholds and a longer window"],
       "correct": 3,
       "explanation": "Hysteresis."
     },
@@ -76,12 +56,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert coverage strategy",
       "question": "Why notify if no data arrives?",
-      "options": [
-        "Silence could mean the service or collector is down",
-        "Never matters",
-        "Saves cost",
-        "Required"
-      ],
+      "options": ["Silence may mean the service or collector is down", "It never really matters for alerting purposes", "It saves cost on each monitor's evaluations", "Datadog requires it on every monitor it runs"],
       "correct": 0,
       "explanation": "No data."
     },
@@ -89,12 +64,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert coverage strategy",
       "question": "One alert per host for 50 hosts. Better?",
-      "options": [
-        "50 pages",
-        "Multi-alert grouped sensibly or a service-level alert",
-        "No alerts",
-        "Random"
-      ],
+      "options": ["50 separate pages, one sent per host", "A multi-alert grouped sensibly, or a service alert", "No alerts at all, only a dashboard", "Alerts routed to each host's owner in turn"],
       "correct": 1,
       "explanation": "Grouping."
     },
@@ -180,12 +150,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert message template",
       "question": "Show different text on alert vs recovery?",
-      "options": [
-        "if/else HTML",
-        "{{#is_alert}}…{{/is_alert}} and {{#is_recovery}}…{{/is_recovery}}",
-        "Two monitors",
-        "Not possible"
-      ],
+      "options": ["if/else HTML tags inside the message body", "The is_alert and is_recovery template blocks", "Two separate monitors, one for each state", "It isn't possible within a single monitor"],
       "correct": 1,
       "explanation": "Conditionals."
     },
@@ -219,12 +184,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Alert message template",
       "question": "Why include a runbook link in the message?",
-      "options": [
-        "Responders know the first steps immediately",
-        "Decoration",
-        "Required",
-        "No reason"
-      ],
+      "options": ["Responders know the first steps immediately", "It's decoration that looks professional", "Datadog requires a link in every monitor", "There's no real reason to include one"],
       "correct": 0,
       "explanation": "Action."
     },
@@ -232,12 +192,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Hands-on lab: build low-noise monitors",
       "question": "Lab: warn threshold vs alert threshold purpose?",
-      "options": [
-        "Warn gives early notice; alert means act now",
-        "Same",
-        "Warn pages",
-        "Alert is silent"
-      ],
+      "options": ["Warn gives early notice; alert means act now", "They're the same, just different colours", "Warn pages on-call; alert is informational", "Alert is silent; warn sends the page"],
       "correct": 0,
       "explanation": "Levels."
     },
@@ -245,12 +200,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Hands-on lab: build low-noise monitors",
       "question": "Lab: how do you test a monitor fires?",
-      "options": [
-        "Wait for prod",
-        "Delete it",
-        "Nothing",
-        "Inject errors or load and watch it trigger"
-      ],
+      "options": ["Wait for production to break on its own", "Delete the monitor and recreate it", "Nothing — monitors are always correct", "Inject errors or load and watch it trigger"],
       "correct": 3,
       "explanation": "Test."
     },
@@ -271,12 +221,7 @@ export const pool: MasterPool = {
       "topic": "alerting-without-the-noise",
       "section": "Hands-on lab: build low-noise monitors",
       "question": "Lab: what does the downtime prove?",
-      "options": [
-        "More alerts",
-        "Monitors stay silent during maintenance",
-        "Data deleted",
-        "Nothing"
-      ],
+      "options": ["More alerts are sent during the window", "Monitors stay silent during maintenance", "Data is deleted for the downtime period", "Nothing — downtimes have no visible effect"],
       "correct": 1,
       "explanation": "Silence."
     },
@@ -284,12 +229,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Why should you know this?",
       "question": "Customers report login broken at 6 am; nobody noticed overnight. What would have caught it?",
-      "options": [
-        "A weekly report",
-        "A dashboard nobody watches",
-        "A scheduled synthetic API or browser test",
-        "Nothing"
-      ],
+      "options": ["A weekly report emailed every Monday", "A dashboard that nobody watches overnight", "A scheduled synthetic API or browser test", "Nothing could have caught it earlier"],
       "correct": 2,
       "explanation": "Proactive."
     },
@@ -375,12 +315,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Internal admin app on a private network. How to test it?",
-      "options": [
-        "Public managed location",
-        "Not possible",
-        "A private location inside your network",
-        "Email"
-      ],
+      "options": ["A public managed location on the internet", "It isn't possible to test private apps", "A private location inside your network", "Email the app's owners each morning"],
       "correct": 2,
       "explanation": "Private."
     },
@@ -388,12 +323,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "One location fails, others pass. Best alert rule?",
-      "options": [
-        "Alert on any",
-        "Alert only when 2+ locations fail",
-        "Never alert",
-        "Delete location"
-      ],
+      "options": ["Alert as soon as any location fails", "Alert only when 2+ locations fail", "Never alert on location failures", "Delete the location that's failing"],
       "correct": 1,
       "explanation": "Noise."
     },
@@ -401,12 +331,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Why add retries to synthetic tests?",
-      "options": [
-        "Hide real outages",
-        "Avoid alerts on one-off network blips",
-        "Faster tests",
-        "Required"
-      ],
+      "options": ["To hide real outages from on-call", "Avoid alerts on one-off network blips", "To make each test run faster", "Datadog requires retries on every test"],
       "correct": 1,
       "explanation": "Flakiness."
     },
@@ -414,12 +339,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Failed synthetic test: how do you see the backend cause?",
-      "options": [
-        "Read billing",
-        "Open the linked APM trace",
-        "Not possible",
-        "Restart"
-      ],
+      "options": ["Read the billing page for the test", "Open the linked APM trace", "It isn't possible to see the backend", "Restart the service and run it again"],
       "correct": 1,
       "explanation": "Trace link."
     },
@@ -427,12 +347,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "What drives Synthetics cost?",
-      "options": [
-        "Number of users",
-        "Number of hosts",
-        "Free",
-        "Number of test runs (frequency × locations)"
-      ],
+      "options": ["The number of users in the account", "The number of hosts being monitored", "Nothing — Synthetics are free", "Number of test runs (frequency × locations)"],
       "correct": 3,
       "explanation": "Runs."
     },
@@ -453,12 +368,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Run synthetic tests in CI before deploy?",
-      "options": [
-        "Continuous Testing with datadog-ci",
-        "Not possible",
-        "Only manually",
-        "Only in prod"
-      ],
+      "options": ["Continuous Testing with datadog-ci", "It isn't possible to run them in CI", "Only manually, before each release", "Only in production, after the deploy"],
       "correct": 0,
       "explanation": "CI."
     },
@@ -466,12 +376,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "Lab: multistep variable extraction uses?",
-      "options": [
-        "Hard-coding",
-        "Extract a value like orderId from the response",
-        "Random",
-        "Nothing"
-      ],
+      "options": ["Hard-coding an id copied from a previous run", "Extract a value like orderId from the response", "Generating a random id for each step", "Nothing — steps don't share any values"],
       "correct": 1,
       "explanation": "Variables."
     },
@@ -479,12 +384,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "Lab: how is the browser test recorded?",
-      "options": [
-        "Writing Selenium only",
-        "From logs",
-        "Datadog test recorder Chrome extension",
-        "Not possible"
-      ],
+      "options": ["Writing Selenium scripts by hand only", "Generating it automatically from logs", "Datadog test recorder Chrome extension", "It isn't possible to record one"],
       "correct": 2,
       "explanation": "Recorder."
     },
@@ -492,12 +392,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "Lab: after breaking the API, what do you check?",
-      "options": [
-        "Billing",
-        "Nothing",
-        "Agent version",
-        "The failed run and its trace"
-      ],
+      "options": ["The billing page for test runs", "Nothing — the break was planned", "The Agent version on the host", "The failed run and its trace"],
       "correct": 3,
       "explanation": "Debug."
     },
@@ -518,12 +413,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Synthetics vs RUM?",
-      "options": [
-        "Same",
-        "RUM is robots",
-        "Synthetics are real users",
-        "Synthetics are scripted robots; RUM is real user data"
-      ],
+      "options": ["They're the same feature with two names", "RUM uses robots; Synthetics use people", "Synthetics measure real user sessions", "Synthetics are robots; RUM is real users"],
       "correct": 3,
       "explanation": "Difference."
     },
@@ -531,12 +421,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Test types",
       "question": "Assert a response JSON field equals 'ok'?",
-      "options": [
-        "SSL test",
-        "DNS test",
-        "TCP test",
-        "HTTP API test body assertion"
-      ],
+      "options": ["SSL test on the certificate chain", "DNS test on the API's domain name", "TCP test on the API's open port", "HTTP API test body assertion"],
       "correct": 3,
       "explanation": "Assertion."
     },
@@ -544,12 +429,7 @@ export const pool: MasterPool = {
       "topic": "synthetic-monitoring",
       "section": "Concepts",
       "question": "Global variables in Synthetics hold what?",
-      "options": [
-        "Billing",
-        "Hosts",
-        "Nothing",
-        "Shared values like test credentials, stored securely"
-      ],
+      "options": ["Billing settings applied to each test run", "Host names used by every synthetic test", "Nothing — variables only exist per test", "Shared values like credentials, stored securely"],
       "correct": 3,
       "explanation": "Variables."
     },
@@ -570,12 +450,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "CI Visibility and Test Optimization",
       "question": "A test passes and fails randomly. What flags it?",
-      "options": [
-        "Test Optimization flaky test detection",
-        "Watchdog",
-        "Synthetics",
-        "Archives"
-      ],
+      "options": ["Test Optimization flaky detection", "Watchdog anomaly detection", "Synthetics API test results", "Log archives stored in S3"],
       "correct": 0,
       "explanation": "Flaky."
     },
@@ -596,12 +471,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "CI Visibility and Test Optimization",
       "question": "Which CI providers connect to CI Visibility?",
-      "options": [
-        "Only Jenkins",
-        "None",
-        "GitHub Actions, GitLab, Jenkins and more",
-        "Only email"
-      ],
+      "options": ["Only Jenkins, through its plugin", "None — CI isn't supported", "GitHub Actions, GitLab, Jenkins and more", "Only email-based build reports"],
       "correct": 2,
       "explanation": "Providers."
     },
@@ -661,12 +531,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Elite performers deploy how often?",
-      "options": [
-        "Yearly",
-        "Quarterly",
-        "On demand, multiple times a day",
-        "Monthly"
-      ],
+      "options": ["Yearly, after a release review", "Quarterly, in planned releases", "On demand, multiple times a day", "Monthly, at the end of each sprint"],
       "correct": 2,
       "explanation": "Elite."
     },
@@ -674,12 +539,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Elite time to restore?",
-      "options": [
-        "Less than an hour",
-        "A week",
-        "A month",
-        "A year"
-      ],
+      "options": ["Less than an hour", "Within about a week", "Within about a month", "Within about a year"],
       "correct": 0,
       "explanation": "Elite."
     },
@@ -687,12 +547,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Change failure rate needs which data linked?",
-      "options": [
-        "Logs and hosts",
-        "Traces only",
-        "Billing",
-        "Deployments and incidents"
-      ],
+      "options": ["Logs and the hosts that wrote them", "Traces only, from each service", "Billing for each failed change", "Deployments and incidents"],
       "correct": 3,
       "explanation": "Linking."
     },
@@ -700,12 +555,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "How do you send a deployment event from CI?",
-      "options": [
-        "kubectl deploy",
-        "git tag only",
-        "datadog-ci dora deployment",
-        "Email"
-      ],
+      "options": ["kubectl deploy --notify datadog", "git tag alone, with no CLI call", "datadog-ci dora deployment", "An email to the Datadog inbox"],
       "correct": 2,
       "explanation": "CLI."
     },
@@ -713,12 +563,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Incident sources for DORA?",
-      "options": [
-        "Billing",
-        "Host Map",
-        "RUM",
-        "Datadog Incident Management or PagerDuty"
-      ],
+      "options": ["The billing page for the account", "The Host Map, from host restarts", "RUM sessions with errors", "Datadog Incident Management or PagerDuty"],
       "correct": 3,
       "explanation": "Incidents."
     },
@@ -726,12 +571,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Smaller batches improve which metrics?",
-      "options": [
-        "Only cost",
-        "Host count",
-        "Lead time and deployment frequency",
-        "None"
-      ],
+      "options": ["Only the overall monitoring cost", "The number of hosts in production", "Lead time and deploy frequency", "None of the four DORA metrics"],
       "correct": 2,
       "explanation": "Batch size."
     },
@@ -739,12 +579,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Feature flags and fast rollback improve which metric?",
-      "options": [
-        "Time to restore service",
-        "Lead time only",
-        "Host count",
-        "None"
-      ],
+      "options": ["Time to restore service", "Lead time only, nothing else", "The number of hosts", "None of the DORA metrics"],
       "correct": 0,
       "explanation": "Recovery."
     },
@@ -752,12 +587,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Lab: where do secrets for datadog-ci live?",
-      "options": [
-        "Hard-coded",
-        "README",
-        "Commit message",
-        "GitHub repository secrets"
-      ],
+      "options": ["Hard-coded in the workflow YAML", "Written in the project README", "Pasted into a commit message", "GitHub repository secrets"],
       "correct": 3,
       "explanation": "Secrets."
     },
@@ -765,12 +595,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Lab: why make a test fail on purpose?",
-      "options": [
-        "Break the repo",
-        "To see failures in CI Visibility",
-        "Required",
-        "No reason"
-      ],
+      "options": ["To break the repository for practice", "To see failures in CI Visibility", "GitHub requires a failing test", "There's no real reason to do it"],
       "correct": 1,
       "explanation": "Observe."
     },
@@ -778,12 +603,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "Hands-on lab: pipelines and DORA",
       "question": "Lab: where do you view the results of marked deployments?",
-      "options": [
-        "Host Map",
-        "Profiles",
-        "The DORA metrics page",
-        "Billing"
-      ],
+      "options": ["The Host Map, by deploy tag", "Profiles, by version", "The DORA metrics page", "The billing page, by service"],
       "correct": 2,
       "explanation": "DORA view."
     },
@@ -791,12 +611,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "CI Visibility and Test Optimization",
       "question": "Why do flaky tests hurt teams?",
-      "options": [
-        "They speed builds",
-        "No harm",
-        "Required",
-        "People stop trusting failures and real bugs slip through"
-      ],
+      "options": ["They make builds run noticeably faster", "They cause no real harm to delivery", "They're required for good test coverage", "Failures stop being trusted and bugs slip by"],
       "correct": 3,
       "explanation": "Trust."
     },
@@ -804,12 +619,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Why measure speed and stability together?",
-      "options": [
-        "Only speed matters",
-        "Only stability matters",
-        "Going fast while breaking things isn't success",
-        "No reason"
-      ],
+      "options": ["Only delivery speed matters to the business", "Only stability matters to the business", "Going fast while breaking things isn't success", "There's no real reason to measure both"],
       "correct": 2,
       "explanation": "Balance."
     },
@@ -817,12 +627,7 @@ export const pool: MasterPool = {
       "topic": "ci-cd-visibility-and-dora-metrics",
       "section": "DORA metrics",
       "question": "Git metadata helps DORA how?",
-      "options": [
-        "Billing",
-        "Colours",
-        "Nothing",
-        "Links commits to deployments for lead time"
-      ],
+      "options": ["It splits the CI bill by each commit", "It colours graphs by each commit's author", "Nothing — Git metadata is only decoration", "It links commits to deploys for lead time"],
       "correct": 3,
       "explanation": "Commits."
     },
@@ -830,12 +635,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Event Management",
       "question": "A bad deploy triggers 40 alerts across services. What reduces this to one case?",
-      "options": [
-        "More monitors",
-        "Deleting alerts",
-        "Event Management correlation",
-        "Restarting Datadog"
-      ],
+      "options": ["Adding more monitors per service", "Deleting the duplicate alerts", "Event Management correlation", "Restarting Datadog's alerting"],
       "correct": 2,
       "explanation": "Correlation."
     },
@@ -856,12 +656,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Event Management",
       "question": "Events from third-party tools can be ingested?",
-      "options": [
-        "No",
-        "Only email",
-        "Only metrics",
-        "Yes, alongside Datadog events"
-      ],
+      "options": ["No — only Datadog events are accepted", "Only as forwarded emails", "Only as metrics, not as events", "Yes, alongside Datadog events"],
       "correct": 3,
       "explanation": "Sources."
     },
@@ -869,12 +664,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Workflow Automation and guardrails",
       "question": "Workflow triggers include?",
-      "options": [
-        "Monitor, schedule and manual",
-        "Only email",
-        "Only DNS",
-        "Only billing"
-      ],
+      "options": ["Monitor, schedule and manual", "Only an incoming email", "Only a DNS change", "Only a billing threshold"],
       "correct": 0,
       "explanation": "Triggers."
     },
@@ -908,12 +698,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Workflow Automation and guardrails",
       "question": "Credentials for workflows are stored as?",
-      "options": [
-        "Plain text",
-        "Connections with least privilege",
-        "Admin keys",
-        "Comments"
-      ],
+      "options": ["Plain text in each workflow step", "Connections with least privilege", "Admin keys shared by every workflow", "Comments in the workflow definition"],
       "correct": 1,
       "explanation": "Security."
     },
@@ -921,12 +706,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Workflow Automation and guardrails",
       "question": "After an automated fix, what must happen?",
-      "options": [
-        "Stay silent",
-        "Delete logs",
-        "Mute monitors",
-        "Notify humans and log the action"
-      ],
+      "options": ["Stay silent so nobody is distracted", "Delete the logs that triggered it", "Mute the monitor that triggered it", "Notify humans and log the action"],
       "correct": 3,
       "explanation": "Transparency."
     },
@@ -934,12 +714,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Workflow Automation and guardrails",
       "question": "What should never be sent to an external LLM?",
-      "options": [
-        "Alert titles",
-        "Error counts",
-        "Secrets and customer personal data",
-        "Service names"
-      ],
+      "options": ["Alert titles from the monitor", "Error counts from the last hour", "Secrets and customer personal data", "Service names involved"],
       "correct": 2,
       "explanation": "Data safety."
     },
@@ -960,12 +735,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Hands-on labs: routing plus four automations",
       "question": "Lab: reboot workflow IAM permission scope?",
-      "options": [
-        "AdministratorAccess",
-        "iam:*",
-        "ec2:RebootInstances limited to lab-tagged instances",
-        "s3:*"
-      ],
+      "options": ["AdministratorAccess on the account", "iam:* so it can manage its role", "ec2:RebootInstances on lab-tagged instances", "s3:* on every bucket in the account"],
       "correct": 2,
       "explanation": "Least privilege."
     },
@@ -973,12 +743,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Hands-on labs: routing plus four automations",
       "question": "Lab: AI analysis step input?",
-      "options": [
-        "Database dump",
-        "Passwords",
-        "API keys",
-        "Alert title, recent error logs, top failing endpoint"
-      ],
+      "options": ["A full dump of the orders database", "Customer passwords from the users table", "The account's API and app keys", "Alert title, recent errors, top failing endpoint"],
       "correct": 3,
       "explanation": "Safe data."
     },
@@ -986,12 +751,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Hands-on labs: routing plus four automations",
       "question": "Lab: profile regression monitor triggers what?",
-      "options": [
-        "A merge",
-        "Repo deletion",
-        "Nothing",
-        "A GitHub issue or PR comment with the comparison link"
-      ],
+      "options": ["A merge of the open PR to main", "Deletion of the regressed repository", "Nothing — it only logs the regression", "A GitHub issue or PR comment with the link"],
       "correct": 3,
       "explanation": "GitHub."
     },
@@ -999,12 +759,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Hands-on labs: routing plus four automations",
       "question": "Lab: Kubernetes self-heal trigger?",
-      "options": [
-        "CPU at 1%",
-        "CrashLoopBackOff or more than 3 restarts in 10 minutes",
-        "New commit",
-        "Billing"
-      ],
+      "options": ["CPU usage dropping to 1% for an hour", "CrashLoopBackOff, or >3 restarts in 10 minutes", "A new commit pushed to the main branch", "The monthly bill crossing its budget"],
       "correct": 1,
       "explanation": "Trigger."
     },
@@ -1012,12 +767,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Hands-on labs: routing plus four automations",
       "question": "Lab: self-heal command?",
-      "options": [
-        "kubectl delete ns",
-        "helm uninstall",
-        "rm -rf",
-        "kubectl rollout restart deployment/<name>"
-      ],
+      "options": ["kubectl delete namespace <name> --wait", "helm uninstall <release> --keep-history", "kubectl drain <node> --force", "kubectl rollout restart deployment/<name>"],
       "correct": 3,
       "explanation": "Safe restart."
     },
@@ -1038,12 +788,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Why should you know this?",
       "question": "AIOps goal in this course?",
-      "options": [
-        "Replace all engineers",
-        "More alerts",
-        "Less noise and faster safe remediation",
-        "Higher cost"
-      ],
+      "options": ["Replace all on-call engineers", "More alerts with richer context", "Less noise and faster safe remediation", "Higher monitoring spend overall"],
       "correct": 2,
       "explanation": "Goal."
     },
@@ -1051,12 +796,7 @@ export const pool: MasterPool = {
       "topic": "event-management-and-aiops-automation",
       "section": "Workflow Automation and guardrails",
       "question": "AI-suggested causes in alerts should be?",
-      "options": [
-        "Executed automatically",
-        "Verified by a human before acting",
-        "Ignored always",
-        "Published"
-      ],
+      "options": ["Executed automatically by the workflow", "Verified by a human before acting", "Ignored, since AI is often wrong", "Published on the status page"],
       "correct": 1,
       "explanation": "Verify."
     },
@@ -1064,12 +804,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "Real users see a JS error after a release. Which tool shows the session?",
-      "options": [
-        "Synthetics",
-        "DBM",
-        "Profiler",
-        "RUM with Session Replay"
-      ],
+      "options": ["Synthetics browser tests", "DBM query samples", "The Continuous Profiler", "RUM with Session Replay"],
       "correct": 3,
       "explanation": "Real users."
     },
@@ -1090,12 +825,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "See TCP retransmits between two services?",
-      "options": [
-        "Cloud Network Monitoring",
-        "RUM",
-        "DBM",
-        "CI Visibility"
-      ],
+      "options": ["Cloud Network Monitoring", "RUM user sessions", "DBM query samples", "CI Visibility runs"],
       "correct": 0,
       "explanation": "Network."
     },
@@ -1103,12 +833,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "Lambda cold starts and duration?",
-      "options": [
-        "DBM",
-        "Serverless monitoring",
-        "Host Map",
-        "NPM only"
-      ],
+      "options": ["DBM query samples", "Serverless monitoring", "The Host Map", "NPM flows only"],
       "correct": 1,
       "explanation": "Serverless."
     },
@@ -1116,12 +841,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "RED metrics for a service with no tracer?",
-      "options": [
-        "DBM",
-        "Synthetics",
-        "Notebooks",
-        "Universal Service Monitoring"
-      ],
+      "options": ["DBM query samples", "Synthetics API tests", "Notebooks with graphs", "Universal Service Monitoring"],
       "correct": 3,
       "explanation": "eBPF."
     },
@@ -1129,12 +849,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "Kafka consumer lag across a pipeline?",
-      "options": [
-        "RUM",
-        "DBM",
-        "Synthetics",
-        "Data Streams Monitoring"
-      ],
+      "options": ["RUM sessions", "DBM samples", "Synthetics tests", "Data Streams Monitoring"],
       "correct": 3,
       "explanation": "Streams."
     },
@@ -1142,12 +857,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "Cloud spend next to usage metrics?",
-      "options": [
-        "RUM",
-        "Profiler",
-        "Notebooks",
-        "Cloud Cost Management"
-      ],
+      "options": ["RUM user sessions", "The Continuous Profiler", "Notebooks with graphs", "Cloud Cost Management"],
       "correct": 3,
       "explanation": "Cost."
     },
@@ -1155,12 +865,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Monitoring tools added beyond the course",
       "question": "Declare incidents, page rotations and write postmortems?",
-      "options": [
-        "Synthetics",
-        "Incident Management and On-Call",
-        "DBM",
-        "Archives"
-      ],
+      "options": ["Synthetics with alerting", "Incident Management and On-Call", "DBM's incident view", "Log archives in S3"],
       "correct": 1,
       "explanation": "Incidents."
     },
@@ -1168,12 +873,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Testing tools",
       "question": "Block a deploy when a synthetic test fails in CI?",
-      "options": [
-        "Continuous Testing",
-        "RUM",
-        "Watchdog",
-        "Notebooks"
-      ],
+      "options": ["Continuous Testing", "RUM sessions", "Watchdog", "Notebooks"],
       "correct": 0,
       "explanation": "CI gate."
     },
@@ -1181,12 +881,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Testing tools",
       "question": "Test on real iOS and Android devices?",
-      "options": [
-        "DBM",
-        "Mobile App Testing",
-        "NPM",
-        "Host Map"
-      ],
+      "options": ["DBM samples", "Mobile App Testing", "NPM flows", "The Host Map"],
       "correct": 1,
       "explanation": "Mobile."
     },
@@ -1207,12 +902,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Testing tools",
       "question": "Chaos tools named in the course?",
-      "options": [
-        "Chaos Mesh, AWS FIS, Gremlin",
-        "k6",
-        "Grafana",
-        "None"
-      ],
+      "options": ["Chaos Mesh, AWS FIS, Gremlin", "k6 and Gatling scripts", "Grafana k6 Cloud tests", "None are named at all"],
       "correct": 0,
       "explanation": "Chaos."
     },
@@ -1220,12 +910,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Testing tools",
       "question": "Why watch Datadog during a chaos test?",
-      "options": [
-        "To replace monitoring",
-        "Billing",
-        "See what broke and whether alerts and automation reacted",
-        "No reason"
-      ],
+      "options": ["To replace monitoring while the test is running", "To track billing for the chaos test's resources", "See what broke and if alerts and automation reacted", "There's no real reason to watch it during a test"],
       "correct": 2,
       "explanation": "Validation."
     },
@@ -1246,12 +931,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "More Datadog products to know",
       "question": "Filter and route logs before they reach Datadog?",
-      "options": [
-        "Notebooks",
-        "Watchdog",
-        "Observability Pipelines",
-        "RUM"
-      ],
+      "options": ["Notebooks and reports", "Watchdog anomalies", "Observability Pipelines", "RUM session data"],
       "correct": 2,
       "explanation": "Pre-processing."
     },
@@ -1285,12 +965,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Mini-labs for the added tools",
       "question": "Link RUM sessions to backend traces?",
-      "options": [
-        "logs_enabled",
-        "dbm: true",
-        "allowedTracingUrls in the RUM SDK",
-        "Not possible"
-      ],
+      "options": ["logs_enabled: true in the Agent", "dbm: true in the postgres check", "allowedTracingUrls in the RUM SDK", "It isn't possible to link them"],
       "correct": 2,
       "explanation": "RUM-APM."
     },
@@ -1298,12 +973,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Mini-labs for the added tools",
       "question": "Enable Data Streams Monitoring in Java?",
-      "options": [
-        "-Xlog:gc",
-        "-Ddd.data.streams.enabled=true",
-        "-Ddd.logs.injection",
-        "-Ddd.profiling"
-      ],
+      "options": ["-Xlog:gc*:file=gc.log", "-Ddd.data.streams.enabled=true", "-Ddd.logs.injection=true", "-Ddd.profiling.enabled=true"],
       "correct": 1,
       "explanation": "DSM."
     },
@@ -1311,12 +981,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Mini-labs for the added tools",
       "question": "k6 mini-lab load?",
-      "options": [
-        "50 virtual users for 5 minutes on /order",
-        "1M users",
-        "No load",
-        "1 user for a year"
-      ],
+      "options": ["50 virtual users for 5 minutes on /order", "One million users for an hour on /order", "No load — it only reads dashboards", "One user every minute for a whole year"],
       "correct": 0,
       "explanation": "Load lab."
     },
@@ -1324,12 +989,7 @@ export const pool: MasterPool = {
       "topic": "monitoring-and-testing-tools-at-a-glance",
       "section": "Official Datadog guides",
       "question": "Where are the official Getting Started guides?",
-      "options": [
-        "docs.datadoghq.com/getting_started",
-        "jmeter.apache.org",
-        "web.dev",
-        "npmjs.com"
-      ],
+      "options": ["docs.datadoghq.com/getting_started", "jmeter.apache.org/usermanual", "web.dev/learn/performance", "npmjs.com/package/datadog"],
       "correct": 0,
       "explanation": "Docs."
     },
@@ -1337,12 +997,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Capstone: observe a mini shop end to end",
       "question": "Capstone services?",
-      "options": [
-        "order, payment and inventory Java services plus Postgres",
-        "One Python script",
-        "Static HTML",
-        "None"
-      ],
+      "options": ["order, payment and inventory services plus Postgres", "One Python script that reads a CSV file", "A static HTML site served by an nginx pod", "None — the capstone only uses sample data"],
       "correct": 0,
       "explanation": "Shop."
     },
@@ -1363,12 +1018,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Capstone: observe a mini shop end to end",
       "question": "Install method for Datadog in the capstone?",
-      "options": [
-        "Manual per pod",
-        "Not installed",
-        "RUM only",
-        "Helm with APM, profiling, logs, DBM and UST"
-      ],
+      "options": ["Manually on each pod via kubectl exec", "It isn't installed; data comes from AWS", "Only RUM on the shop's frontend", "Helm with APM, profiling, logs, DBM and UST"],
       "correct": 3,
       "explanation": "Helm."
     },
@@ -1389,12 +1039,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Deliverables checklist",
       "question": "SLO deliverable?",
-      "options": [
-        "None",
-        "One SLO with a burn-rate alert",
-        "Ten SLOs",
-        "No alert"
-      ],
+      "options": ["None — monitors are enough", "One SLO with a burn-rate alert", "Ten SLOs, one for each endpoint", "An SLO with no alert attached"],
       "correct": 1,
       "explanation": "SLO."
     },
@@ -1402,12 +1047,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Deliverables checklist",
       "question": "Automation deliverable?",
-      "options": [
-        "Deleting pods",
-        "None",
-        "Emailing customers",
-        "Workflow restarting a crashing deployment and posting to chat"
-      ],
+      "options": ["A workflow that deletes every failing pod", "None — automation isn't part of the capstone", "A workflow that emails customers on failure", "A workflow that restarts a crashing deploy and posts"],
       "correct": 3,
       "explanation": "Self-heal."
     },
@@ -1415,12 +1055,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Deliverables checklist",
       "question": "Incident notebook contents?",
-      "options": [
-        "Timeline, root cause, fix, before/after",
-        "Title only",
-        "Passwords",
-        "Nothing"
-      ],
+      "options": ["Timeline, root cause, fix, before/after", "Only the incident's title", "Passwords used during the fix", "Nothing — notebooks are optional"],
       "correct": 0,
       "explanation": "Postmortem."
     },
@@ -1428,12 +1063,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Deliverables checklist",
       "question": "Business metrics required?",
-      "options": [
-        "CPU and RAM",
-        "None",
-        "Billing",
-        "Orders placed and payment failures via DogStatsD"
-      ],
+      "options": ["CPU and RAM usage reported for each pod", "None — only the built-in metrics are needed", "The Datadog bill broken down per service", "Orders placed and payment failures (DogStatsD)"],
       "correct": 3,
       "explanation": "Business."
     },
@@ -1454,12 +1084,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Cost-saving tips: Datadog",
       "question": "Never tag custom metrics with?",
-      "options": [
-        "env",
-        "service",
-        "user_id or request_id",
-        "team"
-      ],
+      "options": ["env, for environments", "service, for each app", "user_id or request_id", "team, for ownership"],
       "correct": 2,
       "explanation": "Cardinality."
     },
@@ -1467,12 +1092,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Cost-saving tips: Datadog",
       "question": "Lab synthetic frequency?",
-      "options": [
-        "Every second",
-        "50 locations",
-        "Every 15-60 minutes from 1-2 locations",
-        "Continuous"
-      ],
+      "options": ["Every second, from every location", "From 50 locations every minute", "Every 15-60 minutes from 1-2 locations", "Continuously, with no interval"],
       "correct": 2,
       "explanation": "Cost."
     },
@@ -1480,12 +1100,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Cost-saving tips: Datadog",
       "question": "Exclusion filters from day one for?",
-      "options": [
-        "Health-check and debug logs",
-        "Errors",
-        "Security",
-        "Payments"
-      ],
+      "options": ["Health-check and debug logs", "Error logs from every service", "Security logs from the cluster", "Payment logs from checkout"],
       "correct": 0,
       "explanation": "Noise."
     },
@@ -1506,12 +1121,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Cost-saving tips: AWS and GCP",
       "question": "Why avoid EKS/GKE for labs?",
-      "options": [
-        "Control planes cost money even when idle",
-        "Datadog unsupported",
-        "Slower",
-        "No reason"
-      ],
+      "options": ["Control planes cost money even when idle", "Datadog doesn't support EKS or GKE", "They take far longer to create", "There's no real reason to avoid them"],
       "correct": 0,
       "explanation": "Cost."
     },
@@ -1519,12 +1129,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Cost-saving tips: AWS and GCP",
       "question": "Final-week cleanup includes?",
-      "options": [
-        "Forwarder Lambda, log subscriptions, CloudFormation stack, test VMs",
-        "GitHub account",
-        "Nothing",
-        "Only dashboards"
-      ],
+      "options": ["Forwarder, log subscriptions, the stack and test VMs", "Your GitHub account and every repository", "Nothing — leave everything running for later", "Only the dashboards you built, nothing else"],
       "correct": 0,
       "explanation": "Cleanup."
     },
@@ -1532,12 +1137,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Good habits at work",
       "question": "Usual top Datadog cost drivers?",
-      "options": [
-        "Dashboards",
-        "Users",
-        "Notebooks",
-        "Indexed logs, custom metrics, APM hosts"
-      ],
+      "options": ["Dashboards and notebooks built", "The number of users invited", "Notebooks and scheduled reports", "Indexed logs, custom metrics, APM hosts"],
       "correct": 3,
       "explanation": "Billing."
     },
@@ -1545,12 +1145,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Good habits at work",
       "question": "Why tag everything with team?",
-      "options": [
-        "Each team sees its own usage and bill",
-        "Colour",
-        "Required",
-        "No reason"
-      ],
+      "options": ["Each team sees its own usage and bill", "So teams get dashboard colours", "AWS requires a team tag on resources", "There's no real reason to do it"],
       "correct": 0,
       "explanation": "Chargeback."
     },
@@ -1558,12 +1153,7 @@ export const pool: MasterPool = {
       "topic": "capstone-project-and-cost-control",
       "section": "Good habits at work",
       "question": "Suggested certification after the course?",
-      "options": [
-        "CCNA",
-        "PMP",
-        "ISTQB",
-        "Datadog Fundamentals"
-      ],
+      "options": ["Cisco CCNA", "PMI PMP", "ISTQB Foundation", "Datadog Fundamentals"],
       "correct": 3,
       "explanation": "Cert."
     }

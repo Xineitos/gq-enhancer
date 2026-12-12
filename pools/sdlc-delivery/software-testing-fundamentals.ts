@@ -10,60 +10,35 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What is the point of testing?",
-      "options": [
-        "Making code longer",
-        "Slowing releases",
-        "Finding out whether software really works before users do",
-        "Replacing requirements"
-      ],
+      "options": ["Making the code longer and safer", "Slowing down risky releases", "Finding out if it works before users do", "Replacing the need for requirements"],
       "correct": 2,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "A form accepts a negative quantity. Which kind of test was missing?",
-      "options": [
-        "A boundary or negative test",
-        "A load test",
-        "A colour test",
-        "A smoke test"
-      ],
+      "options": ["A boundary or negative test", "A load test at peak", "A visual design test", "A smoke test after deploy"],
       "correct": 0,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "Why does a structured bug report get fixed faster than a vague one?",
-      "options": [
-        "It's longer",
-        "It uses capitals",
-        "It's emailed",
-        "The developer can reproduce it without asking questions"
-      ],
+      "options": ["It's longer, so it looks more serious", "It's written in capitals to stand out", "It's emailed straight to the developer", "The developer can reproduce it without asking"],
       "correct": 3,
       "explanation": "Use case 2."
     },
     {
       "section": "Quality assurance versus quality control",
       "question": "What is quality assurance about?",
-      "options": [
-        "The process: preventing defects by building quality into how the team works",
-        "Finding defects in the product only",
-        "Writing marketing",
-        "Deploying code"
-      ],
+      "options": ["Process: preventing defects in how we work", "Product: finding defects by checking it", "Writing marketing copy for releases", "Deploying code to each environment"],
       "correct": 0,
       "explanation": "QA."
     },
     {
       "section": "Quality assurance versus quality control",
       "question": "What is quality control about?",
-      "options": [
-        "The product: finding defects by checking the software",
-        "Preventing defects through process",
-        "Hiring testers",
-        "Writing requirements"
-      ],
+      "options": ["Product: finding defects by checking it", "Process: preventing defects in how we work", "Hiring testers for the team", "Writing the requirements"],
       "correct": 0,
       "explanation": "QC."
     },
@@ -106,24 +81,14 @@ export const pool: TopicPool = {
     {
       "section": "Manual and automated testing",
       "question": "What is automated testing good for?",
-      "options": [
-        "Judging look and feel",
-        "Exploratory testing",
-        "Fast, repeatable checks such as regression",
-        "Usability opinions"
-      ],
+      "options": ["Judging look and feel", "Exploratory testing", "Fast, repeatable checks", "Usability opinions"],
       "correct": 2,
       "explanation": "Automated."
     },
     {
       "section": "Manual and automated testing",
       "question": "A team only tests manually and keeps reintroducing old bugs. What would help?",
-      "options": [
-        "More meetings",
-        "Fewer tests",
-        "Longer docs",
-        "Automated regression tests"
-      ],
+      "options": ["More planning meetings", "More manual test cases", "Longer test documents", "Automated regression tests"],
       "correct": 3,
       "explanation": "Use case 3."
     },
@@ -214,36 +179,21 @@ export const pool: TopicPool = {
     {
       "section": "Positive, negative and edge cases",
       "question": "What is a positive test?",
-      "options": [
-        "A test with invalid inputs",
-        "A test that always passes",
-        "A test of the UI colour",
-        "A test with valid inputs that expects success"
-      ],
+      "options": ["A test with invalid inputs", "A test that always passes", "A test of the UI colours", "Valid inputs; expects success"],
       "correct": 3,
       "explanation": "Positive."
     },
     {
       "section": "Positive, negative and edge cases",
       "question": "What is a negative test?",
-      "options": [
-        "A test that fails on purpose always",
-        "A test with valid inputs",
-        "A test with invalid inputs that expects a safe, clear failure",
-        "A deleted test"
-      ],
+      "options": ["A test that's meant to fail every time", "A test with valid inputs only", "Invalid inputs; expects a safe, clear failure", "A test that's been deleted"],
       "correct": 2,
       "explanation": "Negative."
     },
     {
       "section": "Positive, negative and edge cases",
       "question": "What are edge cases and boundary conditions?",
-      "options": [
-        "Tests in the middle of ranges",
-        "Tests of fonts",
-        "Random tests",
-        "Tests at the limits, such as zero, the maximum and one more than the maximum"
-      ],
+      "options": ["Tests in the middle of each range", "Tests of fonts and layout", "Random tests across the app", "Tests at the limits: 0, max, max + 1"],
       "correct": 3,
       "explanation": "Boundaries."
     },
@@ -298,24 +248,14 @@ export const pool: TopicPool = {
     {
       "section": "Expected versus actual results",
       "question": "When does a test pass?",
-      "options": [
-        "When it runs without crashing",
-        "When the tester likes it",
-        "When the actual result matches the expected result",
-        "Always"
-      ],
+      "options": ["When it runs without crashing", "When the tester is happy", "When actual matches expected", "Always, by definition"],
       "correct": 2,
       "explanation": "Pass."
     },
     {
       "section": "Expected versus actual results",
       "question": "Actual result differs from expected. What could it be?",
-      "options": [
-        "Always a tester mistake",
-        "A defect, or a sign the requirement is unclear",
-        "Always fine",
-        "A deployment"
-      ],
+      "options": ["Always a mistake by the tester", "A defect, or an unclear requirement", "Always fine — it's expected", "A deployment problem, always"],
       "correct": 1,
       "explanation": "Mismatch."
     },
@@ -346,36 +286,21 @@ export const pool: TopicPool = {
     {
       "section": "Writing a defect report",
       "question": "Which items should every defect report contain?",
-      "options": [
-        "Only a screenshot",
-        "Title, steps, expected result, actual result, environment, evidence and severity",
-        "Only 'it's broken'",
-        "Only the tester's name"
-      ],
+      "options": ["Only a screenshot of the error message on screen", "Title, steps, expected, actual, environment, evidence, severity", "Only a short description saying that \"it's broken\"", "Only the tester's name and the date it was found"],
       "correct": 1,
       "explanation": "Contents."
     },
     {
       "section": "Writing a defect report",
       "question": "Why include the environment and version?",
-      "options": [
-        "For decoration",
-        "It's never relevant",
-        "The bug may only happen in a specific environment or build",
-        "To slow developers"
-      ],
+      "options": ["It's just there for decoration", "It's rarely relevant to the fix", "It may only occur in one env or build", "It helps rank the defect's priority"],
       "correct": 2,
       "explanation": "Context."
     },
     {
       "section": "Writing a defect report",
       "question": "Which is the best defect title?",
-      "options": [
-        "It's broken",
-        "Bug!!!",
-        "Problem with stuff",
-        "Booking form accepts a negative quantity"
-      ],
+      "options": ["The booking form is broken again", "Bug!!! Urgent!!! Please fix today", "Booking form sometimes errors on submit", "Booking form accepts a negative quantity"],
       "correct": 3,
       "explanation": "Specific."
     },
@@ -394,24 +319,14 @@ export const pool: TopicPool = {
     {
       "section": "Writing a defect report",
       "question": "What does severity describe?",
-      "options": [
-        "When it will be fixed",
-        "Who found it",
-        "Its colour",
-        "How much damage the defect does"
-      ],
+      "options": ["When it will be fixed", "Who found it", "Its label colour", "How much damage it does"],
       "correct": 3,
       "explanation": "Severity."
     },
     {
       "section": "Practical: test and report",
       "question": "What do you produce in the testing practical?",
-      "options": [
-        "A structured bug report for each defect found",
-        "A marketing plan",
-        "A database",
-        "A new feature"
-      ],
+      "options": ["A structured bug report per defect", "A marketing plan for the release", "A database for test results", "A new feature to fix the bugs"],
       "correct": 0,
       "explanation": "Practical."
     },
@@ -442,12 +357,7 @@ export const pool: TopicPool = {
     {
       "section": "Positive, negative and edge cases",
       "question": "Why test one more than the maximum?",
-      "options": [
-        "It's random",
-        "To slow the test",
-        "To prove values just over the limit are rejected",
-        "It's never needed"
-      ],
+      "options": ["It's chosen at random from the range", "To make the test take longer to run", "To prove just-over values are rejected", "It's never really needed in practice"],
       "correct": 2,
       "explanation": "Boundary."
     },
@@ -490,12 +400,7 @@ export const pool: TopicPool = {
     {
       "section": "Levels of testing",
       "question": "Name the four levels of testing in the lesson.",
-      "options": [
-        "Smoke, load, chaos, soak",
-        "Unit, integration, system and acceptance",
-        "Alpha, beta, gamma, delta",
-        "Manual, automated, mixed, none"
-      ],
+      "options": ["Smoke, load, chaos and soak", "Unit, integration, system and acceptance", "Alpha, beta, gamma and delta", "Manual, automated, mixed and none"],
       "correct": 1,
       "explanation": "Four levels."
     },
@@ -526,12 +431,7 @@ export const pool: TopicPool = {
     {
       "section": "Writing a defect report",
       "question": "Steps to reproduce should be what?",
-      "options": [
-        "Clear, numbered and complete",
-        "Vague",
-        "Missing",
-        "Written as a story"
-      ],
+      "options": ["Clear, numbered and complete", "Brief and open to interpretation", "Optional if there's a screenshot", "Written as a narrative story"],
       "correct": 0,
       "explanation": "Clarity."
     },
@@ -574,12 +474,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: test and report",
       "question": "What format do you use for each report in the practical?",
-      "options": [
-        "The structured defect report format from the lesson",
-        "Free text",
-        "A tweet",
-        "A voice note"
-      ],
+      "options": ["The lesson's structured defect format", "Free text in any format you like", "A short message in the team chat", "A voice note to the developer"],
       "correct": 0,
       "explanation": "Practical."
     },
@@ -598,12 +493,7 @@ export const pool: TopicPool = {
     {
       "section": "Writing a defect report",
       "question": "Which defect report is reproducible?",
-      "options": [
-        "'Login is weird sometimes'",
-        "One with exact steps, test data and environment",
-        "'Fix it'",
-        "'Broken'"
-      ],
+      "options": ["\"Login is weird sometimes for some users\"", "Exact steps, test data and environment", "\"Please fix the login page as soon as possible\"", "\"Login broken — see screenshot\""],
       "correct": 1,
       "explanation": "Reproducible."
     }

@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Synchronous, asynchronous and event-driven",
       "question": "After a booking, the confirmation email shouldn't make the guest wait. Which communication style?",
-      "options": [
-        "Asynchronous (via a queue or event)",
-        "Synchronous",
-        "Manual",
-        "Batch only"
-      ],
+      "options": ["Asynchronous (via a queue or event)", "Synchronous, with a short timeout", "Manual, by the reception team", "A nightly batch job"],
       "correct": 0,
       "explanation": "Async."
     },
@@ -89,12 +84,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Monoliths and distributed systems",
       "question": "Moving to distributed services introduces which new class of problem?",
-      "options": [
-        "No problems",
-        "Network failures between services",
-        "Fewer deployments",
-        "Less monitoring"
-      ],
+      "options": ["No new problems at all", "Network failures between services", "Fewer deployments overall", "Less need for monitoring"],
       "correct": 1,
       "explanation": "Trade-off."
     },
@@ -102,12 +92,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Versioning and contract testing",
       "question": "You must remove a field that old mobile app versions still read. What's the safe approach?",
-      "options": [
-        "Release a new API version and keep the old one for existing clients",
-        "Remove it immediately",
-        "Ask users to stop using the app",
-        "Do nothing"
-      ],
+      "options": ["Ship a new version; keep the old for current clients", "Remove the field immediately in the next release", "Ask users to stop using the older app versions", "Do nothing and let old apps handle the error"],
       "correct": 0,
       "explanation": "Versioning."
     },
@@ -115,12 +100,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Versioning and contract testing",
       "question": "Before releasing, the provider runs each consumer's expectations against its API. What is this?",
-      "options": [
-        "Load testing",
-        "UAT",
-        "Smoke testing",
-        "Contract testing (e.g. Pact)"
-      ],
+      "options": ["Load testing", "User acceptance testing", "Smoke testing", "Contract testing (e.g. Pact)"],
       "correct": 3,
       "explanation": "Contract tests."
     },
@@ -193,12 +173,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Resilience patterns",
       "question": "Why should retry delays increase each time?",
-      "options": [
-        "To avoid overwhelming a struggling service",
-        "To finish faster",
-        "It's random",
-        "To duplicate work"
-      ],
+      "options": ["To avoid swamping a struggling service", "To get through all the retries faster", "It's just random jitter with no purpose", "To safely duplicate the work in parallel"],
       "correct": 0,
       "explanation": "Backoff."
     },
@@ -232,12 +207,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Observability and security",
       "question": "Errors spike at 2 am and the on-call engineer is woken. Which practice did that?",
-      "options": [
-        "A README",
-        "Monitoring with alerts",
-        "An ADR",
-        "A changelog"
-      ],
+      "options": ["A detailed README", "Monitoring with alerts", "An ADR on errors", "The changelog"],
       "correct": 1,
       "explanation": "Monitoring."
     },
@@ -245,12 +215,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Observability and security",
       "question": "A webhook endpoint accepts any request without checking its source. What's the risk?",
-      "options": [
-        "No risk",
-        "Faster processing",
-        "Fake notifications could trigger actions",
-        "Better logs"
-      ],
+      "options": ["No real risk if the endpoint is internal", "Events are processed faster without checks", "Fake notifications could trigger actions", "Logs get more detail for auditing"],
       "correct": 2,
       "explanation": "Integration security."
     },
@@ -258,12 +223,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Observability and security",
       "question": "Which three practices make up observability in the lesson?",
-      "options": [
-        "Timeouts, retries, breakers",
-        "Unit, system, UAT",
-        "Logging, monitoring and distributed tracing",
-        "Docs, ADRs, notes"
-      ],
+      "options": ["Timeouts, retries and circuit breakers", "Unit, system and acceptance testing", "Logging, monitoring and distributed tracing", "Docs, ADRs and engineering notes"],
       "correct": 2,
       "explanation": "Observability."
     },
@@ -271,12 +231,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Practical: a resilient integration",
       "question": "In the practical, the downstream service fails mid-request. What must your integration guarantee?",
-      "options": [
-        "A crash",
-        "Lost data",
-        "Nothing",
-        "No corrupted data and no duplicate transactions"
-      ],
+      "options": ["A clean crash with a stack trace", "Some data loss is acceptable", "Nothing in particular", "No corruption, no duplicate transactions"],
       "correct": 3,
       "explanation": "Integrity."
     },
@@ -284,12 +239,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Practical: a resilient integration",
       "question": "Which techniques does the resilient integration practical rely on?",
-      "options": [
-        "Bigger servers only",
-        "Only a README",
-        "None",
-        "Timeouts, retries, idempotency and clear logging"
-      ],
+      "options": ["Bigger servers, and nothing else", "Only a README for the integration", "No special techniques at all", "Timeouts, retries, idempotency, logging"],
       "correct": 3,
       "explanation": "Techniques."
     },
@@ -310,12 +260,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Why should you know this?",
       "question": "Why do reliable integrations matter more in distributed systems?",
-      "options": [
-        "Distributed systems never fail",
-        "Only UI bugs matter",
-        "They don't",
-        "Other services will be slow, fail or send duplicates"
-      ],
+      "options": ["Distributed systems rarely fail in practice", "Only UI bugs really matter in those systems", "They matter less once services are split", "Others will be slow, fail or send duplicates"],
       "correct": 3,
       "explanation": "Failure is normal."
     },
@@ -323,12 +268,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Versioning and contract testing",
       "question": "What does backward compatibility mean?",
-      "options": [
-        "New versions still accept what old clients send",
-        "Old clients are deleted",
-        "Only new clients work",
-        "No changes allowed"
-      ],
+      "options": ["New versions still accept old clients' requests", "Old clients are deleted on each release", "Only new clients keep working", "No changes to the API are allowed"],
       "correct": 0,
       "explanation": "Compatibility."
     },
@@ -375,12 +315,7 @@ export const pool: MasterPool = {
       "topic": "advanced-integration-and-system-reliability",
       "section": "Observability and security",
       "question": "What does integration security include?",
-      "options": [
-        "Only fonts",
-        "Only logs",
-        "Authenticating callers, encrypting traffic and validating input",
-        "Nothing"
-      ],
+      "options": ["Only consistent fonts and styling in every response", "Only the log output written by each integration", "Authenticating callers, encrypting traffic, validating input", "Nothing — internal network traffic can be trusted"],
       "correct": 2,
       "explanation": "Security."
     },
@@ -414,12 +349,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Risk-based testing",
       "question": "Which two factors determine where risk-based testing focuses?",
-      "options": [
-        "Colour and font",
-        "Author and date",
-        "Size and speed only",
-        "Likelihood of failure and harm if it fails"
-      ],
+      "options": ["Colour and font", "Author and date", "Size and speed only", "Likelihood and impact"],
       "correct": 3,
       "explanation": "Risk factors."
     },
@@ -427,12 +357,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Risk-based testing",
       "question": "Which area would the lesson treat as high risk?",
-      "options": [
-        "Security of customer accounts",
-        "Footer text",
-        "Help page wording",
-        "Logo placement"
-      ],
+      "options": ["Customer account security", "Footer text", "Help page wording", "Logo placement"],
       "correct": 0,
       "explanation": "High risk."
     },
@@ -479,12 +404,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Specialised testing",
       "question": "A refund that passes through booking, payment, finance and email must work end to end. Which test type?",
-      "options": [
-        "Unit testing",
-        "Complex business workflow validation",
-        "Smoke testing",
-        "Linting"
-      ],
+      "options": ["Unit testing per service", "Complex workflow validation", "Smoke testing after deploy", "Contract testing per API"],
       "correct": 1,
       "explanation": "Workflows."
     },
@@ -505,12 +425,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Regression and coverage",
       "question": "Requirements coverage analysis shows the 'late cancellation fee' rule has no test. What next?",
-      "options": [
-        "Ship anyway",
-        "Add a test before release",
-        "Delete the rule",
-        "Ignore it"
-      ],
+      "options": ["Ship anyway and test later", "Add a test before release", "Remove the rule from scope", "Ignore it — fees are minor"],
       "correct": 1,
       "explanation": "Gap."
     },
@@ -518,12 +433,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Regression and coverage",
       "question": "Which tests should run on every change?",
-      "options": [
-        "Only 3-hour suites",
-        "None",
-        "Fast tests such as unit and API tests",
-        "Only manual tests"
-      ],
+      "options": ["Only the 3-hour suites", "None — run tests before release", "Fast tests like unit and API", "Only manual exploratory tests"],
       "correct": 2,
       "explanation": "Fast feedback."
     },
@@ -570,12 +480,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Governing UAT",
       "question": "A critical payment defect is still open at the end of UAT. What's the likely recommendation?",
-      "options": [
-        "Go, ignore it",
-        "Delete the defect",
-        "No-go until it's fixed (unless formally accepted with conditions)",
-        "No recommendation"
-      ],
+      "options": ["Go — ship it and fix the defect later", "Downgrade the defect so UAT can close", "No-go until fixed, unless accepted with conditions", "No recommendation until someone asks for one"],
       "correct": 2,
       "explanation": "No-go."
     },
@@ -596,12 +501,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Governing UAT",
       "question": "What should a go/no-go recommendation be based on?",
-      "options": [
-        "Feelings",
-        "The deadline only",
-        "The loudest voice",
-        "Evidence: test results, open defects and risks"
-      ],
+      "options": ["The team's general feeling", "The deadline, and nothing else", "The most senior stakeholder's view", "Evidence: results, defects, risks"],
       "correct": 3,
       "explanation": "Evidence."
     },
@@ -609,12 +509,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Conflicting stakeholders",
       "question": "Marketing wants instant sign-up; compliance requires identity checks first. What's your role?",
-      "options": [
-        "Pick marketing",
-        "Pick compliance silently",
-        "Lay out requirements, evidence and trade-offs and get a recorded decision from the right authority",
-        "Build both and hope"
-      ],
+      "options": ["Pick marketing's option because it drives sign-up growth", "Follow compliance quietly and don't tell marketing", "Set out requirements, evidence, trade-offs; get a recorded decision", "Build both behaviours and let each user choose one"],
       "correct": 2,
       "explanation": "Facilitation."
     },
@@ -622,12 +517,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Conflicting stakeholders",
       "question": "Who should make the final call when stakeholders disagree?",
-      "options": [
-        "The person with authority, with the decision recorded",
-        "The developer alone",
-        "Whoever shouts loudest",
-        "No one"
-      ],
+      "options": ["The accountable person, recorded", "The developer, on their own", "Whoever pushes hardest", "No one — leave it open"],
       "correct": 0,
       "explanation": "Authority."
     },
@@ -635,12 +525,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Conflicting stakeholders",
       "question": "Why record the decision after a stakeholder conflict?",
-      "options": [
-        "To blame someone",
-        "For decoration",
-        "It's not needed",
-        "So everyone knows what was agreed and why"
-      ],
+      "options": ["So someone can be blamed later", "It's only decoration for the file", "It isn't really needed", "So everyone knows what was agreed and why"],
       "correct": 3,
       "explanation": "Record."
     },
@@ -648,12 +533,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Practical: lead a UAT cycle",
       "question": "Your UAT cycle has conflicting requirements and a critical defect. What must it end with?",
-      "options": [
-        "A documented go/no-go recommendation",
-        "No decision",
-        "A party",
-        "Deleted tests"
-      ],
+      "options": ["A documented go/no-go recommendation", "No decision until the defect is fixed", "A celebration with the stakeholders", "Deleting the conflicting tests"],
       "correct": 0,
       "explanation": "Outcome."
     },
@@ -661,12 +541,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Practical: lead a UAT cycle",
       "question": "What makes the governance practical harder than basic UAT?",
-      "options": [
-        "Fewer tests",
-        "No stakeholders",
-        "Nothing",
-        "Multiple stakeholders, conflicting requirements and critical defects"
-      ],
+      "options": ["Far fewer tests to run than basic UAT", "There are no stakeholders involved", "Nothing — it's the same as basic UAT", "Many stakeholders, conflicts, critical defects"],
       "correct": 3,
       "explanation": "Complexity."
     },
@@ -674,12 +549,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Why should you know this?",
       "question": "Why do senior engineers need testing governance skills?",
-      "options": [
-        "They only write code",
-        "Governance is for managers only",
-        "They decide what to test most, when it's ready, and how to resolve disagreement",
-        "It's unnecessary"
-      ],
+      "options": ["They only write code, so they don't", "Governance is a job for managers only", "They decide test focus, readiness and disputes", "It's unnecessary for experienced engineers"],
       "correct": 2,
       "explanation": "Seniority."
     },
@@ -687,12 +557,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Why should you know this?",
       "question": "A critical defect appears in UAT a day before launch. What should you produce?",
-      "options": [
-        "A clear, evidence-based go/no-go recommendation",
-        "Nothing",
-        "A new feature",
-        "A party invite"
-      ],
+      "options": ["A clear, evidence-based go/no-go", "Nothing until launch day", "A new feature to work around it", "A launch celebration invite"],
       "correct": 0,
       "explanation": "Go/no-go."
     },
@@ -713,12 +578,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Risk-based testing",
       "question": "Why is 'test everything equally' unrealistic under deadlines?",
-      "options": [
-        "Testing is free",
-        "Everything is equal risk",
-        "Time is limited, so effort must go where risk is highest",
-        "It's always realistic"
-      ],
+      "options": ["Testing costs nothing, so it is realistic", "Every area carries equal risk", "Time is limited; effort follows risk", "It's always realistic with enough people"],
       "correct": 2,
       "explanation": "Constraints."
     },
@@ -739,12 +599,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Regression and coverage",
       "question": "Why split regression tests into fast and slow sets?",
-      "options": [
-        "Fast feedback on every change while slow tests still run regularly",
-        "To skip slow tests forever",
-        "For decoration",
-        "No reason"
-      ],
+      "options": ["Fast feedback on every change; slow tests still run regularly", "Slow tests can then be skipped permanently to save time", "It makes the reports look tidier for release reviews", "There's no real benefit to splitting them into sets"],
       "correct": 0,
       "explanation": "Balance."
     },
@@ -752,12 +607,7 @@ export const pool: MasterPool = {
       "topic": "advanced-testing-and-uat-governance",
       "section": "Conflicting stakeholders",
       "question": "Should engineers resolve business conflicts on their own authority?",
-      "options": [
-        "Yes, always",
-        "Only big conflicts",
-        "Only on Fridays",
-        "No, they facilitate and the authority decides"
-      ],
+      "options": ["Yes — engineers know the system best", "Only for the bigger conflicts", "Only when the deadline is close", "No — they facilitate; the authority decides"],
       "correct": 3,
       "explanation": "Facilitate."
     },
@@ -830,12 +680,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Release strategies and feature flags",
       "question": "Everything goes live for all users at once with no fallback. Which strategy, and what's the risk?",
-      "options": [
-        "Canary — lowest risk",
-        "Blue-green — instant switch back",
-        "Big bang — highest risk if something goes wrong",
-        "No risk"
-      ],
+      "options": ["Canary — lowest risk of the options", "Blue-green — instant switch back", "Big bang — highest risk if it fails", "No real risk with good testing"],
       "correct": 2,
       "explanation": "Big bang."
     },
@@ -895,12 +740,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "CI/CD and quality gates",
       "question": "Which checks commonly feed a quality gate?",
-      "options": [
-        "Team morale",
-        "Font choices",
-        "Tests and security scans",
-        "Meeting counts"
-      ],
+      "options": ["Team morale surveys", "Code font choices", "Tests and security scans", "Meeting counts"],
       "correct": 2,
       "explanation": "Inputs."
     },
@@ -921,12 +761,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Migrations and configuration",
       "question": "A migration drops a column the previous version still reads, and rollback fails. What should have been done?",
-      "options": [
-        "Make the migration backward compatible (drop the column later)",
-        "Skip migrations",
-        "Never roll back",
-        "Delete the database"
-      ],
+      "options": ["Make it backward compatible; drop the column later", "Skip migrations and change the schema by hand", "Never roll back once a migration has run", "Delete the database and restore from backup"],
       "correct": 0,
       "explanation": "Safe migrations."
     },
@@ -934,12 +769,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Migrations and configuration",
       "question": "Production accidentally uses the staging payment keys. Which area failed?",
-      "options": [
-        "Environment configuration",
-        "Unit tests",
-        "Smoke tests",
-        "Markdown"
-      ],
+      "options": ["Environment configuration", "The unit tests", "The smoke tests", "The release notes"],
       "correct": 0,
       "explanation": "Config."
     },
@@ -947,12 +777,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Migrations and configuration",
       "question": "Where should release secrets like API keys be kept?",
-      "options": [
-        "In securely managed configuration",
-        "In the Git repository",
-        "In the README",
-        "In chat"
-      ],
+      "options": ["In securely managed config", "In the Git repository", "In the project README", "In the team chat"],
       "correct": 0,
       "explanation": "Secrets."
     },
@@ -960,12 +785,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Rollback and smoke testing",
       "question": "The release breaks bookings. What should the rollback strategy let you do?",
-      "options": [
-        "Delete all data",
-        "Return to the previous working version quickly",
-        "Wait for a fix",
-        "Add features"
-      ],
+      "options": ["Delete the affected data", "Return to the last good version fast", "Wait for a fix to be written", "Add a feature to work around it"],
       "correct": 1,
       "explanation": "Rollback."
     },
@@ -973,12 +793,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Rollback and smoke testing",
       "question": "Why rehearse the rollback before release day?",
-      "options": [
-        "For fun",
-        "It's not useful",
-        "To prove it works when it's needed",
-        "To delete data"
-      ],
+      "options": ["For team practice and fun", "It isn't really useful", "To prove it works when needed", "To clear old test data"],
       "correct": 2,
       "explanation": "Rehearsal."
     },
@@ -999,12 +814,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Rollback and smoke testing",
       "question": "Smoke tests fail straight after deployment. What should happen?",
-      "options": [
-        "Ignore them",
-        "Wait a week",
-        "Delete the tests",
-        "Roll back or fix immediately"
-      ],
+      "options": ["Ignore them if unit tests passed", "Wait a week to see if it settles", "Delete the failing smoke tests", "Roll back or fix immediately"],
       "correct": 3,
       "explanation": "Response."
     },
@@ -1012,12 +822,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Operating the release",
       "question": "Bookings per hour drop to zero after a release, but there are no errors. Which practice spots this?",
-      "options": [
-        "Unit testing",
-        "ADRs",
-        "Monitoring key business metrics",
-        "Markdown"
-      ],
+      "options": ["Unit testing", "Writing ADRs", "Monitoring business metrics", "Reviewing the README"],
       "correct": 2,
       "explanation": "Business metrics."
     },
@@ -1038,12 +843,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Operating the release",
       "question": "The support team gets runbooks, contacts and monitoring access before go-live. What is this?",
-      "options": [
-        "A rollback",
-        "A canary",
-        "Operational handover",
-        "A migration"
-      ],
+      "options": ["A rollback", "A canary release", "Operational handover", "A data migration"],
       "correct": 2,
       "explanation": "Handover."
     },
@@ -1051,12 +851,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Operating the release",
       "question": "Which three things does production monitoring watch?",
-      "options": [
-        "Lunch orders",
-        "Errors, performance and key business metrics",
-        "Fonts",
-        "Meeting length"
-      ],
+      "options": ["Lunch orders and team mood", "Errors, performance, business metrics", "Fonts and page styling choices", "Meeting length and their count"],
       "correct": 1,
       "explanation": "Monitoring."
     },
@@ -1090,12 +885,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Why should you know this?",
       "question": "What does good release management make a release?",
-      "options": [
-        "Exciting and risky",
-        "Boring: predictable and reversible",
-        "Untested",
-        "Irreversible"
-      ],
+      "options": ["Exciting and high-risk", "Boring: predictable and reversible", "Untested but quick to ship", "Irreversible once it's started"],
       "correct": 1,
       "explanation": "Boring is good."
     },
@@ -1155,12 +945,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Rollback and smoke testing",
       "question": "Why aren't full regression suites used as smoke tests?",
-      "options": [
-        "Regression is illegal",
-        "Smoke tests should be quick checks of critical paths",
-        "Smoke tests are slower",
-        "No reason"
-      ],
+      "options": ["Regression suites aren't allowed post-deploy", "Smoke tests should be quick critical-path checks", "Smoke tests are actually slower to run", "There's no real reason not to"],
       "correct": 1,
       "explanation": "Speed."
     },
@@ -1168,12 +953,7 @@ export const pool: MasterPool = {
       "topic": "release-management-and-production-readiness",
       "section": "Operating the release",
       "question": "Why monitor business metrics as well as errors?",
-      "options": [
-        "Some failures stop the business without throwing errors",
-        "Errors cover everything",
-        "Business metrics are decoration",
-        "No reason"
-      ],
+      "options": ["Some failures halt the business without errors", "Error tracking already covers every failure", "Business metrics are decoration for leaders", "There's no real reason to include them"],
       "correct": 0,
       "explanation": "Silent failures."
     },
@@ -1181,12 +961,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Documentation as code",
       "question": "The deployment steps exist in the README, a wiki page and a pinned chat message, and they differ. What's missing?",
-      "options": [
-        "More copies",
-        "A new logo",
-        "A changelog",
-        "A single source of truth"
-      ],
+      "options": ["More copies, kept in sync", "A clearer page layout", "A changelog for the wiki", "A single source of truth"],
       "correct": 3,
       "explanation": "SSOT."
     },
@@ -1220,12 +995,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Documentation as code",
       "question": "An automated check fails a build because a doc link is broken. What practice is this?",
-      "options": [
-        "UAT",
-        "Load testing",
-        "Automated documentation validation",
-        "A rollback"
-      ],
+      "options": ["User acceptance testing", "Load testing", "Automated docs validation", "A rollback"],
       "correct": 2,
       "explanation": "Validation."
     },
@@ -1233,12 +1003,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Operational documentation",
       "question": "At 3 am the disk fills up, and the on-call engineer follows six written steps to fix it. Which document?",
-      "options": [
-        "An ADR",
-        "An operational runbook",
-        "A user guide",
-        "An ERD"
-      ],
+      "options": ["An ADR", "A runbook", "A user guide", "An ERD"],
       "correct": 1,
       "explanation": "Runbook."
     },
@@ -1246,12 +1011,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Operational documentation",
       "question": "'Error E42 → expired token → ask the user to sign in again.' Which document is this from?",
-      "options": [
-        "A changelog",
-        "An ADR",
-        "A troubleshooting guide",
-        "A test plan"
-      ],
+      "options": ["The release changelog", "An ADR on auth tokens", "A troubleshooting guide", "The system test plan"],
       "correct": 2,
       "explanation": "Troubleshooting."
     },
@@ -1259,12 +1019,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Operational documentation",
       "question": "An auditor asks how guest data is protected and retained. Which documentation answers?",
-      "options": [
-        "The user guide",
-        "The changelog",
-        "The README only",
-        "Security and compliance documentation"
-      ],
+      "options": ["The end-user guide", "The release changelog", "The README, and nothing else", "Security/compliance docs"],
       "correct": 3,
       "explanation": "Compliance."
     },
@@ -1285,12 +1040,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Technical debt and knowledge transfer",
       "question": "The team knows the search feature uses a slow shortcut but it's written nowhere. What should record it?",
-      "options": [
-        "A changelog",
-        "A user guide",
-        "A smoke test",
-        "A technical debt register"
-      ],
+      "options": ["A changelog entry", "A user guide note", "A smoke test", "A tech debt register"],
       "correct": 3,
       "explanation": "Debt register."
     },
@@ -1298,12 +1048,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Technical debt and knowledge transfer",
       "question": "What three things should each technical debt entry record?",
-      "options": [
-        "Only the author",
-        "Only the date",
-        "Nothing",
-        "The shortcut or weakness, its impact and the plan"
-      ],
+      "options": ["Only the author's name", "Only the date it was found", "Nothing — the title is enough", "The weakness, its impact, the plan"],
       "correct": 3,
       "explanation": "Contents."
     },
@@ -1311,12 +1056,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Technical debt and knowledge transfer",
       "question": "Leadership must choose which weaknesses to fix this quarter. What helps them decide?",
-      "options": [
-        "Guessing",
-        "The logo",
-        "A technical debt register showing impact",
-        "Nothing"
-      ],
+      "options": ["Guessing from experience", "The product logo", "A debt register showing impact", "Nothing in particular"],
       "correct": 2,
       "explanation": "Prioritisation."
     },
@@ -1337,12 +1077,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Technical debt and knowledge transfer",
       "question": "Which methods does the lesson name for knowledge transfer?",
-      "options": [
-        "Only email",
-        "Only meetings",
-        "None",
-        "Documentation, walkthroughs and pairing"
-      ],
+      "options": ["Email updates, and nothing else", "Status meetings only", "Recorded videos only", "Docs, walkthroughs and pairing"],
       "correct": 3,
       "explanation": "Methods."
     },
@@ -1350,12 +1085,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Handover and retrospectives",
       "question": "Your team hands the booking platform to another team. What must the handover give them?",
-      "options": [
-        "Only the repo URL",
-        "A goodbye email",
-        "Everything they need to own the system",
-        "Nothing"
-      ],
+      "options": ["Only the repository URL", "A goodbye email to the team", "All they need to own the system", "Nothing — they'll work it out"],
       "correct": 2,
       "explanation": "Handover."
     },
@@ -1363,12 +1093,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Handover and retrospectives",
       "question": "After a rocky release, the team reviews what went well and what to improve, then assigns actions. What is this?",
-      "options": [
-        "A post-release retrospective",
-        "A blame session",
-        "A rollback",
-        "A canary"
-      ],
+      "options": ["A post-release retrospective", "A blame session for the team", "A rollback of the release", "A canary release"],
       "correct": 0,
       "explanation": "Retrospective."
     },
@@ -1376,12 +1101,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Handover and retrospectives",
       "question": "A retrospective produces only complaints. What's missing?",
-      "options": [
-        "More complaints",
-        "Nothing",
-        "Concrete actions to improve",
-        "A new logo"
-      ],
+      "options": ["More detailed complaints", "Nothing — that's normal", "Concrete actions to improve", "A new project logo"],
       "correct": 2,
       "explanation": "Actions."
     },
@@ -1389,12 +1109,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Practical: hand over an application",
       "question": "During the handover practical, the receiving team has to call you to learn how to deploy. What should you do?",
-      "options": [
-        "Add the deployment steps to the documentation",
-        "Keep answering calls forever",
-        "Ignore it",
-        "Delete the app"
-      ],
+      "options": ["Add the deploy steps to the docs", "Keep answering calls as needed", "Ignore it — they'll learn", "Deploy it for them each time"],
       "correct": 0,
       "explanation": "Close the gap."
     },
@@ -1402,12 +1117,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Practical: hand over an application",
       "question": "What does success look like in the handover practical?",
-      "options": [
-        "The receiving team runs the app without verbal instructions",
-        "You stay on call permanently",
-        "The app is deleted",
-        "Nothing"
-      ],
+      "options": ["The receiving team runs it with no verbal help", "You stay on call for them permanently", "The app is retired after the handover", "The receiving team rebuilds it from scratch"],
       "correct": 0,
       "explanation": "Independence."
     },
@@ -1467,12 +1177,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Assessment and completion",
       "question": "A learner scores 95% on quizzes but can't integrate or document an application independently. Do they complete the course?",
-      "options": [
-        "No, Level 3 is required in each core area",
-        "Yes",
-        "Only with a high capstone",
-        "Quizzes are enough"
-      ],
+      "options": ["No — Level 3 is needed in each core area", "Yes — a 95% quiz average is enough", "Only if the capstone score is high", "Yes — quizzes are the main measure"],
       "correct": 0,
       "explanation": "Competency."
     },
@@ -1480,12 +1185,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Assessment and completion",
       "question": "Which two assessment areas carry the most weight alongside the capstone (20% each)?",
-      "options": [
-        "Practical exercises and testing and UAT competency",
-        "Knowledge checks and documentation",
-        "Integration and quizzes",
-        "None"
-      ],
+      "options": ["Practicals and testing/UAT competency", "Knowledge checks and documentation", "Integration and the quizzes", "None — they're all equal"],
       "correct": 0,
       "explanation": "Weights."
     },
@@ -1493,12 +1193,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Assessment and completion",
       "question": "What is the course's ultimate test of an engineer's work?",
-      "options": [
-        "It's the longest code",
-        "It was finished first",
-        "Another engineer can understand, run, test, maintain and extend it without them",
-        "It has the most comments"
-      ],
+      "options": ["It's the most extensive code in the team", "It was finished before anyone else's", "Others can run, test and extend it without them", "It has the most comments of any project"],
       "correct": 2,
       "explanation": "Ultimate test."
     },
@@ -1506,12 +1201,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Level 3 exit criteria",
       "question": "Which ability marks Level 3 completion?",
-      "options": [
-        "Writing a README with help",
-        "Running manual tests with guidance",
-        "Independently managing integration, testing, UAT, documentation and release readiness",
-        "Learning what HTTP is"
-      ],
+      "options": ["Writing a README with some help from a senior", "Running manual tests with guidance from a mentor", "Independently running integration, testing, UAT, docs, release", "Learning what HTTP is and how requests work"],
       "correct": 2,
       "explanation": "Level 3."
     },
@@ -1519,12 +1209,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Level 3 exit criteria",
       "question": "Besides doing the work, what must a Level 3 engineer communicate?",
-      "options": [
-        "Only good news",
-        "Risks, with evidence supporting delivery decisions",
-        "Nothing",
-        "Only deadlines"
-      ],
+      "options": ["Only good news, to keep morale up", "Risks, with evidence for decisions", "Nothing — leads communicate", "Only deadlines and dates"],
       "correct": 1,
       "explanation": "Communication."
     },
@@ -1545,12 +1230,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Why should you know this?",
       "question": "A runbook lets on-call fix an outage without waking the author. What does this show?",
-      "options": [
-        "Runbooks are optional",
-        "Authors should always be woken",
-        "Good operational documentation removes single points of knowledge",
-        "Nothing"
-      ],
+      "options": ["Runbooks are optional for most teams", "Authors should always be woken up anyway", "Good ops docs remove single points of knowledge", "Nothing in particular about the team"],
       "correct": 2,
       "explanation": "Value."
     },
@@ -1558,12 +1238,7 @@ export const pool: MasterPool = {
       "topic": "documentation-governance-and-engineering-ownership",
       "section": "Documentation as code",
       "question": "Why should every document have an owner?",
-      "options": [
-        "Without one, it drifts out of date",
-        "Owners make docs longer",
-        "Markdown requires it",
-        "No reason"
-      ],
+      "options": ["Without one, it drifts out of date", "Owners make the docs longer", "Markdown requires an owner", "There's no real reason"],
       "correct": 0,
       "explanation": "Drift."
     }

@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why is UAT needed if all technical tests pass?",
-      "options": [
-        "Software can pass technical tests and still not do what the business needs",
-        "It isn't needed",
-        "Technical tests are wrong",
-        "UAT tests the code style"
-      ],
+      "options": ["It can pass technical tests yet miss business needs", "It isn't needed once QA has signed off", "Technical tests are often wrong about behaviour", "UAT is where code style gets checked"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
@@ -58,84 +53,49 @@ export const pool: TopicPool = {
     {
       "section": "UAT versus QA versus system testing",
       "question": "What does UAT check?",
-      "options": [
-        "That the software meets business needs in realistic use",
-        "Code style",
-        "Unit functions",
-        "Server load only"
-      ],
+      "options": ["It meets business needs in realistic use", "The code follows the style guide", "Unit functions return correct values", "The servers handle peak load"],
       "correct": 0,
       "explanation": "UAT."
     },
     {
       "section": "UAT versus QA versus system testing",
       "question": "Who does UAT?",
-      "options": [
-        "Only developers alone",
-        "Business users, or the team with them",
-        "Only the compiler",
-        "No one"
-      ],
+      "options": ["Developers, on their own", "Business users, or with them", "The build pipeline only", "No one — it's automated"],
       "correct": 1,
       "explanation": "UAT owners."
     },
     {
       "section": "UAT versus QA versus system testing",
       "question": "Which question does UAT answer?",
-      "options": [
-        "Does the function return 4?",
-        "Is the code formatted?",
-        "Does it do what the business actually needs?",
-        "Is the server up?"
-      ],
+      "options": ["Does the function return the right value?", "Is the code formatted to standard?", "Does it do what the business needs?", "Is the server up and responding?"],
       "correct": 2,
       "explanation": "UAT purpose."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "What does a user story describe?",
-      "options": [
-        "A server configuration",
-        "A database schema",
-        "A need from the user's point of view",
-        "A test result"
-      ],
+      "options": ["A server configuration", "A database schema", "A need from the user's view", "A test result"],
       "correct": 2,
       "explanation": "User story."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "What are acceptance criteria?",
-      "options": [
-        "Testable conditions that must be true for a story to be accepted",
-        "The developer's opinions",
-        "UI colours",
-        "Deployment scripts"
-      ],
+      "options": ["Testable conditions for a story to be accepted", "The developer's notes on the approach", "The UI colours and layout", "The deployment scripts"],
       "correct": 0,
       "explanation": "Acceptance criteria."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Which follows the user story format?",
-      "options": [
-        "Fix the bug",
-        "Add a button",
-        "As a customer, I want to reschedule a booking so that I don't lose my deposit",
-        "Deploy on Friday"
-      ],
+      "options": ["Fix the booking bug before the Friday release", "Add a reschedule button to the booking page", "As a customer, I want to reschedule so I keep my deposit", "The system shall allow a booking to be rescheduled"],
       "correct": 2,
       "explanation": "Format."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Which acceptance criterion is testable?",
-      "options": [
-        "The page should be nice",
-        "Rescheduling keeps the deposit and moves the booking to the new date",
-        "Users should like it",
-        "It should be fast-ish"
-      ],
+      "options": ["The page should feel nice and easy to use", "Rescheduling keeps the deposit and moves the date", "Users should like the new reschedule flow", "It should be fast-ish for most of the users"],
       "correct": 1,
       "explanation": "Testable."
     },
@@ -226,24 +186,14 @@ export const pool: TopicPool = {
     {
       "section": "Traceability",
       "question": "What is a requirements traceability matrix?",
-      "options": [
-        "A UI layout",
-        "A database index",
-        "A deployment script",
-        "A table linking each requirement to its tests and results"
-      ],
+      "options": ["A UI layout for showing UAT results", "A database index over the requirements", "A deployment script for the UAT environment", "Each requirement linked to its tests/results"],
       "correct": 3,
       "explanation": "RTM."
     },
     {
       "section": "Traceability",
       "question": "What does traceability let you prove?",
-      "options": [
-        "Every requirement was tested",
-        "The code is fast",
-        "The team is happy",
-        "The logo is right"
-      ],
+      "options": ["Every requirement was tested", "The code runs fast enough", "The team is happy with it", "The logo is correct"],
       "correct": 0,
       "explanation": "Proof."
     },
@@ -262,96 +212,56 @@ export const pool: TopicPool = {
     {
       "section": "Traceability",
       "question": "A traceability matrix shows two requirements with no tests. What should happen?",
-      "options": [
-        "Ignore them",
-        "Delete the requirements",
-        "Add tests for them before sign-off",
-        "Sign off anyway"
-      ],
+      "options": ["Ignore them for now", "Delete the requirements", "Add tests before sign-off", "Sign off anyway"],
       "correct": 2,
       "explanation": "Close gaps."
     },
     {
       "section": "Planning and running UAT",
       "question": "What is the first step of UAT?",
-      "options": [
-        "Sign off",
-        "Retest fixes",
-        "Plan the scope, participants, schedule and entry criteria",
-        "Deploy to production"
-      ],
+      "options": ["Sign off on the release candidate", "Retest the fixes from system testing", "Plan scope, people, schedule, entry criteria", "Deploy the build straight to production"],
       "correct": 2,
       "explanation": "Step 1."
     },
     {
       "section": "Planning and running UAT",
       "question": "What does UAT need prepared?",
-      "options": [
-        "Production customer data",
-        "A UAT environment and realistic test data",
-        "Nothing",
-        "Only the source code"
-      ],
+      "options": ["Production customer data", "A UAT env and realistic data", "Nothing in particular", "Only the source code"],
       "correct": 1,
       "explanation": "Preparation."
     },
     {
       "section": "Planning and running UAT",
       "question": "What do you do with defects found in UAT?",
-      "options": [
-        "Triage them and retest fixes",
-        "Ignore them",
-        "Delete them",
-        "Release anyway"
-      ],
+      "options": ["Triage them; retest fixes", "Ignore them for now", "Delete them from the log", "Release anyway"],
       "correct": 0,
       "explanation": "Triage."
     },
     {
       "section": "Planning and running UAT",
       "question": "What is the final step of UAT?",
-      "options": [
-        "Formal acceptance and sign-off",
-        "Planning",
-        "Briefing",
-        "Data prep"
-      ],
+      "options": ["Formal acceptance and sign-off", "Planning the scope and schedule", "Briefing the business testers", "Preparing the environment and data"],
       "correct": 0,
       "explanation": "Sign-off."
     },
     {
       "section": "Planning and running UAT",
       "question": "Why brief stakeholders before testing?",
-      "options": [
-        "To delay testing",
-        "It's optional decoration",
-        "So they know what to test and how",
-        "To skip testing"
-      ],
+      "options": ["To delay testing until the build is stable", "It's an optional courtesy for senior staff", "So they know what and how to test", "So they can skip the scenarios they dislike"],
       "correct": 2,
       "explanation": "Briefing."
     },
     {
       "section": "Planning and running UAT",
       "question": "Put in order: sign-off, plan, triage defects, prepare environment.",
-      "options": [
-        "Sign-off, plan, triage, prepare",
-        "Triage, sign-off, prepare, plan",
-        "Plan, prepare environment, triage defects, sign-off",
-        "Prepare, sign-off, plan, triage"
-      ],
+      "options": ["Sign-off, plan, triage, prepare", "Triage, sign-off, prepare, plan", "Plan, prepare, triage, sign-off", "Prepare, sign-off, plan, triage"],
       "correct": 2,
       "explanation": "Order."
     },
     {
       "section": "Practical: a simulated UAT session",
       "question": "What do you produce in the UAT practical?",
-      "options": [
-        "Only code",
-        "Only a logo",
-        "A UAT plan, results, triaged defects and a sign-off decision",
-        "Nothing"
-      ],
+      "options": ["Only the feature code for the booking flow", "Only a slide deck for the steering group", "A plan, results, defects and a sign-off call", "Only a list of defects found during UAT"],
       "correct": 2,
       "explanation": "Practical."
     },
@@ -370,72 +280,42 @@ export const pool: TopicPool = {
     {
       "section": "UAT versus QA versus system testing",
       "question": "A system passes QA but users find the workflow unusable. What did UAT reveal?",
-      "options": [
-        "A unit test bug",
-        "A server outage",
-        "A gap between the specification and real business needs",
-        "Nothing"
-      ],
+      "options": ["A bug in the unit tests themselves", "A server outage during the test", "A gap between the spec and real needs", "Nothing important — QA passed it"],
       "correct": 2,
       "explanation": "UAT value."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Why should acceptance criteria be testable?",
-      "options": [
-        "To make stories longer",
-        "So everyone can agree whether the story is done",
-        "For decoration",
-        "They shouldn't be"
-      ],
+      "options": ["To make the stories longer", "So all can agree it's done", "For decoration on the board", "They shouldn't be testable"],
       "correct": 1,
       "explanation": "Testability."
     },
     {
       "section": "Given, When, Then",
       "question": "Why write scenarios in Given/When/Then?",
-      "options": [
-        "It's required by law",
-        "Each scenario clearly maps to setup, action and expected outcome",
-        "It's shorter than code",
-        "To confuse stakeholders"
-      ],
+      "options": ["It's required by law for UAT", "Each maps to setup, action and outcome", "It's shorter than writing code", "To make stakeholders work harder"],
       "correct": 1,
       "explanation": "Structure."
     },
     {
       "section": "Traceability",
       "question": "An auditor asks how you know requirement R12 was tested. What do you show?",
-      "options": [
-        "The traceability matrix entry linking R12 to its tests and results",
-        "Your memory",
-        "The source code",
-        "Nothing"
-      ],
+      "options": ["The matrix entry linking R12 to tests and results", "Your own memory of the UAT session", "The source code that implements requirement R12", "A verbal assurance from the test lead"],
       "correct": 0,
       "explanation": "Evidence."
     },
     {
       "section": "Planning and running UAT",
       "question": "Why use realistic test data in UAT?",
-      "options": [
-        "Business users can judge real-world behaviour",
-        "It's faster",
-        "It's required by CSS",
-        "No reason"
-      ],
+      "options": ["Users can judge real-world behaviour", "It makes the testing run faster", "The UAT tools require real data", "It saves creating fake records"],
       "correct": 0,
       "explanation": "Realism."
     },
     {
       "section": "Planning and running UAT",
       "question": "What are entry criteria for UAT?",
-      "options": [
-        "The final release",
-        "Conditions that must be met before UAT starts",
-        "The sign-off",
-        "A bug report"
-      ],
+      "options": ["The final release build for UAT", "What must be met before UAT starts", "The business sign-off at the end", "The triage report for open defects"],
       "correct": 1,
       "explanation": "Entry."
     },
@@ -466,72 +346,42 @@ export const pool: TopicPool = {
     {
       "section": "Given, When, Then",
       "question": "Which is a well-formed Then?",
-      "options": [
-        "Then it works",
-        "Then the booking shows the new date and the deposit is unchanged",
-        "Then good things happen",
-        "Then done"
-      ],
+      "options": ["Then it works as expected", "Then the booking shows the new date and the deposit is unchanged", "Then the system handles the reschedule correctly for the user", "Then the request is done"],
       "correct": 1,
       "explanation": "Specific."
     },
     {
       "section": "Traceability",
       "question": "What links requirements to tests in UAT documentation?",
-      "options": [
-        "A requirements traceability matrix",
-        "A release note",
-        "A README",
-        "A changelog"
-      ],
+      "options": ["A traceability matrix", "A release note", "A README", "A changelog"],
       "correct": 0,
       "explanation": "RTM."
     },
     {
       "section": "Planning and running UAT",
       "question": "A critical defect is found during UAT. What happens before sign-off?",
-      "options": [
-        "It's triaged, fixed if needed and retested",
-        "Sign off immediately",
-        "Ignore it",
-        "Delete the test"
-      ],
+      "options": ["Triaged, fixed if needed, retested", "Sign off immediately anyway", "Ignore it until the next release", "Delete the failing test"],
       "correct": 0,
       "explanation": "Retest."
     },
     {
       "section": "Practical: a simulated UAT session",
       "question": "What should the UAT practical end with?",
-      "options": [
-        "A party",
-        "A new feature",
-        "A documented sign-off decision",
-        "No decision"
-      ],
+      "options": ["A demo to the wider company", "A new feature request list", "A documented sign-off decision", "An open question for later"],
       "correct": 2,
       "explanation": "Decision."
     },
     {
       "section": "Why should you know this?",
       "question": "What is UAT ultimately protecting against?",
-      "options": [
-        "Slow compilers",
-        "Releasing software that doesn't meet business needs",
-        "Typos in code",
-        "Expensive servers"
-      ],
+      "options": ["Slow builds and slow compilers", "Shipping software that misses business needs", "Typos left in the code comments", "Cloud servers costing too much to run"],
       "correct": 1,
       "explanation": "Purpose."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "What's missing from 'As a customer, I want a dashboard'?",
-      "options": [
-        "The 'so that' benefit (and acceptance criteria)",
-        "The role",
-        "Nothing",
-        "The word 'want'"
-      ],
+      "options": ["The 'so that' benefit (and criteria)", "The role of the user in the story", "Nothing — the story is complete", "The word 'want' in the sentence"],
       "correct": 0,
       "explanation": "Incomplete story."
     },
@@ -562,36 +412,21 @@ export const pool: TopicPool = {
     {
       "section": "Planning and running UAT",
       "question": "Why get a formal sign-off instead of verbal approval?",
-      "options": [
-        "It provides a clear record of the business decision",
-        "It's slower",
-        "It's decoration",
-        "Verbal is better"
-      ],
+      "options": ["It's a clear record of the business decision", "It's slower, which encourages care", "It's only decoration for the file", "Verbal approval is actually better"],
       "correct": 0,
       "explanation": "Record."
     },
     {
       "section": "Given, When, Then",
       "question": "A scenario has no Given. What's unclear?",
-      "options": [
-        "The outcome",
-        "The action",
-        "Nothing",
-        "The starting conditions"
-      ],
+      "options": ["The expected outcome", "The action taken", "Nothing is unclear", "The starting conditions"],
       "correct": 3,
       "explanation": "Missing setup."
     },
     {
       "section": "Requirements, user stories and acceptance criteria",
       "question": "Acceptance criteria are written primarily for whom?",
-      "options": [
-        "Only compilers",
-        "Everyone, so the team and business agree what 'done' means for the story",
-        "Only testers' private use",
-        "No one"
-      ],
+      "options": ["Only for the automated test tools", "Everyone, so team and business agree on 'done'", "Only for testers' own private notes", "Mainly for auditors after the release"],
       "correct": 1,
       "explanation": "Shared."
     },

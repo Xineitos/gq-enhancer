@@ -10,84 +10,49 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why is integration where many real-world bugs live?",
-      "options": [
-        "Integration never fails",
-        "Only databases have bugs",
-        "Applications are made of parts that must work together",
-        "Only users cause bugs"
-      ],
+      "options": ["Integration points rarely fail in practice", "Only the databases tend to have bugs", "Apps are parts that must work together", "Users cause most of the real bugs"],
       "correct": 2,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "The frontend shows an empty list after the API renamed a field. What broke?",
-      "options": [
-        "The database",
-        "The user's browser",
-        "Nothing",
-        "The data contract between frontend and API"
-      ],
+      "options": ["The database schema", "The user's browser cache", "Nothing — it's a UI glitch", "The frontend–API data contract"],
       "correct": 3,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "An app works locally but fails in testing. What is a likely cause?",
-      "options": [
-        "The code is perfect",
-        "Testing is broken",
-        "The user",
-        "A missing environment variable"
-      ],
+      "options": ["The code works, so it's fine", "The test environment is broken", "The tester is using it wrong", "A missing environment variable"],
       "correct": 3,
       "explanation": "Use case 2."
     },
     {
       "section": "What integration means",
       "question": "What is integration?",
-      "options": [
-        "Writing one big file",
-        "Deleting old code",
-        "Designing a logo",
-        "Connecting separate components so they work as one system"
-      ],
+      "options": ["Writing one large source file", "Deleting old, unused code", "Designing a logo and brand", "Connecting parts into one system"],
       "correct": 3,
       "explanation": "Definition."
     },
     {
       "section": "What integration means",
       "question": "Which is an integration?",
-      "options": [
-        "Renaming a variable",
-        "A frontend calling a backend API",
-        "Writing a comment",
-        "Choosing a font"
-      ],
+      "options": ["Renaming a local variable", "A frontend calling a backend API", "Writing a code comment", "Choosing a font for the page"],
       "correct": 1,
       "explanation": "Example."
     },
     {
       "section": "Frontend, backend and database",
       "question": "What is the frontend?",
-      "options": [
-        "The database",
-        "The user interface in the browser or app",
-        "The server's business logic",
-        "The network cable"
-      ],
+      "options": ["The database that stores data", "The UI in the browser or app", "The server's business logic", "The network between machines"],
       "correct": 1,
       "explanation": "Frontend."
     },
     {
       "section": "Frontend, backend and database",
       "question": "What is the backend?",
-      "options": [
-        "The browser UI",
-        "The keyboard",
-        "The CSS file",
-        "The server that holds business logic and exposes APIs"
-      ],
+      "options": ["The browser user interface", "The input devices", "The stylesheet for the site", "The server with logic and APIs"],
       "correct": 3,
       "explanation": "Backend."
     },
@@ -106,12 +71,7 @@ export const pool: TopicPool = {
     {
       "section": "Frontend, backend and database",
       "question": "Does the frontend talk to the database directly?",
-      "options": [
-        "Yes, always",
-        "Only for reads",
-        "No, it goes through the backend",
-        "Only on mobile"
-      ],
+      "options": ["Yes — for every query", "Only for read queries", "No — it goes via the backend", "Only on mobile devices"],
       "correct": 2,
       "explanation": "Through backend."
     },
@@ -130,12 +90,7 @@ export const pool: TopicPool = {
     {
       "section": "APIs and HTTP",
       "question": "What is an API?",
-      "options": [
-        "A database table",
-        "A CSS framework",
-        "A test plan",
-        "A defined way for one system to ask another to do something"
-      ],
+      "options": ["A table that both systems read from", "A CSS framework for building UIs", "A test plan shared between services", "A defined way to ask another system to act"],
       "correct": 3,
       "explanation": "API."
     },
@@ -166,24 +121,14 @@ export const pool: TopicPool = {
     {
       "section": "APIs and HTTP",
       "question": "What does an HTTP request contain?",
-      "options": [
-        "Only a status code",
-        "A method, a URL, headers and sometimes a body",
-        "Only a database row",
-        "A screenshot"
-      ],
+      "options": ["Only a status code and a timestamp", "Method, URL, headers, maybe a body", "Only a database row to be stored", "A rendered copy of the current page"],
       "correct": 1,
       "explanation": "Request."
     },
     {
       "section": "APIs and HTTP",
       "question": "What does the server return?",
-      "options": [
-        "Only a URL",
-        "A status code and a response body",
-        "A request method",
-        "Nothing"
-      ],
+      "options": ["Only the requested URL", "A status code and a body", "The request method back", "Nothing at all"],
       "correct": 1,
       "explanation": "Response."
     },
@@ -214,12 +159,7 @@ export const pool: TopicPool = {
     {
       "section": "Requests, responses and JSON",
       "question": "What is a data contract?",
-      "options": [
-        "A legal agreement with users",
-        "A database backup",
-        "A UI mockup",
-        "A description of exactly which fields a request and response contain and their types"
-      ],
+      "options": ["A legal agreement signed with the users", "A nightly backup copy of the database", "A mock-up of the user interface screens", "The exact fields and types each side sends"],
       "correct": 3,
       "explanation": "Contract."
     },
@@ -262,36 +202,21 @@ export const pool: TopicPool = {
     {
       "section": "Dependencies and environment variables",
       "question": "What are dependencies?",
-      "options": [
-        "The app's users",
-        "The team members",
-        "The CSS colours",
-        "The libraries and services an application relies on"
-      ],
+      "options": ["The people who use the application", "The members of the development team", "The colours defined in the stylesheet", "Libraries and services it relies on"],
       "correct": 3,
       "explanation": "Dependencies."
     },
     {
       "section": "Dependencies and environment variables",
       "question": "What do environment variables hold?",
-      "options": [
-        "The source code",
-        "Configuration that changes between environments, such as API URLs and keys",
-        "The database rows",
-        "User passwords"
-      ],
+      "options": ["The application's compiled source code", "Per-environment config, e.g. API URLs and keys", "The rows stored in the production database", "Each user's password, stored in plain text"],
       "correct": 1,
       "explanation": "Env vars."
     },
     {
       "section": "Dependencies and environment variables",
       "question": "Why use environment variables?",
-      "options": [
-        "To hide bugs",
-        "To slow the app",
-        "For decoration",
-        "So the same code can run in any environment"
-      ],
+      "options": ["To hide bugs from testers", "To make the app slower", "Purely for decoration", "Same code, any environment"],
       "correct": 3,
       "explanation": "Portability."
     },
@@ -310,48 +235,28 @@ export const pool: TopicPool = {
     {
       "section": "Dependencies and environment variables",
       "question": "The API URL is hard-coded to localhost. What happens in testing?",
-      "options": [
-        "The app calls the wrong address and fails",
-        "It works everywhere",
-        "It's faster",
-        "Nothing"
-      ],
+      "options": ["It calls the wrong address and fails", "It works the same in every environment", "It runs faster in the test environment", "Nothing — tests ignore the URL"],
       "correct": 0,
       "explanation": "Hard-coding."
     },
     {
       "section": "Postman and Swagger",
       "question": "What does Postman let you do?",
-      "options": [
-        "Design logos",
-        "Send API requests by hand, inspect responses and save collections",
-        "Manage databases only",
-        "Write CSS"
-      ],
+      "options": ["Design logos and icons for the application", "Send API calls, inspect responses, save collections", "Manage and migrate databases, and nothing else", "Write and preview CSS for the frontend"],
       "correct": 1,
       "explanation": "Postman."
     },
     {
       "section": "Postman and Swagger",
       "question": "What does Swagger (OpenAPI) do?",
-      "options": [
-        "Hosts databases",
-        "Runs unit tests only",
-        "Documents an API and often lets you try requests in the browser",
-        "Designs UIs"
-      ],
+      "options": ["Hosts databases for the API", "Runs unit tests, and nothing else", "Documents an API; often lets you try calls", "Designs user interfaces from the API"],
       "correct": 2,
       "explanation": "Swagger."
     },
     {
       "section": "Postman and Swagger",
       "question": "How can Postman show whether a bug is in the frontend or the API?",
-      "options": [
-        "It can't",
-        "By redesigning the UI",
-        "Call the API directly; if the response is correct, the bug is in the frontend",
-        "By deleting the database"
-      ],
+      "options": ["It can't — both look the same from Postman", "By redesigning the UI around the response", "Call the API directly; if it's right, it's the frontend", "By deleting and recreating the test database"],
       "correct": 2,
       "explanation": "Isolation."
     },
@@ -370,24 +275,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: connect a frontend to an API",
       "question": "What do you do after connecting the frontend in the practical?",
-      "options": [
-        "Delete the API",
-        "Skip validation",
-        "Write a novel",
-        "Validate the response with Postman"
-      ],
+      "options": ["Delete the API", "Skip validation", "Rewrite the backend", "Validate it with Postman"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Practical: connect a frontend to an API",
       "question": "What do you change on purpose in the practical?",
-      "options": [
-        "The database password",
-        "The font",
-        "Nothing",
-        "A field name in the response, to see the frontend break"
-      ],
+      "options": ["The database password", "The page font", "Nothing — leave it", "A response field name"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -418,12 +313,7 @@ export const pool: TopicPool = {
     {
       "section": "Requests, responses and JSON",
       "question": "Why agree a data contract before building?",
-      "options": [
-        "It's a legal formality",
-        "It slows teams",
-        "It isn't needed",
-        "Both sides know exactly what to send and expect"
-      ],
+      "options": ["It's only a legal formality for contracts", "It mainly slows the two teams down", "It isn't needed if both teams talk often", "Both sides know what to send and expect"],
       "correct": 3,
       "explanation": "Agreement."
     },
@@ -466,12 +356,7 @@ export const pool: TopicPool = {
     {
       "section": "What integration means",
       "question": "Which components does a typical web app integrate?",
-      "options": [
-        "Only CSS files",
-        "Frontend, backend, database and sometimes external services",
-        "Only the keyboard",
-        "Only the logo"
-      ],
+      "options": ["Only the stylesheets, images and fonts", "Frontend, backend, database, maybe external services", "Only the keyboard and mouse input handlers", "Only the logo, brand assets and favicon set"],
       "correct": 1,
       "explanation": "Components."
     },
@@ -490,12 +375,7 @@ export const pool: TopicPool = {
     {
       "section": "Dependencies and environment variables",
       "question": "The staging API key is used in production by mistake. What managed this badly?",
-      "options": [
-        "Unit tests",
-        "Markdown",
-        "Environment configuration",
-        "User stories"
-      ],
+      "options": ["The unit tests", "The deploy script", "Environment configuration", "The user stories"],
       "correct": 2,
       "explanation": "Config."
     },
@@ -526,12 +406,7 @@ export const pool: TopicPool = {
     {
       "section": "Frontend, backend and database",
       "question": "Why shouldn't the frontend connect directly to the database?",
-      "options": [
-        "It would expose the database and bypass business rules",
-        "It's faster",
-        "Databases can't be reached",
-        "No reason"
-      ],
+      "options": ["It would expose the DB and skip business rules", "It's faster, so it should be preferred", "Databases can't be reached from browsers", "There's no real reason to avoid it"],
       "correct": 0,
       "explanation": "Security."
     },
@@ -551,12 +426,7 @@ export const pool: TopicPool = {
     {
       "section": "Dependencies and environment variables",
       "question": "What should the README say about environment variables?",
-      "options": [
-        "Their secret values",
-        "Which ones are needed and what they're for",
-        "Nothing",
-        "Only their colours"
-      ],
+      "options": ["Their secret values, in full", "Which are needed and what they're for", "Nothing — they're self-explanatory", "Only the naming convention used"],
       "correct": 1,
       "explanation": "Documentation."
     },
@@ -575,12 +445,7 @@ export const pool: TopicPool = {
     {
       "section": "What integration means",
       "question": "Why test integration early instead of at the end?",
-      "options": [
-        "Problems between components are found sooner and cheaper",
-        "Integration can't fail",
-        "It's required by law",
-        "No reason"
-      ],
+      "options": ["Issues between parts surface sooner and cheaper", "Integration can't fail if all unit tests pass", "It's legally required before every release", "There's no real benefit to testing early"],
       "correct": 0,
       "explanation": "Early."
     },
@@ -599,12 +464,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why use Postman when debugging?",
-      "options": [
-        "To prove whether a bug is in the frontend or the API",
-        "To design the UI",
-        "To store data",
-        "To deploy"
-      ],
+      "options": ["To prove whether it's the frontend or the API", "To design the new user interface from scratch", "To store test data between debugging sessions", "To deploy the fixed API to production quickly"],
       "correct": 0,
       "explanation": "Use case 3."
     }

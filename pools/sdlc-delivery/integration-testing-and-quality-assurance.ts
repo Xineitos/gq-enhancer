@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why aren't unit tests alone enough?",
-      "options": [
-        "They prove parts work, not that the parts work together",
-        "Unit tests are useless",
-        "They're too slow",
-        "They test the UI"
-      ],
+      "options": ["They prove parts work, not that they work together", "Unit tests are useless for real systems", "They're far too slow to run often", "They only test the user interface"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
@@ -34,72 +29,42 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Shared test data keeps changing and tests fail randomly. What's the fix?",
-      "options": [
-        "Delete the tests",
-        "Manage test data so it's known, repeatable and independent",
-        "Run tests less",
-        "Ignore failures"
-      ],
+      "options": ["Delete the tests that keep failing", "Known, repeatable, independent data", "Run the test suite less often", "Ignore the random failures in CI"],
       "correct": 1,
       "explanation": "Use case 3."
     },
     {
       "section": "Integration test strategies",
       "question": "What do integration tests check?",
-      "options": [
-        "That connected components work together",
-        "A single function",
-        "The UI colours",
-        "Business acceptance"
-      ],
+      "options": ["Connected parts work together", "A single function in isolation", "The UI colours and layout", "Business acceptance of features"],
       "correct": 0,
       "explanation": "Integration tests."
     },
     {
       "section": "Integration test strategies",
       "question": "What should integration tests use?",
-      "options": [
-        "No dependencies",
-        "Real or realistic dependencies",
-        "Random data only",
-        "Production customers"
-      ],
+      "options": ["No dependencies at all", "Real or realistic ones", "Random data only", "Production customers"],
       "correct": 1,
       "explanation": "Realistic."
     },
     {
       "section": "Integration test strategies",
       "question": "How do you decide what to integration-test first?",
-      "options": [
-        "Focus on the connections that matter most",
-        "Test randomly",
-        "Test only CSS",
-        "Skip it"
-      ],
+      "options": ["The connections that matter most", "A random selection each sprint", "Only the CSS and layout", "Skip it until the end"],
       "correct": 0,
       "explanation": "Prioritise."
     },
     {
       "section": "API and end-to-end testing",
       "question": "What do API tests do?",
-      "options": [
-        "Click through the UI",
-        "Check spelling",
-        "Send requests directly to the backend and check responses, including errors",
-        "Deploy code"
-      ],
+      "options": ["Click through the UI like a user", "Check spelling in responses", "Call the backend directly, incl. errors", "Deploy code to environments"],
       "correct": 2,
       "explanation": "API tests."
     },
     {
       "section": "API and end-to-end testing",
       "question": "What do end-to-end tests do?",
-      "options": [
-        "Test a single function",
-        "Drive the application like a user across the whole system",
-        "Check database indexes only",
-        "Lint code"
-      ],
+      "options": ["Test one function in isolation", "Use the app like a user, end to end", "Check database indexes only", "Lint the source code"],
       "correct": 1,
       "explanation": "E2E."
     },
@@ -142,24 +107,14 @@ export const pool: TopicPool = {
     {
       "section": "Test data and regression",
       "question": "What qualities should test data have?",
-      "options": [
-        "Known, repeatable and independent between tests",
-        "Random and shared",
-        "Copied from production customers",
-        "Changing every run"
-      ],
+      "options": ["Known, repeatable, independent", "Random and shared between tests", "Copied from production customers", "Different on every run"],
       "correct": 0,
       "explanation": "Test data."
     },
     {
       "section": "Test data and regression",
       "question": "What is regression testing?",
-      "options": [
-        "Testing new features only",
-        "Re-running existing tests after changes to check old functionality still works",
-        "Testing performance",
-        "Testing documentation"
-      ],
+      "options": ["Testing new features, and nothing else", "Re-running old tests after changes", "Testing performance under load", "Reviewing the documentation"],
       "correct": 1,
       "explanation": "Regression."
     },
@@ -178,24 +133,14 @@ export const pool: TopicPool = {
     {
       "section": "Test data and regression",
       "question": "Two tests share the same customer record and change it. What's the risk?",
-      "options": [
-        "Tests run faster",
-        "No risk",
-        "Tests interfere and fail randomly",
-        "Better coverage"
-      ],
+      "options": ["The tests run faster", "There's no real risk", "They interfere and fail randomly", "Coverage improves overall"],
       "correct": 2,
       "explanation": "Independence."
     },
     {
       "section": "Coverage, severity and priority",
       "question": "What does test coverage measure?",
-      "options": [
-        "How much of the code or requirements tests exercise",
-        "How fast tests run",
-        "How many testers there are",
-        "Bug severity"
-      ],
+      "options": ["How much code/requirements tests exercise", "How fast the test suite runs", "How many testers are on the team", "How severe the open bugs are"],
       "correct": 0,
       "explanation": "Coverage."
     },
@@ -274,12 +219,7 @@ export const pool: TopicPool = {
     {
       "section": "Automation and CI/CD",
       "question": "When are automated tests most valuable?",
-      "options": [
-        "When run once a year",
-        "When never run",
-        "Only before audits",
-        "When they run on every change in a CI/CD pipeline"
-      ],
+      "options": ["When run once a year", "When they're never run", "Only before audits", "On every change, in CI/CD"],
       "correct": 3,
       "explanation": "CI."
     },
@@ -394,12 +334,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: an automated integration suite",
       "question": "Which scenarios must the integration suite cover?",
-      "options": [
-        "Only successful ones",
-        "Only UI ones",
-        "None",
-        "Successful and unsuccessful ones"
-      ],
+      "options": ["Only successful ones", "Only UI ones", "None in particular", "Success and failure ones"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -454,24 +389,14 @@ export const pool: TopicPool = {
     {
       "section": "Automation and CI/CD",
       "question": "A pull request breaks a test, and CI blocks the merge. What did CI do?",
-      "options": [
-        "Caused the bug",
-        "Deployed to production",
-        "Nothing",
-        "Caught a problem before merging"
-      ],
+      "options": ["Caused the bug", "Deployed to production", "Nothing at all", "Caught it before merge"],
       "correct": 3,
       "explanation": "Gate."
     },
     {
       "section": "Integration test strategies",
       "question": "An integration test checks the order service against a real test database. What is it testing?",
-      "options": [
-        "A single function",
-        "That the service and database work together",
-        "Business acceptance",
-        "The UI font"
-      ],
+      "options": ["A single function's logic", "The service and DB together", "Business acceptance", "The UI font"],
       "correct": 1,
       "explanation": "Integration."
     },
@@ -490,12 +415,7 @@ export const pool: TopicPool = {
     {
       "section": "Coverage, severity and priority",
       "question": "Coverage shows 95%, yet a major bug ships. Why is this possible?",
-      "options": [
-        "Coverage is always 100% accurate",
-        "The bug doesn't exist",
-        "Tests prevent all bugs",
-        "Coverage measures execution, not whether the right things are checked"
-      ],
+      "options": ["Coverage is always 100% accurate", "The bug doesn't really exist", "Good tests prevent every bug", "It measures execution, not checks"],
       "correct": 3,
       "explanation": "Coverage limits."
     },
@@ -514,48 +434,28 @@ export const pool: TopicPool = {
     {
       "section": "Test data and regression",
       "question": "When should the regression suite run?",
-      "options": [
-        "Once a year",
-        "Never",
-        "Only after outages",
-        "After changes, ideally on every change in CI"
-      ],
+      "options": ["Once a year, before audits", "Never, once features ship", "Only after production outages", "After changes, ideally in CI"],
       "correct": 3,
       "explanation": "Regression timing."
     },
     {
       "section": "Integration test strategies",
       "question": "Which connection deserves integration tests first in a booking app?",
-      "options": [
-        "Booking service to payment service",
-        "Footer to header",
-        "Logo to favicon",
-        "Comments to code"
-      ],
+      "options": ["Booking service to payment service", "The page footer to the header", "The logo to the favicon", "Code comments to the code"],
       "correct": 0,
       "explanation": "Priority."
     },
     {
       "section": "Automation and CI/CD",
       "question": "Automated tests that only run when someone remembers lose most of their value. What fixes that?",
-      "options": [
-        "Running them yearly",
-        "Deleting them",
-        "Running them manually in production",
-        "Running them automatically on every change in a CI/CD pipeline"
-      ],
+      "options": ["Running them once a year", "Deleting the old ones", "Running them by hand in production", "Running them automatically in CI/CD"],
       "correct": 3,
       "explanation": "Automation."
     },
     {
       "section": "Integration test strategies",
       "question": "Why use realistic dependencies in integration tests rather than mocking everything?",
-      "options": [
-        "Mocks are illegal",
-        "It makes tests slower on purpose",
-        "To catch real mismatches between components",
-        "No reason"
-      ],
+      "options": ["Mocks aren't allowed in tests", "It makes tests slower on purpose", "To catch real mismatches", "There's no real reason"],
       "correct": 2,
       "explanation": "Realism."
     },
@@ -574,24 +474,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A regression suite catches a bug before release. What's the benefit?",
-      "options": [
-        "It slows the release forever",
-        "A customer doesn't find it after release",
-        "Nothing",
-        "It removes the feature"
-      ],
+      "options": ["It slows the release forever", "A customer doesn't find it later", "Nothing in particular", "It removes the feature"],
       "correct": 1,
       "explanation": "Use case 2."
     },
     {
       "section": "Coverage, severity and priority",
       "question": "Who usually decides priority?",
-      "options": [
-        "Only the tester",
-        "The team with business input",
-        "Only the compiler",
-        "No one"
-      ],
+      "options": ["Only the tester who found it", "The team, with business input", "Only the developer assigned", "Whoever logged it first"],
       "correct": 1,
       "explanation": "Priority decision."
     },

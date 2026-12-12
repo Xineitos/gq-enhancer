@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Ingest vs index",
       "question": "Difference between ingesting and indexing a log?",
-      "options": [
-        "Ingest = received and processed; index = stored and searchable (costs more)",
-        "Same thing",
-        "Index is cheaper",
-        "Ingest is search"
-      ],
+      "options": ["Ingest = received and processed; index = stored and searchable (costs more)", "They're the same step with two different names", "Indexing is cheaper; ingesting adds the search cost", "Ingesting makes logs searchable; indexing just receives them"],
       "correct": 0,
       "explanation": "Cost model."
     },
     {
       "section": "Ingest vs index",
       "question": "What do exclusion filters do?",
-      "options": [
-        "Delete logs from servers",
-        "Block the Agent",
-        "Drop noisy logs from indexing while still allowing metrics from them",
-        "Encrypt logs"
-      ],
+      "options": ["Delete logs from the servers that write them", "Block the Agent from tailing the matched files", "Drop noisy logs from indexes; metrics still work", "Encrypt logs that match the filter before storage"],
       "correct": 2,
       "explanation": "Index control."
     },
     {
       "section": "Ingest vs index",
       "question": "Which logs are typical exclusion candidates?",
-      "options": [
-        "Errors",
-        "Security events",
-        "Payments",
-        "Health checks and debug logs"
-      ],
+      "options": ["Error logs from the payment service", "Security events from the auth service", "Payment logs from the checkout flow", "Health checks and debug logs"],
       "correct": 3,
       "explanation": "Noise."
     },
@@ -58,12 +43,7 @@ export const pool: TopicPool = {
     {
       "section": "Pipelines and processors",
       "question": "What does a pipeline match logs by?",
-      "options": [
-        "A filter such as source:java",
-        "Log length",
-        "Random",
-        "Time of day only"
-      ],
+      "options": ["A filter such as source:java", "The log's length in characters", "A random sample of incoming logs", "The time of day the log arrived"],
       "correct": 0,
       "explanation": "Filtering."
     },
@@ -142,24 +122,14 @@ export const pool: TopicPool = {
     {
       "section": "Pipelines and processors",
       "question": "Why does structured logging win?",
-      "options": [
-        "JSON logs need almost no parsing",
-        "Text is smaller",
-        "JSON is required",
-        "It hides data"
-      ],
+      "options": ["JSON logs need almost no parsing", "Plain text is smaller to store", "JSON is required by the Agent", "It hides data from other teams"],
       "correct": 0,
       "explanation": "Less work."
     },
     {
       "section": "Pipelines and processors",
       "question": "Which Java setup produces JSON logs?",
-      "options": [
-        "System.out.println",
-        "log4j 1 plain text",
-        "printf",
-        "Logback with logstash-logback-encoder"
-      ],
+      "options": ["System.out.println with a JSON string", "log4j 1.x with a plain-text pattern", "printf-style formatting to stdout", "Logback with logstash-logback-encoder"],
       "correct": 3,
       "explanation": "Structured."
     },
@@ -190,36 +160,21 @@ export const pool: TopicPool = {
     {
       "section": "Correlation, access and cost",
       "question": "What do restriction queries and roles control?",
-      "options": [
-        "Log volume",
-        "Agent version",
-        "CPU",
-        "Who can see which logs"
-      ],
+      "options": ["The volume of logs that can be ingested", "The Agent version allowed to send logs", "The CPU the log pipelines can use", "Who can see which logs"],
       "correct": 3,
       "explanation": "Access control."
     },
     {
       "section": "Correlation, access and cost",
       "question": "What masks card numbers and emails?",
-      "options": [
-        "Grok parser",
-        "Watchdog",
-        "Synthetics",
-        "Sensitive Data Scanner"
-      ],
+      "options": ["A Grok parser rule in the pipeline", "Watchdog anomaly detection", "Synthetic tests on log endpoints", "Sensitive Data Scanner"],
       "correct": 3,
       "explanation": "PII protection."
     },
     {
       "section": "Correlation, access and cost",
       "question": "Why generate metrics from logs?",
-      "options": [
-        "To delete logs",
-        "To slow queries",
-        "Long retention and cheap trends",
-        "Required"
-      ],
+      "options": ["To delete the original logs safely", "To slow down expensive log queries", "Long retention and cheap trends", "It's required for every pipeline"],
       "correct": 2,
       "explanation": "Logs to metrics."
     },
@@ -250,24 +205,14 @@ export const pool: TopicPool = {
     {
       "section": "Correlation, access and cost",
       "question": "What keeps logs searchable or rehydratable at lower cost?",
-      "options": [
-        "Indexing everything",
-        "Deleting logs",
-        "Synthetics",
-        "Flex Logs and archives to S3"
-      ],
+      "options": ["Indexing everything for 15 days", "Deleting logs once they're read", "Synthetic tests that replay logs", "Flex Logs and archives to S3"],
       "correct": 3,
       "explanation": "Cheaper tiers."
     },
     {
       "section": "Correlation, access and cost",
       "question": "Name one way to stop sensitive data appearing in logs.",
-      "options": [
-        "Indexing more",
-        "Disabling traces",
-        "Sensitive Data Scanner or restriction queries",
-        "Adding tags"
-      ],
+      "options": ["Indexing more of the sensitive logs", "Disabling traces on the service", "Sensitive Data Scanner or restriction queries", "Adding more tags to each log"],
       "correct": 2,
       "explanation": "Quiz answer."
     },
@@ -298,12 +243,7 @@ export const pool: TopicPool = {
     {
       "section": "Tailing log files",
       "question": "Which path does the lab tail?",
-      "options": [
-        "/var/log/shop/*.log",
-        "/etc/shop",
-        "C:\\logs",
-        "/tmp/*.png"
-      ],
+      "options": ["/var/log/shop/*.log", "/etc/shop/logs/", "C:\\logs\\shop\\", "/tmp/shop/*.png"],
       "correct": 0,
       "explanation": "Log path."
     },
@@ -334,12 +274,7 @@ export const pool: TopicPool = {
     {
       "section": "A Grok parsing rule",
       "question": "What does %{integer:order_id} do?",
-      "options": [
-        "Deletes the order",
-        "Matches text only",
-        "Captures an integer into the order_id attribute",
-        "Adds a tag to the host"
-      ],
+      "options": ["Deletes the order from the log line", "Matches the text but captures nothing", "Captures an integer into the order_id attribute", "Adds an order_id tag to the host"],
       "correct": 2,
       "explanation": "Grok matcher."
     },
@@ -370,60 +305,35 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: the full log pipeline",
       "question": "Where do you search for error logs?",
-      "options": [
-        "APM > Profiles",
-        "Logs > Explorer with service:order-service status:error",
-        "Host Map",
-        "Synthetics"
-      ],
+      "options": ["APM > Profiles, filtered by the service name", "Logs > Explorer: service:order-service status:error", "Infrastructure > Host Map, grouped by service", "Synthetics > Tests, filtered by the service"],
       "correct": 1,
       "explanation": "Search."
     },
     {
       "section": "Hands-on lab: the full log pipeline",
       "question": "How do you jump from a log to its trace?",
-      "options": [
-        "Restart the app",
-        "Open the Host Map",
-        "Click the log, then View Trace",
-        "Export CSV"
-      ],
+      "options": ["Restart the app to refresh the links", "Open the Host Map for the log's host", "Click the log, then View Trace", "Export the log as a CSV first"],
       "correct": 2,
       "explanation": "Correlation."
     },
     {
       "section": "Hands-on lab: the full log pipeline",
       "question": "Which exclusion filter does the lab create?",
-      "options": [
-        "Drop all errors",
-        "Drop payments",
-        "Drop everything",
-        "Drop GET /actuator/health logs"
-      ],
+      "options": ["Drop every error log from indexing", "Drop all of the payment logs", "Drop everything except warnings", "Drop GET /actuator/health logs"],
       "correct": 3,
       "explanation": "Health checks."
     },
     {
       "section": "Hands-on lab: the full log pipeline",
       "question": "Which log-based metric does the lab create?",
-      "options": [
-        "shop.logs.errors counting status:error by service",
-        "cpu.total",
-        "aws.bill",
-        "none"
-      ],
+      "options": ["shop.logs.errors: status:error by service", "cpu.total, counting CPU usage by host", "aws.bill, tracking the monthly AWS cost", "None — log metrics come from traces"],
       "correct": 0,
       "explanation": "Logs to metrics."
     },
     {
       "section": "Hands-on lab: the full log pipeline",
       "question": "What does the restriction query in the lab do?",
-      "options": [
-        "Deletes logs",
-        "Lets a test role see only env:lab logs",
-        "Disables Agent",
-        "Shows all logs"
-      ],
+      "options": ["Deletes logs that don't match env:lab", "Lets a test role see only env:lab logs", "Disables the Agent for other envs", "Shows all logs to every role"],
       "correct": 1,
       "explanation": "Access control."
     },
@@ -442,24 +352,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why can logs be the biggest monitoring cost?",
-      "options": [
-        "They're free",
-        "Logs are tiny",
-        "Only traces cost money",
-        "Volume at scale, especially when everything is indexed"
-      ],
+      "options": ["They're free to ingest and free to index", "Each log line is tiny, so volume never matters", "Only traces cost money; logs are included", "Volume at scale, especially if all is indexed"],
       "correct": 3,
       "explanation": "Cost driver."
     },
     {
       "section": "Why should you know this?",
       "question": "Card numbers appear in a debug log. What masks them?",
-      "options": [
-        "Watchdog",
-        "Grok",
-        "Synthetics",
-        "Sensitive Data Scanner"
-      ],
+      "options": ["Watchdog anomaly detection", "A Grok parser in the pipeline", "Synthetic API tests", "Sensitive Data Scanner"],
       "correct": 3,
       "explanation": "PII."
     },
@@ -478,36 +378,21 @@ export const pool: TopicPool = {
     {
       "section": "Pipelines and processors",
       "question": "Why put Grok parsing in a pipeline filtered by source?",
-      "options": [
-        "Required by law",
-        "It's faster for all logs",
-        "No reason",
-        "So only matching logs are processed by that rule"
-      ],
+      "options": ["It's required by data protection law", "It's faster for all logs in every case", "There's no real reason to filter", "So only matching logs are processed by that rule"],
       "correct": 3,
       "explanation": "Targeted parsing."
     },
     {
       "section": "Correlation, access and cost",
       "question": "Who should see service:payment logs per the example?",
-      "options": [
-        "Everyone",
-        "Customers",
-        "Nobody",
-        "Only the payments team"
-      ],
+      "options": ["Everyone in the company", "The shop's customers", "Nobody at all", "Only the payments team"],
       "correct": 3,
       "explanation": "Restriction."
     },
     {
       "section": "Pipelines and processors",
       "question": "What does the URL parser do?",
-      "options": [
-        "Shortens links",
-        "Blocks URLs",
-        "Encrypts URLs",
-        "Extracts parts of a URL into attributes"
-      ],
+      "options": ["Shortens long links in log lines", "Blocks requests to listed URLs", "Encrypts URLs before storage", "Extracts parts of a URL into attributes"],
       "correct": 3,
       "explanation": "URL attributes."
     },
@@ -526,84 +411,49 @@ export const pool: TopicPool = {
     {
       "section": "Correlation, access and cost",
       "question": "Archiving logs to S3 helps how?",
-      "options": [
-        "Faster live search",
-        "Deletes logs",
-        "Cheap long-term storage you can rehydrate",
-        "Increases cost"
-      ],
+      "options": ["It makes live search noticeably faster", "It deletes the logs once they're archived", "Cheap long-term storage you can rehydrate", "It increases the cost of storing logs"],
       "correct": 2,
       "explanation": "Archives."
     },
     {
       "section": "Pipelines and processors",
       "question": "A plain-text log needs what to become searchable by fields?",
-      "options": [
-        "Nothing",
-        "A parsing rule such as Grok",
-        "A bigger index",
-        "A monitor"
-      ],
+      "options": ["Nothing — every log is searchable", "A parsing rule such as Grok", "A bigger index for the service", "A monitor on the log's source"],
       "correct": 1,
       "explanation": "Parsing."
     },
     {
       "section": "Correlation, access and cost",
       "question": "Log-based metric vs indexed logs for trends?",
-      "options": [
-        "Metric is cheaper and kept longer",
-        "Indexed logs are cheaper",
-        "Same",
-        "Neither"
-      ],
+      "options": ["Metric is cheaper and kept longer", "Indexed logs are cheaper than metrics", "They cost the same either way", "Neither is suited to trends"],
       "correct": 0,
       "explanation": "Trends."
     },
     {
       "section": "Tailing log files",
       "question": "Why give dd-agent read access?",
-      "options": [
-        "To write logs",
-        "The Agent runs as dd-agent and must read the files",
-        "To delete logs",
-        "No reason"
-      ],
+      "options": ["So the Agent can write new logs there", "The Agent runs as dd-agent and must read files", "So the Agent can delete old log files", "There's no real reason to grant it access"],
       "correct": 1,
       "explanation": "Permissions."
     },
     {
       "section": "Pipelines and processors",
       "question": "Status remapper helps which feature?",
-      "options": [
-        "DNS",
-        "Billing",
-        "Tracing only",
-        "Filtering and alerting by log level"
-      ],
+      "options": ["DNS resolution for log sources", "Billing totals for each log level", "Tracing only, not log features", "Filtering and alerting by log level"],
       "correct": 3,
       "explanation": "Levels."
     },
     {
       "section": "Correlation, access and cost",
       "question": "What does trace correlation let you do from a log?",
-      "options": [
-        "Open the exact trace for that request",
-        "Delete the trace",
-        "Bill the user",
-        "Nothing"
-      ],
+      "options": ["Open the exact trace for that request", "Delete the trace for that request", "Bill the user who made the request", "Nothing beyond showing the log"],
       "correct": 0,
       "explanation": "Navigation."
     },
     {
       "section": "Ingest vs index",
       "question": "Debug logs in production should usually be?",
-      "options": [
-        "Indexed forever",
-        "Emailed",
-        "Excluded from indexing or not sent",
-        "Doubled"
-      ],
+      "options": ["Indexed forever for audits", "Emailed to the team daily", "Excluded from indexing or not sent", "Doubled for redundancy"],
       "correct": 2,
       "explanation": "Cost."
     }

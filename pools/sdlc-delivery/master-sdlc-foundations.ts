@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "A team starts coding before anyone has talked to the users. Which stage did they skip?",
-      "options": [
-        "Operations",
-        "Release",
-        "Integration",
-        "Requirements and discovery"
-      ],
+      "options": ["Operations and maintenance", "Release and deployment", "Design and architecture", "Requirements and discovery"],
       "correct": 3,
       "explanation": "Discovery first."
     },
@@ -37,12 +32,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "The business reviews the finished booking flow to confirm it meets their needs. Which stage?",
-      "options": [
-        "Development",
-        "User acceptance testing",
-        "Design",
-        "Discovery"
-      ],
+      "options": ["Development and build", "User acceptance testing", "Integration testing", "Requirements discovery"],
       "correct": 1,
       "explanation": "UAT."
     },
@@ -50,12 +40,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "After go-live, the team monitors errors and ships small fixes. Which stage?",
-      "options": [
-        "Operations and maintenance",
-        "Discovery",
-        "Design",
-        "UAT"
-      ],
+      "options": ["Operations and maintenance", "Release and deployment", "Testing and QA", "User acceptance testing"],
       "correct": 0,
       "explanation": "Operations."
     },
@@ -63,12 +48,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "The team draws architecture and decides which database to use. Which stage?",
-      "options": [
-        "Operations",
-        "UAT",
-        "Release",
-        "Planning and design"
-      ],
+      "options": ["Operations and maintenance", "User acceptance testing", "Release and deployment", "Planning and design"],
       "correct": 3,
       "explanation": "Design."
     },
@@ -76,12 +56,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "A team leaves all testing until the last week and finds dozens of integration bugs. What did they ignore?",
-      "options": [
-        "Testing is unnecessary",
-        "Bugs are normal and fine",
-        "Integration and testing should happen incrementally",
-        "Nothing"
-      ],
+      "options": ["Testing should be left to a final hardening week", "Integration bugs are normal and can't be avoided", "Integrate and test incrementally, not at the end", "Nothing — that's how most projects run"],
       "correct": 2,
       "explanation": "Incremental."
     },
@@ -89,12 +64,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "A team writes all the documentation in the final week. What principle did they miss?",
-      "options": [
-        "Docs aren't needed",
-        "Docs come first only",
-        "Documentation is continuous throughout the lifecycle",
-        "Nothing"
-      ],
+      "options": ["Docs aren't really needed for most features", "Docs should be written before any code", "Documentation is continuous through the lifecycle", "Nothing — writing docs at the end is best"],
       "correct": 2,
       "explanation": "Continuous docs."
     },
@@ -128,12 +98,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Methodologies",
       "question": "A team releases a basic version, gathers feedback, then improves it in cycles. What is this?",
-      "options": [
-        "Waterfall",
-        "Big bang",
-        "Freezing",
-        "Iterative development"
-      ],
+      "options": ["Waterfall delivery", "A big-bang release", "A feature freeze", "Iterative development"],
       "correct": 3,
       "explanation": "Iterative."
     },
@@ -141,12 +106,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Roles and responsibilities",
       "question": "Who should clarify what a 'priority booking' means to the business?",
-      "options": [
-        "The database",
-        "The DevOps engineer",
-        "No one",
-        "The product owner or business analyst"
-      ],
+      "options": ["The database administrator", "The DevOps engineer", "The lead developer", "The product owner or BA"],
       "correct": 3,
       "explanation": "Requirements owner."
     },
@@ -167,12 +127,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Roles and responsibilities",
       "question": "A developer says 'quality is the tester's job'. What's wrong with that?",
-      "options": [
-        "Nothing",
-        "Everyone shares responsibility for quality",
-        "Testers do everything",
-        "Quality is optional"
-      ],
+      "options": ["Nothing — testers own quality", "Everyone shares responsibility for quality", "Developers only own code style", "Quality is the product owner's job"],
       "correct": 1,
       "explanation": "Shared."
     },
@@ -206,12 +161,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Functional and non-functional requirements",
       "question": "'All personal data is encrypted at rest.' Which type?",
-      "options": [
-        "Functional",
-        "A test case",
-        "A release note",
-        "Non-functional (security)"
-      ],
+      "options": ["Functional requirement", "Acceptance test case", "Release note", "Non-functional (security)"],
       "correct": 3,
       "explanation": "Security NFR."
     },
@@ -219,12 +169,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Functional and non-functional requirements",
       "question": "A feature works but takes 20 seconds to load. Which requirement type is it failing?",
-      "options": [
-        "Functional",
-        "Non-functional (performance)",
-        "Neither",
-        "Methodology"
-      ],
+      "options": ["Functional requirement", "Non-functional (performance)", "Neither type of requirement", "A methodology issue"],
       "correct": 1,
       "explanation": "Performance."
     },
@@ -258,12 +203,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Definition of Ready and Definition of Done",
       "question": "Which belongs in a Definition of Done?",
-      "options": [
-        "The ticket exists",
-        "Someone liked the idea",
-        "Tests passing and documentation updated",
-        "The design is drafted"
-      ],
+      "options": ["The ticket exists in the backlog", "The idea has stakeholder support", "Tests passing and docs updated", "The design has been drafted"],
       "correct": 2,
       "explanation": "DoD items."
     },
@@ -271,12 +211,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Definition of Ready and Definition of Done",
       "question": "Which belongs in a Definition of Ready?",
-      "options": [
-        "Deployed to production",
-        "Clear acceptance criteria and no open blockers",
-        "Release notes written",
-        "Retrospective held"
-      ],
+      "options": ["Deployed to the production env", "Clear acceptance criteria, no blockers", "Release notes already written", "Retrospective has been held"],
       "correct": 1,
       "explanation": "DoR items."
     },
@@ -284,12 +219,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Environments",
       "question": "A tester finds a bug in the testing environment before it reaches users. Why are separate environments useful here?",
-      "options": [
-        "They aren't useful",
-        "They slow users",
-        "Problems are caught before production",
-        "They replace testing"
-      ],
+      "options": ["They aren't useful for that", "They slow down the users", "Problems are caught before prod", "They replace the need for tests"],
       "correct": 2,
       "explanation": "Isolation."
     },
@@ -297,12 +227,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Environments",
       "question": "Staging uses a different database version from production, and a migration fails only in production. What's the lesson?",
-      "options": [
-        "Staging should match production as closely as possible",
-        "Staging is useless",
-        "Skip staging",
-        "Production should match dev"
-      ],
+      "options": ["Staging should mirror production closely", "Staging adds no value and can be dropped", "Skip staging and test in production", "Production should be changed to match dev"],
       "correct": 0,
       "explanation": "Parity."
     },
@@ -323,12 +248,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Environments",
       "question": "A developer tests a risky change directly in production. What should they have used?",
-      "options": [
-        "Production is fine",
-        "The development or testing environment",
-        "No environment",
-        "The user's computer"
-      ],
+      "options": ["Production is fine for quick checks", "The development or testing environment", "No environment — just review the code", "A copy of production on their laptop"],
       "correct": 1,
       "explanation": "Safe environments."
     },
@@ -336,12 +256,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Practical: map an application to the SDLC",
       "question": "Mapping an app to the SDLC, you find no evidence of UAT. What does that show?",
-      "options": [
-        "Nothing",
-        "A gap: business acceptance wasn't recorded",
-        "UAT isn't a stage",
-        "The app is perfect"
-      ],
+      "options": ["Nothing — UAT is optional for most apps", "A gap: business acceptance wasn't recorded", "UAT isn't really part of the SDLC", "The app is perfect, so UAT was skipped"],
       "correct": 1,
       "explanation": "Gaps."
     },
@@ -349,12 +264,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Practical: map an application to the SDLC",
       "question": "What three things do you record for each SDLC stage in the mapping?",
-      "options": [
-        "What was done, who did it and what evidence exists",
-        "Only the date",
-        "Only the cost",
-        "Only the team name"
-      ],
+      "options": ["What was done, by whom, with what evidence", "Only the date each stage finished", "Only the cost of each stage", "Only the team that owned the stage"],
       "correct": 0,
       "explanation": "Mapping."
     },
@@ -362,12 +272,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Why should you know this?",
       "question": "Why does knowing the SDLC help when a feature is 'done' in code?",
-      "options": [
-        "It doesn't",
-        "It makes coding faster",
-        "It replaces testing",
-        "It shows what's still missing before it's truly done"
-      ],
+      "options": ["It doesn't — done is done", "It makes coding faster", "It replaces the testing stage", "It shows what's left before it's done"],
       "correct": 3,
       "explanation": "Completeness."
     },
@@ -375,12 +280,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "The SDLC stages",
       "question": "Which stage comes immediately after UAT?",
-      "options": [
-        "Release and deployment",
-        "Discovery",
-        "Design",
-        "Integration"
-      ],
+      "options": ["Release and deployment", "Requirements discovery", "Design and architecture", "Integration testing"],
       "correct": 0,
       "explanation": "Order."
     },
@@ -388,12 +288,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-the-software-development-lifecycle",
       "section": "Methodologies",
       "question": "What's the main risk of Waterfall when requirements change late?",
-      "options": [
-        "None",
-        "It's too flexible",
-        "It has no stages",
-        "Changes are slow and costly because earlier stages are finished"
-      ],
+      "options": ["None — it handles change well", "It's too flexible to plan with", "It has no defined stages", "Late changes are slow and costly"],
       "correct": 3,
       "explanation": "Rigidity."
     },
@@ -414,12 +309,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Frontend, backend and database",
       "question": "A junior developer connects the frontend directly to the production database. What's the main risk?",
-      "options": [
-        "Faster pages",
-        "Better security",
-        "Exposing the database and bypassing business rules",
-        "No risk"
-      ],
+      "options": ["Faster page loads for users", "Better security for the data", "Exposing the DB and skipping business rules", "No real risk in a test environment"],
       "correct": 2,
       "explanation": "Security."
     },
@@ -479,12 +369,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "APIs and HTTP",
       "question": "Which parts make up an HTTP request?",
-      "options": [
-        "Only a status code",
-        "Only a database table",
-        "A screenshot",
-        "Method, URL, headers and sometimes a body"
-      ],
+      "options": ["Only a status code and a body", "Only a database table name", "A screenshot of the form", "Method, URL, headers, maybe a body"],
       "correct": 3,
       "explanation": "Request."
     },
@@ -492,12 +377,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Requests, responses and JSON",
       "question": "The backend renames 'slotTime' to 'startTime' without telling the frontend team. What happens?",
-      "options": [
-        "Nothing",
-        "The frontend shows blanks or breaks",
-        "It speeds up",
-        "It fixes itself"
-      ],
+      "options": ["Nothing — the frontend adapts", "The frontend shows blanks or breaks", "It speeds the page up", "It fixes itself next deploy"],
       "correct": 1,
       "explanation": "Contract break."
     },
@@ -505,12 +385,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Requests, responses and JSON",
       "question": "The API now returns price as text instead of a number, and totals break. What changed?",
-      "options": [
-        "The URL",
-        "The method",
-        "Nothing",
-        "A field's type in the data contract"
-      ],
+      "options": ["The endpoint's URL path", "The HTTP method used", "Nothing in the API at all", "A field's type in the contract"],
       "correct": 3,
       "explanation": "Type."
     },
@@ -544,12 +419,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Dependencies and environment variables",
       "question": "The app works locally but fails in testing with 'API_URL is undefined'. What's missing?",
-      "options": [
-        "The code",
-        "A database",
-        "A font",
-        "An environment variable in the testing environment"
-      ],
+      "options": ["A newer version of the code", "A database for the test env", "A missing font on the server", "An environment variable there"],
       "correct": 3,
       "explanation": "Env var."
     },
@@ -557,12 +427,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Dependencies and environment variables",
       "question": "A developer commits the payment provider's secret key to the repository. What should they have done?",
-      "options": [
-        "Kept it in environment configuration or a secrets store",
-        "Nothing; it's fine",
-        "Emailed it instead",
-        "Posted it in chat"
-      ],
+      "options": ["Kept it in env config or a secrets store", "Nothing — a private repo is fine", "Emailed it to the team instead", "Posted it in the team chat"],
       "correct": 0,
       "explanation": "Secrets."
     },
@@ -583,12 +448,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Dependencies and environment variables",
       "question": "Why does the same code need different environment variables in testing and production?",
-      "options": [
-        "It doesn't",
-        "To confuse developers",
-        "For decoration",
-        "Each environment has its own URLs, keys and settings"
-      ],
+      "options": ["It doesn't — they should match", "To confuse developers", "It's only decoration", "Each env has its own URLs and keys"],
       "correct": 3,
       "explanation": "Per-environment config."
     },
@@ -609,12 +469,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Postman and Swagger",
       "question": "A new developer wants to see every endpoint and try them in the browser. Which tool helps?",
-      "options": [
-        "Git",
-        "Markdown",
-        "A spreadsheet",
-        "Swagger / OpenAPI docs"
-      ],
+      "options": ["Git", "Markdown", "A spreadsheet", "Swagger/OpenAPI docs"],
       "correct": 3,
       "explanation": "Swagger."
     },
@@ -635,12 +490,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "What integration means",
       "question": "Which is an example of integration work?",
-      "options": [
-        "Renaming a CSS class",
-        "Connecting the backend to an email service",
-        "Choosing a logo",
-        "Writing a comment"
-      ],
+      "options": ["Renaming a CSS class across the site", "Connecting the backend to an email service", "Choosing a logo for the new product", "Writing comments in the booking code"],
       "correct": 1,
       "explanation": "Integration."
     },
@@ -648,12 +498,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "What integration means",
       "question": "Why do integration bugs often appear late if integration is left to the end?",
-      "options": [
-        "Integration never has bugs",
-        "Mismatches between components aren't discovered until they're connected",
-        "Testing finds everything early",
-        "No reason"
-      ],
+      "options": ["Integration rarely has any bugs", "Mismatches only show once parts are connected", "Unit testing finds everything early enough", "There's no particular reason for it"],
       "correct": 1,
       "explanation": "Late discovery."
     },
@@ -661,12 +506,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Practical: connect a frontend to an API",
       "question": "In the practical, you change a field name in the API response. What do you expect to observe?",
-      "options": [
-        "Nothing",
-        "Faster loading",
-        "The frontend breaks or shows missing data",
-        "A new feature"
-      ],
+      "options": ["Nothing at all — clients adapt", "Pages load noticeably faster", "The frontend breaks or loses data", "A new field appears in the UI"],
       "correct": 2,
       "explanation": "Contract."
     },
@@ -674,12 +514,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Practical: connect a frontend to an API",
       "question": "After connecting the frontend, how do you prove the API response itself is correct?",
-      "options": [
-        "Trust the UI",
-        "Ask the user",
-        "Skip it",
-        "Check it directly in Postman"
-      ],
+      "options": ["Trust what the UI shows", "Ask a user to check it", "Skip it — the UI works", "Check it directly in Postman"],
       "correct": 3,
       "explanation": "Validate."
     },
@@ -687,12 +522,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Why should you know this?",
       "question": "A frontend shows an empty list after an API change. What's the most likely cause?",
-      "options": [
-        "The user's browser",
-        "The database is empty always",
-        "Nothing",
-        "A broken data contract between frontend and API"
-      ],
+      "options": ["The user's browser cache", "The database is empty", "Nothing — it's expected", "A broken frontend–API contract"],
       "correct": 3,
       "explanation": "Contracts."
     },
@@ -700,12 +530,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Why should you know this?",
       "question": "An app works locally but fails in the testing environment. What should you check early?",
-      "options": [
-        "Environment variables and configuration",
-        "The logo",
-        "The font",
-        "The developer's mood"
-      ],
+      "options": ["Environment variables and config", "The app's logo and branding", "The fonts loaded by the page", "The developer's laptop specs"],
       "correct": 0,
       "explanation": "Config."
     },
@@ -739,12 +564,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Requests, responses and JSON",
       "question": "Why should both teams know the exact shape of each response?",
-      "options": [
-        "It's decoration",
-        "It's never needed",
-        "To slow teams",
-        "Either side changing it alone breaks the integration"
-      ],
+      "options": ["It's mainly decoration in the docs", "It's rarely needed in practice", "To slow the teams down", "One side changing it alone breaks it"],
       "correct": 3,
       "explanation": "Shared contract."
     },
@@ -752,12 +572,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "Dependencies and environment variables",
       "question": "Where should the list of required environment variables be documented?",
-      "options": [
-        "Nowhere",
-        "In the README or configuration guide",
-        "In a private chat",
-        "In the code only as secrets"
-      ],
+      "options": ["Nowhere — it's in the code", "In the README or config guide", "In a private chat thread", "Only as secrets in the code"],
       "correct": 1,
       "explanation": "Documentation."
     },
@@ -778,12 +593,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-software-integration",
       "section": "What integration means",
       "question": "Integration connects which typical pieces?",
-      "options": [
-        "Only CSS files",
-        "Only images",
-        "Only tests",
-        "Frontend, backend, database and external services"
-      ],
+      "options": ["Only the stylesheets and image assets", "Only the image files stored on disk", "Only the automated test suites in CI", "Frontend, backend, DB, external services"],
       "correct": 3,
       "explanation": "Pieces."
     },
@@ -882,12 +692,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Positive, negative and edge cases",
       "question": "Bookings 'up to 30 days ahead' are allowed. Which date is the key boundary to test?",
-      "options": [
-        "Tomorrow only",
-        "Exactly 30 days ahead (and 31)",
-        "Next week only",
-        "Last year"
-      ],
+      "options": ["Tomorrow, and nothing else", "Exactly 30 days ahead (and 31)", "One week ahead, as a sample", "A date in the past year"],
       "correct": 1,
       "explanation": "Edge."
     },
@@ -921,12 +726,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Expected versus actual results",
       "question": "Expected and actual differ, but the requirement itself is vague. What should happen?",
-      "options": [
-        "Always blame the developer",
-        "Clarify the requirement before deciding it's a defect",
-        "Delete the test",
-        "Ignore it"
-      ],
+      "options": ["Always treat it as a developer error", "Clarify the requirement before calling it a defect", "Delete the test since its basis is unclear", "Ignore it and move on to the next test case"],
       "correct": 1,
       "explanation": "Unclear requirement."
     },
@@ -999,12 +799,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Writing a defect report",
       "question": "Which defect title is best?",
-      "options": [
-        "Booking broken",
-        "Bug!!!",
-        "Booking form accepts 9 guests when the limit is 8",
-        "Something wrong"
-      ],
+      "options": ["The booking page is broken again", "Bug!!! Urgent!!! Please fix today", "Booking accepts 9 guests when the limit is 8", "Something seems wrong with guest numbers"],
       "correct": 2,
       "explanation": "Specific."
     },
@@ -1012,12 +807,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Writing a defect report",
       "question": "A developer can't reproduce a reported bug. Which part of the report was probably weak?",
-      "options": [
-        "The title's font",
-        "The tester's name",
-        "Steps to reproduce (and environment)",
-        "The date"
-      ],
+      "options": ["The title's wording", "The tester's name", "Steps to reproduce (and env)", "The date it was found"],
       "correct": 2,
       "explanation": "Reproducibility."
     },
@@ -1064,12 +854,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Practical: test and report",
       "question": "In the testing practical, you find three defects. What do you produce?",
-      "options": [
-        "One vague email",
-        "Nothing",
-        "A new feature",
-        "A structured defect report for each one"
-      ],
+      "options": ["One vague email summary", "Nothing until fixed", "A new feature request", "A structured report for each"],
       "correct": 3,
       "explanation": "Reports."
     },
@@ -1077,12 +862,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Why should you know this?",
       "question": "A form accepts a negative number of guests. Which test should have caught it?",
-      "options": [
-        "A load test",
-        "A spelling test",
-        "A boundary or negative test",
-        "A smoke test"
-      ],
+      "options": ["A load test at peak", "A spelling and grammar test", "A boundary/negative test", "A smoke test after deploy"],
       "correct": 2,
       "explanation": "Use case."
     },
@@ -1090,12 +870,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Why should you know this?",
       "question": "Why does a structured bug report get fixed faster?",
-      "options": [
-        "It's longer",
-        "It uses capitals",
-        "It's urgent",
-        "The developer can reproduce it without asking questions"
-      ],
+      "options": ["It's longer, so it looks more serious", "It's written in capitals to stand out", "It's marked as urgent by the tester", "The developer can reproduce it without asking"],
       "correct": 3,
       "explanation": "Clarity."
     },
@@ -1116,12 +891,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Positive, negative and edge cases",
       "question": "Why do bugs cluster at boundaries?",
-      "options": [
-        "Boundaries are rare",
-        "Users never reach them",
-        "No reason",
-        "Off-by-one and limit logic is easy to get wrong"
-      ],
+      "options": ["Boundaries are rarely reached by users", "Users almost never hit the limits", "There's no particular reason for it", "Off-by-one and limit logic is easy to get wrong"],
       "correct": 3,
       "explanation": "Boundaries."
     },
@@ -1168,12 +938,7 @@ export const pool: MasterPool = {
       "topic": "software-testing-fundamentals",
       "section": "Levels of testing",
       "question": "Which two levels both involve the full application, but only one is judged by business users?",
-      "options": [
-        "Unit and integration",
-        "System testing and acceptance testing",
-        "Smoke and unit",
-        "Load and unit"
-      ],
+      "options": ["Unit and integration testing", "System testing and acceptance testing", "Smoke testing and unit testing", "Load testing and unit testing"],
       "correct": 1,
       "explanation": "System vs acceptance."
     },
@@ -1298,12 +1063,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Why documentation matters",
       "question": "The only developer who knew the deployment steps leaves. What does the team discover?",
-      "options": [
-        "The system depended on undocumented knowledge",
-        "Nothing",
-        "Deployment is automatic",
-        "Docs were perfect"
-      ],
+      "options": ["It relied on undocumented knowledge", "Nothing — it'll be fine", "Deployment is already automatic", "The docs were perfect"],
       "correct": 0,
       "explanation": "Knowledge risk."
     },
@@ -1363,12 +1123,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Guides, assumptions and limitations",
       "question": "An install guide works on the author's laptop but fails for everyone else. How should it have been tested?",
-      "options": [
-        "By following it on a clean machine",
-        "By re-reading it",
-        "By making it longer",
-        "It can't be tested"
-      ],
+      "options": ["By following it on a clean machine", "By re-reading it carefully", "By making it longer", "It can't be tested"],
       "correct": 0,
       "explanation": "Clean machine."
     },
@@ -1402,12 +1157,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Documentation version control",
       "question": "Docs are kept in a separate wiki and are always out of date with the code. What's the fix?",
-      "options": [
-        "Delete the wiki",
-        "Keep docs in the same repository and update them in the same change",
-        "Update docs once a year",
-        "Stop writing docs"
-      ],
+      "options": ["Delete the wiki and rely on code comments", "Keep docs in the repo; update them in the same change", "Update the wiki in a once-a-year doc sprint", "Stop writing docs and rely on the code"],
       "correct": 1,
       "explanation": "Docs with code."
     },
@@ -1415,12 +1165,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Documentation version control",
       "question": "A pull request changes an API but not its docs. What should the reviewer ask for?",
-      "options": [
-        "Nothing",
-        "A separate repo",
-        "A new logo",
-        "Update the docs in the same change"
-      ],
+      "options": ["Nothing — docs can follow later", "A separate docs repository", "A new logo for the API", "Update the docs in the same change"],
       "correct": 3,
       "explanation": "Same change."
     },
@@ -1428,12 +1173,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Documentation version control",
       "question": "Why does keeping docs in version control help when rolling back a release?",
-      "options": [
-        "It doesn't",
-        "It deletes docs",
-        "It's slower",
-        "The docs roll back with the code they describe"
-      ],
+      "options": ["It doesn't help at all", "It deletes the docs", "It's slower to roll back", "Docs roll back with their code"],
       "correct": 3,
       "explanation": "Versioned docs."
     },
@@ -1441,12 +1181,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Practical: document an application",
       "question": "A colleague follows your README and needs to ask three questions. What do you do?",
-      "options": [
-        "Answer verbally only",
-        "Ignore them",
-        "Delete the README",
-        "Add the answers to the documentation"
-      ],
+      "options": ["Answer them verbally only", "Ignore the questions", "Delete the README", "Add the answers to the docs"],
       "correct": 3,
       "explanation": "Fix gaps."
     },
@@ -1454,12 +1189,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Practical: document an application",
       "question": "What proves your documentation works in the practical?",
-      "options": [
-        "It's long",
-        "It has images",
-        "You wrote it quickly",
-        "Another engineer installs and runs the app from it alone"
-      ],
+      "options": ["It's long and very detailed", "It has lots of screenshots", "You wrote it quickly and clearly", "Someone runs the app from it alone"],
       "correct": 3,
       "explanation": "Independent use."
     },
@@ -1467,12 +1197,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Level 1 exit criteria",
       "question": "Which Level 1 skill does the documentation practical demonstrate?",
-      "options": [
-        "Governing UAT",
-        "Leading releases",
-        "Producing foundational documentation with guidance",
-        "Designing distributed systems"
-      ],
+      "options": ["Governing UAT", "Leading releases", "Foundational docs with guidance", "Designing distributed systems"],
       "correct": 2,
       "explanation": "Level 1."
     },
@@ -1493,12 +1218,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Why should you know this?",
       "question": "Why document a known limitation?",
-      "options": [
-        "To hide it",
-        "For decoration",
-        "It's required by Git",
-        "So nobody wastes time treating it as a bug"
-      ],
+      "options": ["To hide it from users", "For decoration only", "Git requires it", "So no one treats it as a bug"],
       "correct": 3,
       "explanation": "Limitations."
     },
@@ -1506,12 +1226,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Technical versus functional documentation",
       "question": "Who mainly reads technical documentation?",
-      "options": [
-        "Only customers",
-        "Only marketing",
-        "Engineers who build and run the system",
-        "No one"
-      ],
+      "options": ["Only the customers", "Only the marketing team", "Engineers who build and run it", "No one in particular"],
       "correct": 2,
       "explanation": "Audience."
     },
@@ -1519,12 +1234,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Writing a good README",
       "question": "What should a README open with?",
-      "options": [
-        "The license text",
-        "A list of contributors",
-        "Secret keys",
-        "What the project is and who it's for"
-      ],
+      "options": ["The licence text", "A list of contributors", "Secret keys for setup", "What it is and who it's for"],
       "correct": 3,
       "explanation": "Purpose first."
     },
@@ -1532,12 +1242,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Why documentation matters",
       "question": "Undocumented software depends on what?",
-      "options": [
-        "The database",
-        "The users",
-        "Nothing",
-        "The memory of whoever wrote it"
-      ],
+      "options": ["The database schema", "The users' patience", "Nothing in particular", "Its author's memory"],
       "correct": 3,
       "explanation": "Risk."
     },
@@ -1545,12 +1250,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Guides, assumptions and limitations",
       "question": "Which kind of guide should be tested by actually following it?",
-      "options": [
-        "Marketing pages",
-        "Changelogs only",
-        "Installation and configuration guides",
-        "None"
-      ],
+      "options": ["Marketing landing pages", "Changelogs, and only those", "Install and config guides", "None — reading is enough"],
       "correct": 2,
       "explanation": "Test guides."
     },
@@ -1558,12 +1258,7 @@ export const pool: MasterPool = {
       "topic": "documentation-fundamentals",
       "section": "Documentation version control",
       "question": "Where should documentation live so it matches each code version?",
-      "options": [
-        "In email",
-        "On sticky notes",
-        "In the same repository as the code",
-        "In a personal drive"
-      ],
+      "options": ["In email threads", "On sticky notes", "In the code's repository", "In a personal drive"],
       "correct": 2,
       "explanation": "Version control."
     }

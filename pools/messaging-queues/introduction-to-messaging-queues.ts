@@ -10,48 +10,28 @@ export const pool: TopicPool = {
     {
       "section": "What is a messaging queue?",
       "question": "What is the primary purpose of a messaging queue?",
-      "options": [
-        "To let applications exchange messages asynchronously",
-        "To store application source code",
-        "To replace all databases",
-        "To manage network addresses"
-      ],
+      "options": ["Let apps exchange messages asynchronously", "Store application source code safely", "Replace every database in the company", "Manage network addresses between servers"],
       "correct": 0,
       "explanation": "A queue lets applications exchange information without talking directly at the same time."
     },
     {
       "section": "What is a messaging queue?",
       "question": "Instead of Application A calling Application B directly, what does A do in a messaging design?",
-      "options": [
-        "Sends a message to a messaging system for B to retrieve when ready",
-        "Waits on an open connection to B",
-        "Writes to B's database directly",
-        "Emails B's administrator"
-      ],
+      "options": ["Sends a message for B to pick up when ready", "Holds an open connection until B replies", "Writes the data into B's database directly", "Emails B's administrator about the request"],
       "correct": 0,
       "explanation": "A sends to the messaging system; B retrieves later."
     },
     {
       "section": "What is a messaging queue?",
       "question": "What is the software that sits between applications and manages messaging called?",
-      "options": [
-        "A compiler",
-        "Middleware, or a message broker",
-        "A load balancer",
-        "A firewall"
-      ],
+      "options": ["A compiler", "Middleware, or a broker", "A load balancer", "A firewall"],
       "correct": 1,
       "explanation": "Middleware / message broker."
     },
     {
       "section": "What is a messaging queue?",
       "question": "Do the sending and receiving applications need to be running at the same moment?",
-      "options": [
-        "Yes, always",
-        "No, the receiver can process the message later",
-        "Only for small messages",
-        "Only on Windows"
-      ],
+      "options": ["Yes — both must be up", "No — B can process it later", "Only for small messages", "Only on Windows servers"],
       "correct": 1,
       "explanation": "That's the point of a queue."
     },
@@ -70,24 +50,14 @@ export const pool: TopicPool = {
     {
       "section": "Example: an online shopping application",
       "question": "Which tasks in the shopping example can process the order message independently?",
-      "options": [
-        "Only payment",
-        "Only the database",
-        "Payment, inventory, confirmation and warehouse notification",
-        "None of them"
-      ],
+      "options": ["Only the payment step", "Only the database write", "Payment, inventory, confirmation, warehouse", "None — they run strictly in sequence"],
       "correct": 2,
       "explanation": "Each reacts on its own."
     },
     {
       "section": "Example: an online shopping application",
       "question": "Why is a messaging design helpful when the warehouse system is slow?",
-      "options": [
-        "It makes the warehouse faster",
-        "It deletes slow orders",
-        "It stops all processing",
-        "A slow step doesn't hold up the others"
-      ],
+      "options": ["It makes the warehouse faster", "It deletes slow orders", "It stops all processing", "Slow steps don't block others"],
       "correct": 3,
       "explanation": "Independent processing."
     },
@@ -130,12 +100,7 @@ export const pool: TopicPool = {
     {
       "section": "Why use messaging queues?",
       "question": "Applications don't have to wait for processing to finish. Which advantage is this?",
-      "options": [
-        "Decoupling",
-        "Asynchronous processing",
-        "Integration",
-        "Ordering"
-      ],
+      "options": ["Loose coupling of apps", "Asynchronous processing", "System integration", "Guaranteed ordering"],
       "correct": 1,
       "explanation": "Asynchronous processing."
     },
@@ -166,12 +131,7 @@ export const pool: TopicPool = {
     {
       "section": "Why use messaging queues?",
       "question": "Is reliability of stored messages automatic in every setup?",
-      "options": [
-        "No, it depends on configuration",
-        "Yes, always",
-        "Only in Kafka",
-        "Only on weekends"
-      ],
+      "options": ["No — it depends on configuration", "Yes — every broker guarantees it", "Only in Kafka clusters", "Only for small messages"],
       "correct": 0,
       "explanation": "Subject to configuration."
     },
@@ -346,24 +306,14 @@ export const pool: TopicPool = {
     {
       "section": "Important messaging terminology",
       "question": "What is a consumer?",
-      "options": [
-        "An application that sends messages",
-        "A network cable",
-        "An application that receives and processes messages",
-        "A message header"
-      ],
+      "options": ["An app that sends messages", "The broker between apps", "An app that receives and processes", "A message header field"],
       "correct": 2,
       "explanation": "Consumer definition."
     },
     {
       "section": "Important messaging terminology",
       "question": "What is a broker?",
-      "options": [
-        "A message payload",
-        "A consumer password",
-        "A type of queue",
-        "The middleware that manages messaging"
-      ],
+      "options": ["A message payload", "A consumer password", "A type of queue", "The managing middleware"],
       "correct": 3,
       "explanation": "Broker definition."
     },
@@ -382,60 +332,35 @@ export const pool: TopicPool = {
     {
       "section": "Important messaging terminology",
       "question": "What is a topic?",
-      "options": [
-        "A Windows service",
-        "A named destination or stream that messages are published to",
-        "A firewall rule",
-        "A database index"
-      ],
+      "options": ["A Windows background service", "A named stream messages go to", "A firewall rule for the broker", "An index on a message table"],
       "correct": 1,
       "explanation": "Topic definition."
     },
     {
       "section": "Important messaging terminology",
       "question": "What is the payload of a message?",
-      "options": [
-        "The broker's address",
-        "The message's retry count only",
-        "The queue's name",
-        "The actual information the message carries"
-      ],
+      "options": ["The broker's address", "Its retry count only", "The queue's name", "The actual data it carries"],
       "correct": 3,
       "explanation": "Payload = business data."
     },
     {
       "section": "Important messaging terminology",
       "question": "What is an acknowledgement?",
-      "options": [
-        "A new message to all consumers",
-        "A confirmation of receipt or successful processing, depending on the technology",
-        "A deleted queue",
-        "A network address"
-      ],
+      "options": ["A new message to all consumers", "Confirmation of receipt or processing", "A notice that the queue was deleted", "The network address of the broker"],
       "correct": 1,
       "explanation": "Acknowledgement definition."
     },
     {
       "section": "Important messaging terminology",
       "question": "What is persistence?",
-      "options": [
-        "Sending messages faster",
-        "Encrypting messages",
-        "Deleting old consumers",
-        "The ability to keep messages beyond short-lived application activity"
-      ],
+      "options": ["Sending messages faster to consumers", "Encrypting every message at rest", "Deleting idle consumers automatically", "Keeping messages beyond app activity"],
       "correct": 3,
       "explanation": "Persistence definition."
     },
     {
       "section": "Important messaging terminology",
       "question": "What is a dead-letter queue?",
-      "options": [
-        "A queue for urgent messages",
-        "A destination for messages that cannot be delivered normally",
-        "A queue that deletes everything",
-        "A backup of the producer"
-      ],
+      "options": ["A queue for urgent messages", "Where undeliverable messages go", "A queue that deletes everything", "A backup of the producer's data"],
       "correct": 1,
       "explanation": "DLQ definition."
     },
@@ -478,72 +403,42 @@ export const pool: TopicPool = {
     {
       "section": "Important messaging terminology",
       "question": "IBM MQ, MSMQ and Kafka all act as what in a messaging design?",
-      "options": [
-        "The broker or messaging middleware",
-        "Producers only",
-        "Payloads",
-        "Consumers only"
-      ],
+      "options": ["The broker or messaging middleware", "Producers, and nothing else", "The payloads being sent", "Consumers, and nothing else"],
       "correct": 0,
       "explanation": "They manage messaging."
     },
     {
       "section": "Knowledge check",
       "question": "Which statement best describes asynchronous communication?",
-      "options": [
-        "The sender waits for a reply every time",
-        "Both apps must be online together",
-        "Messages are always lost",
-        "The sender carries on without waiting for the receiver to finish"
-      ],
+      "options": ["The sender waits for a reply every time", "Both apps must be online together", "Messages are lost if no one is listening", "The sender carries on without waiting"],
       "correct": 3,
       "explanation": "Knowledge check answer."
     },
     {
       "section": "Knowledge check",
       "question": "Which is the key difference between point-to-point and publish/subscribe?",
-      "options": [
-        "Point-to-point is only for Kafka",
-        "Pub/sub never stores messages",
-        "Point-to-point delivers each message to one consumer; pub/sub gives every subscriber a copy",
-        "There is no difference"
-      ],
+      "options": ["Point-to-point is only available in Kafka", "Pub/sub never stores any messages", "P2P: one consumer each; pub/sub: every subscriber", "There is no real difference between them"],
       "correct": 2,
       "explanation": "Knowledge check answer."
     },
     {
       "section": "Why should you know this?",
       "question": "Who relies on messaging systems according to this course?",
-      "options": [
-        "Only video games",
-        "Only small websites",
-        "Banks, insurers, payment processors, retailers and government systems",
-        "Nobody any more"
-      ],
+      "options": ["Mainly video game studios and media", "Mainly small websites and blogs", "Banks, insurers, payments, retail, government", "Nobody — it's been replaced by REST"],
       "correct": 2,
       "explanation": "Enterprise users."
     },
     {
       "section": "Why should you know this?",
       "question": "Why do application support engineers need messaging knowledge?",
-      "options": [
-        "To write CSS",
-        "To design logos",
-        "To buy servers",
-        "To find where a message is when something goes wrong"
-      ],
+      "options": ["To write CSS for dashboards", "To design support portals", "To buy and size servers", "To find where a message went"],
       "correct": 3,
       "explanation": "Troubleshooting."
     },
     {
       "section": "Why should you know this?",
       "question": "A ticket says 'orders are not arriving'. What should you check first instead of guessing?",
-      "options": [
-        "The queue, the consumer and the dead-letter queue",
-        "The font settings",
-        "The company logo",
-        "The developer's laptop"
-      ],
+      "options": ["The queue, the consumer, and the DLQ", "The application's font settings", "The company's branding guidelines", "The developer's local laptop"],
       "correct": 0,
       "explanation": "Use case 3."
     },

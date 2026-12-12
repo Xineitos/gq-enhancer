@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A bug shows customer deposits as a bank asset. What's wrong?",
-      "options": [
-        "Deposits are equity",
-        "Deposits are income",
-        "Nothing is wrong",
-        "Customer deposits are a liability for the bank"
-      ],
+      "options": ["Deposits should be shown as equity", "Deposits should be shown as income", "Nothing is wrong with that", "Deposits are a liability for the bank"],
       "correct": 3,
       "explanation": "Use case 3."
     },
     {
       "section": "Why should you know this?",
       "question": "Why does a bank care so much about failed loan repayments?",
-      "options": [
-        "They increase profit",
-        "They don't affect the bank",
-        "They only affect marketing",
-        "They reduce interest income and can eat into capital"
-      ],
+      "options": ["They increase the bank's profit", "They don't affect the bank at all", "They only affect marketing plans", "They cut interest income and capital"],
       "correct": 3,
       "explanation": "Use case 1."
     },
     {
       "section": "How banks earn money",
       "question": "What is a bank's main source of income?",
-      "options": [
-        "Selling branches",
-        "Printing money",
-        "Interest: charging borrowers more than it pays depositors",
-        "Government grants"
-      ],
+      "options": ["Selling branches to other banks", "Printing money for its customers", "Interest: charging more than it pays", "Grants from the government"],
       "correct": 2,
       "explanation": "Interest margin."
     },
@@ -58,24 +43,14 @@ export const pool: TopicPool = {
     {
       "section": "How banks earn money",
       "question": "What is the difference between the lending rate and the deposit rate called?",
-      "options": [
-        "Capital",
-        "The bank's margin or spread",
-        "Reserve",
-        "Liquidity"
-      ],
+      "options": ["The bank's capital", "The margin or spread", "The bank's reserve", "The bank's liquidity"],
       "correct": 1,
       "explanation": "Spread."
     },
     {
       "section": "How banks earn money",
       "question": "What constrains a bank's ability to create deposits through lending?",
-      "options": [
-        "Nothing at all",
-        "Only the number of branches",
-        "Only staff numbers",
-        "Capital, liquidity, funding, regulation and risk"
-      ],
+      "options": ["Nothing at all — it's unlimited", "Only the number of branches it runs", "Only the number of staff it employs", "Capital, liquidity, funding, rules, risk"],
       "correct": 3,
       "explanation": "Constraints."
     },
@@ -154,12 +129,7 @@ export const pool: TopicPool = {
     {
       "section": "The profitability example",
       "question": "What does the simplified profit figure exclude?",
-      "options": [
-        "Interest income",
-        "Credit losses, tax and other expenses",
-        "Fees",
-        "Operating costs"
-      ],
+      "options": ["Interest income from the bank's loans", "Credit losses, tax and other expenses", "Fees that are charged to customers", "Operating costs of the bank's branches"],
       "correct": 1,
       "explanation": "Simplification."
     },
@@ -202,60 +172,35 @@ export const pool: TopicPool = {
     {
       "section": "The bank balance sheet",
       "question": "Why is a customer deposit a liability for the bank?",
-      "options": [
-        "The bank owns it",
-        "It's income",
-        "The bank must give the money back",
-        "It's equity"
-      ],
+      "options": ["The bank owns the deposited money", "It's income for the bank", "The bank must give the money back", "It's part of the bank's equity"],
       "correct": 2,
       "explanation": "Owed to customer."
     },
     {
       "section": "The bank balance sheet",
       "question": "What is equity?",
-      "options": [
-        "The owners' stake, which absorbs losses",
-        "Customer deposits",
-        "Loans",
-        "Reserves"
-      ],
+      "options": ["The owners' stake, which absorbs losses", "Customer deposits held by the bank", "Loans the bank has made", "Reserves held at the central bank"],
       "correct": 0,
       "explanation": "Equity."
     },
     {
       "section": "The bank balance sheet",
       "question": "A customer deposits $500 cash. What happens on the bank's balance sheet?",
-      "options": [
-        "Equity increases by $500",
-        "Loans increase",
-        "Nothing changes",
-        "Cash (asset) and deposits (liability) both increase by $500"
-      ],
+      "options": ["Equity increases by $500", "Loans increase by $500", "Nothing changes on the balance sheet", "Cash and deposits both rise by $500"],
       "correct": 3,
       "explanation": "Both sides."
     },
     {
       "section": "The bank balance sheet",
       "question": "The bank makes a $1,000 loan paid into the borrower's account. What changes?",
-      "options": [
-        "Cash and equity fall",
-        "Only equity rises",
-        "Nothing",
-        "Loans (asset) and deposits (liability) both increase"
-      ],
+      "options": ["Cash and equity both fall by $1,000", "Only equity rises by $1,000", "Nothing changes on the balance sheet", "Loans and deposits both rise by $1,000"],
       "correct": 3,
       "explanation": "Loan creation."
     },
     {
       "section": "The bank balance sheet",
       "question": "A customer withdraws $200 cash. What happens?",
-      "options": [
-        "Equity falls",
-        "Loans fall",
-        "Cash (asset) and deposits (liability) both fall by $200",
-        "Assets rise"
-      ],
+      "options": ["Equity falls by $200 on the balance sheet", "Loans fall by $200 on the balance sheet", "Cash and deposits both fall by $200", "Total assets rise by $200 overall"],
       "correct": 2,
       "explanation": "Withdrawal."
     },
@@ -274,48 +219,28 @@ export const pool: TopicPool = {
     {
       "section": "Liquidity, capital and reserves",
       "question": "What is liquidity?",
-      "options": [
-        "The owners' stake",
-        "The ability to meet cash demands, such as withdrawals, when they arrive",
-        "The bank's profit",
-        "The number of branches"
-      ],
+      "options": ["The owners' stake held in the bank", "Meeting cash demands as they arrive", "The bank's profit for the full year", "The number of branches the bank runs"],
       "correct": 1,
       "explanation": "Liquidity."
     },
     {
       "section": "Liquidity, capital and reserves",
       "question": "What is capital?",
-      "options": [
-        "Customer deposits",
-        "Cash in ATMs",
-        "The equity cushion that absorbs losses",
-        "Loan applications"
-      ],
+      "options": ["Customer deposits held by the bank", "Cash loaded into the bank's ATMs", "The equity cushion that absorbs losses", "Loan applications waiting for approval"],
       "correct": 2,
       "explanation": "Capital."
     },
     {
       "section": "Liquidity, capital and reserves",
       "question": "What do banks use their central bank reserves for?",
-      "options": [
-        "Paying staff",
-        "Marketing",
-        "Printing cards",
-        "Settling payments with other banks"
-      ],
+      "options": ["Paying staff salaries each month", "Funding marketing campaigns", "Printing new cards for customers", "Settling payments with other banks"],
       "correct": 3,
       "explanation": "Reserves."
     },
     {
       "section": "Liquidity, capital and reserves",
       "question": "What is credit allocation?",
-      "options": [
-        "Allocating desks",
-        "Deciding who gets loans and on what terms",
-        "Printing money",
-        "Setting tax rates"
-      ],
+      "options": ["Allocating desks to staff in branches", "Deciding who gets loans and on what terms", "Printing money for the economy", "Setting tax rates for borrowers"],
       "correct": 1,
       "explanation": "Credit allocation."
     },
@@ -490,36 +415,21 @@ export const pool: TopicPool = {
     {
       "section": "Correspondent banking and core banking systems",
       "question": "What is correspondent banking?",
-      "options": [
-        "A bank writing letters to customers",
-        "A central bank programme",
-        "A type of loan",
-        "One bank holding an account with another, often abroad, to make and receive payments there"
-      ],
+      "options": ["A bank writing letters to its customers", "A central bank programme for lending", "A type of loan between banks", "A bank's account at another bank, to pay there"],
       "correct": 3,
       "explanation": "Correspondent banking."
     },
     {
       "section": "Correspondent banking and core banking systems",
       "question": "What is the core banking system?",
-      "options": [
-        "The central software holding accounts, balances and the ledger, processing deposits, withdrawals and transfers",
-        "The bank's website only",
-        "The HR system",
-        "A card network"
-      ],
+      "options": ["The core software for accounts and the ledger", "The bank's public website, and nothing more", "The HR system that pays the bank's staff", "A card network that routes card payments"],
       "correct": 0,
       "explanation": "Core banking."
     },
     {
       "section": "Correspondent banking and core banking systems",
       "question": "Why is correspondent banking important for international payments?",
-      "options": [
-        "It sets exchange rates",
-        "It issues currency",
-        "It lets payments reach banks with no direct relationship",
-        "It replaces SWIFT"
-      ],
+      "options": ["It sets the exchange rates for currencies", "It issues currency for foreign banks", "It lets payments reach banks with no direct link", "It replaces SWIFT for international payments"],
       "correct": 2,
       "explanation": "Reach."
     },
@@ -550,24 +460,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: build a bank balance sheet",
       "question": "After each step of the practical, what must you check?",
-      "options": [
-        "Cash equals equity",
-        "Assets equal liabilities plus equity",
-        "Loans equal deposits",
-        "Income equals expenses"
-      ],
+      "options": ["Cash equals the bank's equity", "Assets = liabilities + equity", "Loans equal the deposits held", "Income equals total expenses"],
       "correct": 1,
       "explanation": "Balance check."
     },
     {
       "section": "Front, middle and back office",
       "question": "Why does the middle office check the front office?",
-      "options": [
-        "To make sales",
-        "To print statements",
-        "To design ads",
-        "To control risk and ensure compliance"
-      ],
+      "options": ["To make more sales for the bank", "To print customer statements", "To design adverts for products", "To control risk and ensure compliance"],
       "correct": 3,
       "explanation": "Controls."
     },
@@ -598,12 +498,7 @@ export const pool: TopicPool = {
     {
       "section": "Liquidity, capital and reserves",
       "question": "Capital vs liquidity: which absorbs losses and which meets cash demands?",
-      "options": [
-        "Both absorb losses",
-        "Liquidity absorbs losses",
-        "Neither",
-        "Capital absorbs losses; liquidity meets cash demands"
-      ],
+      "options": ["Both absorb losses equally well", "Liquidity absorbs the losses", "Neither absorbs any losses", "Capital: losses; liquidity: cash"],
       "correct": 3,
       "explanation": "Distinction."
     }

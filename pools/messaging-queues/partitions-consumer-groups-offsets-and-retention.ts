@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka partitions",
       "question": "What do partitions do to a topic?",
-      "options": [
-        "Merge it with other topics",
-        "Delete old events",
-        "Encrypt it",
-        "Divide it into smaller ordered sequences"
-      ],
+      "options": ["Merge it with other topics", "Delete the oldest events", "Encrypt the topic's data", "Split it into ordered logs"],
       "correct": 3,
       "explanation": "Partitions."
     },
     {
       "section": "Understanding Kafka partitions",
       "question": "How do partitions help Kafka scale?",
-      "options": [
-        "They reduce the number of events",
-        "They remove the need for brokers",
-        "They spread storage and processing across brokers",
-        "They make topics single-threaded"
-      ],
+      "options": ["They reduce the event count", "They remove the need for brokers", "They spread load across brokers", "They make topics single-threaded"],
       "correct": 2,
       "explanation": "Distribution."
     },
@@ -59,12 +49,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka partitions",
       "question": "Is each event stored in every partition of the topic?",
-      "options": [
-        "No, each event lands in one partition",
-        "Yes, all of them",
-        "Only in partition 0",
-        "Only in the last partition"
-      ],
+      "options": ["No — each goes to one partition", "Yes — it's copied to all of them", "Only into partition 0", "Only into the last partition"],
       "correct": 0,
       "explanation": "One partition per record."
     },
@@ -95,24 +80,14 @@ export const pool: TopicPool = {
     {
       "section": "Partition rules to remember",
       "question": "All events for customer 42 must stay in order. What should you do?",
-      "options": [
-        "Use the customer ID as the record key",
-        "Use a random key",
-        "Use many topics",
-        "Turn off retention"
-      ],
+      "options": ["Use the customer ID as the key", "Use a random key per event", "Use a separate topic per event", "Turn off retention for it"],
       "correct": 0,
       "explanation": "Same key, same partition."
     },
     {
       "section": "Partition rules to remember",
       "question": "A topic has 3 partitions and a consumer group has 5 consumers. How many are actively consuming?",
-      "options": [
-        "5",
-        "1",
-        "15",
-        "3; the extra 2 sit idle"
-      ],
+      "options": ["All 5 consume in parallel", "Only 1 consumes at a time", "15, one per pair", "3; the extra 2 sit idle"],
       "correct": 3,
       "explanation": "Rule 3."
     },
@@ -131,12 +106,7 @@ export const pool: TopicPool = {
     {
       "section": "Partition rules to remember",
       "question": "What can adding partitions to an existing topic affect?",
-      "options": [
-        "Nothing at all",
-        "The broker's IP address",
-        "The topic name",
-        "Ordering and how keys are distributed"
-      ],
+      "options": ["Nothing at all", "The broker's IP address", "The topic's name", "Ordering and key spread"],
       "correct": 3,
       "explanation": "Rule 4."
     },
@@ -155,12 +125,7 @@ export const pool: TopicPool = {
     {
       "section": "Partition rules to remember",
       "question": "Processing is too slow with 3 partitions and 3 consumers. What does adding a 4th consumer do?",
-      "options": [
-        "Doubles throughput",
-        "Breaks the topic",
-        "Nothing useful; it sits idle without a 4th partition",
-        "Deletes events"
-      ],
+      "options": ["It doubles throughput", "It breaks the topic", "Nothing — it sits idle", "It deletes events"],
       "correct": 2,
       "explanation": "Partition limit."
     },
@@ -179,12 +144,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka consumer groups",
       "question": "What does a consumer group let several consumer instances do?",
-      "options": [
-        "Share the processing work of a topic",
-        "Each read every event twice",
-        "Write to the topic",
-        "Delete partitions"
-      ],
+      "options": ["Share a topic's processing work", "Each read every event twice", "Write events to the topic", "Delete partitions as they go"],
       "correct": 0,
       "explanation": "Sharing work."
     },
@@ -240,12 +200,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka consumer groups",
       "question": "A second consumer group subscribes to the orders topic. What does it get?",
-      "options": [
-        "Its own independent processing of the retained events",
-        "Nothing, the first group consumed them",
-        "Half the events",
-        "Only new events of the first group"
-      ],
+      "options": ["Its own independent read of retained events", "Nothing — the first group used them up", "Half the events, split with the first group", "Only events the first group skipped"],
       "correct": 0,
       "explanation": "Independent groups."
     },
@@ -288,12 +243,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka offsets",
       "question": "What does an offset identify?",
-      "options": [
-        "The position of a record within a partition",
-        "A broker's address",
-        "A consumer's password",
-        "A topic's policy"
-      ],
+      "options": ["A record's position in a partition", "A broker's network address", "A consumer's password", "A topic's retention policy"],
       "correct": 0,
       "explanation": "Offset."
     },
@@ -337,36 +287,21 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka offsets",
       "question": "A consumer fails and restarts. Where can it resume?",
-      "options": [
-        "Always from offset 0",
-        "From its committed offset, subject to configuration and retention",
-        "From a random position",
-        "It can't resume"
-      ],
+      "options": ["Always from offset 0 of the partition", "Its committed offset, within retention", "The latest offset, skipping everything", "It can't resume once it has failed"],
       "correct": 1,
       "explanation": "Committed offset."
     },
     {
       "section": "Understanding Kafka offsets",
       "question": "Are offsets unique across the whole topic?",
-      "options": [
-        "Yes, global across partitions",
-        "Only for keyed records",
-        "No, they're positions within each partition",
-        "Only in partition 0"
-      ],
+      "options": ["Yes — global across the topic", "Only for keyed records", "No — per partition", "Only in partition 0"],
       "correct": 2,
       "explanation": "Per partition."
     },
     {
       "section": "Understanding Kafka offsets",
       "question": "A consumer committed offset 3 in partition 0 and restarts. What does it read next?",
-      "options": [
-        "Offset 0 again",
-        "The record after offset 3 (offset 4 onwards)",
-        "Nothing",
-        "Only partition 1"
-      ],
+      "options": ["Offset 0 again, from the start", "The record after it — offset 4 on", "Nothing until a new commit", "Only records in partition 1"],
       "correct": 1,
       "explanation": "Resume after committed position."
     },
@@ -385,12 +320,7 @@ export const pool: TopicPool = {
     {
       "section": "Kafka retention",
       "question": "How long does Kafka keep events?",
-      "options": [
-        "Until one consumer reads them",
-        "According to topic and broker retention configuration",
-        "Forever, always",
-        "For exactly one hour"
-      ],
+      "options": ["Until one consumer has read them", "Per topic and broker retention settings", "Forever — Kafka never deletes events", "Until every consumer group commits"],
       "correct": 1,
       "explanation": "Retention config."
     },
@@ -445,24 +375,14 @@ export const pool: TopicPool = {
     {
       "section": "Kafka retention",
       "question": "What makes event replay possible in Kafka?",
-      "options": [
-        "Events stay in the topic until retention removes them",
-        "Producers resend everything",
-        "Consumers keep copies",
-        "Brokers email events"
-      ],
+      "options": ["Events stay until retention removes them", "Producers resend every event on request", "Consumers keep their own copies", "Brokers forward events to an archive"],
       "correct": 0,
       "explanation": "Retention enables replay."
     },
     {
       "section": "Kafka retention",
       "question": "What is the biggest difference between a Kafka topic and a traditional queue?",
-      "options": [
-        "A received queue message is gone; a consumed Kafka event stays until retention removes it",
-        "Kafka can't store events",
-        "Queues keep messages forever",
-        "There is no difference"
-      ],
+      "options": ["A read queue message is gone; Kafka events stay until retention", "A Kafka topic can't store events once they're consumed", "Queues keep messages forever; Kafka deletes on read", "There's no real difference between the two"],
       "correct": 0,
       "explanation": "Key difference."
     },
@@ -481,12 +401,7 @@ export const pool: TopicPool = {
     {
       "section": "Consumer lag",
       "question": "What is consumer lag?",
-      "options": [
-        "The difference between the latest records available and the consumer's progress",
-        "The broker's network delay",
-        "The time to create a topic",
-        "The number of partitions"
-      ],
+      "options": ["Latest records minus the consumer's progress", "The broker's network round-trip delay", "The time it takes to create a topic", "The number of partitions in the topic"],
       "correct": 0,
       "explanation": "Course definition."
     },
@@ -505,12 +420,7 @@ export const pool: TopicPool = {
     {
       "section": "Consumer lag",
       "question": "What should a support engineer investigate if Kafka consumer lag increases?",
-      "options": [
-        "The computer wallpaper",
-        "Consumer processing rate and partition assignment",
-        "The source code editor theme",
-        "The database table colour"
-      ],
+      "options": ["The producer's batch size and linger settings", "Consumer processing rate and partition assignment", "The topic's name, description and owner", "The broker's licence version and support plan"],
       "correct": 1,
       "explanation": "Course quiz answer."
     },
@@ -529,36 +439,21 @@ export const pool: TopicPool = {
     {
       "section": "Consumer lag",
       "question": "Lag rises during a sale and the group already has as many consumers as partitions. What helps scale further?",
-      "options": [
-        "More partitions (with more consumers) or faster processing",
-        "More idle consumers",
-        "Shorter topic names",
-        "A new broker IP"
-      ],
+      "options": ["More partitions (and consumers) or faster processing", "More consumers, even beyond the partition count", "Shorter topic names to reduce overhead", "A new IP address for the busiest broker"],
       "correct": 0,
       "explanation": "Partition limit."
     },
     {
       "section": "Consumer lag",
       "question": "Lag is zero and stays flat. What does that mean?",
-      "options": [
-        "Consumers are broken",
-        "The topic is deleted",
-        "Retention is off",
-        "Consumers are keeping up with producers"
-      ],
+      "options": ["The consumers are broken", "The topic was deleted", "Retention is switched off", "Consumers keep up"],
       "correct": 3,
       "explanation": "Healthy."
     },
     {
       "section": "Why should you know this?",
       "question": "Which Kafka ideas are most often confused by people who only know traditional queues?",
-      "options": [
-        "Brokers and clusters only",
-        "Headers and payloads",
-        "Producers and topics only",
-        "Partitions, consumer groups and offsets"
-      ],
+      "options": ["Brokers and clusters only", "Headers and payloads", "Producers and topics only", "Partitions, groups, offsets"],
       "correct": 3,
       "explanation": "Lesson intro."
     },
@@ -577,36 +472,21 @@ export const pool: TopicPool = {
     {
       "section": "Understanding Kafka consumer groups",
       "question": "A consumer in a group crashes. What happens to its partition?",
-      "options": [
-        "It's reassigned to another consumer in the group",
-        "It's deleted",
-        "Its events are lost",
-        "Nothing ever reads it again"
-      ],
+      "options": ["It's reassigned within the group", "The partition is deleted", "Its events are lost", "It's never read again"],
       "correct": 0,
       "explanation": "Rebalance."
     },
     {
       "section": "Partition rules to remember",
       "question": "To get global ordering across all orders, what would you need?",
-      "options": [
-        "A single partition, which limits parallelism",
-        "More partitions",
-        "More consumer groups",
-        "A longer retention time"
-      ],
+      "options": ["One partition, limiting parallelism", "More partitions, one per order", "More consumer groups reading", "A longer retention period"],
       "correct": 0,
       "explanation": "Trade-off."
     },
     {
       "section": "Kafka retention",
       "question": "A new analytics team wants to process the last 7 days of orders. What makes that possible?",
-      "options": [
-        "Persistence in MSMQ",
-        "Retention of at least 7 days on the topic",
-        "An IBM MQ channel",
-        "Deleting offsets"
-      ],
+      "options": ["MSMQ persistence on the topic", "Retention of 7+ days on the topic", "An IBM MQ channel to the topic", "Resetting the group's offsets only"],
       "correct": 1,
       "explanation": "Replay within retention."
     }

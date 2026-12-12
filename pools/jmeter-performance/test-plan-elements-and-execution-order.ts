@@ -46,12 +46,7 @@ export const pool: TopicPool = {
     {
       "section": "How JMeter works",
       "question": "Which protocols can JMeter send?",
-      "options": [
-        "HTTP, JDBC, JMS, FTP and more",
-        "Only HTTP",
-        "Only TCP",
-        "Only SMTP"
-      ],
+      "options": ["HTTP, JDBC, JMS, FTP and more", "Only HTTP and HTTPS requests", "Only raw TCP socket traffic", "HTTP plus WebSocket, nothing else"],
       "correct": 0,
       "explanation": "Protocol-level tool."
     },
@@ -214,12 +209,7 @@ export const pool: TopicPool = {
     {
       "section": "Execution order and scope",
       "question": "Correct order around a sampler?",
-      "options": [
-        "Sampler, Timers, Assertions, Pre-Processors",
-        "Pre-Processors, Timers, Sampler, Post-Processors, Assertions, Listeners",
-        "Listeners, Sampler, Timers",
-        "Assertions, Sampler, Pre-Processors"
-      ],
+      "options": ["Sampler, Timers, Assertions, Pre-Processors, Listeners", "Pre, Timers, Sampler, Post, Assertions, Listeners", "Timers, Pre, Sampler, Assertions, Post, Listeners", "Pre, Sampler, Timers, Post, Listeners, Assertions"],
       "correct": 1,
       "explanation": "Standard execution order."
     },
@@ -262,12 +252,7 @@ export const pool: TopicPool = {
     {
       "section": "Execution order and scope",
       "question": "An element applies to what?",
-      "options": [
-        "Only the whole test plan",
-        "Its parent and all children of that parent",
-        "Only the next sampler",
-        "Nothing until enabled"
-      ],
+      "options": ["Only the whole test plan", "Its parent and that parent's children", "Only the next sampler below it", "Nothing until it's enabled"],
       "correct": 1,
       "explanation": "Scope rule."
     },
@@ -310,12 +295,7 @@ export const pool: TopicPool = {
     {
       "section": "Thread Group settings",
       "question": "What is the ramp-up period?",
-      "options": [
-        "Test duration",
-        "Seconds taken to start all threads",
-        "Think time",
-        "Response timeout"
-      ],
+      "options": ["Total test duration", "Time to start all threads", "Think time per step", "Response timeout"],
       "correct": 1,
       "explanation": "Gradual start."
     },
@@ -382,36 +362,21 @@ export const pool: TopicPool = {
     {
       "section": "Thread Group settings",
       "question": "What is a startup delay?",
-      "options": [
-        "Time to wait before the Thread Group starts",
-        "Delay between requests",
-        "Ramp-down time",
-        "GC pause"
-      ],
+      "options": ["Wait before the group starts", "Delay between requests", "The ramp-down time", "A GC pause"],
       "correct": 0,
       "explanation": "Optional delay."
     },
     {
       "section": "Thread Group settings",
       "question": "Which thread groups run before and after the main test?",
-      "options": [
-        "setUp and tearDown Thread Groups",
-        "Loop and While",
-        "Random and Interleave",
-        "Debug and Summary"
-      ],
+      "options": ["setUp and tearDown Thread Groups", "Loop and While Controllers", "Random and Interleave Controllers", "Debug Sampler and Summary Report"],
       "correct": 0,
       "explanation": "Data prep and cleanup."
     },
     {
       "section": "Transaction Controller vs sampler",
       "question": "What does a Transaction Controller report?",
-      "options": [
-        "Combined time of its child samplers as one business step",
-        "Only the first request",
-        "CPU usage",
-        "Nothing"
-      ],
+      "options": ["Its children's total time as one step", "Only the first request's time", "CPU usage during the step", "Nothing — it's for grouping only"],
       "correct": 0,
       "explanation": "Business-level timing."
     },
@@ -430,24 +395,14 @@ export const pool: TopicPool = {
     {
       "section": "Transaction Controller vs sampler",
       "question": "Why wrap steps in Transaction Controllers?",
-      "options": [
-        "To make tests slower",
-        "To remove errors",
-        "Required by HTTP",
-        "So reports read like the user journey"
-      ],
+      "options": ["To make the tests run slower", "To remove errors from results", "HTTP requires grouping", "Reports read like the journey"],
       "correct": 3,
       "explanation": "Business steps."
     },
     {
       "section": "Groovy: inspect each result",
       "question": "In a JSR223 PostProcessor, what is prev?",
-      "options": [
-        "The next sampler",
-        "The test plan",
-        "The SampleResult that just finished",
-        "The listener"
-      ],
+      "options": ["The next sampler to run", "The whole test plan", "The just-finished SampleResult", "The current listener"],
       "correct": 2,
       "explanation": "Previous result object."
     },
@@ -466,12 +421,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: inspect each result",
       "question": "What does prev.getTime() return?",
-      "options": [
-        "The sample's elapsed time in ms",
-        "The current date",
-        "The thread count",
-        "Bytes received"
-      ],
+      "options": ["Elapsed time in ms", "The current date", "The thread count", "Bytes received"],
       "correct": 0,
       "explanation": "Response time."
     },
@@ -490,12 +440,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: inspect each result",
       "question": "What does this script fail on?",
-      "options": [
-        "Responses larger than 500,000 bytes",
-        "Slow responses",
-        "HTTP 404 only",
-        "Empty cookies"
-      ],
+      "options": ["Responses over 500,000 bytes", "Responses slower than 500 ms", "HTTP 404 responses only", "Responses with empty cookies"],
       "correct": 0,
       "explanation": "Size check.",
       "code": "if (prev.getBytesAsLong() > 500_000) {\n    prev.setSuccessful(false)\n}"
@@ -539,60 +484,35 @@ export const pool: TopicPool = {
     {
       "section": "Test plan elements",
       "question": "Duration Assertion fails a sample when…",
-      "options": [
-        "The body is empty",
-        "Cookies are missing",
-        "It takes longer than a set time",
-        "The user count is high"
-      ],
+      "options": ["The body is empty", "Cookies are missing", "It's slower than a set time", "The user count is high"],
       "correct": 2,
       "explanation": "Time limit."
     },
     {
       "section": "Execution order and scope",
       "question": "Why does placement matter so much in JMeter?",
-      "options": [
-        "JMeter sorts elements alphabetically",
-        "It doesn't matter",
-        "Scope decides which samplers an element affects",
-        "Only colour changes"
-      ],
+      "options": ["JMeter sorts elements by name", "It doesn't matter at all", "Scope decides what it affects", "It only changes the colours"],
       "correct": 2,
       "explanation": "Tree structure."
     },
     {
       "section": "Thread Group settings",
       "question": "Very short ramp-up with many users creates what?",
-      "options": [
-        "A sudden spike at the start",
-        "A soak test",
-        "No load",
-        "A baseline"
-      ],
+      "options": ["A sudden spike at the start", "A long soak at steady load", "Almost no load at all", "A clean baseline run"],
       "correct": 0,
       "explanation": "Gradual ramp avoids accidental spikes."
     },
     {
       "section": "Test plan elements",
       "question": "HTTP Header Manager is used for…",
-      "options": [
-        "Sending headers such as Content-Type or Authorization",
-        "Recording traffic",
-        "Reading CSVs",
-        "Showing graphs"
-      ],
+      "options": ["Sending headers like Authorization", "Recording browser traffic via proxy", "Reading CSV data into variables", "Showing response time graphs"],
       "correct": 0,
       "explanation": "Config element."
     },
     {
       "section": "How JMeter works",
       "question": "Because JMeter doesn't render pages, what isn't measured?",
-      "options": [
-        "Server response time",
-        "Throughput",
-        "Browser rendering and JavaScript time",
-        "Error rate"
-      ],
+      "options": ["Server response time", "Throughput", "Browser render and JS time", "Error rate"],
       "correct": 2,
       "explanation": "Client-side time needs other tools."
     },

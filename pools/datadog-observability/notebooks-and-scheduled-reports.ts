@@ -10,84 +10,49 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Notebooks vs dashboards?",
-      "options": [
-        "Dashboards are for watching; notebooks are for investigating and explaining",
-        "Same thing",
-        "Notebooks are for billing",
-        "Dashboards are for writing"
-      ],
+      "options": ["Dashboards are for watching; notebooks for investigating", "They're the same thing with two names", "Notebooks are for billing; dashboards are for ops", "Dashboards are for writing; notebooks for wallboards"],
       "correct": 0,
       "explanation": "Purpose."
     },
     {
       "section": "Concepts",
       "question": "What do notebooks mix?",
-      "options": [
-        "Only images",
-        "Only code",
-        "Live graphs and text",
-        "Only logs"
-      ],
+      "options": ["Only images pasted from screenshots", "Only code cells that run queries", "Live graphs and text", "Only log lines copied from the explorer"],
       "correct": 2,
       "explanation": "Story with data."
     },
     {
       "section": "Concepts",
       "question": "Good uses for notebooks?",
-      "options": [
-        "Storing passwords",
-        "Billing invoices",
-        "Agent configs",
-        "Incident timelines, capacity reviews and runbooks"
-      ],
+      "options": ["Storing passwords for the whole team", "Billing invoices sent to each team", "Agent configuration files for each host", "Incident timelines, capacity reviews, runbooks"],
       "correct": 3,
       "explanation": "Investigations."
     },
     {
       "section": "Concepts",
       "question": "When would you use a notebook instead of a dashboard?",
-      "options": [
-        "For live wallboards only",
-        "For investigations, postmortems and explanations",
-        "Never",
-        "For alerts"
-      ],
+      "options": ["For live wallboards in the office only", "For investigations, postmortems and explanations", "Never — dashboards do everything", "For alerts sent to on-call"],
       "correct": 1,
       "explanation": "Quiz answer."
     },
     {
       "section": "Concepts",
       "question": "What is spreadsheet-style analysis in notebooks?",
-      "options": [
-        "Exporting to Excel only",
-        "Editing billing",
-        "Pull logs or metrics into a table to filter, group and calculate without queries",
-        "Writing SQL always"
-      ],
+      "options": ["Exporting the data to Excel and nothing else", "Editing billing data for each team", "Tables to filter, group and calculate without queries", "Writing SQL for every calculation"],
       "correct": 2,
       "explanation": "Analysis cells."
     },
     {
       "section": "Concepts",
       "question": "What are scheduled reports?",
-      "options": [
-        "Monitors",
-        "Log archives",
-        "Dashboards emailed as PDFs on a schedule",
-        "Synthetic tests"
-      ],
+      "options": ["Monitors that email when data changes", "Log archives stored as PDF files", "Dashboards emailed as PDFs on a schedule", "Synthetic tests emailed as results"],
       "correct": 2,
       "explanation": "Delivery."
     },
     {
       "section": "Concepts",
       "question": "Who usually receives scheduled reports?",
-      "options": [
-        "Leaders and stakeholders who won't log in",
-        "Only on-call engineers",
-        "Customers' passwords",
-        "Nobody"
-      ],
+      "options": ["Leaders and stakeholders who won't log in", "Only on-call engineers during incidents", "Customers, with their account passwords", "Nobody — reports are only archived"],
       "correct": 0,
       "explanation": "Audience."
     },
@@ -106,36 +71,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Example schedule from the course?",
-      "options": [
-        "Every second",
-        "Once a decade",
-        "Never",
-        "Every Monday at 9:00 to leadership"
-      ],
+      "options": ["Every second, to every user", "Once a decade, to the board", "Never — reports are on demand", "Every Monday at 9:00 to leadership"],
       "correct": 3,
       "explanation": "Weekly."
     },
     {
       "section": "Hands-on lab: write an investigation notebook",
       "question": "What is the lab notebook titled?",
-      "options": [
-        "Billing",
-        "Untitled",
-        "Main",
-        "Investigation: /cpu slowdown"
-      ],
+      "options": ["Billing Overview: Lab", "Untitled Notebook 1", "Main Lab Notebook", "Investigation: /cpu slowdown"],
       "correct": 3,
       "explanation": "Lab notebook."
     },
     {
       "section": "Hands-on lab: write an investigation notebook",
       "question": "What does the first cell explain?",
-      "options": [
-        "The billing plan",
-        "Agent config",
-        "What happened, in markdown",
-        "Nothing"
-      ],
+      "options": ["The billing plan for the lab", "The Agent's configuration", "What happened, in markdown", "Nothing — it's left blank"],
       "correct": 2,
       "explanation": "Context."
     },
@@ -178,24 +128,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: write an investigation notebook",
       "question": "What goes in the conclusion cell?",
-      "options": [
-        "Only thanks",
-        "Passwords",
-        "Nothing",
-        "Root cause, fix and follow-up"
-      ],
+      "options": ["Only a thank-you to the team", "Passwords used during the fix", "Nothing — conclusions are optional", "Root cause, fix and follow-up"],
       "correct": 3,
       "explanation": "Outcome."
     },
     {
       "section": "Hands-on lab: write an investigation notebook",
       "question": "Where is the scheduled report set up?",
-      "options": [
-        "In the Agent",
-        "On the Orders dashboard",
-        "In AWS",
-        "In Kubernetes"
-      ],
+      "options": ["In the Agent's configuration file", "On the Orders dashboard", "In the AWS console's reports", "In a Kubernetes CronJob"],
       "correct": 1,
       "explanation": "Dashboard sharing."
     },
@@ -238,12 +178,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why do notebooks help others follow an investigation?",
-      "options": [
-        "Text explains the story alongside the data",
-        "They hide data",
-        "They're private",
-        "They delete graphs"
-      ],
+      "options": ["Text explains the story alongside the data", "They hide data from other teams", "They're private to the author", "They delete graphs that aren't needed"],
       "correct": 0,
       "explanation": "Storytelling."
     },
@@ -262,24 +197,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Capacity review notebook would include?",
-      "options": [
-        "Only raw logs",
-        "Passwords",
-        "Usage trends plus written conclusions",
-        "Nothing"
-      ],
+      "options": ["Only raw log lines from the period", "Passwords for the capacity tools", "Usage trends plus written conclusions", "Nothing — reviews use dashboards"],
       "correct": 2,
       "explanation": "Planning."
     },
     {
       "section": "Concepts",
       "question": "Runbooks in notebooks are useful because?",
-      "options": [
-        "Steps sit next to the graphs they reference",
-        "Required by law",
-        "They auto-fix issues",
-        "No reason"
-      ],
+      "options": ["Steps sit next to the graphs they use", "Notebooks are required for runbooks", "They fix the issue automatically", "There's no real reason to use them"],
       "correct": 0,
       "explanation": "Actionable docs."
     },
@@ -310,12 +235,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Analysis cells save time by?",
-      "options": [
-        "Grouping and calculating without writing queries",
-        "Writing code for you",
-        "Deleting data",
-        "Exporting billing"
-      ],
+      "options": ["Grouping and calculating with no queries", "Writing the analysis code for you", "Deleting data that isn't needed", "Exporting the data to billing"],
       "correct": 0,
       "explanation": "Quick analysis."
     },
@@ -334,24 +254,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "A postmortem should end with?",
-      "options": [
-        "Blame",
-        "Nothing",
-        "A new incident",
-        "Root cause, fix and follow-up actions"
-      ],
+      "options": ["Blame for whoever caused it", "Nothing — it simply stops", "A new incident for follow-up", "Root cause, fix and follow-ups"],
       "correct": 3,
       "explanation": "Learning."
     },
     {
       "section": "Concepts",
       "question": "Scheduled report frequency should match?",
-      "options": [
-        "How often the audience needs the information",
-        "Every minute always",
-        "Never",
-        "Random"
-      ],
+      "options": ["How often the audience needs it", "Every minute, in every case", "Never — reports are optional", "On a random schedule"],
       "correct": 0,
       "explanation": "Relevance."
     },
@@ -370,96 +280,56 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Notebooks can include which data types?",
-      "options": [
-        "Only metrics",
-        "Only images",
-        "Only text",
-        "Metrics, traces and logs"
-      ],
+      "options": ["Only metrics, not logs or traces", "Only images pasted in", "Only text and headings", "Metrics, traces and logs"],
       "correct": 3,
       "explanation": "Mixed data."
     },
     {
       "section": "Concepts",
       "question": "Why include a trace list in an investigation?",
-      "options": [
-        "Decoration",
-        "Shows example slow or failing requests as evidence",
-        "Required",
-        "To bill"
-      ],
+      "options": ["Decoration to fill the notebook", "Example slow or failing requests as evidence", "Datadog requires trace lists in notebooks", "To bill the team for each trace shown"],
       "correct": 1,
       "explanation": "Evidence."
     },
     {
       "section": "Concepts",
       "question": "Who might read a capacity review notebook?",
-      "options": [
-        "Only the Agent",
-        "Customers' browsers",
-        "Nobody",
-        "Engineering leads and planners"
-      ],
+      "options": ["Only the Datadog Agent", "Customers' browsers", "Nobody at all", "Engineering leads and planners"],
       "correct": 3,
       "explanation": "Stakeholders."
     },
     {
       "section": "Concepts",
       "question": "Why not use a dashboard for a postmortem?",
-      "options": [
-        "Dashboards can't show graphs",
-        "They're private",
-        "Dashboards lack the narrative explaining what happened",
-        "They're paid extra"
-      ],
+      "options": ["Dashboards can't show any graphs", "Dashboards are always private", "They lack a narrative of what happened", "Dashboards cost extra for postmortems"],
       "correct": 2,
       "explanation": "Explanation."
     },
     {
       "section": "Concepts",
       "question": "Scheduled reports reach people who?",
-      "options": [
-        "Only admins",
-        "Don't log in to Datadog",
-        "Only bots",
-        "Only on-call"
-      ],
+      "options": ["Only admins of the account", "Don't log in to Datadog", "Only bots and integrations", "Only the on-call engineers"],
       "correct": 1,
       "explanation": "Reach."
     },
     {
       "section": "Hands-on lab: write an investigation notebook",
       "question": "Which incident does the lab document?",
-      "options": [
-        "A DNS outage",
-        "A billing error",
-        "A login bug",
-        "The /cpu slowdown from the profiler lab"
-      ],
+      "options": ["A DNS outage in the lab VPC", "A billing error on the account", "A login bug in the shop frontend", "The /cpu slowdown from the profiler lab"],
       "correct": 3,
       "explanation": "Reuse earlier lab."
     },
     {
       "section": "Concepts",
       "question": "Notebooks help knowledge sharing by?",
-      "options": [
-        "Deleting old data",
-        "Hiding results",
-        "Replacing docs",
-        "Keeping investigations readable for future teammates"
-      ],
+      "options": ["Deleting old data after each review", "Hiding results from other teams", "Replacing all written documentation", "Keeping investigations readable later"],
       "correct": 3,
       "explanation": "Institutional memory."
     },
     {
       "section": "Concepts",
       "question": "What makes a notebook useful months later?",
-      "options": [
-        "Only graphs with no context",
-        "Clear text, evidence and conclusions",
-        "Passwords",
-        "Nothing"
-      ],
+      "options": ["Only graphs, with no context", "Clear text, evidence and conclusions", "Passwords for the systems", "Nothing at all"],
       "correct": 1,
       "explanation": "Durable record."
     },
@@ -538,48 +408,28 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Notebook vs ticket comment for an incident?",
-      "options": [
-        "Ticket has live graphs",
-        "Same",
-        "Neither",
-        "Notebook keeps live graphs with the explanation"
-      ],
+      "options": ["The ticket can show live graphs too", "They're exactly the same thing", "Neither one can keep live graphs", "The notebook keeps live graphs with notes"],
       "correct": 3,
       "explanation": "Data in context."
     },
     {
       "section": "Concepts",
       "question": "A good notebook for leadership avoids?",
-      "options": [
-        "Unexplained jargon and raw data dumps",
-        "Conclusions",
-        "Graphs",
-        "Summaries"
-      ],
+      "options": ["Unexplained jargon and raw dumps", "Conclusions and short summaries", "Graphs of the key metrics", "A summary paragraph at the top"],
       "correct": 0,
       "explanation": "Readability."
     },
     {
       "section": "Concepts",
       "question": "Why schedule reports instead of asking people to log in?",
-      "options": [
-        "Logins are banned",
-        "Information reaches them reliably",
-        "It's cheaper",
-        "No reason"
-      ],
+      "options": ["Logins are banned for leaders", "Information reaches them reliably", "It's cheaper than logins", "There's no real reason"],
       "correct": 1,
       "explanation": "Push delivery."
     },
     {
       "section": "Concepts",
       "question": "Notebooks can serve as templates for?",
-      "options": [
-        "Repeatable investigations or reviews",
-        "Billing",
-        "Agent installs",
-        "DNS"
-      ],
+      "options": ["Repeatable investigations or reviews", "Billing reports for each team", "Agent installs on new hosts", "DNS changes for the services"],
       "correct": 0,
       "explanation": "Reuse."
     },
@@ -598,12 +448,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Which belongs in a runbook notebook?",
-      "options": [
-        "Customer passwords",
-        "Random memes",
-        "Nothing",
-        "Steps to diagnose with linked graphs"
-      ],
+      "options": ["Customer passwords for testing", "Random memes for morale", "Nothing — runbooks are separate", "Steps to diagnose with linked graphs"],
       "correct": 3,
       "explanation": "Operational guide."
     }

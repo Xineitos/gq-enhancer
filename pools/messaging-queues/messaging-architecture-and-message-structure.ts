@@ -22,24 +22,14 @@ export const pool: TopicPool = {
     {
       "section": "How a message travels through a messaging system",
       "question": "After creating a message, what does the producer do?",
-      "options": [
-        "Sends it to a messaging destination such as a queue or topic",
-        "Processes it itself",
-        "Deletes it",
-        "Sends it to the consumer's database"
-      ],
+      "options": ["Sends it to a destination, e.g. a queue or topic", "Processes it itself before anything else", "Deletes it once it's been logged", "Writes it to the consumer's database"],
       "correct": 0,
       "explanation": "Step 2."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "What does the messaging system do when it receives a message?",
-      "options": [
-        "Deletes it immediately",
-        "Sends it back to the producer",
-        "Accepts and stores it according to its configuration",
-        "Prints it"
-      ],
+      "options": ["Deletes it right away", "Sends it back to the producer", "Accepts and stores it per its config", "Prints it to the console"],
       "correct": 2,
       "explanation": "Step 3."
     },
@@ -70,12 +60,7 @@ export const pool: TopicPool = {
     {
       "section": "How a message travels through a messaging system",
       "question": "What is the final step of the message journey?",
-      "options": [
-        "The producer creates a new queue",
-        "The consumer deletes the broker",
-        "The messaging system records completion or acknowledgement according to its delivery model",
-        "Nothing is recorded"
-      ],
+      "options": ["The producer creates a new queue for the reply", "The consumer deletes the message from the broker", "Completion or ack is recorded per its model", "Nothing at all is recorded at the very end"],
       "correct": 2,
       "explanation": "Step 6."
     },
@@ -94,60 +79,35 @@ export const pool: TopicPool = {
     {
       "section": "How a message travels through a messaging system",
       "question": "Which step comes immediately before 'a consumer retrieves the message'?",
-      "options": [
-        "The consumer processes the message",
-        "Completion is recorded",
-        "The producer creates the message",
-        "The messaging system accepts and stores the message"
-      ],
+      "options": ["The consumer processes it", "Completion is recorded", "The producer creates it", "The system accepts and stores it"],
       "correct": 3,
       "explanation": "Store comes before retrieve."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "Which step comes immediately after 'a consumer retrieves the message'?",
-      "options": [
-        "The producer sends it",
-        "The consumer processes the message",
-        "The message is stored",
-        "The producer creates it"
-      ],
+      "options": ["The producer sends it", "The consumer processes it", "The message is stored", "The producer creates it"],
       "correct": 1,
       "explanation": "Retrieve, then process."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "When troubleshooting a missing message, what question does the journey help you answer?",
-      "options": [
-        "Which step did the message reach?",
-        "Which font was used?",
-        "Who wrote the code?",
-        "How old is the server?"
-      ],
+      "options": ["Which step did the message reach?", "Which font did the producer use?", "Who wrote the consumer code?", "How old is the broker server?"],
       "correct": 0,
       "explanation": "Find the failing step."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "The message is on the queue but nothing processed it. Which step likely failed?",
-      "options": [
-        "A consumer retrieving or processing it",
-        "The producer creating it",
-        "The broker storing it",
-        "None"
-      ],
+      "options": ["A consumer getting or processing it", "The producer creating it correctly", "The broker accepting and storing it", "None — the message never arrived"],
       "correct": 0,
       "explanation": "It reached storage."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "The producer logs 'sent', but the destination is empty. Which steps should you check?",
-      "options": [
-        "Sending to the destination and the system accepting and storing it",
-        "Consumer processing only",
-        "Acknowledgement only",
-        "Nothing; it's fine"
-      ],
+      "options": ["Sending, and the system accepting and storing it", "Consumer processing, and nothing else", "Acknowledgement only, at the very end", "Nothing — the log says it's fine"],
       "correct": 0,
       "explanation": "Between send and store."
     },
@@ -178,12 +138,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding message structure",
       "question": "What do headers or metadata describe?",
-      "options": [
-        "Only the business data",
-        "The consumer's password",
-        "The message itself, such as type, sender or expiry",
-        "The broker's IP address"
-      ],
+      "options": ["Only the business data itself", "The consumer's credentials", "The message: type, sender, expiry", "The broker's network address"],
       "correct": 2,
       "explanation": "Headers describe the message."
     },
@@ -202,12 +157,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding message structure",
       "question": "What is correlation information used for?",
-      "options": [
-        "Linking related messages, such as a reply to its request",
-        "Encrypting the payload",
-        "Deleting old messages",
-        "Choosing the broker"
-      ],
+      "options": ["Linking related messages, e.g. reply to request", "Encrypting the payload before sending", "Deleting old messages once replied to", "Choosing which broker handles it"],
       "correct": 0,
       "explanation": "Correlation links messages."
     },
@@ -226,12 +176,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding message structure",
       "question": "Which parts of a message are optional according to the course?",
-      "options": [
-        "The payload always",
-        "The identifier only",
-        "Nothing is optional",
-        "Correlation information, timestamp and expiration information"
-      ],
+      "options": ["The payload, in every case", "The identifier, and nothing else", "Nothing — every part is required", "Correlation, timestamp and expiry"],
       "correct": 3,
       "explanation": "Optional parts."
     },
@@ -371,24 +316,14 @@ export const pool: TopicPool = {
     {
       "section": "Example JSON payload",
       "question": "Why is a clear eventType useful when several event kinds share one destination?",
-      "options": [
-        "It makes messages smaller",
-        "Consumers can tell what happened and handle each kind correctly",
-        "It encrypts the message",
-        "It deletes old messages"
-      ],
+      "options": ["It makes messages smaller to send", "Consumers can tell each kind apart and handle it", "It encrypts the message body", "It deletes older messages of that kind"],
       "correct": 1,
       "explanation": "Routing by type."
     },
     {
       "section": "Example JSON payload",
       "question": "messageId vs orderId: which would stay the same if the same order event were sent twice?",
-      "options": [
-        "messageId always",
-        "Neither",
-        "orderId (the business key)",
-        "The timestamp"
-      ],
+      "options": ["messageId, in every case", "Neither of the two", "orderId (the business key)", "The timestamp field"],
       "correct": 2,
       "explanation": "Business key identifies the order; a resend may get a new message ID."
     },
@@ -407,36 +342,21 @@ export const pool: TopicPool = {
     {
       "section": "Producers, destinations and consumers",
       "question": "What does a consumer need to know to read a message?",
-      "options": [
-        "The destination and the message format",
-        "The producer's source code",
-        "The producer's IP only",
-        "Nothing"
-      ],
+      "options": ["The destination and the format", "The producer's source code", "Only the producer's IP address", "Nothing at all"],
       "correct": 0,
       "explanation": "Destination and format."
     },
     {
       "section": "Producers, destinations and consumers",
       "question": "What does decoupling mean in practice?",
-      "options": [
-        "Producer and consumer share one process",
-        "Messages are never stored",
-        "Consumers call producers directly",
-        "Either side can change, scale or restart without the other changing, as long as they agree on destination and format"
-      ],
+      "options": ["Producer and consumer run inside one shared process", "Messages are never stored by the messaging system", "Consumers call the producers directly to get data", "Each side changes freely if destination and format hold"],
       "correct": 3,
       "explanation": "Decoupling in practice."
     },
     {
       "section": "Producers, destinations and consumers",
       "question": "What is serialization?",
-      "options": [
-        "Deleting old messages",
-        "Sorting queues alphabetically",
-        "Encrypting the broker",
-        "Turning the payload into bytes, for example JSON, to send it"
-      ],
+      "options": ["Deleting old messages from a queue", "Sorting queues alphabetically by name", "Encrypting the broker's storage", "Turning the payload into bytes, e.g. JSON"],
       "correct": 3,
       "explanation": "Serialization."
     },
@@ -455,12 +375,7 @@ export const pool: TopicPool = {
     {
       "section": "Producers, destinations and consumers",
       "question": "Why does a shared schema matter between producer and consumer?",
-      "options": [
-        "It makes the network faster",
-        "Both depend on the message format to understand it",
-        "It's required by Windows",
-        "It isn't important"
-      ],
+      "options": ["It makes the network faster", "Both rely on the format to understand it", "Windows requires a shared schema", "It isn't important at all"],
       "correct": 1,
       "explanation": "Shared contract."
     },
@@ -503,24 +418,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why should a developer design messages carefully?",
-      "options": [
-        "Messages are never read",
-        "It only affects colours",
-        "Other teams rely on the structure to process them",
-        "Brokers ignore structure"
-      ],
+      "options": ["Messages are never actually read", "It only affects how they're displayed", "Other teams rely on the structure", "Brokers ignore the structure"],
       "correct": 2,
       "explanation": "Shared contract."
     },
     {
       "section": "Why should you know this?",
       "question": "Which use case in the lesson shows correlation information at work?",
-      "options": [
-        "A correlation ID links a payment reply back to the original order request",
-        "A queue being deleted",
-        "A consumer crashing",
-        "A broker restart"
-      ],
+      "options": ["A correlation ID links a payment reply to its order", "A queue being deleted when no longer needed", "A consumer crashing in the middle of a message", "A broker restarting during the night"],
       "correct": 0,
       "explanation": "Use case 3."
     },
@@ -551,12 +456,7 @@ export const pool: TopicPool = {
     {
       "section": "Understanding message structure",
       "question": "Which part is mandatory in every useful message?",
-      "options": [
-        "An expiration time",
-        "A correlation ID",
-        "A payload carrying the business information",
-        "A reply queue"
-      ],
+      "options": ["An expiration time header", "A correlation ID header", "A payload with the business data", "A reply-to queue name in headers"],
       "correct": 2,
       "explanation": "Optional vs core parts."
     },
@@ -575,36 +475,21 @@ export const pool: TopicPool = {
     {
       "section": "Example JSON payload",
       "question": "Why include the currency in a payment payload instead of assuming it?",
-      "options": [
-        "JSON requires it",
-        "It makes messages expire",
-        "Consumers in other systems can't safely assume it",
-        "It's a header"
-      ],
+      "options": ["JSON requires a currency field", "It makes the message expire sooner", "Other systems can't safely assume it", "It belongs in a header, not payload"],
       "correct": 2,
       "explanation": "Explicit data."
     },
     {
       "section": "How a message travels through a messaging system",
       "question": "When is the work for a message considered complete by the messaging system?",
-      "options": [
-        "As soon as the producer creates it",
-        "When the queue is created",
-        "When it records completion or acknowledgement according to its delivery model",
-        "Never"
-      ],
+      "options": ["As soon as the producer creates it", "When the queue is first created", "When completion or ack is recorded per its model", "Never — the system doesn't track completion"],
       "correct": 2,
       "explanation": "Final step."
     },
     {
       "section": "Understanding message structure",
       "question": "Which part of a message would typically say what kind of event it is?",
-      "options": [
-        "The broker name",
-        "Headers/metadata or an event type field",
-        "The queue depth",
-        "The consumer group"
-      ],
+      "options": ["The broker's name", "Headers or an eventType field", "The current queue depth", "The consumer group id"],
       "correct": 1,
       "explanation": "Describes the message."
     }

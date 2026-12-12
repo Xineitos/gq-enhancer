@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Correlation",
       "question": "What is correlation?",
-      "options": [
-        "Comparing two reports",
-        "Adding more users",
-        "Capturing dynamic server values and sending them back in later requests",
-        "Measuring CPU"
-      ],
+      "options": ["Comparing two reports side by side", "Adding users until results line up", "Capturing server values to send back later", "Matching CPU graphs to response times"],
       "correct": 2,
       "explanation": "Session IDs, tokens, IDs."
     },
     {
       "section": "Correlation",
       "question": "Why does a recorded script often fail from user 2 onward?",
-      "options": [
-        "JMeter only supports 1 user",
-        "The heap is too small",
-        "It replays hard-coded dynamic values from the recording",
-        "Timers are missing"
-      ],
+      "options": ["JMeter only supports one user by default", "The JMeter heap is too small for more", "It replays dynamic values from recording", "Timers are missing between the steps"],
       "correct": 2,
       "explanation": "Values must be extracted."
     },
     {
       "section": "Correlation",
       "question": "Which values typically need correlation?",
-      "options": [
-        "Static image URLs",
-        "Session IDs, CSRF tokens, view state, order IDs",
-        "The server hostname",
-        "The HTTP method"
-      ],
+      "options": ["Static image, CSS and script asset URLs", "Session IDs, CSRF tokens, view state, order IDs", "The server hostname and port in each URL", "The HTTP method and path of each request"],
       "correct": 1,
       "explanation": "Server-generated values."
     },
@@ -58,12 +43,7 @@ export const pool: TopicPool = {
     {
       "section": "Correlation",
       "question": "After finding a differing value, where do you extract it?",
-      "options": [
-        "In the last request",
-        "Where it first appears in a response",
-        "In the test plan name",
-        "In the listener"
-      ],
+      "options": ["In the last request that uses it", "Where it first appears in a response", "In the test plan's name field", "In a listener after the run"],
       "correct": 1,
       "explanation": "First appearance."
     },
@@ -82,36 +62,21 @@ export const pool: TopicPool = {
     {
       "section": "Correlation",
       "question": "Login passes for user 1 but users 2–50 get 'invalid CSRF token'. Why?",
-      "options": [
-        "The server is overloaded",
-        "The CSRF token was hard-coded from the recording",
-        "Too many timers",
-        "Java version"
-      ],
+      "options": ["The server is overloaded at 50 users", "The CSRF token was hard-coded", "Too many timers slow the login", "The Java version is too old"],
       "correct": 1,
       "explanation": "Needs correlation."
     },
     {
       "section": "Correlation",
       "question": "An order ID created in one step is needed in the next. What do you do?",
-      "options": [
-        "Hard-code a known ID",
-        "Skip the step",
-        "Use a random ID",
-        "Extract it from the create response and pass it as a variable"
-      ],
+      "options": ["Hard-code a known order ID from testing", "Skip the step that depends on the order", "Use a random ID in the expected range", "Extract it and pass it as a variable"],
       "correct": 3,
       "explanation": "Chaining."
     },
     {
       "section": "Extractors",
       "question": "Best extractor for JSON APIs?",
-      "options": [
-        "XPath2",
-        "CSS Selector",
-        "Boundary only",
-        "JSON Extractor (JSONPath)"
-      ],
+      "options": ["XPath2 Extractor", "CSS Selector Extractor", "Boundary Extractor only", "JSON Extractor (JSONPath)"],
       "correct": 3,
       "explanation": "Clear and safe for JSON."
     },
@@ -178,12 +143,7 @@ export const pool: TopicPool = {
     {
       "section": "Extractors",
       "question": "Regex vs JSON extractor for a JSON body?",
-      "options": [
-        "Regex always",
-        "Neither works",
-        "XPath2",
-        "JSON Extractor, because it's clearer and safer"
-      ],
+      "options": ["Regex, always — it's faster", "Neither works on JSON", "XPath2, as JSON maps to XML", "JSON Extractor — clearer, safer"],
       "correct": 3,
       "explanation": "Use structure."
     },
@@ -202,12 +162,7 @@ export const pool: TopicPool = {
     {
       "section": "Regex essentials for JMeter",
       "question": "What does (.+?) do?",
-      "options": [
-        "Matches nothing",
-        "A greedy match",
-        "A lazy capture group that stops at the first match of what follows",
-        "Matches only digits"
-      ],
+      "options": ["Matches nothing at all", "A greedy match to the line's end", "A lazy group, stopping at the next match", "Matches only digits"],
       "correct": 2,
       "explanation": "Most used pattern."
     },
@@ -238,12 +193,7 @@ export const pool: TopicPool = {
     {
       "section": "Regex essentials for JMeter",
       "question": "What does [^\"]+ match?",
-      "options": [
-        "Anything except a quote",
-        "Only quotes",
-        "Digits",
-        "Nothing"
-      ],
+      "options": ["Anything but a quote", "Only quote characters", "Only digits", "Nothing at all"],
       "correct": 0,
       "explanation": "Negated class."
     },
@@ -298,36 +248,21 @@ export const pool: TopicPool = {
     {
       "section": "Regex essentials for JMeter",
       "question": "Match No. -1 creates what?",
-      "options": [
-        "One variable only",
-        "var_1 to var_N plus var_matchNr",
-        "An error",
-        "A random variable"
-      ],
+      "options": ["One variable only", "var_1…var_N + var_matchNr", "An error at runtime", "One random match"],
       "correct": 1,
       "explanation": "All matches."
     },
     {
       "section": "Regex essentials for JMeter",
       "question": "Why set a default value like TOKEN_NOT_FOUND?",
-      "options": [
-        "To make tests pass",
-        "It is required syntax",
-        "To speed up regex",
-        "So extraction failures are obvious"
-      ],
+      "options": ["To make tests pass anyway", "It's required syntax", "To speed up the regex", "So failures are obvious"],
       "correct": 3,
       "explanation": "Easy debugging."
     },
     {
       "section": "Regex essentials for JMeter",
       "question": "Where can you test regex patterns in JMeter?",
-      "options": [
-        "Summary Report",
-        "Backend Listener",
-        "View Results Tree's RegExp Tester",
-        "Constant Timer"
-      ],
+      "options": ["The Summary Report's search box", "The Backend Listener's settings tab", "View Results Tree's RegExp Tester", "The Debug PostProcessor's output"],
       "correct": 2,
       "explanation": "Built-in tester."
     },
@@ -382,24 +317,14 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: extract in code with clear failures",
       "question": "Why fail the sample when the token is missing?",
-      "options": [
-        "To slow the test",
-        "JMeter requires it",
-        "To skip the next request",
-        "An empty variable is harder to debug than a clear failure"
-      ],
+      "options": ["To slow the test down slightly", "JMeter requires it for extractors", "To skip the next request safely", "An empty value is harder to debug"],
       "correct": 3,
       "explanation": "Loud failures."
     },
     {
       "section": "Groovy: extract in code with clear failures",
       "question": "What does vars.put(\"csrf\", m.group(1)) do?",
-      "options": [
-        "Sends a request",
-        "Logs an error",
-        "Stores the captured token in a thread variable",
-        "Creates a property"
-      ],
+      "options": ["Sends a request with it", "Logs it as an error", "Stores the token in a thread var", "Creates a global property"],
       "correct": 2,
       "explanation": "Per-user variable."
     },
@@ -430,12 +355,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: pick a random match",
       "question": "Why pick a random product per user?",
-      "options": [
-        "So users behave differently instead of opening the same item",
-        "To reduce load",
-        "To skip correlation",
-        "Required by JMeter"
-      ],
+      "options": ["So users vary, not all opening one item", "To reduce the load on the server", "To skip the need for correlation", "JMeter requires random selection"],
       "correct": 0,
       "explanation": "Realism."
     },
@@ -454,12 +374,7 @@ export const pool: TopicPool = {
     {
       "section": "Correlation",
       "question": "What is the full correlation sequence?",
-      "options": [
-        "Record twice, compare, find differing values, find first appearance, extract, replace",
-        "Record once and run",
-        "Add timers, add listeners",
-        "Increase heap, add users"
-      ],
+      "options": ["Record twice, compare, find, extract, replace", "Record once, then run it straight at full load", "Add timers between steps, then add listeners", "Increase JMeter's heap, then add more users"],
       "correct": 0,
       "explanation": "Six steps."
     },
@@ -478,12 +393,7 @@ export const pool: TopicPool = {
     {
       "section": "Regex essentials for JMeter",
       "question": "Greedy (.+) between quotes on a line with many quotes captures what?",
-      "options": [
-        "Everything up to the last quote",
-        "Up to the first quote",
-        "Nothing",
-        "Only digits"
-      ],
+      "options": ["Everything up to the last quote", "Everything up to the first quote", "Nothing — greedy groups fail", "Only the digits between quotes"],
       "correct": 0,
       "explanation": "Greedy overshoots."
     },
@@ -514,36 +424,21 @@ export const pool: TopicPool = {
     {
       "section": "Regex essentials for JMeter",
       "question": "If an extractor can't find a value and has no default, what happens?",
-      "options": [
-        "JMeter stops",
-        "The test passes correctly",
-        "The variable may stay unset or old, causing confusing failures",
-        "It retries"
-      ],
+      "options": ["JMeter stops the whole test immediately", "The test passes correctly regardless", "It stays unset or stale, causing odd failures", "JMeter retries the extractor until found"],
       "correct": 2,
       "explanation": "Set a default."
     },
     {
       "section": "Interview questions",
       "question": "How do you find values to correlate?",
-      "options": [
-        "Guess based on names",
-        "Add more users",
-        "Record twice, compare, then search earlier responses for each changing value",
-        "Look only at listeners"
-      ],
+      "options": ["Guess from the parameter names in requests", "Add more users and see which requests fail", "Record twice, compare, trace each change back", "Look only at the listener output after a run"],
       "correct": 2,
       "explanation": "Standard approach."
     },
     {
       "section": "Interview questions",
       "question": "Regex vs JSON extractor vs Boundary?",
-      "options": [
-        "Always regex",
-        "JSON for JSON bodies, regex for HTML/headers, Boundary when speed matters and text is stable",
-        "Always Boundary",
-        "Never extract"
-      ],
+      "options": ["Regex, always — it handles every case", "JSON for JSON, regex for HTML, Boundary for speed", "Boundary, always — it's the fastest", "Never extract — hard-code values instead"],
       "correct": 1,
       "explanation": "Choose by content."
     },
@@ -586,12 +481,7 @@ export const pool: TopicPool = {
     {
       "section": "Correlation",
       "question": "Why does correlation matter for realistic load?",
-      "options": [
-        "It increases errors",
-        "Each user needs its own valid session and tokens",
-        "It reduces users",
-        "It only affects reports"
-      ],
+      "options": ["It increases the error rate", "Each user needs its own valid session", "It reduces the number of users", "It only affects how reports look"],
       "correct": 1,
       "explanation": "Valid sessions."
     },

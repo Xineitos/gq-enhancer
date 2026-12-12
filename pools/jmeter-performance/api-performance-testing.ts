@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Building an API request in JMeter",
       "question": "Why test at API level instead of only the UI?",
-      "options": [
-        "APIs never fail",
-        "UI tests are illegal",
-        "Faster to script, stable across UI changes, isolates the backend",
-        "It needs no assertions"
-      ],
+      "options": ["APIs never fail under load", "UI load tests aren't allowed", "Faster, stable, isolates backend", "It needs no assertions at all"],
       "correct": 2,
       "explanation": "Most modern perf work is API level."
     },
@@ -34,36 +29,21 @@ export const pool: TopicPool = {
     {
       "section": "Building an API request in JMeter",
       "question": "Which header tells the server the body is JSON?",
-      "options": [
-        "Accept-Language: en",
-        "Cookie: json",
-        "Host: json",
-        "Content-Type: application/json"
-      ],
+      "options": ["Accept: application/json", "Accept-Encoding: json", "X-Body-Type: json", "Content-Type: application/json"],
       "correct": 3,
       "explanation": "Media type."
     },
     {
       "section": "Building an API request in JMeter",
       "question": "Which header sends a bearer token?",
-      "options": [
-        "Authorization: Bearer ${token}",
-        "Token: ${token}",
-        "Cookie: bearer",
-        "X-Auth-User"
-      ],
+      "options": ["Authorization: Bearer ${token}", "X-Token: Bearer ${token}", "Cookie: bearer=${token}", "Auth-Bearer: ${token}"],
       "correct": 0,
       "explanation": "Standard header."
     },
     {
       "section": "Building an API request in JMeter",
       "question": "Where is the Import from cURL option?",
-      "options": [
-        "File > Export",
-        "Run > cURL",
-        "Tools > Import from cURL",
-        "Help > About"
-      ],
+      "options": ["File > Import > cURL", "Run > Import from cURL", "Tools > Import from cURL", "Options > Import from cURL"],
       "correct": 2,
       "explanation": "Converts cURL to samplers."
     },
@@ -82,12 +62,7 @@ export const pool: TopicPool = {
     {
       "section": "Building an API request in JMeter",
       "question": "Which HTTP methods does the HTTP Request support?",
-      "options": [
-        "Only GET",
-        "Only POST",
-        "Only SOAP",
-        "GET, POST, PUT, PATCH and DELETE"
-      ],
+      "options": ["Only GET requests", "Only POST requests", "GET and POST, nothing else", "GET, POST, PUT, PATCH, DELETE"],
       "correct": 3,
       "explanation": "All standard methods."
     },
@@ -106,60 +81,35 @@ export const pool: TopicPool = {
     {
       "section": "Authentication patterns",
       "question": "Where is a token all users share best fetched?",
-      "options": [
-        "Every request",
-        "A listener",
-        "A setUp group, stored in a property",
-        "A tearDown group"
-      ],
+      "options": ["Before every single request", "In a listener attached to it", "setUp group, stored in a property", "In a tearDown group at the end"],
       "correct": 2,
       "explanation": "Fetch once."
     },
     {
       "section": "Authentication patterns",
       "question": "Where is a per-user token fetched?",
-      "options": [
-        "Once for the whole test",
-        "Once per user, e.g. in a Once Only Controller",
-        "In a listener",
-        "Never"
-      ],
+      "options": ["Once for the whole test", "Once per user, e.g. Once Only Controller", "Once per request, before each sampler", "Never — tokens are optional"],
       "correct": 1,
       "explanation": "Per thread."
     },
     {
       "section": "Authentication patterns",
       "question": "How do you handle an expired token mid-test?",
-      "options": [
-        "Restart JMeter",
-        "Refresh on 401 with an If/While Controller or on a timer",
-        "Ignore errors",
-        "Hard-code a new token"
-      ],
+      "options": ["Restart JMeter and resume the test", "Refresh on 401 or on a timer", "Ignore the 401 errors", "Hard-code a new token"],
       "correct": 1,
       "explanation": "Token refresh."
     },
     {
       "section": "Authentication patterns",
       "question": "A load test fails after 60 minutes with 401s. Likely cause?",
-      "options": [
-        "The token expired and wasn't refreshed",
-        "The server ran out of disk",
-        "JMeter crashed",
-        "The CSV ran out"
-      ],
+      "options": ["The token expired and wasn't refreshed", "The server ran out of disk space", "JMeter's heap filled up and it crashed", "The CSV data file ran out of rows"],
       "correct": 0,
       "explanation": "Expiry."
     },
     {
       "section": "Authentication patterns",
       "question": "OAuth2 client credentials tokens are obtained how?",
-      "options": [
-        "From the browser",
-        "From the HTML report",
-        "From a timer",
-        "A token call in a setUp group or once per user"
-      ],
+      "options": ["Copied from the browser's devtools", "Read from the HTML report", "Generated by a timer element", "A token call in setUp or once per user"],
       "correct": 3,
       "explanation": "Token endpoint."
     },
@@ -178,12 +128,7 @@ export const pool: TopicPool = {
     {
       "section": "Authentication patterns",
       "question": "In the snippet, what triggers re-login?",
-      "options": [
-        "Any 200",
-        "A 401 response sets needLogin for an If Controller",
-        "A timer",
-        "A CSV row"
-      ],
+      "options": ["Any 200 response from the API", "A 401 sets needLogin for an If Controller", "A timer that fires once every hour", "Reaching the end of the CSV data file"],
       "correct": 1,
       "explanation": "Conditional refresh.",
       "code": "if (prev.getResponseCode() == \"401\") {\n    vars.put(\"needLogin\", \"true\")\n}"
@@ -191,12 +136,7 @@ export const pool: TopicPool = {
     {
       "section": "Assertions and chaining",
       "question": "Which assertion checks status codes like 200 or 201?",
-      "options": [
-        "Size Assertion only",
-        "Duration Assertion",
-        "No assertion",
-        "Response Assertion on the response code"
-      ],
+      "options": ["Size Assertion on the body", "Duration Assertion on time", "JSON Assertion on a path", "Response Assertion on the code"],
       "correct": 3,
       "explanation": "Response code check."
     },
@@ -227,12 +167,7 @@ export const pool: TopicPool = {
     {
       "section": "Assertions and chaining",
       "question": "Duration Assertion checks…",
-      "options": [
-        "Body text",
-        "Response time against a limit",
-        "Cookies",
-        "Headers only"
-      ],
+      "options": ["The body text", "Response time vs a limit", "The cookies sent", "Headers only"],
       "correct": 1,
       "explanation": "Time limit."
     },
@@ -251,48 +186,28 @@ export const pool: TopicPool = {
     {
       "section": "Assertions and chaining",
       "question": "Recommended chain for clean data?",
-      "options": [
-        "Only create",
-        "Only read",
-        "Create, read, update, delete in the same flow",
-        "Delete first"
-      ],
+      "options": ["Only create, repeatedly", "Only read, repeatedly", "Create, read, update, delete", "Delete first, then create"],
       "correct": 2,
       "explanation": "CRUD chain."
     },
     {
       "section": "Assertions and chaining",
       "question": "How does the GET know which item to read after a POST?",
-      "options": [
-        "Use a random id",
-        "Hard-code id 1",
-        "Extract the returned id and use /items/${id}",
-        "Skip the GET"
-      ],
+      "options": ["Use a random id for each user", "Hard-code id 1 for every user", "Extract the returned id; use /items/${id}", "Re-run the POST and read its response"],
       "correct": 2,
       "explanation": "Chaining."
     },
     {
       "section": "Assertions and chaining",
       "question": "Alternative to deleting data in the flow?",
-      "options": [
-        "Clean up in a tearDown Thread Group",
-        "Leave it forever",
-        "Restart the database",
-        "Use a listener"
-      ],
+      "options": ["Clean up in a tearDown group", "Leave the data in place forever", "Restart the database after each run", "Delete it from a listener"],
       "correct": 0,
       "explanation": "Cleanup."
     },
     {
       "section": "Other protocols to know",
       "question": "How is SOAP tested in JMeter?",
-      "options": [
-        "JDBC Request",
-        "WebDriver only",
-        "It can't be",
-        "HTTP Request with an XML body plus an XPath2 Extractor"
-      ],
+      "options": ["A JDBC Request with an XML payload", "A WebDriver sampler driving a SOAP UI", "A TCP Sampler sending raw envelopes", "HTTP Request with XML + XPath2 Extractor"],
       "correct": 3,
       "explanation": "XML over HTTP."
     },
@@ -347,24 +262,14 @@ export const pool: TopicPool = {
     {
       "section": "Building an API request in JMeter",
       "question": "The checkout is slow. How does API testing help?",
-      "options": [
-        "It renders the page",
-        "It measures JavaScript",
-        "It changes the UI",
-        "It isolates whether the backend is the bottleneck"
-      ],
+      "options": ["It renders the checkout page faster", "It measures the JavaScript execution time", "It shows which UI element loads slowest", "It isolates the backend as the bottleneck"],
       "correct": 3,
       "explanation": "Backend isolation."
     },
     {
       "section": "Assertions and chaining",
       "question": "Why add assertions to API calls under load?",
-      "options": [
-        "To slow the test",
-        "Required by HTTP",
-        "A 200 response can still contain wrong data",
-        "To skip errors"
-      ],
+      "options": ["To slow the test down realistically", "HTTP requires assertions on calls", "A 200 can still carry wrong data", "To skip errors in the summary"],
       "correct": 2,
       "explanation": "Validate content."
     },
@@ -407,12 +312,7 @@ export const pool: TopicPool = {
     {
       "section": "Authentication patterns",
       "question": "Why fetch a shared token only once in setUp?",
-      "options": [
-        "Tokens can't be reused",
-        "JMeter limits logins",
-        "It's slower",
-        "To avoid hammering the auth server and to match real usage"
-      ],
+      "options": ["Tokens can't be reused at all", "JMeter limits logins per test", "It's slower than logging in each time", "To spare the auth server and match real use"],
       "correct": 3,
       "explanation": "Efficiency."
     },
@@ -443,24 +343,14 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "How do you handle OAuth tokens in JMeter?",
-      "options": [
-        "Fetch in setUp or once per user, extract, send in Authorization, refresh on 401 or before expiry",
-        "Hard-code one",
-        "Disable auth",
-        "Use cookies only"
-      ],
+      "options": ["Fetch once, extract, send in Authorization, refresh on 401/expiry", "Hard-code a single token for every user in the test", "Disable authentication on the test environment", "Rely on cookies only, with no header at all"],
       "correct": 0,
       "explanation": "Standard answer."
     },
     {
       "section": "Interview questions",
       "question": "How do you keep test data clean in API tests?",
-      "options": [
-        "Never create data",
-        "Restore backups daily",
-        "Ignore it",
-        "Chain CRUD in the flow or clean up in tearDown"
-      ],
+      "options": ["Never create any data in tests", "Restore DB backups after each run", "Ignore the leftover test records", "Chain CRUD or clean up in tearDown"],
       "correct": 3,
       "explanation": "Clean data."
     },
@@ -479,24 +369,14 @@ export const pool: TopicPool = {
     {
       "section": "Authentication patterns",
       "question": "Refreshing tokens on a timer means…",
-      "options": [
-        "Waiting for 401",
-        "Never refreshing",
-        "Refreshing per request",
-        "Getting a new token before it expires"
-      ],
+      "options": ["Waiting for a 401 first", "Never refreshing it", "Refreshing per request", "Renewing before it expires"],
       "correct": 3,
       "explanation": "Proactive refresh."
     },
     {
       "section": "Assertions and chaining",
       "question": "Why chain update after create?",
-      "options": [
-        "To delete first",
-        "To avoid auth",
-        "To test realistic flows on data that exists",
-        "It's required"
-      ],
+      "options": ["To delete things first", "To avoid authentication", "Realistic flows on real data", "It's required by JMeter"],
       "correct": 2,
       "explanation": "Realistic sequence."
     },
@@ -515,36 +395,21 @@ export const pool: TopicPool = {
     {
       "section": "Building an API request in JMeter",
       "question": "What is a good first API test target for practice?",
-      "options": [
-        "An API you control, like a local json-server",
-        "A bank's production API",
-        "A random public API",
-        "A competitor's API"
-      ],
+      "options": ["An API you control, e.g. json-server", "A bank's live production API", "A random public API you found", "A partner's staging API, unasked"],
       "correct": 0,
       "explanation": "Permission matters."
     },
     {
       "section": "Assertions and chaining",
       "question": "JSON Assertion vs Response Assertion on a JSON body?",
-      "options": [
-        "Same thing",
-        "JSON Assertion checks a specific path; Response Assertion matches text",
-        "JSON Assertion only checks codes",
-        "Response Assertion parses JSON"
-      ],
+      "options": ["They're the same thing", "JSON checks a path; Response matches text", "JSON Assertion only checks status codes", "Response Assertion parses JSON paths"],
       "correct": 1,
       "explanation": "Precision."
     },
     {
       "section": "Authentication patterns",
       "question": "Where should real API credentials live?",
-      "options": [
-        "In the test plan name",
-        "In comments",
-        "In CSVs or properties outside the script, never hard-coded",
-        "In the report"
-      ],
+      "options": ["In the test plan's name field", "In the sampler comment fields", "CSVs or properties, never hard-coded", "In the HTTP Header Manager directly"],
       "correct": 2,
       "explanation": "Secrets handling."
     },
@@ -563,36 +428,21 @@ export const pool: TopicPool = {
     {
       "section": "Assertions and chaining",
       "question": "What should GET /items/${id} assert after create?",
-      "options": [
-        "That CPU is low",
-        "That the item exists with expected fields",
-        "That the page renders",
-        "Nothing"
-      ],
+      "options": ["That CPU stays low on the server", "The item exists with its fields", "That the page renders correctly", "Only that it returns 200 OK"],
       "correct": 1,
       "explanation": "Validate chain."
     },
     {
       "section": "Authentication patterns",
       "question": "Why not log in on every single request?",
-      "options": [
-        "It's unrealistic and loads the auth service",
-        "It's faster",
-        "Tokens can't be reused",
-        "JMeter requires it"
-      ],
+      "options": ["It's unrealistic and loads auth", "It's faster than reusing tokens", "Tokens can't be reused", "JMeter requires it"],
       "correct": 0,
       "explanation": "Realism."
     },
     {
       "section": "Building an API request in JMeter",
       "question": "Converted Postman requests usually need what?",
-      "options": [
-        "Nothing",
-        "Deleting",
-        "Cleanup, correlation and parameterization",
-        "GUI mode"
-      ],
+      "options": ["Nothing — they run as exported", "Deleting most of the headers", "Cleanup, correlation, parameterisation", "Converting to GUI-only samplers"],
       "correct": 2,
       "explanation": "Converted scripts aren't final."
     },

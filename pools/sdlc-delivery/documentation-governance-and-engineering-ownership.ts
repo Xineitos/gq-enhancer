@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What is the ultimate test of your work according to this lesson?",
-      "options": [
-        "How much code you wrote",
-        "Whether another team can run and change it without you",
-        "How fast you typed",
-        "How many meetings you held"
-      ],
+      "options": ["How much code you shipped this quarter", "Another team can run and change it without you", "How quickly features reached production", "How many tickets you closed on time"],
       "correct": 1,
       "explanation": "Lesson intro."
     },
@@ -34,288 +29,168 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Leadership decides what to fix first using a list of known shortcuts. What is that list?",
-      "options": [
-        "A changelog",
-        "A README",
-        "A user guide",
-        "A technical debt register"
-      ],
+      "options": ["A changelog", "A README", "A user guide", "A tech debt register"],
       "correct": 3,
       "explanation": "Use case 2."
     },
     {
       "section": "Documentation as code",
       "question": "What is documentation as code?",
-      "options": [
-        "Writing docs in code comments only",
-        "Printing docs",
-        "Never documenting",
-        "Keeping docs in version control next to the code, reviewing and checking them the same way"
-      ],
+      "options": ["Writing docs only as code comments", "Exporting docs to PDF for each release", "Generating docs automatically, with no review", "Versioning docs beside the code, reviewed and checked"],
       "correct": 3,
       "explanation": "Docs as code."
     },
     {
       "section": "Documentation as code",
       "question": "What is a single source of truth?",
-      "options": [
-        "Many copies of the same doc",
-        "No documentation",
-        "One authoritative place for each topic",
-        "A chat channel"
-      ],
+      "options": ["Several synced copies of each doc", "A wiki page anyone can edit freely", "One authoritative place per topic", "A pinned message in the team chat"],
       "correct": 2,
       "explanation": "SSOT."
     },
     {
       "section": "Documentation as code",
       "question": "Why give documentation an owner?",
-      "options": [
-        "To blame them",
-        "Someone is responsible for keeping it accurate",
-        "For decoration",
-        "Docs don't need owners"
-      ],
+      "options": ["So someone can be blamed for errors", "Someone keeps it accurate", "So the doc has an author's name on it", "Docs don't really need owners"],
       "correct": 1,
       "explanation": "Ownership."
     },
     {
       "section": "Documentation as code",
       "question": "Setup steps live in the README, a wiki and a chat pin, and they differ. What's missing?",
-      "options": [
-        "A single source of truth",
-        "More copies",
-        "A new logo",
-        "A changelog"
-      ],
+      "options": ["A single source of truth", "More copies, kept in sync", "A clearer page layout", "A changelog for the wiki"],
       "correct": 0,
       "explanation": "SSOT."
     },
     {
       "section": "Documentation as code",
       "question": "What can automatic checks on docs catch?",
-      "options": [
-        "Nothing",
-        "Problems such as broken links or outdated sections",
-        "Only spelling",
-        "Server outages"
-      ],
+      "options": ["Nothing a reviewer wouldn't spot", "Broken links and outdated sections", "Spelling mistakes only", "Production server outages"],
       "correct": 1,
       "explanation": "Automated validation."
     },
     {
       "section": "Operational documentation",
       "question": "What is an operational runbook?",
-      "options": [
-        "A marketing plan",
-        "Step-by-step procedures for routine tasks and incidents",
-        "A test report",
-        "A user story"
-      ],
+      "options": ["A marketing launch plan", "Steps for routine tasks and incidents", "A test results report", "A user story with acceptance criteria"],
       "correct": 1,
       "explanation": "Runbook."
     },
     {
       "section": "Operational documentation",
       "question": "What does a troubleshooting guide contain?",
-      "options": [
-        "Symptoms, causes and fixes for common problems",
-        "Release dates",
-        "Staff names",
-        "Marketing copy"
-      ],
+      "options": ["Symptoms, causes and fixes", "Release dates and versions", "Team members' names", "Feature marketing copy"],
       "correct": 0,
       "explanation": "Troubleshooting."
     },
     {
       "section": "Operational documentation",
       "question": "What does security and compliance documentation cover?",
-      "options": [
-        "Controls, data handling and evidence for audits",
-        "UI colours",
-        "Lunch menus",
-        "Nothing"
-      ],
+      "options": ["Controls, data handling and audit evidence", "UI design guidelines and colours", "Team rota and on-call schedule", "API endpoints and their parameters"],
       "correct": 0,
       "explanation": "Compliance docs."
     },
     {
       "section": "Operational documentation",
       "question": "'Disk full on the reporting server: steps 1–6 to clear it' belongs in which document?",
-      "options": [
-        "An ADR",
-        "A user guide",
-        "An operational runbook",
-        "An ERD"
-      ],
+      "options": ["An architecture decision record", "A user guide for staff", "An operational runbook", "An entity relationship diagram"],
       "correct": 2,
       "explanation": "Runbook."
     },
     {
       "section": "Operational documentation",
       "question": "'Users see error E42 → cause: expired token → fix: re-login' belongs in which document?",
-      "options": [
-        "A changelog",
-        "An ADR",
-        "A troubleshooting guide",
-        "A test plan"
-      ],
+      "options": ["The release changelog", "An architecture decision record", "A troubleshooting guide", "The system test plan"],
       "correct": 2,
       "explanation": "Troubleshooting."
     },
     {
       "section": "Operational documentation",
       "question": "An auditor asks how customer data is protected. Which documentation helps?",
-      "options": [
-        "The user guide",
-        "The changelog",
-        "Security and compliance documentation",
-        "The README only"
-      ],
+      "options": ["The end-user guide", "The release changelog", "Security and compliance docs", "The repository README only"],
       "correct": 2,
       "explanation": "Compliance."
     },
     {
       "section": "Technical debt and knowledge transfer",
       "question": "What is a technical debt register?",
-      "options": [
-        "A list of bank loans",
-        "A bug count only",
-        "A team roster",
-        "A record of known shortcuts and weaknesses, their impact and the plan to address them"
-      ],
+      "options": ["A list of the company's loans and repayments", "A count of open bugs, and nothing more", "A roster of the team's skills and gaps", "Known shortcuts, their impact and the plan"],
       "correct": 3,
       "explanation": "Debt register."
     },
     {
       "section": "Technical debt and knowledge transfer",
       "question": "What three things does a debt register record for each item?",
-      "options": [
-        "Only the author",
-        "The shortcut or weakness, its impact and the plan",
-        "Only the date",
-        "Nothing"
-      ],
+      "options": ["Only the author of each item", "The weakness, its impact and the plan", "Only the date it was found", "The cost to fix, and nothing else"],
       "correct": 1,
       "explanation": "Contents."
     },
     {
       "section": "Technical debt and knowledge transfer",
       "question": "What is knowledge transfer?",
-      "options": [
-        "Copying files",
-        "Deleting old code",
-        "Moving understanding to others through documentation, walkthroughs and pairing",
-        "Hiring"
-      ],
+      "options": ["Copying the files onto the new team's share", "Removing old code before the team leaves", "Sharing understanding via docs, walkthroughs, pairing", "Hiring someone who already knows the system"],
       "correct": 2,
       "explanation": "Knowledge transfer."
     },
     {
       "section": "Technical debt and knowledge transfer",
       "question": "Which methods does the lesson name for knowledge transfer?",
-      "options": [
-        "Only email",
-        "Only meetings",
-        "None",
-        "Documentation, walkthroughs and pairing"
-      ],
+      "options": ["Email updates, and nothing else", "Status meetings only", "Recorded videos only", "Docs, walkthroughs and pairing"],
       "correct": 3,
       "explanation": "Methods."
     },
     {
       "section": "Handover and retrospectives",
       "question": "What is an engineering handover?",
-      "options": [
-        "Leaving without notice",
-        "Deleting the repo",
-        "Giving the receiving team everything they need to own the system",
-        "A marketing launch"
-      ],
+      "options": ["Leaving the project with little notice", "Archiving the repository for the new team", "Giving the new team all they need to own it", "Launching the product to customers"],
       "correct": 2,
       "explanation": "Handover."
     },
     {
       "section": "Handover and retrospectives",
       "question": "What is a post-release retrospective?",
-      "options": [
-        "A blame session",
-        "A release party only",
-        "A deployment",
-        "A review of what went well and what to improve, turned into actions"
-      ],
+      "options": ["A session to find who caused issues", "A release party for the team", "The production deployment itself", "A review of what went well and to improve"],
       "correct": 3,
       "explanation": "Retrospective."
     },
     {
       "section": "Handover and retrospectives",
       "question": "What should a retrospective produce?",
-      "options": [
-        "Only complaints",
-        "Actions that improve the next release",
-        "Nothing",
-        "A new logo"
-      ],
+      "options": ["A list of complaints about the release", "Actions that improve the next release", "A summary of who missed deadlines", "An updated project logo"],
       "correct": 1,
       "explanation": "Actions."
     },
     {
       "section": "Practical: hand over an application",
       "question": "What is the goal of the handover practical?",
-      "options": [
-        "The original team stays on call forever",
-        "Another team runs the app without verbal instructions from the original developers",
-        "The app is deleted",
-        "Nothing"
-      ],
+      "options": ["The original team stays on call indefinitely", "Another team runs it with no verbal help", "The app is retired after the handover", "The new team rebuilds it from scratch"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Practical: hand over an application",
       "question": "In the practical, what does every question the receiving team has to ask represent?",
-      "options": [
-        "A success",
-        "Nothing",
-        "A gap to fix in the documentation",
-        "A bug in their skills"
-      ],
+      "options": ["A success — they're engaged", "Nothing — it's expected", "A gap to fix in the docs", "A gap in their skills"],
       "correct": 2,
       "explanation": "Gaps."
     },
     {
       "section": "Capstone: a production-ready application",
       "question": "What kind of application does the capstone suggest?",
-      "options": [
-        "A service booking and management platform",
-        "A video game",
-        "A spreadsheet",
-        "A static brochure"
-      ],
+      "options": ["A service booking and management platform", "A browser-based multiplayer video game", "A shared budgeting spreadsheet", "A static marketing brochure site"],
       "correct": 0,
       "explanation": "Capstone."
     },
     {
       "section": "Capstone: a production-ready application",
       "question": "How does the capstone application develop over the course?",
-      "options": [
-        "It stays a single page",
-        "It grows from a frontend, backend and database into a tested, documented, releasable system",
-        "It's rebuilt each week from scratch",
-        "It's never finished"
-      ],
+      "options": ["It stays a single landing page throughout", "Front end, back end, DB → tested, documented, releasable", "It's rebuilt from scratch every single week", "It's a prototype that's never fully finished"],
       "correct": 1,
       "explanation": "Growth."
     },
     {
       "section": "Capstone: a production-ready application",
       "question": "How many deliverable areas does the capstone have?",
-      "options": [
-        "Four: integration, testing and UAT, documentation, and production readiness",
-        "Two",
-        "Ten",
-        "One"
-      ],
+      "options": ["Four: integration, testing/UAT, docs, readiness", "Two: the working code and its documentation", "Five: one per phase of the lifecycle", "Three: build, test and deploy the app"],
       "correct": 0,
       "explanation": "Four areas."
     },
@@ -334,12 +209,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: a production-ready application",
       "question": "Which deliverable belongs to testing and UAT?",
-      "options": [
-        "A requirements traceability matrix",
-        "A rollback plan",
-        "A runbook",
-        "A CI/CD pipeline"
-      ],
+      "options": ["A requirements traceability matrix", "A rollback plan for the release", "An operational runbook for support", "A CI/CD pipeline for deployments"],
       "correct": 0,
       "explanation": "Area."
     },
@@ -358,24 +228,14 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: a production-ready application",
       "question": "Which deliverable belongs to integration?",
-      "options": [
-        "Release notes",
-        "An integration error-handling strategy",
-        "A user guide",
-        "A defect register"
-      ],
+      "options": ["Release notes for the version", "An integration error-handling strategy", "A user guide for the customers", "A defect register from the UAT round"],
       "correct": 1,
       "explanation": "Area."
     },
     {
       "section": "Assessment and completion",
       "question": "Which assessment area carries 20% alongside the capstone?",
-      "options": [
-        "Knowledge checks only",
-        "Documentation only",
-        "Integration only",
-        "Testing and UAT competency (and practical exercises)"
-      ],
+      "options": ["Knowledge checks, on their own", "Documentation, on its own", "Integration, on its own", "Testing and UAT (with practicals)"],
       "correct": 3,
       "explanation": "Weights."
     },
@@ -394,12 +254,7 @@ export const pool: TopicPool = {
     {
       "section": "Assessment and completion",
       "question": "What does completion require?",
-      "options": [
-        "Only an overall pass mark",
-        "Attendance only",
-        "Level 3, Independent, in each core area",
-        "A high quiz score alone"
-      ],
+      "options": ["An overall average pass mark", "Attendance at every session", "Level 3 (Independent) in each core area", "A high score on the final quiz"],
       "correct": 2,
       "explanation": "Completion."
     },
@@ -418,12 +273,7 @@ export const pool: TopicPool = {
     {
       "section": "Assessment and completion",
       "question": "What is the ultimate test described in the lesson?",
-      "options": [
-        "Your code is the longest",
-        "You finished first",
-        "Another engineer can understand, run, test, maintain and extend your work without you",
-        "You wrote the most docs"
-      ],
+      "options": ["Your code is the most extensive in the team", "You finished before everyone else did", "Others can run, test and extend it without you", "You wrote the most documentation pages"],
       "correct": 2,
       "explanation": "Ultimate test."
     },
@@ -454,24 +304,14 @@ export const pool: TopicPool = {
     {
       "section": "Level 3 exit criteria",
       "question": "Which is a Level 3 exit criterion?",
-      "options": [
-        "Independently manage integration, testing, UAT, documentation and release readiness",
-        "Write a README with guidance",
-        "Run manual tests with help",
-        "Learn what an API is"
-      ],
+      "options": ["Independently run integration, testing, UAT, docs, release", "Write a README with some guidance from a senior", "Run manual tests with help from a mentor", "Learn what an API is and how it's called"],
       "correct": 0,
       "explanation": "Level 3."
     },
     {
       "section": "Level 3 exit criteria",
       "question": "What must a Level 3 engineer communicate?",
-      "options": [
-        "Only good news",
-        "Nothing",
-        "Only deadlines",
-        "Risks, with evidence supporting delivery decisions"
-      ],
+      "options": ["Only good news, to keep morale up", "Nothing — leads communicate risk", "Only deadlines and dates", "Risks, with evidence for decisions"],
       "correct": 3,
       "explanation": "Communication."
     },
@@ -490,24 +330,14 @@ export const pool: TopicPool = {
     {
       "section": "Operational documentation",
       "question": "Name the three kinds of operational documentation in the lesson.",
-      "options": [
-        "Runbooks, troubleshooting guides and security/compliance documentation",
-        "ERDs, ADRs, SRS",
-        "Unit, system, UAT",
-        "Changelogs, READMEs, release notes"
-      ],
+      "options": ["Runbooks, troubleshooting guides, security/compliance docs", "ERDs, ADRs and the software requirements specification", "Unit, system and user acceptance test plans", "Changelogs, READMEs and release notes"],
       "correct": 0,
       "explanation": "Three kinds."
     },
     {
       "section": "Technical debt and knowledge transfer",
       "question": "Why record technical debt instead of just remembering it?",
-      "options": [
-        "To blame people",
-        "So it can be prioritised and planned, not forgotten",
-        "It's decoration",
-        "Debt doesn't matter"
-      ],
+      "options": ["So someone can be held responsible", "So it can be prioritised and planned", "It's only needed for audits", "Debt doesn't really matter"],
       "correct": 1,
       "explanation": "Visibility."
     },
@@ -526,36 +356,21 @@ export const pool: TopicPool = {
     {
       "section": "Documentation as code",
       "question": "Why does every doc need an owner?",
-      "options": [
-        "Owners make docs longer",
-        "Without one, docs drift out of date",
-        "It's required by Markdown",
-        "No reason"
-      ],
+      "options": ["Owners make docs longer and richer", "Without one, docs drift out of date", "Markdown requires an owner field", "It's only needed for audits"],
       "correct": 1,
       "explanation": "Drift."
     },
     {
       "section": "Practical: hand over an application",
       "question": "The receiving team needs a call to find out how to deploy. What should happen next?",
-      "options": [
-        "Nothing",
-        "Keep calling forever",
-        "Add the deployment steps to the documentation",
-        "Delete the app"
-      ],
+      "options": ["Nothing — calls are normal", "Schedule regular calls instead", "Add the deploy steps to the docs", "Have the original team deploy it"],
       "correct": 2,
       "explanation": "Fix gaps."
     },
     {
       "section": "Assessment and completion",
       "question": "Why require Level 3 in each core area instead of an average?",
-      "options": [
-        "Averages are hard to calculate",
-        "It's random",
-        "Strength in one area can't hide inability in another",
-        "To make it easier"
-      ],
+      "options": ["Averages are hard to calculate fairly", "It's an arbitrary course rule", "Strength in one can't hide a gap in another", "To make completion easier"],
       "correct": 2,
       "explanation": "Competency gates."
     },
@@ -586,24 +401,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why does a complete handover help you personally?",
-      "options": [
-        "It keeps you on call forever",
-        "You can move to a new project cleanly",
-        "It doesn't help",
-        "It deletes your work"
-      ],
+      "options": ["It keeps you on call for the system", "You can move to new work cleanly", "It doesn't help you personally", "It removes your name from the code"],
       "correct": 1,
       "explanation": "Use case 3."
     },
     {
       "section": "Capstone: a production-ready application",
       "question": "Which deliverable proves the business accepted the system?",
-      "options": [
-        "A CI/CD pipeline",
-        "Stakeholder acceptance and sign-off",
-        "An ADR",
-        "A runbook"
-      ],
+      "options": ["A CI/CD pipeline", "Stakeholder sign-off", "An ADR", "A runbook"],
       "correct": 1,
       "explanation": "Sign-off."
     }

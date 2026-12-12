@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy vs BeanShell",
       "question": "Why avoid BeanShell under load?",
-      "options": [
-        "It can't send HTTP",
-        "It is interpreted on every call and becomes a bottleneck",
-        "It's not installed",
-        "It only runs in GUI"
-      ],
+      "options": ["It can't send HTTP requests itself", "It's interpreted every call — a bottleneck", "It isn't bundled with JMeter 5", "It only runs inside the GUI"],
       "correct": 1,
       "explanation": "Use JSR223 Groovy."
     },
@@ -34,12 +29,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy vs BeanShell",
       "question": "Why never paste ${var} inside a cached Groovy script?",
-      "options": [
-        "It is a syntax error",
-        "It defeats caching and can inject unexpected code",
-        "Variables don't exist",
-        "It slows the network"
-      ],
+      "options": ["It's a syntax error in Groovy", "It defeats caching and can inject code", "Variables don't exist inside Groovy", "It slows down the network calls"],
       "correct": 1,
       "explanation": "Use vars.get()."
     },
@@ -70,84 +60,49 @@ export const pool: TopicPool = {
     {
       "section": "Groovy vs BeanShell",
       "question": "Two reasons to prefer JSR223 Groovy over BeanShell?",
-      "options": [
-        "It's older; it's interpreted",
-        "It needs no Java; it's GUI only",
-        "Compiled and cached so much faster; modern maintained syntax",
-        "No reasons"
-      ],
+      "options": ["It's older and fully interpreted", "It needs no Java and runs in the GUI", "Compiled, cached and modern syntax", "There's no real difference now"],
       "correct": 2,
       "explanation": "Interview answer."
     },
     {
       "section": "Objects available in JSR223",
       "question": "What is vars?",
-      "options": [
-        "Properties for all threads",
-        "The logger",
-        "Variables for the current thread (user)",
-        "The response"
-      ],
+      "options": ["Properties shared by all threads", "The script's logger instance", "This thread's (user's) variables", "The response of the last sample"],
       "correct": 2,
       "explanation": "Per-thread."
     },
     {
       "section": "Objects available in JSR223",
       "question": "What is props?",
-      "options": [
-        "Properties shared by all threads",
-        "Per-thread variables",
-        "The previous result",
-        "The sampler"
-      ],
+      "options": ["Properties shared by all threads", "Variables for the current thread", "The previous sample's result", "The sampler about to run"],
       "correct": 0,
       "explanation": "Global."
     },
     {
       "section": "Objects available in JSR223",
       "question": "How do you share data between thread groups?",
-      "options": [
-        "vars.put only",
-        "A Timer",
-        "A Listener",
-        "props.put or __setProperty, then read in the other group"
-      ],
+      "options": ["vars.put in the first group, then read", "A Timer element shared by both groups", "A Listener that copies the values over", "props.put / __setProperty, then read"],
       "correct": 3,
       "explanation": "Variables can't cross threads."
     },
     {
       "section": "Objects available in JSR223",
       "question": "What is ctx?",
-      "options": [
-        "A config file",
-        "The JMeterContext: thread number, current sampler, previous result",
-        "A CSV row",
-        "A cookie"
-      ],
+      "options": ["A config file for the script", "JMeterContext: thread, sampler, prev", "The current CSV data row", "The cookie store for the thread"],
       "correct": 1,
       "explanation": "Context object."
     },
     {
       "section": "Objects available in JSR223",
       "question": "What is prev in a post-processor?",
-      "options": [
-        "The next request",
-        "The test plan",
-        "The previous SampleResult",
-        "A property"
-      ],
+      "options": ["The next request to run", "The whole test plan", "The previous SampleResult", "A shared property value"],
       "correct": 2,
       "explanation": "Result just finished."
     },
     {
       "section": "Objects available in JSR223",
       "question": "What is sampler in a pre-processor?",
-      "options": [
-        "The last result",
-        "The logger",
-        "The current sampler about to run",
-        "A CSV file"
-      ],
+      "options": ["The last sample's result", "The script logger", "The sampler about to run", "The CSV data file"],
       "correct": 2,
       "explanation": "Change it before sending."
     },
@@ -190,48 +145,28 @@ export const pool: TopicPool = {
     {
       "section": "Objects available in JSR223",
       "question": "vars.putObject is used for…",
-      "options": [
-        "Writing to a file",
-        "Sending a request",
-        "Logging",
-        "Storing non-string objects in a thread variable"
-      ],
+      "options": ["Writing values to a file", "Sending an extra request", "Logging debug output", "Storing non-string objects"],
       "correct": 3,
       "explanation": "Objects, not just strings."
     },
     {
       "section": "Objects available in JSR223",
       "question": "In a PreProcessor, is prev the current response?",
-      "options": [
-        "Yes",
-        "It is null always",
-        "No, it's the previous sampler's result",
-        "It's the next sampler"
-      ],
+      "options": ["Yes — it's the current response", "It's always null there", "No — it's the previous sample's", "It's the next sampler's result"],
       "correct": 2,
       "explanation": "Current response exists from PostProcessors on."
     },
     {
       "section": "Groovy: build a JSON request body",
       "question": "Which class converts a map to JSON?",
-      "options": [
-        "JsonSlurper",
-        "XmlParser",
-        "StringBuilder",
-        "groovy.json.JsonOutput"
-      ],
+      "options": ["groovy.json.JsonSlurper", "groovy.util.XmlParser", "java.lang.StringBuilder", "groovy.json.JsonOutput"],
       "correct": 3,
       "explanation": "JsonOutput.toJson."
     },
     {
       "section": "Groovy: build a JSON request body",
       "question": "How is the generated body used in the HTTP Request?",
-      "options": [
-        "As a header",
-        "As the URL",
-        "As a cookie",
-        "Body Data: ${orderBody}"
-      ],
+      "options": ["As a request header", "As part of the URL", "As a cookie value", "Body Data: ${orderBody}"],
       "correct": 3,
       "explanation": "Variable in body."
     },
@@ -250,24 +185,14 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: build a JSON request body",
       "question": "new Random().nextInt(5) + 1 produces?",
-      "options": [
-        "0 to 5",
-        "Always 5",
-        "1 to 6",
-        "A number from 1 to 5"
-      ],
+      "options": ["0 to 5 inclusive", "Always exactly 5", "1 to 6 inclusive", "1 to 5 inclusive"],
       "correct": 3,
       "explanation": "nextInt(5) is 0–4."
     },
     {
       "section": "Groovy: build a JSON request body",
       "question": "new Date().format(\"yyyy-MM-dd\") produces?",
-      "options": [
-        "Epoch time",
-        "A random date",
-        "The year only",
-        "Today's date as yyyy-MM-dd"
-      ],
+      "options": ["Epoch time in ms", "A random date", "The year only", "Today as yyyy-MM-dd"],
       "correct": 3,
       "explanation": "Formatted date."
     },
@@ -286,12 +211,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: parse and assert JSON",
       "question": "What fails this assertion?",
-      "options": [
-        "status not OK, or response time over 2,000 ms",
-        "Any 200 response",
-        "Empty cookies",
-        "A long URL"
-      ],
+      "options": ["Non-OK status, or over 2,000 ms", "Any 200 response with a body", "Empty cookies on the response", "A URL longer than 2,000 chars"],
       "correct": 0,
       "explanation": "Two checks.",
       "code": "if (json.status != \"OK\") { AssertionResult.setFailure(true) }\nif (prev.getTime() > 2000) { AssertionResult.setFailure(true) }"
@@ -299,12 +219,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: parse and assert JSON",
       "question": "What does AssertionResult.setFailureMessage do?",
-      "options": [
-        "Retries the sample",
-        "Logs to the console only",
-        "Explains why the assertion failed",
-        "Ends the test"
-      ],
+      "options": ["Retries the failed sample", "Logs to the console only", "Explains why it failed", "Ends the whole test"],
       "correct": 2,
       "explanation": "Readable failure."
     },
@@ -323,12 +238,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: change the request at run time",
       "question": "How do you add an Authorization header at run time?",
-      "options": [
-        "vars.put(\"Authorization\")",
-        "log.info(header)",
-        "props.clear()",
-        "sampler.getHeaderManager().add(new Header(\"Authorization\", ...))"
-      ],
+      "options": ["vars.put(\"Authorization\", \"Bearer \" + token)", "log.info(\"Authorization: Bearer \" + token)", "props.put(\"Authorization\", token) in setUp", "sampler.getHeaderManager().add(new Header(...))"],
       "correct": 3,
       "explanation": "Header Manager on the sampler."
     },
@@ -359,12 +269,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: save failed responses for later",
       "question": "What does this listener write?",
-      "options": [
-        "Every response",
-        "Only headers",
-        "Nothing",
-        "Failed responses to a file per thread"
-      ],
+      "options": ["Every response, to one shared file", "Only the response headers, per sampler", "Nothing — listeners can't write files", "Failed responses to a file per thread"],
       "correct": 3,
       "explanation": "Error log per thread.",
       "code": "if (!prev.isSuccessful()) {\n    new File(\"errors_${ctx.getThreadNum()}.log\") << prev.getResponseDataAsString().take(500)\n}"
@@ -396,12 +301,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy vs BeanShell",
       "question": "An old script full of BeanShell slows down at 50 users. Fix?",
-      "options": [
-        "Add more users",
-        "Replace it with JSR223 Groovy with caching",
-        "Use GUI mode",
-        "Remove timers"
-      ],
+      "options": ["Add more users to spread the load", "Replace it with cached JSR223 Groovy", "Run the test in GUI mode instead", "Remove the timers between samplers"],
       "correct": 1,
       "explanation": "Performance fix."
     },
@@ -444,48 +344,28 @@ export const pool: TopicPool = {
     {
       "section": "Objects available in JSR223",
       "question": "props.get(\"adminToken\") reads what?",
-      "options": [
-        "A property shared by all threads",
-        "A thread variable",
-        "A CSV column",
-        "A header"
-      ],
+      "options": ["A property shared by all threads", "A variable for this thread only", "A column from the CSV data file", "A header on the last response"],
       "correct": 0,
       "explanation": "Global property."
     },
     {
       "section": "Groovy: parse and assert JSON",
       "question": "json.status in the example refers to?",
-      "options": [
-        "The HTTP status code",
-        "The status field of the parsed JSON",
-        "The thread status",
-        "The test status"
-      ],
+      "options": ["The HTTP status code of the reply", "The status field in the parsed JSON", "The current thread's run state", "The overall test result status"],
       "correct": 1,
       "explanation": "Parsed field."
     },
     {
       "section": "Groovy vs BeanShell",
       "question": "Why keep JSR223 scripts short?",
-      "options": [
-        "JMeter limits length",
-        "Easier to maintain and cheaper per call",
-        "Groovy forbids long scripts",
-        "It changes results"
-      ],
+      "options": ["JMeter limits script length", "Easier upkeep, cheaper per call", "Groovy forbids long scripts", "It changes the test results"],
       "correct": 1,
       "explanation": "Good practice."
     },
     {
       "section": "Groovy: build a JSON request body",
       "question": "Why generate bodies in Groovy instead of hard-coding?",
-      "options": [
-        "To reduce users",
-        "To skip assertions",
-        "To speed up recording",
-        "Each request gets fresh, realistic data"
-      ],
+      "options": ["To reduce the number of users", "To skip the need for assertions", "To speed up recording the script", "Each request gets fresh, real data"],
       "correct": 3,
       "explanation": "Dynamic data."
     },
@@ -504,36 +384,21 @@ export const pool: TopicPool = {
     {
       "section": "Groovy: change the request at run time",
       "question": "Header class import used in the example?",
-      "options": [
-        "java.net.Header",
-        "groovy.Header",
-        "javax.Header",
-        "org.apache.jmeter.protocol.http.control.Header"
-      ],
+      "options": ["org.apache.jmeter.protocol.http.util.HTTPHeader", "org.apache.jmeter.protocol.http.sampler.Header", "org.apache.http.message.BasicHeaderElement", "org.apache.jmeter.protocol.http.control.Header"],
       "correct": 3,
       "explanation": "JMeter class."
     },
     {
       "section": "Groovy vs BeanShell",
       "question": "What happens to caching if a script contains ${var}?",
-      "options": [
-        "Each different value creates a new script, defeating caching",
-        "Nothing",
-        "Faster",
-        "It encrypts"
-      ],
+      "options": ["Each new value compiles a new script", "Nothing — caching still works fine", "Scripts run faster with ${var}", "The script gets encrypted"],
       "correct": 0,
       "explanation": "Cache key changes."
     },
     {
       "section": "Interview questions",
       "question": "When do you write a script instead of using GUI elements?",
-      "options": [
-        "Always",
-        "For logic the GUI can't do cleanly: dynamic bodies, complex parsing, custom checks",
-        "Never",
-        "Only for listeners"
-      ],
+      "options": ["Always — scripts beat GUI elements", "For logic the GUI can't do cleanly", "Never — avoid scripts altogether", "Only inside listener elements"],
       "correct": 1,
       "explanation": "Interview answer."
     },
@@ -564,12 +429,7 @@ export const pool: TopicPool = {
     {
       "section": "Groovy vs BeanShell",
       "question": "What does 'Cache compiled script' require of the script?",
-      "options": [
-        "That it's BeanShell",
-        "That it's under 10 lines",
-        "Nothing",
-        "That it doesn't embed changing ${...} values"
-      ],
+      "options": ["That it's written in BeanShell", "That it's under 10 lines long", "Nothing in particular", "No changing ${...} values inside"],
       "correct": 3,
       "explanation": "Stable script text."
     },
@@ -600,12 +460,7 @@ export const pool: TopicPool = {
     {
       "section": "Objects available in JSR223",
       "question": "In a JSR223 Sampler, how do you mark the result as successful?",
-      "options": [
-        "vars.success()",
-        "props.ok",
-        "SampleResult.setSuccessful(true)",
-        "log.pass()"
-      ],
+      "options": ["vars.put(\"success\", \"true\")", "props.put(\"ok\", true)", "SampleResult.setSuccessful(true)", "log.info(\"pass\") at the end"],
       "correct": 2,
       "explanation": "Set result state."
     }

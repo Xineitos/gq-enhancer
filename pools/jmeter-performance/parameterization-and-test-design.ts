@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Parameterization",
       "question": "Why parameterize user logins?",
-      "options": [
-        "To reduce server load",
-        "To skip correlation",
-        "Because JMeter needs it",
-        "So each virtual user logs in with its own account"
-      ],
+      "options": ["To reduce the load on the server", "To avoid needing correlation", "Because JMeter can't reuse logins", "So each user logs in as itself"],
       "correct": 3,
       "explanation": "Shared accounts cause lockouts and unrealistic sessions."
     },
@@ -46,36 +41,21 @@ export const pool: TopicPool = {
     {
       "section": "Parameterization",
       "question": "What does 'recycle on EOF' do?",
-      "options": [
-        "Stops the test",
-        "Starts again from the top of the file when it runs out",
-        "Deletes the file",
-        "Skips the last row"
-      ],
+      "options": ["Stops the test when rows run out", "Loops back to the top of the file", "Deletes rows once they're used", "Skips the last row in the file"],
       "correct": 1,
       "explanation": "Reuse rows."
     },
     {
       "section": "Parameterization",
       "question": "Variable names username,password in a CSV config create what?",
-      "options": [
-        "${username} and ${password} variables",
-        "A new sampler",
-        "A listener",
-        "A property file"
-      ],
+      "options": ["${username} and ${password} vars", "A new sampler per column", "A listener for each column", "A properties file for them"],
       "correct": 0,
       "explanation": "Columns map to variables."
     },
     {
       "section": "Parameterization",
       "question": "What does ${__Random(1,100)} produce?",
-      "options": [
-        "A random number from 1 to 100",
-        "Always 100",
-        "A random string",
-        "A UUID"
-      ],
+      "options": ["A random number from 1 to 100", "A random number from 0 to 99", "A random 100-char string", "A random UUID with 100 bits"],
       "correct": 0,
       "explanation": "Random function."
     },
@@ -94,72 +74,42 @@ export const pool: TopicPool = {
     {
       "section": "Parameterization",
       "question": "What does ${__time(yyyyMMdd)} produce?",
-      "options": [
-        "The test duration",
-        "Today's date formatted as yyyyMMdd",
-        "A random time",
-        "Epoch milliseconds only"
-      ],
+      "options": ["The total test duration", "Today as yyyyMMdd", "A random date and time", "Epoch milliseconds only"],
       "correct": 1,
       "explanation": "Formatted time."
     },
     {
       "section": "Parameterization",
       "question": "What does ${__RandomString(8,abcdef)} produce?",
-      "options": [
-        "8 random numbers",
-        "A UUID",
-        "An 8-character string from the letters a–f",
-        "The string abcdef"
-      ],
+      "options": ["8 random digits", "A random 8-char UUID", "8 chars from a–f", "The literal \"abcdef\""],
       "correct": 2,
       "explanation": "Random string."
     },
     {
       "section": "Parameterization",
       "question": "Fifty users share one account and the server locks it. What's the fix?",
-      "options": [
-        "Add more threads",
-        "Remove assertions",
-        "Feed unique accounts with a CSV Data Set Config",
-        "Increase heap"
-      ],
+      "options": ["Add more threads per account", "Remove the assertions on login", "Feed unique accounts via CSV config", "Increase JMeter's heap size"],
       "correct": 2,
       "explanation": "Parameterize credentials."
     },
     {
       "section": "Parameterization",
       "question": "Why vary search terms across users?",
-      "options": [
-        "To reduce errors",
-        "JMeter limits repeats",
-        "It's required by HTTP",
-        "Identical searches hit caches and give unrealistic results"
-      ],
+      "options": ["It reduces errors in the test", "JMeter caps repeated values", "HTTP requires different values", "Repeats hit caches, unrealistically"],
       "correct": 3,
       "explanation": "Avoid cache effects."
     },
     {
       "section": "Think time and pacing",
       "question": "What is think time?",
-      "options": [
-        "Time between test runs",
-        "Server processing time",
-        "Ramp-up length",
-        "The pause between steps, added with timers"
-      ],
+      "options": ["The time between test runs", "Server-side processing time", "The length of the ramp-up", "The pause between steps (timers)"],
       "correct": 3,
       "explanation": "User pauses."
     },
     {
       "section": "Think time and pacing",
       "question": "What is pacing?",
-      "options": [
-        "Pause between steps",
-        "Ramp-down",
-        "How often each iteration starts, keeping throughput steady",
-        "Network latency"
-      ],
+      "options": ["The pause between steps", "The ramp-down period", "How often iterations start", "The network latency"],
       "correct": 2,
       "explanation": "Iteration rate."
     },
@@ -190,36 +140,21 @@ export const pool: TopicPool = {
     {
       "section": "Think time and pacing",
       "question": "Without think time, a few users generate what?",
-      "options": [
-        "No load",
-        "Realistic load",
-        "Unrealistically high request rates",
-        "Only errors"
-      ],
+      "options": ["Almost no load at all", "Realistic, production-like load", "Unrealistically high rates", "Mostly errors, not load"],
       "correct": 2,
       "explanation": "Real users pause."
     },
     {
       "section": "Think time and pacing",
       "question": "Think time vs pacing in one line?",
-      "options": [
-        "They are the same",
-        "Pacing is between steps",
-        "Think time is the pause between steps; pacing controls how often iterations start",
-        "Think time sets users"
-      ],
+      "options": ["They mean exactly the same thing in JMeter", "Pacing is the pause between individual steps", "Think time pauses steps; pacing spaces iterations", "Think time sets how many users are active"],
       "correct": 2,
       "explanation": "Different controls."
     },
     {
       "section": "Test design in JMeter",
       "question": "How should scripts be kept modular?",
-      "options": [
-        "One huge Thread Group",
-        "Copy-paste each flow",
-        "Separate JMeter installs",
-        "One Test Fragment per flow, called with Module Controllers"
-      ],
+      "options": ["One huge Thread Group for everything", "Copy and paste each flow as needed", "A separate JMeter install per flow", "Test Fragments + Module Controllers"],
       "correct": 3,
       "explanation": "Reusable flows."
     },
@@ -238,24 +173,14 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "Why put host and load numbers in properties?",
-      "options": [
-        "So the same script runs in any environment",
-        "To hide them",
-        "To speed up JMeter",
-        "Required by Groovy"
-      ],
+      "options": ["One script runs in any environment", "To hide them from other testers", "It makes JMeter run faster", "Groovy requires it for scripts"],
       "correct": 0,
       "explanation": "Environment independence."
     },
     {
       "section": "Test design in JMeter",
       "question": "What does ${__P(users,10)} do?",
-      "options": [
-        "Sets users to 10 permanently",
-        "Creates 10 samplers",
-        "Reads the users property, defaulting to 10",
-        "Prints 10"
-      ],
+      "options": ["Sets users to 10 for good", "Creates 10 samplers", "Reads users, default 10", "Prints 10 to the log"],
       "correct": 2,
       "explanation": "Property function."
     },
@@ -274,12 +199,7 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "Which controller applies a percentage mix of flows?",
-      "options": [
-        "Throughput Controller (percent executions)",
-        "Once Only Controller",
-        "Debug Sampler",
-        "Transaction Controller"
-      ],
+      "options": ["Throughput Controller (percent)", "Random Order Controller", "Interleave Controller", "Switch Controller by index"],
       "correct": 0,
       "explanation": "Workload mix."
     },
@@ -298,24 +218,14 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "The same script must run on dev, staging and pre-prod. Best approach?",
-      "options": [
-        "Parameterize host and load with __P() and pass -J values",
-        "Make three copies",
-        "Edit the .jmx each time",
-        "Use the GUI"
-      ],
+      "options": ["__P() for host and load, then pass -J", "Make three copies, one per environment", "Edit the .jmx before each run", "Change it in the GUI every time"],
       "correct": 0,
       "explanation": "One script, many environments."
     },
     {
       "section": "Test design in JMeter",
       "question": "Command to run shop.jmx with 100 users against staging?",
-      "options": [
-        "jmeter shop.jmx 100",
-        "jmeter -gui -t shop.jmx",
-        "jmeter -n -t shop.jmx -Jusers=100 -Jhost=staging.local -l out.jtl",
-        "java -jar shop.jmx"
-      ],
+      "options": ["jmeter -n -t shop.jmx -Gusers=100 -Ghost=staging.local", "jmeter -gui -t shop.jmx -Jusers=100 -Jhost=staging", "jmeter -n -t shop.jmx -Jusers=100 -Jhost=staging.local -l out.jtl", "jmeter -n shop.jmx users=100 host=staging.local > out.jtl"],
       "correct": 2,
       "explanation": "Properties via -J."
     },
@@ -358,12 +268,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: end-to-end shop flow, fully correlated",
       "question": "Which mix does the lab apply?",
-      "options": [
-        "Buy 100%",
-        "Equal thirds",
-        "Browse 60%, search 25%, buy 15%",
-        "Search only"
-      ],
+      "options": ["Buy 100% of the time", "Equal thirds of each", "Browse 60, search 25, buy 15", "Search only, no buying"],
       "correct": 2,
       "explanation": "Throughput Controllers."
     },
@@ -394,12 +299,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: end-to-end shop flow, fully correlated",
       "question": "What gets committed at the end of the lab?",
-      "options": [
-        "Only the report",
-        "Nothing",
-        "The JMeter binaries",
-        "shop.jmx, the CSV files and the report"
-      ],
+      "options": ["Only the HTML report", "Nothing — it's throwaway", "The JMeter binaries", "shop.jmx, CSVs and the report"],
       "correct": 3,
       "explanation": "Version control."
     },
@@ -442,24 +342,14 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "Which element type is a Test Fragment?",
-      "options": [
-        "A Listener",
-        "A reusable container called by Module Controllers",
-        "A Sampler",
-        "A Timer"
-      ],
+      "options": ["A Listener that saves results", "Reusable, called by Module Controllers", "A Sampler that runs on its own", "A Timer shared across groups"],
       "correct": 1,
       "explanation": "Modular design."
     },
     {
       "section": "Parameterization",
       "question": "Using real customer data in CSVs is…",
-      "options": [
-        "Recommended",
-        "Required",
-        "Harmless",
-        "Risky; use masked or generated test data"
-      ],
+      "options": ["Recommended for realism", "Required for valid tests", "Harmless if internal", "Risky — use masked data"],
       "correct": 3,
       "explanation": "Privacy."
     },
@@ -478,12 +368,7 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "Why separate data, flows and configuration?",
-      "options": [
-        "It makes JMeter faster",
-        "Easier maintenance and reuse across environments",
-        "Required by HTTP",
-        "It hides errors"
-      ],
+      "options": ["It makes JMeter run faster", "Easier upkeep and reuse", "HTTP requires it", "It hides errors in reports"],
       "correct": 1,
       "explanation": "Clean design."
     },
@@ -502,24 +387,14 @@ export const pool: TopicPool = {
     {
       "section": "Test design in JMeter",
       "question": "-J vs editing the .jmx for each run?",
-      "options": [
-        "Editing is safer",
-        "They're identical",
-        "-J keeps one script and changes values at run time",
-        "-J only works in GUI"
-      ],
+      "options": ["Editing the .jmx is safer", "They're identical in effect", "-J: one script, values at run time", "-J only works in the GUI"],
       "correct": 2,
       "explanation": "Runtime values."
     },
     {
       "section": "Think time and pacing",
       "question": "Why is steady pacing useful?",
-      "options": [
-        "It removes think time",
-        "It increases errors",
-        "It keeps throughput stable across iterations",
-        "It changes the users"
-      ],
+      "options": ["It removes the need for think time", "It increases the error rate", "It keeps throughput steady", "It changes the user count"],
       "correct": 2,
       "explanation": "Predictable rate."
     },
@@ -550,12 +425,7 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "How do you make one script run in many environments?",
-      "options": [
-        "Copy it per environment",
-        "Use the GUI",
-        "Parameterize host, users, ramp-up and duration with __P() and pass -J values",
-        "Hard-code staging"
-      ],
+      "options": ["Copy it once per environment", "Change values in the GUI each time", "__P() for host, users, ramp, duration; pass -J", "Hard-code staging and edit as needed"],
       "correct": 2,
       "explanation": "Standard answer."
     },
@@ -574,24 +444,14 @@ export const pool: TopicPool = {
     {
       "section": "Think time and pacing",
       "question": "Uniform Random Timer adds what?",
-      "options": [
-        "A fixed rate",
-        "A constant delay plus a random part",
-        "No delay",
-        "A loop"
-      ],
+      "options": ["A fixed request rate", "A constant plus random delay", "No delay at all", "An extra loop"],
       "correct": 1,
       "explanation": "Varied think time."
     },
     {
       "section": "Test design in JMeter",
       "question": "Login per iteration vs once per user — what decides it?",
-      "options": [
-        "JMeter version",
-        "How real users behave in the modelled flow",
-        "Heap size",
-        "Report format"
-      ],
+      "options": ["The JMeter version in use", "How real users behave", "The JMeter heap size", "The report format chosen"],
       "correct": 1,
       "explanation": "Explain your choice."
     },

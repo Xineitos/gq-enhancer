@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Test types",
       "question": "Your team wants to know whether the shop handles the expected Black Friday peak for one hour. Which test fits?",
-      "options": [
-        "Load test at the expected peak",
-        "Soak test for 3 days",
-        "Unit test",
-        "Spike test at 10x"
-      ],
+      "options": ["Load test at the expected peak", "Soak test for three days", "Stress test at 3x the peak", "Spike test at 10x"],
       "correct": 0,
       "explanation": "Load tests confirm behaviour at the expected peak."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Test types",
       "question": "You need to find the point where the system starts failing. Which test do you run?",
-      "options": [
-        "Smoke test",
-        "Load test at average traffic",
-        "Baseline test only",
-        "Stress test, increasing load past normal levels"
-      ],
+      "options": ["Smoke test at a few users", "Load test at average traffic", "A baseline test, and nothing more", "Stress test, pushing past normal load"],
       "correct": 3,
       "explanation": "Stress finds the breaking point."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Test types",
       "question": "Memory climbs slowly over 12 hours of steady traffic. Which test reveals this?",
-      "options": [
-        "Spike test",
-        "Smoke test",
-        "Soak (endurance) test",
-        "Unit test"
-      ],
+      "options": ["Spike test at 10x", "Smoke test at 1 user", "Soak (endurance) test", "Stress test to failure"],
       "correct": 2,
       "explanation": "Long runs expose leaks."
     },
@@ -128,12 +113,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Average response time looks fine but users complain. Which KPI should you check?",
-      "options": [
-        "Minimum response time",
-        "Number of samplers",
-        "90th/95th percentile response time",
-        "Script length"
-      ],
+      "options": ["Minimum response time", "Number of samplers run", "p90/p95 response time", "Average throughput"],
       "correct": 2,
       "explanation": "Averages hide slow tails."
     },
@@ -141,12 +121,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "What does a p95 of 1.2 s mean?",
-      "options": [
-        "Average was 1.2 s",
-        "95% of requests finished in 1.2 s or less",
-        "5% finished in 1.2 s",
-        "Max was 1.2 s"
-      ],
+      "options": ["The average was 1.2 s", "95% took 1.2 s or less", "5% took 1.2 s or less", "The maximum was 1.2 s"],
       "correct": 1,
       "explanation": "Percentile."
     },
@@ -154,12 +129,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Throughput is measured as what?",
-      "options": [
-        "Milliseconds per user",
-        "Requests (or transactions) per second",
-        "Bytes per thread",
-        "Errors per hour only"
-      ],
+      "options": ["Milliseconds per virtual user", "Requests/transactions per second", "Bytes sent per thread per run", "Errors per hour of the test"],
       "correct": 1,
       "explanation": "Rate."
     },
@@ -167,12 +137,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Throughput stops rising while response time climbs. What does this usually mean?",
-      "options": [
-        "Everything is healthy",
-        "The system has reached saturation",
-        "The script is too short",
-        "Users are idle"
-      ],
+      "options": ["Everything is healthy and scaling", "The system has saturated", "The script is too short to tell", "The users have gone idle"],
       "correct": 1,
       "explanation": "Bottleneck."
     },
@@ -180,12 +145,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Error rate of 4% against an NFR of under 1%. What's the verdict?",
-      "options": [
-        "Pass",
-        "Irrelevant",
-        "Only warnings",
-        "The test fails the NFR"
-      ],
+      "options": ["It passes — 4% is close", "It's irrelevant at peak", "It's only a warning", "It fails the NFR"],
       "correct": 3,
       "explanation": "Exceeds the limit."
     },
@@ -206,12 +166,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Latency in JMeter is measured how?",
-      "options": [
-        "Full download time",
-        "Think time",
-        "Time until the first byte of the response arrives",
-        "Connect time only"
-      ],
+      "options": ["The full download time", "The user's think time", "Time to the first byte", "The connect time only"],
       "correct": 2,
       "explanation": "Time to first byte."
     },
@@ -219,12 +174,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Response time in JMeter ('elapsed') covers what?",
-      "options": [
-        "Only server processing",
-        "Only connect time",
-        "From sending the request to receiving the last byte",
-        "Think time"
-      ],
+      "options": ["Only server processing time", "Only the connect time", "Request sent to last byte received", "Including the think time"],
       "correct": 2,
       "explanation": "Full time."
     },
@@ -232,12 +182,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Why report percentiles instead of only averages?",
-      "options": [
-        "A few very slow requests can hide behind a good average",
-        "Averages are illegal",
-        "Percentiles are faster to compute",
-        "No difference"
-      ],
+      "options": ["A few slow requests hide behind a good average", "Averages aren't allowed in reports", "Percentiles are faster to calculate", "There's no real difference between them"],
       "correct": 0,
       "explanation": "Tail latency."
     },
@@ -245,12 +190,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Core KPIs",
       "question": "Concurrent users vs throughput: which is correct?",
-      "options": [
-        "They are always equal",
-        "Throughput ignores users",
-        "Users ignore response time",
-        "Throughput depends on users, response time and think time"
-      ],
+      "options": ["They're always exactly equal to each other", "Throughput doesn't depend on the user count", "User count alone sets throughput, not timing", "It depends on users, response and think time"],
       "correct": 3,
       "explanation": "Relationship."
     },
@@ -310,12 +250,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Why performance testing",
       "question": "Why test performance before release instead of after?",
-      "options": [
-        "It is cheaper after",
-        "It isn't needed",
-        "Fixing slowness in production costs more and hurts users",
-        "Users test it for free"
-      ],
+      "options": ["Fixing it after release is cheaper", "It isn't needed if tests pass", "Production fixes cost more and hurt users", "Users test it for free after launch"],
       "correct": 2,
       "explanation": "Shift left."
     },
@@ -323,12 +258,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Why performance testing",
       "question": "A slow checkout page mainly risks what?",
-      "options": [
-        "Faster delivery",
-        "Lost sales and abandoned carts",
-        "Better SEO",
-        "Nothing"
-      ],
+      "options": ["Faster order delivery", "Lost sales, abandoned carts", "Better search rankings", "Nothing noticeable"],
       "correct": 1,
       "explanation": "Business impact."
     },
@@ -336,12 +266,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Before you start: setup checklist",
       "question": "Which Java version category should JMeter 5.6 use?",
-      "options": [
-        "Java 1.4",
-        "No Java",
-        "A supported modern JDK (Java 8+; 17 recommended)",
-        "Only .NET"
-      ],
+      "options": ["Java 1.4, for older plugin compatibility", "No Java — JMeter is native from 5.6", "A supported JDK (8+; 17 recommended)", "Only the .NET runtime on Windows"],
       "correct": 2,
       "explanation": "Java required."
     },
@@ -349,12 +274,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Interview questions",
       "question": "Interviewer: difference between load and stress testing?",
-      "options": [
-        "Same thing",
-        "Load checks expected traffic; stress pushes beyond it to find the limit",
-        "Stress is shorter only",
-        "Load uses no users"
-      ],
+      "options": ["They're the same thing", "Load: expected traffic; stress: past it", "Stress is just a shorter load test", "Load tests use no users"],
       "correct": 1,
       "explanation": "Classic question."
     },
@@ -362,12 +282,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Interview questions",
       "question": "Interviewer: why is p99 important for an API?",
-      "options": [
-        "It shows the experience of the slowest 1% of requests",
-        "It's the average",
-        "It's the fastest request",
-        "Not important"
-      ],
+      "options": ["The slowest 1% of requests' experience", "The average of all request times", "The single fastest request", "It isn't important for APIs"],
       "correct": 0,
       "explanation": "Tail."
     },
@@ -375,12 +290,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "Interview questions",
       "question": "Interviewer: what three KPIs do you report first?",
-      "options": [
-        "Script size, colours, users",
-        "CPU only",
-        "Response time percentiles, throughput and error rate",
-        "Logs only"
-      ],
+      "options": ["Script size, colours and users", "CPU usage and nothing else", "Percentiles, throughput, error rate", "Only the log output"],
       "correct": 2,
       "explanation": "Core KPIs."
     },
@@ -388,12 +298,7 @@ export const pool: MasterPool = {
       "topic": "performance-test-types-and-kpis",
       "section": "How this course works",
       "question": "What should you do after every lab?",
-      "options": [
-        "Delete everything",
-        "Nothing",
-        "Save your script and notes to GitHub",
-        "Email it"
-      ],
+      "options": ["Delete everything from the run", "Nothing — move straight on", "Save the script and notes to GitHub", "Email it to yourself"],
       "correct": 2,
       "explanation": "Portfolio."
     },
@@ -466,12 +371,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Little's Law",
       "question": "Removing think time from a script does what to load?",
-      "options": [
-        "Reduces load",
-        "No effect",
-        "Stops the test",
-        "Increases load per user dramatically"
-      ],
+      "options": ["Reduces load per user", "Has no effect at all", "Stops the test early", "Raises load per user sharply"],
       "correct": 3,
       "explanation": "Unrealistic hammering."
     },
@@ -479,12 +379,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Workload model",
       "question": "Analytics shows 60% browse, 30% search, 10% checkout. How should the test reflect this?",
-      "options": [
-        "Run only checkout",
-        "Equal split",
-        "Distribute virtual users across flows in the same ratio",
-        "Ignore analytics"
-      ],
+      "options": ["Run only the checkout flow", "Split users equally", "Split users in the same ratio", "Ignore the analytics"],
       "correct": 2,
       "explanation": "Realistic mix."
     },
@@ -492,12 +387,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Workload model",
       "question": "Where do you get real traffic numbers for a workload model?",
-      "options": [
-        "Guesses",
-        "Random numbers",
-        "Production logs, analytics and APM data",
-        "Competitor websites"
-      ],
+      "options": ["Educated guesses from the team", "Random numbers within a range", "Prod logs, analytics, APM data", "Competitor sites' public stats"],
       "correct": 2,
       "explanation": "Evidence."
     },
@@ -518,12 +408,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Workload model",
       "question": "A workload model defines which items?",
-      "options": [
-        "Only the server size",
-        "Only colours",
-        "Only the tool licence",
-        "User journeys, mix, rates, think time and ramp-up"
-      ],
+      "options": ["Only the server size and its hardware specs", "Only the scripts' naming scheme per flow", "Only the tool licence and number of seats", "Journeys, mix, rates, think time, ramp-up"],
       "correct": 3,
       "explanation": "Components."
     },
@@ -531,12 +416,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Workload model",
       "question": "Why include ramp-up in the model?",
-      "options": [
-        "To slow JMeter",
-        "No reason",
-        "Required by Java",
-        "Real traffic rarely arrives all at once"
-      ],
+      "options": ["To slow JMeter down at the start", "It has no effect on the results", "Java requires a ramp-up period", "Real traffic doesn't arrive at once"],
       "correct": 3,
       "explanation": "Gradual."
     },
@@ -544,12 +424,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Non-functional requirements (NFRs)",
       "question": "Which is a good NFR?",
-      "options": [
-        "Checkout p95 under 2 s at 300 users with error rate below 1%",
-        "Should be fast",
-        "Make it quick",
-        "Nice performance"
-      ],
+      "options": ["Checkout p95 < 2 s at 300 users, errors < 1%", "Checkout should be fast for every user", "Make checkout quick, especially at peak", "Checkout needs good performance under load"],
       "correct": 0,
       "explanation": "Measurable."
     },
@@ -557,12 +432,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Non-functional requirements (NFRs)",
       "question": "What makes an NFR testable?",
-      "options": [
-        "A number, a percentile, a load and a condition",
-        "Adjectives",
-        "Opinions",
-        "Colours"
-      ],
+      "options": ["A number, a percentile, a load, a condition", "Clear, positive adjectives that everyone likes", "Opinions the whole team has agreed on", "A target colour for the dashboard chart"],
       "correct": 0,
       "explanation": "SMART."
     },
@@ -570,12 +440,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Non-functional requirements (NFRs)",
       "question": "Product says 'fast enough'. What do you do?",
-      "options": [
-        "Agree a measurable target with them",
-        "Accept as is",
-        "Skip testing",
-        "Pick any number silently"
-      ],
+      "options": ["Agree a measurable target with them", "Accept \"fast enough\" as written", "Skip testing until it's defined", "Pick a number without telling them"],
       "correct": 0,
       "explanation": "Clarify."
     },
@@ -583,12 +448,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Non-functional requirements (NFRs)",
       "question": "Which NFR covers stability over time?",
-      "options": [
-        "Logo colour",
-        "No memory growth over an 8-hour soak",
-        "Page title",
-        "Font size"
-      ],
+      "options": ["Logo loads within 1 second", "No memory growth over an 8 h soak", "Page title shows within 2 s", "Fonts render at 1x density"],
       "correct": 1,
       "explanation": "Endurance."
     },
@@ -596,12 +456,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Performance testing life cycle",
       "question": "First phase of the performance testing life cycle?",
-      "options": [
-        "Execute the test",
-        "Write the report",
-        "Tune servers",
-        "Requirements gathering and NFRs"
-      ],
+      "options": ["Execute the test", "Write the report", "Tune the servers", "Requirements and NFRs"],
       "correct": 3,
       "explanation": "Start."
     },
@@ -609,12 +464,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Performance testing life cycle",
       "question": "What comes after scripting in the life cycle?",
-      "options": [
-        "Requirement gathering",
-        "Contract signing",
-        "Nothing",
-        "Test environment setup and execution"
-      ],
+      "options": ["Requirement gathering", "Contract signing", "Nothing after scripting", "Environment setup and execution"],
       "correct": 3,
       "explanation": "Order."
     },
@@ -622,12 +472,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Performance testing life cycle",
       "question": "Why should the test environment resemble production?",
-      "options": [
-        "So results predict production behaviour",
-        "It's cheaper",
-        "Not needed",
-        "To confuse devs"
-      ],
+      "options": ["So results predict production", "It's cheaper to run there", "It isn't really needed", "To confuse developers"],
       "correct": 0,
       "explanation": "Validity."
     },
@@ -635,12 +480,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Performance testing life cycle",
       "question": "Final phase of the life cycle?",
-      "options": [
-        "Recording",
-        "Analysis, reporting and recommendations",
-        "Installation",
-        "Requirements"
-      ],
+      "options": ["Recording the test scripts", "Analysis, reporting, recommendations", "Installing and configuring tools", "Gathering the requirements"],
       "correct": 1,
       "explanation": "Close."
     },
@@ -648,12 +488,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Performance testing life cycle",
       "question": "You found a bottleneck, devs fixed it. What next?",
-      "options": [
-        "Rerun the same test and compare with the baseline",
-        "Close the project",
-        "Change the test",
-        "Skip retesting"
-      ],
+      "options": ["Rerun the same test; compare to baseline", "Close the project — the fix is done", "Change the test so it now passes", "Skip retesting to save some time"],
       "correct": 0,
       "explanation": "Verify."
     },
@@ -675,12 +510,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Groovy warm-up",
       "question": "Groovy: what prints 'Hello Ana'?",
-      "options": [
-        "println 'Hello ${name}'",
-        "def name = 'Ana'; println \"Hello ${name}\"",
-        "echo Hello",
-        "System.print(name)"
-      ],
+      "options": ["println 'Hello ${name}' with single quotes", "def name = 'Ana'; println \"Hello ${name}\"", "def name = 'Ana'; println 'Hello' + ${name}", "System.print(\"Hello \" + name) in Groovy"],
       "correct": 1,
       "explanation": "GString interpolation in double quotes."
     },
@@ -688,12 +518,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Groovy warm-up",
       "question": "Groovy: how to loop over a list?",
-      "options": [
-        "list.each { item -> println item }",
-        "for item of list",
-        "list.loop()",
-        "foreach list"
-      ],
+      "options": ["list.each { item -> println item }", "for (item of list) { println item }", "list.loop { println it }", "foreach (item in list) println item"],
       "correct": 0,
       "explanation": "Closure."
     },
@@ -701,12 +526,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Groovy warm-up",
       "question": "Groovy: a map literal?",
-      "options": [
-        "def m = {user='a'}",
-        "map(m)",
-        "def m = [user: 'a', pass: 'b']",
-        "m = <user,a>"
-      ],
+      "options": ["def m = {user='a', pass='b'}", "def m = map(user: 'a', pass: 'b')", "def m = [user: 'a', pass: 'b']", "def m = <user: 'a', pass: 'b'>"],
       "correct": 2,
       "explanation": "Map literal."
     },
@@ -727,12 +547,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Hands-on lab: write a test strategy for a sample shop",
       "question": "Which journeys belong in a shop test strategy?",
-      "options": [
-        "Only the login page",
-        "Only images",
-        "Browse, search, add to cart and checkout",
-        "Only admin"
-      ],
+      "options": ["Only the login page and logout", "Only image and asset downloads", "Browse, search, cart, checkout", "Only the admin back-office pages"],
       "correct": 2,
       "explanation": "Key flows."
     },
@@ -740,12 +555,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Hands-on lab: write a test strategy for a sample shop",
       "question": "Why list risks and assumptions in the strategy?",
-      "options": [
-        "Required by JMeter",
-        "So stakeholders know limits of the results",
-        "To lengthen it",
-        "No reason"
-      ],
+      "options": ["JMeter requires the section", "So stakeholders know the limits", "To make the document longer", "There's no real reason"],
       "correct": 1,
       "explanation": "Transparency."
     },
@@ -753,12 +563,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Interview questions",
       "question": "Interviewer: explain Little's Law with an example.",
-      "options": [
-        "Users = CPU × RAM",
-        "Users = throughput × (response + think): 10 req/s × 5 s = 50 users",
-        "Throughput = users × CPU",
-        "It's about memory"
-      ],
+      "options": ["Users = CPU × RAM, e.g. 4 × 8 = 32 users", "Users = throughput × (response + think): 10/s × 5 s = 50", "Throughput = users × CPU, e.g. 50 × 4 = 200/s", "It describes how memory grows with users"],
       "correct": 1,
       "explanation": "Common question."
     },
@@ -766,12 +571,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Interview questions",
       "question": "Interviewer: how do you build a workload model?",
-      "options": [
-        "Guess",
-        "Analyse production data for journeys, mix, peaks and think time",
-        "Copy another app",
-        "Ask JMeter"
-      ],
+      "options": ["Guess from experience with similar apps", "Mine prod data for journeys, mix, peaks, think time", "Copy another app's model and scale it up", "Let JMeter generate one from the recording"],
       "correct": 1,
       "explanation": "Data-driven."
     },
@@ -779,12 +579,7 @@ export const pool: MasterPool = {
       "topic": "workload-modelling-little-s-law-and-nfrs",
       "section": "Interview questions",
       "question": "Interviewer: what if there are no NFRs?",
-      "options": [
-        "Test without targets",
-        "Derive targets from production data, SLAs and stakeholders, then get sign-off",
-        "Refuse to test",
-        "Use defaults silently"
-      ],
+      "options": ["Test anyway, with no targets set at all", "Derive targets from data, SLAs and people; get sign-off", "Refuse to test until someone writes them", "Use JMeter's default thresholds without telling anyone"],
       "correct": 1,
       "explanation": "Proactive."
     },
@@ -896,12 +691,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Test plan elements",
       "question": "Which element extracts a token from a response?",
-      "options": [
-        "A timer",
-        "A post-processor such as JSON or Regex Extractor",
-        "A listener",
-        "A thread group"
-      ],
+      "options": ["A Constant Timer placed directly after it", "A post-processor, e.g. JSON or Regex Extractor", "A Summary Report listener in the same scope", "A setUp Thread Group run before the sampler"],
       "correct": 1,
       "explanation": "Extraction."
     },
@@ -909,12 +699,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Execution order and scope",
       "question": "Correct JMeter execution order?",
-      "options": [
-        "Listeners first",
-        "Assertions before sampler",
-        "Config elements, pre-processors, timers, sampler, post-processors, assertions, listeners",
-        "Timers after listeners"
-      ],
+      "options": ["Listeners, then samplers, then timers", "Assertions, sampler, then pre-processors", "Config, pre, timers, sampler, post, assertions, listeners", "Sampler, timers, listeners, then post-processors"],
       "correct": 2,
       "explanation": "Order."
     },
@@ -974,12 +759,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Execution order and scope",
       "question": "When do post-processors run?",
-      "options": [
-        "Before the sampler",
-        "At start of test",
-        "After the sampler, before assertions",
-        "After listeners"
-      ],
+      "options": ["Before the sampler runs", "At the start of the test", "After the sampler, before assertions", "After the listeners record it"],
       "correct": 2,
       "explanation": "Order."
     },
@@ -987,12 +767,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "100 threads with 50 s ramp-up starts users how?",
-      "options": [
-        "All at once",
-        "1 per minute",
-        "About 2 new users per second",
-        "50 per second"
-      ],
+      "options": ["All of them at once", "1 new user per minute", "About 2 new users per second", "50 new users per second"],
       "correct": 2,
       "explanation": "100/50."
     },
@@ -1000,12 +775,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "What does loop count 'Infinite' with duration 600 s do?",
-      "options": [
-        "Runs once",
-        "Never stops",
-        "Errors",
-        "Runs repeatedly until 600 s pass"
-      ],
+      "options": ["Runs a single time", "Never stops at all", "Throws an error", "Loops until 600 s pass"],
       "correct": 3,
       "explanation": "Duration limit."
     },
@@ -1013,12 +783,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "What does 'Action to be taken after a Sampler error: Start Next Thread Loop' do?",
-      "options": [
-        "Skips the rest of the iteration and starts the next loop",
-        "Stops the test",
-        "Ignores the error and continues",
-        "Restarts JMeter"
-      ],
+      "options": ["Skips the rest of the iteration; next loop", "Stops the whole test plan immediately", "Ignores the error and carries on as normal", "Restarts that thread's JVM from scratch"],
       "correct": 0,
       "explanation": "Error handling."
     },
@@ -1026,12 +791,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "Why use 'Same user on each iteration' off?",
-      "options": [
-        "To reuse sessions",
-        "To speed up",
-        "No effect",
-        "So each loop behaves like a new user with fresh cookies"
-      ],
+      "options": ["To reuse the same session", "To speed the test up", "It has no effect", "Each loop is a fresh user"],
       "correct": 3,
       "explanation": "New user behaviour."
     },
@@ -1039,12 +799,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "What does setUp Thread Group do?",
-      "options": [
-        "Runs after test",
-        "Runs in parallel always",
-        "Never runs",
-        "Runs before normal thread groups, e.g. to create test data"
-      ],
+      "options": ["Runs after the test", "Always runs in parallel", "Never runs at all", "Runs first, e.g. to create data"],
       "correct": 3,
       "explanation": "Setup."
     },
@@ -1052,12 +807,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Thread Group settings",
       "question": "What does tearDown Thread Group do?",
-      "options": [
-        "Runs after the main thread groups finish, e.g. cleanup",
-        "Runs first",
-        "Generates load",
-        "Starts listeners"
-      ],
+      "options": ["Runs after the main groups, e.g. cleanup", "Runs before everything else in the plan", "Generates the main load for the test", "Starts the listeners for the run"],
       "correct": 0,
       "explanation": "Cleanup."
     },
@@ -1078,12 +828,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Transaction Controller vs sampler",
       "question": "'Generate parent sample' on a Transaction Controller does what?",
-      "options": [
-        "Shows the transaction as one parent sample with children",
-        "Deletes child samples",
-        "Adds think time",
-        "Stops errors"
-      ],
+      "options": ["Shows it as one parent with child samples", "Deletes the child samples from results", "Adds think time to the transaction", "Stops errors from being counted"],
       "correct": 0,
       "explanation": "Reporting."
     },
@@ -1091,12 +836,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Transaction Controller vs sampler",
       "question": "Should timers be included in transaction times?",
-      "options": [
-        "Always yes",
-        "Not configurable",
-        "Only for errors",
-        "Usually no; untick 'Include duration of timer'"
-      ],
+      "options": ["Always — they're part of it", "It isn't configurable", "Only when there are errors", "Usually not; untick the option"],
       "correct": 3,
       "explanation": "Accurate timing."
     },
@@ -1117,12 +857,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Groovy: inspect each result",
       "question": "Groovy: log a slow sample over 2 s?",
-      "options": [
-        "prev.slow()",
-        "if (prev.getTime() > 2000) log.warn('Slow: ' + prev.getSampleLabel())",
-        "log.slow(2)",
-        "vars.time > 2"
-      ],
+      "options": ["if (prev.isSlow(2000)) log.warn(prev.getSampleLabel())", "if (prev.getTime() > 2000) log.warn('Slow: ' + prev.getSampleLabel())", "if (vars.get('time') > 2000) log.warn('Slow sample')", "if (prev.getLatency() > 2) log.info('Slow: ' + prev.label)"],
       "correct": 1,
       "explanation": "Inspect time.",
       "code": "if (prev.getTime() > 2000) {\n  log.warn(\"Slow: \" + prev.getSampleLabel())\n}"
@@ -1131,12 +866,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Groovy: inspect each result",
       "question": "Groovy: how to read the response code?",
-      "options": [
-        "prev.code()",
-        "vars.code",
-        "ctx.status",
-        "prev.getResponseCode()"
-      ],
+      "options": ["prev.getStatusCode()", "vars.get(\"responseCode\")", "ctx.getResponseCode()", "prev.getResponseCode()"],
       "correct": 3,
       "explanation": "Response code."
     },
@@ -1144,12 +874,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Interview questions",
       "question": "Interviewer: what's the difference between a sampler and a controller?",
-      "options": [
-        "Samplers send requests; controllers decide the order and logic",
-        "Same thing",
-        "Controllers send requests",
-        "Samplers draw graphs"
-      ],
+      "options": ["Samplers send requests; controllers order the logic", "They're the same element type in JMeter", "Controllers send requests; samplers order logic", "Samplers draw graphs; controllers send requests"],
       "correct": 0,
       "explanation": "Roles."
     },
@@ -1157,12 +882,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Interview questions",
       "question": "Interviewer: how does scoping affect a Response Assertion?",
-      "options": [
-        "It's global always",
-        "Only to listeners",
-        "It applies to samplers at its level and below",
-        "It has no scope"
-      ],
+      "options": ["It's always global to the plan", "It applies only to listeners", "Samplers at its level and below", "It has no scope at all"],
       "correct": 2,
       "explanation": "Scope."
     },
@@ -1170,12 +890,7 @@ export const pool: MasterPool = {
       "topic": "test-plan-elements-and-execution-order",
       "section": "Interview questions",
       "question": "Interviewer: name config elements you use often.",
-      "options": [
-        "Summary Report only",
-        "HTTP Request Defaults, Cookie Manager, Header Manager, CSV Data Set Config",
-        "Constant Timer only",
-        "View Results Tree only"
-      ],
+      "options": ["Summary Report, Aggregate Report, Graphs", "Defaults, Cookie, Header, CSV Data Set Config", "Constant, Gaussian and Uniform Timers", "View Results Tree and Debug Sampler"],
       "correct": 1,
       "explanation": "Common config."
     },
@@ -1196,12 +911,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Recording with the HTTP(S) Test Script Recorder",
       "question": "Which browser setting points traffic at JMeter's recorder?",
-      "options": [
-        "DNS change",
-        "Proxy set to localhost and the recorder port (e.g. 8888)",
-        "Cookie clearing",
-        "Incognito only"
-      ],
+      "options": ["Change the DNS to resolve to JMeter", "Proxy to localhost on the recorder port", "Clear cookies before you start recording", "Use incognito mode, and nothing else"],
       "correct": 1,
       "explanation": "Proxy."
     },
@@ -1209,12 +919,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Recording with the HTTP(S) Test Script Recorder",
       "question": "Recorded script has many .png, .css and analytics calls. What do you do?",
-      "options": [
-        "Keep them all",
-        "Exclude static and third-party URLs with patterns",
-        "Delete the Thread Group",
-        "Record again without changes"
-      ],
+      "options": ["Keep them all in the script", "Exclude static and third-party URLs", "Delete the Thread Group", "Record again unchanged"],
       "correct": 1,
       "explanation": "Clean up."
     },
@@ -1222,12 +927,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Recording with the HTTP(S) Test Script Recorder",
       "question": "Where should recorded samplers be stored?",
-      "options": [
-        "A Recording Controller in the test plan",
-        "A listener",
-        "A timer",
-        "Nowhere"
-      ],
+      "options": ["A Recording Controller", "A listener element", "A timer element", "Nowhere in the plan"],
       "correct": 0,
       "explanation": "Target."
     },
@@ -1235,12 +935,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Recording with the HTTP(S) Test Script Recorder",
       "question": "Why add transaction names while recording?",
-      "options": [
-        "Required syntax",
-        "To group requests by business step",
-        "To slow recording",
-        "No reason"
-      ],
+      "options": ["It's required syntax", "To group by business step", "To slow recording down", "There's no real reason"],
       "correct": 1,
       "explanation": "Readability."
     },
@@ -1248,12 +943,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Recording with the HTTP(S) Test Script Recorder",
       "question": "Recorded values like session IDs are hard-coded. What next?",
-      "options": [
-        "Correlate them with extractors",
-        "Leave them",
-        "Delete the requests",
-        "Use bigger heap"
-      ],
+      "options": ["Correlate them with extractors", "Leave them hard-coded as is", "Delete the requests using them", "Give JMeter more heap space"],
       "correct": 0,
       "explanation": "Dynamic values."
     },
@@ -1261,12 +951,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "GUI vs CLI",
       "question": "Why run load tests in CLI mode?",
-      "options": [
-        "CLI is prettier",
-        "GUI uses too much memory and CPU and skews results",
-        "GUI can't save files",
-        "No difference"
-      ],
+      "options": ["The CLI output looks better", "The GUI eats CPU and memory, skewing results", "The GUI can't save results to files", "There's no real difference"],
       "correct": 1,
       "explanation": "Best practice."
     },
@@ -1274,12 +959,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "GUI vs CLI",
       "question": "Which command runs plan.jmx in CLI and writes results.jtl?",
-      "options": [
-        "jmeter -gui plan.jmx",
-        "jmeter run plan",
-        "jmeter -n -t plan.jmx -l results.jtl",
-        "java plan.jmx"
-      ],
+      "options": ["jmeter -gui -t plan.jmx -l results.jtl", "jmeter -t plan.jmx -n results.jtl", "jmeter -n -t plan.jmx -l results.jtl", "jmeter -n plan.jmx > results.jtl"],
       "correct": 2,
       "explanation": "CLI flags."
     },
@@ -1287,12 +967,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "GUI vs CLI",
       "question": "What does -e -o report/ add to the CLI run?",
-      "options": [
-        "Enables errors",
-        "Exits early",
-        "Opens GUI",
-        "Generates the HTML dashboard into report/"
-      ],
+      "options": ["Enables error logging only", "Exits early on errors", "Opens the GUI at the end", "Builds the dashboard into report/"],
       "correct": 3,
       "explanation": "Report."
     },
@@ -1300,12 +975,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "GUI vs CLI",
       "question": "Generate an HTML report from an existing results.jtl?",
-      "options": [
-        "jmeter -r results.jtl",
-        "jmeter -g results.jtl -o report/",
-        "jmeter -n report",
-        "jmeter -x"
-      ],
+      "options": ["jmeter -r results.jtl -o report/", "jmeter -g results.jtl -o report/", "jmeter -n -t results.jtl -o report/", "jmeter -l results.jtl -e report/"],
       "correct": 1,
       "explanation": "From JTL."
     },
@@ -1339,12 +1009,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "GUI vs CLI",
       "question": "The report output folder already contains files. What happens?",
-      "options": [
-        "It overwrites",
-        "It appends",
-        "It ignores",
-        "JMeter refuses until the folder is empty or new"
-      ],
+      "options": ["It overwrites the old files", "It appends to the old report", "It ignores the old files", "It refuses unless empty or new"],
       "correct": 3,
       "explanation": "Empty folder rule."
     },
@@ -1352,12 +1017,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "JMeter heap",
       "question": "JMeter crashes with OutOfMemoryError in a big test. First fix?",
-      "options": [
-        "Add more listeners",
-        "Use GUI mode",
-        "Increase heap (HEAP in jmeter.bat/sh, e.g. -Xms1g -Xmx4g) and remove heavy listeners",
-        "Reduce timers"
-      ],
+      "options": ["Add more listeners to watch memory use", "Switch to GUI mode to monitor the heap", "Raise HEAP (e.g. -Xmx4g); drop heavy listeners", "Reduce the timers between the requests"],
       "correct": 2,
       "explanation": "Memory."
     },
@@ -1365,12 +1025,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "JMeter heap",
       "question": "Where do you set JMeter's heap on Windows?",
-      "options": [
-        "user.properties",
-        "HEAP variable in jmeter.bat (or setenv.bat)",
-        "The JMX file",
-        "Registry"
-      ],
+      "options": ["In user.properties as heap=4g", "HEAP in jmeter.bat (or setenv.bat)", "Inside the JMX test plan file", "In the Windows registry"],
       "correct": 1,
       "explanation": "Startup script."
     },
@@ -1378,12 +1033,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "JMeter heap",
       "question": "Rule of thumb for Xms and Xmx?",
-      "options": [
-        "Xmx tiny",
-        "Xms larger than RAM",
-        "Set them equal and leave memory for the OS",
-        "Not needed"
-      ],
+      "options": ["Keep Xmx very small", "Set Xms above physical RAM", "Equal, with room left for the OS", "It isn't needed at all"],
       "correct": 2,
       "explanation": "Stable heap."
     },
@@ -1404,12 +1054,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Which listeners to use during a load test",
       "question": "Best way to capture results during a load test?",
-      "options": [
-        "View Results Tree",
-        "Screenshots",
-        "CLI -l results.jtl with heavy listeners disabled",
-        "Copy-paste"
-      ],
+      "options": ["View Results Tree in GUI mode", "Screenshots of the dashboard", "CLI -l results.jtl, heavy listeners off", "Copying results out of the GUI"],
       "correct": 2,
       "explanation": "Lightweight."
     },
@@ -1456,12 +1101,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Hands-on lab: record, clean up and run your first test",
       "question": "After recording, what's the first cleanup step?",
-      "options": [
-        "Add 1000 users",
-        "Delete the plan",
-        "Remove static and third-party requests",
-        "Disable cookies"
-      ],
+      "options": ["Add 1,000 users straight away", "Delete and re-record the plan", "Strip static/third-party calls", "Disable the Cookie Manager"],
       "correct": 2,
       "explanation": "Clean."
     },
@@ -1469,12 +1109,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Hands-on lab: record, clean up and run your first test",
       "question": "Why replay with 1 user before scaling?",
-      "options": [
-        "To save electricity",
-        "To prove the script works end to end",
-        "Required by license",
-        "No reason"
-      ],
+      "options": ["To save electricity", "To prove it works end to end", "The licence requires it", "There's no real reason"],
       "correct": 1,
       "explanation": "Validate."
     },
@@ -1495,12 +1130,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Hands-on lab: record, clean up and run your first test",
       "question": "What does the APDEX score in the HTML report represent?",
-      "options": [
-        "CPU load",
-        "User satisfaction based on response time thresholds",
-        "Error count only",
-        "Number of threads"
-      ],
+      "options": ["CPU load on the server under test", "Satisfaction from time thresholds", "The error count, and nothing else", "Average response time across samples"],
       "correct": 1,
       "explanation": "Satisfaction index."
     },
@@ -1508,12 +1138,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Hands-on lab: record, clean up and run your first test",
       "question": "Report shows 'Response Times Over Time' rising steadily. What does this suggest?",
-      "options": [
-        "Degradation under sustained load",
-        "Perfect stability",
-        "Script error",
-        "Nothing"
-      ],
+      "options": ["Degradation under sustained load", "Perfect stability over time", "An error in the script", "Nothing in particular"],
       "correct": 0,
       "explanation": "Trend."
     },
@@ -1521,12 +1146,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Interview questions",
       "question": "Interviewer: why not run load in GUI mode?",
-      "options": [
-        "The GUI consumes resources and distorts measurements",
-        "GUI is not installed",
-        "GUI is faster",
-        "No reason"
-      ],
+      "options": ["The GUI skews the measurements", "The GUI isn't installed on servers", "The GUI generates load faster", "There's no real reason"],
       "correct": 0,
       "explanation": "Best practice."
     },
@@ -1534,12 +1154,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Interview questions",
       "question": "Interviewer: what's in a JTL file?",
-      "options": [
-        "Only screenshots",
-        "Only errors",
-        "The test plan",
-        "One row per sample: timestamp, elapsed, label, code, success, bytes, latency"
-      ],
+      "options": ["Only screenshots taken during the run", "Only the error lines from the run", "A copy of the test plan saved as XML", "One row per sample with timings and status"],
       "correct": 3,
       "explanation": "Results."
     },
@@ -1547,12 +1162,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Interview questions",
       "question": "Interviewer: how do you handle HTTPS recording errors?",
-      "options": [
-        "Disable HTTPS on prod",
-        "Use HTTP only",
-        "Install and trust JMeter's certificate in the browser",
-        "Ignore"
-      ],
+      "options": ["Disable HTTPS on the production site", "Record over plain HTTP only", "Install and trust JMeter's certificate", "Ignore the browser warnings and continue"],
       "correct": 2,
       "explanation": "Certificate."
     },
@@ -1560,12 +1170,7 @@ export const pool: MasterPool = {
       "topic": "recording-cli-runs-and-html-reports",
       "section": "Interview questions",
       "question": "Interviewer: name two report sections you check first.",
-      "options": [
-        "Theme colours",
-        "File size",
-        "JMeter version",
-        "Statistics (percentiles, errors) and Errors/Top 5 errors"
-      ],
+      "options": ["The theme colours", "The report's file size", "The JMeter version", "Statistics and Top 5 Errors"],
       "correct": 3,
       "explanation": "Focus."
     }

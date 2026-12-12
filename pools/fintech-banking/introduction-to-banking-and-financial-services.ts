@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why do fintech engineers need to understand the financial ecosystem?",
-      "options": [
-        "Fintech software never touches banks",
-        "Their software sits inside a system of banks, regulators and networks with rules it must respect",
-        "Only lawyers need it",
-        "It only matters for marketing"
-      ],
+      "options": ["Fintech software never touches banks or regulators", "It sits inside a system of banks, regulators and networks", "Only the legal team needs that kind of knowledge", "It only matters for how the product is marketed"],
       "correct": 1,
       "explanation": "Context for every feature."
     },
     {
       "section": "Why should you know this?",
       "question": "Before designing a payments product, what should you map?",
-      "options": [
-        "The country's financial ecosystem and which participants you must integrate with",
-        "Only the app's colour scheme",
-        "Only competitor prices",
-        "Nothing; just start coding"
-      ],
+      "options": ["The financial ecosystem and the parties you'll integrate with", "Only the colour scheme and branding of the app", "Only the prices competitors charge for transfers", "Nothing — just start coding and adjust later"],
       "correct": 0,
       "explanation": "Use case 3."
     },
     {
       "section": "Why should you know this?",
       "question": "A product manager asks if a neobank can do everything a commercial bank does. What should you be able to explain?",
-      "options": [
-        "That they are always identical",
-        "That neobanks are central banks",
-        "That neobanks don't handle money",
-        "How neobanks differ from licensed commercial banks"
-      ],
+      "options": ["That neobanks and commercial banks are identical", "That neobanks are a kind of central bank", "That neobanks never handle customer money", "How neobanks differ from licensed banks"],
       "correct": 3,
       "explanation": "Use case 2."
     },
@@ -94,12 +79,7 @@ export const pool: TopicPool = {
     {
       "section": "Money and its functions",
       "question": "What did banking originally grow up to do?",
-      "options": [
-        "Print currency",
-        "Set tax rates",
-        "Keep money safe, move it between people and lend it",
-        "Run stock exchanges only"
-      ],
+      "options": ["Print the currency used by a country", "Set the tax rates for citizens and firms", "Keep money safe, move it and lend it", "Run stock exchanges, and nothing else"],
       "correct": 2,
       "explanation": "Core roles."
     },
@@ -190,36 +170,21 @@ export const pool: TopicPool = {
     {
       "section": "Other financial institutions",
       "question": "What is a credit union?",
-      "options": [
-        "A member-owned cooperative that takes deposits and lends to its members",
-        "A government tax office",
-        "An investment bank",
-        "A card network"
-      ],
+      "options": ["A member-owned co-op that takes deposits and lends", "A government office that collects taxes", "An investment bank that trades securities", "A card network that routes payments"],
       "correct": 0,
       "explanation": "Credit union."
     },
     {
       "section": "Other financial institutions",
       "question": "A money transfer company without a full banking licence is an example of what?",
-      "options": [
-        "A central bank",
-        "A commercial bank",
-        "A clearing house",
-        "A non-bank financial institution"
-      ],
+      "options": ["The country's central bank", "A licensed commercial bank", "A clearing house for payments", "A non-bank financial institution"],
       "correct": 3,
       "explanation": "Non-bank."
     },
     {
       "section": "Other financial institutions",
       "question": "What is a digital bank?",
-      "options": [
-        "An unlicensed app",
-        "A central bank website",
-        "A licensed bank that operates mainly through apps and online channels",
-        "A card network"
-      ],
+      "options": ["An unlicensed app that holds deposits", "A central bank's public website", "A licensed bank working mainly online", "A card network for mobile payments"],
       "correct": 2,
       "explanation": "Digital bank."
     },
@@ -238,48 +203,28 @@ export const pool: TopicPool = {
     {
       "section": "Other financial institutions",
       "question": "What is a fintech?",
-      "options": [
-        "A central bank department",
-        "A type of loan",
-        "A technology company building financial products, often on top of banks and payment infrastructure",
-        "A government regulator"
-      ],
+      "options": ["A department inside the central bank", "A type of loan offered by banks", "A tech firm building money products", "A regulator for financial apps"],
       "correct": 2,
       "explanation": "Fintech."
     },
     {
       "section": "Other financial institutions",
       "question": "Digital bank vs neobank: which statement is most accurate?",
-      "options": [
-        "They're always the same",
-        "A digital bank is licensed itself; a neobank is app-first and often relies on a partner bank's licence",
-        "Neobanks issue currency",
-        "Digital banks can't take deposits"
-      ],
+      "options": ["They're always exactly the same type of company", "A digital bank is licensed; a neobank often borrows one", "Neobanks issue their own currency to customers", "Digital banks aren't allowed to take deposits"],
       "correct": 1,
       "explanation": "Distinction."
     },
     {
       "section": "Other financial institutions",
       "question": "Which is an example of a non-bank financial institution?",
-      "options": [
-        "The central bank",
-        "A commercial bank",
-        "An insurer or a consumer lender",
-        "A savings account"
-      ],
+      "options": ["The country's central bank", "A licensed commercial bank", "An insurer or consumer lender", "A customer's savings account"],
       "correct": 2,
       "explanation": "Examples."
     },
     {
       "section": "Financial intermediaries and regulation",
       "question": "What is a financial intermediary?",
-      "options": [
-        "A software vendor",
-        "A tax collector",
-        "A payment card",
-        "An institution between savers and borrowers, such as a bank"
-      ],
+      "options": ["A software vendor that serves banks", "A tax collector for the government", "A payment card issued to customers", "An institution between savers and borrowers"],
       "correct": 3,
       "explanation": "Intermediary."
     },
@@ -298,12 +243,7 @@ export const pool: TopicPool = {
     {
       "section": "Financial intermediaries and regulation",
       "question": "Which areas do financial regulators set rules for?",
-      "options": [
-        "Only office hours",
-        "Only advertising",
-        "Capital, liquidity, customer protection, financial crime and reporting",
-        "Only staff uniforms"
-      ],
+      "options": ["Only the opening hours of each bank office", "Only the wording of each bank's adverts", "Capital, liquidity, crime, protection, reporting", "Only the uniforms that branch staff wear"],
       "correct": 2,
       "explanation": "Scope."
     },
@@ -334,24 +274,14 @@ export const pool: TopicPool = {
     {
       "section": "Financial intermediaries and regulation",
       "question": "What risk does a bank manage as an intermediary between savers and borrowers?",
-      "options": [
-        "That borrowers may not repay while savers still need their money",
-        "Printing too much currency",
-        "Card designs",
-        "Interest rate laws"
-      ],
+      "options": ["That borrowers may not repay as savers withdraw", "Printing too much currency for the economy", "Choosing the wrong designs for its debit cards", "Changing the national laws on interest rates"],
       "correct": 0,
       "explanation": "Intermediation risk."
     },
     {
       "section": "The financial ecosystem",
       "question": "In the ecosystem diagram, what does the central bank connect to?",
-      "options": [
-        "Commercial banks and payment infrastructure",
-        "Only fintechs",
-        "Only individuals",
-        "Nothing"
-      ],
+      "options": ["Commercial banks and payment systems", "Only the fintechs in the country", "Only individual retail customers", "Nothing — it stands completely alone"],
       "correct": 0,
       "explanation": "Diagram."
     },
@@ -382,12 +312,7 @@ export const pool: TopicPool = {
     {
       "section": "The financial ecosystem",
       "question": "What question should you ask about any product against the ecosystem?",
-      "options": [
-        "Which participants does it touch, and what does each need from it?",
-        "What colour is it?",
-        "How many developers built it?",
-        "Is it written in Java?"
-      ],
+      "options": ["Which parties does it touch, and what do they need?", "What colour scheme does the product use on screens?", "How many developers worked on the product so far?", "Is it written in Java or in another language?"],
       "correct": 0,
       "explanation": "Design question."
     },
@@ -406,48 +331,28 @@ export const pool: TopicPool = {
     {
       "section": "Practical: map a country's financial ecosystem",
       "question": "Which participants belong on a country's ecosystem map?",
-      "options": [
-        "Central bank, commercial banks, credit unions, payment systems, fintechs and customers",
-        "Only the biggest bank",
-        "Only fintechs",
-        "Only customers"
-      ],
+      "options": ["Central bank, banks, payment systems, fintechs, customers", "Only the biggest commercial bank in the country", "Only the fintechs that offer payment apps to people", "Only the customers who use the financial products"],
       "correct": 0,
       "explanation": "Practical."
     },
     {
       "section": "Practical: map a country's financial ecosystem",
       "question": "What should you write for each participant on the map?",
-      "options": [
-        "Its share price",
-        "Its logo",
-        "Its CEO",
-        "One line on its responsibility"
-      ],
+      "options": ["Its current share price", "Its logo and brand colours", "The name of its CEO", "One line on its responsibility"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Practical: map a country's financial ecosystem",
       "question": "For a 'send money to a friend' app, what should you mark on the map?",
-      "options": [
-        "Which banks have the best logos",
-        "Nothing",
-        "Only the central bank",
-        "Which participants the app needs to work with"
-      ],
+      "options": ["Which banks have the best logos", "Nothing — the map is for reference", "Only the central bank's role", "Which participants the app needs"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Types of banks",
       "question": "A customer opens a current account and gets a debit card. Which type of bank is this most likely?",
-      "options": [
-        "A central bank",
-        "An investment bank",
-        "A commercial bank's retail arm",
-        "A clearing house"
-      ],
+      "options": ["The country's central bank", "An investment bank", "A commercial bank's retail arm", "A payment clearing house"],
       "correct": 2,
       "explanation": "Retail commercial."
     },
@@ -478,36 +383,21 @@ export const pool: TopicPool = {
     {
       "section": "Financial intermediaries and regulation",
       "question": "Banks take deposits and lend them out. What is this role called?",
-      "options": [
-        "Monetary policy",
-        "Clearing",
-        "Financial intermediation",
-        "Tokenization"
-      ],
+      "options": ["Monetary policy setting", "Payment clearing", "Financial intermediation", "Asset tokenization"],
       "correct": 2,
       "explanation": "Intermediation."
     },
     {
       "section": "Money and its functions",
       "question": "What do modern financial services add on top of money's basic jobs?",
-      "options": [
-        "New functions of money",
-        "Barter systems",
-        "Gold coins",
-        "Digital channels, cards, instant payments and software products"
-      ],
+      "options": ["New functions of money itself", "Barter systems between customers", "Gold coins as a store of value", "Digital channels, cards and instant pay"],
       "correct": 3,
       "explanation": "Modern services."
     },
     {
       "section": "The financial ecosystem",
       "question": "In the diagram, what do 'other financial institutions' connect to?",
-      "options": [
-        "Only the central bank",
-        "Nothing",
-        "Payment infrastructure and individuals and businesses",
-        "Only fintechs"
-      ],
+      "options": ["Only the central bank, nothing else", "Nothing at all in the diagram", "Payment systems, people and businesses", "Only the fintechs that partner with them"],
       "correct": 2,
       "explanation": "Diagram."
     },
@@ -526,24 +416,14 @@ export const pool: TopicPool = {
     {
       "section": "Other financial institutions",
       "question": "Which statement about fintechs is true?",
-      "options": [
-        "They always hold banking licences",
-        "Many build on top of banks and payment infrastructure rather than replacing them",
-        "They never use banks",
-        "They set monetary policy"
-      ],
+      "options": ["They always hold full banking licences", "Many build on top of banks and payment rails", "They never use banks for anything", "They set the country's monetary policy"],
       "correct": 1,
       "explanation": "Fintech model."
     },
     {
       "section": "Why should you know this?",
       "question": "Why can a lack of ecosystem knowledge cause bugs?",
-      "options": [
-        "Ecosystems don't affect software",
-        "It only affects design",
-        "Software may break rules or assumptions of participants it depends on",
-        "It never causes bugs"
-      ],
+      "options": ["Ecosystems don't affect how software behaves", "It only affects the design of the product", "Software can break the rules of parties it relies on", "It never causes bugs in practice"],
       "correct": 2,
       "explanation": "Rules."
     },
@@ -586,12 +466,7 @@ export const pool: TopicPool = {
     {
       "section": "Financial intermediaries and regulation",
       "question": "Which regulatory topic is about preventing money laundering?",
-      "options": [
-        "Capital",
-        "Financial crime prevention",
-        "Interest",
-        "Branding"
-      ],
+      "options": ["Capital requirements", "Financial crime prevention", "Interest rate rules", "Branding rules"],
       "correct": 1,
       "explanation": "Financial crime."
     },

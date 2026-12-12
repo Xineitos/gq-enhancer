@@ -76,12 +76,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Key ideas to remember",
       "question": "Monitoring vs observability?",
-      "options": [
-        "Monitoring checks known problems; observability lets you ask new questions about unknown ones",
-        "Same thing",
-        "Observability is only logs",
-        "Monitoring is only traces"
-      ],
+      "options": ["Monitoring checks known problems; observability explores unknown ones", "They're the same practice described with two different words", "Observability is only logs, while monitoring covers everything else", "Monitoring is only traces, while observability adds metrics and logs"],
       "correct": 0,
       "explanation": "Difference."
     },
@@ -89,12 +84,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Key ideas to remember",
       "question": "Why are consistent tags important?",
-      "options": [
-        "They change colours",
-        "They reduce CPU",
-        "They're optional decoration",
-        "They connect metrics, logs and traces for the same service"
-      ],
+      "options": ["They change the colours used on dashboards", "They reduce CPU usage on every host", "They're optional decoration for filtering", "They link a service's metrics, logs and traces"],
       "correct": 3,
       "explanation": "Correlation."
     },
@@ -102,12 +92,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Key ideas to remember",
       "question": "What is cardinality?",
-      "options": [
-        "CPU count",
-        "Disk size",
-        "The number of unique tag value combinations",
-        "Number of dashboards"
-      ],
+      "options": ["The number of CPUs on a host", "The disk size of a host", "Unique tag value combinations", "The number of dashboards in use"],
       "correct": 2,
       "explanation": "Unique series."
     },
@@ -115,12 +100,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Key ideas to remember",
       "question": "Why avoid user_id as a metric tag?",
-      "options": [
-        "It's not allowed in YAML",
-        "It creates huge cardinality and cost",
-        "It speeds things up",
-        "No reason"
-      ],
+      "options": ["It's not allowed in YAML tag lists", "It creates huge cardinality and cost", "It speeds queries up too much", "There's no real reason to avoid it"],
       "correct": 1,
       "explanation": "Cost."
     },
@@ -128,12 +108,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Words you will see everywhere",
       "question": "What is a 'service' in Datadog?",
-      "options": [
-        "A named application component like order-service",
-        "A host",
-        "A tag value only",
-        "A dashboard"
-      ],
+      "options": ["A named app component, like order-service", "A machine that reports to Datadog", "A tag value with no other meaning", "A dashboard for an application"],
       "correct": 0,
       "explanation": "Service."
     },
@@ -141,12 +116,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Words you will see everywhere",
       "question": "What is a 'host'?",
-      "options": [
-        "A service",
-        "A trace",
-        "A machine or VM that reports to Datadog",
-        "A span"
-      ],
+      "options": ["A named application component", "A trace through several services", "A machine or VM that reports to Datadog", "A span inside a request"],
       "correct": 2,
       "explanation": "Host."
     },
@@ -154,12 +124,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Words you will see everywhere",
       "question": "What is an 'env' tag for?",
-      "options": [
-        "Billing",
-        "Colours",
-        "Separating environments like prod and staging",
-        "User IDs"
-      ],
+      "options": ["Splitting the bill by team", "Colouring graphs by environment", "Separating prod, staging and other envs", "Tracking individual user IDs"],
       "correct": 2,
       "explanation": "Environment."
     },
@@ -167,12 +132,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Words you will see everywhere",
       "question": "What is a 'monitor'?",
-      "options": [
-        "A dashboard widget",
-        "A log file",
-        "A rule that alerts when a condition is met",
-        "A VM"
-      ],
+      "options": ["A widget placed on a dashboard", "A log file written by the Agent", "A rule that alerts on a condition", "A VM that runs the Agent"],
       "correct": 2,
       "explanation": "Alerting."
     },
@@ -180,12 +140,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Words you will see everywhere",
       "question": "What is a 'span'?",
-      "options": [
-        "One timed operation within a trace",
-        "A full trace",
-        "A metric",
-        "A log index"
-      ],
+      "options": ["One timed operation within a trace", "A full trace from start to end", "A metric sampled every second", "A log index for one service"],
       "correct": 0,
       "explanation": "Span."
     },
@@ -206,12 +161,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "How Datadog fits together",
       "question": "Which data arrives without an Agent?",
-      "options": [
-        "Cloud integration metrics pulled from AWS/GCP APIs",
-        "Process lists",
-        "Live profiles",
-        "Local log files"
-      ],
+      "options": ["Cloud metrics pulled from AWS/GCP APIs", "Process lists from every monitored host", "Live profiles from each running service", "Local log files written on each host"],
       "correct": 0,
       "explanation": "Agentless."
     },
@@ -219,12 +169,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "How Datadog fits together",
       "question": "Where do apps send traces first?",
-      "options": [
-        "To the local Agent's trace port",
-        "Directly to Slack",
-        "To the browser",
-        "To S3"
-      ],
+      "options": ["To the local Agent's trace port", "Directly to a Slack channel", "To the user's browser", "To an S3 bucket in AWS"],
       "correct": 0,
       "explanation": "Agent forwards."
     },
@@ -232,12 +177,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Why should you know this?",
       "question": "Why do companies want observability skills?",
-      "options": [
-        "To reduce code",
-        "Faster detection and fixing of production issues",
-        "To skip testing",
-        "To replace developers"
-      ],
+      "options": ["To reduce the amount of code written", "Faster detection and fixing of incidents", "To skip testing before releases", "To replace developers with tools"],
       "correct": 1,
       "explanation": "MTTR."
     },
@@ -258,12 +198,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "How to use this course",
       "question": "Best way to follow this course?",
-      "options": [
-        "Do every lab and break things on purpose",
-        "Only read",
-        "Skip labs",
-        "Copy screenshots"
-      ],
+      "options": ["Do every lab and break things on purpose", "Only read the lessons carefully", "Skip the labs to save time", "Copy screenshots from others"],
       "correct": 0,
       "explanation": "Hands-on."
     },
@@ -271,12 +206,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "What you need",
       "question": "What account do you need beyond Datadog for labs?",
-      "options": [
-        "An AWS account (and GCP for its module)",
-        "A bank account API",
-        "Nothing else",
-        "A mainframe"
-      ],
+      "options": ["An AWS account (and GCP for its module)", "A bank account API for billing", "Nothing else at all", "A mainframe for the Java labs"],
       "correct": 0,
       "explanation": "Cloud."
     },
@@ -284,12 +214,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Hands-on lab: no account needed",
       "question": "What can you do before creating any account?",
-      "options": [
-        "Explore the public Datadog docs and the demo concepts",
-        "Install the Agent in prod",
-        "Send logs",
-        "Nothing"
-      ],
+      "options": ["Explore Datadog's public docs and concepts", "Install the Agent on production servers", "Send logs from your laptop to Datadog", "Nothing at all until the accounts exist"],
       "correct": 0,
       "explanation": "Prep."
     },
@@ -310,12 +235,7 @@ export const pool: MasterPool = {
       "topic": "observability-fundamentals",
       "section": "Key ideas to remember",
       "question": "Why correlate signals instead of using one?",
-      "options": [
-        "One is always enough",
-        "Each signal shows a different part of the problem",
-        "Saves nothing",
-        "Required by law"
-      ],
+      "options": ["One signal is always enough to debug", "Each signal shows a different part", "It saves nothing compared with one", "Correlation is required by law"],
       "correct": 1,
       "explanation": "Context."
     },
@@ -323,12 +243,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Why start the Datadog trial on lab day rather than earlier?",
-      "options": [
-        "The 14-day trial clock starts at sign-up",
-        "Trial lasts forever",
-        "No reason",
-        "It's cheaper earlier"
-      ],
+      "options": ["The 14-day trial clock starts at sign-up", "The trial lasts forever once started", "There's no real reason to wait", "It's cheaper to start it earlier"],
       "correct": 0,
       "explanation": "Timing."
     },
@@ -336,12 +251,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Which Datadog site should you pick?",
-      "options": [
-        "Any, then switch daily",
-        "The site region closest to you, kept for all keys and URLs",
-        "Always EU",
-        "It doesn't matter for URLs"
-      ],
+      "options": ["Any site, switching between them daily", "The region closest to you, used everywhere", "Always the EU site, for privacy", "It doesn't matter for keys or URLs"],
       "correct": 1,
       "explanation": "Site matters."
     },
@@ -349,12 +259,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "API key vs application key?",
-      "options": [
-        "Same",
-        "App keys send data",
-        "API keys send data; application keys let tools read and manage via the API",
-        "API keys read dashboards only"
-      ],
+      "options": ["They're the same key with two names", "App keys send data; API keys manage it", "API keys send data; app keys manage via the API", "API keys only read dashboards"],
       "correct": 2,
       "explanation": "Keys."
     },
@@ -388,12 +293,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Which instance size suits the Java labs?",
-      "options": [
-        "t2.nano",
-        "One with enough memory for Java services (e.g. t3.medium) while stopped when idle",
-        "x1e.32xlarge",
-        "No instance"
-      ],
+      "options": ["A t2.nano, to keep costs as low as possible", "A t3.medium-class VM with enough memory, stopped when idle", "An x1e.32xlarge, so nothing ever runs out of memory", "No instance — the Java labs run only on a laptop"],
       "correct": 1,
       "explanation": "Memory for Java."
     },
@@ -401,12 +301,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Why open only SSH (22) from your IP in the security group?",
-      "options": [
-        "Faster SSH",
-        "Limits exposure to attacks",
-        "Required by Agent",
-        "No reason"
-      ],
+      "options": ["It makes SSH connections faster", "Limits exposure to attacks", "The Agent requires port 22 only", "There's no real reason to limit it"],
       "correct": 1,
       "explanation": "Least exposure."
     },
@@ -414,12 +309,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "What does stopping an EC2 instance save?",
-      "options": [
-        "Compute charges (disk still costs)",
-        "Everything",
-        "Nothing",
-        "Only network"
-      ],
+      "options": ["Compute charges (disk still costs)", "Everything, including disk storage", "Nothing — billing continues", "Only network transfer charges"],
       "correct": 0,
       "explanation": "Stop."
     },
@@ -427,12 +317,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Why set a billing alert on day one?",
-      "options": [
-        "Required by Datadog",
-        "To speed labs",
-        "No reason",
-        "To catch unexpected cloud costs early"
-      ],
+      "options": ["Datadog requires one to start", "It speeds up the labs", "There's no real reason for it", "To catch unexpected cloud costs early"],
       "correct": 3,
       "explanation": "Budget."
     },
@@ -453,12 +338,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "First lab step?",
-      "options": [
-        "Create the Datadog trial account",
-        "Install Kubernetes",
-        "Write monitors",
-        "Buy a domain"
-      ],
+      "options": ["Create the Datadog trial account", "Install Kubernetes on the VM", "Write the first monitors", "Buy a domain for the shop"],
       "correct": 0,
       "explanation": "Account."
     },
@@ -466,12 +346,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "After launching EC2, how do you connect?",
-      "options": [
-        "SSH with your key pair",
-        "FTP",
-        "Telnet",
-        "Email"
-      ],
+      "options": ["SSH with your key pair", "FTP with your password", "Telnet on port 23", "Email to the instance"],
       "correct": 0,
       "explanation": "Access."
     },
@@ -479,12 +354,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "What do you install on the VM to run Java services?",
-      "options": [
-        "A JDK (e.g. OpenJDK 17)",
-        "Python 2 only",
-        "Nothing",
-        "IIS"
-      ],
+      "options": ["A JDK (e.g. OpenJDK 17)", "Python 2 only", "Nothing at all", "IIS for Windows"],
       "correct": 0,
       "explanation": "Java."
     },
@@ -492,12 +362,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "Where do you copy the one-line Agent install command from?",
-      "options": [
-        "A random blog",
-        "The billing page",
-        "Datadog's Agent installation page for your OS",
-        "Stack Overflow only"
-      ],
+      "options": ["A random blog post about Datadog", "The billing page for the account", "Datadog's Agent install page for your OS", "A Stack Overflow answer only"],
       "correct": 2,
       "explanation": "Official."
     },
@@ -505,12 +370,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "How do you confirm the VM appears in Datadog?",
-      "options": [
-        "Check Slack",
-        "Check the Infrastructure List or Host Map",
-        "Check S3",
-        "Nothing"
-      ],
+      "options": ["Check Slack for a welcome message", "Check the Infrastructure List or Host Map", "Check S3 for an Agent file", "Nothing — it appears on its own"],
       "correct": 1,
       "explanation": "Verification."
     },
@@ -544,12 +404,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Free plan after the trial includes what?",
-      "options": [
-        "Everything unlimited",
-        "Nothing",
-        "Only APM",
-        "Basic infrastructure monitoring for a few hosts with short retention"
-      ],
+      "options": ["Everything, unlimited, forever", "Nothing at all after the trial", "Only APM for a single service", "Basic infra monitoring for a few hosts"],
       "correct": 3,
       "explanation": "Free tier."
     },
@@ -557,12 +412,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Why tag the lab VM with env:lab?",
-      "options": [
-        "To filter and later clean up lab data",
-        "Colour",
-        "Required by AWS",
-        "No reason"
-      ],
+      "options": ["To filter and later clean up lab data", "To colour the host on the map", "AWS requires an env tag", "There's no real reason for it"],
       "correct": 0,
       "explanation": "Organisation."
     },
@@ -570,12 +420,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "Which region choice matters for AWS cost?",
-      "options": [
-        "Spread across all",
-        "None",
-        "Change daily",
-        "Pick one region and keep all lab resources there"
-      ],
+      "options": ["Spread resources across all regions", "None — region doesn't matter", "Change region every day", "One region for all lab resources"],
       "correct": 3,
       "explanation": "Consistency."
     },
@@ -609,12 +454,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Concepts",
       "question": "Why use your own email for the trial and not a shared one?",
-      "options": [
-        "Account ownership and recovery",
-        "Required by AWS",
-        "Faster",
-        "No reason"
-      ],
+      "options": ["Account ownership and recovery", "AWS requires a personal email", "It makes sign-up faster", "There's no real reason for it"],
       "correct": 0,
       "explanation": "Ownership."
     },
@@ -622,12 +462,7 @@ export const pool: MasterPool = {
       "topic": "lab-setup-aws-vm-and-datadog-account",
       "section": "Hands-on lab: account and VM",
       "question": "Datadog org settings page holds what?",
-      "options": [
-        "API keys, application keys and users",
-        "EC2 instances",
-        "Kubernetes pods",
-        "Java code"
-      ],
+      "options": ["API keys, application keys and users", "EC2 instances for the account", "Kubernetes pods for the cluster", "Java code for the services"],
       "correct": 0,
       "explanation": "Organization settings."
     },
@@ -635,12 +470,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Agentless vs Agent",
       "question": "AWS integration alone gives you what?",
-      "options": [
-        "Process-level detail",
-        "In-app traces",
-        "Live profiles",
-        "CloudWatch-based metrics for AWS services without an Agent"
-      ],
+      "options": ["Process-level detail for each host", "In-app traces from each service", "Live profiles from each service", "CloudWatch metrics for AWS services"],
       "correct": 3,
       "explanation": "Agentless."
     },
@@ -648,12 +478,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Agentless vs Agent",
       "question": "Why install the Agent on EC2 even with the AWS integration?",
-      "options": [
-        "Higher resolution system metrics, processes, logs and APM",
-        "Not needed ever",
-        "To delete CloudWatch",
-        "Billing"
-      ],
+      "options": ["Higher-resolution metrics, processes, logs, APM", "It isn't needed at all alongside AWS", "To delete old CloudWatch data for you", "It's needed for billing purposes only"],
       "correct": 0,
       "explanation": "Depth."
     },
@@ -661,12 +486,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Agentless vs Agent",
       "question": "Managed services like RDS or SQS are monitored how?",
-      "options": [
-        "Agent inside RDS",
-        "Through the AWS integration (CloudWatch)",
-        "Not possible",
-        "Only logs"
-      ],
+      "options": ["The Agent installed inside RDS", "Through the AWS integration (CloudWatch)", "It isn't possible to monitor them", "Only through their logs"],
       "correct": 1,
       "explanation": "Managed."
     },
@@ -674,12 +494,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "How it connects",
       "question": "How does Datadog access your AWS account?",
-      "options": [
-        "An IAM role with a read-only policy assumed by Datadog",
-        "Root credentials",
-        "SSH keys",
-        "Email"
-      ],
+      "options": ["A read-only IAM role that Datadog assumes", "Your AWS root account's credentials", "SSH keys to each of your instances", "An email link that AWS sends to Datadog"],
       "correct": 0,
       "explanation": "Cross-account role."
     },
@@ -713,12 +528,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "How it connects",
       "question": "Why least-privilege permissions for the role?",
-      "options": [
-        "Faster",
-        "Datadog only needs read access to collect data",
-        "Required by Java",
-        "No reason"
-      ],
+      "options": ["It makes collection faster", "Datadog only needs read access", "Java requires a read-only role", "There's no real reason for it"],
       "correct": 1,
       "explanation": "Security."
     },
@@ -726,12 +536,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Metric polling vs Metric Streams",
       "question": "Default AWS metric collection method?",
-      "options": [
-        "Real-time streaming",
-        "SNMP",
-        "API polling every ~10 minutes",
-        "Agent only"
-      ],
+      "options": ["Real-time streaming of every metric", "SNMP polling from each host", "API polling every ~10 minutes", "Only through the Agent"],
       "correct": 2,
       "explanation": "Polling."
     },
@@ -739,12 +544,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Metric polling vs Metric Streams",
       "question": "Metric Streams advantage?",
-      "options": [
-        "Free",
-        "No AWS cost",
-        "Lower latency (2-3 minutes)",
-        "More history"
-      ],
+      "options": ["It's free to run", "There's no AWS cost", "Lower latency (2-3 minutes)", "It keeps more history"],
       "correct": 2,
       "explanation": "Speed."
     },
@@ -752,12 +552,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Metric polling vs Metric Streams",
       "question": "Metric Streams cost concern?",
-      "options": [
-        "Kinesis Firehose and CloudWatch stream charges",
-        "None",
-        "Free always",
-        "Only Datadog cost"
-      ],
+      "options": ["Firehose and CloudWatch stream charges", "None — the stream is completely free", "It's free on every Datadog plan, always", "Only the Datadog side adds any cost"],
       "correct": 0,
       "explanation": "AWS cost."
     },
@@ -778,12 +573,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Controlling metric flow and cost",
       "question": "How do you avoid collecting metrics for unused services?",
-      "options": [
-        "Delete AWS",
-        "Ignore",
-        "Disable unused namespaces in the integration",
-        "Add more"
-      ],
+      "options": ["Delete the unused AWS services", "Ignore them and pay for the metrics", "Disable unused namespaces in the integration", "Add more namespaces to compensate"],
       "correct": 2,
       "explanation": "Scope."
     },
@@ -791,12 +581,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Controlling metric flow and cost",
       "question": "How do you limit EC2 instances collected?",
-      "options": [
-        "Stop CloudWatch",
-        "Change region",
-        "Tag filters on the integration",
-        "Not possible"
-      ],
+      "options": ["Stop CloudWatch for those instances", "Move them to another region", "Tag filters on the integration", "It isn't possible to limit them"],
       "correct": 2,
       "explanation": "Filters."
     },
@@ -804,12 +589,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Controlling metric flow and cost",
       "question": "Why limit regions in the integration?",
-      "options": [
-        "Faster EC2",
-        "Required",
-        "Avoid API calls and data you don't use",
-        "No reason"
-      ],
+      "options": ["It makes EC2 instances faster", "AWS requires region limits", "Avoid API calls and data you don't use", "There's no real reason to limit them"],
       "correct": 2,
       "explanation": "Cost."
     },
@@ -817,12 +597,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "CloudWatch logs",
       "question": "What ships CloudWatch logs to Datadog?",
-      "options": [
-        "The Datadog Forwarder Lambda (or Firehose)",
-        "The Host Map",
-        "S3 directly",
-        "Email"
-      ],
+      "options": ["The Datadog Forwarder Lambda or Firehose", "The Host Map, from each instance", "S3 directly, with no Lambda involved", "Email reports sent by AWS each day"],
       "correct": 0,
       "explanation": "Forwarder."
     },
@@ -830,12 +605,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "CloudWatch logs",
       "question": "How are log groups connected to the Forwarder?",
-      "options": [
-        "Subscription filters (or automatic triggers)",
-        "Cron jobs",
-        "Manual copy",
-        "Not possible"
-      ],
+      "options": ["Subscription filters or auto triggers", "Cron jobs that copy the logs over", "Manual copies made each morning", "It isn't possible to connect them"],
       "correct": 0,
       "explanation": "Subscriptions."
     },
@@ -843,12 +613,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "CloudWatch logs",
       "question": "Lambda function logs are useful for what?",
-      "options": [
-        "Billing",
-        "Debugging serverless errors and cold starts",
-        "DNS",
-        "Fonts"
-      ],
+      "options": ["Billing for each function call made", "Debugging serverless errors and cold starts", "DNS lookups made by the functions", "Fonts used by the functions' output"],
       "correct": 1,
       "explanation": "Serverless."
     },
@@ -856,12 +621,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "CloudWatch logs",
       "question": "Cleanup at course end for logs?",
-      "options": [
-        "Leave them",
-        "Delete the Forwarder and subscription filters",
-        "Double them",
-        "Nothing"
-      ],
+      "options": ["Leave them running after the course", "Delete the Forwarder and subscription filters", "Double them for redundancy", "Nothing — they cost nothing"],
       "correct": 1,
       "explanation": "Cost."
     },
@@ -869,12 +629,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Hands-on lab: connect AWS",
       "question": "Where do you start the AWS integration in Datadog?",
-      "options": [
-        "APM > Services",
-        "Logs > Pipelines",
-        "Notebooks",
-        "Integrations > Amazon Web Services"
-      ],
+      "options": ["APM > Services > Add AWS", "Logs > Pipelines > Add AWS", "Notebooks > New > AWS", "Integrations > Amazon Web Services"],
       "correct": 3,
       "explanation": "Integration tile."
     },
@@ -882,12 +637,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Hands-on lab: connect AWS",
       "question": "After setup, where do EC2 metrics appear?",
-      "options": [
-        "Only Slack",
-        "Nowhere",
-        "Out-of-the-box AWS EC2 dashboard and Metrics Explorer",
-        "Profiles"
-      ],
+      "options": ["Only in Slack notifications", "Nowhere until a dashboard is built", "The AWS EC2 dashboard and Metrics Explorer", "In the Continuous Profiler"],
       "correct": 2,
       "explanation": "Dashboards."
     },
@@ -921,12 +671,7 @@ export const pool: MasterPool = {
       "topic": "aws-integration",
       "section": "Why should you know this?",
       "question": "Why do most companies connect cloud integrations?",
-      "options": [
-        "To pay more",
-        "Required by AWS",
-        "No reason",
-        "To see managed services and resources alongside app data"
-      ],
+      "options": ["To pay more for monitoring", "AWS requires an integration", "There's no real reason to connect", "To see managed services beside app data"],
       "correct": 3,
       "explanation": "Full picture."
     },
@@ -947,12 +692,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "How does Datadog access a GCP project?",
-      "options": [
-        "Your Gmail password",
-        "SSH key",
-        "Root account",
-        "A service account with viewer-style roles"
-      ],
+      "options": ["Your Gmail password for the project", "An SSH key stored on the VM", "The project's root account login", "A service account with viewer roles"],
       "correct": 3,
       "explanation": "Service account."
     },
@@ -960,12 +700,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Modern recommended GCP auth method?",
-      "options": [
-        "Uploading a JSON key always",
-        "Password sharing",
-        "Service account impersonation (no key file)",
-        "None"
-      ],
+      "options": ["Uploading a JSON key file every time", "Sharing a user's password with Datadog", "Service account impersonation (no key file)", "None — no auth is needed"],
       "correct": 2,
       "explanation": "Keyless."
     },
@@ -973,12 +708,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Which roles does the Datadog service account need?",
-      "options": [
-        "Compute Viewer, Monitoring Viewer, Cloud Asset Viewer",
-        "Owner",
-        "Editor",
-        "Billing Admin"
-      ],
+      "options": ["Compute, Monitoring and Cloud Asset Viewer", "Owner on the whole of the project", "Editor on the whole of the project", "Billing Account Administrator role"],
       "correct": 0,
       "explanation": "Read-only."
     },
@@ -1012,12 +742,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "How are GCP logs sent to Datadog?",
-      "options": [
-        "Email",
-        "FTP",
-        "Not possible",
-        "Log sink to Pub/Sub, then to Datadog"
-      ],
+      "options": ["Email exports from Cloud Logging", "FTP uploads of log files", "It isn't possible to send them", "Log sink to Pub/Sub, then to Datadog"],
       "correct": 3,
       "explanation": "Pub/Sub."
     },
@@ -1025,12 +750,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Why exclude noisy logs in the GCP sink filter?",
-      "options": [
-        "Faster VMs",
-        "Required",
-        "No reason",
-        "Lower Pub/Sub and Datadog cost"
-      ],
+      "options": ["It makes the VMs faster", "GCP requires sink filters", "There's no real reason to filter", "Lower Pub/Sub and Datadog cost"],
       "correct": 3,
       "explanation": "Cost."
     },
@@ -1038,12 +758,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "GCP free tier VM option?",
-      "options": [
-        "e2-micro in eligible regions",
-        "n2-highmem-96",
-        "a2-megagpu",
-        "None"
-      ],
+      "options": ["e2-micro in eligible regions", "n2-highmem-96 in any region", "a2-megagpu-16g for testing", "None — there's no free VM"],
       "correct": 0,
       "explanation": "Free tier."
     },
@@ -1051,12 +766,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Why limit monitored projects?",
-      "options": [
-        "Required",
-        "Faster GCP",
-        "No reason",
-        "Reduce noise and cost"
-      ],
+      "options": ["GCP requires a project limit", "It makes GCP faster to use", "There's no real reason to limit", "Reduce noise and cost"],
       "correct": 3,
       "explanation": "Scope."
     },
@@ -1077,12 +787,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Does the GCP integration require the Agent?",
-      "options": [
-        "Yes always",
-        "Only for logs",
-        "Only for billing",
-        "No, it's agentless; the Agent adds host detail"
-      ],
+      "options": ["Yes, always, on every single VM", "Only for logs, not for any metrics", "Only for collecting billing data", "No — it's agentless; the Agent adds detail"],
       "correct": 3,
       "explanation": "Agentless."
     },
@@ -1103,12 +808,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "First lab step in GCP?",
-      "options": [
-        "Install Kubernetes",
-        "Delete projects",
-        "Create or pick a project and enable billing alerts",
-        "Write monitors"
-      ],
+      "options": ["Install Kubernetes in the project", "Delete the default projects first", "Pick a project and set billing alerts", "Write the monitors before anything"],
       "correct": 2,
       "explanation": "Project."
     },
@@ -1116,12 +816,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "Where do you add GCP in Datadog?",
-      "options": [
-        "APM > Services",
-        "Logs > Archives",
-        "Host Map only",
-        "Integrations > Google Cloud Platform"
-      ],
+      "options": ["APM > Services > Add GCP", "Logs > Archives > Add GCP", "Infrastructure > Host Map only", "Integrations > Google Cloud Platform"],
       "correct": 3,
       "explanation": "Integration tile."
     },
@@ -1129,12 +824,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "Which principal gets the token creator role for impersonation?",
-      "options": [
-        "Your personal account",
-        "Everyone",
-        "Nobody",
-        "Datadog's principal on your service account"
-      ],
+      "options": ["Your personal Google account", "Everyone in the organisation", "Nobody — no role is needed", "Datadog's principal, on your account"],
       "correct": 3,
       "explanation": "Impersonation."
     },
@@ -1142,12 +832,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "How do you verify GCP metrics arrive?",
-      "options": [
-        "Check Slack",
-        "Check AWS",
-        "Check gcp.* metrics or the GCE dashboard",
-        "Nothing"
-      ],
+      "options": ["Check Slack for a confirmation message", "Check the AWS integration's status page", "Check gcp.* metrics or the GCE dashboard", "Nothing — arrival is confirmed automatically"],
       "correct": 2,
       "explanation": "Verify."
     },
@@ -1155,12 +840,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "Cleanup after the GCP module?",
-      "options": [
-        "Delete the VM, sink, Pub/Sub topic and service account if unused",
-        "Leave all",
-        "Upgrade VM",
-        "Nothing"
-      ],
+      "options": ["Delete the VM, sink, topic and unused account", "Leave everything running for later modules", "Upgrade the VM so it can be kept long term", "Nothing — GCP cleans up unused resources"],
       "correct": 0,
       "explanation": "Cost."
     },
@@ -1181,12 +861,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Why use one Datadog org for AWS and GCP?",
-      "options": [
-        "Compare and correlate multi-cloud data in one place",
-        "Required",
-        "Cheaper always",
-        "No reason"
-      ],
+      "options": ["Correlate multi-cloud data in one place", "Datadog only allows a single org", "It's always cheaper than two orgs", "There's no real reason to do so"],
       "correct": 0,
       "explanation": "Single pane."
     },
@@ -1207,12 +882,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "Which GCP resource holds logs before Datadog pulls them?",
-      "options": [
-        "A Pub/Sub topic and subscription",
-        "BigQuery table",
-        "Cloud SQL",
-        "Firestore"
-      ],
+      "options": ["A Pub/Sub topic and subscription", "A BigQuery dataset and table", "A Cloud SQL database instance", "A Firestore document collection"],
       "correct": 0,
       "explanation": "Queue."
     },
@@ -1220,12 +890,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Why avoid a downloaded service account key where possible?",
-      "options": [
-        "Keys can leak and don't expire by default",
-        "They're slower",
-        "Not supported",
-        "No reason"
-      ],
+      "options": ["Keys can leak and never expire by default", "Key files are slower to authenticate", "Key files aren't supported by Datadog", "There's no real reason to avoid them"],
       "correct": 0,
       "explanation": "Security."
     },
@@ -1233,12 +898,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Hands-on lab: connect GCP",
       "question": "Where is the free tier e2-micro available?",
-      "options": [
-        "Specific US regions (e.g. us-central1)",
-        "All regions",
-        "Only Europe",
-        "Nowhere"
-      ],
+      "options": ["Specific US regions, e.g. us-central1", "Every GCP region around the world", "Only regions inside the European Union", "Nowhere — the free VM was removed"],
       "correct": 0,
       "explanation": "Region."
     },
@@ -1246,12 +906,7 @@ export const pool: MasterPool = {
       "topic": "gcp-integration",
       "section": "Concepts",
       "question": "Datadog crawls GCP metrics how?",
-      "options": [
-        "Via the Cloud Monitoring API on a schedule",
-        "Agent in every service",
-        "Email",
-        "SNMP"
-      ],
+      "options": ["The Cloud Monitoring API, on a schedule", "An Agent running inside every GCP service", "Email exports that GCP sends each day", "SNMP polling of each VM on the network"],
       "correct": 0,
       "explanation": "Crawler."
     },
@@ -1272,12 +927,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Parts of Agent 7",
       "question": "Which component receives traces from tracers?",
-      "options": [
-        "Trace Agent (port 8126)",
-        "Collector",
-        "DogStatsD",
-        "Log Agent"
-      ],
+      "options": ["Trace Agent (port 8126)", "Collector (port 8125)", "DogStatsD (port 8125)", "Log Agent (port 10516)"],
       "correct": 0,
       "explanation": "APM."
     },
@@ -1337,12 +987,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Config files and checks",
       "question": "Main Agent config file on Linux?",
-      "options": [
-        "/etc/datadog-agent/datadog.yaml",
-        "/var/log/datadog.yaml",
-        "/opt/agent.conf",
-        "~/.datadog"
-      ],
+      "options": ["/etc/datadog-agent/datadog.yaml", "/var/log/datadog/datadog.yaml", "/opt/datadog/agent.conf", "~/.datadog/config.yaml"],
       "correct": 0,
       "explanation": "Main config."
     },
@@ -1350,12 +995,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Config files and checks",
       "question": "Where do integration configs live?",
-      "options": [
-        "/etc/hosts",
-        "/tmp",
-        "/etc/datadog-agent/conf.d/<integration>.d/conf.yaml",
-        "/usr/bin"
-      ],
+      "options": ["/etc/hosts on the machine", "/tmp/datadog/<name>.yaml", "conf.d/<integration>.d/conf.yaml", "/usr/bin/datadog/conf"],
       "correct": 2,
       "explanation": "Checks."
     },
@@ -1363,12 +1003,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Config files and checks",
       "question": "Main Agent config on Windows?",
-      "options": [
-        "C:\\Windows\\datadog.ini",
-        "Registry only",
-        "Desktop",
-        "C:\\ProgramData\\Datadog\\datadog.yaml"
-      ],
+      "options": ["C:\\Windows\\datadog.ini", "The registry only, no file", "On the Desktop as datadog.yaml", "C:\\ProgramData\\Datadog\\datadog.yaml"],
       "correct": 3,
       "explanation": "Windows path."
     },
@@ -1402,12 +1037,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Config files and checks",
       "question": "Setting to enable live processes?",
-      "options": [
-        "processes: on",
-        "ps: true",
-        "process_config: process_collection: enabled: true",
-        "live: 1"
-      ],
+      "options": ["processes: enabled: true", "ps_enabled: true (datadog.yaml)", "process_collection: enabled: true", "live_processes: 1 (datadog.yaml)"],
       "correct": 2,
       "explanation": "Processes."
     },
@@ -1415,12 +1045,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Hands-on lab: install and break the Agent",
       "question": "Command to check Agent health?",
-      "options": [
-        "agent --health",
-        "sudo datadog-agent status",
-        "datadog check",
-        "systemctl agent"
-      ],
+      "options": ["datadog-agent --health", "sudo datadog-agent status", "datadog-agent check all", "systemctl status agent-dd"],
       "correct": 1,
       "explanation": "Status."
     },
@@ -1428,12 +1053,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Hands-on lab: install and break the Agent",
       "question": "You put a wrong API key in datadog.yaml. Symptom?",
-      "options": [
-        "Nothing",
-        "Status shows API key invalid and the host stops reporting",
-        "Faster data",
-        "More hosts"
-      ],
+      "options": ["Nothing — data keeps flowing as normal", "Status shows an invalid key; host stops reporting", "Data arrives faster than it did before", "More hosts start appearing in the list"],
       "correct": 1,
       "explanation": "Bad key."
     },
@@ -1441,12 +1061,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Hands-on lab: install and break the Agent",
       "question": "YAML indentation error in datadog.yaml. What happens?",
-      "options": [
-        "Works fine",
-        "Auto-fixed",
-        "Datadog emails you",
-        "Agent fails to start or ignores settings"
-      ],
+      "options": ["It works fine anyway", "It's fixed automatically", "Datadog emails a correction", "The Agent fails or ignores settings"],
       "correct": 3,
       "explanation": "YAML."
     },
@@ -1454,12 +1069,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Hands-on lab: install and break the Agent",
       "question": "Blocking outbound HTTPS from the VM causes what?",
-      "options": [
-        "Faster Agent",
-        "No effect",
-        "Agent can't send data; status shows connection errors",
-        "More metrics"
-      ],
+      "options": ["The Agent runs faster while offline", "No effect on data delivery at all", "The Agent can't send; status shows errors", "More metrics are collected locally"],
       "correct": 2,
       "explanation": "Network."
     },
@@ -1480,12 +1090,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Agent configuration",
       "question": "Set host tags in the Agent?",
-      "options": [
-        "host_tags.txt",
-        "In the API key",
-        "tags: ['env:lab', 'team:sre'] in datadog.yaml",
-        "Not possible"
-      ],
+      "options": ["A host_tags.txt file beside the config", "Inside the API key itself", "tags: ['env:lab', 'team:sre'] in datadog.yaml", "It isn't possible to set host tags"],
       "correct": 2,
       "explanation": "Tags."
     },
@@ -1493,12 +1098,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Agent configuration",
       "question": "Which setting points the Agent to a non-US1 site?",
-      "options": [
-        "region: eu",
-        "site: datadoghq.eu (or your site)",
-        "url: eu",
-        "None"
-      ],
+      "options": ["region: eu in datadog.yaml", "site: datadoghq.eu (or your site)", "url: eu.datadog.com in datadog.yaml", "None — the Agent detects it"],
       "correct": 1,
       "explanation": "Site."
     },
@@ -1506,12 +1106,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Agent configuration",
       "question": "Run a single check manually for debugging?",
-      "options": [
-        "datadog run <name>",
-        "sudo -u dd-agent datadog-agent check <name>",
-        "agent test",
-        "check.sh"
-      ],
+      "options": ["datadog run <name> --once --verbose", "sudo -u dd-agent datadog-agent check <name>", "agent test <name> --verbose --all", "./check.sh <name> from the conf.d folder"],
       "correct": 1,
       "explanation": "Check command."
     },
@@ -1519,12 +1114,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Troubleshooting cheat sheet",
       "question": "Agent installed but no host in Datadog. First check?",
-      "options": [
-        "datadog-agent status for API key and connectivity errors",
-        "Reinstall AWS",
-        "Add monitors",
-        "Wait a week"
-      ],
+      "options": ["datadog-agent status, for key/network errors", "Reinstall the AWS integration from scratch", "Add monitors for the host and wait", "Wait a week for the host to appear"],
       "correct": 0,
       "explanation": "Status first."
     },
@@ -1545,12 +1135,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Troubleshooting cheat sheet",
       "question": "Integration check shows errors in status. Next?",
-      "options": [
-        "Ignore",
-        "Delete Agent",
-        "Fix the conf.yaml values (host, user, password) and restart",
-        "Add RAM"
-      ],
+      "options": ["Ignore it until the next restart", "Delete and reinstall the Agent", "Fix conf.yaml values, then restart", "Add more RAM to the host"],
       "correct": 2,
       "explanation": "Config."
     },
@@ -1558,12 +1143,7 @@ export const pool: MasterPool = {
       "topic": "datadog-agent-on-linux-and-windows",
       "section": "Why should you know this?",
       "question": "Why learn to break and fix the Agent?",
-      "options": [
-        "For fun only",
-        "Required",
-        "No reason",
-        "Real jobs involve troubleshooting missing data"
-      ],
+      "options": ["For fun only, nothing more", "Datadog requires it for the trial", "There's no real reason to learn it", "Real jobs mean fixing missing data"],
       "correct": 3,
       "explanation": "Troubleshooting."
     }

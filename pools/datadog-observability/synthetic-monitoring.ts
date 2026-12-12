@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What are synthetic tests?",
-      "options": [
-        "Real user sessions",
-        "Load tests only",
-        "Robots that call endpoints or click through sites on a schedule",
-        "Log pipelines"
-      ],
+      "options": ["Real user sessions recorded in each person's browser", "Load tests that run against a site for an hour at a time", "Robots calling endpoints or clicking sites on a schedule", "Log pipelines that replay previously recorded traffic"],
       "correct": 2,
       "explanation": "Proactive checks."
     },
     {
       "section": "Why should you know this?",
       "question": "Main benefit of Synthetics?",
-      "options": [
-        "Replacing all tests",
-        "Finding outages before users do",
-        "Lower cloud cost",
-        "Writing code"
-      ],
+      "options": ["Replacing every other kind of test", "Finding outages before users do", "Lowering the monthly cloud bill", "Writing code for new endpoints"],
       "correct": 1,
       "explanation": "Proactive."
     },
@@ -94,84 +84,49 @@ export const pool: TopicPool = {
     {
       "section": "Test types",
       "question": "Which tests check lower-level availability?",
-      "options": [
-        "TCP, DNS, gRPC and WebSocket API tests",
-        "Browser tests",
-        "SSL only",
-        "None"
-      ],
+      "options": ["TCP, DNS, gRPC and WebSocket API tests", "Browser tests clicking through pages", "SSL certificate checks only", "None — only HTTP is supported"],
       "correct": 0,
       "explanation": "Network level."
     },
     {
       "section": "Test types",
       "question": "Example HTTP API assertion?",
-      "options": [
-        "Page looks pretty",
-        "CPU under 50%",
-        "Logs exist",
-        "GET /health returns 200 under 500 ms"
-      ],
+      "options": ["The page looks visually correct", "CPU stays under 50% on the host", "Logs exist for each request", "GET /health returns 200 under 500 ms"],
       "correct": 3,
       "explanation": "Status and latency."
     },
     {
       "section": "Test types",
       "question": "Example DNS/TCP check?",
-      "options": [
-        "Button colour",
-        "DNS resolves or port 5432 is open",
-        "JS bundle size",
-        "Heap usage"
-      ],
+      "options": ["The button colour matches the design", "DNS resolves or port 5432 is open", "The JS bundle stays under 500 KB", "JVM heap usage stays under 80%"],
       "correct": 1,
       "explanation": "Connectivity."
     },
     {
       "section": "Test types",
       "question": "Example browser journey?",
-      "options": [
-        "SELECT 1",
-        "ping",
-        "Home > search > add to cart > checkout",
-        "ls"
-      ],
+      "options": ["SELECT 1 run against the orders database", "ping sent to the web server's public IP", "Home > search > add to cart > checkout", "ls run on the server's web root folder"],
       "correct": 2,
       "explanation": "User path."
     },
     {
       "section": "Concepts",
       "question": "What are managed locations?",
-      "options": [
-        "Your laptop",
-        "Your database",
-        "Kubernetes nodes only",
-        "Public test locations around the world run by Datadog"
-      ],
+      "options": ["Your laptop, running the test locally", "Your database server, as a test runner", "Kubernetes nodes in your own cluster only", "Public test locations around the world run by Datadog"],
       "correct": 3,
       "explanation": "Global checks."
     },
     {
       "section": "Concepts",
       "question": "When do you need a private location?",
-      "options": [
-        "Never",
-        "For public sites only",
-        "To test internal apps not reachable from the internet",
-        "For billing"
-      ],
+      "options": ["Never — managed locations reach everything", "For public sites that are slow abroad", "To test internal apps not reachable from the internet", "For billing reports on test usage"],
       "correct": 2,
       "explanation": "Internal testing."
     },
     {
       "section": "Concepts",
       "question": "What is a private location?",
-      "options": [
-        "A Datadog office",
-        "A VPN service",
-        "A Docker container you run inside your network",
-        "A browser"
-      ],
+      "options": ["A Datadog office that runs the tests", "A VPN service connecting to Datadog", "A Docker container you run inside your network", "A browser installed on each laptop"],
       "correct": 2,
       "explanation": "Self-hosted runner."
     },
@@ -190,24 +145,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "How do you reduce false alerts from one flaky location?",
-      "options": [
-        "Use one location only",
-        "Require failures from 2+ locations and use retries",
-        "Disable alerts",
-        "Test hourly"
-      ],
+      "options": ["Use a single, more reliable test location", "Require failures from 2+ locations, with retries", "Disable alerts for that location entirely", "Run the test once an hour instead of often"],
       "correct": 1,
       "explanation": "Quiz answer."
     },
     {
       "section": "Concepts",
       "question": "How do synthetic tests link to APM?",
-      "options": [
-        "Synthetic requests produce real traces",
-        "They don't",
-        "Only for SSL",
-        "Only via email"
-      ],
+      "options": ["Synthetic requests produce real traces", "They don't link to APM at all", "Only for SSL certificate tests", "Only through email notifications"],
       "correct": 0,
       "explanation": "Backend traces."
     },
@@ -274,48 +219,28 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "Assertions for the lab HTTP test?",
-      "options": [
-        "Status 500",
-        "Under 1 hour",
-        "Status 200 and response time under 1 s",
-        "None"
-      ],
+      "options": ["Status 500, to catch errors", "Under 1 hour, to allow cold starts", "Status 200 and response time under 1 s", "None — the test only logs results"],
       "correct": 2,
       "explanation": "Lab test."
     },
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "How often and from how many locations is the lab HTTP test run?",
-      "options": [
-        "Every second from 50",
-        "Once a year",
-        "Every 15 minutes from 2 locations",
-        "Never"
-      ],
+      "options": ["Every second, from 50 locations", "Once a year, from 1 location", "Every 15 minutes from 2 locations", "Never — it's only run by hand"],
       "correct": 2,
       "explanation": "Lab frequency."
     },
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "What does step 1 of the multistep test extract?",
-      "options": [
-        "The password",
-        "The host",
-        "Nothing",
-        "orderId from the JSON response"
-      ],
+      "options": ["The user's password for later steps", "The host name of the order service", "Nothing — each step is independent", "orderId from the JSON response"],
       "correct": 3,
       "explanation": "Variable passing."
     },
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "How is the extracted value used in step 2?",
-      "options": [
-        "Hard-coded ID",
-        "GET /order/{{ orderId }}",
-        "Random number",
-        "Ignored"
-      ],
+      "options": ["A hard-coded ID typed into the step", "GET /order/{{ orderId }}", "A random number generated for each run", "It's ignored by the second step"],
       "correct": 1,
       "explanation": "Chaining."
     },
@@ -334,12 +259,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "How is the browser test created?",
-      "options": [
-        "Writing Selenium by hand only",
-        "From logs",
-        "With the Datadog test recorder Chrome extension",
-        "From billing"
-      ],
+      "options": ["Writing Selenium scripts by hand only", "Generating it automatically from logs", "With the Datadog test recorder Chrome extension", "Importing it from the billing page"],
       "correct": 2,
       "explanation": "Recorder."
     },
@@ -358,12 +278,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: API, multistep, SSL and browser tests",
       "question": "What do you do after breaking the API on purpose?",
-      "options": [
-        "Watch the test fail and open the linked trace",
-        "Delete the test",
-        "Ignore it",
-        "Restart Datadog"
-      ],
+      "options": ["Watch the test fail and open the linked trace", "Delete the test so it stops alerting", "Ignore it, since the break was planned", "Restart Datadog's synthetic runners"],
       "correct": 0,
       "explanation": "Debug flow."
     },
@@ -418,12 +333,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Synthetics vs RUM?",
-      "options": [
-        "Same thing",
-        "RUM is robots",
-        "Synthetics are real users",
-        "Synthetics are scheduled robots; RUM measures real users"
-      ],
+      "options": ["They're the same thing with two names", "RUM uses robots; Synthetics use people", "Synthetics measure real users' sessions", "Synthetics are scheduled robots; RUM is real users"],
       "correct": 3,
       "explanation": "Difference."
     },
@@ -442,12 +352,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Retries help with what?",
-      "options": [
-        "Transient network blips",
-        "Real outages",
-        "Billing",
-        "Code bugs"
-      ],
+      "options": ["Transient network blips", "Real outages that last for hours", "Billing spikes from extra test runs", "Code bugs in the endpoint under test"],
       "correct": 0,
       "explanation": "False positives."
     },
@@ -466,12 +371,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Where does a private location run?",
-      "options": [
-        "On infrastructure you control",
-        "On Datadog's servers",
-        "On users' phones",
-        "Nowhere"
-      ],
+      "options": ["On infrastructure you control", "On Datadog's own servers", "On end users' phones", "Nowhere — it's virtual"],
       "correct": 0,
       "explanation": "Self-hosted."
     },
@@ -490,24 +390,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Should Synthetics in labs run every minute from many locations?",
-      "options": [
-        "Yes",
-        "Every second",
-        "No, every 15–60 minutes from 1–2 locations",
-        "From 50 locations"
-      ],
+      "options": ["Yes, as often as possible", "Every second, to catch everything", "No, every 15–60 minutes from 1–2 locations", "From 50 locations, every minute"],
       "correct": 2,
       "explanation": "Lab cost."
     },
     {
       "section": "Test types",
       "question": "Which test verifies a JSON field in the body?",
-      "options": [
-        "SSL test",
-        "DNS test",
-        "HTTP API test with a body assertion",
-        "TCP test"
-      ],
+      "options": ["SSL test on the certificate", "DNS test on the domain", "HTTP API test with a body assertion", "TCP test on the port"],
       "correct": 2,
       "explanation": "Body assertion."
     },
@@ -526,12 +416,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why do synthetic traces help debugging?",
-      "options": [
-        "They replace logs",
-        "They change code",
-        "They don't",
-        "They show exactly where the failing request broke in the backend"
-      ],
+      "options": ["They replace the need to collect logs", "They change the code to fix the bug", "They don't help much with debugging", "They show where the failing request broke"],
       "correct": 3,
       "explanation": "Root cause."
     },
@@ -550,12 +435,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Continuous Testing runs synthetics where?",
-      "options": [
-        "Only in production",
-        "Only manually",
-        "Inside CI to block bad deploys",
-        "Never"
-      ],
+      "options": ["Only in production, after deploys", "Only when someone runs them manually", "Inside CI to block bad deploys", "Never — Synthetics can't run in CI"],
       "correct": 2,
       "explanation": "CI gate."
     },
@@ -574,12 +454,7 @@ export const pool: TopicPool = {
     {
       "section": "Test types",
       "question": "Does a browser test execute JavaScript?",
-      "options": [
-        "No",
-        "Yes, it uses real Chrome",
-        "Only CSS",
-        "Only HTML"
-      ],
+      "options": ["No — it only checks the HTML", "Yes, it uses real Chrome", "Only CSS is evaluated", "Only static HTML is loaded"],
       "correct": 1,
       "explanation": "Real browser."
     },
@@ -598,12 +473,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Synthetic tests are best for which journeys?",
-      "options": [
-        "Every possible click",
-        "Admin-only pages always",
-        "None",
-        "Critical user journeys like login and checkout"
-      ],
+      "options": ["Every possible click on the site", "Admin-only pages in every case", "None — RUM already covers user journeys", "Critical journeys like login and checkout"],
       "correct": 3,
       "explanation": "Prioritize."
     }

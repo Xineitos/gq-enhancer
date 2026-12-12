@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why performance testing",
       "question": "Which question does a performance test answer that a functional test does not?",
-      "options": [
-        "Does it still work, fast enough, for this many users, for this long?",
-        "Does the button have the right label?",
-        "Does the code compile?",
-        "Is the UI accessible?"
-      ],
+      "options": ["Does it work, fast enough, at this load, for this long?", "Does every button show the correct label text?", "Does the code compile and pass the unit tests?", "Does the UI meet accessibility guidelines?"],
       "correct": 0,
       "explanation": "Functional tests check behaviour; performance tests check speed and stability under load."
     },
     {
       "section": "Why performance testing",
       "question": "Why do failures under load usually appear first in production?",
-      "options": [
-        "Problems like exhausted pools and leaks only show up under realistic load",
-        "Production servers are slower by design",
-        "Functional tests break the servers",
-        "Load tests are illegal before release"
-      ],
+      "options": ["Pools, leaks and the like only appear under real load", "Production servers are slower by design", "Functional tests break the servers before release", "Load testing isn't allowed before release"],
       "correct": 0,
       "explanation": "Without load testing, real users are the first load."
     },
@@ -118,12 +108,7 @@ export const pool: TopicPool = {
     {
       "section": "Test types",
       "question": "What is a baseline test for?",
-      "options": [
-        "Establishing what normal looks like before changes",
-        "Breaking the system",
-        "Testing security",
-        "Testing UI layout"
-      ],
+      "options": ["Setting what normal looks like", "Breaking the system on purpose", "Testing security controls", "Checking the UI layout"],
       "correct": 0,
       "explanation": "A small, repeatable reference test."
     },
@@ -142,12 +127,7 @@ export const pool: TopicPool = {
     {
       "section": "Test types",
       "question": "Which question does a stress test answer?",
-      "options": [
-        "Where does it break, and how does it fail and recover?",
-        "Does it meet targets at peak?",
-        "Is it accessible?",
-        "Is data valid?"
-      ],
+      "options": ["Where it breaks, how it fails and recovers", "Whether it meets targets at expected peak", "Whether it stays stable over many hours", "Whether a sudden burst is handled cleanly"],
       "correct": 0,
       "explanation": "Stress goes beyond peak."
     },
@@ -178,12 +158,7 @@ export const pool: TopicPool = {
     {
       "section": "Core KPIs",
       "question": "What does the 95th percentile mean?",
-      "options": [
-        "95% of requests were this fast or faster",
-        "95% of requests failed",
-        "The average of the top 5%",
-        "95 requests per second"
-      ],
+      "options": ["95% were this fast or faster", "95% of requests failed", "The average of the top 5%", "95 requests per second"],
       "correct": 0,
       "explanation": "Percentiles describe the distribution."
     },
@@ -202,36 +177,21 @@ export const pool: TopicPool = {
     {
       "section": "Core KPIs",
       "question": "What is throughput?",
-      "options": [
-        "Average response time",
-        "Number of servers",
-        "Requests or transactions per second",
-        "CPU usage"
-      ],
+      "options": ["Average response time per request", "Number of servers in the pool", "Requests/transactions per second", "CPU usage on the app server"],
       "correct": 2,
       "explanation": "Usually reported as TPS."
     },
     {
       "section": "Core KPIs",
       "question": "How is error rate calculated?",
-      "options": [
-        "Errors per hour",
-        "Failed users only",
-        "Failed requests divided by total, as a percent",
-        "Total requests minus errors"
-      ],
+      "options": ["Errors per hour of the test", "Failed users ÷ total users", "Failed ÷ total, as a percent", "Total requests minus errors"],
       "correct": 2,
       "explanation": "A percentage of all requests."
     },
     {
       "section": "Core KPIs",
       "question": "What does concurrency mean?",
-      "options": [
-        "Total users per day",
-        "Requests per minute",
-        "Users active at the same moment",
-        "Servers in a cluster"
-      ],
+      "options": ["Total users per day", "Requests per minute", "Users active at once", "Servers in the cluster"],
       "correct": 2,
       "explanation": "Not the same as total users."
     },
@@ -250,12 +210,7 @@ export const pool: TopicPool = {
     {
       "section": "Core KPIs",
       "question": "Concurrent users vs total users per day?",
-      "options": [
-        "They are the same",
-        "Concurrent are active at the same moment; total is everyone over the period",
-        "Total is always smaller",
-        "Concurrent counts only logged-in admins"
-      ],
+      "options": ["They're the same number", "Concurrent: at once; total: over the period", "Total is always the smaller one", "Concurrent counts only logged-in admins"],
       "correct": 1,
       "explanation": "Sizing uses concurrency."
     },
@@ -286,12 +241,7 @@ export const pool: TopicPool = {
     {
       "section": "Core KPIs",
       "question": "Which server resources should be watched during a test?",
-      "options": [
-        "CPU, memory, disk I/O, network, connection pools and GC",
-        "Only the screen resolution",
-        "Only the browser version",
-        "Only the test plan size"
-      ],
+      "options": ["CPU, memory, disk, network, pools, GC", "Only the screen resolution of users", "Only the browser versions in use", "Only the size of the test plan"],
       "correct": 0,
       "explanation": "Resource use explains why things slow down."
     },
@@ -346,12 +296,7 @@ export const pool: TopicPool = {
     {
       "section": "Tools in the market",
       "question": "What is BlazeMeter?",
-      "options": [
-        "A cloud runner for JMeter scripts",
-        "A Java profiler",
-        "A Groovy IDE",
-        "A database"
-      ],
+      "options": ["A cloud runner for JMeter", "A Java profiling tool", "A Groovy scripting IDE", "A results database"],
       "correct": 0,
       "explanation": "Runs JMeter at scale in the cloud."
     },
@@ -370,12 +315,7 @@ export const pool: TopicPool = {
     {
       "section": "How this course works",
       "question": "If you already know a topic well, what does the course suggest?",
-      "options": [
-        "Skip the course",
-        "Only read the glossary",
-        "Start from week 10",
-        "Take the topic test first and skip to the lab if you score 80% or better"
-      ],
+      "options": ["Skip the whole course entirely", "Only read the glossary for it", "Start from week 10 instead", "Test first; skip to the lab at 80%+"],
       "correct": 3,
       "explanation": "Mixed levels can move faster."
     },
@@ -394,12 +334,7 @@ export const pool: TopicPool = {
     {
       "section": "How this course works",
       "question": "In the weekly rhythm, what is session 2 for?",
-      "options": [
-        "Watching only",
-        "Taking the quiz",
-        "Doing the lab step by step without copying the answer",
-        "Writing a resume"
-      ],
+      "options": ["Watching the videos only", "Taking the weekly quiz", "Doing the lab without copying", "Reviewing a past capstone"],
       "correct": 2,
       "explanation": "90 minutes of hands-on lab."
     },
@@ -454,12 +389,7 @@ export const pool: TopicPool = {
     {
       "section": "Before you start: setup checklist",
       "question": "Which site may you load test?",
-      "options": [
-        "Any public website",
-        "Competitors' sites",
-        "One you own or have written permission for",
-        "Government sites"
-      ],
+      "options": ["Any public website", "Competitors' sites", "One you own or may test", "Government sites"],
       "correct": 2,
       "explanation": "Never load test without permission."
     },
@@ -478,12 +408,7 @@ export const pool: TopicPool = {
     {
       "section": "Before you start: setup checklist",
       "question": "Why set an AWS budget alert at 5 USD?",
-      "options": [
-        "It is required by JMeter",
-        "To speed up EC2",
-        "To get free credits",
-        "To avoid surprise cloud bills during labs"
-      ],
+      "options": ["JMeter requires it", "To speed up EC2", "To get free credits", "To avoid surprise bills"],
       "correct": 3,
       "explanation": "Cost safety."
     },
@@ -502,48 +427,28 @@ export const pool: TopicPool = {
     {
       "section": "Why performance testing",
       "question": "Which problem typically only appears under load?",
-      "options": [
-        "A typo in a label",
-        "A missing image alt text",
-        "A wrong button colour",
-        "Exhausted database connection pool"
-      ],
+      "options": ["A typo in a field label", "Missing image alt text", "A wrong button colour", "An exhausted DB pool"],
       "correct": 3,
       "explanation": "Pools fill only with many users."
     },
     {
       "section": "Test types",
       "question": "Which test type would you run before and after a change to compare?",
-      "options": [
-        "Spike",
-        "Stress",
-        "Chaos",
-        "Baseline / benchmark"
-      ],
+      "options": ["Spike test at 10x", "Stress test to failure", "Soak test overnight", "Baseline / benchmark"],
       "correct": 3,
       "explanation": "Small repeatable reference."
     },
     {
       "section": "Core KPIs",
       "question": "p99 = 3 s means what?",
-      "options": [
-        "99% of requests took 3 s or less",
-        "99 requests took 3 s",
-        "Average was 3 s",
-        "1% took under 3 s"
-      ],
+      "options": ["99% took 3 s or less", "99 requests took 3 s", "The average was 3 s", "1% took under 3 s"],
       "correct": 0,
       "explanation": "Percentile definition."
     },
     {
       "section": "Core KPIs",
       "question": "Throughput rises while error rate climbs to 20%. Is the test healthy?",
-      "options": [
-        "Yes, throughput is all that matters",
-        "Yes, errors are expected",
-        "Only if CPU is low",
-        "No, a high error rate makes throughput misleading"
-      ],
+      "options": ["Yes — throughput is all that counts", "Yes — errors are expected at load", "Only if CPU stays low throughout", "No — errors make throughput misleading"],
       "correct": 3,
       "explanation": "Errors count as failed work."
     },
@@ -562,24 +467,14 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "Load vs stress testing in one line?",
-      "options": [
-        "They are identical",
-        "Stress is shorter load",
-        "Load uses more users than stress",
-        "Load checks expected peak against targets; stress goes beyond peak to find the breaking point"
-      ],
+      "options": ["They're identical, just named differently", "Stress is a shorter version of load testing", "Load uses more users than stress testing", "Load checks peak targets; stress finds the break"],
       "correct": 3,
       "explanation": "Classic interview question."
     },
     {
       "section": "Core KPIs",
       "question": "Which metric best reflects what most users feel at worst?",
-      "options": [
-        "95th or 99th percentile response time",
-        "Minimum response time",
-        "Number of threads",
-        "Script length"
-      ],
+      "options": ["p95 or p99 response time", "Minimum response time", "Number of threads", "Script length"],
       "correct": 0,
       "explanation": "Tail latency."
     },

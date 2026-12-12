@@ -46,12 +46,7 @@ export const pool: TopicPool = {
     {
       "section": "Little's Law",
       "question": "In N = X × (R + Z), what is Z?",
-      "options": [
-        "Throughput",
-        "Users",
-        "Errors",
-        "Think time in seconds"
-      ],
+      "options": ["Throughput per second", "Number of users", "Response time", "Think time (s)"],
       "correct": 3,
       "explanation": "Pause between actions."
     },
@@ -130,36 +125,21 @@ export const pool: TopicPool = {
     {
       "section": "Little's Law",
       "question": "Why use Little's Law to size a test?",
-      "options": [
-        "To pick a programming language",
-        "To write NFRs",
-        "To calculate virtual users from targets instead of guessing",
-        "To install JMeter"
-      ],
+      "options": ["To choose the right scripting language", "To write the NFR document for you", "To derive user counts from targets", "To size the JMeter install itself"],
       "correct": 2,
       "explanation": "Data-driven sizing."
     },
     {
       "section": "Little's Law",
       "question": "Removing think time from a test with fixed users does what to load?",
-      "options": [
-        "Increases throughput sharply",
-        "Reduces throughput",
-        "Has no effect",
-        "Stops the test"
-      ],
+      "options": ["Raises throughput sharply", "Lowers throughput a lot", "Has no effect on load", "Stops the test early"],
       "correct": 0,
       "explanation": "Smaller R + Z means higher X."
     },
     {
       "section": "Workload model",
       "question": "What does a workload model describe?",
-      "options": [
-        "Business flows in their real proportions with rates and think times",
-        "The server hardware list",
-        "The code review process",
-        "The UI colour scheme"
-      ],
+      "options": ["Real flows, mix, rates and think times", "The server hardware inventory", "The team's code review process", "The UI layout and colour scheme"],
       "correct": 0,
       "explanation": "Realistic mix of user behaviour."
     },
@@ -214,96 +194,56 @@ export const pool: TopicPool = {
     {
       "section": "Workload model",
       "question": "Example mix in the course?",
-      "options": [
-        "100% checkout",
-        "60% browse, 25% search, 10% cart, 5% checkout",
-        "25% each",
-        "90% login"
-      ],
+      "options": ["100% checkout for worst case", "60 browse, 25 search, 10 cart, 5 buy", "25% for each of four flows", "90% login, 10% everything else"],
       "correct": 1,
       "explanation": "Proportions from real traffic."
     },
     {
       "section": "Workload model",
       "question": "A test hammered the home page but production failed at checkout. What was wrong?",
-      "options": [
-        "The workload mix didn't match real behaviour",
-        "JMeter version",
-        "Too much think time",
-        "The report colour"
-      ],
+      "options": ["The mix didn't match real usage", "The JMeter version was old", "Think time was set too high", "The report used wrong colours"],
       "correct": 0,
       "explanation": "Model real proportions."
     },
     {
       "section": "Workload model",
       "question": "Which data does a workload model need besides flows?",
-      "options": [
-        "Developer names",
-        "Office locations",
-        "Think times and data needs",
-        "Logo files"
-      ],
+      "options": ["Developer names per flow", "Office locations of users", "Think times and data needs", "The app's logo files"],
       "correct": 2,
       "explanation": "Plus peak rates and mix."
     },
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "Which NFR is testable?",
-      "options": [
-        "Login p95 under 2 s at 250 concurrent users, errors under 1%",
-        "The site should be fast",
-        "Users should be happy",
-        "It must feel smooth"
-      ],
+      "options": ["Login p95 < 2 s at 250 users, < 1% errors", "Login should be fast for every user", "Users should be happy with login speed", "Login must feel smooth under load"],
       "correct": 0,
       "explanation": "Metric, threshold and load."
     },
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "What makes an NFR testable?",
-      "options": [
-        "It can pass or fail against measurable numbers",
-        "It uses positive words",
-        "It is written by a manager",
-        "It is long"
-      ],
+      "options": ["It passes or fails against numbers", "It uses positive, clear wording", "A manager has written it", "It's long and detailed"],
       "correct": 0,
       "explanation": "Pass/fail format."
     },
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "Which parts should a good NFR include?",
-      "options": [
-        "Metric, threshold, load level and resource limit where needed",
-        "Only a deadline",
-        "Only the tool name",
-        "Only a feeling"
-      ],
+      "options": ["Metric, threshold, load and limits", "Only the delivery deadline", "Only the tool to be used", "Only how it should feel"],
       "correct": 0,
       "explanation": "Example includes CPU under 70%."
     },
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "Rewrite 'the site should be fast' as an NFR.",
-      "options": [
-        "The site should be very fast",
-        "Fast for everyone",
-        "Faster than last year",
-        "Home page p95 under 2 s at 250 concurrent users, errors under 1%"
-      ],
+      "options": ["The site should be very fast for all", "Fast for everyone at every hour", "Faster than the release last year", "Home p95 < 2 s at 250 users, < 1% errors"],
       "correct": 3,
       "explanation": "Measurable version."
     },
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "Why include a load level in an NFR?",
-      "options": [
-        "Response time targets only mean something at a stated load",
-        "To make it longer",
-        "Because JMeter requires it",
-        "It is optional decoration"
-      ],
+      "options": ["Targets only mean something at a load", "To make the requirement longer", "Because JMeter requires a load", "It's optional decoration"],
       "correct": 0,
       "explanation": "2 s at 10 users differs from 2 s at 1,000."
     },
@@ -322,12 +262,7 @@ export const pool: TopicPool = {
     {
       "section": "Performance testing life cycle",
       "question": "What comes first in the performance testing life cycle?",
-      "options": [
-        "Execution",
-        "Scripting",
-        "Reporting",
-        "Requirements and NFRs"
-      ],
+      "options": ["Test execution", "Scripting", "Reporting", "Requirements and NFRs"],
       "correct": 3,
       "explanation": "Agree what good looks like."
     },
@@ -358,12 +293,7 @@ export const pool: TopicPool = {
     {
       "section": "Performance testing life cycle",
       "question": "Why is a production-like test environment important?",
-      "options": [
-        "It is cheaper",
-        "JMeter requires it",
-        "It removes the need for NFRs",
-        "Results on very different environments don't reflect production"
-      ],
+      "options": ["It's cheaper to run tests there", "JMeter requires matching hardware", "It removes the need for NFRs", "Unlike envs give unlike results"],
       "correct": 3,
       "explanation": "Representative results."
     },
@@ -382,36 +312,21 @@ export const pool: TopicPool = {
     {
       "section": "Performance testing life cycle",
       "question": "Where does test data fit?",
-      "options": [
-        "After scripting, before execution",
-        "After reporting",
-        "Before requirements",
-        "It is not needed"
-      ],
+      "options": ["After scripting, before execution", "After the final report is written", "Before the requirements are agreed", "Only once the soak test has started"],
       "correct": 0,
       "explanation": "Enough realistic data for every user."
     },
     {
       "section": "Groovy warm-up",
       "question": "In Groovy, what does \"${tps * (1 + 4)}\" do inside a double-quoted string?",
-      "options": [
-        "Prints it literally",
-        "Throws an error",
-        "Creates a variable",
-        "Evaluates the expression into the string"
-      ],
+      "options": ["Prints the text literally", "Throws a syntax error", "Creates a new variable", "Evaluates it into the string"],
       "correct": 3,
       "explanation": "GString interpolation."
     },
     {
       "section": "Groovy warm-up",
       "question": "What does assert flows.values().sum() == 100 check?",
-      "options": [
-        "That there are 100 flows",
-        "That users equal 100",
-        "That TPS is 100",
-        "That the workload mix adds up to 100%"
-      ],
+      "options": ["That there are 100 flows", "That users total 100", "That TPS equals 100", "That the mix sums to 100%"],
       "correct": 3,
       "explanation": "Sanity check on percentages.",
       "code": "def flows = [browse: 60, search: 25, cart: 10, checkout: 5]\nassert flows.values().sum() == 100"
@@ -479,24 +394,14 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "How do you decide the number of virtual users?",
-      "options": [
-        "Always use 100",
-        "Ask the developer",
-        "Use the number of servers",
-        "From the workload model and Little's Law, not by guessing"
-      ],
+      "options": ["Always use 100 users as a default", "Ask the developer for a number", "Match the number of servers", "Workload model plus Little's Law"],
       "correct": 3,
       "explanation": "Data-driven."
     },
     {
       "section": "Interview questions",
       "question": "What do you need before scripting?",
-      "options": [
-        "Only JMeter installed",
-        "Only a deadline",
-        "Only the UI design",
-        "Agreed NFRs, top flows with mix, a production-like environment, test data and monitoring"
-      ],
+      "options": ["Only JMeter installed and working", "Only a delivery deadline", "Only the final UI design", "NFRs, mix, env, data and monitoring"],
       "correct": 3,
       "explanation": "Preparation checklist."
     },
@@ -527,12 +432,7 @@ export const pool: TopicPool = {
     {
       "section": "Workload model",
       "question": "Which flow mix is more realistic for a shop?",
-      "options": [
-        "Most users browse; few check out",
-        "Everyone checks out",
-        "Everyone logs out first",
-        "Only admins visit"
-      ],
+      "options": ["Most browse; few check out", "Everyone checks out", "Everyone logs out first", "Only admins visit"],
       "correct": 0,
       "explanation": "Funnel shape."
     },
@@ -551,12 +451,7 @@ export const pool: TopicPool = {
     {
       "section": "Workload model",
       "question": "What are think times in a workload model?",
-      "options": [
-        "Server processing time",
-        "Network latency",
-        "Pauses real users take between actions",
-        "Test duration"
-      ],
+      "options": ["Server processing time", "Network latency", "User pauses between actions", "The test duration"],
       "correct": 2,
       "explanation": "User behaviour."
     },
@@ -587,12 +482,7 @@ export const pool: TopicPool = {
     {
       "section": "Non-functional requirements (NFRs)",
       "question": "Who should agree NFRs?",
-      "options": [
-        "The business and technical stakeholders together",
-        "Only the tester",
-        "Only JMeter",
-        "Nobody"
-      ],
+      "options": ["Business and tech stakeholders together", "Only the performance tester, alone", "Only the development lead, alone", "Only the product owner, alone"],
       "correct": 0,
       "explanation": "Shared targets."
     },

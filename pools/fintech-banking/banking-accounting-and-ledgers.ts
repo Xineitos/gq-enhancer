@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why is the ledger called the source of truth for money?",
-      "options": [
-        "It records every financial entry and must always balance",
-        "It holds marketing data",
-        "It's only for auditors",
-        "It stores passwords"
-      ],
+      "options": ["It records every entry and must always balance", "It holds the bank's marketing data", "It's only kept for the auditors", "It stores customer passwords securely"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "A reconciliation fails because a reversal was posted on one side only. What principle was broken?",
-      "options": [
-        "Interest calculation",
-        "Customer onboarding",
-        "Card security",
-        "Double-entry: every transaction must post balancing entries"
-      ],
+      "options": ["Interest calculation for the accounts", "Customer onboarding checks", "Card security for payments", "Double-entry: every posting must balance"],
       "correct": 3,
       "explanation": "Use case 2."
     },
@@ -106,36 +96,21 @@ export const pool: TopicPool = {
     {
       "section": "Double-entry bookkeeping",
       "question": "The bank charges a $5 fee. Which accounts change?",
-      "options": [
-        "Debit cash $5, credit equity $5",
-        "Credit deposits $5",
-        "Debit customer deposits $5, credit fee income $5",
-        "Debit fee income $5"
-      ],
+      "options": ["Debit cash $5, credit equity $5", "Debit cash $5, credit customer deposits $5", "Debit customer deposits $5, credit fee income $5", "Debit fee income $5, credit customer deposits $5"],
       "correct": 2,
       "explanation": "Fee entry."
     },
     {
       "section": "Double-entry bookkeeping",
       "question": "Why is a customer deposit credited (not debited) in the bank's books?",
-      "options": [
-        "Deposits are assets",
-        "Credits always mean income",
-        "It's a liability for the bank, and liabilities increase with credits",
-        "It's random"
-      ],
+      "options": ["Deposits are assets, which grow with credits", "Credits always mean income for the bank", "It's a liability, and liabilities grow with credits", "It's random, depending on the core system"],
       "correct": 2,
       "explanation": "Liability."
     },
     {
       "section": "Chart of accounts and ledgers",
       "question": "What is the chart of accounts?",
-      "options": [
-        "The list of all accounts the bank uses",
-        "A graph of share prices",
-        "A list of customers",
-        "A map of branches"
-      ],
+      "options": ["The list of all accounts the bank uses", "A graph of the bank's share price", "A list of every customer's name", "A map of the bank's branches"],
       "correct": 0,
       "explanation": "Chart of accounts."
     },
@@ -154,24 +129,14 @@ export const pool: TopicPool = {
     {
       "section": "Chart of accounts and ledgers",
       "question": "What are subledgers?",
-      "options": [
-        "Deleted ledgers",
-        "Detailed ledgers, such as one per customer account, that roll up into the general ledger",
-        "Marketing lists",
-        "Backup tapes"
-      ],
+      "options": ["Ledgers that have been deleted after audit", "Detailed ledgers that roll up into the general ledger", "Marketing lists split by customer segment", "Backup tapes kept for each branch"],
       "correct": 1,
       "explanation": "Subledgers."
     },
     {
       "section": "Chart of accounts and ledgers",
       "question": "What are journal entries?",
-      "options": [
-        "Customer complaints",
-        "The individual debit and credit lines recorded for each transaction",
-        "Diary notes",
-        "Email logs"
-      ],
+      "options": ["Customer complaints about transactions", "The debit and credit lines for each transaction", "Diary notes made by bank staff", "Email logs about each transaction"],
       "correct": 1,
       "explanation": "Journal entries."
     },
@@ -190,36 +155,21 @@ export const pool: TopicPool = {
     {
       "section": "Chart of accounts and ledgers",
       "question": "What is a suspense account used for in the chart of accounts?",
-      "options": [
-        "Temporarily holding amounts that can't yet be matched",
-        "Permanent profit",
-        "Staff salaries only",
-        "Card designs"
-      ],
+      "options": ["Holding amounts that can't be matched yet", "Holding permanent profit for the year", "Paying staff salaries, and nothing else", "Recording card design costs"],
       "correct": 0,
       "explanation": "Suspense."
     },
     {
       "section": "Pending and posted, value and posting dates",
       "question": "What is a pending transaction?",
-      "options": [
-        "Recorded and settled",
-        "Deleted",
-        "Known but not yet recorded in the ledger",
-        "Reversed"
-      ],
+      "options": ["Recorded and already settled", "Deleted from the core system", "Known, but not yet in the ledger", "Reversed by the bank"],
       "correct": 2,
       "explanation": "Pending."
     },
     {
       "section": "Pending and posted, value and posting dates",
       "question": "What is a posted transaction?",
-      "options": [
-        "One not yet known",
-        "One being typed",
-        "One whose entries are recorded in the ledger",
-        "One that was declined"
-      ],
+      "options": ["One the bank doesn't know about yet", "One that's still being typed in", "One recorded in the ledger", "One that was declined"],
       "correct": 2,
       "explanation": "Posted."
     },
@@ -238,12 +188,7 @@ export const pool: TopicPool = {
     {
       "section": "Pending and posted, value and posting dates",
       "question": "What is the value date?",
-      "options": [
-        "When the entry was typed",
-        "When the card expires",
-        "When the money is considered to move for interest and balance purposes",
-        "When the bank opened"
-      ],
+      "options": ["When the entry was typed into the system", "When the customer's card expires", "When money counts as moved for interest", "When the bank first opened for business"],
       "correct": 2,
       "explanation": "Value date."
     },
@@ -262,12 +207,7 @@ export const pool: TopicPool = {
     {
       "section": "Pending and posted, value and posting dates",
       "question": "Do holds change the ledger balance?",
-      "options": [
-        "Yes, always",
-        "Only on weekends",
-        "No, only the available balance",
-        "Only for credit cards"
-      ],
+      "options": ["Yes, always, as soon as they're placed", "Only on weekends, when posting stops", "No — only the available balance", "Only for credit card accounts"],
       "correct": 2,
       "explanation": "Holds."
     },
@@ -298,12 +238,7 @@ export const pool: TopicPool = {
     {
       "section": "Example: an internal transfer",
       "question": "What ledger entries does the bank record for the $200 transfer?",
-      "options": [
-        "Debit cash $200",
-        "Credit equity $200",
-        "Debit B's deposits $200",
-        "Debit A's deposit liability $200, credit B's deposit liability $200"
-      ],
+      "options": ["Debit cash $200, credit equity $200", "Debit cash $200, credit B's deposits $200", "Debit B's deposits $200, credit A's deposits $200", "Debit A's deposit liability $200, credit B's $200"],
       "correct": 3,
       "explanation": "Entries."
     },
@@ -322,12 +257,7 @@ export const pool: TopicPool = {
     {
       "section": "Example: an internal transfer",
       "question": "Why must the debit and credit commit atomically?",
-      "options": [
-        "To make it faster",
-        "So money is never removed from A without reaching B, or vice versa",
-        "To add fees",
-        "It doesn't matter"
-      ],
+      "options": ["To make the transfer run noticeably faster", "So money never leaves A without reaching B", "To add fees to the transfer automatically", "It doesn't matter for internal transfers"],
       "correct": 1,
       "explanation": "Atomic."
     },
@@ -358,12 +288,7 @@ export const pool: TopicPool = {
     {
       "section": "Trial balance and reconciliation",
       "question": "What does a trial balance check?",
-      "options": [
-        "That customers are happy",
-        "That ATMs have cash",
-        "That total debits equal total credits across all ledger accounts",
-        "That cards are valid"
-      ],
+      "options": ["That customers are happy with service", "That ATMs have enough cash loaded", "That total debits equal total credits", "That every card is still valid"],
       "correct": 2,
       "explanation": "Trial balance."
     },
@@ -382,12 +307,7 @@ export const pool: TopicPool = {
     {
       "section": "Trial balance and reconciliation",
       "question": "What does reconciliation compare?",
-      "options": [
-        "Two customers' birthdays",
-        "Staff schedules",
-        "The ledger with other records such as processor reports and bank statements",
-        "Marketing budgets"
-      ],
+      "options": ["Two customers' birthday records", "Staff schedules across all branches", "The ledger with processor reports and statements", "Marketing budgets against actual spend"],
       "correct": 2,
       "explanation": "Reconciliation."
     },
@@ -418,48 +338,28 @@ export const pool: TopicPool = {
     {
       "section": "Practical: double-entry practice",
       "question": "How do you reverse a $5 fee correctly?",
-      "options": [
-        "Delete the original fee entry",
-        "Edit the amount to zero",
-        "Ignore it",
-        "Post opposite entries: debit fee income $5, credit customer deposits $5"
-      ],
+      "options": ["Delete the original fee entry from the ledger", "Edit the fee amount to zero in place", "Ignore it until month-end close", "Post opposites: debit fee income, credit deposits"],
       "correct": 3,
       "explanation": "Reversal entry."
     },
     {
       "section": "Practical: double-entry practice",
       "question": "After recording all the practical's transactions, what do you produce?",
-      "options": [
-        "A marketing plan",
-        "A card design",
-        "A new account",
-        "A trial balance confirming debits equal credits"
-      ],
+      "options": ["A marketing plan for the new products", "A design brief for the new cards", "A new account for the practical's customer", "A trial balance showing debits equal credits"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Level 1 exit criteria",
       "question": "Which is a Level 1 exit criterion?",
-      "options": [
-        "Design a fraud ML model",
-        "Implement sagas",
-        "Account for financial impacts with double-entry records",
-        "Write ISO 8583 parsers"
-      ],
+      "options": ["Design a machine-learning fraud model", "Implement sagas across microservices", "Record financial impacts with double entry", "Write ISO 8583 parsers from scratch"],
       "correct": 2,
       "explanation": "Level 1."
     },
     {
       "section": "Level 1 exit criteria",
       "question": "Which is NOT a Level 1 exit criterion?",
-      "options": [
-        "Explain bank operations",
-        "Classify transactions",
-        "Describe transaction lifecycles",
-        "Design an integrated digital bank architecture"
-      ],
+      "options": ["Explain how banks operate", "Classify transactions by type", "Describe transaction lifecycles", "Design a full digital bank architecture"],
       "correct": 3,
       "explanation": "That's Level 3."
     },
@@ -478,12 +378,7 @@ export const pool: TopicPool = {
     {
       "section": "Pending and posted, value and posting dates",
       "question": "A card purchase is authorized today but posts in two days. On which day does it reach the ledger?",
-      "options": [
-        "When it posts, in two days",
-        "Today",
-        "Never",
-        "At year end"
-      ],
+      "options": ["When it posts, in two days", "Today, when it's authorized", "Never — card purchases skip it", "At year end, in one batch"],
       "correct": 0,
       "explanation": "Posting."
     },
@@ -502,48 +397,28 @@ export const pool: TopicPool = {
     {
       "section": "Double-entry bookkeeping",
       "question": "Which account type increases with a debit for the bank?",
-      "options": [
-        "Assets such as cash and loans",
-        "Customer deposits",
-        "Equity",
-        "Fee income"
-      ],
+      "options": ["Assets such as cash and loans", "Customer deposit liabilities", "Shareholders' equity", "Fee income accounts"],
       "correct": 0,
       "explanation": "Debits."
     },
     {
       "section": "Double-entry bookkeeping",
       "question": "Which account type increases with a credit for the bank?",
-      "options": [
-        "Cash",
-        "Liabilities and income, such as deposits and fee income",
-        "Loans",
-        "Reserves"
-      ],
+      "options": ["Cash held in the bank's own vaults", "Liabilities and income, e.g. deposits", "Loans the bank has made to customers", "Reserves held at the central bank"],
       "correct": 1,
       "explanation": "Credits."
     },
     {
       "section": "Trial balance and reconciliation",
       "question": "The trial balance balances, but a customer's balance is still wrong. Is that possible?",
-      "options": [
-        "No, never",
-        "Yes, an entry can be in the wrong account while debits still equal credits",
-        "Only for loans",
-        "Only on weekends"
-      ],
+      "options": ["No — a balanced trial balance proves it", "Yes — a wrong-account entry can still balance", "Only for loan accounts", "Only on weekends"],
       "correct": 1,
       "explanation": "Limits of trial balance."
     },
     {
       "section": "Example: an internal transfer",
       "question": "Does an internal transfer between two customers change the bank's cash?",
-      "options": [
-        "Yes, cash rises",
-        "No, it only moves liabilities between customers",
-        "Yes, cash falls",
-        "It doubles cash"
-      ],
+      "options": ["Yes — the bank's cash rises by the amount", "No — it only moves liabilities around", "Yes — the bank's cash falls by the amount", "It doubles the bank's cash for the day"],
       "correct": 1,
       "explanation": "Internal transfer."
     },

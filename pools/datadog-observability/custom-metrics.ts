@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is a count metric?",
-      "options": [
-        "Number of things that happened",
-        "A current value",
-        "A spread of values",
-        "A log line"
-      ],
+      "options": ["Number of things that happened", "The current value at a moment in time", "The spread of values with percentiles", "A log line describing each event"],
       "correct": 0,
       "explanation": "Events."
     },
     {
       "section": "Concepts",
       "question": "What is a gauge?",
-      "options": [
-        "Things that happened",
-        "A value right now, like cart size",
-        "Percentiles",
-        "A trace"
-      ],
+      "options": ["The number of things that happened", "A value right now, like cart size", "The percentiles of a set of values", "A trace showing a single request"],
       "correct": 1,
       "explanation": "Current value."
     },
     {
       "section": "Concepts",
       "question": "What is a distribution?",
-      "options": [
-        "The spread of values with percentiles",
-        "A single current value",
-        "A count of events",
-        "A log"
-      ],
+      "options": ["The spread of values with percentiles", "A single current value right now", "A count of events in an interval", "A log line for each recorded value"],
       "correct": 0,
       "explanation": "Global percentiles."
     },
@@ -118,120 +103,70 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "When would you use the HTTP API to send metrics?",
-      "options": [
-        "Never",
-        "From scripts or serverless functions",
-        "Only from the Agent",
-        "Only from browsers"
-      ],
+      "options": ["Never — only the Agent can send metrics", "From scripts or serverless functions", "Only through the locally installed Agent", "Only from browsers using RUM"],
       "correct": 1,
       "explanation": "Agentless sending."
     },
     {
       "section": "Concepts",
       "question": "How does the Agent collect Prometheus metrics?",
-      "options": [
-        "By reading logs",
-        "From CloudWatch",
-        "The OpenMetrics check scrapes a /metrics endpoint",
-        "From traces"
-      ],
+      "options": ["By reading the service's application logs", "From CloudWatch, using the AWS integration", "The OpenMetrics check scrapes a /metrics endpoint", "From the traces the service already sends"],
       "correct": 2,
       "explanation": "Scraping."
     },
     {
       "section": "Concepts",
       "question": "What drives custom metric cost?",
-      "options": [
-        "Metric name length",
-        "Unique combinations of metric name and tag values",
-        "Number of dashboards",
-        "Number of users"
-      ],
+      "options": ["The length of each metric's name in characters", "Unique metric name and tag value combinations", "The number of dashboards that use each metric", "The number of users who can view the metrics"],
       "correct": 1,
       "explanation": "Cardinality."
     },
     {
       "section": "Concepts",
       "question": "Why is tagging a metric with user_id a bad idea?",
-      "options": [
-        "user_id is illegal",
-        "Millions of unique values become millions of billable metrics",
-        "Tags are ignored",
-        "It hides data"
-      ],
+      "options": ["Datadog doesn't allow user ids to be used in tags", "Millions of user ids mean millions of billable metrics", "User id tags are silently dropped when stored", "It hides the metric's data from other teams' views"],
       "correct": 1,
       "explanation": "High cardinality."
     },
     {
       "section": "Concepts",
       "question": "Which tags are low-cardinality?",
-      "options": [
-        "user_id",
-        "request_id",
-        "order_id",
-        "env, region, payment_method"
-      ],
+      "options": ["user_id, session_id and email", "request_id, trace_id and span_id", "order_id, cart_id and invoice_id", "env, region, payment_method"],
       "correct": 3,
       "explanation": "Few values."
     },
     {
       "section": "Concepts",
       "question": "What does Metrics without Limits do?",
-      "options": [
-        "Removes billing",
-        "Adds unlimited tags free",
-        "Deletes metrics",
-        "Lets you choose which tags stay queryable to cut cost"
-      ],
+      "options": ["Removes billing for custom metrics entirely", "Adds unlimited tags to metrics for free", "Deletes metrics that aren't used for a week", "Lets you choose which tags stay queryable to cut cost"],
       "correct": 3,
       "explanation": "Tag control."
     },
     {
       "section": "Concepts",
       "question": "Why track business metrics?",
-      "options": [
-        "They replace system metrics",
-        "To see business health next to system health",
-        "They're free",
-        "To reduce logs"
-      ],
+      "options": ["They replace system metrics entirely", "To see business health next to system health", "Business metrics are free to send", "They reduce the volume of logs"],
       "correct": 1,
       "explanation": "Business view."
     },
     {
       "section": "Why should you know this?",
       "question": "CPU and latency are normal but orders dropped to zero. What shows it?",
-      "options": [
-        "CPU graph",
-        "A custom orders.placed metric",
-        "Host Map",
-        "Agent status"
-      ],
+      "options": ["The CPU graph for each host", "A custom orders.placed metric", "The Host Map for the service", "The Agent status page on hosts"],
       "correct": 1,
       "explanation": "Business metric."
     },
     {
       "section": "DogStatsD from Java",
       "question": "Which dependency provides the Java client?",
-      "options": [
-        "org.json:json",
-        "log4j",
-        "junit",
-        "com.datadoghq:java-dogstatsd-client"
-      ],
+      "options": ["org.json:json for the payloads", "org.apache.logging.log4j:log4j-core", "junit:junit for the metric tests", "com.datadoghq:java-dogstatsd-client"],
       "correct": 3,
       "explanation": "StatsD client."
     },
     {
       "section": "DogStatsD from Java",
       "question": "Which builder creates the client?",
-      "options": [
-        "HttpClientBuilder",
-        "StringBuilder",
-        "NonBlockingStatsDClientBuilder",
-        "ThreadBuilder"
-      ],
+      "options": ["Apache HttpClientBuilder", "java.lang.StringBuilder", "NonBlockingStatsDClientBuilder", "java.lang.Thread.Builder"],
       "correct": 2,
       "explanation": "Non-blocking."
     },
@@ -274,24 +209,14 @@ export const pool: TopicPool = {
     {
       "section": "DogStatsD from Java",
       "question": "Which call sends cart size?",
-      "options": [
-        "incrementCounter",
-        "gauge(\"cart.items\", cartSize, ...)",
-        "distribution",
-        "event"
-      ],
+      "options": ["incrementCounter(\"cart.items\")", "gauge(\"cart.items\", cartSize, ...)", "distribution(\"cart.items\", ...)", "recordEvent(\"cart.items\", ...)"],
       "correct": 1,
       "explanation": "Gauge."
     },
     {
       "section": "DogStatsD from Java",
       "question": "Which call sends payment amounts?",
-      "options": [
-        "gauge only",
-        "incrementCounter",
-        "distribution(\"payment.amount\", amount, ...)",
-        "time"
-      ],
+      "options": ["gauge(\"payment.amount\", amount)", "incrementCounter(\"payment.amount\")", "distribution(\"payment.amount\", amount, ...)", "time(\"payment.amount\", amount)"],
       "correct": 2,
       "explanation": "Distribution."
     },
@@ -358,24 +283,14 @@ export const pool: TopicPool = {
     {
       "section": "Sending a metric with the API",
       "question": "What does $(date +%s) provide?",
-      "options": [
-        "The date string",
-        "A random number",
-        "The current Unix timestamp",
-        "The hostname"
-      ],
+      "options": ["The date as a readable string", "A random number for the point", "The current Unix timestamp", "The hostname of the machine"],
       "correct": 2,
       "explanation": "Epoch seconds."
     },
     {
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Which Spring Boot pieces expose Prometheus metrics?",
-      "options": [
-        "Actuator plus micrometer-registry-prometheus",
-        "Spring Data JPA",
-        "Thymeleaf",
-        "Lombok"
-      ],
+      "options": ["Actuator plus micrometer-registry-prometheus", "Spring Data JPA with a metrics repository", "Thymeleaf templates with a metrics page", "Lombok annotations on the controller"],
       "correct": 0,
       "explanation": "Metrics endpoint."
     },
@@ -418,60 +333,35 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Why narrow metrics: [\".*\"] in real life?",
-      "options": [
-        "Regex is slow",
-        "It's illegal",
-        "It hides metrics",
-        "Collecting everything creates many custom metrics and cost"
-      ],
+      "options": ["Regex matching is slow inside the Datadog Agent", "Wildcards aren't allowed in OpenMetrics configs", "It hides some of the metrics from Datadog's UI", "Collecting everything adds many billable metrics"],
       "correct": 3,
       "explanation": "Cost control."
     },
     {
       "section": "Hands-on lab: three ways to send metrics",
       "question": "Where do you check how many custom metrics you created?",
-      "options": [
-        "Metrics > Summary",
-        "Host Map",
-        "Logs",
-        "APM"
-      ],
+      "options": ["Metrics > Summary", "The Host Map, grouped by tag", "The Logs explorer, by source", "The APM services list"],
       "correct": 0,
       "explanation": "Usage view."
     },
     {
       "section": "Hands-on lab: three ways to send metrics",
       "question": "What happens when you add a user_id tag on purpose?",
-      "options": [
-        "Nothing",
-        "The custom metric count jumps",
-        "Metrics disappear",
-        "Cost drops"
-      ],
+      "options": ["Nothing changes in Datadog", "The custom metric count jumps", "The metrics disappear", "Cost drops for the metric"],
       "correct": 1,
       "explanation": "Cardinality demo."
     },
     {
       "section": "Concepts",
       "question": "Histogram vs distribution?",
-      "options": [
-        "Distributions compute global percentiles across hosts; histograms aggregate per host",
-        "Same thing",
-        "Histograms are logs",
-        "Distributions are counts"
-      ],
+      "options": ["Global percentiles across hosts vs per-host aggregation", "They're the same thing with two names", "Histograms are logs; distributions are metrics", "Distributions are counts; histograms are gauges"],
       "correct": 0,
       "explanation": "Aggregation scope."
     },
     {
       "section": "Concepts",
       "question": "Why is DogStatsD fast?",
-      "options": [
-        "It uses TCP retries",
-        "Fire-and-forget UDP to the local Agent",
-        "It writes to disk",
-        "It sends email"
-      ],
+      "options": ["It uses TCP with automatic retries", "Fire-and-forget UDP to the local Agent", "It batches metrics to disk first", "It compresses metrics into email"],
       "correct": 1,
       "explanation": "Low overhead."
     },
@@ -490,12 +380,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Tag by order_id. Result?",
-      "options": [
-        "No change",
-        "Lower cost",
-        "One billable metric per order",
-        "Faster queries"
-      ],
+      "options": ["No change to cost or count", "Lower cost per metric", "One billable metric per order", "Faster queries on orders"],
       "correct": 2,
       "explanation": "Avoid."
     },
@@ -514,12 +399,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Counts are best queried as?",
-      "options": [
-        "Latest value",
-        "Percentiles",
-        "Text search",
-        "Sums or rates over time"
-      ],
+      "options": ["The latest value at query time", "Percentiles over time", "A text search of values", "Sums or rates over time"],
       "correct": 3,
       "explanation": "Event totals."
     },
@@ -550,48 +430,28 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why not tag metrics with request_id?",
-      "options": [
-        "It's too short",
-        "It's illegal",
-        "Unbounded unique values explode cardinality",
-        "No reason"
-      ],
+      "options": ["Request ids are too short to index", "Datadog forbids request ids in tags", "Unbounded unique values explode cardinality", "There's no real reason to avoid it"],
       "correct": 2,
       "explanation": "Cardinality."
     },
     {
       "section": "Sending a metric with the API",
       "question": "Who would typically use the metrics API?",
-      "options": [
-        "Only the Agent",
-        "Browsers",
-        "Scripts, batch jobs or serverless functions",
-        "Nobody"
-      ],
+      "options": ["Only the Datadog Agent running on each host", "Browsers, through the RUM browser SDK", "Scripts, batch jobs or serverless code", "Nobody — the metrics API is deprecated"],
       "correct": 2,
       "explanation": "Agentless."
     },
     {
       "section": "Concepts",
       "question": "What three ways to send custom metrics does the module cover?",
-      "options": [
-        "Email, FTP and SMS",
-        "Logs, traces and RUM",
-        "Only DogStatsD",
-        "DogStatsD, HTTP API and OpenMetrics"
-      ],
+      "options": ["Email, FTP and SMS gateways", "Logs, traces and RUM sessions", "DogStatsD only, from the Agent", "DogStatsD, HTTP API and OpenMetrics"],
       "correct": 3,
       "explanation": "Methods."
     },
     {
       "section": "Concepts",
       "question": "Metrics without Limits helps after what problem?",
-      "options": [
-        "Missing logs",
-        "Too many tag combinations driving cost",
-        "Slow traces",
-        "Agent down"
-      ],
+      "options": ["Logs going missing from services", "Too many tag combinations driving cost", "Traces arriving slowly in APM", "The Agent going down on hosts"],
       "correct": 1,
       "explanation": "Cost fix."
     },

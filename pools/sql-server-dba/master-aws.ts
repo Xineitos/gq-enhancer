@@ -25,12 +25,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Can an IAM group be assumed like a role?",
-      "options": [
-        "Yes",
-        "No — groups just attach policies to users",
-        "Only by admins",
-        "Only cross-account"
-      ],
+      "options": ["Yes — any member of the group can assume it", "No — groups just attach policies to users", "Only by admins who hold STS permissions", "Only from another account in the Organization"],
       "correct": 1,
       "explanation": "Groups aren't principals.",
       "subject": "data-engineer-aws"
@@ -81,12 +76,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does a Condition element add?",
-      "options": [
-        "Names",
-        "Context restrictions like IP, MFA, tags or VPC endpoint",
-        "Users",
-        "Encryption"
-      ],
+      "options": ["A readable name and description for the statement", "Context limits like IP, MFA, tags or VPC endpoint", "Extra users or roles who receive the statement", "Encryption for the requests that the statement allows"],
       "correct": 1,
       "explanation": "When it applies.",
       "subject": "data-engineer-aws"
@@ -109,12 +99,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "s3:ListBucket applies to which resource?",
-      "options": [
-        "Objects",
-        "The bucket ARN itself",
-        "All buckets",
-        "KMS key"
-      ],
+      "options": ["Every object in the bucket", "The bucket ARN itself", "Every bucket in the account", "The bucket's KMS key"],
       "correct": 1,
       "explanation": "Bucket-level action.",
       "subject": "data-engineer-aws"
@@ -123,12 +108,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What is a resource-based policy?",
-      "options": [
-        "User policy",
-        "A policy on a resource naming principals, e.g. bucket policy",
-        "SCP",
-        "Trust policy only"
-      ],
+      "options": ["A policy on a user or role that names the resources", "A policy on a resource naming principals, e.g. bucket policy", "A Service Control Policy applied to a member account", "A trust policy on a role, and nothing more than that"],
       "correct": 1,
       "explanation": "Cross-account grants.",
       "subject": "data-engineer-aws"
@@ -137,12 +117,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What do SCPs do?",
-      "options": [
-        "Grant",
-        "Cap maximum permissions for accounts in an Organization",
-        "Encrypt",
-        "Log"
-      ],
+      "options": ["Grant extra permissions to every member account", "Cap maximum permissions for accounts in an Organization", "Encrypt data stored in every member account", "Log the API calls made by member account users"],
       "correct": 1,
       "explanation": "Guardrails.",
       "subject": "data-engineer-aws"
@@ -151,12 +126,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What is a permissions boundary?",
-      "options": [
-        "A grant",
-        "The maximum permissions an identity policy can give",
-        "A VPC",
-        "A KMS key"
-      ],
+      "options": ["A grant of extra permissions on top of policies", "The maximum permissions an identity policy can give", "A VPC that limits where a role's calls can come from", "A KMS key that limits which data a role can read"],
       "correct": 1,
       "explanation": "Delegation safety.",
       "subject": "data-engineer-aws"
@@ -165,12 +135,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Which tool tests policies?",
-      "options": [
-        "Athena",
-        "IAM Policy Simulator",
-        "Glue",
-        "CloudFront"
-      ],
+      "options": ["Athena's query editor", "IAM Policy Simulator", "Glue job debugger", "CloudFront test tool"],
       "correct": 1,
       "explanation": "Debug access.",
       "subject": "data-engineer-aws"
@@ -179,12 +144,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does IAM Access Analyzer find?",
-      "options": [
-        "Costs",
-        "Externally shared resources and unused permissions",
-        "Logs",
-        "Backups"
-      ],
+      "options": ["The costs of resources shared with other accounts", "Externally shared resources and unused permissions", "Logs of failed sign-ins across the whole account", "Backups that are missing for critical resources"],
       "correct": 1,
       "explanation": "Right-size access.",
       "subject": "data-engineer-aws"
@@ -193,12 +153,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Least privilege for a job reading one bucket?",
-      "options": [
-        "S3FullAccess",
-        "GetObject and ListBucket on that bucket",
-        "Admin",
-        "s3:* on *"
-      ],
+      "options": ["AmazonS3FullAccess on the bucket", "GetObject and ListBucket on that bucket", "AdministratorAccess for the job", "s3:* allowed on every resource"],
       "correct": 1,
       "explanation": "Scoped.",
       "subject": "data-engineer-aws"
@@ -207,12 +162,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why one role per pipeline?",
-      "options": [
-        "Cost",
-        "Isolation and clear attribution",
-        "Required",
-        "Speed"
-      ],
+      "options": ["It's cheaper than one shared role", "Isolation and clear attribution", "AWS requires one role per pipeline", "Each pipeline runs noticeably faster"],
       "correct": 1,
       "explanation": "Blast radius.",
       "subject": "data-engineer-aws"
@@ -221,12 +171,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What is ABAC?",
-      "options": [
-        "IP rules",
-        "Access decisions based on tags of principals and resources",
-        "Passwords",
-        "Regions"
-      ],
+      "options": ["Rules based on the IP ranges callers come from", "Access decisions based on tags of principals and resources", "Password policies combined with MFA for every user", "Region restrictions applied to each resource type"],
       "correct": 1,
       "explanation": "Tag-based.",
       "subject": "data-engineer-aws"
@@ -235,12 +180,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does encryption at rest protect?",
-      "options": [
-        "Network traffic",
-        "Stored data on disks and backups",
-        "SQL injection",
-        "DDoS"
-      ],
+      "options": ["Data moving over the network", "Stored data on disks and backups", "Queries vulnerable to SQL injection", "Endpoints facing DDoS attacks"],
       "correct": 1,
       "explanation": "Data at rest.",
       "subject": "data-engineer-aws"
@@ -263,12 +203,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "SSE-KMS vs SSE-S3?",
-      "options": [
-        "Same",
-        "KMS keys add access control and audit logging",
-        "S3 is unencrypted",
-        "KMS is free"
-      ],
+      "options": ["They're the same apart from the name", "KMS keys add access control and audit logging", "SSE-S3 leaves data unencrypted at rest", "SSE-KMS is free, while SSE-S3 is billed"],
       "correct": 1,
       "explanation": "More control.",
       "subject": "data-engineer-aws"
@@ -291,12 +226,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "How do you require HTTPS for a bucket?",
-      "options": [
-        "SSE",
-        "Deny when aws:SecureTransport is false",
-        "Lifecycle",
-        "Versioning"
-      ],
+      "options": ["Enable default SSE encryption on the bucket", "Deny when aws:SecureTransport is false", "Add a lifecycle rule that blocks HTTP access", "Turn on versioning, which requires HTTPS"],
       "correct": 1,
       "explanation": "Bucket policy.",
       "subject": "data-engineer-aws"
@@ -333,12 +263,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What is envelope encryption?",
-      "options": [
-        "Two passwords",
-        "Data key encrypts data; KMS key encrypts the data key",
-        "No encryption",
-        "Email encryption"
-      ],
+      "options": ["Two passwords needed to open data", "Data key encrypts data; KMS key encrypts the data key", "No encryption, only access control on the key", "Encrypting each email before it's sent"],
       "correct": 1,
       "explanation": "KMS model.",
       "subject": "data-engineer-aws"
@@ -347,12 +272,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Leaked access keys — first step?",
-      "options": [
-        "Delete repo",
-        "Deactivate/rotate keys, then review CloudTrail",
-        "Nothing",
-        "Change region"
-      ],
+      "options": ["Delete the repository and then move on", "Deactivate/rotate keys, then review CloudTrail", "Nothing — the keys also need a password to work", "Change the region the keys are allowed to use"],
       "correct": 1,
       "explanation": "Assume compromise.",
       "subject": "data-engineer-aws"
@@ -375,12 +295,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why MFA for console users?",
-      "options": [
-        "Speed",
-        "Stolen passwords aren't enough",
-        "Required for APIs",
-        "Cost"
-      ],
+      "options": ["It makes sign-in faster", "Stolen passwords aren't enough", "APIs require MFA anyway", "It lowers console costs"],
       "correct": 1,
       "explanation": "Strong auth.",
       "subject": "data-engineer-aws"
@@ -389,12 +304,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does S3 Block Public Access prevent?",
-      "options": [
-        "Encryption",
-        "Making buckets/objects public",
-        "Deletes",
-        "Replication"
-      ],
+      "options": ["Encryption of objects at rest", "Making buckets/objects public", "Deletion of objects by users", "Replication to other regions"],
       "correct": 1,
       "explanation": "Account-wide guardrail.",
       "subject": "data-engineer-aws"
@@ -417,12 +327,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why is iam:PassRole sensitive?",
-      "options": [
-        "It isn't",
-        "It can enable privilege escalation via services",
-        "It deletes roles",
-        "It logs in"
-      ],
+      "options": ["It isn't — it only lets users read role details", "It can enable privilege escalation via services", "It deletes roles from the account permanently", "It signs the user in to the console as the role"],
       "correct": 1,
       "explanation": "Restrict it.",
       "subject": "data-engineer-aws"
@@ -431,12 +336,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why separate dev and prod accounts?",
-      "options": [
-        "Billing only",
-        "Strong isolation boundary",
-        "Required",
-        "Speed"
-      ],
+      "options": ["It only separates the bills", "Strong isolation boundary", "AWS requires it", "Deploys run faster"],
       "correct": 1,
       "explanation": "Account boundaries.",
       "subject": "data-engineer-aws"
@@ -459,12 +359,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does GuardDuty do?",
-      "options": [
-        "Encrypts",
-        "Detects threats from logs and network signals",
-        "Backups",
-        "Billing"
-      ],
+      "options": ["Encrypts the account's logs and data stores", "Detects threats from logs and network signals", "Backs up security logs for compliance audits", "Alerts when billing looks unusual or too high"],
       "correct": 1,
       "explanation": "Threat detection.",
       "subject": "data-engineer-aws"
@@ -473,12 +368,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does Lake Formation add?",
-      "options": [
-        "Compute",
-        "Fine-grained table/column/row permissions for the data lake",
-        "Storage classes",
-        "CDN"
-      ],
+      "options": ["Compute for data lake queries", "Fine-grained table/column/row permissions for the data lake", "Storage classes tuned for data lake access patterns", "A CDN for serving data lake files to users"],
       "correct": 1,
       "explanation": "Data permissions.",
       "subject": "data-engineer-aws"
@@ -487,12 +377,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why avoid the root account for daily work?",
-      "options": [
-        "Slow",
-        "Unrestricted and can't be limited by IAM",
-        "Deprecated",
-        "Costly"
-      ],
+      "options": ["It's slower for console work", "Unrestricted and can't be limited by IAM", "It's deprecated and being removed", "It costs more per API call"],
       "correct": 1,
       "explanation": "Lock it with MFA.",
       "subject": "data-engineer-aws"
@@ -501,12 +386,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does STS return when assuming a role?",
-      "options": [
-        "A password",
-        "Temporary credentials",
-        "A policy",
-        "A user"
-      ],
+      "options": ["A password for the role", "Temporary credentials", "A copy of the policy", "A new IAM user"],
       "correct": 1,
       "explanation": "Expire automatically.",
       "subject": "data-engineer-aws"
@@ -543,12 +423,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "Why prefer customer managed policies for pipelines?",
-      "options": [
-        "Required",
-        "Tailor least-privilege permissions",
-        "Free",
-        "Faster"
-      ],
+      "options": ["AWS requires them for pipelines", "Tailor least-privilege permissions", "They're free; managed ones cost", "They make pipelines run faster"],
       "correct": 1,
       "explanation": "Precise control.",
       "subject": "data-engineer-aws"
@@ -557,12 +432,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does aws:SourceVpce in a bucket policy restrict?",
-      "options": [
-        "Regions",
-        "Access to requests via a specific VPC endpoint",
-        "Users",
-        "Encryption"
-      ],
+      "options": ["The regions that requests are allowed to come from", "Access to requests via a specific VPC endpoint", "The users and roles who can read from the bucket", "The encryption type required on incoming requests"],
       "correct": 1,
       "explanation": "Network-bound access.",
       "subject": "data-engineer-aws"
@@ -571,12 +441,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does KMS key policy control?",
-      "options": [
-        "Bucket names",
-        "Who can use and manage the key",
-        "Regions",
-        "Costs"
-      ],
+      "options": ["The names of buckets using the key", "Who can use and manage the key", "Which regions the key works in", "How much the key costs to use"],
       "correct": 1,
       "explanation": "Key access.",
       "subject": "data-engineer-aws"
@@ -585,12 +450,7 @@ export const pool: MasterPool = {
       "topic": "iam-and-security",
       "section": "IAM & Security",
       "question": "What does AWS Config track?",
-      "options": [
-        "Costs",
-        "Resource configuration changes and compliance rules",
-        "API calls only",
-        "Threats"
-      ],
+      "options": ["Monthly costs for each resource", "Resource configuration changes and compliance rules", "API calls only, with no configuration history", "Threats detected in network traffic"],
       "correct": 1,
       "explanation": "Configuration history.",
       "subject": "data-engineer-aws"
@@ -613,12 +473,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Lambda billing is based on?",
-      "options": [
-        "Monthly fee",
-        "Requests and duration × memory",
-        "VM hours",
-        "Storage"
-      ],
+      "options": ["A flat monthly fee per function", "Requests and duration × memory", "VM hours while the function exists", "Storage used by the function code"],
       "correct": 1,
       "explanation": "Pay per use.",
       "subject": "data-engineer-aws"
@@ -641,12 +496,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What reduces Lambda cold starts?",
-      "options": [
-        "Bigger timeout",
-        "Provisioned concurrency",
-        "More layers",
-        "Retries"
-      ],
+      "options": ["A bigger timeout setting", "Provisioned concurrency", "Adding more layers", "More retries on failure"],
       "correct": 1,
       "explanation": "Pre-initialised.",
       "subject": "data-engineer-aws"
@@ -655,12 +505,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Lambda layers share?",
-      "options": [
-        "Data",
-        "Libraries and dependencies",
-        "Logs",
-        "Roles"
-      ],
+      "options": ["Data between invocations", "Libraries and dependencies", "Logs from each function", "Roles between functions"],
       "correct": 1,
       "explanation": "Reusable packages.",
       "subject": "data-engineer-aws"
@@ -669,12 +514,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Failed async Lambda invocations can go to?",
-      "options": [
-        "Nowhere",
-        "A DLQ or on-failure destination",
-        "S3 automatically",
-        "CloudTrail"
-      ],
+      "options": ["Nowhere — they're dropped", "A DLQ or on-failure destination", "S3, automatically, by default", "CloudTrail, as failed events"],
       "correct": 1,
       "explanation": "Capture failures.",
       "subject": "data-engineer-aws"
@@ -683,12 +523,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Reserved concurrency does?",
-      "options": [
-        "Caches",
-        "Caps and guarantees concurrency for a function",
-        "Adds memory",
-        "Speeds cold starts"
-      ],
+      "options": ["Caches function results", "Caps and guarantees concurrency for a function", "Adds memory to every invocation", "Speeds up cold starts for the function"],
       "correct": 1,
       "explanation": "Protect downstream.",
       "subject": "data-engineer-aws"
@@ -697,12 +532,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Lambda /tmp is?",
-      "options": [
-        "Permanent",
-        "Ephemeral local storage",
-        "S3",
-        "EFS"
-      ],
+      "options": ["Permanent storage", "Ephemeral local storage", "A mounted S3 bucket", "An EFS share"],
       "correct": 1,
       "explanation": "Not durable.",
       "subject": "data-engineer-aws"
@@ -711,12 +541,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What is EC2?",
-      "options": [
-        "Serverless",
-        "Virtual servers you manage",
-        "Object storage",
-        "Queue"
-      ],
+      "options": ["Serverless functions", "Virtual servers you manage", "Object storage for files", "A queue between services"],
       "correct": 1,
       "explanation": "IaaS.",
       "subject": "data-engineer-aws"
@@ -725,12 +550,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Spot Instances are?",
-      "options": [
-        "Reserved",
-        "Discounted spare capacity that can be reclaimed",
-        "Dedicated",
-        "Free"
-      ],
+      "options": ["Reserved capacity bought upfront for a term", "Discounted spare capacity that can be reclaimed", "Dedicated hosts used for licensing reasons", "Free-tier instances for small test workloads"],
       "correct": 1,
       "explanation": "Fault-tolerant work.",
       "subject": "data-engineer-aws"
@@ -739,12 +559,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Savings Plans offer?",
-      "options": [
-        "Free compute",
-        "Discounts for committed usage",
-        "Spot pricing",
-        "Storage"
-      ],
+      "options": ["Free compute for a year", "Discounts for committed usage", "Spot pricing that changes hourly", "Storage discounts on S3"],
       "correct": 1,
       "explanation": "Steady workloads.",
       "subject": "data-engineer-aws"
@@ -753,12 +568,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What's an AMI?",
-      "options": [
-        "Network",
-        "Machine image to launch instances",
-        "Role",
-        "Key"
-      ],
+      "options": ["A virtual network", "Machine image to launch instances", "An IAM role for instances", "An SSH key pair"],
       "correct": 1,
       "explanation": "Template.",
       "subject": "data-engineer-aws"
@@ -767,12 +577,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Auto Scaling groups do?",
-      "options": [
-        "Backups",
-        "Add/remove instances with demand",
-        "Encryption",
-        "DNS"
-      ],
+      "options": ["Back up instance volumes", "Add/remove instances with demand", "Encrypt instance disks", "Register instances in DNS"],
       "correct": 1,
       "explanation": "Elasticity.",
       "subject": "data-engineer-aws"
@@ -795,12 +600,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "EC2 user data is?",
-      "options": [
-        "Billing",
-        "A boot script for configuration",
-        "A DB",
-        "Logs"
-      ],
+      "options": ["Billing data for the instance", "A boot script for configuration", "A database attached at launch", "Logs written at startup"],
       "correct": 1,
       "explanation": "Bootstrap.",
       "subject": "data-engineer-aws"
@@ -809,12 +609,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What is ECS?",
-      "options": [
-        "Database",
-        "Container orchestration service",
-        "Queue",
-        "CDN"
-      ],
+      "options": ["A managed database", "Container orchestration service", "A message queue service", "A content delivery network"],
       "correct": 1,
       "explanation": "Tasks/services.",
       "subject": "data-engineer-aws"
@@ -823,12 +618,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What is Fargate?",
-      "options": [
-        "VM type",
-        "Serverless compute for containers",
-        "Database",
-        "Storage"
-      ],
+      "options": ["A VM type for containers", "Serverless compute for containers", "A database engine for containers", "A storage class for images"],
       "correct": 1,
       "explanation": "No instances.",
       "subject": "data-engineer-aws"
@@ -837,12 +627,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Task definition describes?",
-      "options": [
-        "Schedule",
-        "Containers, CPU/memory, image and roles",
-        "Cluster",
-        "Logs"
-      ],
+      "options": ["A schedule for running containers", "Containers, CPU/memory, image and roles", "A cluster of hosts for containers", "A log of every container run"],
       "correct": 1,
       "explanation": "Blueprint.",
       "subject": "data-engineer-aws"
@@ -851,12 +636,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "ECS service vs task?",
-      "options": [
-        "Same",
-        "A service keeps N tasks running",
-        "Task is a cluster",
-        "Service is a VM"
-      ],
+      "options": ["They're the same thing", "A service keeps N tasks running", "A task is a cluster of services", "A service is a VM for tasks"],
       "correct": 1,
       "explanation": "Long-running apps.",
       "subject": "data-engineer-aws"
@@ -879,12 +659,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Task role vs execution role?",
-      "options": [
-        "Same",
-        "Task role: app's AWS calls. Execution role: pull images, write logs",
-        "Reversed",
-        "Neither"
-      ],
+      "options": ["They're the same role", "Task role: app's AWS calls. Execution role: pull images, write logs", "Execution role: app's AWS calls. Task role: pull images, write logs", "Neither exists on Fargate; tasks use the cluster's instance role"],
       "correct": 1,
       "explanation": "Two roles.",
       "subject": "data-engineer-aws"
@@ -893,12 +668,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What is EKS?",
-      "options": [
-        "Functions",
-        "Managed Kubernetes",
-        "Warehouse",
-        "Queue"
-      ],
+      "options": ["Serverless functions", "Managed Kubernetes", "A data warehouse", "A message queue"],
       "correct": 1,
       "explanation": "K8s.",
       "subject": "data-engineer-aws"
@@ -907,12 +677,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What is EMR?",
-      "options": [
-        "Database",
-        "Managed big data platform (Spark, Hive...)",
-        "Queue",
-        "Storage"
-      ],
+      "options": ["A managed relational database for analytics", "Managed big data platform (Spark, Hive...)", "A message queue for big data event streams", "A storage class designed for big data sets"],
       "correct": 1,
       "explanation": "Distributed processing.",
       "subject": "data-engineer-aws"
@@ -935,12 +700,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Why Spot for EMR task nodes?",
-      "options": [
-        "Required",
-        "Cheap interruptible capacity",
-        "Faster disks",
-        "Security"
-      ],
+      "options": ["AWS requires Spot for task nodes", "Cheap interruptible capacity", "Spot nodes have faster disks", "Spot nodes are more secure"],
       "correct": 1,
       "explanation": "Keep core on-demand.",
       "subject": "data-engineer-aws"
@@ -949,12 +709,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "EMR Serverless provides?",
-      "options": [
-        "VMs",
-        "Spark/Hive jobs without managing clusters",
-        "Queue",
-        "DB"
-      ],
+      "options": ["VMs that are pre-tuned for running Spark jobs", "Spark/Hive jobs without managing clusters", "A queue that schedules Spark jobs by priority", "A database that stores Spark job results"],
       "correct": 1,
       "explanation": "Pay per job.",
       "subject": "data-engineer-aws"
@@ -963,12 +718,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Why store EMR data in S3?",
-      "options": [
-        "Required",
-        "Persists after cluster termination and is shareable",
-        "Faster always",
-        "Cheaper compute"
-      ],
+      "options": ["AWS requires it for EMR", "Persists after cluster termination and is shareable", "HDFS is always slower than S3 for every workload", "It makes the cluster's compute cheaper per hour"],
       "correct": 1,
       "explanation": "Transient clusters.",
       "subject": "data-engineer-aws"
@@ -977,12 +727,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Transient EMR cluster?",
-      "options": [
-        "Always on",
-        "Created per job, terminated after",
-        "Test only",
-        "Free"
-      ],
+      "options": ["A cluster that's always on", "Created per job, terminated after", "A cluster used for tests only", "A free cluster for small jobs"],
       "correct": 1,
       "explanation": "Cost saving.",
       "subject": "data-engineer-aws"
@@ -991,12 +736,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Glue vs EMR?",
-      "options": [
-        "Same",
-        "Glue: serverless Spark ETL with catalog; EMR: more cluster control",
-        "Glue is a DB",
-        "EMR is serverless only"
-      ],
+      "options": ["They're the same service", "Glue: serverless Spark ETL with catalog; EMR: more cluster control", "Glue is a database for ETL output; EMR is the ETL engine that loads it", "EMR is serverless only; Glue needs clusters you manage yourself"],
       "correct": 1,
       "explanation": "Trade-offs.",
       "subject": "data-engineer-aws"
@@ -1005,12 +745,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Spark lazy evaluation means?",
-      "options": [
-        "Slow",
-        "Work runs only when an action triggers it",
-        "Cached always",
-        "No plan"
-      ],
+      "options": ["Spark is slow to start jobs", "Work runs only when an action triggers it", "Data is always cached in memory", "There's no execution plan at all"],
       "correct": 1,
       "explanation": "Transformations build a plan.",
       "subject": "data-engineer-aws"
@@ -1019,12 +754,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Best fit for resizing images on upload?",
-      "options": [
-        "EMR",
-        "Lambda via S3 events",
-        "EC2 cluster",
-        "Redshift"
-      ],
+      "options": ["EMR, with a cluster per upload", "Lambda via S3 events", "An EC2 cluster polling S3", "Redshift, via scheduled SQL"],
       "correct": 1,
       "explanation": "Event-driven.",
       "subject": "data-engineer-aws"
@@ -1047,12 +777,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Lambda times out on big files. Options?",
-      "options": [
-        "1-hour timeout",
-        "Split work, Step Functions, or Fargate/Glue/EMR",
-        "Retry forever",
-        "More memory always"
-      ],
+      "options": ["Raise the timeout to one hour", "Split work, Step Functions, or Fargate/Glue/EMR", "Retry the function forever until it finishes", "Add memory, which always fixes timeouts"],
       "correct": 1,
       "explanation": "Respect limits.",
       "subject": "data-engineer-aws"
@@ -1061,12 +786,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Lambda opens too many DB connections. Fix?",
-      "options": [
-        "More memory",
-        "RDS Proxy and/or concurrency limits",
-        "Disable retries",
-        "Use EC2"
-      ],
+      "options": ["Give the function more memory", "RDS Proxy and/or concurrency limits", "Disable retries on the function", "Move the database to EC2"],
       "correct": 1,
       "explanation": "Pooling.",
       "subject": "data-engineer-aws"
@@ -1075,12 +795,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Which orchestrates Lambda, Glue and ECS steps?",
-      "options": [
-        "S3",
-        "Step Functions (or MWAA)",
-        "CloudFront",
-        "KMS"
-      ],
+      "options": ["S3 event notifications", "Step Functions (or MWAA)", "CloudFront functions", "KMS key policies"],
       "correct": 1,
       "explanation": "Workflows.",
       "subject": "data-engineer-aws"
@@ -1089,12 +804,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "S3-triggered Lambda processes an object twice. Why?",
-      "options": [
-        "Never",
-        "At-least-once delivery",
-        "Bug",
-        "Two buckets"
-      ],
+      "options": ["It never happens with S3", "At-least-once delivery", "A bug in the function", "Two buckets are linked"],
       "correct": 1,
       "explanation": "Be idempotent.",
       "subject": "data-engineer-aws"
@@ -1117,12 +827,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "Where do Lambda config values belong?",
-      "options": [
-        "Hard-coded",
-        "Environment variables (secrets in Secrets Manager)",
-        "Function name",
-        "Tags only"
-      ],
+      "options": ["Hard-coded constants in the function's source", "Environment variables (secrets in Secrets Manager)", "Encoded into the function's name and version alias", "In resource tags only, read by the code at runtime"],
       "correct": 1,
       "explanation": "Configurable.",
       "subject": "data-engineer-aws"
@@ -1131,12 +836,7 @@ export const pool: MasterPool = {
       "topic": "compute-services",
       "section": "Compute Services",
       "question": "What decides between Lambda, Fargate, EC2 and EMR?",
-      "options": [
-        "Brand",
-        "Runtime, data size, control, cost and ops effort",
-        "Alphabet",
-        "Region"
-      ],
+      "options": ["Brand preference", "Runtime, data size, control, cost and ops effort", "Alphabetical order of the service names", "The region the team works in"],
       "correct": 1,
       "explanation": "Fit.",
       "subject": "data-engineer-aws"
@@ -1145,12 +845,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "What is S3?",
-      "options": [
-        "Block storage",
-        "Object storage via HTTP APIs",
-        "Database",
-        "File system mount"
-      ],
+      "options": ["Block storage for EC2", "Object storage via HTTP APIs", "A managed database", "A mounted file system"],
       "correct": 1,
       "explanation": "Buckets and objects.",
       "subject": "data-engineer-aws"
@@ -1159,12 +854,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "S3 object identity?",
-      "options": [
-        "Size",
-        "Bucket plus key",
-        "Date",
-        "Owner"
-      ],
+      "options": ["Its size and date", "Bucket plus key", "Its upload date", "Its owner's id"],
       "correct": 1,
       "explanation": "s3://bucket/key.",
       "subject": "data-engineer-aws"
@@ -1243,12 +933,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "S3 event notifications can target?",
-      "options": [
-        "Nothing",
-        "Lambda, SQS, SNS or EventBridge",
-        "RDS",
-        "EC2 only"
-      ],
+      "options": ["Nothing outside S3", "Lambda, SQS, SNS or EventBridge", "RDS and DynamoDB tables", "EC2 instances only"],
       "correct": 1,
       "explanation": "Trigger pipelines.",
       "subject": "data-engineer-aws"
@@ -1271,12 +956,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Standard-IA trade-off?",
-      "options": [
-        "Faster",
-        "Cheaper storage, retrieval fees and minimums",
-        "No durability",
-        "Free retrieval"
-      ],
+      "options": ["Faster reads than Standard", "Cheaper storage, retrieval fees and minimums", "No durability guarantees at all", "Free retrieval, but pricier storage"],
       "correct": 1,
       "explanation": "Infrequent access.",
       "subject": "data-engineer-aws"
@@ -1285,12 +965,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Intelligent-Tiering does?",
-      "options": [
-        "Encrypts",
-        "Moves objects between tiers by access pattern",
-        "Deletes",
-        "Replicates"
-      ],
+      "options": ["Encrypts objects on a schedule", "Moves objects between tiers by access pattern", "Deletes objects that go unread", "Replicates objects to other regions"],
       "correct": 1,
       "explanation": "Unknown patterns.",
       "subject": "data-engineer-aws"
@@ -1299,12 +974,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "One Zone-IA risk?",
-      "options": [
-        "None",
-        "Single AZ — less resilient",
-        "Slower",
-        "No encryption"
-      ],
+      "options": ["None — it's as resilient as Standard", "Single AZ — less resilient", "Slower reads than Standard", "No encryption at rest"],
       "correct": 1,
       "explanation": "Re-creatable data.",
       "subject": "data-engineer-aws"
@@ -1327,12 +997,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Glacier Instant Retrieval suits?",
-      "options": [
-        "Hot data",
-        "Archives needing occasional millisecond access",
-        "Temp files",
-        "Logs only"
-      ],
+      "options": ["Hot data read every minute", "Archives needing occasional millisecond access", "Temporary files deleted within a day", "Logs only, never read again"],
       "correct": 1,
       "explanation": "Fast archive.",
       "subject": "data-engineer-aws"
@@ -1369,12 +1034,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Lifecycle rules can?",
-      "options": [
-        "Change IAM",
-        "Transition or expire objects automatically",
-        "Encrypt",
-        "Rename"
-      ],
+      "options": ["Change IAM permissions on objects", "Transition or expire objects automatically", "Encrypt objects after a set time", "Rename objects into archive prefixes"],
       "correct": 1,
       "explanation": "Automate tiering.",
       "subject": "data-engineer-aws"
@@ -1383,12 +1043,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Why expire noncurrent versions?",
-      "options": [
-        "Required",
-        "Old versions keep costing money",
-        "Speed",
-        "Security"
-      ],
+      "options": ["It's required with versioning", "Old versions keep costing money", "It speeds up current reads", "It closes a security gap"],
       "correct": 1,
       "explanation": "Versioning cost.",
       "subject": "data-engineer-aws"
@@ -1397,12 +1052,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Incomplete multipart uploads cost?",
-      "options": [
-        "Nothing",
-        "Storage for orphaned parts until cleaned",
-        "Free",
-        "Errors"
-      ],
+      "options": ["Nothing — incomplete parts are always free", "Storage for orphaned parts until cleaned", "Nothing, but they slow down new uploads", "Errors on the next upload to the same key"],
       "correct": 1,
       "explanation": "Add a lifecycle rule.",
       "subject": "data-engineer-aws"
@@ -1425,12 +1075,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Cross-Region Replication requires?",
-      "options": [
-        "Encryption",
-        "Versioning on both buckets",
-        "Public access",
-        "Lifecycle"
-      ],
+      "options": ["Encryption on both buckets", "Versioning on both buckets", "Public access on the source", "Lifecycle rules on both"],
       "correct": 1,
       "explanation": "Prerequisite.",
       "subject": "data-engineer-aws"
@@ -1453,12 +1098,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Can EBS attach across AZs?",
-      "options": [
-        "Yes",
-        "No — use snapshots to move",
-        "Always",
-        "Only gp3"
-      ],
+      "options": ["Yes — anywhere in the region", "No — use snapshots to move", "Always, if the instance is stopped", "Only for gp3 volumes"],
       "correct": 1,
       "explanation": "AZ-scoped.",
       "subject": "data-engineer-aws"
@@ -1467,12 +1107,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "What is EFS?",
-      "options": [
-        "Block storage",
-        "Managed shared NFS file system",
-        "Object storage",
-        "DB"
-      ],
+      "options": ["Block storage for one instance", "Managed shared NFS file system", "Object storage over HTTP", "A managed database"],
       "correct": 1,
       "explanation": "Many instances mount it.",
       "subject": "data-engineer-aws"
@@ -1481,12 +1116,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "FSx for Lustre suits?",
-      "options": [
-        "Email",
-        "High-performance computing and ML file workloads",
-        "DNS",
-        "Archives"
-      ],
+      "options": ["Email servers and mailboxes", "High-performance computing and ML file workloads", "DNS zone storage for hybrid networks", "Long-term archives that are rarely read"],
       "correct": 1,
       "explanation": "Fast file system.",
       "subject": "data-engineer-aws"
@@ -1495,12 +1125,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "What does Athena do?",
-      "options": [
-        "Stores data",
-        "Serverless SQL over S3",
-        "Encrypts",
-        "Replicates"
-      ],
+      "options": ["Stores data in its own tables", "Serverless SQL over S3", "Encrypts data before queries", "Replicates data to Redshift"],
       "correct": 1,
       "explanation": "Pay per scan.",
       "subject": "data-engineer-aws"
@@ -1509,12 +1134,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "How to cut Athena cost?",
-      "options": [
-        "CSV",
-        "Parquet, compression and partitioning",
-        "More columns",
-        "Bigger SELECT *"
-      ],
+      "options": ["Store the data as uncompressed CSV", "Parquet, compression and partitioning", "Add more columns to each table", "Use bigger SELECT * queries less often"],
       "correct": 1,
       "explanation": "Scan less.",
       "subject": "data-engineer-aws"
@@ -1523,12 +1143,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Glue Data Catalog stores?",
-      "options": [
-        "Files",
-        "Table schemas and locations",
-        "Logs",
-        "Users"
-      ],
+      "options": ["The data files themselves", "Table schemas and locations", "Logs of Glue job runs", "Users and their permissions"],
       "correct": 1,
       "explanation": "Metadata.",
       "subject": "data-engineer-aws"
@@ -1537,12 +1152,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Millions of tiny S3 files cause?",
-      "options": [
-        "Speed",
-        "Slow queries — compact them",
-        "Lower cost",
-        "Nothing"
-      ],
+      "options": ["Faster queries from parallel reads", "Slow queries — compact them", "Lower storage costs overall", "Nothing — file count doesn't matter"],
       "correct": 1,
       "explanation": "Small files.",
       "subject": "data-engineer-aws"
@@ -1579,12 +1189,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Why S3 gateway endpoints for private subnets?",
-      "options": [
-        "Required",
-        "Private S3 access without NAT, often cheaper",
-        "Encryption",
-        "Faster uploads only"
-      ],
+      "options": ["AWS requires endpoints for private subnets", "Private S3 access without NAT, often cheaper", "They encrypt data on its way to S3", "They only make uploads faster"],
       "correct": 1,
       "explanation": "Free gateway endpoints.",
       "subject": "data-engineer-aws"
@@ -1593,12 +1198,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "S3 Storage Lens helps?",
-      "options": [
-        "Encrypt",
-        "Analyse usage and cost optimisation",
-        "Upload",
-        "Query"
-      ],
+      "options": ["Encrypting objects across buckets", "Analyse usage and cost optimisation", "Uploading objects in parallel", "Querying objects with SQL"],
       "correct": 1,
       "explanation": "Visibility.",
       "subject": "data-engineer-aws"
@@ -1621,12 +1221,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Presigned URLs give?",
-      "options": [
-        "Public forever",
-        "Time-limited object access without credentials",
-        "Encryption",
-        "Replication"
-      ],
+      "options": ["Public access to the object that never expires", "Time-limited object access without credentials", "Encryption of the object with a temporary key", "Replication of the object to another bucket"],
       "correct": 1,
       "explanation": "Safe sharing.",
       "subject": "data-engineer-aws"
@@ -1635,12 +1230,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Raw hot for 30 days then cold — approach?",
-      "options": [
-        "Keep Standard",
-        "Lifecycle transition to IA/Glacier",
-        "Delete daily",
-        "One Zone"
-      ],
+      "options": ["Keep everything in Standard", "Lifecycle transition to IA/Glacier", "Delete files every day", "Store all in One Zone-IA"],
       "correct": 1,
       "explanation": "Tier by age.",
       "subject": "data-engineer-aws"
@@ -1649,12 +1239,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Why separate raw/processed/curated prefixes?",
-      "options": [
-        "Style",
-        "Clear permissions, lifecycle and quality zones",
-        "Required",
-        "Speed"
-      ],
+      "options": ["It's only a naming style for tidy buckets", "Clear permissions, lifecycle and quality zones", "AWS requires three prefixes in every lake", "Queries run faster on each separate prefix"],
       "correct": 1,
       "explanation": "Lake zones.",
       "subject": "data-engineer-aws"
@@ -1663,12 +1248,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "Why multipart upload for large files?",
-      "options": [
-        "Required for all",
-        "Parallel parts and retry of failed parts",
-        "Encryption",
-        "Cheaper"
-      ],
+      "options": ["It's required for all files", "Parallel parts and retry of failed parts", "It encrypts each part separately", "It makes storage cheaper per GB"],
       "correct": 1,
       "explanation": "Reliability.",
       "subject": "data-engineer-aws"
@@ -1677,12 +1257,7 @@ export const pool: MasterPool = {
       "topic": "storage-services",
       "section": "Storage Services",
       "question": "What does S3 Select / Athena reduce?",
-      "options": [
-        "Storage",
-        "Data scanned by querying only needed parts",
-        "Uploads",
-        "Versioning"
-      ],
+      "options": ["Storage used by each object in the bucket", "Data scanned by querying only needed parts", "Upload time for very large objects", "The number of versions kept per object"],
       "correct": 1,
       "explanation": "Less I/O.",
       "subject": "data-engineer-aws"

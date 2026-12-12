@@ -10,60 +10,35 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What does Dynamic Instrumentation let you do?",
-      "options": [
-        "Rewrite source code",
-        "Add logs, capture values and add spans or metrics to running code without a redeploy",
-        "Delete logs",
-        "Restart servers faster"
-      ],
+      "options": ["Rewrite the running service's source code and recompile it live", "Add logs, capture values and add spans or metrics with no redeploy", "Delete old logs from running services to free up index quota", "Restart servers faster by skipping the tracer's startup checks"],
       "correct": 1,
       "explanation": "Live changes."
     },
     {
       "section": "Why should you know this?",
       "question": "Which problem does it solve compared with adding a log line?",
-      "options": [
-        "See variable values in production without a code change or restart",
-        "Makes code faster",
-        "Removes bugs automatically",
-        "Lowers cost"
-      ],
+      "options": ["See production values with no code change or restart", "Makes the instrumented code run noticeably faster", "Removes bugs automatically once they're detected", "Lowers the cost of indexed logs for the service"],
       "correct": 0,
       "explanation": "No redeploy."
     },
     {
       "section": "Concepts",
       "question": "What is a probe?",
-      "options": [
-        "A synthetic test",
-        "A dashboard",
-        "A temporary hook the tracer adds at a method or line",
-        "A metric type"
-      ],
+      "options": ["A synthetic test that calls the endpoint", "A dashboard widget showing a method's calls", "A temporary hook the tracer adds at a method or line", "A metric type for method-level timings"],
       "correct": 2,
       "explanation": "Hook."
     },
     {
       "section": "Concepts",
       "question": "What do log probes capture?",
-      "options": [
-        "CPU only",
-        "Network packets",
-        "Billing",
-        "Arguments, locals and return values"
-      ],
+      "options": ["CPU usage at the moment of the call", "Network packets sent by the method", "Billing usage for the probed service", "Arguments, locals and return values"],
       "correct": 3,
       "explanation": "Snapshots."
     },
     {
       "section": "Concepts",
       "question": "Name kinds of probes.",
-      "options": [
-        "Log, metric, span and span tag probes",
-        "CPU, heap, disk",
-        "HTTP, DNS, SSL",
-        "Red, green, blue"
-      ],
+      "options": ["Log, metric, span and span tag probes", "CPU, heap and disk usage probes", "HTTP, DNS and SSL check probes", "Red, green and blue status probes"],
       "correct": 0,
       "explanation": "Probe types."
     },
@@ -82,72 +57,42 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Which tracer flag enables Dynamic Instrumentation?",
-      "options": [
-        "-Ddd.logs=false",
-        "-Xdebug",
-        "-Ddd.profiling.enabled=false",
-        "-Ddd.dynamic.instrumentation.enabled=true"
-      ],
+      "options": ["-Ddd.logs.injection=false", "-Xdebug -Xrunjdwp:transport=dt_socket", "-Ddd.profiling.enabled=false", "-Ddd.dynamic.instrumentation.enabled=true"],
       "correct": 3,
       "explanation": "Tracer setting."
     },
     {
       "section": "Concepts",
       "question": "What does source code integration link?",
-      "options": [
-        "Your billing account",
-        "Your Git repository and commit SHA",
-        "Your DNS",
-        "Your laptop"
-      ],
+      "options": ["Your billing account and invoices", "Your Git repository and commit SHA", "Your DNS records and domains", "Your laptop's local working copy"],
       "correct": 1,
       "explanation": "Real source lines."
     },
     {
       "section": "Concepts",
       "question": "Which variables set Git info?",
-      "options": [
-        "GIT_USER and GIT_PASS",
-        "DD_KEY and DD_SITE",
-        "JAVA_HOME",
-        "DD_GIT_REPOSITORY_URL and DD_GIT_COMMIT_SHA"
-      ],
+      "options": ["GIT_USERNAME and GIT_PASSWORD for the repo", "DD_API_KEY and DD_SITE for the account", "JAVA_HOME and MAVEN_HOME for the build", "DD_GIT_REPOSITORY_URL / DD_GIT_COMMIT_SHA"],
       "correct": 3,
       "explanation": "Source metadata."
     },
     {
       "section": "Concepts",
       "question": "Why link source code?",
-      "options": [
-        "So stack traces and probes show real source lines",
-        "To store code in Datadog",
-        "To speed builds",
-        "To delete branches"
-      ],
+      "options": ["So stack traces and probes show real source lines", "To store the full source code in Datadog", "To speed up builds by caching sources", "To delete stale branches from the repo"],
       "correct": 0,
       "explanation": "Readable traces."
     },
     {
       "section": "Concepts",
       "question": "Which safety features do probes have?",
-      "options": [
-        "None",
-        "Unlimited capture",
-        "Permanent installation",
-        "Rate limits, expiry and redaction of sensitive values"
-      ],
+      "options": ["None — probes run with no limits at all", "Unlimited capture of every variable", "Permanent installation until deleted by hand", "Rate limits, expiry and redaction of sensitive values"],
       "correct": 3,
       "explanation": "Built-in safety."
     },
     {
       "section": "Concepts",
       "question": "What must you never capture with probes?",
-      "options": [
-        "Passwords or card data",
-        "Order IDs",
-        "Amounts",
-        "Status codes"
-      ],
+      "options": ["Passwords or card data", "Order IDs from the request", "Payment amounts in cents", "HTTP status codes returned"],
       "correct": 0,
       "explanation": "Sensitive data."
     },
@@ -178,36 +123,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "A metric probe does what?",
-      "options": [
-        "Emits a metric from a code location",
-        "Captures a stack",
-        "Creates a dashboard",
-        "Restarts the app"
-      ],
+      "options": ["Emits a metric from a code location", "Captures a full stack trace", "Creates a new dashboard", "Restarts the application"],
       "correct": 0,
       "explanation": "Count or measure."
     },
     {
       "section": "Concepts",
       "question": "A span probe does what?",
-      "options": [
-        "Deletes spans",
-        "Adds a log",
-        "Adds a host",
-        "Adds a span around code"
-      ],
+      "options": ["Deletes spans from a trace", "Adds a log line at a method", "Adds a new host to the trace", "Adds a span around code"],
       "correct": 3,
       "explanation": "Tracing."
     },
     {
       "section": "Concepts",
       "question": "A span tag probe does what?",
-      "options": [
-        "Adds a tag to an existing span",
-        "Creates a new service",
-        "Deletes a tag",
-        "Adds a monitor"
-      ],
+      "options": ["Adds a tag to an existing span", "Creates a new service in APM", "Deletes a tag from all spans", "Adds a monitor on the span"],
       "correct": 0,
       "explanation": "Enrich spans."
     },
@@ -226,12 +156,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: probe a running service",
       "question": "Where are probes created?",
-      "options": [
-        "Logs > Pipelines",
-        "APM > Dynamic Instrumentation (Live Debugger)",
-        "Host Map",
-        "Synthetics"
-      ],
+      "options": ["Logs > Pipelines > Add a probe", "APM > Dynamic Instrumentation (Live Debugger)", "Infrastructure > Host Map > Probes tab", "Synthetics > New test > Code probe"],
       "correct": 1,
       "explanation": "UI location."
     },
@@ -250,12 +175,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: probe a running service",
       "question": "What do snapshots show?",
-      "options": [
-        "CPU graphs",
-        "Variable values at the moment of the call",
-        "Billing",
-        "DNS records"
-      ],
+      "options": ["CPU graphs for the probed method", "Variable values at the moment of the call", "Billing for each captured snapshot", "DNS records the method looked up"],
       "correct": 1,
       "explanation": "Captured state."
     },
@@ -286,12 +206,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Payments over $500 fail intermittently. How can you inspect them live?",
-      "options": [
-        "Redeploy with logs",
-        "Restart daily",
-        "Guess",
-        "A conditional log probe on the payment method"
-      ],
+      "options": ["Redeploy with extra log lines added", "Restart the service every day", "Guess from the error messages", "A conditional log probe on the payment method"],
       "correct": 3,
       "explanation": "Live capture."
     },
@@ -322,12 +237,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Where do probe definitions travel from?",
-      "options": [
-        "SSH",
-        "Email",
-        "The Datadog UI via Remote Configuration to the tracer",
-        "Git commits"
-      ],
+      "options": ["An SSH session into each host", "An email sent to the tracer", "The Datadog UI, via Remote Configuration", "A Git commit to the service's repo"],
       "correct": 2,
       "explanation": "Remote config."
     },
@@ -358,36 +268,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why does the build often set Git tags automatically?",
-      "options": [
-        "Git requires it",
-        "Datadog forbids manual",
-        "Build tooling can embed repo and commit info",
-        "No reason"
-      ],
+      "options": ["Git refuses commits without them", "Datadog forbids setting them manually", "Build tooling can embed repo and commit info", "There's no real reason to set them"],
       "correct": 2,
       "explanation": "Automation."
     },
     {
       "section": "Concepts",
       "question": "What's the main risk of capturing values in production?",
-      "options": [
-        "Too few logs",
-        "Exposing sensitive data",
-        "Faster code",
-        "No risk"
-      ],
+      "options": ["Too few logs from the captured method", "Exposing sensitive data", "The captured code runs faster", "There's no real risk in production"],
       "correct": 1,
       "explanation": "Privacy."
     },
     {
       "section": "Hands-on lab: probe a running service",
       "question": "Which tags should payment-service be restarted with?",
-      "options": [
-        "Billing tags",
-        "Random tags",
-        "Git repository and commit tags",
-        "No tags"
-      ],
+      "options": ["Billing and cost-centre tags", "Random tags for testing", "Git repository and commit tags", "No tags at all"],
       "correct": 2,
       "explanation": "Source code integration."
     },
@@ -406,24 +301,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Dynamic Instrumentation vs profiler?",
-      "options": [
-        "Same thing",
-        "DI captures specific values at code points; the profiler shows resource use across methods",
-        "Profiler captures variables",
-        "DI shows CPU only"
-      ],
+      "options": ["They're the same feature with two names", "DI captures values at code points; the profiler shows resource use per method", "The profiler captures variables; DI shows resource use per method", "DI shows CPU only; the profiler shows nothing beyond memory use"],
       "correct": 1,
       "explanation": "Different purposes."
     },
     {
       "section": "Concepts",
       "question": "Live Debugger is…",
-      "options": [
-        "A Kubernetes tool",
-        "The newer UI name for Dynamic Instrumentation",
-        "A database",
-        "A synthetic test"
-      ],
+      "options": ["A Kubernetes tool for live pod debugging", "The newer UI name for Dynamic Instrumentation", "A database of captured snapshots", "A synthetic test for live endpoints"],
       "correct": 1,
       "explanation": "Naming."
     },
@@ -442,48 +327,28 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Probes are best for which situation?",
-      "options": [
-        "Permanent logging strategy",
-        "Investigating a live issue quickly without a release",
-        "Replacing tests",
-        "Billing analysis"
-      ],
+      "options": ["A permanent logging strategy for services", "Investigating a live issue quickly without a release", "Replacing unit and integration tests", "Billing analysis for each service"],
       "correct": 1,
       "explanation": "Temporary debugging."
     },
     {
       "section": "Hands-on lab: probe a running service",
       "question": "Why send requests with different amounts?",
-      "options": [
-        "To raise CPU",
-        "To trigger and compare snapshots above and below the condition",
-        "To test DNS",
-        "No reason"
-      ],
+      "options": ["To raise CPU usage on the service for the profiler", "To compare snapshots on both sides of the condition", "To test DNS resolution between the two services", "There's no real reason to vary the amounts"],
       "correct": 1,
       "explanation": "Condition testing."
     },
     {
       "section": "Concepts",
       "question": "Which data appears in a log probe snapshot?",
-      "options": [
-        "Heap dump",
-        "Arguments, local variables and return value",
-        "Thread dump",
-        "GC log"
-      ],
+      "options": ["A heap dump of the whole JVM process", "Arguments, local variables and return value", "A thread dump showing every thread", "The GC log covering that period"],
       "correct": 1,
       "explanation": "Snapshot contents."
     },
     {
       "section": "Concepts",
       "question": "Who benefits most from Dynamic Instrumentation?",
-      "options": [
-        "Engineers debugging production issues",
-        "Billing team only",
-        "Designers",
-        "Nobody"
-      ],
+      "options": ["Engineers debugging production issues", "The billing team, and nobody else", "Designers working on the product UI", "Nobody — it's rarely used in practice"],
       "correct": 0,
       "explanation": "Debugging."
     },
@@ -514,24 +379,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Stack traces pointing to real lines need?",
-      "options": [
-        "A bigger heap",
-        "Source code integration",
-        "More tags",
-        "Synthetics"
-      ],
+      "options": ["A bigger heap for the tracer", "Source code integration", "More tags on each service", "Synthetic tests on each endpoint"],
       "correct": 1,
       "explanation": "Git link."
     },
     {
       "section": "Concepts",
       "question": "Which tracer must be used for Java Dynamic Instrumentation?",
-      "options": [
-        "OpenTelemetry collector only",
-        "Agentless only",
-        "The Datadog Java tracer (dd-java-agent)",
-        "None"
-      ],
+      "options": ["The OpenTelemetry collector only", "Agentless tracing only, with no tracer", "The Datadog Java tracer (dd-java-agent)", "None — any tracer works for it"],
       "correct": 2,
       "explanation": "Tracer support."
     },
@@ -550,12 +405,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Probes reduce mean time to resolution by?",
-      "options": [
-        "Adding meetings",
-        "Removing alerts",
-        "Disabling logs",
-        "Giving data immediately instead of waiting for a release"
-      ],
+      "options": ["Adding more people to incident meetings", "Removing noisy alerts from the service", "Disabling logs while an incident is open", "Giving data now instead of after a release"],
       "correct": 3,
       "explanation": "Faster debugging."
     },
@@ -574,24 +424,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Card numbers appear in captured variables. What should happen?",
-      "options": [
-        "Store them",
-        "They should be redacted and not captured",
-        "Email them",
-        "Show in dashboards"
-      ],
+      "options": ["Store them so they can be investigated", "They should be redacted and not captured", "Email them to the security team", "Show them on the incident dashboard"],
       "correct": 1,
       "explanation": "Never capture."
     },
     {
       "section": "Concepts",
       "question": "What does 'rate-limited' mean for log probes?",
-      "options": [
-        "Unlimited snapshots",
-        "Snapshots are capped per period",
-        "One per year",
-        "Disabled"
-      ],
+      "options": ["Unlimited snapshots for every call", "Snapshots are capped per period", "Only one snapshot per year", "The probe is disabled until reviewed"],
       "correct": 1,
       "explanation": "Limits."
     },

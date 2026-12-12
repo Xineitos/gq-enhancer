@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What does good documentation let other people do?",
-      "options": [
-        "Avoid reading code",
-        "Skip testing",
-        "Ignore requirements",
-        "Use, run and change your work without needing you"
-      ],
+      "options": ["Avoid reading the code entirely", "Skip testing the changes they make", "Ignore the original requirements", "Use, run and change it without you"],
       "correct": 3,
       "explanation": "Lesson intro."
     },
@@ -34,36 +29,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A known limitation is written down. What does it prevent?",
-      "options": [
-        "All bugs",
-        "People wasting time treating it as a bug",
-        "Deployments",
-        "Testing"
-      ],
+      "options": ["Every bug in that area", "Time lost treating it as a bug", "Deployments of that feature", "Testing of that area"],
       "correct": 1,
       "explanation": "Use case 2."
     },
     {
       "section": "Why documentation matters",
       "question": "Which is a benefit of documentation?",
-      "options": [
-        "Making code slower",
-        "Preserving knowledge when people leave",
-        "Hiding decisions",
-        "Replacing tests"
-      ],
+      "options": ["It makes the code run slower", "It keeps knowledge when people leave", "It hides design decisions", "It replaces the need for tests"],
       "correct": 1,
       "explanation": "Knowledge."
     },
     {
       "section": "Why documentation matters",
       "question": "What does undocumented software depend on?",
-      "options": [
-        "Nothing",
-        "The database",
-        "The users",
-        "The memory of whoever wrote it"
-      ],
+      "options": ["Nothing — code explains itself", "The database's structure", "The users' patience", "Whoever wrote it remembering"],
       "correct": 3,
       "explanation": "Risk."
     },
@@ -82,36 +62,21 @@ export const pool: TopicPool = {
     {
       "section": "Why documentation matters",
       "question": "How does documentation help support?",
-      "options": [
-        "It increases mistakes",
-        "It has no effect",
-        "It removes support",
-        "Makes the system easier to support and reduces mistakes"
-      ],
+      "options": ["It increases mistakes", "It has no real effect", "It removes the need for support", "Easier support, fewer mistakes"],
       "correct": 3,
       "explanation": "Support."
     },
     {
       "section": "Technical versus functional documentation",
       "question": "What does technical documentation explain?",
-      "options": [
-        "How the system is built and run: architecture, setup, configuration and APIs",
-        "What users can do",
-        "Marketing messages",
-        "Prices"
-      ],
+      "options": ["How it's built and run: architecture, setup, config, APIs", "What users can do with each feature and workflow", "The marketing messages used to sell the product", "The pricing tiers and what each one includes"],
       "correct": 0,
       "explanation": "Technical."
     },
     {
       "section": "Technical versus functional documentation",
       "question": "What does functional documentation explain?",
-      "options": [
-        "How to configure servers",
-        "Database schemas",
-        "Network settings",
-        "What the system does for users: features, workflows and business rules"
-      ],
+      "options": ["How to configure and patch the servers", "The database schemas and their indexes", "The network settings and firewall rules", "What it does for users: features, flows, rules"],
       "correct": 3,
       "explanation": "Functional."
     },
@@ -166,36 +131,21 @@ export const pool: TopicPool = {
     {
       "section": "Writing a good README",
       "question": "What should a README cover first?",
-      "options": [
-        "The author's biography",
-        "Secret keys",
-        "What the project is and who it's for",
-        "Unrelated links"
-      ],
+      "options": ["The author's biography", "Secret keys for setup", "What it is and who it's for", "Links to unrelated projects"],
       "correct": 2,
       "explanation": "Purpose."
     },
     {
       "section": "Writing a good README",
       "question": "Which item belongs in a README?",
-      "options": [
-        "Passwords",
-        "Installation and setup steps",
-        "Customer data",
-        "Salary info"
-      ],
+      "options": ["Production passwords", "Installation and setup steps", "Sample customer data", "Team salary details"],
       "correct": 1,
       "explanation": "Setup."
     },
     {
       "section": "Writing a good README",
       "question": "Which section tells a new engineer how to start the app and check it works?",
-      "options": [
-        "Production secrets",
-        "Personal opinions only",
-        "Nothing",
-        "How to run the app and its tests"
-      ],
+      "options": ["Production secrets for each environment", "The author's opinions on the design", "Nothing — engineers should explore", "How to run the app and its tests"],
       "correct": 3,
       "explanation": "Running."
     },
@@ -226,12 +176,7 @@ export const pool: TopicPool = {
     {
       "section": "Writing a good README",
       "question": "Why include 'where to get help'?",
-      "options": [
-        "For decoration",
-        "So readers know who to contact when stuck",
-        "It's required by Git",
-        "No reason"
-      ],
+      "options": ["It's there for decoration", "So stuck readers know who to ask", "Git requires that section", "There's no real reason"],
       "correct": 1,
       "explanation": "Help."
     },
@@ -262,12 +207,7 @@ export const pool: TopicPool = {
     {
       "section": "Markdown",
       "question": "Which can Markdown express?",
-      "options": [
-        "Only plain text",
-        "Only images",
-        "Databases",
-        "Headings, lists, links, tables and code blocks"
-      ],
+      "options": ["Only plain, unformatted text", "Only embedded images", "Database queries and schemas", "Headings, lists, links, tables, code"],
       "correct": 3,
       "explanation": "Features."
     },
@@ -310,120 +250,70 @@ export const pool: TopicPool = {
     {
       "section": "Guides, assumptions and limitations",
       "question": "Why document assumptions?",
-      "options": [
-        "To hide them",
-        "So readers understand what the software expects",
-        "For decoration",
-        "It's not useful"
-      ],
+      "options": ["To keep them hidden from users", "So readers see what it expects", "So the doc looks more complete", "It isn't useful in practice"],
       "correct": 1,
       "explanation": "Assumptions."
     },
     {
       "section": "Guides, assumptions and limitations",
       "question": "Why document limitations?",
-      "options": [
-        "To hide bugs",
-        "So readers understand the software's boundaries",
-        "To slow users",
-        "No reason"
-      ],
+      "options": ["To hide the known bugs from users", "So readers know its boundaries", "To discourage people using it", "There's no real reason to"],
       "correct": 1,
       "explanation": "Limitations."
     },
     {
       "section": "Guides, assumptions and limitations",
       "question": "An app assumes a Postgres database. Where should that be written?",
-      "options": [
-        "Nowhere",
-        "In a private chat",
-        "In the documentation's assumptions or prerequisites",
-        "In the logo"
-      ],
+      "options": ["Nowhere — it's obvious from the code", "In a private chat with the team", "In the assumptions or prerequisites", "In a comment inside the config file"],
       "correct": 2,
       "explanation": "Assumption."
     },
     {
       "section": "Documentation version control",
       "question": "Where should documentation be kept?",
-      "options": [
-        "In the same repository as the code",
-        "In personal email",
-        "On a sticky note",
-        "Nowhere"
-      ],
+      "options": ["In the code's own repository", "In a personal email thread", "On a sticky note on a desk", "Nowhere — the code explains it"],
       "correct": 0,
       "explanation": "Version control."
     },
     {
       "section": "Documentation version control",
       "question": "When should documentation be updated?",
-      "options": [
-        "Once a year",
-        "In the same change as the code it describes",
-        "Never",
-        "Only after release"
-      ],
+      "options": ["Once a year in a doc review", "In the same change as the code", "Never after the first release", "Only after each release ships"],
       "correct": 1,
       "explanation": "Same change."
     },
     {
       "section": "Documentation version control",
       "question": "Why keep docs with the code?",
-      "options": [
-        "So the docs match the version of the code they describe",
-        "To make repos bigger",
-        "For decoration",
-        "Git requires it"
-      ],
+      "options": ["So docs match the code version they describe", "To keep all project files in one large repo", "So the docs build faster in the pipeline", "Git requires docs alongside source code"],
       "correct": 0,
       "explanation": "Versioning."
     },
     {
       "section": "Documentation version control",
       "question": "Setup steps are out of date and break onboarding. What fixes it?",
-      "options": [
-        "Deleting the docs",
-        "Version-controlled docs updated with each change",
-        "Verbal instructions",
-        "Nothing"
-      ],
+      "options": ["Delete the docs entirely", "Versioned docs updated with each change", "Verbal instructions for new starters", "Nothing — onboarding always breaks"],
       "correct": 1,
       "explanation": "Use case 3."
     },
     {
       "section": "Practical: document an application",
       "question": "What is the goal of the documentation practical?",
-      "options": [
-        "The README is long",
-        "It uses many images",
-        "Another engineer can install and run the app independently",
-        "It's written fast"
-      ],
+      "options": ["The README is as long as possible", "It uses lots of images and diagrams", "Another engineer can install and run it alone", "It's written as quickly as possible"],
       "correct": 2,
       "explanation": "Practical."
     },
     {
       "section": "Practical: document an application",
       "question": "How do you check your documentation in the practical?",
-      "options": [
-        "Read it yourself once",
-        "Ask someone else to follow it and fix where they get stuck",
-        "Count the words",
-        "Skip checking"
-      ],
+      "options": ["Read it through once yourself", "Have someone follow it; fix where they stick", "Count the words against a target", "Skip checking — it was written carefully"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Level 1 exit criteria",
       "question": "Which is a Level 1 exit criterion?",
-      "options": [
-        "Lead a UAT cycle",
-        "Design ADR governance",
-        "Produce foundational documentation with guidance",
-        "Run a release with rollback"
-      ],
+      "options": ["Lead a full UAT cycle on your own", "Design ADR governance for the team", "Write foundational docs with guidance", "Run a production release with rollback"],
       "correct": 2,
       "explanation": "Level 1."
     },
@@ -442,12 +332,7 @@ export const pool: TopicPool = {
     {
       "section": "Writing a good README",
       "question": "A README says 'run it' but not how. What's missing?",
-      "options": [
-        "The logo",
-        "The author's age",
-        "The steps to run the application",
-        "Nothing"
-      ],
+      "options": ["The project logo", "The author's details", "The steps to run it", "Nothing at all"],
       "correct": 2,
       "explanation": "Missing steps."
     },
@@ -490,24 +375,14 @@ export const pool: TopicPool = {
     {
       "section": "Guides, assumptions and limitations",
       "question": "A guide was written from memory and never tried. What's the risk?",
-      "options": [
-        "None",
-        "Steps are missing or wrong",
-        "It's too accurate",
-        "It's too short"
-      ],
+      "options": ["None — memory is reliable", "Steps are missing or wrong", "It's too accurate", "It's too short"],
       "correct": 1,
       "explanation": "Untested docs."
     },
     {
       "section": "Documentation version control",
       "question": "A pull request changes an API but not its docs. What should a reviewer ask for?",
-      "options": [
-        "Update the docs in the same change",
-        "Nothing",
-        "Delete the docs",
-        "A new repository"
-      ],
+      "options": ["Update the docs in the same change", "Nothing — docs can follow later", "Delete the outdated docs", "Move the docs to a new repo"],
       "correct": 0,
       "explanation": "Same change."
     },
@@ -526,84 +401,49 @@ export const pool: TopicPool = {
     {
       "section": "Technical versus functional documentation",
       "question": "Who mainly reads functional documentation?",
-      "options": [
-        "Only database admins",
-        "Only compilers",
-        "No one",
-        "Users and business stakeholders"
-      ],
+      "options": ["Only database administrators", "Only the build pipeline", "No one in particular", "Users and business stakeholders"],
       "correct": 3,
       "explanation": "Audience."
     },
     {
       "section": "Technical versus functional documentation",
       "question": "Who mainly reads technical documentation?",
-      "options": [
-        "Only customers",
-        "Only marketers",
-        "Engineers who build and run the system",
-        "No one"
-      ],
+      "options": ["Only the customers", "Only the marketing team", "Engineers who build and run it", "No one in particular"],
       "correct": 2,
       "explanation": "Audience."
     },
     {
       "section": "Markdown",
       "question": "Why is Markdown popular for docs in repositories?",
-      "options": [
-        "It's encrypted",
-        "It's a database",
-        "It's simple text that renders well and works with version control",
-        "It runs code"
-      ],
+      "options": ["It's encrypted at rest by default", "It stores data like a small database", "Simple text that renders well and versions well", "It can run code blocks inside it directly"],
       "correct": 2,
       "explanation": "Simplicity."
     },
     {
       "section": "Guides, assumptions and limitations",
       "question": "What's the best test of an installation guide?",
-      "options": [
-        "A clean machine with no prior setup",
-        "The author's own laptop",
-        "A screenshot",
-        "Reading it aloud"
-      ],
+      "options": ["A clean machine with no prior setup", "The author's own laptop", "A screenshot of each step", "Reading it aloud to the team"],
       "correct": 0,
       "explanation": "Clean machine."
     },
     {
       "section": "Writing a good README",
       "question": "What should the README say about prerequisites?",
-      "options": [
-        "Nothing",
-        "Only the license",
-        "What must be installed or available before setup",
-        "The author's email only"
-      ],
+      "options": ["Nothing about them", "Only the licence terms", "What must be installed first", "Only the author's email"],
       "correct": 2,
       "explanation": "Prerequisites."
     },
     {
       "section": "Why documentation matters",
       "question": "Which statement is true?",
-      "options": [
-        "Undocumented systems are harder and riskier to support",
-        "Documentation slows teams forever",
-        "Code explains everything",
-        "Docs are only for auditors"
-      ],
+      "options": ["Undocumented systems are harder and riskier to support", "Documentation slows teams down permanently", "Clean code explains everything that matters", "Docs are only really needed for auditors"],
       "correct": 0,
       "explanation": "Value."
     },
     {
       "section": "Why should you know this?",
       "question": "Why do onboarding problems often come from outdated docs?",
-      "options": [
-        "Setup steps changed but the docs weren't updated",
-        "Docs never change",
-        "New engineers are slow",
-        "Laptops are old"
-      ],
+      "options": ["Setup changed but the docs weren't updated", "Docs never need to change after release", "New engineers are slow to learn things", "Laptops are too old to run setup"],
       "correct": 0,
       "explanation": "Use case 3."
     }

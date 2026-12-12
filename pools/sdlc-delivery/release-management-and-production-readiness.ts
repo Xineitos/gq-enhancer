@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What makes a release 'boring' in a good way?",
-      "options": [
-        "Skipping testing",
-        "Releasing at night only",
-        "Good release management makes it predictable and reversible",
-        "No monitoring"
-      ],
+      "options": ["Skipping slow tests to ship sooner", "Releasing at night when traffic is low", "Good release management: predictable, reversible", "Turning monitoring off during the release"],
       "correct": 2,
       "explanation": "Lesson intro."
     },
@@ -34,48 +29,28 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A smoke test catches a broken login right after deployment. Why is that valuable?",
-      "options": [
-        "The problem is found immediately, before many users hit it",
-        "It isn't valuable",
-        "It delays the release",
-        "It replaces UAT"
-      ],
+      "options": ["It's caught at once, before many users hit it", "It isn't valuable — UAT would catch it anyway", "It delays the release for no real benefit", "It replaces the need for UAT entirely"],
       "correct": 0,
       "explanation": "Use case 3."
     },
     {
       "section": "CI/CD and quality gates",
       "question": "What does continuous integration do?",
-      "options": [
-        "Deploys once a year",
-        "Writes documentation",
-        "Designs UIs",
-        "Builds and tests every change automatically"
-      ],
+      "options": ["Deploys the app once or twice a year", "Writes documentation for each change", "Designs the user interface for changes", "Builds and tests every change automatically"],
       "correct": 3,
       "explanation": "CI."
     },
     {
       "section": "CI/CD and quality gates",
       "question": "What does continuous delivery do?",
-      "options": [
-        "Keeps the software always releasable and automates deployment",
-        "Deletes old releases",
-        "Skips testing",
-        "Removes monitoring"
-      ],
+      "options": ["Keeps it releasable and automates deploys", "Deletes old releases automatically", "Skips testing to deploy faster", "Removes the need for monitoring"],
       "correct": 0,
       "explanation": "CD."
     },
     {
       "section": "CI/CD and quality gates",
       "question": "What does a quality gate do?",
-      "options": [
-        "Speeds up releases regardless",
-        "Approves everything",
-        "Writes code",
-        "Stops a release if checks such as tests or security scans fail"
-      ],
+      "options": ["Speeds releases up regardless of checks", "Approves every build automatically", "Writes code to fix failing checks", "Stops a release if tests or scans fail"],
       "correct": 3,
       "explanation": "Gate."
     },
@@ -94,12 +69,7 @@ export const pool: TopicPool = {
     {
       "section": "CI/CD and quality gates",
       "question": "Which checks commonly feed quality gates?",
-      "options": [
-        "Tests and security scans",
-        "Team morale",
-        "Font choices",
-        "Meeting counts"
-      ],
+      "options": ["Tests and security scans", "Team morale surveys", "Code font choices", "Number of meetings held"],
       "correct": 0,
       "explanation": "Inputs."
     },
@@ -118,36 +88,21 @@ export const pool: TopicPool = {
     {
       "section": "Release strategies and feature flags",
       "question": "What is a blue-green release?",
-      "options": [
-        "Releasing to everyone at once",
-        "Releasing to 1% first",
-        "Painting the UI",
-        "Running the new version alongside the old and switching traffic"
-      ],
+      "options": ["Releasing to everyone at once", "Releasing to 1% of users first", "Theming the UI in blue and green", "Old and new side by side; switch traffic"],
       "correct": 3,
       "explanation": "Blue-green."
     },
     {
       "section": "Release strategies and feature flags",
       "question": "What is a canary release?",
-      "options": [
-        "Releasing to a small share of users first, then widening",
-        "Releasing to everyone at once",
-        "Running two full environments",
-        "Never releasing"
-      ],
+      "options": ["To a small share of users first, then wider", "To every user at the same moment", "Running two complete environments side by side", "Holding it back until a major version"],
       "correct": 0,
       "explanation": "Canary."
     },
     {
       "section": "Release strategies and feature flags",
       "question": "What is a feature flag?",
-      "options": [
-        "A country flag icon",
-        "A bug label",
-        "A Git tag",
-        "Code deployed switched off and turned on separately, for some or all users"
-      ],
+      "options": ["A config value read at app startup", "A label used for bugs in the tracker", "A Git tag pinned to the release commit", "Code deployed off, switched on separately"],
       "correct": 3,
       "explanation": "Feature flag."
     },
@@ -190,24 +145,14 @@ export const pool: TopicPool = {
     {
       "section": "Release strategies and feature flags",
       "question": "Deployment vs release with feature flags: what's the difference?",
-      "options": [
-        "They're always the same moment",
-        "Code can be deployed while the feature stays switched off until it's released",
-        "Flags prevent deployment",
-        "Flags delete code"
-      ],
+      "options": ["They always happen at the same moment", "Code can be deployed but kept off until released", "Flags prevent the code being deployed at all", "Flags delete code that isn't switched on"],
       "correct": 1,
       "explanation": "Separation."
     },
     {
       "section": "Migrations and configuration",
       "question": "What do database migrations do?",
-      "options": [
-        "Move offices",
-        "Delete databases",
-        "Change the schema in a controlled, versioned way",
-        "Change UI colours"
-      ],
+      "options": ["Copy data between production servers nightly", "Delete the old databases once a release ships", "Change the schema in a controlled, versioned way", "Tune indexes automatically based on query load"],
       "correct": 2,
       "explanation": "Migrations."
     },
@@ -226,12 +171,7 @@ export const pool: TopicPool = {
     {
       "section": "Migrations and configuration",
       "question": "Why make a migration backward compatible?",
-      "options": [
-        "To make it slower",
-        "It's required by CSS",
-        "No reason",
-        "So the old version can still run if you need to roll back"
-      ],
+      "options": ["To make the migration run slower", "CSS requires backward compatibility", "There's no real reason to bother", "So the old version still runs on rollback"],
       "correct": 3,
       "explanation": "Rollback safety."
     },
@@ -250,24 +190,14 @@ export const pool: TopicPool = {
     {
       "section": "Migrations and configuration",
       "question": "The release points production at the staging database by mistake. What failed?",
-      "options": [
-        "Unit tests",
-        "Environment configuration",
-        "Smoke tests",
-        "Markdown"
-      ],
+      "options": ["The unit tests for the booking code", "Environment configuration", "The smoke tests after deploy", "The release notes for the build"],
       "correct": 1,
       "explanation": "Config."
     },
     {
       "section": "Rollback and smoke testing",
       "question": "What does a rollback strategy define?",
-      "options": [
-        "How to add features",
-        "How to hire",
-        "How to write docs",
-        "How to return to the previous working version quickly"
-      ],
+      "options": ["How to add new features safely", "How to hire for the release team", "How to write the release notes", "How to get back to the last good version"],
       "correct": 3,
       "explanation": "Rollback."
     },
@@ -286,24 +216,14 @@ export const pool: TopicPool = {
     {
       "section": "Rollback and smoke testing",
       "question": "What do smoke tests check?",
-      "options": [
-        "Every edge case",
-        "Accessibility only",
-        "Critical functionality straight after deployment",
-        "Documentation"
-      ],
+      "options": ["Every edge case in the system", "Accessibility of each page only", "Critical paths right after deploy", "The documentation for the release"],
       "correct": 2,
       "explanation": "Smoke."
     },
     {
       "section": "Rollback and smoke testing",
       "question": "A failed migration has a tested rollback plan. What does that allow?",
-      "options": [
-        "Recovering quickly to the last working state",
-        "Ignoring the failure",
-        "Deleting data",
-        "Nothing"
-      ],
+      "options": ["Recovering fast to the last working state", "Ignoring the failure until next release", "Deleting the data that failed to migrate", "Nothing — rollbacks don't help migrations"],
       "correct": 0,
       "explanation": "Use case 2."
     },
@@ -322,60 +242,35 @@ export const pool: TopicPool = {
     {
       "section": "Operating the release",
       "question": "What does production monitoring watch?",
-      "options": [
-        "Team lunches",
-        "Logo colours",
-        "Meeting length",
-        "Errors, performance and key business metrics"
-      ],
+      "options": ["CPU and memory on developer laptops", "Code review turnaround and lead time", "Sprint velocity per team over time", "Errors, performance, business metrics"],
       "correct": 3,
       "explanation": "Monitoring."
     },
     {
       "section": "Operating the release",
       "question": "What does incident management define?",
-      "options": [
-        "How features are designed",
-        "How problems are reported, handled and communicated",
-        "How docs are formatted",
-        "How to hire"
-      ],
+      "options": ["How new features are designed and scoped", "How problems are reported, handled, communicated", "How documentation is formatted and stored", "How the support team is hired and trained"],
       "correct": 1,
       "explanation": "Incidents."
     },
     {
       "section": "Operating the release",
       "question": "What is operational handover?",
-      "options": [
-        "Handing out flags",
-        "Giving the support team what they need to run the system",
-        "Deleting servers",
-        "Writing marketing"
-      ],
+      "options": ["Handing out feature flags", "Giving support what they need to run it", "Decommissioning the old servers", "Writing the launch announcement"],
       "correct": 1,
       "explanation": "Handover."
     },
     {
       "section": "Operating the release",
       "question": "Bookings per hour drop to zero after a release. Which practice spots this?",
-      "options": [
-        "Monitoring key business metrics",
-        "Unit testing",
-        "Markdown",
-        "ADRs"
-      ],
+      "options": ["Monitoring key business metrics", "Unit testing the booking code", "Reviewing the README", "Writing ADRs"],
       "correct": 0,
       "explanation": "Business metrics."
     },
     {
       "section": "Practical: a controlled release",
       "question": "What does the release practical include?",
-      "options": [
-        "Preparing, validating and executing a release, then simulating a rollback",
-        "Only writing code",
-        "Only a README",
-        "Nothing"
-      ],
+      "options": ["Prepare, validate and execute a release, then simulate rollback", "Write the feature code, then demo it to the business sponsor", "Write a README and release notes for the new version", "Discuss release approaches, without deploying anything"],
       "correct": 0,
       "explanation": "Practical."
     },
@@ -394,60 +289,35 @@ export const pool: TopicPool = {
     {
       "section": "CI/CD and quality gates",
       "question": "Why build and test every change automatically?",
-      "options": [
-        "To slow developers",
-        "Problems are caught early and the software stays releasable",
-        "For decoration",
-        "It's never useful"
-      ],
+      "options": ["To slow developers down on purpose", "Problems surface early; it stays releasable", "It's only decoration for the pipeline", "It's never really useful in practice"],
       "correct": 1,
       "explanation": "CI value."
     },
     {
       "section": "Release strategies and feature flags",
       "question": "Why use a canary release?",
-      "options": [
-        "Problems affect only a small share of users before wider rollout",
-        "It's faster for everyone",
-        "It skips testing",
-        "It deletes old code"
-      ],
+      "options": ["Problems hit only a few users before rollout", "It's faster for every user at once", "It lets the team skip testing", "It removes old code automatically"],
       "correct": 0,
       "explanation": "Limited blast radius."
     },
     {
       "section": "Migrations and configuration",
       "question": "A migration drops a column the old version still reads. What's the risk?",
-      "options": [
-        "None",
-        "Faster queries",
-        "Better security",
-        "Rolling back breaks, because the old version can't run"
-      ],
+      "options": ["None — old versions ignore columns", "Queries become faster after rollback", "Security improves with fewer columns", "Rollback breaks — the old version can't run"],
       "correct": 3,
       "explanation": "Compatibility."
     },
     {
       "section": "Rollback and smoke testing",
       "question": "Why not run the full regression suite as a smoke test right after deploy?",
-      "options": [
-        "Full suites are illegal",
-        "Smoke tests are slower",
-        "No reason",
-        "Smoke tests should be quick checks of critical paths"
-      ],
+      "options": ["Full suites aren't allowed in production", "Smoke tests are actually slower", "There's no real reason not to", "Smoke tests should be quick critical-path checks"],
       "correct": 3,
       "explanation": "Speed."
     },
     {
       "section": "Operating the release",
       "question": "An incident occurs. What should incident management make clear?",
-      "options": [
-        "Who to blame",
-        "Who handles it, how it's communicated and how it's resolved",
-        "Nothing",
-        "The marketing plan"
-      ],
+      "options": ["Who caused it and how they'll be held accountable", "Who handles it, how it's communicated, resolved", "Nothing formal — engineers just fix it quickly", "How the fix will be marketed to customers"],
       "correct": 1,
       "explanation": "Process."
     },
@@ -478,12 +348,7 @@ export const pool: TopicPool = {
     {
       "section": "Operating the release",
       "question": "Why include business metrics in production monitoring, not just errors?",
-      "options": [
-        "Some failures don't throw errors but stop the business working",
-        "Business metrics are decoration",
-        "Errors cover everything",
-        "No reason"
-      ],
+      "options": ["Some failures throw no errors but halt the business", "Business metrics are decoration for executives", "Error tracking already covers every failure", "There's no real reason to include them"],
       "correct": 0,
       "explanation": "Silent failures."
     },
@@ -502,84 +367,49 @@ export const pool: TopicPool = {
     {
       "section": "Rollback and smoke testing",
       "question": "What should happen if smoke tests fail after deployment?",
-      "options": [
-        "Ignore them",
-        "Wait a week",
-        "Roll back or fix immediately",
-        "Delete the tests"
-      ],
+      "options": ["Ignore them if unit tests passed", "Wait a week to see if it recovers", "Roll back or fix immediately", "Delete the failing tests"],
       "correct": 2,
       "explanation": "Response."
     },
     {
       "section": "Practical: a controlled release",
       "question": "Why simulate a rollback in the practical?",
-      "options": [
-        "To prove the rollback works before it's needed for real",
-        "For fun",
-        "It's not useful",
-        "To delete data"
-      ],
+      "options": ["To prove the rollback works before it's needed", "To give the team a fun practice exercise", "It isn't really useful outside of production", "To clear out test data between the runs"],
       "correct": 0,
       "explanation": "Rehearsal."
     },
     {
       "section": "Operating the release",
       "question": "Who receives the operational handover?",
-      "options": [
-        "Customers",
-        "Competitors",
-        "No one",
-        "The support or operations team"
-      ],
+      "options": ["Customers", "Competitors", "No one", "Support/operations"],
       "correct": 3,
       "explanation": "Support."
     },
     {
       "section": "CI/CD and quality gates",
       "question": "A failing unit test should do what to the pipeline?",
-      "options": [
-        "Be ignored",
-        "Fail it and stop the release",
-        "Be deleted",
-        "Pass anyway"
-      ],
+      "options": ["Be ignored if others pass", "Fail the pipeline; stop release", "Be deleted to unblock it", "Pass the build anyway"],
       "correct": 1,
       "explanation": "Gate."
     },
     {
       "section": "Release strategies and feature flags",
       "question": "Name the four release approaches in the lesson.",
-      "options": [
-        "Unit, integration, system, UAT",
-        "Logs, metrics, traces, alerts",
-        "Waterfall, agile, iterative, kanban",
-        "Big bang, blue-green, canary and feature flags"
-      ],
+      "options": ["Unit, integration, system, UAT", "Logs, metrics, traces, alerts", "Waterfall, agile, iterative, kanban", "Big bang, blue-green, canary, flags"],
       "correct": 3,
       "explanation": "Four approaches."
     },
     {
       "section": "Migrations and configuration",
       "question": "Why must environment configuration be consistent for the target environment?",
-      "options": [
-        "It doesn't matter",
-        "Code fixes config automatically",
-        "Wrong settings break releases even when code is correct",
-        "For decoration"
-      ],
+      "options": ["It doesn't matter if the code is correct", "The code fixes bad config automatically", "Wrong settings break releases despite good code", "Config only affects logging, not behaviour"],
       "correct": 2,
       "explanation": "Config."
     },
     {
       "section": "Operating the release",
       "question": "Name the three things the lesson lists for operating a release.",
-      "options": [
-        "Production monitoring, incident management and operational handover",
-        "Unit tests, linting, formatting",
-        "ERDs, ADRs, SRS",
-        "Big bang, canary, blue-green"
-      ],
+      "options": ["Production monitoring, incident management, operational handover", "Unit tests, static analysis and automated code formatting checks", "ERDs, ADRs and the software requirements specification document", "Big bang, canary, blue-green and feature-flag deployments"],
       "correct": 0,
       "explanation": "Operate."
     },

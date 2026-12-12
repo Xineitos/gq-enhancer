@@ -111,12 +111,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What is needed to assign a long to an int?",
-      "options": [
-        "Nothing",
-        "An explicit cast, e.g. (int) value",
-        "A wrapper class",
-        "It's impossible"
-      ],
+      "options": ["Nothing — it converts on its own", "An explicit cast, e.g. (int) value", "A wrapper class such as Integer", "It's impossible to assign at all"],
       "correct": 1,
       "explanation": "Narrowing conversions need a cast and can lose data.",
       "subject": "java-engineer"
@@ -139,12 +134,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What does == compare for two String objects?",
-      "options": [
-        "Their characters",
-        "Whether they are the same object reference",
-        "Their lengths",
-        "Their hash codes"
-      ],
+      "options": ["Their characters, compared one by one", "Whether they're the same object", "Their lengths, and nothing else", "Their hash codes, and nothing else"],
       "correct": 1,
       "explanation": "Use equals() to compare content.",
       "subject": "java-engineer"
@@ -195,12 +185,7 @@ export const pool: MasterPool = {
       "topic": "syntax-and-basic-operations",
       "section": "Syntax and Basic Operations",
       "question": "What does Integer.parseInt(\"12a\") do?",
-      "options": [
-        "Returns 12",
-        "Throws NumberFormatException",
-        "Returns 0",
-        "Returns null"
-      ],
+      "options": ["Returns 12, ignoring the a", "Throws NumberFormatException", "Returns 0 for bad input", "Returns null for bad input"],
       "correct": 1,
       "explanation": "The whole string must be a valid integer.",
       "subject": "java-engineer"
@@ -267,12 +252,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "In a classic switch statement without break, what happens after a matching case runs?",
-      "options": [
-        "The switch exits",
-        "Execution falls through into the next case",
-        "A compile error",
-        "The default case is skipped"
-      ],
+      "options": ["The switch exits after the case", "It falls through into the next case", "A compile error for the missing break", "The default case is skipped"],
       "correct": 1,
       "explanation": "break prevents fall-through.",
       "subject": "java-engineer"
@@ -295,12 +275,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "What does an enum's values() method return?",
-      "options": [
-        "A List",
-        "An array of the constants in declaration order",
-        "A Set",
-        "A Map"
-      ],
+      "options": ["A List of the enum's constants", "An array, in declaration order", "A Set of the enum's constants", "A Map from name to constant"],
       "correct": 1,
       "explanation": "Day.values() is a Day[].",
       "subject": "java-engineer"
@@ -337,12 +312,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "Can an enum declare fields and a constructor?",
-      "options": [
-        "No",
-        "Yes — the constructor is implicitly private",
-        "Only fields",
-        "Only static methods"
-      ],
+      "options": ["No — enums can't have any fields", "Yes; the constructor is implicitly private", "Only fields, but no constructors", "Only static methods, nothing else"],
       "correct": 1,
       "explanation": "e.g. enum Planet { EARTH(5.97e24); ... }",
       "subject": "java-engineer"
@@ -351,12 +321,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "Is it safe to compare enum values with ==?",
-      "options": [
-        "No, always use equals",
-        "Yes — each constant is a single instance",
-        "Only in switch",
-        "Only for ordinals"
-      ],
+      "options": ["No — always use equals for enums", "Yes — each constant is a single instance", "Only inside a switch statement", "Only when comparing ordinals"],
       "correct": 1,
       "explanation": "== is null-safe and fast for enums.",
       "subject": "java-engineer"
@@ -365,12 +330,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "In a switch expression, what does yield do?",
-      "options": [
-        "Pauses a thread",
-        "Returns a value from a case block",
-        "Breaks out of a loop",
-        "Throws an exception"
-      ],
+      "options": ["Pauses the current thread", "Returns a value from a case block", "Breaks out of an outer loop", "Throws an exception from the case"],
       "correct": 1,
       "explanation": "Used when a case body is a block.",
       "subject": "java-engineer"
@@ -422,12 +382,7 @@ export const pool: MasterPool = {
       "topic": "control-flow-and-enums",
       "section": "Control Flow & Enums",
       "question": "Why write if (user != null && user.isActive())?",
-      "options": [
-        "Style",
-        "&& short-circuits, so isActive() isn't called on null",
-        "It's faster to compile",
-        "It's required"
-      ],
+      "options": ["It's only a style preference in Java", "&& short-circuits, skipping the null call", "It compiles faster than nested ifs", "Java requires the null check first"],
       "correct": 1,
       "explanation": "This prevents a NullPointerException.",
       "subject": "java-engineer"
@@ -488,12 +443,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "Subclass constructor without super(...) compiles only if?",
-      "options": [
-        "Always",
-        "The parent has an accessible no-arg constructor",
-        "The parent is final",
-        "The child is abstract"
-      ],
+      "options": ["Always — Java inserts whichever call fits", "The parent has an accessible no-arg constructor", "The parent class is declared as final", "The child class is declared as abstract"],
       "correct": 1,
       "explanation": "Implicit super()."
     },
@@ -515,12 +465,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "Static blocks run?",
-      "options": [
-        "Per object",
-        "Once when the class loads",
-        "Never",
-        "Per method call"
-      ],
+      "options": ["Once for each object created", "Once, when the class loads", "Never, unless called directly", "On every method call"],
       "correct": 1,
       "explanation": "Class init."
     },
@@ -528,12 +473,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "A private constructor prevents?",
-      "options": [
-        "Inheritance only",
-        "Creating instances from outside the class",
-        "Static methods",
-        "Fields"
-      ],
+      "options": ["Inheritance from the class, and nothing else", "Creating instances from outside the class", "Declaring static methods in the class", "Declaring instance fields in the class"],
       "correct": 1,
       "explanation": "Controlled creation."
     },
@@ -541,12 +481,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "A final field must be assigned?",
-      "options": [
-        "Never",
-        "Exactly once by the end of construction",
-        "In every method",
-        "Only statically"
-      ],
+      "options": ["Never — final fields are optional", "Exactly once by the end of construction", "In every method that uses it", "Only in a static block"],
       "correct": 1,
       "explanation": "Definite assignment."
     },
@@ -567,12 +502,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "Why give Page Objects a constructor taking WebDriver?",
-      "options": [
-        "Required by Java",
-        "Each page gets the driver it needs to interact with the browser",
-        "Speed",
-        "Static access"
-      ],
+      "options": ["Java requires it for every page class you write", "Each page gets the driver it needs to drive the browser", "It makes navigation between pages noticeably faster", "So pages can be accessed statically from any test"],
       "correct": 1,
       "explanation": "Dependency."
     },
@@ -580,12 +510,7 @@ export const pool: MasterPool = {
       "topic": "classes-and-constructors",
       "section": "Classes and Constructors",
       "question": "Two constructors (int a) and (int b) in one class?",
-      "options": [
-        "Overloaded",
-        "Compile error — duplicate signature",
-        "Works",
-        "Runtime error"
-      ],
+      "options": ["They're overloaded correctly", "Compile error — duplicate signature", "It works; the second one wins", "A runtime error when called"],
       "correct": 1,
       "explanation": "Same types."
     },
@@ -607,12 +532,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "Why were default methods added to interfaces?",
-      "options": [
-        "To replace abstract classes",
-        "To add methods to interfaces without breaking existing implementations",
-        "For performance",
-        "To allow fields"
-      ],
+      "options": ["To replace abstract classes entirely", "To add methods without breaking implementers", "To make interface method calls faster", "To allow instance fields in interfaces"],
       "correct": 1,
       "explanation": "e.g. Collection.stream() was added this way.",
       "subject": "java-engineer"
@@ -621,12 +541,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "A class implements A and B, which both define default void hello(). What must it do?",
-      "options": [
-        "Nothing",
-        "Override hello() to resolve the conflict",
-        "Extend one of them",
-        "Mark hello() static"
-      ],
+      "options": ["Nothing — Java picks A's version", "Override hello() to resolve the conflict", "Extend one of the interfaces instead", "Mark hello() static in the class"],
       "correct": 1,
       "explanation": "Otherwise it's a compile error.",
       "subject": "java-engineer"
@@ -663,12 +578,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "What are fields declared in an interface?",
-      "options": [
-        "Instance fields",
-        "public static final constants",
-        "private variables",
-        "Not allowed"
-      ],
+      "options": ["Instance fields for each object", "public static final constants", "private variables for each object", "They aren't allowed in interfaces"],
       "correct": 1,
       "explanation": "They must be initialised.",
       "subject": "java-engineer"
@@ -691,12 +601,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "What makes an interface a functional interface?",
-      "options": [
-        "It has default methods",
-        "It has exactly one abstract method",
-        "It has no methods",
-        "It's annotated @Override"
-      ],
+      "options": ["It has at least one default method", "It has exactly one abstract method", "It has no methods at all", "It's annotated with @Override"],
       "correct": 1,
       "explanation": "Lambdas can implement it.",
       "subject": "java-engineer"
@@ -705,12 +610,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "What does @FunctionalInterface do?",
-      "options": [
-        "Makes it faster",
-        "Makes the compiler check there is exactly one abstract method",
-        "Generates a lambda",
-        "Nothing"
-      ],
+      "options": ["Makes the interface faster to call", "Compiler checks for one abstract method", "Generates a lambda implementation", "Nothing at all at compile time"],
       "correct": 1,
       "explanation": "It's optional but documents intent.",
       "subject": "java-engineer"
@@ -719,12 +619,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "What are private interface methods (Java 9+) for?",
-      "options": [
-        "Hiding constants",
-        "Sharing helper code between default methods",
-        "Overriding",
-        "Making the interface private"
-      ],
+      "options": ["Hiding the interface's constants", "Sharing helper code between defaults", "Overriding methods from Object", "Making the interface itself private"],
       "correct": 1,
       "explanation": "Implementers can't see them.",
       "subject": "java-engineer"
@@ -747,12 +642,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "A class inherits hello() from its superclass and a default hello() from an interface. Which wins?",
-      "options": [
-        "The interface default",
-        "The superclass method — classes win",
-        "Compile error",
-        "Neither runs"
-      ],
+      "options": ["The interface's default method", "The superclass method — classes win", "A compile error for the clash", "Neither of them runs"],
       "correct": 1,
       "explanation": "Class methods take priority over defaults.",
       "subject": "java-engineer"
@@ -790,12 +680,7 @@ export const pool: MasterPool = {
       "topic": "interfaces-and-default-methods",
       "section": "Interfaces and Default Methods",
       "question": "Can a default method read the implementing class's private fields?",
-      "options": [
-        "Yes",
-        "No — it can only call other interface methods",
-        "Only with super",
-        "Only if final"
-      ],
+      "options": ["Yes — defaults see every field", "No — it can only use interface methods", "Only by calling super", "Only if the fields are final"],
       "correct": 1,
       "explanation": "Defaults work through the interface's API.",
       "subject": "java-engineer"
@@ -804,12 +689,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What is encapsulation?",
-      "options": [
-        "Using many classes",
-        "Keeping fields private and exposing behaviour through methods",
-        "Inheriting from a parent",
-        "Writing interfaces"
-      ],
+      "options": ["Using many small classes in a package", "Keeping fields private, exposing behaviour via methods", "Inheriting fields and methods from a parent class", "Writing interfaces for every class"],
       "correct": 1,
       "explanation": "It protects an object's internal state.",
       "subject": "java-engineer"
@@ -818,12 +698,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What is method overloading?",
-      "options": [
-        "Same signature in a subclass",
-        "Same method name with different parameter lists in one class",
-        "Calling super",
-        "Making a method final"
-      ],
+      "options": ["The same signature redefined in a subclass", "The same name with different parameter lists", "Calling the parent's version with super", "Making a method final so it can't change"],
       "correct": 1,
       "explanation": "Resolved at compile time.",
       "subject": "java-engineer"
@@ -832,12 +707,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "When is the overriding method chosen?",
-      "options": [
-        "At compile time",
-        "At runtime, based on the object's actual type",
-        "At class loading",
-        "Never"
-      ],
+      "options": ["At compile time, from the variable type", "At runtime, from the object's actual type", "When the class is first loaded", "Never — the parent's always runs"],
       "correct": 1,
       "explanation": "Dynamic dispatch.",
       "subject": "java-engineer"
@@ -930,12 +800,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What breaks if you override equals() but not hashCode()?",
-      "options": [
-        "Nothing",
-        "Hash-based collections like HashSet and HashMap behave incorrectly",
-        "toString",
-        "Serialization only"
-      ],
+      "options": ["Nothing — equals is enough", "Hash collections like HashSet and HashMap misbehave", "toString starts returning wrong values", "Only serialization of the objects breaks"],
       "correct": 1,
       "explanation": "Equal objects must have equal hash codes.",
       "subject": "java-engineer"
@@ -958,12 +823,7 @@ export const pool: MasterPool = {
       "topic": "object-oriented-programming",
       "section": "OOP & Inheritance",
       "question": "What does marking a method final do?",
-      "options": [
-        "Makes it static",
-        "Prevents subclasses from overriding it",
-        "Makes it faster",
-        "Prevents calling it"
-      ],
+      "options": ["Makes the method static", "Stops subclasses overriding it", "Makes the method run faster", "Stops anyone calling it"],
       "correct": 1,
       "explanation": "Overloading is still allowed.",
       "subject": "java-engineer"
@@ -972,12 +832,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "What is the main benefit of List<String> over a raw List?",
-      "options": [
-        "Speed",
-        "Compile-time type checking with no casts needed",
-        "Smaller memory",
-        "Thread safety"
-      ],
+      "options": ["It runs faster than a raw List", "Compile-time type checks, with no casts", "It uses less memory than a raw List", "It's thread-safe, unlike a raw List"],
       "correct": 1,
       "explanation": "Errors are caught at compile time.",
       "subject": "java-engineer"
@@ -986,12 +841,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "What is type erasure?",
-      "options": [
-        "Deleting unused types",
-        "Generic type information being removed at runtime",
-        "A memory leak",
-        "A compiler optimisation for loops"
-      ],
+      "options": ["Deleting types that aren't used", "Generic type info removed at runtime", "A memory leak caused by generics", "A compiler optimisation for loops"],
       "correct": 1,
       "explanation": "List<String> and List<Integer> are both List at runtime.",
       "subject": "java-engineer"
@@ -1000,12 +850,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "Is List<int> valid Java?",
-      "options": [
-        "Yes",
-        "No — use the wrapper List<Integer>",
-        "Only in Java 21",
-        "Only for arrays"
-      ],
+      "options": ["Yes — primitives are allowed", "No — use the wrapper List<Integer>", "Only from Java 21 onwards", "Only for arrays of int"],
       "correct": 1,
       "explanation": "Type arguments must be reference types.",
       "subject": "java-engineer"
@@ -1098,12 +943,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "What does the diamond in new ArrayList<>() do?",
-      "options": [
-        "Makes a raw type",
-        "Lets the compiler infer the type arguments",
-        "Creates an array",
-        "Nothing"
-      ],
+      "options": ["Makes it a raw ArrayList", "Lets the compiler infer the type arguments", "Creates an array instead of a list", "Nothing — it's purely decorative"],
       "correct": 1,
       "explanation": "Saves repeating types.",
       "subject": "java-engineer"
@@ -1126,12 +966,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "What do you lose by using a raw List?",
-      "options": [
-        "Nothing",
-        "Type safety — the compiler warns of unchecked operations",
-        "Iteration",
-        "Sorting"
-      ],
+      "options": ["Nothing important at all in practice", "Type safety (unchecked warnings)", "The ability to iterate over it", "The ability to sort its elements"],
       "correct": 1,
       "explanation": "Raw types exist only for old code.",
       "subject": "java-engineer"
@@ -1140,12 +975,7 @@ export const pool: MasterPool = {
       "topic": "generics",
       "section": "Generics",
       "question": "What does <T extends Number & Comparable<T>> declare?",
-      "options": [
-        "Two type parameters",
-        "A single T that must satisfy both bounds",
-        "A union type",
-        "A compile error"
-      ],
+      "options": ["Two separate type parameters", "One T that must satisfy both bounds", "A union of Number or Comparable", "A compile error for the &"],
       "correct": 1,
       "explanation": "Multiple bounds use &.",
       "subject": "java-engineer"
@@ -1197,12 +1027,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What happens when you add a duplicate to a HashSet?",
-      "options": [
-        "It's stored twice",
-        "add returns false and the set is unchanged",
-        "An exception",
-        "It replaces the original"
-      ],
+      "options": ["It's stored a second time", "add returns false; the set is unchanged", "An exception is thrown", "It replaces the original element"],
       "correct": 1,
       "explanation": "Sets hold unique elements.",
       "subject": "java-engineer"
@@ -1268,12 +1093,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What is the difference between map and flatMap?",
-      "options": [
-        "None",
-        "flatMap flattens each element's stream into one stream",
-        "map is terminal",
-        "flatMap sorts"
-      ],
+      "options": ["There's no difference at all", "flatMap flattens each element's stream into one", "map is a terminal operation; flatMap isn't", "flatMap sorts the elements as it maps them"],
       "correct": 1,
       "explanation": "Useful for lists of lists.",
       "subject": "java-engineer"
@@ -1296,12 +1116,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What does Collectors.groupingBy(Order::getStatus) produce?",
-      "options": [
-        "A List",
-        "A Map from status to a list of orders",
-        "A Set",
-        "A count"
-      ],
+      "options": ["A List of the orders", "A Map from status to lists of orders", "A Set of the statuses", "A count of orders per status"],
       "correct": 1,
       "explanation": "Group elements by a key.",
       "subject": "java-engineer"
@@ -1310,12 +1125,7 @@ export const pool: MasterPool = {
       "topic": "collections-and-streams",
       "section": "Strings & Collections",
       "question": "What does List.of(1, 2).add(3) do?",
-      "options": [
-        "Adds 3",
-        "Throws UnsupportedOperationException",
-        "Returns false",
-        "Creates a new list"
-      ],
+      "options": ["Adds 3 to the end of the list", "Throws UnsupportedOperationException", "Returns false and keeps the list", "Creates a new list containing 3"],
       "correct": 1,
       "explanation": "List.of returns an immutable list.",
       "subject": "java-engineer"
@@ -1444,12 +1254,7 @@ export const pool: MasterPool = {
       "topic": "streams-api",
       "section": "Streams API",
       "question": "Flatten List<List<String>>?",
-      "options": [
-        "map",
-        "flatMap(List::stream)",
-        "filter",
-        "peek"
-      ],
+      "options": ["map(List::stream)", "flatMap(List::stream)", "filter(List::isEmpty)", "peek(List::stream)"],
       "correct": 1,
       "explanation": "flatMap."
     },
@@ -1457,12 +1262,7 @@ export const pool: MasterPool = {
       "topic": "streams-api",
       "section": "Streams API",
       "question": "toMap with duplicate keys and no merge function?",
-      "options": [
-        "Keeps last",
-        "IllegalStateException",
-        "Keeps first",
-        "Ignores"
-      ],
+      "options": ["It keeps the last value", "IllegalStateException", "It keeps the first value", "It ignores the duplicates"],
       "correct": 1,
       "explanation": "Provide merge."
     },
@@ -1509,12 +1309,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What does thread.start() do that thread.run() doesn't?",
-      "options": [
-        "Nothing",
-        "Creates a new thread that runs run()",
-        "Runs faster",
-        "Stops the thread"
-      ],
+      "options": ["Nothing — they're the same", "Creates a new thread that runs run()", "Runs the task noticeably faster", "Stops the thread when it's done"],
       "correct": 1,
       "explanation": "Calling run() directly runs on the current thread.",
       "subject": "java-engineer"
@@ -1523,12 +1318,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What happens if you call start() twice on the same Thread?",
-      "options": [
-        "It runs twice",
-        "IllegalThreadStateException",
-        "It's ignored",
-        "Deadlock"
-      ],
+      "options": ["It runs the task twice", "IllegalThreadStateException", "The second call is ignored", "It causes a deadlock"],
       "correct": 1,
       "explanation": "A thread can be started only once.",
       "subject": "java-engineer"
@@ -1537,12 +1327,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What does synchronized on a method guarantee?",
-      "options": [
-        "The method is faster",
-        "Only one thread at a time executes it for the same lock",
-        "No exceptions",
-        "It runs on a new thread"
-      ],
+      "options": ["The method runs faster than unsynchronized", "One thread at a time per lock", "No exceptions can escape the method", "It runs on a new thread on each call"],
       "correct": 1,
       "explanation": "Mutual exclusion.",
       "subject": "java-engineer"
@@ -1551,12 +1336,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "Why is count++ unsafe when shared between threads?",
-      "options": [
-        "It's too slow",
-        "It's read-modify-write, not atomic, so updates can be lost",
-        "It throws",
-        "It's always safe"
-      ],
+      "options": ["It's too slow for shared counters", "Read-modify-write, so updates get lost", "It throws when two threads collide", "It's always safe for int fields"],
       "correct": 1,
       "explanation": "A race condition.",
       "subject": "java-engineer"
@@ -1579,12 +1359,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What does volatile guarantee?",
-      "options": [
-        "Atomic updates",
-        "Visibility of writes to other threads",
-        "Mutual exclusion",
-        "Thread priority"
-      ],
+      "options": ["Atomic updates to the variable", "Visibility of writes to other threads", "Mutual exclusion between threads", "A higher priority for the thread"],
       "correct": 1,
       "explanation": "It doesn't make ++ atomic.",
       "subject": "java-engineer"
@@ -1593,12 +1368,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "Why use an ExecutorService rather than new Thread() for every task?",
-      "options": [
-        "It's required",
-        "It reuses a pool of threads and manages task submission",
-        "Threads become daemon",
-        "It disables exceptions"
-      ],
+      "options": ["Java requires executors for tasks", "It reuses pooled threads and manages tasks", "All threads become daemon threads", "It disables exceptions in tasks"],
       "correct": 1,
       "explanation": "Creating threads is costly.",
       "subject": "java-engineer"
@@ -1607,12 +1377,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What does future.get() do?",
-      "options": [
-        "Returns immediately",
-        "Blocks until the task's result is available",
-        "Cancels the task",
-        "Starts the task"
-      ],
+      "options": ["Returns immediately with null", "Blocks until the result is available", "Cancels the running task", "Starts the task if it's idle"],
       "correct": 1,
       "explanation": "Use a timeout overload to avoid waiting forever.",
       "subject": "java-engineer"
@@ -1621,12 +1386,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "What is a deadlock?",
-      "options": [
-        "A crashed thread",
-        "Two or more threads each waiting forever for a lock the other holds",
-        "A slow thread",
-        "An infinite loop"
-      ],
+      "options": ["A thread that has crashed with an error", "Threads each forever awaiting the other's lock", "A thread that runs very slowly under load", "A loop that never ends on its own"],
       "correct": 1,
       "explanation": "Acquire locks in a consistent order.",
       "subject": "java-engineer"
@@ -1649,12 +1409,7 @@ export const pool: MasterPool = {
       "topic": "multithreading",
       "section": "Concurrency & Threading",
       "question": "Where must wait() be called?",
-      "options": [
-        "Anywhere",
-        "Inside a synchronized block on the same object",
-        "Only in main",
-        "Only in static methods"
-      ],
+      "options": ["Anywhere in the code, in any method", "In a synchronized block on that object", "Only inside the main method of the app", "Only inside static methods of the class"],
       "correct": 1,
       "explanation": "Otherwise IllegalMonitorStateException.",
       "subject": "java-engineer"

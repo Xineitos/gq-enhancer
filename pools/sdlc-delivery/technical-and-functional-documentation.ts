@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why isn't a README enough as systems grow?",
-      "options": [
-        "Teams need documents that explain decisions, design and behaviour",
-        "READMEs are banned",
-        "Systems shrink",
-        "No one reads docs"
-      ],
+      "options": ["Teams need docs on decisions, design and behaviour", "READMEs aren't allowed in large repositories", "Systems get simpler as they grow", "No one reads docs once a system is large"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "An ADR explains why the team chose a message queue. What does it prevent?",
-      "options": [
-        "All bugs",
-        "Deployment",
-        "A new engineer undoing the decision without understanding it",
-        "Testing"
-      ],
+      "options": ["Every bug in that part of the system", "Deployments of the message queue", "A newcomer reversing it unknowingly", "Testing of the queue integration"],
       "correct": 2,
       "explanation": "Use case 1."
     },
@@ -58,48 +48,28 @@ export const pool: TopicPool = {
     {
       "section": "Requirements and design documents",
       "question": "What is a software requirements specification?",
-      "options": [
-        "A database dump",
-        "The agreed requirements, functional and non-functional",
-        "A release note",
-        "A bug list"
-      ],
+      "options": ["A dump of the database schema", "Agreed functional and non-functional needs", "The notes for a particular release", "A list of known bugs and workarounds"],
       "correct": 1,
       "explanation": "SRS."
     },
     {
       "section": "Requirements and design documents",
       "question": "What does an architecture diagram show?",
-      "options": [
-        "Database rows",
-        "The main components and how they connect",
-        "Test results",
-        "Staff schedules"
-      ],
+      "options": ["Rows stored in the main database", "Main components and how they connect", "Results from the latest test run", "Staff on-call schedules per service"],
       "correct": 1,
       "explanation": "Architecture."
     },
     {
       "section": "Requirements and design documents",
       "question": "What does an entity relationship diagram show?",
-      "options": [
-        "The UI layout",
-        "The release schedule",
-        "The team structure",
-        "The data model and relationships"
-      ],
+      "options": ["The UI layout", "The release schedule", "The team structure", "The data model and relations"],
       "correct": 3,
       "explanation": "ERD."
     },
     {
       "section": "Requirements and design documents",
       "question": "What does a sequence diagram show?",
-      "options": [
-        "The database schema",
-        "The org chart",
-        "The order of interactions between components for a workflow",
-        "A bug's severity"
-      ],
+      "options": ["The database schema and its keys", "The organisation chart for the team", "The order of calls between components", "The severity of each open bug"],
       "correct": 2,
       "explanation": "Sequence."
     },
@@ -154,36 +124,21 @@ export const pool: TopicPool = {
     {
       "section": "API documentation and ADRs",
       "question": "What else can an OpenAPI spec be used for?",
-      "options": [
-        "Generating salaries",
-        "Designing logos",
-        "Nothing",
-        "Generating clients and tests"
-      ],
+      "options": ["Generating payroll reports", "Designing logos and icons", "Nothing beyond docs", "Generating clients and tests"],
       "correct": 3,
       "explanation": "Generation."
     },
     {
       "section": "API documentation and ADRs",
       "question": "What is an ADR?",
-      "options": [
-        "A database backup",
-        "A release script",
-        "An Architecture Decision Record capturing one important decision",
-        "A test plan"
-      ],
+      "options": ["A backup of the production database", "A script that runs each release", "A record of one key architecture decision", "A plan describing what will be tested"],
       "correct": 2,
       "explanation": "ADR."
     },
     {
       "section": "API documentation and ADRs",
       "question": "What does an ADR contain?",
-      "options": [
-        "Only the decision",
-        "Only code",
-        "Only the date",
-        "Context, options considered, the decision and its consequences"
-      ],
+      "options": ["Only the final decision, briefly", "Only code samples for the decision", "Only the date the decision was made", "Context, options, decision, consequences"],
       "correct": 3,
       "explanation": "ADR contents."
     },
@@ -202,12 +157,7 @@ export const pool: TopicPool = {
     {
       "section": "API documentation and ADRs",
       "question": "Why record the options that were rejected?",
-      "options": [
-        "To fill space",
-        "To confuse readers",
-        "It's not useful",
-        "So readers understand why the chosen option won"
-      ],
+      "options": ["To fill space in the document", "To confuse future readers", "It isn't useful at all", "So readers see why the choice won"],
       "correct": 3,
       "explanation": "Reasoning."
     },
@@ -226,36 +176,21 @@ export const pool: TopicPool = {
     {
       "section": "User and test documentation",
       "question": "What does a test plan describe?",
-      "options": [
-        "Test results",
-        "Release notes",
-        "What will be tested, how and with what data",
-        "User workflows"
-      ],
+      "options": ["The results of the tests already run", "The notes for the upcoming release", "What's tested, how, and with what data", "The workflows the users will follow"],
       "correct": 2,
       "explanation": "Test plan."
     },
     {
       "section": "User and test documentation",
       "question": "What does a test report describe?",
-      "options": [
-        "What was tested and the results",
-        "What will be tested",
-        "How to install the app",
-        "Who to hire"
-      ],
+      "options": ["What was tested and the results", "What will be tested next sprint", "How to install the app", "Who to hire for QA"],
       "correct": 0,
       "explanation": "Test report."
     },
     {
       "section": "User and test documentation",
       "question": "What do release notes and changelogs record?",
-      "options": [
-        "Who wrote each line",
-        "What changed in each version",
-        "Server costs",
-        "Customer names"
-      ],
+      "options": ["Who wrote each line of code", "What changed in each version", "Server costs per month", "Customer names per release"],
       "correct": 1,
       "explanation": "Changes."
     },
@@ -274,36 +209,21 @@ export const pool: TopicPool = {
     {
       "section": "Documentation reviews",
       "question": "How should documents be reviewed?",
-      "options": [
-        "Not at all",
-        "Only for spelling",
-        "Like code: for accuracy, clarity and completeness",
-        "Only by the author"
-      ],
+      "options": ["Not at all once they're written", "Only for spelling and grammar", "Like code: accuracy, clarity, completeness", "Only by the author who wrote them"],
       "correct": 2,
       "explanation": "Reviews."
     },
     {
       "section": "Documentation reviews",
       "question": "Who should review a document?",
-      "options": [
-        "Someone other than the author",
-        "Only the author",
-        "No one",
-        "A compiler"
-      ],
+      "options": ["Someone other than the author", "Only the original author", "No one — docs aren't reviewed", "An automated spell checker"],
       "correct": 0,
       "explanation": "Fresh eyes."
     },
     {
       "section": "Practical: a documentation package",
       "question": "Which items are in the documentation package practical?",
-      "options": [
-        "Only a README",
-        "Only code comments",
-        "Only screenshots",
-        "Requirements, architecture and sequence diagrams, an OpenAPI spec, an ADR, a user guide, a test report and release notes"
-      ],
+      "options": ["Only a README for the project, kept up to date after every sprint", "Only code comments throughout the repository's source files", "Only screenshots of every screen in the finished application", "Requirements, diagrams, OpenAPI, ADR, user guide, test report, release notes"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -334,24 +254,14 @@ export const pool: TopicPool = {
     {
       "section": "Level 2 exit criteria",
       "question": "Which is NOT a Level 2 exit criterion?",
-      "options": [
-        "Integrate multiple systems",
-        "Develop structured test plans",
-        "Produce professional documentation",
-        "Hand over a system to another team with no verbal instructions"
-      ],
+      "options": ["Integrate multiple systems", "Develop structured test plans", "Produce professional documentation", "Hand over with no verbal instructions"],
       "correct": 3,
       "explanation": "That's Level 3."
     },
     {
       "section": "Requirements and design documents",
       "question": "Which document captures both functional and non-functional requirements?",
-      "options": [
-        "Sequence diagram",
-        "Changelog",
-        "ERD",
-        "Software requirements specification"
-      ],
+      "options": ["A sequence diagram", "The changelog", "An ERD", "The SRS"],
       "correct": 3,
       "explanation": "SRS."
     },
@@ -382,36 +292,21 @@ export const pool: TopicPool = {
     {
       "section": "Documentation reviews",
       "question": "Why review docs for completeness?",
-      "options": [
-        "Docs are always complete",
-        "Missing steps or sections make docs fail their readers",
-        "It's decoration",
-        "Completeness doesn't matter"
-      ],
+      "options": ["Docs are always complete when written", "Missing steps make docs fail readers", "It's purely for decoration", "Completeness doesn't really matter"],
       "correct": 1,
       "explanation": "Completeness."
     },
     {
       "section": "Requirements and design documents",
       "question": "Which diagram would help a new engineer understand the system's main parts fastest?",
-      "options": [
-        "ERD only",
-        "Test report",
-        "Changelog",
-        "Architecture diagram"
-      ],
+      "options": ["The ERD", "The test report", "The changelog", "An architecture diagram"],
       "correct": 3,
       "explanation": "Overview."
     },
     {
       "section": "API documentation and ADRs",
       "question": "An ADR's 'consequences' section describes what?",
-      "options": [
-        "The author's feelings",
-        "The effects, good and bad, of the decision",
-        "The project budget",
-        "Nothing"
-      ],
+      "options": ["The author's feelings about it", "Its effects, good and bad", "The project budget", "Nothing in particular"],
       "correct": 1,
       "explanation": "Consequences."
     },
@@ -454,12 +349,7 @@ export const pool: TopicPool = {
     {
       "section": "API documentation and ADRs",
       "question": "Why generate API clients from an OpenAPI spec?",
-      "options": [
-        "It's decorative",
-        "It replaces testing entirely",
-        "Clients stay consistent with the documented API",
-        "It slows teams"
-      ],
+      "options": ["It's purely decorative for the API", "It replaces the need for any testing", "Clients match the documented API", "It slows the teams down overall"],
       "correct": 2,
       "explanation": "Consistency."
     },
@@ -502,24 +392,14 @@ export const pool: TopicPool = {
     {
       "section": "Requirements and design documents",
       "question": "Which document would a DBA check before changing a table relationship?",
-      "options": [
-        "The user guide",
-        "The entity relationship diagram",
-        "The changelog",
-        "The README only"
-      ],
+      "options": ["The user guide", "The ERD", "The changelog", "The README only"],
       "correct": 1,
       "explanation": "ERD."
     },
     {
       "section": "API documentation and ADRs",
       "question": "Where should API documentation come from to stay accurate?",
-      "options": [
-        "Memory",
-        "Screenshots",
-        "A maintained OpenAPI spec",
-        "Old emails"
-      ],
+      "options": ["Memory of the API's behaviour", "Screenshots of past responses", "A maintained OpenAPI spec", "Old email threads about it"],
       "correct": 2,
       "explanation": "Spec."
     },
@@ -538,24 +418,14 @@ export const pool: TopicPool = {
     {
       "section": "User and test documentation",
       "question": "A test report says 40 of 42 tests passed. What else should it state?",
-      "options": [
-        "Which 2 failed and their impact",
-        "Nothing else",
-        "The tester's hobbies",
-        "The weather"
-      ],
+      "options": ["Which 2 failed and their impact", "Nothing else — 40 passed", "The tester's name only", "The time the run started"],
       "correct": 0,
       "explanation": "Detail."
     },
     {
       "section": "Requirements and design documents",
       "question": "Why include non-functional requirements in the specification?",
-      "options": [
-        "They don't matter",
-        "Only functional ones count",
-        "For decoration",
-        "Performance, security and availability needs must be agreed too"
-      ],
+      "options": ["They don't really matter for delivery", "Only functional requirements need agreeing", "They're included only for completeness", "Performance, security, availability must be agreed"],
       "correct": 3,
       "explanation": "NFRs."
     },
@@ -586,24 +456,14 @@ export const pool: TopicPool = {
     {
       "section": "Documentation reviews",
       "question": "Which three qualities does a documentation review check?",
-      "options": [
-        "Colour, font and length",
-        "Accuracy, clarity and completeness",
-        "Speed, cost and size",
-        "None"
-      ],
+      "options": ["Colour, font and length", "Accuracy, clarity, completeness", "Speed, cost and size", "None of these"],
       "correct": 1,
       "explanation": "Review checks."
     },
     {
       "section": "Practical: a documentation package",
       "question": "What does the documentation package prove?",
-      "options": [
-        "You can document an integrated system professionally",
-        "That you can design logos",
-        "Nothing",
-        "That docs are optional"
-      ],
+      "options": ["You can document an integrated system well", "That you can design logos and diagrams", "Nothing in particular", "That documentation is optional"],
       "correct": 0,
       "explanation": "Purpose."
     }

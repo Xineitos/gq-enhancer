@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why is reconciliation one of the most common fintech engineering jobs?",
-      "options": [
-        "Money is only safe when every record agrees, and reconciliation proves it",
-        "It's a marketing task",
-        "It only happens once a year",
-        "Banks don't reconcile"
-      ],
+      "options": ["Money is only safe when records agree, and it proves it", "It's mostly a marketing task for the finance team", "It only needs to happen once a year at audit", "Banks don't actually reconcile their records"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "Your ledger says a payment settled but the processor report doesn't have it. What do you do?",
-      "options": [
-        "Investigate the gap as a reconciliation exception",
-        "Ignore it",
-        "Delete the ledger entry",
-        "Close the account"
-      ],
+      "options": ["Investigate the gap as a reconciliation exception", "Ignore it until the next month-end close", "Delete the ledger entry so they match", "Close the customer's account to be safe"],
       "correct": 0,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "Unexplained amounts sit in a suspense account. What should happen?",
-      "options": [
-        "They stay there permanently",
-        "They become profit",
-        "They should be investigated and cleared",
-        "They're deleted"
-      ],
+      "options": ["They stay there permanently as a buffer", "They become profit at the end of the year", "They should be investigated and cleared", "They're deleted once a month has passed"],
       "correct": 2,
       "explanation": "Use case 3."
     },
@@ -82,12 +67,7 @@ export const pool: TopicPool = {
     {
       "section": "Authorization, clearing and settlement",
       "question": "What is a clearing house?",
-      "options": [
-        "A bank branch",
-        "An organisation that receives transactions from many banks, calculates what each owes and arranges settlement",
-        "A card issuer",
-        "A credit bureau"
-      ],
+      "options": ["A local bank branch that handles cash", "A body that works out what banks owe and settles", "A card issuer that approves transactions", "A credit bureau that scores borrowers"],
       "correct": 1,
       "explanation": "Clearing house."
     },
@@ -106,48 +86,28 @@ export const pool: TopicPool = {
     {
       "section": "Authorization, clearing and settlement",
       "question": "Are authorization, clearing and settlement the same thing?",
-      "options": [
-        "No, they're three different steps",
-        "Yes",
-        "Only for cards",
-        "Only for wires"
-      ],
+      "options": ["No — they're three different steps", "Yes — they're the same step", "Only for card payments", "Only for wire transfers"],
       "correct": 0,
       "explanation": "Distinct."
     },
     {
       "section": "Settlement concepts",
       "question": "What is finality?",
-      "options": [
-        "The first step of a payment",
-        "A type of fee",
-        "The point after which a settled payment can't be reversed by the system",
-        "A customer complaint"
-      ],
+      "options": ["The first step of every payment", "A type of fee charged on transfers", "When a settled payment can no longer be undone", "A formal complaint raised by a customer"],
       "correct": 2,
       "explanation": "Finality."
     },
     {
       "section": "Settlement concepts",
       "question": "What are settlement cycles?",
-      "options": [
-        "The schedule of settlement runs",
-        "Loan repayment plans",
-        "Card expiry dates",
-        "Interest periods"
-      ],
+      "options": ["The schedule of settlement runs", "Loan repayment schedules", "Card expiry dates", "Interest calculation periods"],
       "correct": 0,
       "explanation": "Cycles."
     },
     {
       "section": "Settlement concepts",
       "question": "What does end-of-day processing do?",
-      "options": [
-        "Opens new accounts",
-        "Closes the day, posts interest and fees and produces reports",
-        "Approves card payments",
-        "Issues currency"
-      ],
+      "options": ["Opens new accounts for the next day", "Closes the day, posts interest and fees, reports", "Approves the day's pending card payments", "Issues new currency for the next day"],
       "correct": 1,
       "explanation": "EOD."
     },
@@ -190,12 +150,7 @@ export const pool: TopicPool = {
     {
       "section": "What reconciliation compares",
       "question": "Which records does reconciliation match?",
-      "options": [
-        "Customer emails",
-        "Bank statements, processor reports and settlement reports against the ledger",
-        "Staff rotas",
-        "Marketing reports"
-      ],
+      "options": ["Customer emails sent in about payments", "Bank, processor and settlement reports vs the ledger", "Staff rotas that each branch publishes", "Marketing reports prepared for each product"],
       "correct": 1,
       "explanation": "Sources."
     },
@@ -238,36 +193,21 @@ export const pool: TopicPool = {
     {
       "section": "Suspense accounts",
       "question": "What is a suspense account?",
-      "options": [
-        "A permanent profit account",
-        "A customer savings account",
-        "A temporary account holding amounts that can't yet be matched or allocated",
-        "A frozen account"
-      ],
+      "options": ["A permanent account for the bank's profit", "A savings account for a customer", "A temporary account for unmatched amounts", "A frozen account under investigation"],
       "correct": 2,
       "explanation": "Suspense."
     },
     {
       "section": "Suspense accounts",
       "question": "Why use a suspense account?",
-      "options": [
-        "So the books still balance while an item is investigated",
-        "To hide fraud",
-        "To earn interest",
-        "To avoid reconciliation"
-      ],
+      "options": ["So the books balance while it's investigated", "To hide fraud from the auditors", "To earn interest on the unmatched amounts", "To avoid doing reconciliation at all"],
       "correct": 0,
       "explanation": "Purpose."
     },
     {
       "section": "Suspense accounts",
       "question": "Should items be left in suspense indefinitely?",
-      "options": [
-        "Yes",
-        "No, they must be resolved and cleared",
-        "Only small amounts",
-        "Only at month end"
-      ],
+      "options": ["Yes — they can stay indefinitely", "No — they must be resolved and cleared", "Only small amounts may stay there", "Only until the month end, then they're kept"],
       "correct": 1,
       "explanation": "Clear them."
     },
@@ -346,12 +286,7 @@ export const pool: TopicPool = {
     {
       "section": "Exception resolution",
       "question": "After identifying an exception, what comes next?",
-      "options": [
-        "Ignore it",
-        "Write it off immediately",
-        "Investigate the source records and find the cause",
-        "Email the customer"
-      ],
+      "options": ["Ignore it, since it's been logged", "Write it off immediately as a loss", "Investigate the source records for the cause", "Email the customer to ask what happened"],
       "correct": 2,
       "explanation": "Investigate."
     },
@@ -382,24 +317,14 @@ export const pool: TopicPool = {
     {
       "section": "Practical: reconcile three reports",
       "question": "Which three reports does the practical reconcile?",
-      "options": [
-        "A ledger, a processor report and a settlement report",
-        "Three customer statements",
-        "Three card designs",
-        "Three marketing plans"
-      ],
+      "options": ["A ledger, a processor report and a settlement report", "Three customer statements from different months", "Three card designs for the new product range", "Three marketing plans for the next quarter"],
       "correct": 0,
       "explanation": "Practical."
     },
     {
       "section": "Practical: reconcile three reports",
       "question": "For each mismatch in the practical, what must you decide?",
-      "options": [
-        "Which record is wrong, then write the correcting entries",
-        "Which customer to blame",
-        "Which bank to close",
-        "Nothing"
-      ],
+      "options": ["Which record is wrong, then the correcting entries", "Which customer is to blame for the mismatch", "Which bank should be closed because of it", "Nothing — mismatches resolve themselves"],
       "correct": 0,
       "explanation": "Practical."
     },
@@ -442,12 +367,7 @@ export const pool: TopicPool = {
     {
       "section": "What reconciliation compares",
       "question": "Why reconcile processor reports with the ledger daily?",
-      "options": [
-        "Regulators ban it",
-        "To catch missing, duplicate and mismatched items quickly",
-        "To slow processing",
-        "It's optional decoration"
-      ],
+      "options": ["Regulators ban reconciling it that often", "To catch missing or mismatched items fast", "To slow processing down for extra checks", "It's optional decoration for the reports"],
       "correct": 1,
       "explanation": "Timeliness."
     },
@@ -466,12 +386,7 @@ export const pool: TopicPool = {
     {
       "section": "Exception resolution",
       "question": "A $50 difference is found between ledger and settlement. Can you just adjust the total to match?",
-      "options": [
-        "No, find the cause and correct the specific record with proper entries",
-        "Yes, always",
-        "Only if it's small",
-        "Only at year end"
-      ],
+      "options": ["No — find and fix the specific record", "Yes, always, to keep the books tidy", "Only if the difference is small enough", "Only at year end, during the audit"],
       "correct": 0,
       "explanation": "No plugs."
     },
@@ -490,24 +405,14 @@ export const pool: TopicPool = {
     {
       "section": "Authorization, clearing and settlement",
       "question": "Clearing vs settlement: which calculates and which pays?",
-      "options": [
-        "Clearing calculates obligations; settlement pays them",
-        "Settlement calculates; clearing pays",
-        "Both pay",
-        "Neither"
-      ],
+      "options": ["Clearing works out obligations; settlement pays them", "Settlement works out obligations; clearing pays them", "Both of them pay the obligations", "Neither of them pays anything"],
       "correct": 0,
       "explanation": "Roles."
     },
     {
       "section": "Common discrepancies",
       "question": "Name the four common discrepancy types in the lesson.",
-      "options": [
-        "Fraud, theft, typos, interest",
-        "Debits, credits, holds, fees",
-        "Gross, net, final, intraday",
-        "Missing, duplicate, unmatched and timing differences"
-      ],
+      "options": ["Fraud, theft, typos and interest", "Debits, credits, holds and fees", "Gross, net, final and intraday", "Missing, duplicate, unmatched, timing"],
       "correct": 3,
       "explanation": "Four types."
     },
@@ -526,36 +431,21 @@ export const pool: TopicPool = {
     {
       "section": "Settlement concepts",
       "question": "Why does finality matter to banks?",
-      "options": [
-        "It sets interest rates",
-        "It issues cards",
-        "It opens accounts",
-        "It tells them when a payment is irrevocable"
-      ],
+      "options": ["It sets the interest rates for loans", "It issues cards to customers", "It opens accounts for customers", "It shows when a payment is irrevocable"],
       "correct": 3,
       "explanation": "Certainty."
     },
     {
       "section": "What reconciliation compares",
       "question": "A ledger entry and processor record have the same amount and date but different statuses. Are they matched?",
-      "options": [
-        "Yes, perfectly",
-        "Not fully; the status mismatch needs investigation",
-        "Status doesn't matter",
-        "They're duplicates"
-      ],
+      "options": ["Yes — they match perfectly on all fields", "Not fully — the status difference needs checking", "Status doesn't matter when matching records", "They're duplicates of each other, so delete one"],
       "correct": 1,
       "explanation": "All fields."
     },
     {
       "section": "Exception resolution",
       "question": "Why document every resolution?",
-      "options": [
-        "So there's an audit trail and the cause can be prevented in future",
-        "To fill disk space",
-        "It's optional",
-        "For marketing"
-      ],
+      "options": ["An audit trail, and the cause can be prevented", "To fill up disk space on the servers", "It's optional, depending on the team", "For marketing material about reliability"],
       "correct": 0,
       "explanation": "Audit."
     },
@@ -574,12 +464,7 @@ export const pool: TopicPool = {
     {
       "section": "Suspense accounts",
       "question": "Does using a suspense account keep debits equal to credits?",
-      "options": [
-        "No",
-        "Only for loans",
-        "Yes, the books still balance",
-        "Only for cards"
-      ],
+      "options": ["No — the books go out of balance", "Only for loan accounts", "Yes — the books still balance", "Only for card accounts"],
       "correct": 2,
       "explanation": "Balance."
     },

@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What does the basic Postgres integration give you?",
-      "options": [
-        "Health metrics like connections, cache hit rate and replication lag",
-        "Explain plans",
-        "Query samples",
-        "Wait events per query"
-      ],
+      "options": ["Health metrics: connections, cache hits, replication lag", "Explain plans for every slow query the database runs", "Query samples showing the full SQL text of each query", "Wait events broken down for every individual query"],
       "correct": 0,
       "explanation": "Integration level."
     },
     {
       "section": "Concepts",
       "question": "What does DBM add beyond the integration?",
-      "options": [
-        "Query samples, explain plans, wait events and active sessions",
-        "Only CPU",
-        "Only disk space",
-        "Only uptime"
-      ],
+      "options": ["Query samples, explain plans, wait events, sessions", "Only CPU usage on the database host itself", "Only disk space used by each of the databases", "Only uptime and the restart history of the server"],
       "correct": 0,
       "explanation": "Query level."
     },
     {
       "section": "Concepts",
       "question": "Which Postgres extension does DBM rely on?",
-      "options": [
-        "postgis",
-        "pgcrypto",
-        "pg_stat_statements",
-        "uuid-ossp"
-      ],
+      "options": ["postgis, for spatial query stats", "pgcrypto, for encrypted stats", "pg_stat_statements", "uuid-ossp, for query ids"],
       "correct": 2,
       "explanation": "Query stats."
     },
@@ -58,96 +43,56 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "How does the Agent connect to the database?",
-      "options": [
-        "As a read-only datadog user",
-        "As the superuser",
-        "Through SSH",
-        "Anonymously"
-      ],
+      "options": ["As a read-only datadog user", "As the database superuser account", "Through an SSH tunnel to the host", "Anonymously, with no credentials"],
       "correct": 0,
       "explanation": "Least privilege."
     },
     {
       "section": "Concepts",
       "question": "Which tracer setting links SQL queries to traces?",
-      "options": [
-        "DD_LOGS=off",
-        "DD_SITE=eu",
-        "DD_PROFILING=false",
-        "DD_DBM_PROPAGATION_MODE=full"
-      ],
+      "options": ["DD_LOGS_INJECTION=false", "DD_SITE=datadoghq.eu", "DD_PROFILING_ENABLED=false", "DD_DBM_PROPAGATION_MODE=full"],
       "correct": 3,
       "explanation": "Trace context in SQL."
     },
     {
       "section": "Concepts",
       "question": "What does propagating trace context into SQL let you do?",
-      "options": [
-        "Encrypt queries",
-        "Skip indexes",
-        "Jump from a slow trace to the exact query and back",
-        "Delete slow queries"
-      ],
+      "options": ["Encrypt every query the app sends", "Skip indexes on traced queries", "Jump from a slow trace to its exact query", "Delete slow queries automatically"],
       "correct": 2,
       "explanation": "Two-way link."
     },
     {
       "section": "Concepts",
       "question": "Why sort queries by total time instead of average?",
-      "options": [
-        "Averages are always wrong",
-        "A fast query called millions of times can cost more than one slow query",
-        "Total time is smaller",
-        "It's the default only"
-      ],
+      "options": ["Averages are always wrong for SQL", "A fast query run millions of times can cost the most", "Total time is smaller and easier to read", "It's only the default sort order in DBM"],
       "correct": 1,
       "explanation": "Aggregate impact."
     },
     {
       "section": "Concepts",
       "question": "Which signals should you watch in DBM?",
-      "options": [
-        "Total time, lock waits, pool saturation, rows examined vs returned",
-        "Only uptime",
-        "Only disk size",
-        "Only user count"
-      ],
+      "options": ["Total time, lock waits, pool use, rows read vs returned", "Only uptime and restarts of the database server", "Only disk size and how fast it grows over time", "Only the number of users connected at any time"],
       "correct": 0,
       "explanation": "What to watch."
     },
     {
       "section": "Concepts",
       "question": "Many rows examined but few returned suggests?",
-      "options": [
-        "A healthy query",
-        "Too much cache",
-        "A network issue",
-        "A missing index or inefficient query"
-      ],
+      "options": ["A healthy, well-indexed query", "Too much memory given to the cache", "A network issue between app and DB", "A missing index or inefficient query"],
       "correct": 3,
       "explanation": "Scan waste."
     },
     {
       "section": "Concepts",
       "question": "What is an explain plan?",
-      "options": [
-        "A backup",
-        "A log level",
-        "A dashboard",
-        "How the database will execute a query"
-      ],
+      "options": ["A backup of the database's tables", "A log level for the database server", "A dashboard of query performance", "How the database will execute a query"],
       "correct": 3,
       "explanation": "Execution strategy."
     },
     {
       "section": "Concepts",
       "question": "A sequential scan over 100,000 rows in a plan usually means?",
-      "options": [
-        "Perfect performance",
-        "No usable index for the filter",
-        "Cache is full",
-        "Replication lag"
-      ],
+      "options": ["Perfect performance for the query", "No usable index for the filter", "The cache is full and must be cleared", "Replication lag on the primary"],
       "correct": 1,
       "explanation": "Full scan."
     },
@@ -166,36 +111,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What are wait events?",
-      "options": [
-        "Scheduled jobs",
-        "Alerts",
-        "What a query session is waiting on, like locks or I/O",
-        "Dashboards"
-      ],
+      "options": ["Scheduled jobs that run in the database", "Alerts raised when a query is slow", "What a session is waiting on, e.g. locks or I/O", "Dashboards showing queries over time"],
       "correct": 2,
       "explanation": "Waiting time."
     },
     {
       "section": "Concepts",
       "question": "Lock waits in DBM indicate?",
-      "options": [
-        "Fast queries",
-        "Idle database",
-        "Sessions blocked by other transactions",
-        "Healthy cache"
-      ],
+      "options": ["Fast queries that finish instantly", "An idle database with no traffic", "Sessions blocked by other transactions", "A healthy cache with high hit rates"],
       "correct": 2,
       "explanation": "Contention."
     },
     {
       "section": "Concepts",
       "question": "Connection pool saturation means?",
-      "options": [
-        "Too many idle connections",
-        "Disk full",
-        "Cache hit 100%",
-        "The app has no free connections and requests wait"
-      ],
+      "options": ["Too many idle connections are open", "The database's disk is full", "The cache hit rate is at 100%", "No free connections, so requests wait"],
       "correct": 3,
       "explanation": "Pool limits."
     },
@@ -214,24 +144,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is a normalized query?",
-      "options": [
-        "A deleted query",
-        "A backup query",
-        "A query with literal values replaced so similar queries group together",
-        "An encrypted query"
-      ],
+      "options": ["A query that was deleted from the logs", "A backup copy of the query text", "Literals replaced so similar queries group", "An encrypted version of the query"],
       "correct": 2,
       "explanation": "Grouping."
     },
     {
       "section": "Agent configuration for Postgres",
       "question": "Where is the Postgres check configured?",
-      "options": [
-        "/etc/datadog-agent/conf.d/postgres.d/conf.yaml",
-        "/etc/postgresql/datadog.conf",
-        "datadog.yaml only",
-        "/var/log/postgres"
-      ],
+      "options": ["/etc/datadog-agent/conf.d/postgres.d/conf.yaml", "/etc/postgresql/16/main/datadog.conf", "datadog.yaml only, under a postgres key", "/var/log/postgresql/datadog/check.yaml"],
       "correct": 0,
       "explanation": "Check config."
     },
@@ -262,12 +182,7 @@ export const pool: TopicPool = {
     {
       "section": "Agent configuration for Postgres",
       "question": "Which tags does the example add?",
-      "options": [
-        "env:lab and service:orders-db",
-        "prod only",
-        "none",
-        "owner:root"
-      ],
+      "options": ["env:lab and service:orders-db", "env:prod only, with no service tag", "None — tags come from the host", "owner:root and team:dba"],
       "correct": 0,
       "explanation": "Tagging."
     },
@@ -286,12 +201,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Which setting must be added to postgresql.conf?",
-      "options": [
-        "shared_preload_libraries = 'pg_stat_statements'",
-        "max_connections = 1",
-        "log_statement = none",
-        "fsync = off"
-      ],
+      "options": ["shared_preload_libraries = 'pg_stat_statements'", "max_connections = 1 to limit the monitoring load", "log_statement = 'none' to keep query text private", "fsync = off so that writes are noticeably faster"],
       "correct": 0,
       "explanation": "Load the extension."
     },
@@ -310,12 +220,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Where do you get the exact SQL for the datadog user?",
-      "options": [
-        "Stack Overflow",
-        "The Agent log",
-        "AWS console",
-        "Datadog's Postgres DBM setup page"
-      ],
+      "options": ["A Stack Overflow answer for Postgres", "The Agent log after the first run", "The AWS console's RDS page", "Datadog's Postgres DBM setup page"],
       "correct": 3,
       "explanation": "Official grants."
     },
@@ -334,48 +239,28 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "How do you confirm the postgres check works?",
-      "options": [
-        "Open the Host Map colour",
-        "sudo datadog-agent status shows postgres OK",
-        "Check billing",
-        "Run ls"
-      ],
+      "options": ["Check the colour on the Host Map", "sudo datadog-agent status shows postgres OK", "Check the billing page for DBM hosts", "Run ls in the conf.d directory"],
       "correct": 1,
       "explanation": "Status."
     },
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Which framework connects order-service to Postgres?",
-      "options": [
-        "React",
-        "Spring Data JPA",
-        "Django",
-        "Rails"
-      ],
+      "options": ["React, through an API layer", "Spring Data JPA", "Django ORM models", "Rails Active Record"],
       "correct": 1,
       "explanation": "Java ORM."
     },
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "What bad query does the lab add?",
-      "options": [
-        "SELECT 1",
-        "LIKE '%x%' on an unindexed column over 100,000 rows",
-        "Primary key lookup",
-        "COUNT on an empty table"
-      ],
+      "options": ["SELECT 1 run in a tight loop", "LIKE '%x%' on an unindexed column", "A primary key lookup by order id", "COUNT(*) on an empty table"],
       "correct": 1,
       "explanation": "Deliberately slow."
     },
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "Where do you find the bad query?",
-      "options": [
-        "APM > Database Monitoring",
-        "Logs > Pipelines",
-        "Synthetics",
-        "Host Map"
-      ],
+      "options": ["APM > Database Monitoring", "Logs > Pipelines", "Synthetics > Tests", "Infrastructure > Host Map"],
       "correct": 0,
       "explanation": "DBM view."
     },
@@ -406,48 +291,28 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why focus on databases when apps are slow?",
-      "options": [
-        "Databases are never slow",
-        "Only CSS matters",
-        "Slow apps are very often slow databases",
-        "Networks are always the cause"
-      ],
+      "options": ["Databases are never the slow part", "Only CSS rendering matters", "Slow apps are very often slow databases", "Networks are always the cause"],
       "correct": 2,
       "explanation": "Common bottleneck."
     },
     {
       "section": "Concepts",
       "question": "A trace shows a 2-second DB span. Next step with DBM?",
-      "options": [
-        "Jump to the exact SQL and its explain plan",
-        "Restart the app",
-        "Add CPU",
-        "Ignore it"
-      ],
+      "options": ["Jump to the exact SQL and its plan", "Restart the app to clear any locks", "Add more CPU to the database host", "Ignore it as a one-off slow request"],
       "correct": 0,
       "explanation": "Trace-to-query."
     },
     {
       "section": "Concepts",
       "question": "Why use a read-only monitoring user?",
-      "options": [
-        "It's faster",
-        "Required by Java",
-        "No reason",
-        "Monitoring must never change data"
-      ],
+      "options": ["It's faster than an admin user", "Java requires a read-only user", "There's no real reason", "Monitoring must never change data"],
       "correct": 3,
       "explanation": "Safety."
     },
     {
       "section": "Concepts",
       "question": "Replication lag is an example of what?",
-      "options": [
-        "An integration health metric",
-        "An explain plan",
-        "A trace",
-        "A log pipeline"
-      ],
+      "options": ["An integration health metric", "An explain plan for a query", "A trace from the application", "A log pipeline for Postgres"],
       "correct": 0,
       "explanation": "Health metric."
     },
@@ -478,12 +343,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "DBM explain plans are collected how?",
-      "options": [
-        "The Agent runs an explain function with the datadog user",
-        "By the app developers manually",
-        "From backups",
-        "From RUM"
-      ],
+      "options": ["The Agent runs an explain function as datadog", "App developers paste them in manually", "They're read from nightly backups", "They come from RUM browser sessions"],
       "correct": 0,
       "explanation": "Explain function."
     },
@@ -502,60 +362,35 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "An N+1 query pattern shows up in DBM as?",
-      "options": [
-        "One huge query",
-        "No queries",
-        "A lock",
-        "One small query executed many times per request"
-      ],
+      "options": ["One huge query returning every row", "No queries at all for that request", "A lock held by one long transaction", "One small query run many times per request"],
       "correct": 3,
       "explanation": "Call count."
     },
     {
       "section": "Concepts",
       "question": "Why does DBM need trace propagation mode full for linking?",
-      "options": [
-        "It encrypts SQL",
-        "It speeds queries",
-        "The trace ID must travel with each SQL statement",
-        "It disables logs"
-      ],
+      "options": ["It encrypts every SQL statement that's sent", "It speeds up each query the app sends to Postgres", "The trace ID must travel with each statement", "It disables query logging so traces stay small"],
       "correct": 2,
       "explanation": "Context in SQL comments."
     },
     {
       "section": "Concepts",
       "question": "Which metric would show the app waiting for connections?",
-      "options": [
-        "Cache hit ratio",
-        "Connection pool saturation",
-        "Disk free",
-        "Row count"
-      ],
+      "options": ["Cache hit ratio trend", "Connection pool saturation", "Disk free space trend", "Rows returned per query"],
       "correct": 1,
       "explanation": "Pool metric."
     },
     {
       "section": "Concepts",
       "question": "What is an index for?",
-      "options": [
-        "Backing up data",
-        "Encrypting rows",
-        "Finding rows without scanning the whole table",
-        "Logging queries"
-      ],
+      "options": ["Backing up a table's data", "Encrypting the rows in a table", "Finding rows without a full table scan", "Logging every query run"],
       "correct": 2,
       "explanation": "Fast lookup."
     },
     {
       "section": "Agent configuration for Postgres",
       "question": "Where should the datadog user's password come from in real setups?",
-      "options": [
-        "Public README",
-        "Code comments",
-        "A secret, not plain text in Git",
-        "Dashboard notes"
-      ],
+      "options": ["A public README in the repo", "Comments in the Agent config", "A secret, not plain text in Git", "Notes on a shared dashboard"],
       "correct": 2,
       "explanation": "Secrets."
     },
@@ -574,36 +409,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Which DBM data helps explain a slow lock-heavy period?",
-      "options": [
-        "Only CPU",
-        "Only memory",
-        "Synthetics",
-        "Wait events and lock waits"
-      ],
+      "options": ["Only CPU usage on the host", "Only memory usage on the host", "Synthetic test results", "Wait events and lock waits"],
       "correct": 3,
       "explanation": "Contention data."
     },
     {
       "section": "Concepts",
       "question": "A query is 5 ms but runs 2 million times a day. Is it worth optimizing?",
-      "options": [
-        "Never",
-        "Only if it errors",
-        "Only on Sundays",
-        "Possibly yes, its total time may be the largest"
-      ],
+      "options": ["Never — 5 ms is already fast", "Only if it starts returning errors", "Only during low-traffic hours", "Possibly — its total time may be the largest"],
       "correct": 3,
       "explanation": "Total time."
     },
     {
       "section": "Hands-on lab: find and fix a slow query",
       "question": "After adding an index, what plan change do you expect?",
-      "options": [
-        "Index scan instead of sequential scan",
-        "More sequential scans",
-        "No plan",
-        "A lock"
-      ],
+      "options": ["Index scan instead of sequential scan", "More sequential scans than before", "No plan at all for the query", "A lock held on the indexed table"],
       "correct": 0,
       "explanation": "Plan improvement."
     }

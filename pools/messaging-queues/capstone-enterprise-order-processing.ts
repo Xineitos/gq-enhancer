@@ -22,36 +22,21 @@ export const pool: TopicPool = {
     {
       "section": "Business scenario",
       "question": "Which three systems are in the capstone scenario?",
-      "options": [
-        "CRM, HR and payroll",
-        "Online order, payment processing and inventory management",
-        "Email, chat and video",
-        "Web, mobile and desktop"
-      ],
+      "options": ["CRM, HR and payroll systems", "Online orders, payments, inventory", "Email, chat and video calls", "Web, mobile and desktop apps"],
       "correct": 1,
       "explanation": "Scenario."
     },
     {
       "section": "Business scenario",
       "question": "What does the company want messaging to achieve?",
-      "options": [
-        "Let the systems communicate without all being online at the same time",
-        "Replace all its databases",
-        "Speed up its website CSS",
-        "Remove the payment system"
-      ],
+      "options": ["Let systems talk without all being online", "Replace all of its databases with queues", "Speed up its website's CSS loading", "Remove the payment system entirely"],
       "correct": 0,
       "explanation": "Goal."
     },
     {
       "section": "Project requirements",
       "question": "The inventory app goes down for an hour. Which capstone requirement covers this?",
-      "options": [
-        "Handle temporary application outages",
-        "Use exactly one consumer",
-        "Avoid any retries",
-        "Store messages in email"
-      ],
+      "options": ["Handle temporary application outages", "Use exactly one consumer per queue", "Avoid any retries on failure", "Store messages in an email inbox"],
       "correct": 0,
       "explanation": "Requirements."
     },
@@ -70,24 +55,14 @@ export const pool: TopicPool = {
     {
       "section": "Project requirements",
       "question": "Support needs to find orders that could not be processed. Which capstone requirement is this?",
-      "options": [
-        "Hide failed messages",
-        "Ignore failures",
-        "Provide a way to identify failed messages",
-        "Restart servers nightly"
-      ],
+      "options": ["Hide failed messages from users", "Ignore failures to keep flowing", "A way to identify failed messages", "Restart the servers every night"],
       "correct": 2,
       "explanation": "Requirements."
     },
     {
       "section": "Project requirements",
       "question": "The team wants to watch queue depth and failures in real time. Which capstone requirement is this?",
-      "options": [
-        "Support operational monitoring",
-        "Turn off all logging",
-        "Avoid metrics",
-        "Use no dashboards"
-      ],
+      "options": ["Support operational monitoring", "Turn off logging to save space", "Avoid collecting any metrics", "Use no dashboards at all"],
       "correct": 0,
       "explanation": "Requirements."
     },
@@ -106,12 +81,7 @@ export const pool: TopicPool = {
     {
       "section": "Project requirements",
       "question": "Which services must be able to act on the order message?",
-      "options": [
-        "Only marketing",
-        "Only HR",
-        "Nobody",
-        "Payment (process the transaction) and inventory (update stock)"
-      ],
+      "options": ["Only the marketing service", "Only the HR service", "No service acts on it", "Payment and inventory"],
       "correct": 3,
       "explanation": "Consumers."
     },
@@ -130,12 +100,7 @@ export const pool: TopicPool = {
     {
       "section": "Part A: design the solution",
       "question": "What must you identify in Part A?",
-      "options": [
-        "Producer, messaging technology, queue or topic, consumers, message format and error handling",
-        "Only the server brand",
-        "Only the programming language",
-        "Only the team members"
-      ],
+      "options": ["Producer, technology, destination, consumers, format, errors", "Only the server brand, model and hosting provider", "Only the programming language for each service", "Only the team members and their responsibilities"],
       "correct": 0,
       "explanation": "Part A."
     },
@@ -166,48 +131,28 @@ export const pool: TopicPool = {
     {
       "section": "Part A: design the solution",
       "question": "Payment and inventory both need every order. Which pattern fits best?",
-      "options": [
-        "A single point-to-point queue shared by both",
-        "Publish/subscribe (or a topic with separate consumer groups)",
-        "Synchronous calls only",
-        "No messaging"
-      ],
+      "options": ["One point-to-point queue shared by both", "Pub/sub, or a topic with separate groups", "Synchronous HTTP calls only", "No messaging — use a shared table"],
       "correct": 1,
       "explanation": "Both need copies."
     },
     {
       "section": "Part A: design the solution",
       "question": "Why should Part A include an error-handling approach?",
-      "options": [
-        "It's decoration",
-        "Messaging never fails",
-        "Failures like offline consumers and bad messages must be planned for",
-        "It's optional in production"
-      ],
+      "options": ["It's decoration for the document", "Messaging never fails in practice", "Outages and bad messages need a plan", "It's optional in production designs"],
       "correct": 2,
       "explanation": "Error handling."
     },
     {
       "section": "Part A: design the solution",
       "question": "Which message format would suit the capstone, based on the course examples?",
-      "options": [
-        "A screenshot of the order",
-        "A Word document",
-        "Plain text with no IDs",
-        "A JSON payload with messageId, eventType, orderId and amount"
-      ],
+      "options": ["A screenshot of each order page", "A Word document attached per order", "Plain text with no identifiers at all", "JSON with messageId, eventType, orderId, amount"],
       "correct": 3,
       "explanation": "Message design."
     },
     {
       "section": "Part B: implement with one technology",
       "question": "How many technology options does Part B offer?",
-      "options": [
-        "One",
-        "Two",
-        "Five",
-        "Three: IBM MQ, MSMQ or Kafka"
-      ],
+      "options": ["One: Kafka only", "Two: IBM MQ or Kafka", "Four: including RabbitMQ", "Three: IBM MQ, MSMQ or Kafka"],
       "correct": 3,
       "explanation": "Options."
     },
@@ -286,24 +231,14 @@ export const pool: TopicPool = {
     {
       "section": "Part C: troubleshooting challenge",
       "question": "The receiving application is offline. Which ideas help?",
-      "options": [
-        "Deleting the queue",
-        "Persistence and monitoring queue depth or lag",
-        "Turning off the producer forever",
-        "Idempotency only"
-      ],
+      "options": ["Deleting the queue", "Persistence plus depth/lag monitoring", "Turning off the producer for good", "Idempotency, and nothing else"],
       "correct": 1,
       "explanation": "Hint 1."
     },
     {
       "section": "Part C: troubleshooting challenge",
       "question": "A message contains invalid information. Which ideas help?",
-      "options": [
-        "Unlimited retries",
-        "Validation, limited retries and a dead-letter queue",
-        "Silent deletion",
-        "More partitions"
-      ],
+      "options": ["Unlimited retries until it passes", "Validation, limited retries, a DLQ", "Silent deletion of the message", "More partitions on the topic"],
       "correct": 1,
       "explanation": "Hint 2."
     },
@@ -322,36 +257,21 @@ export const pool: TopicPool = {
     {
       "section": "Part C: troubleshooting challenge",
       "question": "An order message has amount = 'abc'. Where should it end up after limited retries?",
-      "options": [
-        "The inventory database",
-        "The dead-letter queue, for investigation",
-        "Retried forever",
-        "Every consumer's inbox"
-      ],
+      "options": ["The inventory database", "The DLQ, for investigation", "Retried forever", "Every consumer's inbox"],
       "correct": 1,
       "explanation": "Invalid data."
     },
     {
       "section": "Part C: troubleshooting challenge",
       "question": "The payment service charged the same order twice after a redelivery. What is the fix?",
-      "options": [
-        "Remove the queue",
-        "Make the payment consumer idempotent, for example by tracking processed order IDs",
-        "Increase retries",
-        "Add consumers"
-      ],
+      "options": ["Remove the queue and call payment directly", "Make payment idempotent, tracking order IDs", "Increase the number of retries allowed", "Add more consumers to the payment service"],
       "correct": 1,
       "explanation": "Duplicates."
     },
     {
       "section": "Part C: troubleshooting challenge",
       "question": "Inventory was offline for an hour. How do you show it caught up afterwards?",
-      "options": [
-        "The producer restarts",
-        "Queue depth or consumer lag falls back to normal",
-        "The DLQ fills",
-        "Nothing can show it"
-      ],
+      "options": ["The producer restarts on its own", "Queue depth or lag falls back to normal", "The dead-letter queue starts filling", "Nothing can show it caught up"],
       "correct": 1,
       "explanation": "Recovery."
     },
@@ -370,12 +290,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone deliverables",
       "question": "Which deliverable explains your choice between IBM MQ, MSMQ and Kafka?",
-      "options": [
-        "The selected technology and why you chose it",
-        "The broker's licence key",
-        "A list of competitors",
-        "Your password"
-      ],
+      "options": ["The chosen technology and why", "The broker's licence key", "A list of competitor products", "Your account password"],
       "correct": 0,
       "explanation": "Deliverables."
     },
@@ -394,12 +309,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone deliverables",
       "question": "Which deliverable proves your implementation actually sent and received a message?",
-      "options": [
-        "A promise it works",
-        "A blank page",
-        "A meme",
-        "Evidence of successful message delivery"
-      ],
+      "options": ["A promise that it works", "A blank page", "A design diagram only", "Evidence of delivery"],
       "correct": 3,
       "explanation": "Deliverables."
     },
@@ -418,12 +328,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone deliverables",
       "question": "Which deliverable records how your queue or topic is set up?",
-      "options": [
-        "The office floor plan",
-        "A sales forecast",
-        "A logo",
-        "The queue or topic configuration"
-      ],
+      "options": ["The office floor plan", "A sales forecast", "The project logo", "The queue/topic config"],
       "correct": 3,
       "explanation": "Deliverables."
     },
@@ -562,12 +467,7 @@ export const pool: TopicPool = {
     {
       "section": "Course completion",
       "question": "Which hands-on work is required to complete the course?",
-      "options": [
-        "Completing the IBM MQ, MSMQ and Kafka labs (or equivalent guided labs)",
-        "Writing a novel",
-        "Installing all three in production",
-        "Passing a typing test"
-      ],
+      "options": ["The IBM MQ, MSMQ and Kafka labs (or equivalents)", "Writing a short essay on messaging history", "Installing all three products in production", "Passing a timed typing test"],
       "correct": 0,
       "explanation": "Completion."
     },
@@ -586,24 +486,14 @@ export const pool: TopicPool = {
     {
       "section": "Course completion",
       "question": "Which skill must you demonstrate to complete the course?",
-      "options": [
-        "Memorising every IBM MQ command",
-        "Showing you understand basic messaging troubleshooting",
-        "Writing Kafka from scratch",
-        "Building a website"
-      ],
+      "options": ["Memorising every IBM MQ command", "Basic messaging troubleshooting", "Writing Kafka from scratch", "Building a full website"],
       "correct": 1,
       "explanation": "Completion."
     },
     {
       "section": "Why should you know this?",
       "question": "Why build the capstone?",
-      "options": [
-        "It's decoration",
-        "It replaces the lessons",
-        "It's only for instructors",
-        "It pulls the whole course into one design you can explain in an interview or design review"
-      ],
+      "options": ["It's decoration for the course portfolio", "It replaces the lessons for experienced learners", "It's only used by instructors for grading", "It ties the course into one design you can explain"],
       "correct": 3,
       "explanation": "Lesson intro."
     }

@@ -22,36 +22,21 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What does the node Agent collect?",
-      "options": [
-        "Only billing",
-        "Only DNS",
-        "Only CSS",
-        "Container, pod and node metrics, logs and traces"
-      ],
+      "options": ["Only billing usage data for the whole cluster", "Only DNS queries made by pods in each namespace", "Only CSS and static assets served by pods", "Container, pod and node metrics, logs, traces"],
       "correct": 3,
       "explanation": "Node-level data."
     },
     {
       "section": "Concepts",
       "question": "What does the Cluster Agent do?",
-      "options": [
-        "Runs on every node",
-        "Talks to the Kubernetes API once for the cluster and runs cluster-level checks",
-        "Replaces kubectl",
-        "Hosts apps"
-      ],
+      "options": ["Runs on every node beside the node Agent", "Queries the Kubernetes API once and runs cluster checks", "Replaces kubectl for cluster operations", "Hosts the applications deployed to the cluster"],
       "correct": 1,
       "explanation": "Cluster-level."
     },
     {
       "section": "Concepts",
       "question": "Why have a Cluster Agent?",
-      "options": [
-        "To store logs",
-        "To build images",
-        "To run DNS",
-        "So node Agents don't all hammer the Kubernetes API"
-      ],
+      "options": ["To store container logs for the cluster", "To build container images for the apps", "To run DNS for the cluster's services", "So node Agents don't all hammer the Kubernetes API"],
       "correct": 3,
       "explanation": "API efficiency."
     },
@@ -106,84 +91,49 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is Autodiscovery?",
-      "options": [
-        "DNS discovery of Datadog",
-        "Finding new employees",
-        "The Agent finds services in pods via annotations or labels and configures checks",
-        "Discovering AWS keys"
-      ],
+      "options": ["DNS-based discovery of Datadog's intake endpoints", "Finding new employees and giving them cluster access", "The Agent finds pod services via annotations and sets up checks", "Discovering AWS keys stored in Kubernetes secrets"],
       "correct": 2,
       "explanation": "Auto config."
     },
     {
       "section": "Concepts",
       "question": "How do you get the Java tracer into a pod without rebuilding the image?",
-      "options": [
-        "Rebuild the image",
-        "SSH into the pod",
-        "Restart the node",
-        "Admission controller / Single Step Instrumentation labels"
-      ],
+      "options": ["Rebuild the image with the tracer jar inside", "SSH into the pod and copy the jar there", "Restart the node so the tracer is loaded", "Admission controller / Single Step Instrumentation labels"],
       "correct": 3,
       "explanation": "Injection."
     },
     {
       "section": "Concepts",
       "question": "Which labels give a Kubernetes service unified service tagging?",
-      "options": [
-        "app=web only",
-        "tags.datadoghq.com/env, /service, /version",
-        "k8s.io/name",
-        "owner=me"
-      ],
+      "options": ["app=web and tier=backend on each pod", "tags.datadoghq.com/env, /service, /version", "k8s.io/name and k8s.io/instance", "owner=me and team=platform"],
       "correct": 1,
       "explanation": "UST labels."
     },
     {
       "section": "Concepts",
       "question": "Which label enables admission controller injection?",
-      "options": [
-        "inject=yes",
-        "admission.datadoghq.com/enabled: \"true\"",
-        "datadog=on",
-        "trace: true"
-      ],
+      "options": ["inject.datadoghq.com/enabled: \"yes\"", "admission.datadoghq.com/enabled: \"true\"", "tracing.datadoghq.com/enabled: \"on\"", "admission.k8s.io/datadog: \"true\""],
       "correct": 1,
       "explanation": "Admission label."
     },
     {
       "section": "Concepts",
       "question": "Which annotation selects the Java library version?",
-      "options": [
-        "java.version",
-        "dd/java",
-        "lib=java",
-        "admission.datadoghq.com/java-lib.version"
-      ],
+      "options": ["java.version on the container spec", "dd.java/version on the pod", "lib.datadoghq.com/java=v1", "admission.datadoghq.com/java-lib.version"],
       "correct": 3,
       "explanation": "Library version."
     },
     {
       "section": "Concepts",
       "question": "Why pin a library version in real life instead of latest?",
-      "options": [
-        "Predictable, tested upgrades",
-        "latest is illegal",
-        "Pinning is slower",
-        "No reason"
-      ],
+      "options": ["Predictable, tested upgrades", "latest isn't allowed in Helm", "Pinning makes pods start slower", "There's no real reason to pin"],
       "correct": 0,
       "explanation": "Stability."
     },
     {
       "section": "Helm values",
       "question": "Which value references the API key secret?",
-      "options": [
-        "apiKey: plaintext-in-git",
-        "secret: none",
-        "apiKeyExistingSecret: datadog-secret",
-        "key: public"
-      ],
+      "options": ["apiKey: <plaintext key committed to git>", "apiKey: none, with a secret mounted manually", "apiKeyExistingSecret: datadog-secret", "key: public, read from the chart defaults"],
       "correct": 2,
       "explanation": "Secret reference."
     },
@@ -202,24 +152,14 @@ export const pool: TopicPool = {
     {
       "section": "Helm values",
       "question": "Which values enable logs from all containers?",
-      "options": [
-        "logs: off",
-        "collect: none",
-        "logs: { enabled: false }",
-        "logs: { enabled: true, containerCollectAll: true }"
-      ],
+      "options": ["logs: { enabled: true, containerCollectAll: false }", "logs: { collect: none, containerCollectAll: true }", "logs: { enabled: false, containerCollectAll: true }", "logs: { enabled: true, containerCollectAll: true }"],
       "correct": 3,
       "explanation": "Log collection."
     },
     {
       "section": "Helm values",
       "question": "What does apm: { portEnabled: true } do?",
-      "options": [
-        "Exposes the APM port so pods can send traces",
-        "Disables APM",
-        "Enables billing",
-        "Turns off logs"
-      ],
+      "options": ["Exposes the APM port so pods can send traces", "Disables APM tracing on every node Agent", "Enables usage-based billing for APM hosts", "Turns off log collection from containers"],
       "correct": 0,
       "explanation": "Trace intake."
     },
@@ -238,60 +178,35 @@ export const pool: TopicPool = {
     {
       "section": "Helm values",
       "question": "Which block enables the Cluster Agent?",
-      "options": [
-        "nodeAgent: off",
-        "cluster: none",
-        "clusterAgent: enabled: true",
-        "agents: 0"
-      ],
+      "options": ["nodeAgent: enabled: false", "cluster: agent: none", "clusterAgent: enabled: true", "agents: replicas: 0"],
       "correct": 2,
       "explanation": "Cluster Agent."
     },
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "How do you create a local cluster?",
-      "options": [
-        "kubectl new cluster",
-        "docker swarm init",
-        "kind create cluster --name dd-lab",
-        "helm create cluster"
-      ],
+      "options": ["kubectl create cluster dd-lab", "docker swarm init --name dd-lab", "kind create cluster --name dd-lab", "helm create cluster dd-lab"],
       "correct": 2,
       "explanation": "kind."
     },
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "How is the API key stored?",
-      "options": [
-        "In a ConfigMap in plain text",
-        "In the image",
-        "kubectl create secret generic datadog-secret --from-literal api-key=<KEY>",
-        "In a pod name"
-      ],
+      "options": ["In a ConfigMap, stored as plain text in the cluster", "Baked into the Agent image when it's built", "A generic Kubernetes secret named datadog-secret", "In the name of a pod, read by the Agent"],
       "correct": 2,
       "explanation": "Secret."
     },
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Which command adds the Datadog Helm repo?",
-      "options": [
-        "helm add dd",
-        "helm repo add datadog https://helm.datadoghq.com",
-        "kubectl repo add",
-        "apt add datadog"
-      ],
+      "options": ["helm add dd https://helm.datadoghq.com", "helm repo add datadog https://helm.datadoghq.com", "kubectl repo add datadog https://helm.datadoghq.com", "apt add-repository datadog-helm"],
       "correct": 1,
       "explanation": "Repo."
     },
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Which command installs the chart?",
-      "options": [
-        "helm install datadog-agent -f values.yaml datadog/datadog",
-        "kubectl run datadog",
-        "helm delete datadog",
-        "docker run datadog"
-      ],
+      "options": ["helm install datadog-agent -f values.yaml datadog/datadog", "kubectl run datadog-agent --image=datadog/agent", "helm delete datadog-agent -f values.yaml", "docker run -d datadog/agent:latest"],
       "correct": 0,
       "explanation": "Install."
     },
@@ -310,12 +225,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Where do you see the cluster in Datadog?",
-      "options": [
-        "Logs > Archives",
-        "Infrastructure > Kubernetes",
-        "Synthetics",
-        "CI Visibility"
-      ],
+      "options": ["Logs > Archives", "Infrastructure > Kubernetes", "Synthetics > Tests", "CI Visibility > Pipelines"],
       "correct": 1,
       "explanation": "K8s view."
     },
@@ -334,60 +244,35 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Which tags appear on traces from pods?",
-      "options": [
-        "aws_region only",
-        "billing_id",
-        "kube_namespace and pod_name",
-        "none"
-      ],
+      "options": ["aws_region and availability_zone", "billing_id and cost_center", "kube_namespace and pod_name", "None — pods don't add tags"],
       "correct": 2,
       "explanation": "K8s tags."
     },
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Operator method stretch step does what?",
-      "options": [
-        "Deletes the cluster",
-        "Installs Windows",
-        "Uninstalls Helm and applies a DatadogAgent YAML with the Operator",
-        "Nothing"
-      ],
+      "options": ["Deletes the cluster and recreates it from scratch", "Installs Windows nodes into the existing cluster", "Swaps Helm for a DatadogAgent YAML via the Operator", "Nothing — it's only optional background reading"],
       "correct": 2,
       "explanation": "Second method."
     },
     {
       "section": "Concepts",
       "question": "A pod keeps restarting. What does Datadog give you together?",
-      "options": [
-        "Only billing",
-        "Only DNS",
-        "Its logs, metrics and events",
-        "Nothing"
-      ],
+      "options": ["Only its billing data for the month", "Only the DNS queries it made", "Its logs, metrics and events", "Nothing until it stops restarting"],
       "correct": 2,
       "explanation": "Correlated view."
     },
     {
       "section": "Concepts",
       "question": "Fifty node Agents hammer the API server. What fixes it?",
-      "options": [
-        "More nodes",
-        "Bigger images",
-        "Disabling logs",
-        "Enabling the Cluster Agent"
-      ],
+      "options": ["Add more nodes to the cluster", "Use bigger Agent images", "Disable logs on every node", "Enabling the Cluster Agent"],
       "correct": 3,
       "explanation": "Offload API calls."
     },
     {
       "section": "Concepts",
       "question": "Platform team won't let you rebuild images. How do you add tracing?",
-      "options": [
-        "Rebuild anyway",
-        "Skip tracing",
-        "Admission controller injection via labels",
-        "SSH and copy jars"
-      ],
+      "options": ["Rebuild the images anyway, without asking", "Skip tracing for those services entirely", "Admission controller injection via labels", "SSH into each pod and copy the jars there"],
       "correct": 2,
       "explanation": "No rebuild."
     },
@@ -430,24 +315,14 @@ export const pool: TopicPool = {
     {
       "section": "Helm values",
       "question": "Where do you set the Datadog site?",
-      "options": [
-        "kubelet.site",
-        "clusterAgent.url",
-        "datadog.site in values.yaml",
-        "logs.site"
-      ],
+      "options": ["kubelet.site in values.yaml", "clusterAgent.url in values.yaml", "datadog.site in values.yaml", "logs.site in values.yaml"],
       "correct": 2,
       "explanation": "Site setting."
     },
     {
       "section": "Concepts",
       "question": "Why run kind or minikube for labs instead of EKS?",
-      "options": [
-        "EKS doesn't support Datadog",
-        "kind is production",
-        "Free and local; EKS control planes cost even when idle",
-        "No reason"
-      ],
+      "options": ["EKS doesn't support the Datadog chart", "kind is fully production-grade", "Free and local; EKS control planes cost when idle", "There's no reason; it's only preference"],
       "correct": 2,
       "explanation": "Cost."
     },
@@ -466,12 +341,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "Which two Java services are deployed?",
-      "options": [
-        "nginx and redis",
-        "mysql and php",
-        "none",
-        "order-service and payment-service"
-      ],
+      "options": ["nginx-proxy and redis-cache", "mysql-db and php-fpm-web", "None — only the Agent runs", "order-service and payment-service"],
       "correct": 3,
       "explanation": "Lab apps."
     },
@@ -490,12 +360,7 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "What is Single Step Instrumentation?",
-      "options": [
-        "A manual tutorial",
-        "A logging pipeline",
-        "Automatic tracer injection without code or image changes",
-        "A billing feature"
-      ],
+      "options": ["A manual tutorial for adding tracer jars by hand", "A logging pipeline that parses container output", "Auto tracer injection with no code or image change", "A billing feature that counts APM hosts per pod"],
       "correct": 2,
       "explanation": "Auto injection."
     },
@@ -526,12 +391,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "What confirms tracing works in the cluster?",
-      "options": [
-        "A new cluster",
-        "Traces with kube_namespace and pod_name tags",
-        "A green pod name",
-        "An email"
-      ],
+      "options": ["A new cluster appears in the cluster list", "Traces with kube_namespace and pod_name tags", "Pod names turn green in the Kubernetes view", "An email arrives from Datadog support"],
       "correct": 1,
       "explanation": "Verification."
     },
@@ -562,24 +422,14 @@ export const pool: TopicPool = {
     {
       "section": "Concepts",
       "question": "Why label deployments with version?",
-      "options": [
-        "To compare releases and track deployments",
-        "To speed pods",
-        "Required by kubectl",
-        "To change replicas"
-      ],
+      "options": ["To compare releases and track deployments", "To make pods start faster", "kubectl requires a version label", "To change the replica count"],
       "correct": 0,
       "explanation": "UST version."
     },
     {
       "section": "Helm values",
       "question": "containerCollectAll: true means?",
-      "options": [
-        "Collect none",
-        "Only Datadog pods",
-        "Collect logs from all containers",
-        "Only init containers"
-      ],
+      "options": ["Collect logs from no containers", "Collect only Datadog's own pods", "Collect logs from all containers", "Collect only init containers"],
       "correct": 2,
       "explanation": "All logs."
     },
@@ -598,12 +448,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: Datadog on a local cluster",
       "question": "What must happen before helm install can find the chart?",
-      "options": [
-        "helm repo add and helm repo update",
-        "kubectl delete",
-        "docker login only",
-        "Nothing"
-      ],
+      "options": ["helm repo add and helm repo update", "kubectl delete on the old chart", "docker login to the registry only", "Nothing — Helm finds it itself"],
       "correct": 0,
       "explanation": "Repo setup."
     }

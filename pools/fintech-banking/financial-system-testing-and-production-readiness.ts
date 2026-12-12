@@ -22,12 +22,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "A test catches a rounding bug shorting customers a cent per transaction. Which kind of test found it?",
-      "options": [
-        "A precise calculation test (positive/boundary)",
-        "A marketing review",
-        "A logo test",
-        "No test"
-      ],
+      "options": ["A precise calculation (boundary) test", "A marketing review of statements", "A visual test of the logo and layout", "No test — customers reported it"],
       "correct": 0,
       "explanation": "Use case 1."
     },
@@ -46,12 +41,7 @@ export const pool: TopicPool = {
     {
       "section": "Functional testing",
       "question": "What is a positive test?",
-      "options": [
-        "Invalid inputs are rejected",
-        "Tests run on Mondays",
-        "Tests that always pass",
-        "Valid inputs produce the right result"
-      ],
+      "options": ["Invalid inputs are rejected with an error", "Tests that only run on Mondays", "Tests that always pass, as smoke checks", "Valid inputs produce the right result"],
       "correct": 3,
       "explanation": "Positive."
     },
@@ -70,12 +60,7 @@ export const pool: TopicPool = {
     {
       "section": "Functional testing",
       "question": "What is a boundary test?",
-      "options": [
-        "Testing values at the edges, such as exactly the daily limit",
-        "Testing in the middle only",
-        "Testing the UI only",
-        "Testing network cables"
-      ],
+      "options": ["Testing edge values, e.g. exactly the limit", "Testing only the middle of the valid range", "Testing only the user interface screens", "Testing the network cables and switches"],
       "correct": 0,
       "explanation": "Boundary."
     },
@@ -94,24 +79,14 @@ export const pool: TopicPool = {
     {
       "section": "Functional testing",
       "question": "What does a ledger integrity test check?",
-      "options": [
-        "Every transaction keeps debits equal to credits",
-        "The ledger loads quickly",
-        "The ledger's font",
-        "Customer names"
-      ],
+      "options": ["Every transaction keeps debits equal to credits", "The ledger loads quickly for each account", "The ledger's statement font is readable", "Customer names are spelled correctly"],
       "correct": 0,
       "explanation": "Integrity."
     },
     {
       "section": "Functional testing",
       "question": "What does a payment integration test check?",
-      "options": [
-        "The logo renders",
-        "The system works correctly with payment rails and providers",
-        "Staff can log in",
-        "Nothing"
-      ],
+      "options": ["The logo renders on the payment page", "It works correctly with payment rails and providers", "Staff can log in to the back-office tools", "Nothing beyond a single unit of code"],
       "correct": 1,
       "explanation": "Integration."
     },
@@ -130,24 +105,14 @@ export const pool: TopicPool = {
     {
       "section": "Failure and recovery testing",
       "question": "Which scenarios does failure and recovery testing cover?",
-      "options": [
-        "Only happy paths",
-        "Only UI layouts",
-        "Only fonts",
-        "Duplicates, concurrency, reconciliation mismatches, partial failures and crash recovery"
-      ],
+      "options": ["Only the happy paths through the payment flow", "Only the UI layouts on different screen sizes", "Only the fonts and colours in statements", "Duplicates, concurrency, mismatches, crashes"],
       "correct": 3,
       "explanation": "Scope."
     },
     {
       "section": "Failure and recovery testing",
       "question": "What should every failure test prove?",
-      "options": [
-        "The app looks nice",
-        "Logs are long",
-        "Tests run fast",
-        "Money is neither lost nor created and statuses end up correct"
-      ],
+      "options": ["The app looks the same as before the failure", "The logs grow long enough to explain it", "The tests run quickly in the pipeline", "No money lost or created; statuses correct"],
       "correct": 3,
       "explanation": "Integrity."
     },
@@ -166,72 +131,42 @@ export const pool: TopicPool = {
     {
       "section": "Failure and recovery testing",
       "question": "Killing the service between debit and credit tests what?",
-      "options": [
-        "UI rendering",
-        "Login speed",
-        "Recovery from partial failure",
-        "Marketing"
-      ],
+      "options": ["How quickly the UI renders afterwards", "How fast users can log in again", "Recovery from partial failure", "How marketing messages are sent"],
       "correct": 2,
       "explanation": "Recovery."
     },
     {
       "section": "Failure and recovery testing",
       "question": "Feeding a processor file with a missing record tests what?",
-      "options": [
-        "Reconciliation mismatch handling",
-        "Login security",
-        "Card design",
-        "Interest"
-      ],
+      "options": ["Reconciliation mismatch handling", "Login security for back-office users", "The design of the bank's cards", "Interest calculations on balances"],
       "correct": 0,
       "explanation": "Reconciliation."
     },
     {
       "section": "Non-functional testing",
       "question": "What does performance and load testing check?",
-      "options": [
-        "The colours are right",
-        "Ledger entries balance",
-        "The system meets its targets at expected and peak volumes",
-        "Customers are happy"
-      ],
+      "options": ["The colours on every page are right", "Ledger entries balance after each run", "It meets targets at normal and peak volume", "Customers are happy with the app"],
       "correct": 2,
       "explanation": "Performance."
     },
     {
       "section": "Non-functional testing",
       "question": "What does security testing do?",
-      "options": [
-        "Checks fonts",
-        "Finds and fixes vulnerabilities",
-        "Posts interest",
-        "Settles payments"
-      ],
+      "options": ["Checks fonts and colours on pages", "Finds and fixes vulnerabilities", "Posts interest to customer accounts", "Settles payments between banks"],
       "correct": 1,
       "explanation": "Security."
     },
     {
       "section": "Non-functional testing",
       "question": "What does compliance testing check?",
-      "options": [
-        "That marketing is approved",
-        "That controls required by regulation work as intended",
-        "That the logo is legal",
-        "Nothing"
-      ],
+      "options": ["That marketing copy is approved", "Regulation-required controls work as intended", "That the logo is legally registered", "Nothing beyond a sign-off form"],
       "correct": 1,
       "explanation": "Compliance."
     },
     {
       "section": "Non-functional testing",
       "question": "What is banking UAT?",
-      "options": [
-        "Automated unit tests",
-        "Business users confirming the system meets their requirements",
-        "Load tests",
-        "Penetration tests"
-      ],
+      "options": ["Automated unit tests run by developers", "Business users confirming it meets their needs", "Load tests at peak transaction volumes", "Penetration tests by a security firm"],
       "correct": 1,
       "explanation": "UAT."
     },
@@ -262,72 +197,42 @@ export const pool: TopicPool = {
     {
       "section": "Production readiness",
       "question": "What are disaster recovery and business continuity plans for?",
-      "options": [
-        "Marketing",
-        "Restoring service and keeping the business running after a major failure",
-        "Interest calculation",
-        "Card design"
-      ],
+      "options": ["Marketing campaigns after an outage", "Restoring service and keeping business going", "Calculating interest after a restore", "Designing new cards after a failure"],
       "correct": 1,
       "explanation": "DR/BCP."
     },
     {
       "section": "Production readiness",
       "question": "What does observability include?",
-      "options": [
-        "Only screenshots",
-        "Logs, metrics, traces and alerts",
-        "Only emails",
-        "Nothing"
-      ],
+      "options": ["Only screenshots of the dashboards", "Logs, metrics, traces and alerts", "Only emails sent to the team", "Nothing beyond the uptime page"],
       "correct": 1,
       "explanation": "Observability."
     },
     {
       "section": "Production readiness",
       "question": "Which are examples of release controls?",
-      "options": [
-        "Coffee breaks",
-        "Logo approvals",
-        "None",
-        "Approvals and rollback plans"
-      ],
+      "options": ["Coffee breaks before each deploy", "Logo approvals by the brand team", "None — releases need no controls", "Approvals and rollback plans"],
       "correct": 3,
       "explanation": "Release controls."
     },
     {
       "section": "Production readiness",
       "question": "Why validate end-of-day processing before release?",
-      "options": [
-        "Interest, fees and reports from the EOD run must be correct",
-        "It's optional",
-        "EOD doesn't exist",
-        "For decoration"
-      ],
+      "options": ["EOD interest, fees and reports must be right", "It's optional for most releases", "End-of-day processing doesn't exist", "It's decoration for the release notes"],
       "correct": 0,
       "explanation": "EOD."
     },
     {
       "section": "Practical: a financial test suite",
       "question": "Which areas does the financial test suite cover?",
-      "options": [
-        "Only the login page",
-        "Only fonts",
-        "Only performance",
-        "Positive, negative and boundary cases, ledger integrity, duplicates, concurrency, reconciliation and recovery"
-      ],
+      "options": ["Only the login page and its error messages", "Only the fonts and colours on statements", "Only performance under peak load", "Positive, negative, boundary, integrity, recovery"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Practical: a financial test suite",
       "question": "What does the test report include?",
-      "options": [
-        "Only the number of tests",
-        "Only screenshots",
-        "Nothing",
-        "What passed, what failed and the risk of each failure"
-      ],
+      "options": ["Only the number of tests that ran", "Only screenshots of the failing screens", "Nothing beyond a pass/fail flag", "What passed, what failed, and each risk"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -346,24 +251,14 @@ export const pool: TopicPool = {
     {
       "section": "Failure and recovery testing",
       "question": "After a crash test, the debit posted but the credit didn't, and no compensation ran. What does the test reveal?",
-      "options": [
-        "Correct behaviour",
-        "A UI bug only",
-        "Nothing",
-        "A recovery defect that loses money"
-      ],
+      "options": ["Correct behaviour for a crash", "A UI bug, and nothing more", "Nothing important at all", "A recovery defect that loses money"],
       "correct": 3,
       "explanation": "Defect."
     },
     {
       "section": "Non-functional testing",
       "question": "A system handles 100 transfers a second but peak is 400. What does load testing reveal?",
-      "options": [
-        "It's fine",
-        "It's insecure",
-        "It's unbalanced",
-        "It won't meet peak demand"
-      ],
+      "options": ["It's fine, since 100 a second is fast", "It's insecure under that load", "Its ledger is unbalanced", "It won't meet peak demand"],
       "correct": 3,
       "explanation": "Capacity."
     },
@@ -382,12 +277,7 @@ export const pool: TopicPool = {
     {
       "section": "Functional testing",
       "question": "Which test type would catch a $0.01 rounding error?",
-      "options": [
-        "A load test",
-        "A precise positive/boundary calculation test",
-        "A colour test",
-        "A smoke test only"
-      ],
+      "options": ["A load test at peak volume", "A precise calculation (boundary) test", "A colour test on the statement", "A smoke test only"],
       "correct": 1,
       "explanation": "Precision."
     },
@@ -418,12 +308,7 @@ export const pool: TopicPool = {
     {
       "section": "Production readiness",
       "question": "What does a rollback plan let you do?",
-      "options": [
-        "Return to the previous working version quickly",
-        "Delete all data",
-        "Skip testing",
-        "Raise fees"
-      ],
+      "options": ["Return quickly to the last working version", "Delete all of the data and start again", "Skip testing when a fix is urgent", "Raise fees to cover the cost of the outage"],
       "correct": 0,
       "explanation": "Rollback."
     },
@@ -442,36 +327,21 @@ export const pool: TopicPool = {
     {
       "section": "Non-functional testing",
       "question": "Compliance testing would check that which control works?",
-      "options": [
-        "The logo is blue",
-        "The app is fast",
-        "Fonts load",
-        "Sanctions screening blocks listed parties"
-      ],
+      "options": ["The logo is the right shade of blue", "The app responds quickly under load", "Fonts load on every page", "Sanctions screening blocks listed parties"],
       "correct": 3,
       "explanation": "Compliance."
     },
     {
       "section": "Production readiness",
       "question": "Business continuity planning answers which question?",
-      "options": [
-        "How does the bank keep operating during a major disruption?",
-        "Which logo to use",
-        "How to raise prices",
-        "How to hire"
-      ],
+      "options": ["How the bank keeps running in a disruption", "Which logo the bank should use", "How to raise prices after outages", "How to hire staff for the branches"],
       "correct": 0,
       "explanation": "BCP."
     },
     {
       "section": "Failure and recovery testing",
       "question": "Why test recovery and not just success paths?",
-      "options": [
-        "Success paths are enough",
-        "Real systems fail, and failures must not lose or create money",
-        "Failures never happen",
-        "It's slower"
-      ],
+      "options": ["Success paths are enough for banking", "Real systems fail; failures mustn't lose money", "Failures never happen in well-built systems", "It makes the test suite run more slowly"],
       "correct": 1,
       "explanation": "Reality."
     },
@@ -490,48 +360,28 @@ export const pool: TopicPool = {
     {
       "section": "Production readiness",
       "question": "Which four production readiness areas does the lesson list?",
-      "options": [
-        "Fonts, colours, logos, slogans",
-        "End-of-day validation, disaster recovery and business continuity, observability and release controls",
-        "KYC, AML, CTF, PEP",
-        "ACH, RTGS, wires, cards"
-      ],
+      "options": ["Fonts, colours, logos and brand slogans", "EOD checks, DR, observability, release controls", "KYC, AML, CTF and PEP screening checks", "ACH, RTGS, wire transfers and cards"],
       "correct": 1,
       "explanation": "Four areas."
     },
     {
       "section": "Functional testing",
       "question": "Name the five functional test types in the lesson.",
-      "options": [
-        "Positive, negative, boundary, ledger integrity and payment integration tests",
-        "Load, stress, soak, spike, volume",
-        "Unit, smoke, UAT, chaos, a11y",
-        "None"
-      ],
+      "options": ["Positive, negative, boundary, integrity, integration", "Load, stress, soak, spike and volume tests", "Unit, smoke, UAT, chaos and accessibility tests", "None — functional tests aren't grouped"],
       "correct": 0,
       "explanation": "Five types."
     },
     {
       "section": "Non-functional testing",
       "question": "Name the four non-functional test areas in the lesson.",
-      "options": [
-        "Positive, negative, boundary, integrity",
-        "Performance/load, security, compliance and banking UAT",
-        "Rules, ML, scoring, audit",
-        "None"
-      ],
+      "options": ["Positive, negative, boundary and integrity", "Performance/load, security, compliance and banking UAT", "Rules, ML models, scoring and audit", "None — non-functional tests aren't grouped"],
       "correct": 1,
       "explanation": "Four areas."
     },
     {
       "section": "Practical: a financial test suite",
       "question": "Why rate each failure by risk in the report?",
-      "options": [
-        "So the most dangerous failures are fixed first",
-        "For decoration",
-        "To hide failures",
-        "It's required by SWIFT"
-      ],
+      "options": ["So the most dangerous ones are fixed first", "It's decoration for the test report", "To hide the less serious failures", "SWIFT requires a risk rating"],
       "correct": 0,
       "explanation": "Prioritisation."
     },
@@ -562,12 +412,7 @@ export const pool: TopicPool = {
     {
       "section": "Production readiness",
       "question": "Without observability, what happens when production breaks?",
-      "options": [
-        "Nothing",
-        "It fixes itself",
-        "Customers fix it",
-        "The team can't see what's wrong quickly"
-      ],
+      "options": ["Nothing — production fixes itself", "It fixes itself after a restart", "Customers report and fix it", "The team can't see what's wrong quickly"],
       "correct": 3,
       "explanation": "Visibility."
     },
@@ -586,12 +431,7 @@ export const pool: TopicPool = {
     {
       "section": "Non-functional testing",
       "question": "Which test area would confirm the system stays fast during a month-end payroll peak?",
-      "options": [
-        "Banking UAT",
-        "Ledger integrity",
-        "Performance and load testing",
-        "Boundary testing"
-      ],
+      "options": ["Banking UAT", "Ledger integrity tests", "Performance and load testing", "Boundary testing"],
       "correct": 2,
       "explanation": "Load."
     },

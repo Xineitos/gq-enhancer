@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "When one machine is not enough",
       "question": "Roughly how many threads can one tuned load generator handle?",
-      "options": [
-        "Millions",
-        "A few hundred to a couple of thousand",
-        "Exactly 10",
-        "Unlimited"
-      ],
+      "options": ["Millions, given enough RAM", "A few hundred to a couple of thousand", "Exactly 10 per CPU core", "Unlimited in CLI mode with tuning"],
       "correct": 1,
       "explanation": "Depends on script weight."
     },
@@ -34,36 +29,21 @@ export const pool: TopicPool = {
     {
       "section": "When one machine is not enough",
       "question": "Target TPS isn't reached while the server is idle. What's likely?",
-      "options": [
-        "The load generator is the bottleneck",
-        "The server is overloaded",
-        "The test is perfect",
-        "Think time is zero"
-      ],
+      "options": ["The load generator is the bottleneck", "The server is overloaded already", "The test is running perfectly", "Think time is set to zero"],
       "correct": 0,
       "explanation": "Scale out generators."
     },
     {
       "section": "When one machine is not enough",
       "question": "Which other generator signs indicate saturation?",
-      "options": [
-        "Low memory use",
-        "Its own GC pauses and network saturation",
-        "Fast responses",
-        "Few threads"
-      ],
+      "options": ["Low memory use on the generator", "Its own GC pauses, network saturation", "Fast response times from the app", "Only a few active threads"],
       "correct": 1,
       "explanation": "Generator health."
     },
     {
       "section": "Distributed architecture",
       "question": "What is the controller's role?",
-      "options": [
-        "Runs the database",
-        "Hosts the app",
-        "Records scripts",
-        "Sends the test plan to workers and collects results"
-      ],
+      "options": ["Runs the database for the test", "Hosts the application under test", "Records the scripts for workers", "Sends the plan, collects results"],
       "correct": 3,
       "explanation": "Formerly master."
     },
@@ -154,24 +134,14 @@ export const pool: TopicPool = {
     {
       "section": "Setup rules",
       "question": "Are CSV files copied from controller to workers?",
-      "options": [
-        "Yes, automatically",
-        "Only small files",
-        "Only on AWS",
-        "No, copy them to each worker at the same path"
-      ],
+      "options": ["Yes — copied automatically", "Only files under 1 MB", "Only when running on AWS", "No — copy them to each worker"],
       "correct": 3,
       "explanation": "Common mistake."
     },
     {
       "section": "Setup rules",
       "question": "Why split CSV data across workers?",
-      "options": [
-        "To save disk",
-        "JMeter requires it",
-        "So workers don't reuse the same users",
-        "To speed RMI"
-      ],
+      "options": ["To save disk on each worker", "JMeter requires split files", "So workers don't reuse users", "To speed up RMI traffic"],
       "correct": 2,
       "explanation": "Unique data."
     },
@@ -190,12 +160,7 @@ export const pool: TopicPool = {
     {
       "section": "Setup rules",
       "question": "Which properties fix the RMI ports?",
-      "options": [
-        "server.rmi.localport and client.rmi.localport",
-        "http.port and https.port",
-        "jmeter.port",
-        "rmi.random"
-      ],
+      "options": ["server.rmi.localport, client.rmi.localport", "http.port and https.port in properties", "jmeter.port and jmeter.rmi.port", "rmi.random=false on each worker"],
       "correct": 0,
       "explanation": "Fixed ports for firewalls."
     },
@@ -250,36 +215,21 @@ export const pool: TopicPool = {
     {
       "section": "Setup rules",
       "question": "Difference between -J and -G?",
-      "options": [
-        "-J sets a property locally; -G sends it to all workers",
-        "Same",
-        "-G is local",
-        "-J is for GUI"
-      ],
+      "options": ["-J sets locally; -G sends to workers", "They're identical options", "-G sets locally; -J sends to workers", "-J is only for GUI mode"],
       "correct": 0,
       "explanation": "Global properties."
     },
     {
       "section": "Setup rules",
       "question": "Why use private IPs in the same VPC?",
-      "options": [
-        "Lower latency, fewer firewall issues and no public exposure",
-        "They're faster to type",
-        "Required by JMeter",
-        "Public IPs are free"
-      ],
+      "options": ["Lower latency, fewer firewall issues, not exposed", "They're shorter and easier to type in commands", "JMeter refuses to use public IP addresses", "Public IPs are billed per test that's run"],
       "correct": 0,
       "explanation": "Network design."
     },
     {
       "section": "Setup rules",
       "question": "Why set -Djava.rmi.server.hostname on workers?",
-      "options": [
-        "So RMI advertises the correct reachable address",
-        "To set heap",
-        "To pick Java version",
-        "To set threads"
-      ],
+      "options": ["So RMI advertises a reachable address", "To set the worker's heap size", "To pick the Java version", "To set the thread count"],
       "correct": 0,
       "explanation": "Hostname issues."
     },
@@ -298,12 +248,7 @@ export const pool: TopicPool = {
     {
       "section": "AWS essentials",
       "question": "Why build an AMI with JMeter installed?",
-      "options": [
-        "Launch identical generators quickly",
-        "To store results",
-        "To run the app",
-        "To reduce security"
-      ],
+      "options": ["Launch identical generators fast", "To store the test results", "To run the app under test", "To tighten security"],
       "correct": 0,
       "explanation": "Golden image."
     },
@@ -334,12 +279,7 @@ export const pool: TopicPool = {
     {
       "section": "AWS essentials",
       "question": "What should you do right after the test?",
-      "options": [
-        "Stop or terminate the instances",
-        "Leave them running",
-        "Delete the VPC only",
-        "Nothing"
-      ],
+      "options": ["Stop or terminate them", "Leave them running", "Delete only the VPC", "Nothing — they auto-stop"],
       "correct": 0,
       "explanation": "Cost control."
     },
@@ -358,36 +298,21 @@ export const pool: TopicPool = {
     {
       "section": "AWS essentials",
       "question": "Name alternatives to EC2 for distributed tests.",
-      "options": [
-        "ECS/Kubernetes containers, Taurus, BlazeMeter, Azure Load Testing",
-        "Excel",
-        "Lighthouse",
-        "MAT"
-      ],
+      "options": ["ECS/Kubernetes, Taurus, BlazeMeter, Azure Load Testing", "AWS Lambda functions each running a JMeter thread", "CloudWatch Synthetics canaries at high frequency", "A single larger EC2 instance in GUI mode"],
       "correct": 0,
       "explanation": "Options."
     },
     {
       "section": "Rules of engagement",
       "question": "Which systems may you load test?",
-      "options": [
-        "Any public site",
-        "Competitors",
-        "Anything on AWS",
-        "Ones you own or have written approval for"
-      ],
+      "options": ["Any public site, if it's reachable", "Competitor sites, for benchmarking", "Anything that's hosted on AWS", "Ones you own or are approved for"],
       "correct": 3,
       "explanation": "Permission."
     },
     {
       "section": "Rules of engagement",
       "question": "Who should you tell before a large cloud test?",
-      "options": [
-        "Nobody",
-        "Infrastructure and security teams",
-        "Only customers",
-        "Only the CEO"
-      ],
+      "options": ["Nobody — it's your account", "Infrastructure and security", "Only the customers", "Only the CEO"],
       "correct": 1,
       "explanation": "Coordination."
     },
@@ -406,24 +331,14 @@ export const pool: TopicPool = {
     {
       "section": "Rules of engagement",
       "question": "Why check the cloud provider's policies?",
-      "options": [
-        "Some providers restrict load and penetration-like traffic",
-        "To get discounts",
-        "For speed",
-        "No reason"
-      ],
+      "options": ["Some restrict load-like traffic", "To get volume discounts", "For faster instances", "No real reason"],
       "correct": 0,
       "explanation": "Compliance."
     },
     {
       "section": "Groovy: per-worker data and labels",
       "question": "How does the snippet choose a data file per worker?",
-      "options": [
-        "Random choice",
-        "Thread number",
-        "Using the worker's hostname",
-        "Current time"
-      ],
+      "options": ["A random choice", "The thread number", "The worker's hostname", "The current time"],
       "correct": 2,
       "explanation": "users_${host}.csv."
     },
@@ -466,12 +381,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: 1 controller plus 2 workers on EC2",
       "question": "Which instance types does the lab use?",
-      "options": [
-        "Three t2.nano",
-        "One x1e.32xlarge",
-        "Lambda functions",
-        "t3.medium controller and two c6i.large workers"
-      ],
+      "options": ["Three t2.nano instances", "One x1e.32xlarge instance", "Lambda functions for workers", "t3.medium + two c6i.large"],
       "correct": 3,
       "explanation": "Lab sizing."
     },
@@ -514,96 +424,56 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: 1 controller plus 2 workers on EC2",
       "question": "What do you record at the end of the lab?",
-      "options": [
-        "The cost and time spent",
-        "Nothing",
-        "The heap dump",
-        "The CSS"
-      ],
+      "options": ["The cost and time spent", "Only the instance IDs", "The worker heap dumps", "Only the AMI name"],
       "correct": 0,
       "explanation": "Learn cost."
     },
     {
       "section": "Interview questions",
       "question": "How do you run 5,000 users with JMeter?",
-      "options": [
-        "One laptop in GUI",
-        "Increase think time to zero",
-        "Use View Results Tree",
-        "Tune in CLI, then distribute across several workers near the target with split data and monitoring"
-      ],
+      "options": ["One laptop running it all in GUI mode", "Set think time to zero to push harder", "Use View Results Tree to watch it live", "Tune in CLI, then spread across workers"],
       "correct": 3,
       "explanation": "Standard answer."
     },
     {
       "section": "Interview questions",
       "question": "Common distributed-mode problems?",
-      "options": [
-        "Too few errors",
-        "Fast responses",
-        "Low cost",
-        "RMI hostname/firewall issues, version mismatches, missing CSVs, duplicate data, overloaded controller"
-      ],
+      "options": ["Too few errors at very high load", "Responses that are suspiciously fast", "Costs that stay too low to track", "RMI/firewall, versions, CSVs, controller"],
       "correct": 3,
       "explanation": "Typical issues."
     },
     {
       "section": "Interview questions",
       "question": "How do you keep cloud tests cheap?",
-      "options": [
-        "Run 24/7",
-        "Use the largest instances",
-        "Prebuilt AMI or containers, spot where safe, start only for the test, terminate after, billing alarms",
-        "Skip alarms"
-      ],
+      "options": ["Run them 24/7 so they're always ready", "Use the largest instances for headroom", "Prebuilt images, spot, short runs, alarms", "Skip billing alarms to keep setup short"],
       "correct": 2,
       "explanation": "Cost habits."
     },
     {
       "section": "Distributed architecture",
       "question": "Can the controller itself become a bottleneck?",
-      "options": [
-        "Never",
-        "Yes, from processing streamed results",
-        "Only on Windows",
-        "Only with 1 worker"
-      ],
+      "options": ["Never — it only coordinates", "Yes, from processing results", "Only on Windows machines", "Only with a single worker"],
       "correct": 1,
       "explanation": "Write results in CSV format."
     },
     {
       "section": "Setup rules",
       "question": "A worker shows 'connection refused' to the controller. Likely cause?",
-      "options": [
-        "Too much heap",
-        "Wrong test name",
-        "Firewall or RMI port/hostname misconfiguration",
-        "Too few threads"
-      ],
+      "options": ["Too much heap on the worker", "Wrong test plan name", "Firewall or RMI port/hostname", "Too few threads configured"],
       "correct": 2,
       "explanation": "Network setup."
     },
     {
       "section": "AWS essentials",
       "question": "Why place generators in the same region as the target?",
-      "options": [
-        "To pay more",
-        "To avoid measuring cross-region network latency",
-        "It's required by RMI",
-        "For SEO"
-      ],
+      "options": ["To keep data-transfer costs predictable", "To avoid measuring cross-region latency", "RMI only works within a single region", "AWS bills less for same-region traffic"],
       "correct": 1,
       "explanation": "Representative network."
     },
     {
       "section": "When one machine is not enough",
       "question": "What should you do before scaling out?",
-      "options": [
-        "Add listeners",
-        "Use GUI",
-        "Tune the script and run in CLI mode",
-        "Add more assertions"
-      ],
+      "options": ["Add more listeners", "Switch to the GUI", "Tune it; run in CLI", "Add more assertions"],
       "correct": 2,
       "explanation": "Optimize first."
     }

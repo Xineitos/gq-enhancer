@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "What is MSMQ?",
       "question": "What is MSMQ?",
-      "options": [
-        "Microsoft's messaging technology for Windows applications to exchange messages asynchronously",
-        "An IBM mainframe database",
-        "A Kafka plugin",
-        "A Linux file system"
-      ],
+      "options": ["Microsoft's async messaging for Windows apps", "An IBM mainframe database for messages", "A Kafka plugin for Windows servers", "A Linux file system for message storage"],
       "correct": 0,
       "explanation": "Definition."
     },
@@ -34,12 +29,7 @@ export const pool: TopicPool = {
     {
       "section": "What is MSMQ?",
       "question": "When is MSMQ particularly relevant?",
-      "options": [
-        "For every new cloud-native system",
-        "Only for mobile apps",
-        "Only on Linux",
-        "When supporting older or existing Windows-based enterprise applications"
-      ],
+      "options": ["For every new cloud-native system", "Only for mobile apps", "Only on Linux servers", "Supporting existing Windows apps"],
       "correct": 3,
       "explanation": "Legacy support."
     },
@@ -58,60 +48,35 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "How should MSMQ be treated according to the course?",
-      "options": [
-        "As the best choice for every new design",
-        "As obsolete and impossible to support",
-        "As a technology for supporting existing Windows systems, not an automatic choice for new architectures",
-        "As a Kafka replacement"
-      ],
+      "options": ["The best choice for every new design", "Obsolete and impossible to support", "For existing Windows systems, not new designs", "A drop-in replacement for Kafka"],
       "correct": 2,
       "explanation": "Course guidance."
     },
     {
       "section": "Why should you know this?",
       "question": "A receiving app reports 'access denied' on an MSMQ queue. What do you check?",
-      "options": [
-        "The Kafka offsets",
-        "The IBM MQ channel",
-        "The JSON schema",
-        "The queue's security permissions"
-      ],
+      "options": ["The consumer group's Kafka offsets", "The IBM MQ channel status", "The JSON schema of the message", "The queue's security permissions"],
       "correct": 3,
       "explanation": "Use case 2."
     },
     {
       "section": "Why should you know this?",
       "question": "Why might a team need to understand MSMQ during a server upgrade?",
-      "options": [
-        "To explain what the MSMQ-based parts of a legacy system do before migrating",
-        "MSMQ upgrades itself",
-        "It isn't used anywhere",
-        "To install Kafka"
-      ],
+      "options": ["To explain what MSMQ parts do before migrating", "MSMQ upgrades itself, so no action is needed", "It isn't used anywhere in modern estates", "To install Kafka alongside it on the server"],
       "correct": 0,
       "explanation": "Use case 3."
     },
     {
       "section": "MSMQ architecture",
       "question": "Which Windows service runs MSMQ?",
-      "options": [
-        "The Message Queuing service",
-        "The Print Spooler",
-        "IIS only",
-        "Windows Update"
-      ],
+      "options": ["The Message Queuing service", "The Print Spooler service", "IIS, and nothing else", "The Windows Update service"],
       "correct": 0,
       "explanation": "Service."
     },
     {
       "section": "MSMQ architecture",
       "question": "Which of these is an MSMQ architecture component?",
-      "options": [
-        "Transaction and acknowledgement mechanisms",
-        "Consumer groups",
-        "Partitions",
-        "Offsets"
-      ],
+      "options": ["Transactions and acknowledgements", "Consumer groups and rebalancing", "Partitions and replicas", "Offsets and retention"],
       "correct": 0,
       "explanation": "MSMQ components."
     },
@@ -130,12 +95,7 @@ export const pool: TopicPool = {
     {
       "section": "Types of MSMQ queues",
       "question": "What is a private MSMQ queue?",
-      "options": [
-        "A queue registered in Active Directory",
-        "A Kafka partition",
-        "An IBM MQ channel",
-        "A queue maintained locally and not registered in Active Directory"
-      ],
+      "options": ["A queue registered in Active Directory", "A local partition of a Kafka topic", "A channel between two IBM MQ managers", "A local queue not registered in AD"],
       "correct": 3,
       "explanation": "Course quiz answer."
     },
@@ -154,24 +114,14 @@ export const pool: TopicPool = {
     {
       "section": "Types of MSMQ queues",
       "question": "What does a transactional queue support?",
-      "options": [
-        "Replaying events",
-        "Consumer groups",
-        "Partitions",
-        "Committing or rolling back a message as part of a transaction"
-      ],
+      "options": ["Replaying past events from an offset", "Consumer group membership and rebalancing", "Partitioned parallel reads by key", "Commit or roll back with a transaction"],
       "correct": 3,
       "explanation": "Transactional messaging."
     },
     {
       "section": "Types of MSMQ queues",
       "question": "What is a non-transactional queue?",
-      "options": [
-        "A queue in Active Directory",
-        "A queue that doesn't use MSMQ transaction processing",
-        "A queue that can't hold messages",
-        "A Kafka topic"
-      ],
+      "options": ["A queue published in Active Directory", "A queue without MSMQ transactions", "A queue that can't hold messages", "A Kafka topic with no replicas"],
       "correct": 1,
       "explanation": "No transactions."
     },
@@ -251,12 +201,7 @@ export const pool: TopicPool = {
     {
       "section": "MSMQ message flow",
       "question": "After creating a message, what does the application do?",
-      "options": [
-        "Processes it",
-        "Identifies the destination queue",
-        "Deletes the queue",
-        "Creates a topic"
-      ],
+      "options": ["Processes it right away", "Identifies the destination queue", "Deletes the source queue", "Creates a new topic"],
       "correct": 1,
       "explanation": "Step 2."
     },
@@ -275,24 +220,14 @@ export const pool: TopicPool = {
     {
       "section": "MSMQ message flow",
       "question": "What is the final step of MSMQ message flow?",
-      "options": [
-        "MSMQ creates the message",
-        "The queue is deleted",
-        "The service restarts",
-        "The application processes the message"
-      ],
+      "options": ["MSMQ creates the message", "The queue is deleted", "The service restarts", "The app processes it"],
       "correct": 3,
       "explanation": "Step 6."
     },
     {
       "section": "MSMQ message flow",
       "question": "Put in order: receiving app retrieves, message submitted to MSMQ, app creates message, MSMQ stores and routes.",
-      "options": [
-        "Retrieve, create, submit, route",
-        "Create, submit, store and route, retrieve",
-        "Submit, create, retrieve, route",
-        "Route, retrieve, create, submit"
-      ],
+      "options": ["Retrieve, create, submit, route", "Create, submit, store/route, retrieve", "Submit, create, retrieve, route", "Route, retrieve, create, submit"],
       "correct": 1,
       "explanation": "Flow order."
     },
@@ -348,24 +283,14 @@ export const pool: TopicPool = {
     {
       "section": "Creating an MSMQ queue using PowerShell",
       "question": "What do the MSMQ PowerShell commands require?",
-      "options": [
-        "A Kafka broker",
-        "IBM MQ installed",
-        "Linux",
-        "MSMQ installed and the PowerShell MSMQ module available"
-      ],
+      "options": ["A running Kafka broker on the host", "IBM MQ installed alongside it", "A Linux host with PowerShell Core", "MSMQ installed plus its PS module"],
       "correct": 3,
       "explanation": "Prerequisites."
     },
     {
       "section": "Creating an MSMQ queue using PowerShell",
       "question": "Get-MsmqQueue fails with 'command not found'. Likely reason?",
-      "options": [
-        "MSMQ or its PowerShell module isn't installed",
-        "The queue is full",
-        "The consumer is offline",
-        "The channel stopped"
-      ],
+      "options": ["MSMQ or its PS module isn't installed", "The queue is full and rejects calls", "The consumer is offline", "The channel has stopped"],
       "correct": 0,
       "explanation": "Module missing."
     },
@@ -421,48 +346,28 @@ export const pool: TopicPool = {
     {
       "section": "Sending a message from .NET",
       "question": "Why does the sending example check Exists before Create?",
-      "options": [
-        "To speed up sending",
-        "To encrypt the message",
-        "It's required by Kafka",
-        "To avoid trying to create a queue that already exists"
-      ],
+      "options": ["To speed up sending messages", "To encrypt the message on send", "Kafka requires the check", "To avoid recreating an existing queue"],
       "correct": 3,
       "explanation": "Safe creation."
     },
     {
       "section": "Sending a message from .NET",
       "question": "Which .NET version does the System.Messaging example target?",
-      "options": [
-        "Any Linux container",
-        "A compatible Windows/.NET Framework environment",
-        "Node.js",
-        "Python"
-      ],
+      "options": [".NET 8 in a Linux container image", "A compatible Windows/.NET Framework env", ".NET Core on any operating system", ".NET Standard for cross-platform use"],
       "correct": 1,
       "explanation": "Windows/.NET Framework."
     },
     {
       "section": "Receiving a message in .NET",
       "question": "Why does the receiving example set a formatter?",
-      "options": [
-        "To delete the message",
-        "To send faster",
-        "So it knows how to read the message body type",
-        "To create the queue"
-      ],
+      "options": ["To delete the message once read", "To send messages faster", "So it can read the body's type", "To create the queue if missing"],
       "correct": 2,
       "explanation": "Formatter."
     },
     {
       "section": "Receiving a message in .NET",
       "question": "Which formatter does the course example use to read a string?",
-      "options": [
-        "JsonFormatter",
-        "BinaryFormatter only",
-        "XmlMessageFormatter with System.String",
-        "No formatter"
-      ],
+      "options": ["JsonFormatter for the string body", "BinaryFormatter, which reads anything", "XmlMessageFormatter with System.String", "No formatter — it's read as raw bytes"],
       "correct": 2,
       "explanation": "XmlMessageFormatter.",
       "code": "queue.Formatter = new XmlMessageFormatter(\n    new string[] { \"System.String\" }\n);"
@@ -494,24 +399,14 @@ export const pool: TopicPool = {
     {
       "section": "Receiving a message in .NET",
       "question": "What should production MSMQ code add to the basic example?",
-      "options": [
-        "Nothing; it's production-ready",
-        "Only logging colours",
-        "Error handling, security, transaction handling and timeout settings",
-        "A Kafka producer"
-      ],
+      "options": ["Nothing — it's ready for production", "Only coloured logging output", "Errors, security, transactions, timeouts", "A Kafka producer for mirroring"],
       "correct": 2,
       "explanation": "Course warning."
     },
     {
       "section": "Receiving a message in .NET",
       "question": "Receive() is called on an empty queue with no timeout. What risk does that create?",
-      "options": [
-        "It deletes the queue",
-        "It returns a random message",
-        "The call can block waiting for a message",
-        "It sends a message"
-      ],
+      "options": ["It deletes the queue", "It returns a random message", "It can block waiting", "It sends a message"],
       "correct": 2,
       "explanation": "Why timeouts matter."
     },
@@ -530,24 +425,14 @@ export const pool: TopicPool = {
     {
       "section": "MSMQ troubleshooting",
       "question": "'Queue not found' in MSMQ is usually caused by what?",
-      "options": [
-        "Too many consumers",
-        "The listener is stopped",
-        "The MSMQ feature or the queue isn't installed",
-        "A full partition"
-      ],
+      "options": ["Too many consumers reading", "The listener is stopped", "MSMQ or the queue isn't installed", "A partition is full"],
       "correct": 2,
       "explanation": "Course table."
     },
     {
       "section": "MSMQ troubleshooting",
       "question": "A message isn't received in MSMQ. What's the usual cause?",
-      "options": [
-        "The queue path is too long",
-        "Active Directory is too fast",
-        "The payload is JSON",
-        "The consumer application isn't running"
-      ],
+      "options": ["The queue path is too long", "Active Directory is too fast", "The payload is JSON", "The consumer app isn't running"],
       "correct": 3,
       "explanation": "Course table."
     },
@@ -566,48 +451,28 @@ export const pool: TopicPool = {
     {
       "section": "MSMQ troubleshooting",
       "question": "An MSMQ message isn't delivered to a remote queue. Possible causes?",
-      "options": [
-        "A routing, destination or connectivity issue",
-        "Too few partitions",
-        "A consumer group rebalance",
-        "A stopped listener in IBM MQ"
-      ],
+      "options": ["Routing, destination or connectivity issues", "Too few partitions on the queue", "A consumer group rebalance in progress", "A stopped listener in IBM MQ"],
       "correct": 0,
       "explanation": "Course table."
     },
     {
       "section": "MSMQ troubleshooting",
       "question": "An MSMQ message fails during processing. Possible causes?",
-      "options": [
-        "Active Directory registration",
-        "Queue path format",
-        "An invalid payload or an application error",
-        "The service name"
-      ],
+      "options": ["Active Directory registration", "The queue path format", "A bad payload or app error", "The service's name"],
       "correct": 2,
       "explanation": "Course table."
     },
     {
       "section": "Practical lab: MSMQ",
       "question": "What should you verify at the end of the MSMQ lab?",
-      "options": [
-        "The message is no longer on the queue after retrieval",
-        "The queue was deleted",
-        "The message was duplicated",
-        "Kafka received the message"
-      ],
+      "options": ["It's no longer on the queue after retrieval", "The queue was deleted at the end", "The message was duplicated on purpose", "Kafka received a copy of the message"],
       "correct": 0,
       "explanation": "Exercise 7."
     },
     {
       "section": "Practical lab: MSMQ",
       "question": "Which environment does the MSMQ lab need?",
-      "options": [
-        "A Linux server with Kafka",
-        "An IBM mainframe",
-        "A Windows machine with MSMQ, PowerShell, a compatible .NET environment and permission to create private queues",
-        "A Mac with Docker only"
-      ],
+      "options": ["A Linux server running Kafka and ZooKeeper", "An IBM mainframe with MQ installed and running", "Windows with MSMQ, PowerShell, .NET and queue rights", "A Mac running Docker with a Windows image only"],
       "correct": 2,
       "explanation": "Lab environment."
     }

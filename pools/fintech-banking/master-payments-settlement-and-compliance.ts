@@ -50,12 +50,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "The main payment rails",
       "question": "A customer taps their debit card at a supermarket. Which rail carries it?",
-      "options": [
-        "A card network",
-        "RTGS",
-        "ACH",
-        "SWIFT"
-      ],
+      "options": ["A card network", "An RTGS system", "An ACH batch", "The SWIFT network"],
       "correct": 0,
       "explanation": "Card."
     },
@@ -89,12 +84,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "On-us and off-us",
       "question": "A customer pays a friend who banks at the same institution. How can the bank process it?",
-      "options": [
-        "Internally, as an on-us transfer",
-        "Only via SWIFT",
-        "Only via ACH",
-        "Only by cheque"
-      ],
+      "options": ["Internally, as an on-us transfer", "Only via SWIFT, like any transfer", "Only via an ACH batch overnight", "Only by issuing a paper cheque"],
       "correct": 0,
       "explanation": "On-us."
     },
@@ -102,12 +92,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "On-us and off-us",
       "question": "Why do on-us transfers often settle faster than off-us ones?",
-      "options": [
-        "They don't need interbank clearing and settlement",
-        "They're illegal elsewhere",
-        "They skip posting",
-        "They use cash"
-      ],
+      "options": ["No interbank clearing or settlement needed", "They're illegal at any other bank, by law", "They skip posting to the ledger entirely", "They're paid out in cash at the branch"],
       "correct": 0,
       "explanation": "Internal."
     },
@@ -167,12 +152,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Gross versus net settlement",
       "question": "Why would a central bank run RTGS for large payments rather than netting them?",
-      "options": [
-        "It needs less liquidity",
-        "It's slower",
-        "It avoids reserves",
-        "Each payment is final immediately, reducing settlement risk"
-      ],
+      "options": ["It needs much less liquidity overall", "It's slower, so mistakes are caught", "It avoids the need for any reserves", "Each payment is final at once, cutting risk"],
       "correct": 3,
       "explanation": "Gross."
     },
@@ -206,12 +186,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Cut-off times and business days",
       "question": "A wire is submitted at 4:30 pm on Friday; the cut-off is 3 pm. When is it likely processed?",
-      "options": [
-        "Monday (next business day)",
-        "Friday",
-        "Saturday",
-        "Never"
-      ],
+      "options": ["Monday (the next business day)", "Friday, straight away", "Saturday, in a weekend batch", "Never — it's rejected"],
       "correct": 0,
       "explanation": "Cut-off."
     },
@@ -219,12 +194,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Cut-off times and business days",
       "question": "A payroll file is due to arrive on Christmas Day. What should the product handle?",
-      "options": [
-        "Nothing",
-        "Rejecting it forever",
-        "Paying twice",
-        "Processing on the next business day and warning the customer"
-      ],
+      "options": ["Nothing — the payroll file runs as usual", "Rejecting the payroll file permanently", "Paying every employee twice to be safe", "Next-business-day processing, plus a warning"],
       "correct": 3,
       "explanation": "Holidays."
     },
@@ -232,12 +202,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Cut-off times and business days",
       "question": "An app always shows 'arrives today' for ACH payments made at 11 pm. What's wrong?",
-      "options": [
-        "Nothing",
-        "It ignores cut-off times and business days",
-        "ACH is always instant",
-        "The amount"
-      ],
+      "options": ["Nothing — ACH always arrives that day", "It ignores cut-off times and business days", "ACH is always instant, so it's correct", "The amount shown on the screen is wrong"],
       "correct": 1,
       "explanation": "Expectations."
     },
@@ -245,12 +210,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Practical: choose the right rail",
       "question": "A gym wants to collect $40 every month from members. Which approach fits?",
-      "options": [
-        "A wire each month",
-        "A recurring pull such as a direct debit",
-        "RTGS",
-        "Cash only"
-      ],
+      "options": ["A wire transfer sent each month", "A recurring pull, e.g. a direct debit", "An RTGS payment each month", "Cash paid at the front desk only"],
       "correct": 1,
       "explanation": "Recurring."
     },
@@ -258,12 +218,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Practical: choose the right rail",
       "question": "Which factor would push you towards RTGS over ACH?",
-      "options": [
-        "A high-value payment needing immediate finality",
-        "Low cost for small payments",
-        "Batch efficiency",
-        "Weekend processing"
-      ],
+      "options": ["A high-value payment needing instant finality", "Low cost for very small payments", "Batch efficiency for payroll files", "Processing at weekends and holidays"],
       "correct": 0,
       "explanation": "Finality."
     },
@@ -271,12 +226,7 @@ export const pool: MasterPool = {
       "topic": "payment-systems-and-payment-rails",
       "section": "Practical: choose the right rail",
       "question": "Which factor would push you towards ACH over instant payments?",
-      "options": [
-        "Speed in seconds",
-        "24/7 availability",
-        "Immediate finality",
-        "Low cost for large volumes that don't need to arrive instantly"
-      ],
+      "options": ["Settlement within seconds of sending", "Availability 24 hours a day, 7 days a week", "Immediate finality for every payment", "Low cost for big, non-urgent volumes"],
       "correct": 3,
       "explanation": "Cost."
     },
@@ -362,12 +312,7 @@ export const pool: MasterPool = {
       "topic": "card-payment-processing",
       "section": "Authorization, capture, clearing and settlement",
       "question": "A merchant authorizes but forgets to capture. What happens to the customer's money?",
-      "options": [
-        "It's charged anyway forever",
-        "It doubles",
-        "It's sent to the network",
-        "The hold eventually expires and is released"
-      ],
+      "options": ["It's charged anyway, indefinitely", "The hold doubles over time", "It's sent to the card network", "The hold expires and is released"],
       "correct": 3,
       "explanation": "No capture."
     },
@@ -414,12 +359,7 @@ export const pool: MasterPool = {
       "topic": "card-payment-processing",
       "section": "Fees and interchange",
       "question": "A merchant sells $100 and receives $97.50. Which charges explain the $2.50?",
-      "options": [
-        "Customer tip",
-        "Sales tax only",
-        "Interchange plus acquirer and processor fees",
-        "FX spread"
-      ],
+      "options": ["A tip the customer left at the till", "Sales tax, and nothing else at all", "Interchange plus acquirer/processor fees", "An FX spread applied to the card"],
       "correct": 2,
       "explanation": "Fees."
     },
@@ -479,12 +419,7 @@ export const pool: MasterPool = {
       "topic": "card-payment-processing",
       "section": "Card types and channels",
       "question": "Why does an online store face more fraud than a chip terminal?",
-      "options": [
-        "Online is slower",
-        "Chips cost more",
-        "Stolen card details can be used without the physical card",
-        "No reason"
-      ],
+      "options": ["Online payments are processed more slowly", "Chip terminals cost merchants more", "Stolen details work without the physical card", "There's no real reason for the difference"],
       "correct": 2,
       "explanation": "CNP risk."
     },
@@ -492,12 +427,7 @@ export const pool: MasterPool = {
       "topic": "card-payment-processing",
       "section": "Security: tokenization, EMV and 3-D Secure",
       "question": "A phone wallet stores a token instead of the card number. A hacker steals the wallet data. What's the impact?",
-      "options": [
-        "Total exposure",
-        "The bank closes",
-        "Limited, because tokens aren't usable as the real card number",
-        "Interest doubles"
-      ],
+      "options": ["Total exposure of the real card number", "The bank is closed by the regulator", "Limited — tokens aren't the real card number", "Interest on the card account doubles"],
       "correct": 2,
       "explanation": "Tokens."
     },
@@ -557,12 +487,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "International wires and SWIFT",
       "question": "A bank sends a SWIFT message instructing payment, but the beneficiary hasn't received funds. Why might that be normal?",
-      "options": [
-        "SWIFT lost the money",
-        "The message was fake",
-        "SWIFT carries the message; settlement through correspondent accounts may still be under way",
-        "SWIFT settles instantly always"
-      ],
+      "options": ["SWIFT lost the money in transit", "The SWIFT message was fake", "SWIFT carries messages; correspondent settlement may still run", "SWIFT always settles instantly, so funds should be there"],
       "correct": 2,
       "explanation": "Messaging vs settlement."
     },
@@ -622,12 +547,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "Two banks with no relationship need to pay each other in EUR. What do they rely on?",
-      "options": [
-        "A credit union",
-        "Correspondent or intermediary banks",
-        "A card network",
-        "Cash couriers"
-      ],
+      "options": ["A credit union that both banks belong to", "Correspondent or intermediary banks", "A card network that both banks use", "Cash couriers sent between the banks"],
       "correct": 1,
       "explanation": "Correspondents."
     },
@@ -648,12 +568,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "FX, spreads and fees",
       "question": "A customer sends USD 1,000 and the recipient receives USD 965. What explains it?",
-      "options": [
-        "SWIFT keeps 3.5%",
-        "Interest posting",
-        "A chargeback",
-        "Fees taken along the chain (and any FX costs)"
-      ],
+      "options": ["SWIFT keeps 3.5% of every payment", "Interest was posted on the amount", "A chargeback reduced the amount", "Fees along the chain (and any FX cost)"],
       "correct": 3,
       "explanation": "Shortfall."
     },
@@ -674,12 +589,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "FX, spreads and fees",
       "question": "An app says 'zero fees' but offers a poor exchange rate. Where is the cost?",
-      "options": [
-        "Nowhere",
-        "In SWIFT",
-        "In interest",
-        "In the exchange spread"
-      ],
+      "options": ["Nowhere — it's genuinely free", "In SWIFT's network fees", "In interest on the balance", "In the exchange spread"],
       "correct": 3,
       "explanation": "Hidden cost."
     },
@@ -687,12 +597,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "FX, spreads and fees",
       "question": "Which bank can charge fees on a cross-border payment?",
-      "options": [
-        "Only the sending bank",
-        "Only SWIFT",
-        "Sending, intermediary and receiving banks",
-        "No bank"
-      ],
+      "options": ["Only the sending bank, at the start", "Only SWIFT, as a network fee", "Sending, intermediary and receiving banks", "No bank — fees are banned"],
       "correct": 2,
       "explanation": "Fees."
     },
@@ -700,12 +605,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "Compliance, tracking and investigations",
       "question": "A payment to a name similar to a sanctioned person is paused. Why?",
-      "options": [
-        "The FX rate changed",
-        "SWIFT is closed",
-        "Interest is due",
-        "Sanctions screening flagged a possible match for review"
-      ],
+      "options": ["The FX rate changed during processing", "SWIFT is closed for the day", "Interest is due on the amount", "Sanctions screening flagged a possible match"],
       "correct": 3,
       "explanation": "Screening."
     },
@@ -713,12 +613,7 @@ export const pool: MasterPool = {
       "topic": "bank-transfers-and-cross-border-payments",
       "section": "Compliance, tracking and investigations",
       "question": "A payment has gone missing between banks. What process finds where it stopped?",
-      "options": [
-        "Deleting the payment",
-        "Sending it again blindly",
-        "A payment investigation, using tracking through the chain",
-        "Ignoring it"
-      ],
+      "options": ["Deleting the payment and starting over", "Sending it again without checking", "A payment investigation, tracing the chain", "Ignoring it until the customer complains"],
       "correct": 2,
       "explanation": "Investigation."
     },
@@ -791,12 +686,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Authorization, clearing and settlement",
       "question": "A card sale is authorized Monday, cleared Tuesday and settled Wednesday. When is the merchant's money actually moved?",
-      "options": [
-        "Monday",
-        "Tuesday",
-        "Never",
-        "Wednesday, at settlement"
-      ],
+      "options": ["Monday, at authorization", "Tuesday, at clearing", "Never — card sales aren't settled", "Wednesday, at settlement"],
       "correct": 3,
       "explanation": "Settlement."
     },
@@ -804,12 +694,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Authorization, clearing and settlement",
       "question": "A clearing house nets out all banks' card obligations for the day. What will it arrange next?",
-      "options": [
-        "Authorization",
-        "Tokenization",
-        "Customer onboarding",
-        "Settlement of the net amounts"
-      ],
+      "options": ["Authorization of new transactions", "Tokenization of the card numbers", "Onboarding of new customers", "Settlement of the net amounts"],
       "correct": 3,
       "explanation": "Settlement."
     },
@@ -843,12 +728,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Settlement concepts",
       "question": "A system settles several times during the day rather than once. What is this called?",
-      "options": [
-        "Intraday processing (settlement cycles)",
-        "End-of-day only",
-        "Netting forever",
-        "No settlement"
-      ],
+      "options": ["Intraday settlement cycles", "End-of-day settlement only", "Netting that never settles", "No settlement at all"],
       "correct": 0,
       "explanation": "Intraday."
     },
@@ -856,12 +736,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "What reconciliation compares",
       "question": "The processor's report says 12,401 transactions; the ledger shows 12,399. What does reconciliation do next?",
-      "options": [
-        "Ignore the gap",
-        "Identify the 2 missing items and investigate",
-        "Delete 2 processor records",
-        "Add 2 fake entries"
-      ],
+      "options": ["Ignore the gap as rounding", "Find the 2 missing items and investigate", "Delete 2 processor records to match", "Add 2 fake entries to the ledger"],
       "correct": 1,
       "explanation": "Missing items."
     },
@@ -869,12 +744,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "What reconciliation compares",
       "question": "A ledger entry and processor record match on ID and amount but not date. What should you check?",
-      "options": [
-        "Nothing",
-        "Delete one",
-        "Whether it's a timing difference across a cut-off",
-        "Double the amount"
-      ],
+      "options": ["Nothing — matching ID is enough", "Delete one of the two records", "Whether it's a timing difference over a cut-off", "Double the amount on the ledger entry"],
       "correct": 2,
       "explanation": "Timing."
     },
@@ -882,12 +752,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "What reconciliation compares",
       "question": "Which four fields should matched records agree on?",
-      "options": [
-        "Colour, font, size, logo",
-        "Name, age, address, phone",
-        "Only amount",
-        "Identifier, amount, date and status"
-      ],
+      "options": ["Colour, font, size and logo", "Name, age, address and phone", "Only the amount of each record", "ID, amount, date and status"],
       "correct": 3,
       "explanation": "Match fields."
     },
@@ -908,12 +773,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Suspense accounts",
       "question": "The suspense account has items from six months ago. What's wrong?",
-      "options": [
-        "Nothing",
-        "It's best practice",
-        "It earns interest",
-        "Items aren't being resolved and cleared"
-      ],
+      "options": ["Nothing — that's normal practice", "It's best practice to keep them", "They earn interest while they wait", "Items aren't being resolved and cleared"],
       "correct": 3,
       "explanation": "Clear them."
     },
@@ -934,12 +794,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Common discrepancies",
       "question": "The ledger shows $120 for a sale the processor reports as $102. Which discrepancy?",
-      "options": [
-        "Unmatched (amount mismatch)",
-        "Duplicate",
-        "Missing",
-        "Timing"
-      ],
+      "options": ["Unmatched (an amount mismatch)", "A duplicate transaction", "A missing transaction", "A timing difference"],
       "correct": 0,
       "explanation": "Unmatched."
     },
@@ -960,12 +815,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Common discrepancies",
       "question": "A refund is in the processor file but was never posted to the ledger. Which discrepancy?",
-      "options": [
-        "Missing transaction",
-        "Duplicate",
-        "Timing",
-        "Unmatched"
-      ],
+      "options": ["Missing transaction", "Duplicate transaction", "Timing difference", "Unmatched amount"],
       "correct": 0,
       "explanation": "Missing."
     },
@@ -973,12 +823,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Exception resolution",
       "question": "A reconciliation exception is found. What's the correct order of steps?",
-      "options": [
-        "Document, delete, ignore",
-        "Correct randomly, then identify",
-        "Identify, investigate, correct with proper entries, document",
-        "Ignore, then document"
-      ],
+      "options": ["Document, delete, then ignore", "Correct at random, then identify", "Identify, investigate, correct, document", "Ignore it, then document it later"],
       "correct": 2,
       "explanation": "Order."
     },
@@ -986,12 +831,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Exception resolution",
       "question": "You find the ledger double-posted a deposit. How do you fix it?",
-      "options": [
-        "Delete the row",
-        "Ignore it",
-        "Post a reversing entry for the duplicate and document it",
-        "Change the processor file"
-      ],
+      "options": ["Delete the duplicate row from the ledger", "Ignore it, since the total is close", "Post a reversing entry and document it", "Change the processor file to match"],
       "correct": 2,
       "explanation": "Correction."
     },
@@ -999,12 +839,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Exception resolution",
       "question": "Why not simply adjust the totals so the reports match?",
-      "options": [
-        "It's best practice",
-        "It hides the real error and breaks the audit trail",
-        "It's faster and fine",
-        "Regulators require it"
-      ],
+      "options": ["It's best practice for small gaps in totals", "It hides the real error and the audit trail", "It's faster and perfectly acceptable to do", "Regulators require the totals to match"],
       "correct": 1,
       "explanation": "No plugs."
     },
@@ -1012,12 +847,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Practical: reconcile three reports",
       "question": "In the three-report practical, the ledger and settlement report agree but the processor report is missing an item. Which record is likely wrong?",
-      "options": [
-        "The ledger",
-        "The processor report (missing item to investigate)",
-        "The settlement report",
-        "None"
-      ],
+      "options": ["The ledger, which recorded too much", "The processor report (missing item)", "The settlement report, which is late", "None of them — it's a timing gap"],
       "correct": 1,
       "explanation": "Find the odd one."
     },
@@ -1025,12 +855,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Practical: reconcile three reports",
       "question": "What should each resolved discrepancy in the practical produce?",
-      "options": [
-        "A deleted record",
-        "A new customer",
-        "Nothing",
-        "Correcting entries and a documented explanation"
-      ],
+      "options": ["A deleted record for the mismatch", "A new customer account", "Nothing at all", "Correcting entries and an explanation"],
       "correct": 3,
       "explanation": "Output."
     },
@@ -1038,12 +863,7 @@ export const pool: MasterPool = {
       "topic": "clearing-settlement-and-reconciliation",
       "section": "Why should you know this?",
       "question": "Your ledger says a payment settled, but the processor doesn't have it. What kind of task is this?",
-      "options": [
-        "A marketing task",
-        "A reconciliation exception to investigate",
-        "A login problem",
-        "A UI bug only"
-      ],
+      "options": ["A marketing task for the team", "A reconciliation exception to investigate", "A login problem for the customer", "A UI bug, and nothing more"],
       "correct": 1,
       "explanation": "Reconciliation."
     },
@@ -1064,12 +884,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Technical failures",
       "question": "Your API calls the transfer service and times out. The customer taps 'retry'. What should the system do first?",
-      "options": [
-        "Check whether the first transfer actually went through",
-        "Send a second transfer",
-        "Close the account",
-        "Charge a fee"
-      ],
+      "options": ["Check whether the first transfer went through", "Send a second transfer straight away", "Close the customer's account to be safe", "Charge a fee for the retry"],
       "correct": 0,
       "explanation": "Status check."
     },
@@ -1103,12 +918,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Technical failures",
       "question": "Why can't you assume a timed-out request failed?",
-      "options": [
-        "Timeouts always mean failure",
-        "The other side may have processed it; only the reply was lost",
-        "Timeouts always mean success",
-        "Timeouts don't happen"
-      ],
+      "options": ["Timeouts always mean the request failed", "The other side may have done it; the reply was lost", "Timeouts always mean the request succeeded", "Timeouts never happen in banking systems"],
       "correct": 1,
       "explanation": "Unknown."
     },
@@ -1129,12 +939,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Failed, declined, pending and stuck",
       "question": "A same-day transfer has shown 'pending' for four days. What should support treat it as?",
-      "options": [
-        "Stuck, needing investigation",
-        "Normal",
-        "Completed",
-        "Declined"
-      ],
+      "options": ["Stuck, and needing investigation", "Normal for same-day transfers", "Completed, since it's been days", "Declined by the receiving bank"],
       "correct": 0,
       "explanation": "Stuck."
     },
@@ -1142,12 +947,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Failed, declined, pending and stuck",
       "question": "A transfer to an account number with the wrong length is refused. What status?",
-      "options": [
-        "Declined for funds",
-        "Pending",
-        "Completed",
-        "Rejected / failed (invalid details)"
-      ],
+      "options": ["Declined for insufficient funds", "Pending further checks", "Completed with a warning", "Rejected / failed (bad details)"],
       "correct": 3,
       "explanation": "Invalid."
     },
@@ -1168,12 +968,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Refunds, reversals and compensating transactions",
       "question": "A transfer was posted to the wrong customer. How should it be corrected?",
-      "options": [
-        "Delete the original row",
-        "With correcting entries (reverse and repost), keeping the audit trail",
-        "Edit the customer name on the record",
-        "Ignore it"
-      ],
+      "options": ["Delete the original row and repost it", "With correcting entries (reverse and repost)", "Edit the customer's name on the record", "Ignore it until the next audit"],
       "correct": 1,
       "explanation": "Correction."
     },
@@ -1181,12 +976,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Refunds, reversals and compensating transactions",
       "question": "A saga's credit step fails after its debit step succeeded. What runs?",
-      "options": [
-        "Nothing",
-        "A second debit",
-        "A compensating transaction to undo the debit",
-        "A chargeback"
-      ],
+      "options": ["Nothing — the debit simply stays", "A second debit to balance it", "A compensating transaction undoing the debit", "A chargeback raised on the payer's card"],
       "correct": 2,
       "explanation": "Compensation."
     },
@@ -1194,12 +984,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Refunds, reversals and compensating transactions",
       "question": "Why are financial mistakes never fixed by editing the original record?",
-      "options": [
-        "Editing is slower",
-        "Databases can't edit",
-        "The audit trail must show what happened and how it was corrected",
-        "It's allowed"
-      ],
+      "options": ["Editing is slower than adding entries", "Databases can't edit stored records", "The audit trail must show what happened", "It's allowed, if a manager approves"],
       "correct": 2,
       "explanation": "Audit."
     },
@@ -1246,12 +1031,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Exception queues and manual intervention",
       "question": "A payment can't be auto-matched to an account. Where should it go?",
-      "options": [
-        "An exception queue for operations staff",
-        "A random account",
-        "The trash",
-        "Fee income"
-      ],
+      "options": ["An exception queue for operations", "A random customer's account", "The trash, after a few days", "The bank's fee income account"],
       "correct": 0,
       "explanation": "Queue."
     },
@@ -1272,12 +1052,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Exception queues and manual intervention",
       "question": "A customer's transfer is under investigation. What should you tell them?",
-      "options": [
-        "Nothing",
-        "An accurate, honest status and what happens next",
-        "That it's completed",
-        "That it failed when you don't know"
-      ],
+      "options": ["Nothing until it's fully resolved", "An accurate, honest status and next steps", "That it's completed, to reassure them", "That it failed, even if you don't know"],
       "correct": 1,
       "explanation": "Communication."
     },
@@ -1285,12 +1060,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Practical: the missing transfer",
       "question": "The ledger shows the debit, and the payment rail shows the receiving bank accepted it. What's the next step?",
-      "options": [
-        "Reverse immediately",
-        "Debit again",
-        "Close the case",
-        "Contact or trace with the receiving bank to find why the recipient wasn't credited"
-      ],
+      "options": ["Reverse it immediately to the customer", "Debit the customer again to retry", "Close the case as completed", "Trace it with the receiving bank"],
       "correct": 3,
       "explanation": "Trace."
     },
@@ -1298,12 +1068,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Practical: the missing transfer",
       "question": "The rail shows the payment was returned to your bank. What should happen?",
-      "options": [
-        "Credit the funds back to the customer and explain why",
-        "Keep the money",
-        "Send it again silently",
-        "Ignore it"
-      ],
+      "options": ["Credit the funds back and explain why", "Keep the money until they ask", "Send it again without telling them", "Ignore it until the customer calls"],
       "correct": 0,
       "explanation": "Return."
     },
@@ -1311,12 +1076,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Practical: the missing transfer",
       "question": "The rail shows the payment is still processing within its normal timeframe. What's the right action?",
-      "options": [
-        "Refund and resend",
-        "Wait and keep the customer informed",
-        "Close the account",
-        "Debit again"
-      ],
+      "options": ["Refund it and resend the payment", "Wait, keeping the customer informed", "Close the customer's account", "Debit the customer again"],
       "correct": 1,
       "explanation": "Wait."
     },
@@ -1324,12 +1084,7 @@ export const pool: MasterPool = {
       "topic": "transaction-exceptions-and-dispute-management",
       "section": "Why should you know this?",
       "question": "An API timed out after debiting an account. What protects the customer from a double debit?",
-      "options": [
-        "Retrying faster",
-        "Hiding the error",
-        "Checking the real status before retrying (with idempotency)",
-        "Raising limits"
-      ],
+      "options": ["Retrying faster than the first call", "Hiding the error from the customer", "Checking the real status first (idempotency)", "Raising the customer's limits"],
       "correct": 2,
       "explanation": "Use case."
     },
@@ -1402,12 +1157,7 @@ export const pool: MasterPool = {
       "topic": "financial-risk-fraud-and-regulatory-compliance",
       "section": "Fraud typologies",
       "question": "A scammer pretends to be the customer's bank and persuades them to 'move money to a safe account'. Which fraud?",
-      "options": [
-        "Account takeover",
-        "Identity fraud",
-        "Internal fraud",
-        "Authorized push payment scam"
-      ],
+      "options": ["An account takeover by a hacker", "Identity fraud at onboarding", "Internal fraud by a staff member", "Authorized push payment scam"],
       "correct": 3,
       "explanation": "APP scam."
     },
@@ -1480,12 +1230,7 @@ export const pool: MasterPool = {
       "topic": "financial-risk-fraud-and-regulatory-compliance",
       "section": "Know your customer and anti-money laundering",
       "question": "A government minister applies for an account. What extra step applies?",
-      "options": [
-        "None",
-        "Enhanced due diligence as a PEP",
-        "Automatic approval",
-        "A credit card offer"
-      ],
+      "options": ["None — ministers are treated normally", "Enhanced due diligence as a PEP", "Automatic approval for officials", "A credit card offer for the minister"],
       "correct": 1,
       "explanation": "PEP."
     },
@@ -1493,12 +1238,7 @@ export const pool: MasterPool = {
       "topic": "financial-risk-fraud-and-regulatory-compliance",
       "section": "Know your customer and anti-money laundering",
       "question": "A payment's beneficiary appears on a government sanctions list. What should happen?",
-      "options": [
-        "Send it anyway",
-        "Refund the fee",
-        "Block or hold the payment and follow sanctions procedures",
-        "Ignore it"
-      ],
+      "options": ["Send it anyway, as the customer asked", "Refund the fee and then send it", "Block or hold it, then follow procedures", "Ignore it until the next audit"],
       "correct": 2,
       "explanation": "Sanctions."
     },
@@ -1545,12 +1285,7 @@ export const pool: MasterPool = {
       "topic": "financial-risk-fraud-and-regulatory-compliance",
       "section": "Monitoring and reporting",
       "question": "A customer makes nine cash deposits of $9,800 in a week. What should monitoring flag?",
-      "options": [
-        "Normal saving",
-        "Possible structuring to avoid reporting thresholds",
-        "Interest posting",
-        "A chargeback"
-      ],
+      "options": ["Normal saving behaviour for a customer", "Possible structuring below limits", "Interest posting on the account balance", "A chargeback on each of the deposits"],
       "correct": 1,
       "explanation": "Structuring."
     },
@@ -1558,12 +1293,7 @@ export const pool: MasterPool = {
       "topic": "financial-risk-fraud-and-regulatory-compliance",
       "section": "Monitoring and reporting",
       "question": "After review, staff believe the activity may be money laundering. What do they file?",
-      "options": [
-        "A chargeback",
-        "A refund",
-        "A new loan",
-        "A suspicious activity report to the relevant authority"
-      ],
+      "options": ["A chargeback on the account", "A refund to the customer", "A new loan for the customer", "A suspicious activity report"],
       "correct": 3,
       "explanation": "SAR."
     }

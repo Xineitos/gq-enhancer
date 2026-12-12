@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "Why run performance tests in CI/CD?",
-      "options": [
-        "To replace functional tests",
-        "Because it's free",
-        "To catch regressions the day they're introduced",
-        "To skip load tests"
-      ],
+      "options": ["To replace the functional test suite", "Because CI minutes are free", "To catch regressions the day they appear", "To skip the full load tests entirely"],
       "correct": 2,
       "explanation": "Early feedback."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "Recommended split between CI and full tests?",
-      "options": [
-        "Full load every commit",
-        "No CI tests",
-        "Short smoke test every build; full load nightly or pre-release",
-        "Only manual tests"
-      ],
+      "options": ["A full load test on every commit", "No performance tests in CI at all", "Smoke per build; full load nightly", "Only manual, ad-hoc test runs"],
       "correct": 2,
       "explanation": "Speed vs depth."
     },
@@ -46,60 +36,35 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "Why run full load tests separately?",
-      "options": [
-        "They don't need assertions",
-        "They're faster",
-        "They need a production-like environment and time",
-        "They can't run in CI"
-      ],
+      "options": ["They don't need any assertions", "They finish faster on their own", "They need prod-like envs and time", "They can't run in CI at all"],
       "correct": 2,
       "explanation": "Depth."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "What should be stored in Git?",
-      "options": [
-        "Only the report",
-        "The .jmx, CSV data and properties",
-        "Nothing",
-        "JMeter binaries"
-      ],
+      "options": ["Only the final HTML report", "The .jmx, CSV data and properties", "Nothing — rebuild each time", "The JMeter binaries"],
       "correct": 1,
       "explanation": "Version control."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "Name ways to run JMeter in a pipeline.",
-      "options": [
-        "Only the GUI",
-        "Docker image, jmeter-maven-plugin or Taurus",
-        "Only on a laptop",
-        "Only via email"
-      ],
+      "options": ["Only the JMeter GUI", "Docker, Maven plugin or Taurus", "Only from a laptop", "Only via scheduled email"],
       "correct": 1,
       "explanation": "Options."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "What is Taurus (bzt)?",
-      "options": [
-        "A database",
-        "A JVM profiler",
-        "A browser",
-        "A tool that runs JMeter tests with pass/fail rules"
-      ],
+      "options": ["A database for test results", "A JVM profiler for the app", "A headless browser for UI tests", "Runs JMeter tests with pass/fail rules"],
       "correct": 3,
       "explanation": "Automation wrapper."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "How do NFRs become pipeline gates?",
-      "options": [
-        "By emailing results",
-        "By opening the GUI",
-        "Pass/fail criteria such as Taurus passfail or a script reading statistics.json",
-        "They can't"
-      ],
+      "options": ["By emailing results to the team", "By opening the report in the GUI", "Pass/fail rules, e.g. Taurus or a script", "They can't — gates are manual"],
       "correct": 2,
       "explanation": "Automated gates."
     },
@@ -130,12 +95,7 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "Why publish the HTML report as an artifact?",
-      "options": [
-        "To delete it",
-        "So anyone can inspect results from the build",
-        "To speed up the build",
-        "Required by Git"
-      ],
+      "options": ["So it's deleted after the build", "So anyone can inspect the results", "To speed up later builds", "Git requires artifacts"],
       "correct": 1,
       "explanation": "Visibility."
     },
@@ -154,24 +114,14 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "A developer adds an N+1 query. What should the pipeline do?",
-      "options": [
-        "Ignore it",
-        "Fail the build on the performance gate",
-        "Deploy anyway",
-        "Delete the test"
-      ],
+      "options": ["Ignore it until users complain", "Fail the build on the perf gate", "Deploy anyway and monitor", "Delete the failing test"],
       "correct": 1,
       "explanation": "Catch regressions."
     },
     {
       "section": "GitHub Actions example",
       "question": "In the example, how is JMeter installed?",
-      "options": [
-        "apt install jmeter",
-        "Downloaded and unzipped with wget and tar",
-        "It's preinstalled everywhere",
-        "From npm"
-      ],
+      "options": ["apt install jmeter on the runner", "Downloaded and unzipped with wget/tar", "It's preinstalled on every runner", "Installed globally from npm"],
       "correct": 1,
       "explanation": "Archive download."
     },
@@ -214,12 +164,7 @@ export const pool: TopicPool = {
     {
       "section": "GitHub Actions example",
       "question": "What does actions/upload-artifact do here?",
-      "options": [
-        "Uploads the report folder",
-        "Installs JMeter",
-        "Runs the test",
-        "Checks out code"
-      ],
+      "options": ["Uploads the report folder", "Installs JMeter on the runner", "Runs the JMeter test", "Checks out the repo code"],
       "correct": 0,
       "explanation": "Publish results."
     },
@@ -238,12 +183,7 @@ export const pool: TopicPool = {
     {
       "section": "GitHub Actions example",
       "question": "Which step decides pass or fail on NFRs?",
-      "options": [
-        "groovy gate.groovy report/statistics.json",
-        "tar xzf",
-        "actions/checkout",
-        "upload-artifact"
-      ],
+      "options": ["groovy gate.groovy report/statistics.json", "jmeter -n -t plan.jmx -l results.jtl", "actions/checkout@v4 with fetch-depth", "actions/upload-artifact@v4 with report/"],
       "correct": 0,
       "explanation": "Gate step."
     },
@@ -310,36 +250,21 @@ export const pool: TopicPool = {
     {
       "section": "The NFR gate script",
       "question": "Why does the script skip the Total row for p95 checks?",
-      "options": [
-        "Total is checked for overall error rate; transactions for p95",
-        "Total has no data",
-        "It's a bug",
-        "Random choice"
-      ],
+      "options": ["Total checks error rate; transactions check p95", "Total has no data inside statistics.json", "It's a bug left in the gate script", "The Total row's p95 is always zero"],
       "correct": 0,
       "explanation": "Different criteria."
     },
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "Where is the login token saved in the lab?",
-      "options": [
-        "A cookie only",
-        "The report",
-        "Hard-coded",
-        "A property from a setUp group"
-      ],
+      "options": ["A cookie only", "The HTML report", "Hard-coded in the JMX", "A property set in setUp"],
       "correct": 3,
       "explanation": "Shared token."
     },
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "Which calls make up the main group?",
-      "options": [
-        "Only GET",
-        "Only DELETE",
-        "GET list, POST create, GET by id, PUT update, DELETE",
-        "Only login"
-      ],
+      "options": ["Only GET list requests, repeated", "Only POST create requests, repeated", "List, create, get, update, delete", "Login, then a single GET by id"],
       "correct": 2,
       "explanation": "CRUD."
     },
@@ -358,24 +283,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "How do you confirm the gate works?",
-      "options": [
-        "Delete the gate",
-        "Ignore it",
-        "Lower the threshold on purpose and see the build fail",
-        "Run in GUI"
-      ],
+      "options": ["Delete the gate step and re-run", "Read its output and trust it", "Lower the threshold to force a failure", "Run the same test in the GUI instead"],
       "correct": 2,
       "explanation": "Test the gate."
     },
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "Gate thresholds in the lab?",
-      "options": [
-        "Any error fails",
-        "p50 over 10 s",
-        "No thresholds",
-        "Error rate over 1% or p95 over 1,500 ms fails"
-      ],
+      "options": ["Any single error fails the build", "p50 over 10 s fails the build", "No thresholds — it only reports", "Errors over 1% or p95 over 1.5 s"],
       "correct": 3,
       "explanation": "NFR gate."
     },
@@ -406,108 +321,63 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "What is trending results over builds useful for?",
-      "options": [
-        "Spotting gradual performance degradation",
-        "Deleting old builds",
-        "Speeding builds",
-        "Nothing"
-      ],
+      "options": ["Spotting gradual degradation", "Pruning old build artifacts", "Speeding up later builds", "Choosing which tests to skip"],
       "correct": 0,
       "explanation": "Trends."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "Which plugin analyzes results in Maven builds?",
-      "options": [
-        "Surefire",
-        "Checkstyle",
-        "Javadoc",
-        "JMeter Maven analysis plugin"
-      ],
+      "options": ["Maven Surefire plugin", "Checkstyle plugin", "Javadoc plugin", "JMeter Maven analysis plugin"],
       "correct": 3,
       "explanation": "Analysis plugin."
     },
     {
       "section": "Interview questions",
       "question": "How do you add performance testing to CI/CD?",
-      "options": [
-        "Version scripts, smoke load per build, gate on errors and percentiles, publish report, full tests nightly",
-        "Run GUI tests manually",
-        "Skip it",
-        "Only email reports"
-      ],
+      "options": ["Version scripts, smoke per build, gate, publish, nightly full runs", "Run GUI tests by hand before each release, then sign off", "Skip it — performance is only measured in production", "Run a full load on every commit and email the report"],
       "correct": 0,
       "explanation": "Standard answer."
     },
     {
       "section": "GitHub Actions example",
       "question": "What does -Jusers=10 do in the run step?",
-      "options": [
-        "Creates 10 builds",
-        "Sets Java 10",
-        "Runs 10 times",
-        "Sets the users property to 10"
-      ],
+      "options": ["Creates 10 parallel builds", "Selects Java 10 for the run", "Repeats the test 10 times", "Sets the users property to 10"],
       "correct": 3,
       "explanation": "Property."
     },
     {
       "section": "The NFR gate script",
       "question": "In statistics.json, what is errorPct?",
-      "options": [
-        "Error count",
-        "Throughput",
-        "CPU",
-        "The error percentage"
-      ],
+      "options": ["The raw error count", "Requests per second", "CPU usage percentage", "The error percentage"],
       "correct": 3,
       "explanation": "Percent of failed samples."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "Should CI smoke tests replace full load tests?",
-      "options": [
-        "Yes",
-        "No, they complement them",
-        "Only for APIs",
-        "Only on Fridays"
-      ],
+      "options": ["Yes — they're equivalent", "No, they complement them", "Only for API services", "Only on release weeks"],
       "correct": 1,
       "explanation": "Different purposes."
     },
     {
       "section": "GitHub Actions example",
       "question": "Why use archive.apache.org for the download?",
-      "options": [
-        "It's faster always",
-        "It's the only mirror",
-        "Stable URLs for specific releases",
-        "It includes plugins"
-      ],
+      "options": ["It's always the fastest", "It's the only mirror left", "Stable URLs per release", "It bundles all plugins"],
       "correct": 2,
       "explanation": "Pinned version."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "What is a performance gate?",
-      "options": [
-        "A firewall",
-        "A load balancer",
-        "A timer",
-        "An automated pass/fail check on performance results"
-      ],
+      "options": ["A network firewall rule", "A load balancer health check", "A JMeter timer", "An automated pass/fail check"],
       "correct": 3,
       "explanation": "Gate."
     },
     {
       "section": "The NFR gate script",
       "question": "What would happen if the gate script never exits non-zero?",
-      "options": [
-        "The build would never fail on performance",
-        "The test would stop",
-        "JMeter would crash",
-        "Nothing changes"
-      ],
+      "options": ["The build would never fail on performance", "The test would stop early at the gate", "JMeter would crash when the run ends", "The report would not get published"],
       "correct": 0,
       "explanation": "Exit code matters."
     },
@@ -526,36 +396,21 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "Which assertions are added to API calls in the lab?",
-      "options": [
-        "None",
-        "JSON and Duration Assertions",
-        "Size only",
-        "XPath only"
-      ],
+      "options": ["None at all", "JSON and Duration Assertions", "Size Assertions only", "XPath Assertions only"],
       "correct": 1,
       "explanation": "Validation."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "What is the main risk of not versioning test scripts?",
-      "options": [
-        "Faster tests",
-        "Fewer errors",
-        "Results can't be reproduced or compared",
-        "Smaller reports"
-      ],
+      "options": ["Tests run faster", "Fewer errors occur", "Results can't be reproduced", "Reports get smaller"],
       "correct": 2,
       "explanation": "Reproducibility."
     },
     {
       "section": "GitHub Actions example",
       "question": "What does actions/checkout do?",
-      "options": [
-        "Installs Java",
-        "Uploads results",
-        "Checks out the repository code",
-        "Runs JMeter"
-      ],
+      "options": ["Installs Java", "Uploads results", "Checks out the repo", "Runs JMeter"],
       "correct": 2,
       "explanation": "Code checkout."
     },
@@ -574,36 +429,21 @@ export const pool: TopicPool = {
     {
       "section": "How performance fits in a pipeline",
       "question": "Nightly full load tests are best for…",
-      "options": [
-        "Unit testing",
-        "Linting",
-        "Code review",
-        "Deep checks without slowing every commit"
-      ],
+      "options": ["Unit testing each class in isolation", "Linting the codebase for style issues", "Supporting code review on pull requests", "Deep checks without slowing commits"],
       "correct": 3,
       "explanation": "Depth."
     },
     {
       "section": "How performance fits in a pipeline",
       "question": "Which properties make one script reusable in CI?",
-      "options": [
-        "Hard-coded values",
-        "GUI settings",
-        "Listener options",
-        "Host, users and duration via __P()"
-      ],
+      "options": ["Hard-coded values in samplers", "Settings saved in the GUI", "Listener options in the JMX", "Host, users, duration via __P()"],
       "correct": 3,
       "explanation": "Parameterized."
     },
     {
       "section": "Hands-on lab: API load test plus a pipeline gate",
       "question": "Which file defines the GitHub workflow?",
-      "options": [
-        "pom.xml",
-        "package.json",
-        ".github/workflows/perf.yml",
-        "jmeter.properties"
-      ],
+      "options": [".gitlab-ci.yml", ".github/actions/perf.json", ".github/workflows/perf.yml", ".circleci/config.yml"],
       "correct": 2,
       "explanation": "Workflow file."
     }

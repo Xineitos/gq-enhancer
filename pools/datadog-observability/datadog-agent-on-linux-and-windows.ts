@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What is the Datadog Agent?",
-      "options": [
-        "A dashboard",
-        "A cloud region",
-        "A database",
-        "A program on each host that collects metrics, logs and traces and sends them over HTTPS"
-      ],
+      "options": ["A dashboard that shows host metrics, logs and traces in the Datadog web app", "A cloud region where Datadog stores metrics, logs and traces for your account", "A database that holds the metrics, logs and traces collected from each host", "A program on each host that collects metrics, logs and traces and sends them over HTTPS"],
       "correct": 3,
       "explanation": "Collector."
     },
@@ -58,36 +53,21 @@ export const pool: TopicPool = {
     {
       "section": "Parts of Agent 7",
       "question": "Which components make up Agent 7?",
-      "options": [
-        "Only a log shipper",
-        "Only APM",
-        "Collector, trace agent, DogStatsD, process agent, log agent",
-        "A browser extension"
-      ],
+      "options": ["Only a log shipper that tails files on disk", "Only the APM collector that receives traces", "Collector, trace, DogStatsD, process and log agents", "A browser extension that collects RUM data"],
       "correct": 2,
       "explanation": "Parts."
     },
     {
       "section": "Config files and checks",
       "question": "Main Agent config file on Linux?",
-      "options": [
-        "/etc/datadog-agent/datadog.yaml",
-        "/var/log/datadog.yaml",
-        "~/datadog.json",
-        "/opt/agent.ini"
-      ],
+      "options": ["/etc/datadog-agent/datadog.yaml", "/var/log/datadog/datadog.yaml", "~/.datadog/datadog.json", "/opt/datadog/agent.ini"],
       "correct": 0,
       "explanation": "Main config."
     },
     {
       "section": "Config files and checks",
       "question": "Where do integration configs live on Linux?",
-      "options": [
-        "/etc/hosts",
-        "/etc/datadog-agent/conf.d/<name>.d/conf.yaml",
-        "/usr/bin/datadog",
-        "/tmp/conf"
-      ],
+      "options": ["/etc/hosts, one line per integration", "/etc/datadog-agent/conf.d/<name>.d/conf.yaml", "/usr/bin/datadog/integrations.conf", "/tmp/datadog/<name>.yaml"],
       "correct": 1,
       "explanation": "Per-integration."
     },
@@ -106,12 +86,7 @@ export const pool: TopicPool = {
     {
       "section": "Config files and checks",
       "question": "What is a check?",
-      "options": [
-        "A security scan",
-        "A dashboard",
-        "A log line",
-        "An integration that runs periodically, like nginx or postgres"
-      ],
+      "options": ["A security scan that runs on each host", "A dashboard built for one integration", "A log line written by an integration", "An integration run periodically, e.g. postgres"],
       "correct": 3,
       "explanation": "Integration."
     },
@@ -130,24 +105,14 @@ export const pool: TopicPool = {
     {
       "section": "Config files and checks",
       "question": "How is the Agent installed in real companies?",
-      "options": [
-        "By hand on each server",
-        "By email",
-        "By the end users",
-        "Ansible, Chef, Puppet, Terraform or golden images"
-      ],
+      "options": ["By hand, logging in to each server", "By emailing the installer to admins", "By the end users of each application", "Ansible, Chef, Puppet, Terraform or images"],
       "correct": 3,
       "explanation": "Automation."
     },
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "Where do you get the one-line install command?",
-      "options": [
-        "APM > Services",
-        "Logs > Explorer",
-        "Integrations > Agent > Ubuntu",
-        "AWS console"
-      ],
+      "options": ["APM > Services > Install", "Logs > Explorer > Add source", "Integrations > Agent > Ubuntu", "The AWS console's EC2 page"],
       "correct": 2,
       "explanation": "Install page."
     },
@@ -166,24 +131,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "Which sections of status do you read?",
-      "options": [
-        "Collector, Forwarder and APM",
-        "Only the banner",
-        "Only colours",
-        "None"
-      ],
+      "options": ["Collector, Forwarder and APM", "Only the banner at the top", "Only the colour of each line", "None — status isn't useful"],
       "correct": 0,
       "explanation": "Health sections."
     },
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "How do you restart the Agent on Linux?",
-      "options": [
-        "reboot -f",
-        "datadog-agent format",
-        "sudo systemctl restart datadog-agent",
-        "kill -9 1"
-      ],
+      "options": ["sudo reboot -f on the host", "sudo datadog-agent format --all", "sudo systemctl restart datadog-agent", "sudo kill -9 1 to restart init"],
       "correct": 2,
       "explanation": "Restart."
     },
@@ -214,48 +169,28 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "Where is the Agent log on Linux?",
-      "options": [
-        "/etc/agent.log",
-        "/var/log/datadog/agent.log",
-        "~/agent.txt",
-        "/tmp/dd.log"
-      ],
+      "options": ["/etc/datadog-agent/agent.log", "/var/log/datadog/agent.log", "~/datadog/agent.txt", "/tmp/datadog/dd.log"],
       "correct": 1,
       "explanation": "Log file."
     },
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "What does datadog-agent configcheck show?",
-      "options": [
-        "Billing",
-        "The loaded check configurations",
-        "Network speed",
-        "Disk usage"
-      ],
+      "options": ["Billing for the host's checks", "The loaded check configurations", "Network speed to Datadog", "Disk usage by each check"],
       "correct": 1,
       "explanation": "Config validation."
     },
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "What is a flare?",
-      "options": [
-        "A bundle of Agent logs and config that support asks for",
-        "A monitor",
-        "An alert",
-        "A dashboard"
-      ],
+      "options": ["A bundle of Agent logs and config for support", "A monitor that fires when the Agent stops", "An alert raised on Agent errors", "A dashboard of Agent health"],
       "correct": 0,
       "explanation": "Support bundle."
     },
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "After enabling process collection, where do you see processes?",
-      "options": [
-        "Logs > Pipelines",
-        "Synthetics",
-        "Infrastructure > Processes",
-        "Notebooks"
-      ],
+      "options": ["Logs > Pipelines", "Synthetics > Tests", "Infrastructure > Processes", "Notebooks > New"],
       "correct": 2,
       "explanation": "Process view."
     },
@@ -274,12 +209,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "How is the Agent installed on Windows?",
-      "options": [
-        "apt install",
-        "A Chrome extension",
-        "The Agent MSI with your API key",
-        "Docker only"
-      ],
+      "options": ["apt install datadog-agent", "A Chrome extension on the server", "The Agent MSI with your API key", "Docker Desktop only"],
       "correct": 2,
       "explanation": "MSI installer."
     },
@@ -311,72 +241,42 @@ export const pool: TopicPool = {
     {
       "section": "Agent configuration",
       "question": "Which setting enables process collection?",
-      "options": [
-        "processes=all",
-        "ps_enabled",
-        "process_config: process_collection: enabled: true",
-        "collect_ps: yes"
-      ],
+      "options": ["process_collection: all (in datadog.yaml)", "processes_enabled: true (in datadog.yaml)", "process_config.process_collection.enabled", "collect_processes: yes (in datadog.yaml)"],
       "correct": 2,
       "explanation": "Process agent."
     },
     {
       "section": "Agent configuration",
       "question": "Most common reason a config change does nothing?",
-      "options": [
-        "Wrong colour",
-        "Too many tags",
-        "The Agent wasn't restarted",
-        "Low disk"
-      ],
+      "options": ["The wrong colour theme in the UI", "Too many tags on the host", "The Agent wasn't restarted", "Low disk space on the host"],
       "correct": 2,
       "explanation": "Restart."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Host not showing. First things to check?",
-      "options": [
-        "CSS",
-        "JVM heap",
-        "API key and site in datadog.yaml, and outbound 443",
-        "DNS of the app"
-      ],
+      "options": ["The CSS of the Datadog web app in the browser", "The JVM heap size of the application on the host", "API key and site in datadog.yaml, and port 443", "The DNS records for the application's own domain"],
       "correct": 2,
       "explanation": "Connectivity."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Integration not reporting. First check?",
-      "options": [
-        "Billing page",
-        "Host Map colour",
-        "AWS tags",
-        "The check section of datadog-agent status and YAML indentation"
-      ],
+      "options": ["The billing page for the account's integrations", "The host's colour on the Infrastructure Host Map", "The AWS tags attached to the EC2 instance", "The check section of agent status, and YAML"],
       "correct": 3,
       "explanation": "Check status."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "No logs. What to check?",
-      "options": [
-        "logs_enabled: true and file permissions for dd-agent",
-        "APM port",
-        "Synthetics",
-        "IAM role"
-      ],
+      "options": ["logs_enabled: true and dd-agent file access", "The APM port and the trace agent's settings", "Synthetic tests that target the same host", "The IAM role attached to the EC2 instance"],
       "correct": 0,
       "explanation": "Log access."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "No traces. What to check?",
-      "options": [
-        "APM enabled and the app sending to port 8126",
-        "Port 22",
-        "DNS",
-        "Disk space"
-      ],
+      "options": ["APM enabled and the app sending to 8126", "Port 22 open for SSH access", "DNS records for the app's host", "Free disk space on the host"],
       "correct": 0,
       "explanation": "Trace path."
     },
@@ -395,12 +295,7 @@ export const pool: TopicPool = {
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Why might YAML indentation break an integration?",
-      "options": [
-        "YAML ignores spaces",
-        "YAML structure depends on indentation",
-        "Tabs are required",
-        "It never breaks"
-      ],
+      "options": ["YAML ignores spaces and tabs", "YAML structure depends on indentation", "Tabs are required for nesting", "It never breaks an integration"],
       "correct": 1,
       "explanation": "Whitespace matters."
     },
@@ -443,24 +338,14 @@ export const pool: TopicPool = {
     {
       "section": "Config files and checks",
       "question": "Where would the postgres check config go?",
-      "options": [
-        "/etc/postgres.yaml",
-        "/var/lib/postgres",
-        "datadog.yaml only",
-        "/etc/datadog-agent/conf.d/postgres.d/conf.yaml"
-      ],
+      "options": ["/etc/postgresql/16/main/datadog.yaml", "/var/lib/postgresql/data/datadog.yaml", "/etc/datadog-agent/datadog.yaml (postgres:)", "/etc/datadog-agent/conf.d/postgres.d/conf.yaml"],
       "correct": 3,
       "explanation": "Check folder."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Agent status shows Forwarder errors. Likely issue?",
-      "options": [
-        "Network or API key problems sending data",
-        "App code bug",
-        "Too many dashboards",
-        "CSS"
-      ],
+      "options": ["Network or API key problems sending data", "A bug in the application code", "Too many dashboards for the host", "A CSS issue in the Datadog UI"],
       "correct": 0,
       "explanation": "Forwarding."
     },
@@ -479,12 +364,7 @@ export const pool: TopicPool = {
     {
       "section": "Config files and checks",
       "question": "Can one host run several checks?",
-      "options": [
-        "No, only one",
-        "Only on Windows",
-        "Yes, one per integration",
-        "Only with APM"
-      ],
+      "options": ["No, only one check per host", "Only on Windows hosts", "Yes, one per integration", "Only when APM is enabled"],
       "correct": 2,
       "explanation": "Multiple checks."
     },
@@ -503,36 +383,21 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "What does the install script download?",
-      "options": [
-        "JMeter",
-        "Java",
-        "Agent 7 for your platform",
-        "Postgres"
-      ],
+      "options": ["JMeter for load testing", "Java for the tracer", "Agent 7 for your platform", "Postgres for checks"],
       "correct": 2,
       "explanation": "install_script_agent7.sh."
     },
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Integration YAML has a typo. Where's the error visible?",
-      "options": [
-        "datadog-agent status / configcheck",
-        "The Host Map only",
-        "AWS console",
-        "Billing"
-      ],
+      "options": ["datadog-agent status or configcheck", "The Host Map, as a red host", "The AWS console's EC2 events", "The billing page, as a failed check"],
       "correct": 0,
       "explanation": "Validation."
     },
     {
       "section": "Config files and checks",
       "question": "Why use automation tools to install the Agent?",
-      "options": [
-        "It's slower",
-        "Consistent config across hundreds of servers",
-        "Required by Linux",
-        "To avoid tags"
-      ],
+      "options": ["It's slower, but much more careful", "Consistent config across many servers", "Linux requires it for system services", "It avoids adding tags to the hosts"],
       "correct": 1,
       "explanation": "Scale."
     },
@@ -563,12 +428,7 @@ export const pool: TopicPool = {
     {
       "section": "Troubleshooting cheat sheet",
       "question": "Outbound 443 blocked by a firewall causes?",
-      "options": [
-        "Faster data",
-        "No data reaching Datadog",
-        "More logs",
-        "Better traces"
-      ],
+      "options": ["Faster data delivery", "No data reaching Datadog", "More logs being collected", "Better traces in APM"],
       "correct": 1,
       "explanation": "Connectivity."
     },
@@ -587,12 +447,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: install and break the Agent",
       "question": "What does sudo datadog-agent flare send?",
-      "options": [
-        "Your passwords",
-        "Customer data",
-        "Diagnostics to Datadog support (after confirmation)",
-        "Nothing ever"
-      ],
+      "options": ["Your passwords and SSH keys from the host", "All of your customer data from the host's databases", "Diagnostics to support, after you confirm", "Nothing, ever, to anyone outside your company"],
       "correct": 2,
       "explanation": "Support."
     },

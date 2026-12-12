@@ -10,12 +10,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why do you need a shared vocabulary for transactions?",
-      "options": [
-        "Transactions are rare",
-        "Only accountants use them",
-        "Every banking feature creates, changes or reports on them",
-        "It only helps marketing"
-      ],
+      "options": ["Transactions are rare in most products", "Only accountants work with transactions", "Every banking feature creates or reports on them", "It only helps the marketing team"],
       "correct": 2,
       "explanation": "Lesson intro."
     },
@@ -334,12 +329,7 @@ export const pool: TopicPool = {
     {
       "section": "Common transaction types",
       "question": "Standing order vs direct debit: who initiates each?",
-      "options": [
-        "Both by the payee",
-        "Standing order: the payer sets it up; direct debit: the payee collects with authority",
-        "Both by the payer",
-        "Neither"
-      ],
+      "options": ["Both are set up and initiated by the payee", "Standing order: payer; direct debit: payee collects", "Both are set up and initiated by the payer", "Neither — the bank initiates both of them"],
       "correct": 1,
       "explanation": "Initiation."
     },
@@ -442,36 +432,21 @@ export const pool: TopicPool = {
     {
       "section": "Refunds versus reversals",
       "question": "Who usually initiates a refund?",
-      "options": [
-        "The card network",
-        "The central bank",
-        "The regulator",
-        "The merchant, returning money already received"
-      ],
+      "options": ["The card network", "The central bank", "The regulator", "The merchant"],
       "correct": 3,
       "explanation": "Refund."
     },
     {
       "section": "Refunds versus reversals",
       "question": "What does a reversal do?",
-      "options": [
-        "Creates a new loan",
-        "Offsets an earlier transaction, often because of an error or incomplete processing",
-        "Increases fees",
-        "Closes the account"
-      ],
+      "options": ["Creates a new loan for the customer", "Offsets an earlier transaction, often after an error", "Increases fees on the customer's account", "Closes the customer's account"],
       "correct": 1,
       "explanation": "Reversal."
     },
     {
       "section": "Refunds versus reversals",
       "question": "How is a refund usually recorded?",
-      "options": [
-        "As a new transaction linked to the original",
-        "By deleting the original",
-        "By editing the original amount",
-        "Not recorded"
-      ],
+      "options": ["As a new transaction linked to the original", "By deleting the original transaction", "By editing the original amount in place", "It isn't recorded in the ledger at all"],
       "correct": 0,
       "explanation": "Linked transaction."
     },
@@ -502,108 +477,63 @@ export const pool: TopicPool = {
     {
       "section": "Identifiers, timestamps, references and statuses",
       "question": "Why does every transaction need a unique identifier?",
-      "options": [
-        "For marketing",
-        "To set interest",
-        "So it can be found and never processed twice",
-        "It doesn't need one"
-      ],
+      "options": ["For marketing and loyalty programmes", "To set the interest rate on the payment", "So it can be found and never processed twice", "It doesn't actually need one"],
       "correct": 2,
       "explanation": "Identifier."
     },
     {
       "section": "Identifiers, timestamps, references and statuses",
       "question": "Which timestamps should a transaction record?",
-      "options": [
-        "Only the customer's birthday",
-        "Only the bank's founding date",
-        "When it was created, posted and settled",
-        "None"
-      ],
+      "options": ["Only the customer's date of birth", "Only the date the bank was founded", "When it was created, posted and settled", "None — timestamps aren't stored"],
       "correct": 2,
       "explanation": "Timestamps."
     },
     {
       "section": "Identifiers, timestamps, references and statuses",
       "question": "What do references link a transaction to?",
-      "options": [
-        "The bank's logo",
-        "The branch manager",
-        "The customer's instruction, the original transaction or the payment network",
-        "Nothing"
-      ],
+      "options": ["The bank's logo and its branding", "The branch manager who approved it", "The instruction, original or network", "Nothing — references are only labels"],
       "correct": 2,
       "explanation": "References."
     },
     {
       "section": "Identifiers, timestamps, references and statuses",
       "question": "What does a status show?",
-      "options": [
-        "Where the transaction is in its lifecycle",
-        "The customer's credit score",
-        "The branch address",
-        "The interest rate"
-      ],
+      "options": ["Where it is in its lifecycle", "The customer's credit score", "The branch's address", "The account's interest rate"],
       "correct": 0,
       "explanation": "Status."
     },
     {
       "section": "Identifiers, timestamps, references and statuses",
       "question": "A refund needs to point back to the purchase it refunds. What does it use?",
-      "options": [
-        "A new customer number",
-        "A reference to the original transaction",
-        "The bank's SWIFT code only",
-        "Nothing"
-      ],
+      "options": ["A new customer number for the refund", "A reference to the original transaction", "The bank's SWIFT code, and nothing else", "Nothing — refunds aren't linked"],
       "correct": 1,
       "explanation": "Linking."
     },
     {
       "section": "Practical: classify 30 transactions",
       "question": "In the practical, which four attributes do you classify each transaction by?",
-      "options": [
-        "Colour, size, weight, shape",
-        "Type, channel, participants and financial impact",
-        "Only amount",
-        "Only date"
-      ],
+      "options": ["Colour, size, weight and shape", "Type, channel, parties and impact", "Only the amount of each transaction", "Only the date of each transaction"],
       "correct": 1,
       "explanation": "Practical."
     },
     {
       "section": "Practical: classify 30 transactions",
       "question": "In the practical, what else should you note about the transactions?",
-      "options": [
-        "Which ones are prettiest",
-        "Which banks have the best apps",
-        "Which are non-monetary and which create more than one ledger entry",
-        "Nothing"
-      ],
+      "options": ["Which transactions look the prettiest", "Which banks have the best mobile apps", "Which are non-monetary or create several entries", "Nothing more beyond the classification"],
       "correct": 2,
       "explanation": "Practical."
     },
     {
       "section": "Ways to classify transactions",
       "question": "A customer pays a friend at another bank using a mobile app, and the friend's bank is in the same country. Which classification fits?",
-      "options": [
-        "Off-us, domestic, push, mobile channel",
-        "On-us, cross-border, pull",
-        "Non-monetary",
-        "Batch, branch, pull"
-      ],
+      "options": ["Off-us, domestic, push, mobile", "On-us, cross-border, pull, branch", "Non-monetary, domestic, push", "Batch, branch, pull, cross-border"],
       "correct": 0,
       "explanation": "Classification."
     },
     {
       "section": "Why should you know this?",
       "question": "Support asks the difference between a refund and a reversal. Why should you know it?",
-      "options": [
-        "They are processed and recorded differently",
-        "They're identical",
-        "Neither moves money",
-        "Only regulators care"
-      ],
+      "options": ["They're processed and recorded differently", "They're identical in every way", "Neither of them moves any money", "Only the regulators care about it"],
       "correct": 0,
       "explanation": "Use case 3."
     }

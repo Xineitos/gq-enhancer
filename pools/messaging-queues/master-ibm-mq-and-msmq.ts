@@ -24,12 +24,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "What is IBM MQ?",
       "question": "Which sectors commonly use IBM MQ according to the course?",
-      "options": [
-        "Gaming, music, film",
-        "Banking, insurance, payment processing, government",
-        "Retail POS only",
-        "Social media only"
-      ],
+      "options": ["Gaming, music and film studios", "Banking, insurance, payments, government", "Retail point-of-sale systems only", "Social media and advertising only"],
       "correct": 1,
       "explanation": "Sectors."
     },
@@ -37,12 +32,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "What is IBM MQ?",
       "question": "What does IBM MQ provide between sending and receiving applications?",
-      "options": [
-        "A shared database",
-        "A direct socket",
-        "A shared file",
-        "Separation through messaging services"
-      ],
+      "options": ["A shared database both apps write to", "A direct socket held open between them", "A shared file both apps poll for changes", "Separation through messaging services"],
       "correct": 3,
       "explanation": "Decoupling."
     },
@@ -180,12 +170,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "IBM MQ architecture",
       "question": "Remote queue definition vs local queue: which actually stores the destination's messages?",
-      "options": [
-        "The local queue on the destination queue manager",
-        "The remote queue definition",
-        "Both equally",
-        "Neither"
-      ],
+      "options": ["The local queue on the destination manager", "The remote queue definition on the source", "Both of them store a copy equally", "Neither — the channel stores them"],
       "correct": 0,
       "explanation": "Storage."
     },
@@ -258,12 +243,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Types of IBM MQ queues",
       "question": "Messages pile up on the transmission queue on QM1. What does this usually point to?",
-      "options": [
-        "Delivery succeeded",
-        "The channel to QM2 isn't moving them, often because it's stopped",
-        "The DLQ is full",
-        "The consumer on QM1 is fast"
-      ],
+      "options": ["Delivery succeeded; these are just copies", "The channel to QM2 isn't moving them — often stopped", "The dead-letter queue on QM2 has filled up", "The consumer on QM1 is reading them too fast"],
       "correct": 1,
       "explanation": "Stuck transmission."
     },
@@ -284,12 +264,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Types of IBM MQ queues",
       "question": "Which queue types does this course cover for IBM MQ?",
-      "options": [
-        "Private, public, transactional",
-        "Topics, partitions, offsets",
-        "Inbox, outbox, archive",
-        "Local, remote queue definition, transmission and dead-letter"
-      ],
+      "options": ["Private, public and transactional queues", "Topics, partitions and offsets", "Inbox, outbox and archive queues", "Local, remote definition, transmission, DLQ"],
       "correct": 3,
       "explanation": "Four types."
     },
@@ -310,12 +285,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Types of IBM MQ queues",
       "question": "Why is the dead-letter queue useful to support teams?",
-      "options": [
-        "It speeds up delivery",
-        "It replaces the transmission queue",
-        "It stores channel definitions",
-        "Failed messages are kept for investigation instead of disappearing"
-      ],
+      "options": ["It speeds up delivery of urgent messages", "It replaces the transmission queue", "It stores the channel definitions", "Failed messages are kept for investigation"],
       "correct": 3,
       "explanation": "Investigation."
     },
@@ -323,12 +293,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Understanding IBM MQ channels",
       "question": "Which pair forms a basic channel arrangement between queue managers?",
-      "options": [
-        "A listener and a payload",
-        "A sender channel and a receiver channel",
-        "A DLQ and a local queue",
-        "A producer and a topic"
-      ],
+      "options": ["A listener and a message payload", "A sender and a receiver channel", "A DLQ and a local queue", "A producer and a topic"],
       "correct": 1,
       "explanation": "Sender/receiver."
     },
@@ -388,12 +353,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Understanding IBM MQ channels",
       "question": "A network change blocks the port between QM1 and QM2. What stops working?",
-      "options": [
-        "Local queues on QM1",
-        "Applications reading local messages",
-        "The channel between them, so remote messages stop moving",
-        "Nothing"
-      ],
+      "options": ["Local queues on QM1 stop working", "Apps reading local messages fail", "The channel, so remote messages stop", "Nothing — MQ reroutes automatically"],
       "correct": 2,
       "explanation": "Network link."
     },
@@ -440,12 +400,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "How a message reaches another queue manager",
       "question": "Which object on the target side accepts the network connection from the sender?",
-      "options": [
-        "The transmission queue",
-        "The sending app",
-        "The DLQ",
-        "The listener (with the receiver channel)"
-      ],
+      "options": ["The transmission queue", "The sending application", "The dead-letter queue", "The listener + receiver channel"],
       "correct": 3,
       "explanation": "Accepting connections."
     },
@@ -453,12 +408,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "How a message reaches another queue manager",
       "question": "Remote messages from QM1 aren't arriving at QM2's queue, and QM1's transmission queue is empty. Where else could they be?",
-      "options": [
-        "Still in the sending app",
-        "QM2's dead-letter queue, if the destination queue was wrong or missing",
-        "In the listener",
-        "In Active Directory"
-      ],
+      "options": ["Still held inside the sending application", "QM2's DLQ, if the target queue was wrong or missing", "Held in the listener's buffer on QM2", "Parked on QM1's local queue by mistake"],
       "correct": 1,
       "explanation": "Delivered but undeliverable."
     },
@@ -466,12 +416,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Why should you know this?",
       "question": "Why do MQ support teams care about channels and transmission queues?",
-      "options": [
-        "They're where cross-system messages get stuck",
-        "They control colours",
-        "They hold passwords",
-        "They never fail"
-      ],
+      "options": ["That's where cross-system messages get stuck", "They control the console's colours", "They hold the users' passwords", "They never fail, so they're simple"],
       "correct": 0,
       "explanation": "Troubleshooting."
     },
@@ -479,12 +424,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Why should you know this?",
       "question": "A payment on one server and settlement on another talk through IBM MQ. What connects them?",
-      "options": [
-        "A shared Excel file",
-        "An email account",
-        "Queue managers linked by channels",
-        "A USB stick"
-      ],
+      "options": ["A shared Excel file on a drive", "A shared email account", "Queue managers linked by channels", "A scheduled file transfer"],
       "correct": 2,
       "explanation": "Use case 1."
     },
@@ -505,12 +445,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "Understanding IBM MQ channels",
       "question": "Channel vs listener: which is the link and which accepts connections?",
-      "options": [
-        "Both are links",
-        "The listener is the link",
-        "The channel is the link; the listener accepts incoming connections",
-        "Neither"
-      ],
+      "options": ["Both of them are links between managers", "The listener is the link; the channel accepts", "Channel: the link; listener: accepts connections", "Neither — both are where messages are stored"],
       "correct": 2,
       "explanation": "Roles."
     },
@@ -544,12 +479,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-architecture-and-queues",
       "section": "What is IBM MQ?",
       "question": "IBM MQ is often described as a choice for which kind of systems?",
-      "options": [
-        "Only new mobile games",
-        "Only static sites",
-        "Legacy and enterprise application integration",
-        "Only analytics dashboards"
-      ],
+      "options": ["Only new mobile games", "Only static websites", "Legacy and enterprise integration", "Only analytics dashboards"],
       "correct": 2,
       "explanation": "Integration."
     },
@@ -583,12 +513,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ message processing",
       "question": "Which step must happen before an app can put to a queue?",
-      "options": [
-        "Start a Kafka broker",
-        "Define a listener on the app",
-        "Connect to the queue manager and open the queue",
-        "Create a consumer group"
-      ],
+      "options": ["Start a Kafka broker on the host", "Define a listener inside the app", "Connect to the manager and open the queue", "Create a consumer group for the app"],
       "correct": 2,
       "explanation": "Connect and open."
     },
@@ -635,12 +560,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ message processing",
       "question": "Why is backout useful for a consumer that crashes mid-processing?",
-      "options": [
-        "It deletes duplicates",
-        "It stops the queue manager",
-        "It encrypts the message",
-        "The message isn't lost; it returns to the queue"
-      ],
+      "options": ["It deletes any duplicates", "It stops the queue manager", "It encrypts the message", "The message returns to the queue"],
       "correct": 3,
       "explanation": "Safety."
     },
@@ -817,12 +737,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Creating and viewing a queue",
       "question": "CURDEPTH on ORDER.QUEUE goes from 0 to 1. What just happened?",
-      "options": [
-        "A message was got",
-        "A message was put on the queue",
-        "The queue was deleted",
-        "The channel stopped"
-      ],
+      "options": ["A message was got off it", "A message was put on it", "The queue was deleted", "The channel stopped"],
       "correct": 1,
       "explanation": "Depth rises on put."
     },
@@ -830,12 +745,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Creating and viewing a queue",
       "question": "CURDEPTH keeps growing on ORDER.QUEUE all morning. What does that suggest?",
-      "options": [
-        "The consumer is very fast",
-        "The producer stopped",
-        "Messages are arriving faster than they're consumed, or the consumer is down",
-        "Everything is healthy"
-      ],
+      "options": ["The consumer is processing very fast", "The producer has stopped sending", "More arrive than are consumed, or it's down", "Everything is healthy and balanced"],
       "correct": 2,
       "explanation": "Build-up."
     },
@@ -882,12 +792,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Sending and receiving with the sample programs",
       "question": "In the course commands, what should you replace QM1 with?",
-      "options": [
-        "Your queue name",
-        "Your password",
-        "Your message text",
-        "Your actual queue manager name"
-      ],
+      "options": ["Your queue's name", "Your password", "Your message text", "Your queue manager's name"],
       "correct": 3,
       "explanation": "QM name."
     },
@@ -895,12 +800,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Sending and receiving with the sample programs",
       "question": "Why are amqsput and amqsget handy before application code exists?",
-      "options": [
-        "They compile the application",
-        "They create Kafka topics",
-        "They let you test that the queue works",
-        "They configure TLS"
-      ],
+      "options": ["They compile the application", "They create Kafka topics", "They let you test the queue works", "They configure TLS for you"],
       "correct": 2,
       "explanation": "Testing."
     },
@@ -921,12 +821,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Sending and receiving with the sample programs",
       "question": "amqsput fails because the samples aren't on the machine. What's missing?",
-      "options": [
-        "The IBM MQ sample applications",
-        "Active Directory",
-        "A Kafka broker",
-        "The MSMQ feature"
-      ],
+      "options": ["The IBM MQ sample applications", "Active Directory access", "A running Kafka broker", "The MSMQ Windows feature"],
       "correct": 0,
       "explanation": "Prerequisite."
     },
@@ -947,12 +842,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ troubleshooting",
       "question": "A put fails with 'queue full'. What do you check first?",
-      "options": [
-        "Queue depth (and authorization)",
-        "Channel status",
-        "Certificates",
-        "Kafka offsets"
-      ],
+      "options": ["Queue depth (and authorisation)", "Channel status between managers", "TLS certificates on the listener", "Kafka consumer offsets"],
       "correct": 0,
       "explanation": "Course table."
     },
@@ -973,12 +863,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ troubleshooting",
       "question": "Messages sit on ORDER.QUEUE and nobody reads them. What do you check?",
-      "options": [
-        "The listener only",
-        "The transmission queue only",
-        "Active Directory",
-        "The consuming application and queue status"
-      ],
+      "options": ["The listener, and nothing else", "The transmission queue only", "Active Directory entries", "The consuming app and queue status"],
       "correct": 3,
       "explanation": "Consumer unavailable."
     },
@@ -999,12 +884,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ troubleshooting",
       "question": "A message landed in the DLQ. What tells you why?",
-      "options": [
-        "The queue manager's name",
-        "The reason code in the MQ dead-letter header",
-        "The listener port",
-        "The CURDEPTH of the DLQ"
-      ],
+      "options": ["The queue manager's name", "The reason code in the DLQ header", "The listener's port number", "The DLQ's current depth"],
       "correct": 1,
       "explanation": "Reason code."
     },
@@ -1012,12 +892,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "IBM MQ troubleshooting",
       "question": "Client connections fail after a certificate was renewed. What do you check?",
-      "options": [
-        "Queue depth",
-        "The DLQ only",
-        "The listener, connection settings and certificates (TLS)",
-        "Payload format"
-      ],
+      "options": ["Queue depth on the target queue", "Only the dead-letter queue contents", "Listener, connection settings, TLS certs", "The payload format of the messages"],
       "correct": 2,
       "explanation": "TLS issue."
     },
@@ -1038,12 +913,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Practical lab: IBM MQ",
       "question": "In the IBM MQ lab, what do you do right after starting the queue manager?",
-      "options": [
-        "Create a Kafka topic",
-        "Open the MQ command environment",
-        "Delete the DLQ",
-        "Install MSMQ"
-      ],
+      "options": ["Create a Kafka topic", "Open the MQ command environment", "Delete the dead-letter queue", "Install MSMQ on the host"],
       "correct": 1,
       "explanation": "Exercise 2."
     },
@@ -1051,12 +921,7 @@ export const pool: MasterPool = {
       "topic": "ibm-mq-administration-and-troubleshooting",
       "section": "Lab commands",
       "question": "In the lab, which text do you send with amqsput?",
-      "options": [
-        "Order 1001 created successfully",
-        "ORDER_CREATED",
-        "Hello",
-        "Test message 1"
-      ],
+      "options": ["Order 1001 created successfully", "ORDER_CREATED for order 1001", "Hello from QM1", "Test message 1 for the lab"],
       "correct": 0,
       "explanation": "Lab text."
     },
@@ -1064,12 +929,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "What is MSMQ?",
       "question": "A legacy Windows order app sends messages to a Windows service through MSMQ. What kind of technology is MSMQ?",
-      "options": [
-        "An event-streaming platform",
-        "Microsoft's Windows message queuing technology",
-        "A mainframe database",
-        "A web server"
-      ],
+      "options": ["An event-streaming platform", "Microsoft's Windows message queuing", "A mainframe database", "A web server"],
       "correct": 1,
       "explanation": "MSMQ."
     },
@@ -1077,12 +937,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "What is MSMQ?",
       "question": "When is MSMQ most relevant today according to the course?",
-      "options": [
-        "For every new cloud system",
-        "For mobile games",
-        "For Linux-only stacks",
-        "When supporting older or existing Windows applications"
-      ],
+      "options": ["For every new cloud system", "For mobile game backends", "For Linux-only stacks", "Supporting existing Windows apps"],
       "correct": 3,
       "explanation": "Legacy."
     },
@@ -1103,12 +958,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Why should you know this?",
       "question": "Your company is planning a Windows Server migration. Why does MSMQ knowledge matter?",
-      "options": [
-        "MSMQ migrates itself",
-        "You can explain what the MSMQ-based parts do before migrating",
-        "MSMQ isn't on Windows",
-        "It doesn't matter"
-      ],
+      "options": ["MSMQ migrates itself, so it doesn't matter", "You can explain what the MSMQ parts do before moving", "MSMQ isn't a part of Windows Server at all", "It only matters if Kafka is also being migrated"],
       "correct": 1,
       "explanation": "Migration."
     },
@@ -1116,12 +966,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Why should you know this?",
       "question": "Should a team recommend MSMQ by default for a new architecture?",
-      "options": [
-        "Yes, always",
-        "Yes, for streaming",
-        "No; it's mainly for supporting existing Windows systems",
-        "Only for Kafka"
-      ],
+      "options": ["Yes — it's a safe default for any new design", "Yes — it's well suited to event streaming", "No — it's mainly for existing Windows systems", "Only when it's deployed alongside Kafka"],
       "correct": 2,
       "explanation": "Course guidance."
     },
@@ -1129,12 +974,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ architecture",
       "question": "Which component is a Windows service in MSMQ's architecture?",
-      "options": [
-        "The consumer group",
-        "The partition",
-        "The Message Queuing service",
-        "The listener"
-      ],
+      "options": ["The consumer group coordinator", "The partition leader", "The Message Queuing service", "The channel listener"],
       "correct": 2,
       "explanation": "Service."
     },
@@ -1142,12 +982,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ architecture",
       "question": "Which MSMQ component handles committing or rolling back?",
-      "options": [
-        "Message storage only",
-        "The sending app only",
-        "Transaction and acknowledgement mechanisms",
-        "Active Directory"
-      ],
+      "options": ["Message storage, and nothing else", "The sending application only", "Transactions and acknowledgements", "Active Directory registration"],
       "correct": 2,
       "explanation": "Transactions."
     },
@@ -1259,12 +1094,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Types of MSMQ queues",
       "question": "Private/public and transactional/non-transactional: are these the same distinction?",
-      "options": [
-        "Yes, identical",
-        "Private means transactional",
-        "Public means non-transactional",
-        "No; one is about Active Directory registration, the other about transactions"
-      ],
+      "options": ["Yes — they're identical", "Private means transactional", "Public means non-transactional", "No — AD registration vs transactions"],
       "correct": 3,
       "explanation": "Two distinctions."
     },
@@ -1376,12 +1206,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Creating an MSMQ queue using PowerShell",
       "question": "The MSMQ cmdlets aren't recognised. What do you check?",
-      "options": [
-        "The Kafka broker",
-        "The IBM MQ listener",
-        "That MSMQ and the PowerShell MSMQ module are installed",
-        "The JSON schema"
-      ],
+      "options": ["That the Kafka broker is reachable", "That the IBM MQ listener is running", "That MSMQ and its PS module are installed", "That the JSON schema is registered"],
       "correct": 2,
       "explanation": "Prerequisites."
     },
@@ -1402,12 +1227,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Sending a message from .NET",
       "question": "What does this C# line do: MessageQueue.Create(path);",
-      "options": [
-        "Sends a message",
-        "Creates the queue at that path",
-        "Reads a message",
-        "Deletes the queue"
-      ],
+      "options": ["Sends a message to the queue", "Creates the queue at that path", "Reads a message from it", "Deletes the queue"],
       "correct": 1,
       "explanation": "Create.",
       "code": "MessageQueue.Create(path);"
@@ -1429,12 +1249,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Sending a message from .NET",
       "question": "Why check MessageQueue.Exists(path) before creating?",
-      "options": [
-        "To avoid creating a queue that already exists",
-        "To read messages",
-        "To start the service",
-        "To encrypt the queue"
-      ],
+      "options": ["To avoid creating an existing queue", "To read any waiting messages", "To start the MSMQ service", "To encrypt the queue"],
       "correct": 0,
       "explanation": "Safe create."
     },
@@ -1442,12 +1257,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Receiving a message in .NET",
       "question": "Why set queue.Formatter before receiving?",
-      "options": [
-        "So the code knows how to read the body type",
-        "To send messages faster",
-        "To create the queue",
-        "To delete old messages"
-      ],
+      "options": ["So it knows how to read the body type", "To send messages faster", "To create the queue if missing", "To delete old messages"],
       "correct": 0,
       "explanation": "Formatter."
     },
@@ -1455,12 +1265,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Receiving a message in .NET",
       "question": "Which formatter reads a string body in the course example?",
-      "options": [
-        "XmlMessageFormatter with System.String",
-        "JsonFormatter",
-        "No formatter",
-        "CsvFormatter"
-      ],
+      "options": ["XmlMessageFormatter with System.String", "JsonFormatter with a string type", "BinaryMessageFormatter for text", "No formatter — strings need none"],
       "correct": 0,
       "explanation": "XmlMessageFormatter."
     },
@@ -1468,12 +1273,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Receiving a message in .NET",
       "question": "After queue.Receive() returns a message, is it still on the queue?",
-      "options": [
-        "Yes, always",
-        "Only for private queues",
-        "No, Receive takes it off the queue",
-        "Only for public queues"
-      ],
+      "options": ["Yes, always", "Only for private queues", "No — Receive takes it off", "Only for public queues"],
       "correct": 2,
       "explanation": "Removed."
     },
@@ -1481,12 +1281,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "Receiving a message in .NET",
       "question": "Production MSMQ receivers should add which settings the basic example skips?",
-      "options": [
-        "Nothing",
-        "Error handling, security, transaction handling and timeouts",
-        "Only colours",
-        "Kafka offsets"
-      ],
+      "options": ["Nothing — it's production-ready", "Errors, security, transactions, timeouts", "Only coloured logging output", "Kafka offsets for tracking"],
       "correct": 1,
       "explanation": "Production hardening."
     },
@@ -1507,12 +1302,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ troubleshooting",
       "question": "A server reports 'queue not found'. What could be missing?",
-      "options": [
-        "A Kafka topic",
-        "The MSMQ feature or the queue itself",
-        "An IBM MQ channel",
-        "A consumer group"
-      ],
+      "options": ["A Kafka topic", "MSMQ or the queue itself", "An IBM MQ channel", "A consumer group"],
       "correct": 1,
       "explanation": "Not installed."
     },
@@ -1520,12 +1310,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ troubleshooting",
       "question": "Messages pile up in an MSMQ queue. What's the usual cause?",
-      "options": [
-        "The path is too short",
-        "The consumer application isn't running",
-        "Active Directory is slow",
-        "JSON is used"
-      ],
+      "options": ["The path is too short", "The consumer app isn't running", "Active Directory is slow", "The payload is JSON"],
       "correct": 1,
       "explanation": "Consumer down."
     },
@@ -1533,12 +1318,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ troubleshooting",
       "question": "A service account gets 'access denied' on an MSMQ queue. What do you fix?",
-      "options": [
-        "The Kafka offsets",
-        "The channel status",
-        "The partition count",
-        "The queue's security permissions"
-      ],
+      "options": ["The Kafka offsets", "The channel status", "The partition count", "The queue's permissions"],
       "correct": 3,
       "explanation": "Permissions."
     },
@@ -1546,12 +1326,7 @@ export const pool: MasterPool = {
       "topic": "microsoft-message-queuing-msmq",
       "section": "MSMQ troubleshooting",
       "question": "MSMQ messages to a remote server never arrive. What do you investigate?",
-      "options": [
-        "Consumer group rebalancing",
-        "Kafka retention",
-        "IBM MQ listener",
-        "Routing, destination and connectivity"
-      ],
+      "options": ["Consumer group rebalancing", "Kafka retention settings", "The IBM MQ listener", "Routing, destination, connectivity"],
       "correct": 3,
       "explanation": "Not delivered."
     },

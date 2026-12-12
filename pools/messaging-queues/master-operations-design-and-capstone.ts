@@ -11,12 +11,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Why should you know this?",
       "question": "The order app shows 'sent', yet customers get no confirmations. What principle applies?",
-      "options": [
-        "Sending successfully doesn't mean the business application processed it",
-        "The broker always processes messages",
-        "Sending means delivered and processed",
-        "Confirmations are optional"
-      ],
+      "options": ["A successful send doesn't mean it was processed", "The broker always processes messages itself", "Sending means delivered and processed", "Confirmations are optional for orders"],
       "correct": 0,
       "explanation": "Key principle."
     },
@@ -24,12 +19,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Why should you know this?",
       "question": "Why are messaging problems often noticed late?",
-      "options": [
-        "They always crash servers",
-        "They only affect logs",
-        "Producers keep succeeding while messages pile up or fail elsewhere",
-        "They never happen"
-      ],
+      "options": ["They always crash the servers loudly", "They only ever affect the log files", "Sends succeed while messages pile up elsewhere", "They almost never happen in practice"],
       "correct": 2,
       "explanation": "Silent failures."
     },
@@ -37,12 +27,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "Queue depth rose from 50 to 40,000 in an hour. What's your first line of investigation?",
-      "options": [
-        "The producer's UI",
-        "The topic's name",
-        "Consumer availability and processing rate",
-        "Active Directory"
-      ],
+      "options": ["The producer's user interface", "The topic or queue's name", "Consumer availability and rate", "Active Directory permissions"],
       "correct": 2,
       "explanation": "Accumulating."
     },
@@ -50,12 +35,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "Messages never reach the destination queue. What do you investigate?",
-      "options": [
-        "Consumer lag",
-        "Retention size",
-        "Routing, connectivity and the destination",
-        "Payload colours"
-      ],
+      "options": ["Consumer lag on the group", "Retention size on the topic", "Routing, connectivity, destination", "The payload's encoding"],
       "correct": 2,
       "explanation": "Not arriving."
     },
@@ -63,12 +43,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "Customers receive two confirmation emails for one order. What do you investigate?",
-      "options": [
-        "Queue name",
-        "Broker version only",
-        "Topic partitions only",
-        "Retry and acknowledgement logic"
-      ],
+      "options": ["The queue's naming convention", "The broker version, and nothing else", "Topic partition count, and nothing else", "Retry and acknowledgement logic"],
       "correct": 3,
       "explanation": "Duplicates."
     },
@@ -89,12 +64,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "For a poison message, where do you look?",
-      "options": [
-        "Channel status",
-        "Its payload and the application errors",
-        "Partition count",
-        "Active Directory"
-      ],
+      "options": ["The channel status", "Its payload and app errors", "The partition count", "Active Directory"],
       "correct": 1,
       "explanation": "Investigate."
     },
@@ -154,12 +124,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "What should you investigate for a serialization error?",
-      "options": [
-        "The message schema and format",
-        "User permissions",
-        "Partition assignment",
-        "Channel logs"
-      ],
+      "options": ["The message schema and format", "The user's permissions", "The partition assignment", "The channel logs"],
       "correct": 0,
       "explanation": "Schema."
     },
@@ -167,12 +132,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "For access denied, what do you investigate?",
-      "options": [
-        "Consumer throughput",
-        "Retention",
-        "Message ordering",
-        "User permissions and queue access"
-      ],
+      "options": ["Consumer throughput and lag", "Retention and expiry settings", "Message ordering on the queue", "Permissions and queue access"],
       "correct": 3,
       "explanation": "Permissions."
     },
@@ -180,12 +140,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Common messaging issues",
       "question": "For a stopped IBM MQ channel, what do you investigate?",
-      "options": [
-        "Consumer lag",
-        "Payload schema",
-        "Channel status and logs",
-        "Retention time"
-      ],
+      "options": ["Consumer lag", "The payload schema", "Channel status and logs", "Retention time"],
       "correct": 2,
       "explanation": "Channel."
     },
@@ -232,12 +187,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Dead-letter queues",
       "question": "The reason code says the destination queue was missing. What do you do before reprocessing?",
-      "options": [
-        "Create or fix the destination (correct the underlying issue)",
-        "Reprocess immediately",
-        "Delete the DLQ",
-        "Ignore it"
-      ],
+      "options": ["Fix the destination first", "Reprocess it straight away", "Delete the dead-letter queue", "Ignore it and move on"],
       "correct": 0,
       "explanation": "Fix first."
     },
@@ -245,12 +195,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Dead-letter queues",
       "question": "When might you discard a dead-lettered message instead of reprocessing it?",
-      "options": [
-        "Always",
-        "When reprocessing isn't safe or the message is no longer valid",
-        "Never",
-        "Only on Fridays"
-      ],
+      "options": ["Always — it's simpler than replaying", "When reprocessing is unsafe or it's no longer valid", "Never — every message must be replayed", "Only during the end-of-week batch review"],
       "correct": 1,
       "explanation": "Reprocess or discard."
     },
@@ -258,12 +203,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Dead-letter queues",
       "question": "Why record the resolution of DLQ messages?",
-      "options": [
-        "It's required by Kafka",
-        "To fill disk space",
-        "So the team knows what happened and can prevent it recurring",
-        "No reason"
-      ],
+      "options": ["Kafka requires a resolution log entry", "It keeps an audit trail of disk usage", "So the team learns what happened and prevents it", "It's optional and adds no real value"],
       "correct": 2,
       "explanation": "Step 6."
     },
@@ -271,12 +211,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Dead-letter queues",
       "question": "Reprocessing a dead-lettered payment caused a double charge. Which step was skipped?",
-      "options": [
-        "Identifying the message",
-        "Recording the resolution",
-        "Deciding whether it was safe to reprocess",
-        "Nothing was skipped"
-      ],
+      "options": ["Identifying the right message", "Recording the resolution afterwards", "Deciding if reprocessing was safe", "Checking the DLQ reason code"],
       "correct": 2,
       "explanation": "Safety check."
     },
@@ -297,12 +232,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Retry mechanisms",
       "question": "Which retry policy follows the course's recommendation?",
-      "options": [
-        "Retry instantly forever",
-        "Never retry",
-        "Retry once after a year",
-        "Short first delay, increasing delays, a maximum, then dead-letter and alert"
-      ],
+      "options": ["Retry instantly, with no upper limit at all", "Never retry — dead-letter it right away", "Retry once more after waiting a full day", "Short, growing delays, a cap, then DLQ and alert"],
       "correct": 3,
       "explanation": "Pattern."
     },
@@ -310,12 +240,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Retry mechanisms",
       "question": "What's the risk of retrying a broken message immediately and forever?",
-      "options": [
-        "Faster delivery",
-        "A processing loop that blocks other work",
-        "Lower cost",
-        "No risk"
-      ],
+      "options": ["Faster delivery of everything else", "A loop that blocks other work", "Lower processing costs overall", "There's no real risk at all"],
       "correct": 1,
       "explanation": "Loops."
     },
@@ -336,12 +261,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Retry mechanisms",
       "question": "When do retries stop helping?",
-      "options": [
-        "When the failure is permanent, such as invalid data",
-        "Never",
-        "After the first success",
-        "When the queue is empty"
-      ],
+      "options": ["When the failure is permanent, e.g. bad data", "Never — retries always eventually work", "Only after the first successful attempt", "When the queue has been fully drained"],
       "correct": 0,
       "explanation": "Permanent failure."
     },
@@ -362,12 +282,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Retry mechanisms",
       "question": "Who should be told when messages hit the dead-letter destination and need action?",
-      "options": [
-        "Customers",
-        "Nobody",
-        "Support staff, via an alert",
-        "The producer only"
-      ],
+      "options": ["The customers who placed orders", "Nobody — it clears itself", "Support staff, via an alert", "The producer team only"],
       "correct": 2,
       "explanation": "Alerting."
     },
@@ -388,12 +303,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Monitoring messaging systems",
       "question": "An IBM MQ dashboard should show which metrics?",
-      "options": [
-        "Consumer lag and partitions",
-        "Message age and journal",
-        "CPU only",
-        "Queue depth, channel status, connection failures and uncommitted messages"
-      ],
+      "options": ["Consumer lag and partition health per group", "Message age and journal activity per queue", "CPU and memory on the queue manager host only", "Depth, channels, connection failures, uncommitted"],
       "correct": 3,
       "explanation": "IBM MQ."
     },
@@ -401,12 +311,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Monitoring messaging systems",
       "question": "An MSMQ dashboard should show which metrics?",
-      "options": [
-        "Consumer lag",
-        "Channel status",
-        "Under-replicated partitions",
-        "Message count, message age, service status, journal and dead-letter activity"
-      ],
+      "options": ["Consumer lag per group", "Channel status per link", "Under-replicated partitions", "Count, age, service, journal, DLQ"],
       "correct": 3,
       "explanation": "MSMQ."
     },
@@ -414,12 +319,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Monitoring messaging systems",
       "question": "A Kafka dashboard should show which metrics?",
-      "options": [
-        "Queue depth and channel status",
-        "Message age and journal",
-        "Consumer lag, broker availability, partition health, under-replicated partitions and throughput",
-        "Only disk space"
-      ],
+      "options": ["Queue depth and channel status per manager", "Message age and journal activity per queue", "Lag, brokers, partitions, replication, throughput", "Only free disk space on each of the brokers"],
       "correct": 2,
       "explanation": "Kafka."
     },
@@ -427,12 +327,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Monitoring messaging systems",
       "question": "Which metric warns that Kafka partitions lack their full set of copies?",
-      "options": [
-        "Under-replicated partitions",
-        "Consumer lag",
-        "Message age",
-        "Queue depth"
-      ],
+      "options": ["Under-replicated partitions", "Consumer lag per group", "Offline partition leaders", "Request queue time"],
       "correct": 0,
       "explanation": "Replication health."
     },
@@ -479,12 +374,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Practical lab: troubleshooting",
       "question": "How do you confirm messages are building up during the outage?",
-      "options": [
-        "Check the producer's CPU",
-        "Count topics",
-        "Watch queue depth rise (or consumer lag in Kafka)",
-        "Read the logo"
-      ],
+      "options": ["Check the producer's CPU", "Count the topics", "Watch depth (or lag) rise", "Read the error log once"],
       "correct": 2,
       "explanation": "Model answer."
     },
@@ -492,12 +382,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Lab model answer",
       "question": "The queue reaches capacity during the outage. What happens to new puts?",
-      "options": [
-        "They fail with a queue-full error or are redirected, depending on configuration",
-        "They're processed instantly",
-        "They're stored in the browser",
-        "Nothing; queues are infinite"
-      ],
+      "options": ["They fail (queue full) or are redirected, per config", "They're processed instantly by the broker", "They're stored in the producer's memory", "Nothing — queues have no capacity limit"],
       "correct": 0,
       "explanation": "Capacity."
     },
@@ -505,12 +390,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Lab model answer",
       "question": "After the service is fixed, how do you know processing resumed?",
-      "options": [
-        "Queue depth keeps rising",
-        "Queue depth falls and messages are processed",
-        "The DLQ fills",
-        "The producer stops"
-      ],
+      "options": ["Queue depth keeps on rising", "Depth falls as messages process", "The dead-letter queue fills", "The producer stops sending"],
       "correct": 1,
       "explanation": "Recovery."
     },
@@ -518,12 +398,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Lab model answer",
       "question": "Messages keep failing even after the service is back. What's the structured response?",
-      "options": [
-        "Retry forever",
-        "Delete the queue",
-        "Check payloads and errors, use limited retries, move bad messages to the DLQ for investigation",
-        "Restart the producer repeatedly"
-      ],
+      "options": ["Retry every message forever until it works", "Delete the queue and recreate it empty", "Check payloads/errors, limited retries, DLQ the bad ones", "Restart the producer repeatedly until it clears"],
       "correct": 2,
       "explanation": "Model answer."
     },
@@ -544,12 +419,7 @@ export const pool: MasterPool = {
       "topic": "messaging-operations-and-troubleshooting",
       "section": "Why should you know this?",
       "question": "Which role benefits most from this module according to the course?",
-      "options": [
-        "Graphic designers",
-        "Application support engineers",
-        "Accountants",
-        "Copywriters"
-      ],
+      "options": ["Front-end developers", "Application support engineers", "Business analysts", "Database administrators"],
       "correct": 1,
       "explanation": "Audience."
     },
@@ -674,12 +544,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "Comparing the three technologies",
       "question": "Which features do all three share?",
-      "options": [
-        "Consumer groups and replay",
-        "Active Directory queues",
-        "Transmission queues",
-        "Producers, consumers and persistence"
-      ],
+      "options": ["Consumer groups and event replay", "Active Directory-registered queues", "Transmission queues and channels", "Producers, consumers, persistence"],
       "correct": 3,
       "explanation": "Shared."
     },
@@ -726,12 +591,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose IBM MQ",
       "question": "Which need points most strongly to IBM MQ?",
-      "options": [
-        "Replaying a week of clickstream data",
-        "Reliable transactional messaging across many platforms and legacy apps",
-        "Supporting an old Windows-only app",
-        "Hosting a static website"
-      ],
+      "options": ["Replaying a week of clickstream data", "Reliable transactional messaging across platforms", "Supporting an old Windows-only application", "High-volume analytics on event streams"],
       "correct": 1,
       "explanation": "IBM MQ."
     },
@@ -752,12 +612,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose MSMQ",
       "question": "A team proposes MSMQ for a brand-new cross-platform architecture. What should they do first?",
-      "options": [
-        "Adopt it immediately",
-        "Assess Windows Server version, supported APIs, lifecycle and migration strategy",
-        "Ignore support lifecycle",
-        "Choose it because it's familiar"
-      ],
+      "options": ["Adopt it immediately to save time", "Assess OS version, APIs, lifecycle, migration", "Ignore the support lifecycle question", "Choose it because the team knows it"],
       "correct": 1,
       "explanation": "Assessment."
     },
@@ -765,12 +620,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose MSMQ",
       "question": "MSMQ is best described as a technology for:",
-      "options": [
-        "New high-volume event streaming",
-        "Mainframe integration",
-        "Mobile push notifications",
-        "Legacy and existing Windows system support"
-      ],
+      "options": ["New high-volume event streaming", "Mainframe transactional integration", "Mobile push notifications", "Supporting legacy Windows systems"],
       "correct": 3,
       "explanation": "Course framing."
     },
@@ -791,12 +641,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose Kafka",
       "question": "Which requirement points most strongly to Kafka?",
-      "options": [
-        "A legacy Windows app already using MSMQ",
-        "Mainframe transactional integration",
-        "A tiny single-server queue",
-        "Multiple independent applications consuming and replaying the same events"
-      ],
+      "options": ["A legacy Windows app already on MSMQ", "Mainframe transactional integration", "A small single-server work queue", "Many apps consuming and replaying events"],
       "correct": 3,
       "explanation": "Kafka."
     },
@@ -817,12 +662,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose Kafka",
       "question": "Why is Kafka a poor fit for 'support our existing MSMQ app'?",
-      "options": [
-        "Kafka can't store events",
-        "Kafka has no consumers",
-        "Kafka only runs on Windows",
-        "That need is about keeping an existing Windows dependency running"
-      ],
+      "options": ["Kafka can't store events for very long", "Kafka has no consumer model to plug in", "Kafka can't run on Windows Server", "It's about keeping a Windows dependency running"],
       "correct": 3,
       "explanation": "Wrong fit."
     },
@@ -856,12 +696,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "Comparing the three technologies",
       "question": "Which statement is correct?",
-      "options": [
-        "MSMQ keeps every message forever",
-        "Kafka keeps events after consumption; IBM MQ and MSMQ queues normally remove a received message",
-        "Kafka deletes on read",
-        "IBM MQ has consumer groups"
-      ],
+      "options": ["MSMQ keeps every message forever by default", "Kafka keeps events after consumption; MQ/MSMQ remove received ones", "Kafka deletes each event as soon as one consumer reads it", "IBM MQ relies on consumer groups to scale its reads"],
       "correct": 1,
       "explanation": "Model difference."
     },
@@ -921,12 +756,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose IBM MQ",
       "question": "Which industries does the course mention for IBM MQ?",
-      "options": [
-        "Gaming and film",
-        "Fashion",
-        "Tourism only",
-        "Banking, insurance, payments, government"
-      ],
+      "options": ["Gaming, media and video streaming", "Retail and e-commerce sites only", "Telecoms and logistics firms only", "Banking, insurance, payments, government"],
       "correct": 3,
       "explanation": "Users."
     },
@@ -947,12 +777,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "Official references",
       "question": "Where should you check current IBM MQ behaviour, such as dead-letter queues?",
-      "options": [
-        "Microsoft Learn",
-        "kafka.apache.org",
-        "An old forum post",
-        "The IBM MQ documentation on ibm.com"
-      ],
+      "options": ["Microsoft Learn", "kafka.apache.org", "An old forum post", "IBM MQ docs on ibm.com"],
       "correct": 3,
       "explanation": "Official docs."
     },
@@ -973,12 +798,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "Official references",
       "question": "Where is the Kafka quickstart?",
-      "options": [
-        "Microsoft Learn",
-        "ibm.com",
-        "The Apache Kafka website",
-        "Windows Help"
-      ],
+      "options": ["Microsoft Learn", "ibm.com", "The Apache Kafka website", "Confluent's blog"],
       "correct": 2,
       "explanation": "Kafka docs."
     },
@@ -1012,12 +832,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose IBM MQ",
       "question": "Which is a course reason to choose IBM MQ?",
-      "options": [
-        "Multiple platforms and legacy applications must communicate",
-        "Large-scale event replay",
-        "A legacy app depends on MSMQ",
-        "Windows-only queuing"
-      ],
+      "options": ["Many platforms and legacy apps must talk reliably", "Large-scale replay of events to many teams", "A legacy app already depends on MSMQ", "Simple Windows-only queuing on one server"],
       "correct": 0,
       "explanation": "IBM MQ reasons."
     },
@@ -1025,12 +840,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "When to choose MSMQ",
       "question": "Which is a course reason to choose MSMQ?",
-      "options": [
-        "Large event volumes",
-        "Event replay",
-        "Mainframe integration",
-        "A legacy application already depends on MSMQ"
-      ],
+      "options": ["Large event volumes", "Event replay", "Mainframe integration", "A legacy app needs MSMQ"],
       "correct": 3,
       "explanation": "MSMQ reasons."
     },
@@ -1051,12 +861,7 @@ export const pool: MasterPool = {
       "topic": "choosing-ibm-mq-msmq-or-kafka",
       "section": "Why should you know this?",
       "question": "Which interview question does this topic prepare you for?",
-      "options": [
-        "'When would you choose IBM MQ, MSMQ or Kafka?'",
-        "'What's your favourite colour?'",
-        "'How do you write CSS?'",
-        "'Which IDE do you use?'"
-      ],
+      "options": ["'When would you choose IBM MQ, MSMQ or Kafka?'", "'What's your preferred programming language?'", "'How would you design a REST API?'", "'Which IDE and plugins do you use?'"],
       "correct": 0,
       "explanation": "Interviews."
     },
@@ -1064,12 +869,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Business scenario",
       "question": "In the capstone, why does the retailer want messaging between its three systems?",
-      "options": [
-        "To replace their database",
-        "To redesign their website",
-        "To cut staff",
-        "So they can communicate without all being online at the same time"
-      ],
+      "options": ["To replace their order database", "To redesign the customer website", "To reduce support headcount", "So they can talk without all being online"],
       "correct": 3,
       "explanation": "Goal."
     },
@@ -1090,12 +890,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Project requirements",
       "question": "The design must let payment process the transaction and inventory update stock from the same order. Which pattern supports this?",
-      "options": [
-        "Publish/subscribe, or a topic with separate consumer groups",
-        "One point-to-point queue shared by both",
-        "Synchronous calls only",
-        "A shared spreadsheet"
-      ],
+      "options": ["Pub/sub, or a topic with separate consumer groups", "One point-to-point queue shared by both services", "Synchronous HTTP calls from order to each one", "A shared database table both services poll"],
       "correct": 0,
       "explanation": "Both need the event."
     },
@@ -1103,12 +898,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Project requirements",
       "question": "Which requirement is covered by persistence plus monitoring?",
-      "options": [
-        "Accepting orders",
-        "Choosing a currency",
-        "Writing a README",
-        "Handling temporary application outages"
-      ],
+      "options": ["Accepting new orders", "Choosing a currency", "Writing the README", "Temporary app outages"],
       "correct": 3,
       "explanation": "Outages."
     },
@@ -1168,12 +958,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part A: design the solution",
       "question": "Which list is the full set of Part A items?",
-      "options": [
-        "Logo, colours, fonts",
-        "Servers, cables, racks",
-        "Producer, technology, queue or topic, consumers, message format, error handling",
-        "Team names only"
-      ],
+      "options": ["Logo, colours and fonts used in the design diagram", "Servers, cables and racks needed in the data centre", "Producer, technology, destination, consumers, format, errors", "Team names, roles and responsibilities for each system"],
       "correct": 2,
       "explanation": "Part A."
     },
@@ -1181,12 +966,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part A: design the solution",
       "question": "Which message format would be most useful to both payment and inventory?",
-      "options": [
-        "A PDF invoice",
-        "A screenshot",
-        "Free text with no IDs",
-        "JSON with messageId, eventType, orderId, items and amount"
-      ],
+      "options": ["A PDF invoice attached to each order", "A screenshot of the order page", "Free text describing the order", "JSON with IDs, type, items, amount"],
       "correct": 3,
       "explanation": "Message design."
     },
@@ -1194,12 +974,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part A: design the solution",
       "question": "Which error-handling approach fits the capstone?",
-      "options": [
-        "Retry forever",
-        "Ignore errors",
-        "Delete failed orders",
-        "Limited retries with back-off, a dead-letter queue and alerts"
-      ],
+      "options": ["Retry forever until it works", "Ignore errors to keep flowing", "Delete failed orders quietly", "Limited back-off retries, DLQ, alerts"],
       "correct": 3,
       "explanation": "Error handling."
     },
@@ -1220,12 +995,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part B: implement with one technology",
       "question": "You choose IBM MQ for Part B. Which steps do you perform?",
-      "options": [
-        "Create a topic and inspect offsets",
-        "Create an order queue, send an order message, retrieve it, investigate queue depth",
-        "Create a private queue in PowerShell",
-        "Write a CSS file"
-      ],
+      "options": ["Create a topic and inspect its offsets", "Create a queue, send an order, get it, check depth", "Create a private queue with PowerShell", "Create a consumer group and reset offsets"],
       "correct": 1,
       "explanation": "IBM MQ option."
     },
@@ -1233,12 +1003,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part B: implement with one technology",
       "question": "You choose MSMQ for Part B. Which steps do you perform?",
-      "options": [
-        "Create a topic, inspect partitions",
-        "Create a private queue, send an order message, retrieve it, verify processing",
-        "Define a channel",
-        "Start a listener"
-      ],
+      "options": ["Create a topic and inspect partitions", "Create a private queue, send, retrieve, verify", "Define a channel between managers", "Start a listener on port 1414"],
       "correct": 1,
       "explanation": "MSMQ option."
     },
@@ -1246,12 +1011,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part B: implement with one technology",
       "question": "You choose Kafka for Part B. Which steps do you perform?",
-      "options": [
-        "Create an orders topic, publish an event, consume it, inspect partitions and offsets",
-        "Create a private queue",
-        "Investigate CURDEPTH",
-        "Use amqsput"
-      ],
+      "options": ["Create a topic, publish, consume, check partitions/offsets", "Create a private queue and send an order to it", "Investigate CURDEPTH on the order queue", "Use amqsput to send an order message"],
       "correct": 0,
       "explanation": "Kafka option."
     },
@@ -1272,12 +1032,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part B: implement with one technology",
       "question": "For the Kafka option, which command reads the order event back?",
-      "options": [
-        "amqsget ORDER.QUEUE QM1",
-        "Get-MsmqQueue",
-        "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning",
-        "DISPLAY QLOCAL(orders)"
-      ],
+      "options": ["kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders", "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders", "kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning", "kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group orders"],
       "correct": 2,
       "explanation": "Kafka read."
     },
@@ -1298,12 +1053,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part C: troubleshooting challenge",
       "question": "The receiving application is offline in Part C. What's your plan?",
-      "options": [
-        "Delete the queue",
-        "Retry instantly forever",
-        "Ask customers to reorder",
-        "Rely on persistence, monitor depth or lag, and confirm it drains once the app is back"
-      ],
+      "options": ["Delete the queue and recreate it later", "Retry every message instantly, forever", "Ask customers to place their orders again", "Persistence, watch depth/lag, confirm it drains"],
       "correct": 3,
       "explanation": "Offline consumer."
     },
@@ -1311,12 +1061,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part C: troubleshooting challenge",
       "question": "A message has a missing customerId in Part C. What's your plan?",
-      "options": [
-        "Retry forever",
-        "Process it with a fake ID",
-        "Validate it, retry a limited number of times if useful, then dead-letter it for investigation",
-        "Ignore it silently"
-      ],
+      "options": ["Retry it forever until it succeeds", "Process it with a placeholder ID", "Validate, limited retries, then dead-letter it", "Drop it silently to keep things moving"],
       "correct": 2,
       "explanation": "Invalid data."
     },
@@ -1324,12 +1069,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part C: troubleshooting challenge",
       "question": "The receiver processes the same business event twice in Part C. What's your plan?",
-      "options": [
-        "Add idempotency controls, such as tracking processed order IDs",
-        "Increase retries",
-        "Add consumers",
-        "Shorten retention"
-      ],
+      "options": ["Add idempotency, e.g. track processed order IDs", "Increase the number of retries allowed", "Add more consumers to share the load", "Shorten retention so duplicates expire"],
       "correct": 0,
       "explanation": "Duplicates."
     },
@@ -1337,12 +1077,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part C: troubleshooting challenge",
       "question": "Which concept connects all three Part C problems?",
-      "options": [
-        "Choosing fonts",
-        "Server brands",
-        "Designing for failure: persistence, retries, dead-lettering and idempotency",
-        "Programming language choice"
-      ],
+      "options": ["Choosing fonts for the monitoring dashboards", "Server brands and hardware models", "Designing for failure: persistence, retries, DLQ, idempotency", "The choice of programming language for each service"],
       "correct": 2,
       "explanation": "Failure design."
     },
@@ -1350,12 +1085,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Capstone deliverables",
       "question": "Which deliverable would you use to justify choosing Kafka over IBM MQ?",
-      "options": [
-        "The selected technology and justification",
-        "The example payload",
-        "The troubleshooting report",
-        "The architecture diagram only"
-      ],
+      "options": ["The chosen technology and its justification", "The example payload with sample values", "The troubleshooting report for Part C", "The architecture diagram, and nothing else"],
       "correct": 0,
       "explanation": "Justification."
     },
@@ -1389,12 +1119,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Capstone deliverables",
       "question": "Which deliverable would include amqsget output or consumer output?",
-      "options": [
-        "The technology justification",
-        "Evidence of successful message delivery",
-        "The payload",
-        "The diagram"
-      ],
+      "options": ["The technology justification", "Evidence of successful delivery", "The example payload", "The architecture diagram"],
       "correct": 1,
       "explanation": "Evidence."
     },
@@ -1402,12 +1127,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Capstone deliverables",
       "question": "Which deliverable would explain how you handled the Part C problems?",
-      "options": [
-        "The payload",
-        "The configuration",
-        "The troubleshooting report",
-        "The diagram"
-      ],
+      "options": ["The example payload", "The queue/topic config", "The troubleshooting report", "The architecture diagram"],
       "correct": 2,
       "explanation": "Report."
     },
@@ -1454,12 +1174,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "How the capstone is assessed",
       "question": "Which practical-assessment criteria carry 15 marks each?",
-      "options": [
-        "Architecture and persistence",
-        "Troubleshooting and selection",
-        "All of them",
-        "Creating the queue/topic, producing, consuming and identifying errors"
-      ],
+      "options": ["Architecture design and persistence", "Troubleshooting and tech selection", "All criteria carry 15 marks each", "Create, produce, consume, identify errors"],
       "correct": 3,
       "explanation": "Practical rubric."
     },
@@ -1493,12 +1208,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Course completion",
       "question": "Which set of conditions completes the course?",
-      "options": [
-        "Only the quiz",
-        "Only the capstone",
-        "Attendance only",
-        "All topics, the three labs (or equivalent), at least 70% on the quiz, the capstone, and basic troubleshooting understanding"
-      ],
+      "options": ["Passing the final quiz, and nothing else at all", "Submitting the capstone project, and nothing else", "Attending every live session in full, start to end", "All topics, 3 labs, 70%+ quiz, capstone, troubleshooting"],
       "correct": 3,
       "explanation": "Completion."
     },
@@ -1519,12 +1229,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Course completion",
       "question": "Must learners complete labs for all three technologies?",
-      "options": [
-        "No, only one",
-        "No labs needed",
-        "Yes, the three labs or equivalent guided labs",
-        "Only Kafka"
-      ],
+      "options": ["No — just one of the three", "No — the labs are optional", "Yes — all three, or equivalents", "Only the Kafka lab is required"],
       "correct": 2,
       "explanation": "Labs."
     },
@@ -1532,12 +1237,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Why should you know this?",
       "question": "Why is the capstone valuable beyond the course?",
-      "options": [
-        "It's only for marks",
-        "It replaces the labs",
-        "It has no value",
-        "It gives you a design you can explain in interviews and design reviews"
-      ],
+      "options": ["It only counts toward the final marks", "It replaces the labs for experienced learners", "It has little value once the course ends", "It's a design you can explain in interviews"],
       "correct": 3,
       "explanation": "Portfolio."
     },
@@ -1545,12 +1245,7 @@ export const pool: MasterPool = {
       "topic": "capstone-enterprise-order-processing",
       "section": "Part A: design the solution",
       "question": "Which choice makes the capstone design resilient to the payment service being down?",
-      "options": [
-        "A direct synchronous call to payment",
-        "A persistent queue or topic between order and payment",
-        "Storing orders only in memory",
-        "Turning off retries"
-      ],
+      "options": ["A direct synchronous call to payment", "A persistent queue or topic in between", "Holding orders in memory until it returns", "Turning off retries so it fails fast"],
       "correct": 1,
       "explanation": "Resilience."
     },

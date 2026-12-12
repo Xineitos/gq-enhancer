@@ -10,36 +10,21 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What does observability mean?",
-      "options": [
-        "Logging into servers to guess",
-        "Answering what is broken and why from the data systems emit",
-        "Only uptime checks",
-        "Writing unit tests"
-      ],
+      "options": ["Logging in to servers and reading files to guess the cause", "Answering what is broken and why from the data systems emit", "Running uptime checks against every public endpoint", "Writing unit tests that cover every failure mode"],
       "correct": 1,
       "explanation": "Data-driven diagnosis."
     },
     {
       "section": "Why should you know this?",
       "question": "Only iPhone users in Brazil are slow and no alert exists. What helps?",
-      "options": [
-        "Slicing data by tags to find the pattern",
-        "Restarting servers",
-        "Adding CPU alerts",
-        "Ignoring it"
-      ],
+      "options": ["Slicing data by tags to find the pattern", "Restarting the app servers one by one", "Adding CPU alerts on every host", "Ignoring it until someone opens a ticket"],
       "correct": 0,
       "explanation": "Unknown unknowns."
     },
     {
       "section": "How Datadog fits together",
       "question": "What are the four stages in Datadog?",
-      "options": [
-        "Collect, store/process, visualize, act",
-        "Plan, code, test, deploy",
-        "Read, write, delete, update",
-        "Login, search, logout, repeat"
-      ],
+      "options": ["Collect, store/process, visualize, act", "Plan, code, test and deploy", "Read, write, delete and update", "Login, search, logout and repeat"],
       "correct": 0,
       "explanation": "Mental model."
     },
@@ -214,12 +199,7 @@ export const pool: TopicPool = {
     {
       "section": "Key ideas to remember",
       "question": "Why are tags called the glue?",
-      "options": [
-        "They store data",
-        "They send alerts",
-        "They let you filter and group every signal",
-        "They install the Agent"
-      ],
+      "options": ["They store the raw data for every signal", "They send alerts when a value changes", "They let you filter and group every signal", "They install the Agent on new hosts"],
       "correct": 2,
       "explanation": "env, service, team."
     },
@@ -238,48 +218,28 @@ export const pool: TopicPool = {
     {
       "section": "Key ideas to remember",
       "question": "Monitoring vs observability?",
-      "options": [
-        "Monitoring tells you a known thing broke; observability helps with unknown problems",
-        "They're identical",
-        "Observability is only logs",
-        "Monitoring is only traces"
-      ],
+      "options": ["Monitoring flags known failures; observability explores unknown ones", "They're identical, just different words for one practice", "Observability is only logs; monitoring covers everything else", "Monitoring is only traces; observability adds metrics and logs"],
       "correct": 0,
       "explanation": "Known vs unknown."
     },
     {
       "section": "Key ideas to remember",
       "question": "What is an SLI?",
-      "options": [
-        "A target",
-        "A dashboard",
-        "A measurement, e.g. 99.2% of requests under 500 ms",
-        "A log pipeline"
-      ],
+      "options": ["A target, e.g. 99% of requests over 30 days", "A dashboard showing the service's health", "A measurement, e.g. 99.2% of requests under 500 ms", "A log pipeline that counts failed requests"],
       "correct": 2,
       "explanation": "Indicator."
     },
     {
       "section": "Key ideas to remember",
       "question": "What is an SLO?",
-      "options": [
-        "A raw measurement",
-        "A target, e.g. 99% over 30 days",
-        "An alert channel",
-        "A trace"
-      ],
+      "options": ["A raw measurement, e.g. 99.2% under 500 ms", "A target, e.g. 99% over 30 days", "An alert channel for reliability breaches", "A trace that failed its latency target"],
       "correct": 1,
       "explanation": "Objective."
     },
     {
       "section": "Key ideas to remember",
       "question": "Why do tags matter more than dashboards early on?",
-      "options": [
-        "Dashboards are only as good as the tags behind them",
-        "Dashboards are deprecated",
-        "Tags are free",
-        "Dashboards need no data"
-      ],
+      "options": ["Dashboards are only as good as the tags behind them", "Dashboards are deprecated in newer Datadog plans", "Tags are free, while dashboards are billed per widget", "Dashboards need no data, so tags can wait until later"],
       "correct": 0,
       "explanation": "Foundations."
     },
@@ -322,12 +282,7 @@ export const pool: TopicPool = {
     {
       "section": "Words you will see everywhere",
       "question": "What is the Agent?",
-      "options": [
-        "Datadog's collector program",
-        "A dashboard",
-        "A monitor",
-        "A cloud region"
-      ],
+      "options": ["Datadog's collector program", "A dashboard that lists all hosts", "A monitor that checks each host", "A cloud region where data lives"],
       "correct": 0,
       "explanation": "Runs on hosts."
     },
@@ -346,24 +301,14 @@ export const pool: TopicPool = {
     {
       "section": "Words you will see everywhere",
       "question": "What is a trace?",
-      "options": [
-        "A log file",
-        "A CPU metric",
-        "The path one request takes through your services",
-        "A tag"
-      ],
+      "options": ["A log file written by each service", "A CPU metric sampled for each request", "The path one request takes through services", "A tag attached to every request made"],
       "correct": 2,
       "explanation": "End to end."
     },
     {
       "section": "Words you will see everywhere",
       "question": "What is a tag?",
-      "options": [
-        "A metric value",
-        "A log level",
-        "A key:value label such as env:prod",
-        "A host name only"
-      ],
+      "options": ["A metric value recorded per host", "A log level such as WARN or ERROR", "A key:value label such as env:prod", "A host name, and nothing else"],
       "correct": 2,
       "explanation": "Label."
     },
@@ -382,48 +327,28 @@ export const pool: TopicPool = {
     {
       "section": "How to use this course",
       "question": "When should you start the 14-day trial?",
-      "options": [
-        "Before reading anything",
-        "After the course",
-        "Never",
-        "The day you begin the lab setup module"
-      ],
+      "options": ["Before reading any of the material", "After you finish the whole course", "Never — the free tier covers every lab", "The day you begin the lab setup module"],
       "correct": 3,
       "explanation": "Fit trial-heavy labs in."
     },
     {
       "section": "How to use this course",
       "question": "Which modules should fall inside the trial?",
-      "options": [
-        "Only fundamentals",
-        "Only GCP",
-        "APM, profiler, logs and Synthetics",
-        "None"
-      ],
+      "options": ["Only the fundamentals module", "Only the GCP integration module", "APM, profiler, logs and Synthetics", "None — the trial isn't needed"],
       "correct": 2,
       "explanation": "Trial-heavy."
     },
     {
       "section": "How to use this course",
       "question": "What should you write after each lab?",
-      "options": [
-        "Nothing",
-        "Your password",
-        "What you did, what broke and how you fixed it",
-        "A long essay"
-      ],
+      "options": ["Nothing — the lab speaks for itself", "Your password, in case you forget it", "What you did, what broke and how you fixed it", "A long essay on Datadog's history"],
       "correct": 2,
       "explanation": "Learning notes."
     },
     {
       "section": "How to use this course",
       "question": "Why must you do the labs?",
-      "options": [
-        "They're optional",
-        "Datadog is learned by clicking and breaking things",
-        "Labs are graded only",
-        "To use credits"
-      ],
+      "options": ["They're optional extras for keen learners", "Datadog is learned by clicking and breaking things", "Labs are graded and nothing else counts", "To use up the trial's free credits"],
       "correct": 1,
       "explanation": "Hands-on learning."
     },
@@ -454,36 +379,21 @@ export const pool: TopicPool = {
     {
       "section": "What you need",
       "question": "Which runtime do APM and profiler labs use?",
-      "options": [
-        "Java 17+ with Maven",
-        "PHP 5",
-        "Ruby 1.8",
-        "COBOL"
-      ],
+      "options": ["Java 17+ with Maven", "PHP 5 with Composer", "Ruby 1.8 with Bundler", "COBOL on a mainframe"],
       "correct": 0,
       "explanation": "Java examples."
     },
     {
       "section": "What you need",
       "question": "Which tools run Kubernetes labs on a laptop?",
-      "options": [
-        "Excel",
-        "Lighthouse",
-        "MAT",
-        "Docker with kind or minikube"
-      ],
+      "options": ["Excel with a cluster template", "Lighthouse running in Chrome", "Eclipse MAT on heap dumps", "Docker with kind or minikube"],
       "correct": 3,
       "explanation": "Local clusters."
     },
     {
       "section": "Hands-on lab: no account needed",
       "question": "What do you list for an app in the no-account lab?",
-      "options": [
-        "Its source code",
-        "Its users' passwords",
-        "One metric, one log line and one trace you'd want during an outage",
-        "Nothing"
-      ],
+      "options": ["Its full source code, line by line", "Its users' passwords for later testing", "A metric, a log line and a trace for an outage", "Nothing — this lab is reading only"],
       "correct": 2,
       "explanation": "Signals."
     },
@@ -514,36 +424,21 @@ export const pool: TopicPool = {
     {
       "section": "Key ideas to remember",
       "question": "Saturation measures what?",
-      "options": [
-        "Request count",
-        "Error count",
-        "Response time",
-        "How full a resource is"
-      ],
+      "options": ["The number of requests received", "The number of errors returned", "The response time of each request", "How full a resource is"],
       "correct": 3,
       "explanation": "Capacity."
     },
     {
       "section": "Key ideas to remember",
       "question": "Traffic measures what?",
-      "options": [
-        "CPU temperature",
-        "Demand on the system, e.g. requests per second",
-        "Error messages",
-        "Disk size"
-      ],
+      "options": ["CPU temperature on each of the hosts", "Demand on the system, e.g. requests/sec", "Error messages logged by each service", "Disk size available on each host"],
       "correct": 1,
       "explanation": "Load."
     },
     {
       "section": "Why should you know this?",
       "question": "Checkout errors spike at 2 am. What lets on-call find the cause fast?",
-      "options": [
-        "SSHing into every server",
-        "Correlated traces, logs and metrics",
-        "Waiting for morning",
-        "Rebooting everything"
-      ],
+      "options": ["SSHing into every server to read logs", "Correlated traces, logs and metrics", "Waiting until morning to investigate", "Rebooting everything and hoping"],
       "correct": 1,
       "explanation": "Observability payoff."
     },
@@ -562,12 +457,7 @@ export const pool: TopicPool = {
     {
       "section": "Key ideas to remember",
       "question": "Why do teams set SLOs?",
-      "options": [
-        "To reduce logs",
-        "To install the Agent",
-        "To build dashboards automatically",
-        "To define a reliability target and error budget"
-      ],
+      "options": ["To reduce the volume of logs collected", "To install the Agent on every host", "To build dashboards automatically for teams", "To set a reliability target and error budget"],
       "correct": 3,
       "explanation": "Reliability goals."
     },
@@ -586,12 +476,7 @@ export const pool: TopicPool = {
     {
       "section": "How Datadog fits together",
       "question": "When you feel lost in Datadog, which question helps?",
-      "options": [
-        "Which colour is it?",
-        "Who built it?",
-        "Am I collecting, storing, or acting?",
-        "How old is it?"
-      ],
+      "options": ["Which colour is this widget showing?", "Who built this dashboard originally?", "Am I collecting, storing, or acting?", "How old is the data on this page?"],
       "correct": 2,
       "explanation": "Orientation."
     },

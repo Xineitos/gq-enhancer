@@ -58,24 +58,14 @@ export const pool: TopicPool = {
     {
       "section": "Message delivery guarantees",
       "question": "What does exactly-once mean in the course's table?",
-      "options": [
-        "Processing is protected against duplicate effects within defined guarantees",
-        "Messages are never stored",
-        "Every consumer gets a copy",
-        "Messages are delivered zero times"
-      ],
+      "options": ["Duplicate effects are prevented, within limits", "Messages are never stored on the broker", "Every consumer receives its own copy", "Messages are delivered zero or one time"],
       "correct": 0,
       "explanation": "Within defined guarantees."
     },
     {
       "section": "Message delivery guarantees",
       "question": "What is the main concern with exactly-once?",
-      "options": [
-        "It requires correct configuration and application design",
-        "It loses messages",
-        "It always duplicates",
-        "It's impossible to configure"
-      ],
+      "options": ["It needs correct config and app design", "It loses messages under heavy load", "It always duplicates every message", "It's impossible to configure at all"],
       "correct": 0,
       "explanation": "Needs care."
     },
@@ -130,12 +120,7 @@ export const pool: TopicPool = {
     {
       "section": "Message delivery guarantees",
       "question": "Rank by risk of duplicates, lowest first: at-least-once, at-most-once.",
-      "options": [
-        "Both duplicate equally",
-        "At-most-once duplicates more",
-        "Neither can duplicate",
-        "At-most-once has no duplicates; at-least-once may duplicate"
-      ],
+      "options": ["Both carry the same risk of duplicates", "At-most-once duplicates more often", "Neither can ever produce duplicates", "At-most-once: none; at-least-once: maybe"],
       "correct": 3,
       "explanation": "Comparison."
     },
@@ -166,36 +151,21 @@ export const pool: TopicPool = {
     {
       "section": "Exactly-once is not automatic",
       "question": "What is an idempotent consumer?",
-      "options": [
-        "One that never processes messages",
-        "One that produces the same result whether it processes a message once or several times",
-        "One that deletes duplicates from the broker",
-        "One that only reads headers"
-      ],
+      "options": ["One that skips messages it has seen before", "Same result whether it runs once or several times", "One that deletes duplicates from the broker", "One that only reads the message headers"],
       "correct": 1,
       "explanation": "Idempotency."
     },
     {
       "section": "Exactly-once is not automatic",
       "question": "How can a consumer become idempotent?",
-      "options": [
-        "Record each processed messageId or orderId and ignore repeats",
-        "Process every message twice",
-        "Turn off acknowledgements",
-        "Increase retries"
-      ],
+      "options": ["Record processed IDs and ignore repeats", "Process every message twice to be safe", "Turn off acknowledgements entirely", "Increase the number of retries"],
       "correct": 0,
       "explanation": "Track processed IDs."
     },
     {
       "section": "Exactly-once is not automatic",
       "question": "The same payment message arrives twice. An idempotent consumer will:",
-      "options": [
-        "Charge twice",
-        "Crash",
-        "Charge the customer once and ignore the repeat",
-        "Delete the queue"
-      ],
+      "options": ["Charge the customer twice", "Crash on the second copy", "Charge once; ignore the repeat", "Delete the payments queue"],
       "correct": 2,
       "explanation": "Same result."
     },
@@ -214,48 +184,28 @@ export const pool: TopicPool = {
     {
       "section": "Exactly-once is not automatic",
       "question": "Why might exactly-once settings in a broker still not prevent a duplicate email to a customer?",
-      "options": [
-        "Business processing outside the broker's guarantee can still run twice",
-        "Emails can't be duplicated",
-        "Brokers send emails",
-        "Exactly-once deletes emails"
-      ],
+      "options": ["Work outside the broker's guarantee can still run twice", "Emails can't be duplicated by any system", "The broker sends the email itself, exactly once", "Exactly-once mode deletes duplicate emails"],
       "correct": 0,
       "explanation": "Guarantees have boundaries."
     },
     {
       "section": "Message persistence",
       "question": "What does persistent messaging allow?",
-      "options": [
-        "Messages to be processed faster",
-        "Messages to skip the broker",
-        "Messages to survive certain system or application interruptions",
-        "Messages to be encrypted"
-      ],
+      "options": ["Messages to be processed faster", "Messages to skip the broker", "Messages to survive some interruptions", "Messages to be encrypted at rest"],
       "correct": 2,
       "explanation": "Persistence."
     },
     {
       "section": "Message persistence",
       "question": "A payment app sends a message while the processing app is offline. With persistence, what happens?",
-      "options": [
-        "The message is lost",
-        "The payment app crashes",
-        "The message goes to every consumer",
-        "The message can be retained so it's processed later"
-      ],
+      "options": ["The message is lost while it's down", "The payment app crashes on send", "The message goes to every consumer", "It's kept until the app processes it"],
       "correct": 3,
       "explanation": "Course example."
     },
     {
       "section": "Message persistence",
       "question": "What decides how long a persistent message is kept?",
-      "options": [
-        "The consumer's speed",
-        "The system's persistence and retention configuration",
-        "The payload size only",
-        "The day of the week"
-      ],
+      "options": ["The consumer's processing speed", "Persistence and retention config", "The payload size, and nothing else", "The day of the week it was sent"],
       "correct": 1,
       "explanation": "Configuration."
     },
@@ -274,36 +224,21 @@ export const pool: TopicPool = {
     {
       "section": "Message persistence",
       "question": "Is persistence guaranteed for every interruption?",
-      "options": [
-        "Yes, any disaster",
-        "Only on Linux",
-        "No, it survives certain interruptions depending on configuration",
-        "Only for small messages"
-      ],
+      "options": ["Yes — any disaster at all", "Only on Linux brokers", "No — some, depending on config", "Only for small messages"],
       "correct": 2,
       "explanation": "Certain interruptions."
     },
     {
       "section": "Message persistence",
       "question": "Why is persistence important for financial transactions?",
-      "options": [
-        "It makes them faster",
-        "It's only cosmetic",
-        "It encrypts card numbers",
-        "Losing a transaction message could cause financial or business problems"
-      ],
+      "options": ["It makes them process faster", "It's only cosmetic for audits", "It encrypts the card numbers", "Losing one could hurt the business"],
       "correct": 3,
       "explanation": "No loss."
     },
     {
       "section": "Message ordering",
       "question": "What does message ordering determine?",
-      "options": [
-        "The size of each message",
-        "Which broker is used",
-        "The sequence in which messages are delivered or processed",
-        "The payload format"
-      ],
+      "options": ["The size of each message", "Which broker is used", "The sequence of processing", "The payload format"],
       "correct": 2,
       "explanation": "Ordering."
     },
@@ -334,12 +269,7 @@ export const pool: TopicPool = {
     {
       "section": "Message ordering",
       "question": "What is the correct order of the course's business sequence?",
-      "options": [
-        "Pay, create, dispatch, receive",
-        "Dispatch, receive, pay, create",
-        "Create order, pay, warehouse receives, warehouse dispatches",
-        "Receive, create, pay, dispatch"
-      ],
+      "options": ["Pay, create, dispatch, receive", "Dispatch, receive, pay, create", "Create, pay, receive, dispatch", "Receive, create, pay, dispatch"],
       "correct": 2,
       "explanation": "Sequence."
     },
@@ -382,12 +312,7 @@ export const pool: TopicPool = {
     {
       "section": "Message ordering",
       "question": "Which events most need strict ordering?",
-      "options": [
-        "Unrelated page views",
-        "Independent log lines from different apps",
-        "Events for the same order, such as created then paid then dispatched",
-        "Random metrics"
-      ],
+      "options": ["Unrelated page views across sites", "Independent log lines from different apps", "Same-order events: created, paid, dispatched", "Random metrics from several hosts"],
       "correct": 2,
       "explanation": "Same entity."
     },
@@ -430,12 +355,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical exercise: order processing",
       "question": "What is the goal of the order-processing exercise?",
-      "options": [
-        "Learning CSS",
-        "Understanding decoupling, persistence, asynchronous processing and retry mechanisms",
-        "Choosing a server brand",
-        "Writing SQL"
-      ],
+      "options": ["Picking a broker based on raw speed", "Decoupling, persistence, async and retries", "Designing the order database schema", "Tuning the web server for checkout"],
       "correct": 1,
       "explanation": "Expected outcome."
     },
@@ -454,12 +374,7 @@ export const pool: TopicPool = {
     {
       "section": "Exercise model answer",
       "question": "With a queue, where are the 100 order messages kept while inventory is down?",
-      "options": [
-        "Stored persistently on the queue or topic",
-        "In the browser",
-        "On the customer's phone",
-        "Nowhere"
-      ],
+      "options": ["Persistently, on the queue or topic", "In the customer's browser storage", "On the customer's phone", "Nowhere — they're dropped"],
       "correct": 0,
       "explanation": "Model answer."
     },
@@ -478,36 +393,21 @@ export const pool: TopicPool = {
     {
       "section": "Exercise model answer",
       "question": "What happens when inventory comes back after the outage?",
-      "options": [
-        "It works through the backlog of stored messages",
-        "All orders are lost",
-        "It starts from new orders only",
-        "It deletes the queue"
-      ],
+      "options": ["It works through the stored backlog", "It loses everything sent during the outage", "It only processes orders placed after restart", "It needs every order to be resent manually"],
       "correct": 0,
       "explanation": "Process backlog."
     },
     {
       "section": "Exercise model answer",
       "question": "What should happen to an order message that fails again and again?",
-      "options": [
-        "Retry forever",
-        "Delete it silently",
-        "Send it to every consumer",
-        "Retry a limited number of times, then move it to a dead-letter queue for investigation"
-      ],
+      "options": ["Retry forever until it eventually succeeds", "Delete it silently so others can proceed", "Send it to every consumer to try", "Retry a few times, then dead-letter it"],
       "correct": 3,
       "explanation": "Model answer."
     },
     {
       "section": "Exercise model answer",
       "question": "Why limit retries for a repeatedly failing order?",
-      "options": [
-        "Retries are free",
-        "It speeds up the queue",
-        "Unlimited retries can create processing loops",
-        "Brokers require exactly one retry"
-      ],
+      "options": ["Retries are free, so it doesn't matter", "It speeds up the rest of the queue", "Unlimited retries can cause loops", "Brokers allow exactly one retry"],
       "correct": 2,
       "explanation": "Avoid loops."
     },
@@ -526,12 +426,7 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Which use case shows persistence in the lesson?",
-      "options": [
-        "A customer changes their password",
-        "A topic is renamed",
-        "The processing app is offline overnight and messages are still waiting in the morning",
-        "A consumer group is added"
-      ],
+      "options": ["A customer changes their password", "A topic gets renamed", "An app is offline overnight; messages wait", "A consumer group is added"],
       "correct": 2,
       "explanation": "Use case 2."
     },
@@ -550,36 +445,21 @@ export const pool: TopicPool = {
     {
       "section": "Exactly-once is not automatic",
       "question": "Which field in the course's example payload would an idempotency check most naturally use?",
-      "options": [
-        "currency",
-        "orderId (or messageId)",
-        "amount",
-        "eventType"
-      ],
+      "options": ["currency code", "orderId (or messageId)", "timestamp field", "customerName field"],
       "correct": 1,
       "explanation": "Unique key."
     },
     {
       "section": "Message persistence",
       "question": "Persistence mainly protects against which risk?",
-      "options": [
-        "Losing messages during interruptions",
-        "Duplicate processing",
-        "Wrong ordering",
-        "Slow consumers"
-      ],
+      "options": ["Losing messages in outages", "Duplicate processing", "Wrong ordering", "Slow consumers"],
       "correct": 0,
       "explanation": "Loss protection."
     },
     {
       "section": "Message ordering",
       "question": "To keep one customer's events in order in Kafka, what helps?",
-      "options": [
-        "Using many topics",
-        "Turning off persistence",
-        "Adding more consumer groups",
-        "Sending them to the same partition, for example by using the same key"
-      ],
+      "options": ["Use many topics, one per event", "Turn off persistence", "Add more consumer groups", "Same partition, e.g. same key"],
       "correct": 3,
       "explanation": "Same partition."
     },
@@ -598,12 +478,7 @@ export const pool: TopicPool = {
     {
       "section": "Exercise model answer",
       "question": "Which concepts does the queue-based answer to the exercise demonstrate?",
-      "options": [
-        "Encryption and compression",
-        "Decoupling, persistence, asynchronous processing and retries",
-        "Caching and CDNs",
-        "Sharding and indexing"
-      ],
+      "options": ["Encryption and message compression", "Decoupling, persistence, async, retries", "Caching and content delivery networks", "Database sharding and indexing"],
       "correct": 1,
       "explanation": "Learning outcome."
     }

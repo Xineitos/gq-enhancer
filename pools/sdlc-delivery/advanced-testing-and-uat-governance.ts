@@ -10,60 +10,35 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What decisions do senior engineers make about testing?",
-      "options": [
-        "Only which font to use",
-        "Nothing",
-        "Only who to hire",
-        "What to test most, when software is ready, and how to handle disagreement"
-      ],
+      "options": ["Which test framework and tools to adopt", "Nothing — testers make all those calls", "Who to hire for the QA team", "What to test most, readiness, and disagreements"],
       "correct": 3,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "There's only a week to test. How does risk-based testing help?",
-      "options": [
-        "It tests everything equally",
-        "It focuses effort on the riskiest areas, such as payments",
-        "It skips testing",
-        "It tests only the help page"
-      ],
+      "options": ["It tests every area equally", "It focuses on the riskiest areas, e.g. payments", "It skips testing the low-risk areas only", "It tests only the help and about pages"],
       "correct": 1,
       "explanation": "Use case 1."
     },
     {
       "section": "Why should you know this?",
       "question": "A critical defect is found during UAT. What should you make?",
-      "options": [
-        "No decision",
-        "A random choice",
-        "A new feature",
-        "A clear go/no-go recommendation"
-      ],
+      "options": ["No decision until all defects close", "A decision based on gut feel", "A new feature to work around it", "A clear go/no-go recommendation"],
       "correct": 3,
       "explanation": "Use case 3."
     },
     {
       "section": "Risk-based testing",
       "question": "What is risk-based testing?",
-      "options": [
-        "Testing everything equally",
-        "Spending the most effort where failure would do the most harm or is most likely",
-        "Testing nothing",
-        "Testing only the UI"
-      ],
+      "options": ["Testing every area with exactly equal effort", "Focusing effort where failure hurts most or is likeliest", "Skipping all testing wherever the risk looks low", "Testing the user interface and nothing beneath it"],
       "correct": 1,
       "explanation": "Definition."
     },
     {
       "section": "Risk-based testing",
       "question": "Which areas does the lesson name as high-risk examples?",
-      "options": [
-        "Footer text",
-        "Money handling, security and complex workflows",
-        "Logo colours",
-        "Help page"
-      ],
+      "options": ["Footer text and copyright notices", "Money, security, complex workflows", "Logo colours and page layout", "The help and FAQ page content"],
       "correct": 1,
       "explanation": "High risk."
     },
@@ -82,60 +57,35 @@ export const pool: TopicPool = {
     {
       "section": "Risk-based testing",
       "question": "What two factors decide risk?",
-      "options": [
-        "Colour and size",
-        "Author and date",
-        "Font and layout",
-        "Likelihood of failure and harm if it fails"
-      ],
+      "options": ["Screen size and browser", "Author and creation date", "Font and page layout", "Likelihood and impact"],
       "correct": 3,
       "explanation": "Risk factors."
     },
     {
       "section": "Specialised testing",
       "question": "What does performance and load testing check?",
-      "options": [
-        "Spelling",
-        "Business acceptance",
-        "Response times and behaviour at expected and peak load",
-        "Accessibility"
-      ],
+      "options": ["Spelling and grammar in the UI", "Business acceptance of features", "Response times at expected and peak load", "Accessibility for screen readers"],
       "correct": 2,
       "explanation": "Performance."
     },
     {
       "section": "Specialised testing",
       "question": "What does security testing aim to do?",
-      "options": [
-        "Find typos",
-        "Measure speed",
-        "Find vulnerabilities before attackers do",
-        "Get sign-off"
-      ],
+      "options": ["Find typos in the user interface", "Measure how fast each page responds", "Find vulnerabilities before attackers", "Get business sign-off for the release"],
       "correct": 2,
       "explanation": "Security."
     },
     {
       "section": "Specialised testing",
       "question": "What does accessibility testing check?",
-      "options": [
-        "Page load time",
-        "Code coverage",
-        "People with disabilities can use the system",
-        "Database size"
-      ],
+      "options": ["How fast each page loads", "How much code the tests cover", "Usability for disabled people", "How large the database grows"],
       "correct": 2,
       "explanation": "Accessibility."
     },
     {
       "section": "Specialised testing",
       "question": "What is complex business workflow validation?",
-      "options": [
-        "Checking one function",
-        "Checking spelling",
-        "Checking long, multi-step processes work end to end",
-        "Checking logos"
-      ],
+      "options": ["Checking one function in isolation", "Checking spelling across each screen", "Checking long multi-step flows end to end", "Checking branding on each page"],
       "correct": 2,
       "explanation": "Workflows."
     },
@@ -178,24 +128,14 @@ export const pool: TopicPool = {
     {
       "section": "Regression and coverage",
       "question": "What does an automated regression strategy decide?",
-      "options": [
-        "Which tests run on every change and which run nightly or before release",
-        "Who writes tests",
-        "Test colours",
-        "Nothing"
-      ],
+      "options": ["What runs on each change vs nightly or pre-release", "Who on the team writes each automated test", "How the test reports should be styled", "Nothing — every test should always run"],
       "correct": 0,
       "explanation": "Strategy."
     },
     {
       "section": "Regression and coverage",
       "question": "What does requirements coverage analysis check?",
-      "options": [
-        "Every requirement has tests, and identifies gaps",
-        "Code line coverage only",
-        "Server uptime",
-        "Team velocity"
-      ],
+      "options": ["Every requirement has tests; flags gaps", "Code line coverage, and nothing else", "Server uptime during testing", "The team's velocity per sprint"],
       "correct": 0,
       "explanation": "Requirements coverage."
     },
@@ -226,84 +166,49 @@ export const pool: TopicPool = {
     {
       "section": "Governing UAT",
       "question": "What are UAT entry criteria?",
-      "options": [
-        "What must be true before UAT starts",
-        "What ends UAT",
-        "The release notes",
-        "A defect report"
-      ],
+      "options": ["What must be true before UAT starts", "What must be true to finish UAT", "The release notes for the build", "The defect report from testing"],
       "correct": 0,
       "explanation": "Entry."
     },
     {
       "section": "Governing UAT",
       "question": "Which is an example of a UAT entry criterion?",
-      "options": [
-        "Sign-off received",
-        "Release deployed",
-        "Retrospective held",
-        "System testing complete and no open critical defects"
-      ],
+      "options": ["Business sign-off received", "Release deployed to production", "Retrospective held with the team", "System testing done; no open criticals"],
       "correct": 3,
       "explanation": "Entry example."
     },
     {
       "section": "Governing UAT",
       "question": "What are UAT exit criteria?",
-      "options": [
-        "What starts UAT",
-        "What must be true to finish UAT",
-        "Code style rules",
-        "Server specs"
-      ],
+      "options": ["What must be true before UAT starts", "What must be true to finish UAT", "Coding style rules for the release", "Server specs for the UAT environment"],
       "correct": 1,
       "explanation": "Exit."
     },
     {
       "section": "Governing UAT",
       "question": "Which is an example of a UAT exit criterion?",
-      "options": [
-        "The team is tired",
-        "The deadline arrived",
-        "All scenarios run and no critical defects open",
-        "One test passed"
-      ],
+      "options": ["The team needs a break after testing", "The planned deadline has arrived", "All scenarios run, no criticals open", "At least one scenario has passed"],
       "correct": 2,
       "explanation": "Exit example."
     },
     {
       "section": "Governing UAT",
       "question": "What is conditional acceptance?",
-      "options": [
-        "Rejecting everything",
-        "Accepting nothing",
-        "The business accepts with known issues to be fixed by a date",
-        "Accepting with no record"
-      ],
+      "options": ["Rejecting the release outright", "Accepting nothing until all fixed", "Accepted with known issues fixed by a date", "Accepting quietly, with no record"],
       "correct": 2,
       "explanation": "Conditional."
     },
     {
       "section": "Governing UAT",
       "question": "What is a go/no-go recommendation?",
-      "options": [
-        "A guess",
-        "A clear, evidence-based release recommendation",
-        "A random coin flip",
-        "A marketing slogan"
-      ],
+      "options": ["A best guess from the team lead", "A clear, evidence-based recommendation", "A coin flip on release day", "A slogan for the launch"],
       "correct": 1,
       "explanation": "Go/no-go."
     },
     {
       "section": "Governing UAT",
       "question": "What is audit evidence in UAT?",
-      "options": [
-        "Developer opinions",
-        "Server logs only",
-        "Records showing what was tested and approved",
-        "Nothing"
-      ],
+      "options": ["Developers' opinions on quality", "Server logs, and nothing else", "Records of what was tested and approved", "Nothing formal is needed"],
       "correct": 2,
       "explanation": "Audit."
     },
@@ -334,24 +239,14 @@ export const pool: TopicPool = {
     {
       "section": "Governing UAT",
       "question": "A go/no-go recommendation should be based on what?",
-      "options": [
-        "Feelings",
-        "Deadlines only",
-        "Evidence such as test results, open defects and risks",
-        "The loudest stakeholder"
-      ],
+      "options": ["The team's general feeling", "The deadline, and nothing else", "Test results, open defects, risks", "The loudest stakeholder's view"],
       "correct": 2,
       "explanation": "Evidence."
     },
     {
       "section": "Conflicting stakeholders",
       "question": "Two stakeholders want contradictory behaviour. What should you bring?",
-      "options": [
-        "Your personal preference",
-        "Nothing",
-        "The requirements and the evidence",
-        "A new feature"
-      ],
+      "options": ["Your own preference as the engineer", "Nothing — let them sort it out", "The requirements and the evidence", "A new feature that satisfies both"],
       "correct": 2,
       "explanation": "Facilitate."
     },
@@ -370,72 +265,42 @@ export const pool: TopicPool = {
     {
       "section": "Conflicting stakeholders",
       "question": "Who should make the final decision?",
-      "options": [
-        "The developer alone",
-        "Whoever shouts loudest",
-        "No one",
-        "The person with authority, with the decision recorded"
-      ],
+      "options": ["The developer, on their own", "Whoever pushes hardest for it", "No one — it's left open", "The accountable person, recorded"],
       "correct": 3,
       "explanation": "Authority."
     },
     {
       "section": "Conflicting stakeholders",
       "question": "Why record the decision?",
-      "options": [
-        "So everyone knows what was agreed and why",
-        "For decoration",
-        "It's not needed",
-        "To blame people"
-      ],
+      "options": ["So everyone knows what was agreed and why", "It's only for decoration in reports", "It isn't really needed", "So someone can be blamed later"],
       "correct": 0,
       "explanation": "Record."
     },
     {
       "section": "Practical: lead a UAT cycle",
       "question": "What does the UAT governance practical involve?",
-      "options": [
-        "Multiple stakeholders, conflicting requirements and critical defects",
-        "One happy user",
-        "No defects",
-        "Only developers"
-      ],
+      "options": ["Several stakeholders, conflicts and critical defects", "A single happy user testing on their own", "A clean build that has no defects at all", "Only developers testing their own features"],
       "correct": 0,
       "explanation": "Practical."
     },
     {
       "section": "Practical: lead a UAT cycle",
       "question": "How does the practical end?",
-      "options": [
-        "With no decision",
-        "With a party",
-        "With deleted tests",
-        "With a documented go/no-go recommendation"
-      ],
+      "options": ["With no decision, pending review", "With a release party", "With the tests deleted", "With a documented go/no-go call"],
       "correct": 3,
       "explanation": "Practical."
     },
     {
       "section": "Risk-based testing",
       "question": "Why isn't 'test everything equally' realistic under deadlines?",
-      "options": [
-        "Time is limited, so effort must go where risk is highest",
-        "Testing is free",
-        "All areas are equal risk",
-        "It always is realistic"
-      ],
+      "options": ["Time is limited, so effort follows risk", "Testing costs nothing, so it's fine", "Every area carries equal risk", "It's always realistic with enough people"],
       "correct": 0,
       "explanation": "Constraints."
     },
     {
       "section": "Regression and coverage",
       "question": "Requirements coverage shows a payment refund rule has no test. What's the next step?",
-      "options": [
-        "Add a test before release",
-        "Ignore it",
-        "Delete the rule",
-        "Ship anyway"
-      ],
+      "options": ["Add a test before release", "Ignore it — it's a small rule", "Remove the rule from the spec", "Ship and test it afterwards"],
       "correct": 0,
       "explanation": "Gap."
     },
@@ -466,12 +331,7 @@ export const pool: TopicPool = {
     {
       "section": "Conflicting stakeholders",
       "question": "Sales wants a feature now; compliance says it breaks a rule. What's the best approach?",
-      "options": [
-        "Lay out requirements, evidence and trade-offs and get a recorded decision from the right authority",
-        "Pick sales because they asked first",
-        "Ship and hope",
-        "Ignore compliance"
-      ],
+      "options": ["Set out requirements, evidence, trade-offs; get a recorded decision", "Pick sales' option because they asked first and have the deadline", "Ship it now and handle any compliance issue if it's raised", "Follow compliance quietly and don't tell sales what happened"],
       "correct": 0,
       "explanation": "Process."
     },
@@ -490,60 +350,35 @@ export const pool: TopicPool = {
     {
       "section": "Specialised testing",
       "question": "Name the four specialised testing types in the lesson.",
-      "options": [
-        "Unit, integration, system, UAT",
-        "Performance/load, security, accessibility and complex workflow validation",
-        "Smoke, regression, sanity, alpha",
-        "None"
-      ],
+      "options": ["Unit, integration, system and user acceptance testing", "Performance/load, security, accessibility, complex workflows", "Smoke, regression, sanity and alpha testing before release", "Exploratory, ad hoc, monkey and beta testing with users"],
       "correct": 1,
       "explanation": "Four types."
     },
     {
       "section": "Governing UAT",
       "question": "What does UAT audit evidence support later?",
-      "options": [
-        "Proving what was tested and approved, for compliance and accountability",
-        "Marketing",
-        "Hiring",
-        "Nothing"
-      ],
+      "options": ["Proving what was tested and approved, for audits", "Marketing materials for the product launch", "Hiring decisions for the QA team next year", "Nothing — it's discarded once UAT is closed"],
       "correct": 0,
       "explanation": "Compliance."
     },
     {
       "section": "Regression and coverage",
       "question": "Why split regression tests into fast and slow sets?",
-      "options": [
-        "Fast tests give quick feedback on every change; slow ones still run regularly",
-        "To skip slow tests forever",
-        "For decoration",
-        "No reason"
-      ],
+      "options": ["Fast feedback on every change; slow ones still run regularly", "Slow tests can then be skipped for good, saving time", "It makes the test reports look tidier for reviews", "There's no real benefit to splitting them up"],
       "correct": 0,
       "explanation": "Balance."
     },
     {
       "section": "Conflicting stakeholders",
       "question": "Should engineers resolve business conflicts on their own authority?",
-      "options": [
-        "Yes, always",
-        "Only for big ones",
-        "Only on Fridays",
-        "No, they facilitate; the person with authority decides"
-      ],
+      "options": ["Yes — engineers know the system best", "Only for the larger conflicts", "Only when the deadline is close", "No — they facilitate; owners decide"],
       "correct": 3,
       "explanation": "Facilitation."
     },
     {
       "section": "Governing UAT",
       "question": "Critical defects are still open at the end of UAT. What's the likely recommendation?",
-      "options": [
-        "Go, ignore them",
-        "Delete the defects",
-        "No recommendation",
-        "No-go until they're fixed, unless formally accepted with conditions"
-      ],
+      "options": ["Go — ship and fix them later", "Delete the defects to close UAT", "No recommendation until asked", "No-go unless accepted with conditions"],
       "correct": 3,
       "explanation": "No-go."
     },
@@ -562,12 +397,7 @@ export const pool: TopicPool = {
     {
       "section": "Specialised testing",
       "question": "Why test accessibility before release?",
-      "options": [
-        "So people with disabilities can use the system",
-        "For speed",
-        "For cost",
-        "It's optional"
-      ],
+      "options": ["So people with disabilities can use it", "It makes the pages load faster", "It lowers the cost of development", "It's optional for most systems"],
       "correct": 0,
       "explanation": "Inclusion."
     },
@@ -598,12 +428,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: lead a UAT cycle",
       "question": "What makes the UAT governance practical harder than basic UAT?",
-      "options": [
-        "Conflicting requirements, multiple stakeholders and critical defects",
-        "Fewer tests",
-        "No stakeholders",
-        "Nothing"
-      ],
+      "options": ["Conflicts, many stakeholders and critical defects", "Far fewer tests to run than in basic UAT", "There are no stakeholders involved", "Nothing — it's the same as basic UAT"],
       "correct": 0,
       "explanation": "Complexity."
     }

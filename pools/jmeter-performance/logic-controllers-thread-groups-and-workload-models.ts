@@ -22,12 +22,7 @@ export const pool: TopicPool = {
     {
       "section": "Logic controllers in depth",
       "question": "Recommended If Controller expression style?",
-      "options": [
-        "JavaScript eval on every call",
-        "A Timer",
-        "A CSS selector",
-        "${__groovy(vars.get(\"status\") == \"OK\")} with 'Interpret condition as variable expression'"
-      ],
+      "options": ["${__javaScript(\"${status}\" == \"OK\")} evaluated each time", "${__jexl3(\"${status}\" == \"OK\")} without the checkbox", "${__BeanShell(vars.get(\"status\") == \"OK\")} per call", "${__groovy(vars.get(\"status\") == \"OK\")} as a variable expression"],
       "correct": 3,
       "explanation": "Fast Groovy condition."
     },
@@ -82,36 +77,21 @@ export const pool: TopicPool = {
     {
       "section": "Logic controllers in depth",
       "question": "Which controllers pick or vary which children run?",
-      "options": [
-        "Loop and While only",
-        "If only",
-        "Transaction only",
-        "Switch, Interleave and Random Order"
-      ],
+      "options": ["Loop and While Controllers only", "If Controller and nothing else", "Transaction Controller only", "Switch, Interleave, Random Order"],
       "correct": 3,
       "explanation": "Selection controllers."
     },
     {
       "section": "Logic controllers in depth",
       "question": "Poll an order status until COMPLETE or 10 tries. Best approach?",
-      "options": [
-        "Loop Controller with 1000 loops",
-        "While Controller with a counter condition",
-        "Once Only Controller",
-        "No controller"
-      ],
+      "options": ["Loop Controller with 1000 loops", "While Controller with a counter", "Once Only Controller per user", "No controller — just retry"],
       "correct": 1,
       "explanation": "Bounded polling."
     },
     {
       "section": "Logic controllers in depth",
       "question": "Why bound a While Controller with a maximum number of tries?",
-      "options": [
-        "To speed up JMeter",
-        "To avoid infinite loops if the condition never changes",
-        "Required by HTTP",
-        "To add think time"
-      ],
+      "options": ["To speed up the JMeter engine", "To avoid infinite loops", "HTTP requires a limit", "To add think time"],
       "correct": 1,
       "explanation": "Safety limit."
     },
@@ -178,12 +158,7 @@ export const pool: TopicPool = {
     {
       "section": "Thread group types",
       "question": "Standard Thread Group uses what?",
-      "options": [
-        "Fixed users with ramp-up and loops or duration",
-        "Arrival rates",
-        "Only one request",
-        "Random users"
-      ],
+      "options": ["Fixed users with ramp-up and loops", "Fixed arrival rates per second", "Only one request per user", "A random number of users"],
       "correct": 0,
       "explanation": "Closed model."
     },
@@ -226,24 +201,14 @@ export const pool: TopicPool = {
     {
       "section": "Closed vs open workload model",
       "question": "Why can a closed model hide problems?",
-      "options": [
-        "It uses fewer threads",
-        "Slower responses reduce the request rate, masking queueing",
-        "It disables assertions",
-        "It adds errors"
-      ],
+      "options": ["It uses fewer threads than open models", "Slow responses cut the rate, masking queueing", "It disables assertions on slow requests", "It adds artificial errors under load"],
       "correct": 1,
       "explanation": "Self-throttling."
     },
     {
       "section": "Closed vs open workload model",
       "question": "Closed vs open in one line?",
-      "options": [
-        "They are the same",
-        "Closed keeps users fixed so load falls when slow; open keeps arrival rate fixed",
-        "Open has no users",
-        "Closed has no think time"
-      ],
+      "options": ["They are the same model", "Closed fixes users; open fixes arrivals", "Open models have no users", "Closed models have no think time"],
       "correct": 1,
       "explanation": "Interview answer."
     },
@@ -262,24 +227,14 @@ export const pool: TopicPool = {
     {
       "section": "Useful functions and debugging",
       "question": "What does __setProperty do?",
-      "options": [
-        "Sets a thread variable",
-        "Logs a message",
-        "Sets a property readable by all threads",
-        "Creates a timer"
-      ],
+      "options": ["Sets a thread variable", "Logs a message", "Sets a global property", "Creates a timer"],
       "correct": 2,
       "explanation": "Shared value."
     },
     {
       "section": "Useful functions and debugging",
       "question": "What does __V do?",
-      "options": [
-        "Prints the version",
-        "Validates JSON",
-        "Evaluates nested variable names",
-        "Creates a UUID"
-      ],
+      "options": ["Prints the version", "Validates JSON", "Evaluates nested names", "Creates a UUID"],
       "correct": 2,
       "explanation": "Dynamic names."
     },
@@ -298,12 +253,7 @@ export const pool: TopicPool = {
     {
       "section": "Useful functions and debugging",
       "question": "What does __timeShift do?",
-      "options": [
-        "Returns a date shifted by an amount",
-        "Delays requests",
-        "Changes timezone of JMeter",
-        "Measures response time"
-      ],
+      "options": ["Returns a shifted date", "Delays the requests", "Changes JMeter's timezone", "Measures response time"],
       "correct": 0,
       "explanation": "Date arithmetic."
     },
@@ -358,12 +308,7 @@ export const pool: TopicPool = {
     {
       "section": "Useful functions and debugging",
       "question": "Debug PostProcessor shows what?",
-      "options": [
-        "CPU usage",
-        "Variables and properties after a sampler",
-        "Network traffic",
-        "GC logs"
-      ],
+      "options": ["CPU usage of the JMeter process", "Vars and props after a sampler", "Network traffic for the request", "GC logs from the JMeter JVM"],
       "correct": 1,
       "explanation": "Debug data."
     },
@@ -382,24 +327,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: smart scripting with Groovy",
       "question": "How is the admin token shared with the main Thread Group?",
-      "options": [
-        "vars.put only",
-        "A CSV file",
-        "A Timer",
-        "props.put(\"adminToken\", ...) and props.get later"
-      ],
+      "options": ["vars.put only, in setUp", "A shared CSV file", "A Timer passing it on", "props.put, then props.get"],
       "correct": 3,
       "explanation": "Properties cross threads."
     },
     {
       "section": "Hands-on lab: smart scripting with Groovy",
       "question": "What does the lab compare after replacing BeanShell with Groovy?",
-      "options": [
-        "JMeter's own CPU usage at 50 users",
-        "Server disk space",
-        "Report colours",
-        "Number of samplers"
-      ],
+      "options": ["JMeter's own CPU at 50 users", "Server disk space used", "The report colours", "Number of samplers"],
       "correct": 0,
       "explanation": "Generator overhead."
     },
@@ -418,12 +353,7 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: smart scripting with Groovy",
       "question": "What should you note when switching to arrivals?",
-      "options": [
-        "Nothing changes",
-        "How results change when the app slows",
-        "Errors always vanish",
-        "Users decrease"
-      ],
+      "options": ["Nothing changes at all between models", "How results shift as the app slows", "Errors always vanish with arrivals", "The user count drops as it slows"],
       "correct": 1,
       "explanation": "Open model effect."
     },
@@ -454,12 +384,7 @@ export const pool: TopicPool = {
     {
       "section": "Logic controllers in depth",
       "question": "Random Order Controller does what?",
-      "options": [
-        "Runs one random child",
-        "Never runs",
-        "Runs all children in a random order",
-        "Runs in reverse"
-      ],
+      "options": ["Runs one random child", "Never runs its children", "All children, in random order", "Runs children in reverse"],
       "correct": 2,
       "explanation": "Shuffled order."
     },
@@ -514,12 +439,7 @@ export const pool: TopicPool = {
     {
       "section": "Useful functions and debugging",
       "question": "What does __P read?",
-      "options": [
-        "A property passed with -J or set in properties",
-        "A CSV row",
-        "A cookie",
-        "A header"
-      ],
+      "options": ["A -J or file property", "A row from a CSV file", "A cookie on the request", "A header on the response"],
       "correct": 0,
       "explanation": "Property."
     },
@@ -538,72 +458,42 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "An interviewer asks how to keep a fixed arrival rate even when the app slows. What do you use?",
-      "options": [
-        "A standard Thread Group",
-        "An Arrivals Thread Group (open model)",
-        "A setUp Thread Group",
-        "A Constant Timer of 0 ms"
-      ],
+      "options": ["A standard Thread Group", "An Arrivals Thread Group (open)", "A setUp Thread Group", "A 0 ms Constant Timer"],
       "correct": 1,
       "explanation": "Open model."
     },
     {
       "section": "Logic controllers in depth",
       "question": "Once Only Controller vs Loop Controller?",
-      "options": [
-        "They're the same",
-        "Loop runs once",
-        "Once Only repeats forever",
-        "Once Only runs children once per thread; Loop repeats a set number of times"
-      ],
+      "options": ["They're the same thing", "Loop runs children only once", "Once Only repeats forever", "Once per thread vs a set count"],
       "correct": 3,
       "explanation": "Different behaviour."
     },
     {
       "section": "Thread group types",
       "question": "Why use tearDown for cleanup instead of the main group?",
-      "options": [
-        "It's faster",
-        "It records traffic",
-        "It builds reports",
-        "Cleanup runs once after the load, not per user iteration"
-      ],
+      "options": ["It runs faster", "It records traffic", "It builds reports", "Runs once after the load"],
       "correct": 3,
       "explanation": "Separation."
     },
     {
       "section": "Useful functions and debugging",
       "question": "Why use log.info during debugging?",
-      "options": [
-        "To print values to jmeter.log without listeners",
-        "To speed up tests",
-        "To fail samples",
-        "To set properties"
-      ],
+      "options": ["Print values to jmeter.log", "Speed up the test", "Fail samples on purpose", "Set global properties"],
       "correct": 0,
       "explanation": "Lightweight debugging."
     },
     {
       "section": "Logic controllers in depth",
       "question": "Transaction Controller is also a logic controller that…",
-      "options": [
-        "Repeats forever",
-        "Sets properties",
-        "Groups samplers into one timed business step",
-        "Polls"
-      ],
+      "options": ["Repeats its children forever", "Sets properties for the group", "Times a group as one step", "Polls until a condition is met"],
       "correct": 2,
       "explanation": "Business timing."
     },
     {
       "section": "Closed vs open workload model",
       "question": "Under an open model, slow responses lead to what?",
-      "options": [
-        "Less load",
-        "Growing concurrency and queueing",
-        "Fewer users",
-        "No change"
-      ],
+      "options": ["Less load on the server", "Growing concurrency, queueing", "Fewer active users", "No change at all"],
       "correct": 1,
       "explanation": "Arrivals keep coming."
     }

@@ -22,24 +22,14 @@ export const pool: TopicPool = {
     {
       "section": "Server-side metrics to watch",
       "question": "Which memory sign is worrying?",
-      "options": [
-        "Swapping, or steady growth that never drops",
-        "Stable usage",
-        "Free memory available",
-        "Low page faults"
-      ],
+      "options": ["Swapping, or growth that never drops", "Usage that stays flat under load", "Plenty of free memory available", "A low rate of minor page faults"],
       "correct": 0,
       "explanation": "Memory pressure."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Which JVM signal suggests a memory leak?",
-      "options": [
-        "Young gen filling quickly",
-        "Old gen climbing after each full GC",
-        "Stable heap after GC",
-        "Few threads"
-      ],
+      "options": ["Young gen filling up quickly", "Old gen climbing after each full GC", "Heap returning to a stable level", "A low, steady thread count"],
       "correct": 1,
       "explanation": "Leak staircase."
     },
@@ -58,72 +48,42 @@ export const pool: TopicPool = {
     {
       "section": "Server-side metrics to watch",
       "question": "Which disk sign is worrying?",
-      "options": [
-        "Low IOPS",
-        "Idle disk",
-        "High free space",
-        "Await rising and utilization near 100%"
-      ],
+      "options": ["Low IOPS during the run", "An idle disk most of the time", "Lots of free space left", "Await rising, utilisation ~100%"],
       "correct": 3,
       "explanation": "Disk saturation."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Which network signs are worrying?",
-      "options": [
-        "Low bandwidth use",
-        "Saturated NIC or connection errors",
-        "Few connections",
-        "No retransmits"
-      ],
+      "options": ["Low bandwidth use overall", "Saturated NIC or connection errors", "Few open connections at a time", "No TCP retransmits at all"],
       "correct": 1,
       "explanation": "Network saturation."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Which app server sign means trouble?",
-      "options": [
-        "Idle threads",
-        "Thread pool full and requests queuing",
-        "Empty queue",
-        "Low memory"
-      ],
+      "options": ["Many idle threads in the pool", "Thread pool full, requests queuing", "An empty request queue", "Low heap usage on the server"],
       "correct": 1,
       "explanation": "Pool exhaustion."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Which database signs are worrying?",
-      "options": [
-        "High cache hit ratio",
-        "Exhausted pool, lock waits and full table scans",
-        "Few connections",
-        "Fast queries"
-      ],
+      "options": ["A high buffer cache hit ratio", "Exhausted pool, lock waits, full scans", "Few active connections in use", "Queries returning in milliseconds"],
       "correct": 1,
       "explanation": "DB bottlenecks."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "High % system CPU suggests what?",
-      "options": [
-        "Healthy app",
-        "Kernel overhead such as I/O or context switching",
-        "Idle server",
-        "Low load"
-      ],
+      "options": ["A healthy, CPU-bound app", "Kernel overhead like I/O or switching", "An idle server with spare capacity", "Low load with few requests"],
       "correct": 1,
       "explanation": "System time."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "What is load average?",
-      "options": [
-        "Average response time",
-        "Requests per second",
-        "Memory usage",
-        "Average number of processes running or waiting for CPU"
-      ],
+      "options": ["Average response time per request", "Requests handled per second", "Memory in use across processes", "Processes running or waiting for CPU"],
       "correct": 3,
       "explanation": "Run queue indicator."
     },
@@ -154,12 +114,7 @@ export const pool: TopicPool = {
     {
       "section": "Monitoring tools",
       "question": "Which JDK tool prints GC stats every 5 seconds?",
-      "options": [
-        "jps -l",
-        "jstat -gcutil <pid> 5000",
-        "javac",
-        "jar tf"
-      ],
+      "options": ["jps -l <pid> 5000", "jstat -gcutil <pid> 5000", "jcmd <pid> GC.run 5000", "jmap -heap <pid> 5000"],
       "correct": 1,
       "explanation": "GC utilization."
     },
@@ -178,24 +133,14 @@ export const pool: TopicPool = {
     {
       "section": "Monitoring tools",
       "question": "Name an open monitoring stack.",
-      "options": [
-        "Prometheus, node_exporter and Grafana",
-        "Excel and Word",
-        "JMeter only",
-        "Lighthouse and MAT"
-      ],
+      "options": ["Prometheus, node_exporter, Grafana", "Excel charts built from JTL files", "JMeter listeners and nothing else", "Lighthouse with Eclipse MAT"],
       "correct": 0,
       "explanation": "Open source."
     },
     {
       "section": "Monitoring tools",
       "question": "Name APM tools from the course.",
-      "options": [
-        "Taurus and k6",
-        "Dynatrace, AppDynamics, New Relic, Datadog, Elastic APM",
-        "Groovy and Java",
-        "VisualVM only"
-      ],
+      "options": ["Taurus, k6, Gatling and Locust", "Dynatrace, AppDynamics, New Relic, Datadog", "JConsole, jstat, jcmd and jmap", "VisualVM, MAT and GCeasy together"],
       "correct": 1,
       "explanation": "APM."
     },
@@ -214,24 +159,14 @@ export const pool: TopicPool = {
     {
       "section": "Live results with InfluxDB and Grafana",
       "question": "Which listener streams results to InfluxDB?",
-      "options": [
-        "View Results Tree",
-        "Summary Report",
-        "Backend Listener (InfluxdbBackendListenerClient)",
-        "Debug Sampler"
-      ],
+      "options": ["View Results Tree in CLI mode", "Summary Report with a save file", "Backend Listener (InfluxDB client)", "Simple Data Writer to a JTL file"],
       "correct": 2,
       "explanation": "Live streaming."
     },
     {
       "section": "Live results with InfluxDB and Grafana",
       "question": "Benefit of InfluxDB + Grafana during a test?",
-      "options": [
-        "It replaces assertions",
-        "It increases load",
-        "See JMeter results next to server graphs on one timeline",
-        "It records scripts"
-      ],
+      "options": ["It replaces the need for assertions", "It increases the load you can generate", "JMeter and server graphs on one timeline", "It records new scripts while running"],
       "correct": 2,
       "explanation": "Correlation."
     },
@@ -298,48 +233,28 @@ export const pool: TopicPool = {
     {
       "section": "The classic bottleneck pattern",
       "question": "What is the classic bottleneck pattern?",
-      "options": [
-        "Throughput and response time both drop",
-        "Errors vanish",
-        "Throughput flattens while response time climbs sharply",
-        "CPU drops to zero"
-      ],
+      "options": ["Throughput and latency both drop", "Errors vanish at higher load", "Throughput flattens; latency spikes", "CPU drops to near zero"],
       "correct": 2,
       "explanation": "The knee."
     },
     {
       "section": "The classic bottleneck pattern",
       "question": "What is the knee?",
-      "options": [
-        "The start of the test",
-        "The load point where a resource saturates",
-        "The ramp-down",
-        "The first request"
-      ],
+      "options": ["The start of the test run", "Where a resource saturates", "The ramp-down period", "The very first request"],
       "correct": 1,
       "explanation": "Saturation point."
     },
     {
       "section": "The classic bottleneck pattern",
       "question": "How do you find which resource caused the knee?",
-      "options": [
-        "Guess",
-        "Look at the test name",
-        "Match the knee time to server graphs",
-        "Check the JMeter version"
-      ],
+      "options": ["Guess from the code", "Look at the test name", "Match the knee to server graphs", "Check the JMeter version"],
       "correct": 2,
       "explanation": "Correlate."
     },
     {
       "section": "The classic bottleneck pattern",
       "question": "Throughput flattens while response time rises. What does it tell you?",
-      "options": [
-        "A resource has saturated; you've reached capacity",
-        "The test is perfect",
-        "There are too few users",
-        "The network is idle"
-      ],
+      "options": ["A resource saturated — you're at capacity", "The test is perfect and can be closed", "There are too few users to see anything", "The network is idle and underused"],
       "correct": 0,
       "explanation": "Capacity reached."
     },
@@ -358,36 +273,21 @@ export const pool: TopicPool = {
     {
       "section": "Analysis method",
       "question": "First step of the analysis method?",
-      "options": [
-        "Confirm the test was valid",
-        "Write the report",
-        "Tune the database",
-        "Add more users"
-      ],
+      "options": ["Confirm the test was valid", "Write up the report", "Tune the database", "Add more users"],
       "correct": 0,
       "explanation": "No generator overload or script errors."
     },
     {
       "section": "Analysis method",
       "question": "Why change only one thing between runs?",
-      "options": [
-        "So you know which change caused the difference",
-        "It's faster",
-        "JMeter requires it",
-        "To save disk"
-      ],
+      "options": ["To know which change made the difference", "It makes each run go faster", "JMeter requires one change per run", "To save disk space on results"],
       "correct": 0,
       "explanation": "Controlled experiment."
     },
     {
       "section": "Analysis method",
       "question": "Where do you drill into the slowest transaction?",
-      "options": [
-        "The HTML colour scheme",
-        "APM traces and the database slow log",
-        "The CSV file",
-        "The JMeter GUI"
-      ],
+      "options": ["The HTML report's colour scheme", "APM traces and the DB slow log", "The raw CSV data file", "The JMeter GUI listeners"],
       "correct": 1,
       "explanation": "Root cause."
     },
@@ -406,48 +306,28 @@ export const pool: TopicPool = {
     {
       "section": "Analysis method",
       "question": "What ends the analysis cycle?",
-      "options": [
-        "Delete results",
-        "Change one thing and retest",
-        "Add listeners",
-        "Stop monitoring"
-      ],
+      "options": ["Delete old results", "Change one thing, retest", "Add more listeners", "Stop the monitoring"],
       "correct": 1,
       "explanation": "Verify."
     },
     {
       "section": "Analysis method",
       "question": "What makes a test result invalid?",
-      "options": [
-        "Low response times",
-        "Load generator overload or script errors",
-        "Stable throughput",
-        "Zero errors"
-      ],
+      "options": ["Low, steady response times", "Overloaded generator or script errors", "Stable throughput through the run", "Zero errors on every sampler"],
       "correct": 1,
       "explanation": "Validity."
     },
     {
       "section": "Analysis method",
       "question": "How do you know the load generator isn't the bottleneck?",
-      "options": [
-        "Monitor its CPU, memory and network and keep CPU under about 70%",
-        "Assume it's fine",
-        "Use the GUI",
-        "Add listeners"
-      ],
+      "options": ["Watch its CPU, memory and network; CPU < ~70%", "Assume it's fine — generators rarely limit", "Run it in GUI mode to watch it live", "Add more listeners to measure it"],
       "correct": 0,
       "explanation": "Generator health."
     },
     {
       "section": "Hands-on lab: full picture test",
       "question": "Which load profile does the lab use?",
-      "options": [
-        "1,000 users instantly",
-        "1 user",
-        "Steps of 10, 25, 50, 100 and 150 users, 3 minutes each",
-        "Random users"
-      ],
+      "options": ["1,000 users all at once", "A single user throughout", "Steps: 10, 25, 50, 100, 150", "Random user counts"],
       "correct": 2,
       "explanation": "Step load."
     },
@@ -478,24 +358,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: full picture test",
       "question": "What goes into the 1-page test report?",
-      "options": [
-        "Only raw JTL",
-        "Summary, NFR pass/fail table, key graphs, bottleneck and recommendations",
-        "Only screenshots",
-        "Source code"
-      ],
+      "options": ["Only the raw JTL result files, zipped", "Summary, NFR table, graphs, bottleneck, advice", "Only screenshots of the Grafana graphs", "The test plan source code and properties"],
       "correct": 1,
       "explanation": "Report contents."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Many connections in TIME_WAIT indicate what?",
-      "options": [
-        "Lots of short-lived connections, possibly no keep-alive",
-        "Healthy reuse",
-        "Disk issues",
-        "GC pressure"
-      ],
+      "options": ["Many short-lived connections, maybe no keep-alive", "Healthy connection reuse under heavy load", "A disk I/O issue on the database server", "GC pressure building up inside the JVM"],
       "correct": 0,
       "explanation": "Connection churn."
     },
@@ -514,48 +384,28 @@ export const pool: TopicPool = {
     {
       "section": "Monitoring tools",
       "question": "What does sar provide?",
-      "options": [
-        "Historical system activity reports",
-        "Heap dumps",
-        "Script recording",
-        "Report generation"
-      ],
+      "options": ["Historical system activity", "Heap dumps on demand", "Script recording", "HTML report generation"],
       "correct": 0,
       "explanation": "System activity."
     },
     {
       "section": "Server-side metrics to watch",
       "question": "Low cache hit ratio in the database suggests?",
-      "options": [
-        "Faster queries",
-        "Healthy DB",
-        "More disk reads and slower queries",
-        "No load"
-      ],
+      "options": ["Faster queries thanks to the cache", "A healthy, well-tuned database", "More disk reads, slower queries", "No real load on the database"],
       "correct": 2,
       "explanation": "Cache misses."
     },
     {
       "section": "Reading the HTML report",
       "question": "Transactions per Second graph shows what?",
-      "options": [
-        "CPU",
-        "Throughput over time per transaction",
-        "Heap",
-        "Disk"
-      ],
+      "options": ["CPU usage over time", "Throughput per transaction", "Heap usage over time", "Disk I/O per second"],
       "correct": 1,
       "explanation": "TPS trend."
     },
     {
       "section": "Interview questions",
       "question": "How do you identify a bottleneck?",
-      "options": [
-        "Guess from code",
-        "Only read averages",
-        "Add users until it crashes",
-        "Step the load, find the knee, line it up with server metrics, drill into traces and queries"
-      ],
+      "options": ["Read through the code and guess the cause", "Compare the averages between two runs", "Add users until the app finally crashes", "Step load, find the knee, match metrics, drill in"],
       "correct": 3,
       "explanation": "Method."
     },
@@ -586,24 +436,14 @@ export const pool: TopicPool = {
     {
       "section": "Analysis method",
       "question": "After finding the knee, what's next?",
-      "options": [
-        "Delete the results",
-        "Correlate it with server metrics",
-        "Double the users",
-        "Ignore it"
-      ],
+      "options": ["Delete the results and rerun", "Correlate it with server metrics", "Double the users to confirm", "Report it as the max capacity"],
       "correct": 1,
       "explanation": "Find the resource."
     },
     {
       "section": "Monitoring tools",
       "question": "jcmd is a…",
-      "options": [
-        "Load generator",
-        "Browser",
-        "JDK diagnostic command tool",
-        "CSS tool"
-      ],
+      "options": ["A load generator", "A headless browser", "A JDK diagnostic tool", "A CSS build tool"],
       "correct": 2,
       "explanation": "JVM diagnostics."
     }

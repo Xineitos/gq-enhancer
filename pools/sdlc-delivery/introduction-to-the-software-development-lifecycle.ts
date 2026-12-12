@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "What is the SDLC?",
-      "options": [
-        "The whole journey from an idea to software that runs reliably for real users",
-        "Only writing code",
-        "Only testing",
-        "A programming language"
-      ],
+      "options": ["The journey from idea to reliable, running software", "Writing and reviewing the code, and nothing more", "Testing a build thoroughly before it goes live", "A delivery methodology that replaced Waterfall"],
       "correct": 0,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "A feature is 'done' in code but untested, undocumented and undeployed. What does the SDLC show?",
-      "options": [
-        "That it's finished",
-        "What's still missing before it's really done",
-        "That testing is optional",
-        "Nothing"
-      ],
+      "options": ["That the feature is finished", "What's still missing before it's done", "That testing is optional for it", "Nothing useful in this case"],
       "correct": 1,
       "explanation": "Use case 1."
     },
@@ -46,12 +36,7 @@ export const pool: TopicPool = {
     {
       "section": "The SDLC stages",
       "question": "What is the first SDLC stage?",
-      "options": [
-        "Development",
-        "Release",
-        "Requirements and discovery",
-        "Operations"
-      ],
+      "options": ["Design and architecture", "Development and build", "Requirements and discovery", "Testing and quality assurance"],
       "correct": 2,
       "explanation": "Stage 1."
     },
@@ -82,36 +67,21 @@ export const pool: TopicPool = {
     {
       "section": "The SDLC stages",
       "question": "Which stage has business users confirm the software meets their needs?",
-      "options": [
-        "Development",
-        "Integration",
-        "Design",
-        "User acceptance testing"
-      ],
+      "options": ["Development and build", "Integration and system testing", "Testing and quality assurance", "User acceptance testing"],
       "correct": 3,
       "explanation": "Stage 6."
     },
     {
       "section": "The SDLC stages",
       "question": "Which stage puts the software into production?",
-      "options": [
-        "Discovery",
-        "Testing",
-        "Release and deployment",
-        "Design"
-      ],
+      "options": ["Requirements and discovery", "Testing and quality assurance", "Release and deployment", "Operations and maintenance"],
       "correct": 2,
       "explanation": "Stage 7."
     },
     {
       "section": "The SDLC stages",
       "question": "Which stage runs, monitors and improves the software?",
-      "options": [
-        "Discovery",
-        "Design",
-        "UAT",
-        "Operations and maintenance"
-      ],
+      "options": ["Release and deployment", "Integration and testing", "User acceptance testing", "Operations and maintenance"],
       "correct": 3,
       "explanation": "Stage 8."
     },
@@ -130,24 +100,14 @@ export const pool: TopicPool = {
     {
       "section": "The SDLC stages",
       "question": "When should documentation happen in the SDLC?",
-      "options": [
-        "Only at the end",
-        "Only at the start",
-        "Continuously, throughout the lifecycle",
-        "Never"
-      ],
+      "options": ["Only at the very end", "Only at the very start", "Continuously, throughout", "Never, if code is clear"],
       "correct": 2,
       "explanation": "Continuous."
     },
     {
       "section": "The SDLC stages",
       "question": "When should integration and testing happen?",
-      "options": [
-        "Incrementally, not only when development is complete",
-        "Only at the very end",
-        "Only before design",
-        "Never"
-      ],
+      "options": ["Incrementally, not only at the end", "Only once development is finished", "Only before the design stage", "Never — it's optional"],
       "correct": 0,
       "explanation": "Incremental."
     },
@@ -202,12 +162,7 @@ export const pool: TopicPool = {
     {
       "section": "Methodologies",
       "question": "What is iterative development?",
-      "options": [
-        "Building everything at once",
-        "Building and improving the product in repeated cycles",
-        "Never changing the product",
-        "Only writing documents"
-      ],
+      "options": ["Building everything in one go", "Building in repeated cycles", "Never changing the product", "Only writing documents"],
       "correct": 1,
       "explanation": "Iterative."
     },
@@ -238,36 +193,21 @@ export const pool: TopicPool = {
     {
       "section": "Methodologies",
       "question": "Which approach do most teams use today?",
-      "options": [
-        "Pure Waterfall only",
-        "An agile or iterative approach",
-        "No process",
-        "Random"
-      ],
+      "options": ["Pure Waterfall, and only that", "An agile or iterative approach", "No defined process at all", "Whatever each person prefers"],
       "correct": 1,
       "explanation": "Common practice."
     },
     {
       "section": "Roles and responsibilities",
       "question": "Who usually owns requirements?",
-      "options": [
-        "Only testers",
-        "Product owners or business analysts",
-        "Only DevOps",
-        "The customer's IT"
-      ],
+      "options": ["Only the testers", "Product owners or BAs", "Only DevOps engineers", "The customer's IT team"],
       "correct": 1,
       "explanation": "Roles."
     },
     {
       "section": "Roles and responsibilities",
       "question": "Who manages environments and releases?",
-      "options": [
-        "Business analysts",
-        "Marketing",
-        "DevOps or platform engineers",
-        "End users"
-      ],
+      "options": ["Business analysts on the team", "Product owners for each product", "DevOps or platform engineers", "QA and test leads per release"],
       "correct": 2,
       "explanation": "Roles."
     },
@@ -322,12 +262,7 @@ export const pool: TopicPool = {
     {
       "section": "Functional and non-functional requirements",
       "question": "What do non-functional requirements describe?",
-      "options": [
-        "How well the system does it, such as speed, security and availability",
-        "What features it has",
-        "Who uses it",
-        "Its price"
-      ],
+      "options": ["How well it works: speed, security, uptime", "What features and screens the system offers", "Which user roles the system must support", "Which business rules each feature applies"],
       "correct": 0,
       "explanation": "Non-functional."
     },
@@ -370,24 +305,14 @@ export const pool: TopicPool = {
     {
       "section": "Definition of Ready and Definition of Done",
       "question": "What is the Definition of Ready?",
-      "options": [
-        "What makes work finished",
-        "What a piece of work needs before development starts",
-        "A release plan",
-        "A test report"
-      ],
+      "options": ["What makes the work finished", "What work needs before dev starts", "The plan for the next release", "The report from the last test run"],
       "correct": 1,
       "explanation": "DoR."
     },
     {
       "section": "Definition of Ready and Definition of Done",
       "question": "What is the Definition of Done?",
-      "options": [
-        "What work needs before starting",
-        "A list of bugs",
-        "A deployment script",
-        "What must be true before work counts as finished"
-      ],
+      "options": ["What work needs before it starts", "The list of open bugs", "The deployment script", "What must be true for it to be finished"],
       "correct": 3,
       "explanation": "DoD."
     },
@@ -430,24 +355,14 @@ export const pool: TopicPool = {
     {
       "section": "Definition of Ready and Definition of Done",
       "question": "Code is merged but not deployed to the agreed environment. Is it done?",
-      "options": [
-        "Yes, always",
-        "Done means merged",
-        "Not if deployment is part of the Definition of Done",
-        "Done means written"
-      ],
+      "options": ["Yes, always, once it's merged", "Done just means merged", "Not if deploying is in the DoD", "Done just means written"],
       "correct": 2,
       "explanation": "DoD."
     },
     {
       "section": "Environments",
       "question": "Where do engineers build and experiment?",
-      "options": [
-        "Production",
-        "Development environment",
-        "Staging",
-        "UAT sign-off"
-      ],
+      "options": ["Production", "Development env", "Staging", "UAT sign-off"],
       "correct": 1,
       "explanation": "Dev."
     },
@@ -514,12 +429,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: map an application to the SDLC",
       "question": "In the practical, what do you write for each stage?",
-      "options": [
-        "Only the stage name",
-        "The weather",
-        "Nothing",
-        "What was done, who did it and what evidence exists"
-      ],
+      "options": ["Only the name of each stage in order", "A general summary of the whole project", "A list of tools used at each stage", "What was done, by whom, with what evidence"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -538,12 +448,7 @@ export const pool: TopicPool = {
     {
       "section": "The SDLC stages",
       "question": "Which stage is about understanding the problem and user needs?",
-      "options": [
-        "Operations",
-        "Release",
-        "Integration",
-        "Requirements and discovery"
-      ],
+      "options": ["Operations and maintenance", "Release and deployment", "Integration and testing", "Requirements and discovery"],
       "correct": 3,
       "explanation": "Discovery."
     },
@@ -562,24 +467,14 @@ export const pool: TopicPool = {
     {
       "section": "Environments",
       "question": "Should production and staging be configured differently on purpose?",
-      "options": [
-        "Yes, completely different",
-        "It doesn't matter",
-        "As little as possible, so staging predicts production",
-        "Only fonts differ"
-      ],
+      "options": ["Yes — totally different on purpose", "It doesn't really matter either way", "As little as possible, so staging predicts prod", "Only the fonts and branding should differ"],
       "correct": 2,
       "explanation": "Parity."
     },
     {
       "section": "Definition of Ready and Definition of Done",
       "question": "Why agree a Definition of Ready?",
-      "options": [
-        "To slow work",
-        "For decoration",
-        "It's required by Git",
-        "So the team doesn't start work that isn't clear enough"
-      ],
+      "options": ["To slow the work down on purpose", "It's mostly for decoration on the board", "Git requires it for every ticket", "So unclear work isn't started"],
       "correct": 3,
       "explanation": "Clarity."
     },
@@ -598,12 +493,7 @@ export const pool: TopicPool = {
     {
       "section": "The SDLC stages",
       "question": "Which stage comes immediately after testing and QA?",
-      "options": [
-        "Release",
-        "Discovery",
-        "User acceptance testing",
-        "Development"
-      ],
+      "options": ["Release and deployment", "Requirements and discovery", "User acceptance testing", "Operations and maintenance"],
       "correct": 2,
       "explanation": "Order."
     }

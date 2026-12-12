@@ -10,24 +10,14 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "What practice app does the capstone use?",
-      "options": [
-        "Your practice app with the bad endpoints added",
-        "A production bank",
-        "A competitor's site",
-        "No app"
-      ],
+      "options": ["Your practice app with bad endpoints", "A production banking system", "A competitor's public website", "No app — only mock responses"],
       "correct": 0,
       "explanation": "Lab app."
     },
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "Which runs must the capstone include?",
-      "options": [
-        "Only one smoke test",
-        "Only spike",
-        "Load, stress (step) and a 1-hour soak",
-        "None"
-      ],
+      "options": ["Only a single smoke test at 1 user", "Only a spike test at peak load", "Load, step stress and a 1-hour soak", "A load test only, with no soak run"],
       "correct": 2,
       "explanation": "Test runs."
     },
@@ -70,12 +60,7 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "Which client-side deliverable is required?",
-      "options": [
-        "A heap dump",
-        "A JMeter plugin",
-        "Lighthouse before and after one fix",
-        "A database index"
-      ],
+      "options": ["A heap dump taken from the app", "A custom JMeter plugin for the UI", "Lighthouse before and after a fix", "A WebPageTest run with no changes"],
       "correct": 2,
       "explanation": "Client side."
     },
@@ -118,36 +103,21 @@ export const pool: TopicPool = {
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "Which pipeline deliverable is required?",
-      "options": [
-        "Manual GUI run",
-        "No CI",
-        "A smoke test with an NFR gate",
-        "Only a cron job"
-      ],
+      "options": ["A manual run from the GUI", "No CI — runs stay local", "A smoke test with an NFR gate", "Only a nightly cron job"],
       "correct": 2,
       "explanation": "CI."
     },
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "What does the README include?",
-      "options": [
-        "Screenshots and explanations",
-        "Passwords",
-        "Nothing",
-        "Only the license"
-      ],
+      "options": ["Screenshots and explanations", "Passwords for the test env", "Nothing — it's optional", "Only the licence text"],
       "correct": 0,
       "explanation": "Readable portfolio."
     },
     {
       "section": "Final report outline",
       "question": "What comes first in the final report?",
-      "options": [
-        "The appendix",
-        "Raw logs",
-        "Source code",
-        "An executive summary of 3 to 5 lines with pass/fail"
-      ],
+      "options": ["The appendix of raw result data", "The raw JMeter logs from each run", "The full test plan source code", "A 3–5 line summary with pass/fail"],
       "correct": 3,
       "explanation": "Lead with results."
     },
@@ -178,12 +148,7 @@ export const pool: TopicPool = {
     {
       "section": "Final report outline",
       "question": "Which sections follow the results table?",
-      "options": [
-        "Bottlenecks and root causes, fixes and improvement, risks and recommendations",
-        "Only thanks",
-        "Only glossary",
-        "Only contacts"
-      ],
+      "options": ["Bottlenecks, fixes, risks and advice", "Only acknowledgements and thanks", "Only a glossary of technical terms", "Only the raw JTL files attached"],
       "correct": 0,
       "explanation": "Report flow."
     },
@@ -214,12 +179,7 @@ export const pool: TopicPool = {
     {
       "section": "Interview preparation",
       "question": "Example capstone story from the course?",
-      "options": [
-        "p95 checkout from 4.2 s to 900 ms after removing a synchronized cache",
-        "Installed JMeter",
-        "Used the GUI",
-        "Read a blog"
-      ],
+      "options": ["p95 checkout 4.2 s → 900 ms by fixing a lock", "Installed JMeter and recorded a script", "Used the GUI to run a quick test", "Read a blog post on performance"],
       "correct": 0,
       "explanation": "Concrete result."
     },
@@ -238,96 +198,56 @@ export const pool: TopicPool = {
     {
       "section": "Interview preparation",
       "question": "Average vs percentiles: which do you report and why?",
-      "options": [
-        "Averages, because they're simpler",
-        "Neither",
-        "Only maximum",
-        "Percentiles, because averages hide slow outliers"
-      ],
+      "options": ["Averages, as they're simpler", "Neither — report the maximum", "Only the single maximum value", "Percentiles — averages hide outliers"],
       "correct": 3,
       "explanation": "Common question."
     },
     {
       "section": "Interview preparation",
       "question": "Thread dump vs heap dump: when do you take each?",
-      "options": [
-        "Same thing",
-        "Heap for locks",
-        "Thread for leaks",
-        "Thread dump for stuck or slow threads; heap dump for memory growth"
-      ],
+      "options": ["They're the same thing", "Heap for locks; thread for leaks", "Thread for leaks; heap for locks", "Thread for stuck threads; heap for memory"],
       "correct": 3,
       "explanation": "Different tools."
     },
     {
       "section": "Interview preparation",
       "question": "How do you know the load generator isn't the bottleneck?",
-      "options": [
-        "Monitor its CPU, memory and network and keep CPU under about 70%",
-        "Trust it",
-        "Use GUI",
-        "Add listeners"
-      ],
+      "options": ["Watch its CPU, memory and network; CPU < ~70%", "Trust it — generators are rarely the limit", "Run in GUI mode to watch it directly", "Add more listeners to measure it"],
       "correct": 0,
       "explanation": "Generator health."
     },
     {
       "section": "Interview preparation",
       "question": "Why practise answers out loud?",
-      "options": [
-        "It's required",
-        "It builds fluency for real interviews",
-        "To memorize scripts",
-        "No reason"
-      ],
+      "options": ["It's required in interviews", "It builds fluency for interviews", "To memorise word-for-word scripts", "There's no real reason to"],
       "correct": 1,
       "explanation": "Delivery."
     },
     {
       "section": "Scenario questions",
       "question": "Production is slow but tests passed. Possible reasons?",
-      "options": [
-        "Tests are always right",
-        "Users are wrong",
-        "Data volume, workload mix, caching, environment differences, third parties, client side",
-        "JMeter version only"
-      ],
+      "options": ["Tests are always right; prod is wrong", "Users are misreporting the slowness", "Data, mix, caching, env, third parties", "Only the JMeter version differs"],
       "correct": 2,
       "explanation": "Gap analysis."
     },
     {
       "section": "Scenario questions",
       "question": "Error rate jumps to 30% at 200 users. First checks?",
-      "options": [
-        "Add more users",
-        "Ignore errors",
-        "Delete the test",
-        "Error types and codes, test validity, server logs, pools and timeouts"
-      ],
+      "options": ["Add more users to confirm", "Ignore errors and keep going", "Delete the test and restart", "Error codes, validity, logs, pools"],
       "correct": 3,
       "explanation": "Diagnose."
     },
     {
       "section": "Scenario questions",
       "question": "Why can production data volume differ from test?",
-      "options": [
-        "They're identical always",
-        "Test databases are often much smaller",
-        "Production has no data",
-        "Tests use more data"
-      ],
+      "options": ["They're always identical", "Test DBs are often far smaller", "Production has no data", "Tests use more data"],
       "correct": 1,
       "explanation": "Volume effect."
     },
     {
       "section": "Scenario questions",
       "question": "How can caching make tests look better than production?",
-      "options": [
-        "Repeated identical requests hit warm caches",
-        "Caching slows tests",
-        "Caches don't exist",
-        "It has no effect"
-      ],
+      "options": ["Repeated requests hit warm caches", "Caching slows tests down", "Caches don't exist in tests", "It has no effect at all"],
       "correct": 0,
       "explanation": "Unrealistic data."
     },
@@ -346,132 +266,77 @@ export const pool: TopicPool = {
     {
       "section": "Resume and job search",
       "question": "Example strong bullet?",
-      "options": [
-        "Responsible for testing",
-        "Used JMeter",
-        "Worked on performance",
-        "Identified lock contention via thread dumps, cutting checkout p95 by 78%"
-      ],
+      "options": ["Responsible for performance testing of apps", "Used JMeter to run load tests on the APIs", "Worked on performance issues across teams", "Found lock contention via thread dumps, p95 −78%"],
       "correct": 3,
       "explanation": "Specific."
     },
     {
       "section": "Resume and job search",
       "question": "Example job title for the resume?",
-      "options": [
-        "Computer Person",
-        "Performance Engineer (JMeter, JVM, AWS)",
-        "Tester of Things",
-        "IT"
-      ],
+      "options": ["QA Analyst (Manual Testing)", "Performance Engineer (JMeter, JVM, AWS)", "Software Developer in Test (Java)", "DevOps Engineer (Kubernetes, CI)"],
       "correct": 1,
       "explanation": "Targeted title."
     },
     {
       "section": "Resume and job search",
       "question": "What should you link on the resume?",
-      "options": [
-        "Your capstone repo and a short write-up",
-        "Your password",
-        "Nothing",
-        "Random repos"
-      ],
+      "options": ["Your capstone repo and write-up", "Your account password", "Nothing — keep it plain", "Random unrelated repos"],
       "correct": 0,
       "explanation": "Proof of skill."
     },
     {
       "section": "Resume and job search",
       "question": "Which credential is suggested?",
-      "options": [
-        "A driving licence",
-        "ISTQB Performance Testing or BlazeMeter University",
-        "None ever",
-        "Cooking certificate"
-      ],
+      "options": ["AWS Solutions Architect Associate", "ISTQB Performance or BlazeMeter", "Certified Scrum Master (CSM)", "Oracle Java SE Programmer"],
       "correct": 1,
       "explanation": "Optional credential."
     },
     {
       "section": "Resume and job search",
       "question": "How should you apply?",
-      "options": [
-        "Mass apply with one resume",
-        "Never tailor",
-        "Only one job ever",
-        "Small targeted batches, tailoring the top 3 bullets"
-      ],
+      "options": ["Mass-apply with one general resume", "Never tailor — keep it consistent", "Apply to one job and wait to hear", "Small batches, top bullets tailored"],
       "correct": 3,
       "explanation": "Targeted."
     },
     {
       "section": "Resume and job search",
       "question": "Which search terms are suggested?",
-      "options": [
-        "Performance tester, performance engineer, load testing, SRE (performance), JMeter",
-        "Graphic designer",
-        "Accountant",
-        "Chef"
-      ],
+      "options": ["Performance tester/engineer, load testing, SRE, JMeter", "Manual QA tester, test analyst, UAT coordinator", "Front-end developer, React engineer, UI developer", "Data analyst, BI developer, reporting analyst"],
       "correct": 0,
       "explanation": "Job search."
     },
     {
       "section": "Resume and job search",
       "question": "Which skills belong in the skills block?",
-      "options": [
-        "Typing speed only",
-        "JMeter, Groovy/JSR223, correlation, workload modelling, monitoring, JVM and dump analysis",
-        "Microsoft Paint",
-        "None"
-      ],
+      "options": ["Manual testing and test case writing", "JMeter, Groovy, correlation, modelling, JVM", "Selenium, Cucumber and UI automation", "Office tools: Excel, Word, PowerPoint"],
       "correct": 1,
       "explanation": "Relevant skills."
     },
     {
       "section": "Command cheat sheet",
       "question": "Which command builds a report from existing results?",
-      "options": [
-        "jmeter -n out.jtl",
-        "jcmd report",
-        "jps -g",
-        "jmeter -g out.jtl -o report2/"
-      ],
+      "options": ["jmeter -n -t out.jtl", "jcmd <pid> report out.jtl", "jps -g out.jtl -o report2/", "jmeter -g out.jtl -o report2/"],
       "correct": 3,
       "explanation": "Report generation."
     },
     {
       "section": "Command cheat sheet",
       "question": "Which command takes a heap dump?",
-      "options": [
-        "jcmd <pid> Thread.print",
-        "jcmd <pid> GC.heap_dump /tmp/app.hprof",
-        "jstat -gc",
-        "vmstat 5"
-      ],
+      "options": ["jcmd <pid> Thread.print", "jcmd <pid> GC.heap_dump /tmp/app.hprof", "jstat -gc <pid> /tmp/app.hprof", "jmap -histo <pid> > /tmp/app.hprof"],
       "correct": 1,
       "explanation": "Heap dump."
     },
     {
       "section": "Command cheat sheet",
       "question": "Which command shows GC stats every 5 s?",
-      "options": [
-        "jstat -gcutil <pid> 5000",
-        "jps -l",
-        "iostat -x 5",
-        "free -m"
-      ],
+      "options": ["jstat -gcutil <pid> 5000", "jcmd <pid> GC.run 5000", "iostat -x 5", "vmstat -gc 5"],
       "correct": 0,
       "explanation": "GC stats."
     },
     {
       "section": "Command cheat sheet",
       "question": "Which command runs Lighthouse on a local app?",
-      "options": [
-        "jmeter lighthouse",
-        "jcmd lighthouse",
-        "lighthouse.jmx",
-        "npx lighthouse http://localhost:3000 --view"
-      ],
+      "options": ["jmeter -lighthouse localhost:3000", "jcmd lighthouse http://localhost:3000", "lighthouse.jmx http://localhost:3000", "npx lighthouse http://localhost:3000 --view"],
       "correct": 3,
       "explanation": "Client side."
     },
@@ -490,72 +355,42 @@ export const pool: TopicPool = {
     {
       "section": "Glossary",
       "question": "What is the knee?",
-      "options": [
-        "The first request",
-        "The load point where response time climbs and throughput flattens",
-        "A JMeter plugin",
-        "A GC type"
-      ],
+      "options": ["The very first request sent in a test", "Where latency climbs as throughput flattens", "A JMeter plugin for capacity planning", "The peak throughput reached at any load"],
       "correct": 1,
       "explanation": "Capacity point."
     },
     {
       "section": "Glossary",
       "question": "What is pacing?",
-      "options": [
-        "Pause between actions",
-        "Ramp-up time",
-        "The interval between the starts of iterations",
-        "Test duration"
-      ],
+      "options": ["The pause between actions", "The ramp-up time", "Time between iteration starts", "The total test duration"],
       "correct": 2,
       "explanation": "Iteration rate."
     },
     {
       "section": "Glossary",
       "question": "What is parameterization?",
-      "options": [
-        "Feeding different data per user or iteration",
-        "Capturing server values",
-        "Adding timers",
-        "Distributed testing"
-      ],
+      "options": ["Feeding different data per user", "Capturing values from the server", "Adding timers between samplers", "Spreading load across machines"],
       "correct": 0,
       "explanation": "Data variety."
     },
     {
       "section": "Glossary",
       "question": "What is the difference between open and closed models?",
-      "options": [
-        "Same",
-        "Fixed arrival rate vs fixed number of looping users",
-        "Open has no users",
-        "Closed has no think time"
-      ],
+      "options": ["They're the same thing", "Fixed arrival rate vs fixed looping users", "Open models have no users at all", "Closed models have no think time"],
       "correct": 1,
       "explanation": "Workload models."
     },
     {
       "section": "Glossary",
       "question": "What are controller and worker?",
-      "options": [
-        "Two GC types",
-        "Distributed JMeter roles, formerly master and slave",
-        "Two listeners",
-        "Two timers"
-      ],
+      "options": ["Two GC algorithms", "Distributed JMeter roles", "Two types of listener", "Two types of timer"],
       "correct": 1,
       "explanation": "Roles."
     },
     {
       "section": "Recommended resources",
       "question": "Where are JMeter release notes?",
-      "options": [
-        "web.dev",
-        "gceasy.io",
-        "jmeter.apache.org/changes.html",
-        "fastthread.io"
-      ],
+      "options": ["web.dev/performance", "gceasy.io/release-notes", "jmeter.apache.org/changes.html", "github.com/jmeter/releases"],
       "correct": 2,
       "explanation": "Changes page."
     },
@@ -586,24 +421,14 @@ export const pool: TopicPool = {
     {
       "section": "Interview preparation",
       "question": "'Walk me through your process end to end' should cover?",
-      "options": [
-        "Only installing JMeter",
-        "Only writing code",
-        "NFRs, workload model, scripting, data, execution, monitoring, analysis, report, retest",
-        "Only the report"
-      ],
+      "options": ["Installing JMeter and its plugins", "Writing scripts and recording flows", "NFRs, model, scripts, run, analysis, retest", "Running the test and sharing the report"],
       "correct": 2,
       "explanation": "Life cycle."
     },
     {
       "section": "Capstone: performance engineering of a shop",
       "question": "Why does the capstone include both a UI-flow and an API script?",
-      "options": [
-        "One is a backup",
-        "JMeter needs two",
-        "To show both protocol flows and backend isolation",
-        "No reason"
-      ],
+      "options": ["One is a backup for the other", "JMeter needs two scripts", "Protocol flows and backend isolation", "There's no particular reason"],
       "correct": 2,
       "explanation": "Breadth."
     }

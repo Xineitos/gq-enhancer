@@ -10,48 +10,28 @@ export const pool: TopicPool = {
     {
       "section": "Taking a heap dump",
       "question": "What is a heap dump?",
-      "options": [
-        "A list of threads",
-        "A GC summary",
-        "A full copy of every object in memory",
-        "A network trace"
-      ],
+      "options": ["A list of every live thread", "A summary of GC activity", "A copy of every object in memory", "A histogram of class counts only"],
       "correct": 2,
       "explanation": "Object snapshot."
     },
     {
       "section": "Taking a heap dump",
       "question": "Which jcmd command takes a heap dump?",
-      "options": [
-        "jcmd <pid> Thread.print",
-        "jstat -gcutil",
-        "jps -l",
-        "jcmd <pid> GC.heap_dump /tmp/app.hprof"
-      ],
+      "options": ["jcmd <pid> Thread.print", "jstat -gcutil <pid> /tmp/app.hprof", "jmap -histo <pid> > /tmp/app.hprof", "jcmd <pid> GC.heap_dump /tmp/app.hprof"],
       "correct": 3,
       "explanation": "Heap dump."
     },
     {
       "section": "Taking a heap dump",
       "question": "Which jmap command takes a heap dump?",
-      "options": [
-        "jmap -threads",
-        "jmap -dump:live,format=b,file=app.hprof <pid>",
-        "jmap -version",
-        "jmap -gc"
-      ],
+      "options": ["jmap -histo:live,file=app.hprof <pid>", "jmap -dump:live,format=b,file=app.hprof <pid>", "jmap -heap -dump:format=b,file=app.hprof <pid>", "jmap -clstats:live,file=app.hprof <pid>"],
       "correct": 1,
       "explanation": "Binary dump."
     },
     {
       "section": "Taking a heap dump",
       "question": "How do you get a heap dump automatically on OOM?",
-      "options": [
-        "-Xlog:gc",
-        "-XX:+UseG1GC",
-        "-Xss512k",
-        "-XX:+HeapDumpOnOutOfMemoryError"
-      ],
+      "options": ["-Xlog:gc*:file=gc.log", "-XX:+UseG1GC -XX:+DumpOnFail", "-XX:+ExitOnOutOfMemoryError", "-XX:+HeapDumpOnOutOfMemoryError"],
       "correct": 3,
       "explanation": "Dump on failure."
     },
@@ -82,12 +62,7 @@ export const pool: TopicPool = {
     {
       "section": "Taking a heap dump",
       "question": "Why handle heap dumps securely?",
-      "options": [
-        "They are executable",
-        "They delete data",
-        "They may contain passwords and personal data",
-        "They are public anyway"
-      ],
+      "options": ["They can run as executables", "They delete data when opened", "They may hold passwords and PII", "They're public by default anyway"],
       "correct": 2,
       "explanation": "Sensitive contents."
     },
@@ -118,36 +93,21 @@ export const pool: TopicPool = {
     {
       "section": "The leak signature",
       "question": "How do GC frequency and response time behave during a leak?",
-      "options": [
-        "GC runs more often and response times grow",
-        "Both drop",
-        "No change",
-        "GC stops"
-      ],
+      "options": ["GC runs more often; latency grows", "GC runs less; latency drops", "Neither changes in a leak", "GC stops completely"],
       "correct": 0,
       "explanation": "Pressure builds."
     },
     {
       "section": "The leak signature",
       "question": "Final error of a heap leak?",
-      "options": [
-        "java.lang.OutOfMemoryError: Java heap space",
-        "StackOverflowError",
-        "NullPointerException",
-        "ClassNotFoundException"
-      ],
+      "options": ["OutOfMemoryError: Java heap space", "StackOverflowError from recursion", "NullPointerException on access", "OutOfMemoryError: unable to create thread"],
       "correct": 0,
       "explanation": "Heap exhausted."
     },
     {
       "section": "The leak signature",
       "question": "What is a memory leak in Java?",
-      "options": [
-        "Objects the GC frees",
-        "Objects no longer needed but still referenced",
-        "A disk problem",
-        "A network timeout"
-      ],
+      "options": ["Objects the GC frees too early", "Unneeded objects still referenced", "Memory used by the OS file cache", "Objects held only by weak refs"],
       "correct": 1,
       "explanation": "GC can't free them."
     },
@@ -178,12 +138,7 @@ export const pool: TopicPool = {
     {
       "section": "Analysis with Eclipse MAT",
       "question": "What does the Dominator Tree show?",
-      "options": [
-        "Thread states",
-        "Objects that keep the most memory alive",
-        "GC timings",
-        "HTTP calls"
-      ],
+      "options": ["Thread states at the dump", "What keeps the most memory alive", "GC pause timings", "Objects by allocation site"],
       "correct": 1,
       "explanation": "Retained memory."
     },
@@ -202,12 +157,7 @@ export const pool: TopicPool = {
     {
       "section": "Analysis with Eclipse MAT",
       "question": "What is retained heap?",
-      "options": [
-        "The object's own size",
-        "Memory freed if that object were collected",
-        "The JVM max heap",
-        "Metaspace size"
-      ],
+      "options": ["The object's own shallow size", "Memory freed if it were collected", "The JVM's maximum heap size", "The size of Metaspace"],
       "correct": 1,
       "explanation": "Kept-alive memory."
     },
@@ -226,12 +176,7 @@ export const pool: TopicPool = {
     {
       "section": "Analysis with Eclipse MAT",
       "question": "How do you see who holds a big object?",
-      "options": [
-        "Thread Overview",
-        "Histogram only",
-        "Delete it",
-        "Path to GC Roots (excluding weak references)"
-      ],
+      "options": ["Thread Overview in MAT", "The class histogram only", "Delete the object and retry", "Path to GC Roots (no weak refs)"],
       "correct": 3,
       "explanation": "Reference chain."
     },
@@ -250,60 +195,35 @@ export const pool: TopicPool = {
     {
       "section": "Analysis with Eclipse MAT",
       "question": "A static HashMap retains 2 GB. What does that suggest?",
-      "options": [
-        "Healthy caching",
-        "A thread deadlock",
-        "A cache with no eviction is leaking",
-        "A network issue"
-      ],
+      "options": ["Healthy, well-sized caching", "A thread deadlock on the map", "A cache with no eviction is leaking", "A network buffer that's backing up"],
       "correct": 2,
       "explanation": "Unbounded cache."
     },
     {
       "section": "Typical causes",
       "question": "Which is a typical leak cause?",
-      "options": [
-        "Using local variables",
-        "Short-lived objects",
-        "Static maps used as caches with no eviction",
-        "Small heaps"
-      ],
+      "options": ["Using local variables in loops", "Creating short-lived objects", "Static map caches with no eviction", "Running with a small heap"],
       "correct": 2,
       "explanation": "Never cleared."
     },
     {
       "section": "Typical causes",
       "question": "Why can listeners cause leaks?",
-      "options": [
-        "They run too fast",
-        "They use no memory",
-        "They're registered but never removed",
-        "They delete objects"
-      ],
+      "options": ["They run too frequently", "They use no memory at all", "They're added but never removed", "They delete objects early"],
       "correct": 2,
       "explanation": "Lingering references."
     },
     {
       "section": "Typical causes",
       "question": "Why can ThreadLocal leak in servers?",
-      "options": [
-        "Values stay attached to pooled threads that live forever",
-        "ThreadLocal is always cleared",
-        "Threads die after each request",
-        "It uses disk"
-      ],
+      "options": ["Values stay on pooled threads that never die", "ThreadLocal is cleared after each request", "Threads die after each request anyway", "ThreadLocal values are stored on disk"],
       "correct": 0,
       "explanation": "Pooled threads."
     },
     {
       "section": "Typical causes",
       "question": "Which other causes are typical?",
-      "options": [
-        "Small methods",
-        "Immutable strings",
-        "Using G1",
-        "Unbounded queues, huge sessions, loading whole result sets"
-      ],
+      "options": ["Small, short methods across the codebase", "Using immutable strings for every value", "Running the G1 collector under heavy load", "Unbounded queues, big sessions, full result sets"],
       "correct": 3,
       "explanation": "Common patterns."
     },
@@ -322,48 +242,28 @@ export const pool: TopicPool = {
     {
       "section": "GC log analysis",
       "question": "What GC throughput should you aim for?",
-      "options": [
-        "Under 10%",
-        "Over 95% of time not in GC",
-        "Exactly 50%",
-        "0%"
-      ],
+      "options": ["Under 10% outside GC", "Over 95% of time not in GC", "Exactly 50% in GC", "0% — GC should never run"],
       "correct": 1,
       "explanation": "Little GC overhead."
     },
     {
       "section": "GC log analysis",
       "question": "What should you check in a GC log?",
-      "options": [
-        "Only the file size",
-        "Throughput, max pause and heap-after-GC trend",
-        "HTTP codes",
-        "CSS"
-      ],
+      "options": ["Only the log file's size", "Throughput, max pause, heap-after-GC", "The HTTP status codes logged", "Which threads triggered GC"],
       "correct": 1,
       "explanation": "Key signals."
     },
     {
       "section": "GC log analysis",
       "question": "GC throughput of 80% means?",
-      "options": [
-        "Excellent",
-        "No GC",
-        "Perfect tuning",
-        "20% of time is spent in GC — too high"
-      ],
+      "options": ["Excellent — near optimal", "No GC is happening", "Perfectly tuned for load", "20% of time in GC — too high"],
       "correct": 3,
       "explanation": "Overhead."
     },
     {
       "section": "Hands-on lab: find the leak",
       "question": "What does /leak do?",
-      "options": [
-        "Frees memory",
-        "Locks a thread",
-        "Adds 100 KB byte arrays to a static list on every call",
-        "Calls the database"
-      ],
+      "options": ["Frees memory on each call", "Locks a thread for 30 seconds", "Adds 100 KB arrays to a static list", "Runs a slow database query"],
       "correct": 2,
       "explanation": "Never released."
     },
@@ -382,24 +282,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: find the leak",
       "question": "How many users run against /leak?",
-      "options": [
-        "1 for a second",
-        "20, until OutOfMemoryError",
-        "5,000",
-        "None"
-      ],
+      "options": ["1 user for one second", "20, until OutOfMemoryError", "5,000 for an hour", "None — it's called manually"],
       "correct": 1,
       "explanation": "Lab load."
     },
     {
       "section": "Hands-on lab: find the leak",
       "question": "What do you find in MAT's Leak Suspects?",
-      "options": [
-        "The JMeter script",
-        "A deadlock",
-        "The GC algorithm",
-        "CACHE and its path to GC roots"
-      ],
+      "options": ["The JMeter script that caused it", "A deadlock between two threads", "The GC algorithm being used", "CACHE and its path to GC roots"],
       "correct": 3,
       "explanation": "The static list."
     },
@@ -430,48 +320,28 @@ export const pool: TopicPool = {
     {
       "section": "Interview questions",
       "question": "Response time grows over a soak test. How do you investigate?",
-      "options": [
-        "Check heap-after-GC and GC logs, compare two heap dumps in MAT, check thread dumps",
-        "Add more users",
-        "Restart and ignore",
-        "Only check CPU"
-      ],
+      "options": ["Heap-after-GC, GC logs, two MAT dumps, thread dumps", "Add more users until the slowdown fails clearly", "Restart the app nightly and ignore the trend", "Check CPU usage on the app server and nothing else"],
       "correct": 0,
       "explanation": "Method."
     },
     {
       "section": "Interview questions",
       "question": "What is a memory leak in Java if there is a GC?",
-      "options": [
-        "Impossible in Java",
-        "Objects freed too early",
-        "Unneeded objects still referenced so the GC can't free them",
-        "A disk issue"
-      ],
+      "options": ["Impossible — the GC prevents it", "Objects that are freed too early", "Unneeded objects still referenced", "Native memory used by the OS"],
       "correct": 2,
       "explanation": "Reachability."
     },
     {
       "section": "The leak signature",
       "question": "A healthy heap graph usually looks like?",
-      "options": [
-        "A steady staircase upward",
-        "Flat zero",
-        "A sawtooth returning to a stable baseline after GC",
-        "Constant 100%"
-      ],
+      "options": ["A steady staircase going upward", "A flat line at zero usage", "A sawtooth back to a stable baseline", "A constant line at 100% heap"],
       "correct": 2,
       "explanation": "Normal GC."
     },
     {
       "section": "Analysis with Eclipse MAT",
       "question": "Why exclude weak references in Path to GC Roots?",
-      "options": [
-        "They're illegal",
-        "They're the leak always",
-        "MAT can't show them",
-        "Weak references don't prevent collection"
-      ],
+      "options": ["They're not allowed in dumps", "They're always the leak", "MAT can't display them", "They don't prevent collection"],
       "correct": 3,
       "explanation": "Strong refs matter."
     },
@@ -490,24 +360,14 @@ export const pool: TopicPool = {
     {
       "section": "Taking a heap dump",
       "question": "What does 'live' mean in jmap -dump:live?",
-      "options": [
-        "Live network data",
-        "Only reachable objects are dumped (forces a GC)",
-        "Running threads",
-        "Uncompressed"
-      ],
+      "options": ["Live network data is included", "Only reachable objects (forces a GC)", "Only the running threads' stacks", "The dump is left uncompressed"],
       "correct": 1,
       "explanation": "Reachable objects."
     },
     {
       "section": "GC log analysis",
       "question": "Why is max pause time important?",
-      "options": [
-        "It's not important",
-        "Long pauses freeze request processing",
-        "It shows heap size",
-        "It shows thread count"
-      ],
+      "options": ["It isn't important at all", "Long pauses freeze requests", "It shows the heap size", "It shows the thread count"],
       "correct": 1,
       "explanation": "Latency impact."
     },
@@ -526,48 +386,28 @@ export const pool: TopicPool = {
     {
       "section": "Typical causes",
       "question": "Oversized session objects cause?",
-      "options": [
-        "Faster logins",
-        "High memory per user that adds up under load",
-        "Lower memory",
-        "Nothing"
-      ],
+      "options": ["Faster logins for users", "High memory per user that adds up", "Lower memory use overall", "Nothing noticeable at all"],
       "correct": 1,
       "explanation": "Per-user memory."
     },
     {
       "section": "The leak signature",
       "question": "OutOfMemoryError: Metaspace relates to what?",
-      "options": [
-        "Java heap objects",
-        "Thread stacks",
-        "Class metadata growth, not object heap",
-        "Disk space"
-      ],
+      "options": ["Objects on the Java heap", "Thread stack sizes", "Class metadata growth", "Running out of disk"],
       "correct": 2,
       "explanation": "Different area."
     },
     {
       "section": "Taking a heap dump",
       "question": "Where do -XX:HeapDumpPath dumps go?",
-      "options": [
-        "The directory given, e.g. /tmp",
-        "Always the desktop",
-        "The JMeter folder",
-        "Nowhere"
-      ],
+      "options": ["The given directory, e.g. /tmp", "Always the user's desktop", "The JMeter install folder", "Nowhere unless jcmd is run"],
       "correct": 0,
       "explanation": "Dump location."
     },
     {
       "section": "GC log analysis",
       "question": "Which flag pair enables a GC log and dump on OOM?",
-      "options": [
-        "-Xss and -Xmn",
-        "-ea and -da",
-        "-server and -client",
-        "-Xlog:gc*:file=gc.log and -XX:+HeapDumpOnOutOfMemoryError"
-      ],
+      "options": ["-Xss512k and -XX:+PrintGCDetails", "-ea and -XX:+PrintGCDetails -Xloggc:gc.log", "-XX:+UseG1GC and -XX:+ExitOnOutOfMemoryError", "-Xlog:gc*:file=gc.log and -XX:+HeapDumpOnOutOfMemoryError"],
       "correct": 3,
       "explanation": "Diagnostics flags."
     },
@@ -586,24 +426,14 @@ export const pool: TopicPool = {
     {
       "section": "Hands-on lab: find the leak",
       "question": "After finding the leak, what proves the fix?",
-      "options": [
-        "Restarting once",
-        "Deleting the dump",
-        "A retest showing a stable heap and no OOM",
-        "Adding listeners"
-      ],
+      "options": ["Restarting the app once", "Deleting the old dump", "A retest: stable heap, no OOM", "Adding more listeners"],
       "correct": 2,
       "explanation": "Before/after evidence."
     },
     {
       "section": "Typical causes",
       "question": "Unbounded queues leak memory when?",
-      "options": [
-        "Always empty",
-        "Producers add faster than consumers remove",
-        "When small",
-        "Never"
-      ],
+      "options": ["Only when they're empty", "Producers outpace consumers", "When the queue is small", "Never — queues are bounded"],
       "correct": 1,
       "explanation": "Backlog grows."
     }

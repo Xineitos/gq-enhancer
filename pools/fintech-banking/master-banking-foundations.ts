@@ -63,12 +63,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-banking-and-financial-services",
       "section": "Types of banks",
       "question": "Two commercial banks need to settle what they owe each other at the end of the day. Where do they usually do it?",
-      "options": [
-        "Through a credit union",
-        "Through their reserves at the central bank",
-        "Through a fintech",
-        "In cash at a branch"
-      ],
+      "options": ["Through a credit union they both belong to", "Through their reserves at the central bank", "Through a fintech app that both banks use", "In cash, carried between their branches"],
       "correct": 1,
       "explanation": "Settlement."
     },
@@ -102,12 +97,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-banking-and-financial-services",
       "section": "Other financial institutions",
       "question": "A remittance company sends money abroad but has no full banking licence. What category does it fall into?",
-      "options": [
-        "Commercial bank",
-        "Central bank",
-        "Non-bank financial institution",
-        "Investment bank"
-      ],
+      "options": ["A licensed commercial bank", "The country's central bank", "A non-bank financial institution", "An investment bank that trades"],
       "correct": 2,
       "explanation": "Non-bank."
     },
@@ -206,12 +196,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-banking-and-financial-services",
       "section": "Financial intermediaries and regulation",
       "question": "A regulator requires banks to check customers' identity and report suspicious activity. Which rule area?",
-      "options": [
-        "Financial crime prevention",
-        "Liquidity only",
-        "Product pricing",
-        "Advertising"
-      ],
+      "options": ["Financial crime prevention", "Liquidity requirements", "Product pricing rules", "Advertising standards"],
       "correct": 0,
       "explanation": "Financial crime."
     },
@@ -271,12 +256,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-banking-and-financial-services",
       "section": "The financial ecosystem",
       "question": "Which participants interact directly with individuals and businesses in the diagram?",
-      "options": [
-        "Only the central bank",
-        "Banks, fintechs and other financial institutions",
-        "Only payment infrastructure",
-        "No one"
-      ],
+      "options": ["Only the central bank, directly", "Banks, fintechs and other institutions", "Only the payment infrastructure", "No one — they all work indirectly"],
       "correct": 1,
       "explanation": "Customer-facing."
     },
@@ -336,12 +316,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "The profitability example",
       "question": "Why is the course's $40,000 profit called 'simplified'?",
-      "options": [
-        "It includes everything",
-        "It excludes credit losses, tax and other expenses",
-        "It's always overstated by 50%",
-        "It ignores interest"
-      ],
+      "options": ["It includes every income and expense", "It excludes credit losses, tax and other costs", "It's always overstated by about half", "It ignores interest income entirely"],
       "correct": 1,
       "explanation": "Simplification."
     },
@@ -375,12 +350,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "The bank balance sheet",
       "question": "A customer deposits $10,000. Which two balance sheet lines increase?",
-      "options": [
-        "Equity and loans",
-        "Loans and fee income",
-        "Cash (asset) and customer deposits (liability)",
-        "Nothing"
-      ],
+      "options": ["Equity and loans both increase", "Loans and fee income both increase", "Cash and customer deposits both increase", "Nothing changes on the balance sheet"],
       "correct": 2,
       "explanation": "Deposit."
     },
@@ -388,12 +358,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "The bank balance sheet",
       "question": "The bank lends $20,000 by crediting the borrower's account. Which two lines increase?",
-      "options": [
-        "Cash and equity",
-        "Equity and fees",
-        "Loans (asset) and customer deposits (liability)",
-        "Nothing"
-      ],
+      "options": ["Cash and equity both increase", "Equity and fee income both increase", "Loans and customer deposits both increase", "Nothing changes on the balance sheet"],
       "correct": 2,
       "explanation": "Loan."
     },
@@ -401,12 +366,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "The bank balance sheet",
       "question": "A borrower repays $5,000 principal from their deposit account. What happens?",
-      "options": [
-        "Loans (asset) and deposits (liability) both fall",
-        "Equity rises",
-        "Cash doubles",
-        "Nothing"
-      ],
+      "options": ["Loans and deposits both fall", "Equity rises by $5,000", "Cash doubles on the balance sheet", "Nothing changes for the bank"],
       "correct": 0,
       "explanation": "Repayment."
     },
@@ -427,12 +387,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "The bank balance sheet",
       "question": "A developer labels customer deposits as 'bank assets' in a report. What should be corrected?",
-      "options": [
-        "Nothing",
-        "They're equity",
-        "They're income",
-        "Deposits are liabilities of the bank"
-      ],
+      "options": ["Nothing — deposits are assets", "They should be shown as equity", "They should be shown as income", "Deposits are the bank's liabilities"],
       "correct": 3,
       "explanation": "Classification."
     },
@@ -479,12 +434,7 @@ export const pool: MasterPool = {
       "topic": "how-banks-operate",
       "section": "Liquidity, capital and reserves",
       "question": "Why must a bank keep reserves at the central bank?",
-      "options": [
-        "To pay staff",
-        "For advertising",
-        "To settle payments with other banks",
-        "For card printing"
-      ],
+      "options": ["To pay its staff every month", "To fund its advertising budget", "To settle payments with other banks", "To pay for printing new cards"],
       "correct": 2,
       "explanation": "Reserves."
     },
@@ -557,12 +507,7 @@ export const pool: MasterPool = {
       "topic": "banking-products-and-customer-accounts",
       "section": "Deposit accounts",
       "question": "A small shop needs an account for daily card receipts and supplier payments. Which account fits?",
-      "options": [
-        "A fixed deposit",
-        "A current (checking) account",
-        "A mortgage",
-        "A prepaid card"
-      ],
+      "options": ["A fixed deposit account", "A current (checking) account", "A mortgage account", "A prepaid card account"],
       "correct": 1,
       "explanation": "Everyday account."
     },
@@ -700,12 +645,7 @@ export const pool: MasterPool = {
       "topic": "banking-products-and-customer-accounts",
       "section": "The account lifecycle",
       "question": "An account is opened before identity verification is complete. What rule was broken?",
-      "options": [
-        "None",
-        "Verification must happen before opening",
-        "Closure rules",
-        "Interest rules"
-      ],
+      "options": ["None — opening first is allowed", "Verification must happen before opening", "The account closure rules", "The interest rate rules"],
       "correct": 1,
       "explanation": "Order."
     },
@@ -752,12 +692,7 @@ export const pool: MasterPool = {
       "topic": "banking-products-and-customer-accounts",
       "section": "Ownership, permissions and restrictions",
       "question": "The app hides the 'send money' button on a frozen account, but the API still accepts payments. What's wrong?",
-      "options": [
-        "Nothing",
-        "The freeze isn't enforced on every transaction",
-        "The button is too small",
-        "The account is closed"
-      ],
+      "options": ["Nothing — hiding the button is enough", "The freeze isn't enforced on every transaction", "The button is simply too small to notice", "The account has already been closed"],
       "correct": 1,
       "explanation": "Enforcement."
     },
@@ -778,12 +713,7 @@ export const pool: MasterPool = {
       "topic": "banking-products-and-customer-accounts",
       "section": "Interest, fees and balances",
       "question": "A customer's statement shows $500 but the app says $380 available. What's the most likely reason?",
-      "options": [
-        "Interest earned",
-        "A $120 hold or pending debit",
-        "A deposit",
-        "A fee refund"
-      ],
+      "options": ["Interest earned since the statement", "A $120 hold or pending debit", "A deposit that hasn't cleared yet", "A fee refund still being processed"],
       "correct": 1,
       "explanation": "Holds."
     },
@@ -791,12 +721,7 @@ export const pool: MasterPool = {
       "topic": "introduction-to-financial-transactions",
       "section": "Ways to classify transactions",
       "question": "A customer pays their electricity bill from a banking app to the utility's account at another bank. Classify it.",
-      "options": [
-        "Non-monetary, on-us",
-        "Monetary, debit to the customer, off-us, push, mobile channel",
-        "Pull, branch, cross-border",
-        "Balance inquiry"
-      ],
+      "options": ["Non-monetary, on-us, branch channel", "Monetary, customer debit, off-us, push, mobile", "Pull, branch, cross-border, batch", "A balance inquiry, with no money moved"],
       "correct": 1,
       "explanation": "Classification."
     },
@@ -1142,12 +1067,7 @@ export const pool: MasterPool = {
       "topic": "transaction-processing-fundamentals",
       "section": "The transaction lifecycle",
       "question": "The customer receives a push message saying 'Transfer complete'. Which stage?",
-      "options": [
-        "Validation",
-        "Clearing",
-        "Authentication",
-        "Notification and reporting"
-      ],
+      "options": ["Validation of the details", "Clearing between the banks", "Authentication of the user", "Notification and reporting"],
       "correct": 3,
       "explanation": "Notify."
     },
@@ -1168,12 +1088,7 @@ export const pool: MasterPool = {
       "topic": "transaction-processing-fundamentals",
       "section": "Authentication versus authorization",
       "question": "A customer enters the right password but tries to send more than their limit. What happens?",
-      "options": [
-        "Authentication fails",
-        "Authenticated, but the transaction isn't authorized",
-        "It's allowed",
-        "The account closes"
-      ],
+      "options": ["Authentication fails for the user", "Authenticated, but not authorized", "The payment is allowed anyway", "The account is closed for safety"],
       "correct": 1,
       "explanation": "Different checks."
     },
@@ -1207,12 +1122,7 @@ export const pool: MasterPool = {
       "topic": "transaction-processing-fundamentals",
       "section": "Limits, screening and holds",
       "question": "A $120 restaurant authorization places a hold. The meal is captured at $140 with tip. What happens to the hold?",
-      "options": [
-        "It stays forever",
-        "It's doubled",
-        "It's ignored",
-        "It's replaced when the final amount posts"
-      ],
+      "options": ["It stays forever on the account", "It's doubled to cover the tip", "It's ignored by the bank", "It's replaced by the final posting"],
       "correct": 3,
       "explanation": "Hold release."
     },
@@ -1220,12 +1130,7 @@ export const pool: MasterPool = {
       "topic": "transaction-processing-fundamentals",
       "section": "Limits, screening and holds",
       "question": "A customer sees money 'missing' after a cancelled hotel booking. What's the likely reason?",
-      "options": [
-        "The money was stolen",
-        "Interest was charged",
-        "A fee was posted",
-        "The authorization hold hasn't been released yet"
-      ],
+      "options": ["The money was stolen from the account", "Interest was charged on the booking", "A cancellation fee was posted", "The hold hasn't been released yet"],
       "correct": 3,
       "explanation": "Pending hold."
     },
@@ -1259,12 +1164,7 @@ export const pool: MasterPool = {
       "topic": "transaction-processing-fundamentals",
       "section": "Posting, clearing and settlement",
       "question": "A merchant sees 'approved' at 2 pm but the money arrives two days later. Why?",
-      "options": [
-        "The bank forgot",
-        "The card was fake",
-        "Approval means no payment",
-        "Clearing and settlement happen after authorization"
-      ],
+      "options": ["The bank forgot to send the payment", "The customer's card was fake", "Approval means no payment is due", "Clearing and settlement come after approval"],
       "correct": 3,
       "explanation": "Settlement later."
     },
@@ -1337,12 +1237,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "A customer deposits $1,000 in cash. Which entries does the bank post?",
-      "options": [
-        "Credit cash; debit deposits",
-        "Debit equity; credit cash",
-        "Only credit deposits",
-        "Debit cash $1,000; credit customer deposits $1,000"
-      ],
+      "options": ["Credit cash $1,000; debit customer deposits $1,000", "Debit equity $1,000; credit cash $1,000", "Credit customer deposits $1,000, and nothing else", "Debit cash $1,000; credit customer deposits $1,000"],
       "correct": 3,
       "explanation": "Deposit."
     },
@@ -1350,12 +1245,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "The bank charges a $10 fee. Which entries?",
-      "options": [
-        "Debit fee income; credit deposits",
-        "Debit cash; credit equity",
-        "Only debit deposits",
-        "Debit customer deposits $10; credit fee income $10"
-      ],
+      "options": ["Debit fee income $10; credit customer deposits $10", "Debit cash $10; credit equity $10", "Debit customer deposits $10, and nothing else", "Debit customer deposits $10; credit fee income $10"],
       "correct": 3,
       "explanation": "Fee."
     },
@@ -1363,12 +1253,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "A $10 fee is refunded. Which entries?",
-      "options": [
-        "Delete the fee entry",
-        "Debit deposits again",
-        "Debit fee income $10; credit customer deposits $10",
-        "Credit cash only"
-      ],
+      "options": ["Delete the original fee entry", "Debit customer deposits $10 again", "Debit fee income $10; credit deposits $10", "Credit cash $10, and nothing else"],
       "correct": 2,
       "explanation": "Reversal."
     },
@@ -1376,12 +1261,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "Customer A sends $300 to customer B at the same bank. Which entries?",
-      "options": [
-        "Debit cash; credit equity",
-        "Credit A; debit B",
-        "Debit A's deposit $300; credit B's deposit $300",
-        "Only debit A"
-      ],
+      "options": ["Debit cash $300; credit equity $300", "Credit A's deposit $300; debit B's deposit $300", "Debit A's deposit $300; credit B's deposit $300", "Debit A's deposit $300, and nothing else"],
       "correct": 2,
       "explanation": "Transfer."
     },
@@ -1389,12 +1269,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "A customer withdraws $200 at an ATM. Which entries?",
-      "options": [
-        "Debit customer deposits $200; credit cash $200",
-        "Debit cash; credit deposits",
-        "Credit equity",
-        "Only credit cash"
-      ],
+      "options": ["Debit customer deposits $200; credit cash $200", "Debit cash $200; credit customer deposits $200", "Credit equity $200; debit cash $200", "Credit cash $200, and nothing else"],
       "correct": 0,
       "explanation": "Withdrawal."
     },
@@ -1402,12 +1277,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Double-entry bookkeeping",
       "question": "A batch posts 1,000 debits totalling $50,000 but credits totalling $49,900. What's true?",
-      "options": [
-        "It's fine",
-        "Profit of $100",
-        "The batch is unbalanced and must be investigated",
-        "Interest earned"
-      ],
+      "options": ["It's fine — small gaps are normal", "The bank made a $100 profit", "It's unbalanced and must be investigated", "$100 of interest was earned"],
       "correct": 2,
       "explanation": "Imbalance."
     },
@@ -1415,12 +1285,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Chart of accounts and ledgers",
       "question": "A developer creates a new account code 'misc' to make a difference disappear. What's the problem?",
-      "options": [
-        "Nothing",
-        "It's best practice",
-        "It improves reporting",
-        "It hides an imbalance instead of fixing the cause"
-      ],
+      "options": ["Nothing — it's a common fix", "It's best practice for small gaps", "It improves the bank's reporting", "It hides an imbalance, not fixing it"],
       "correct": 3,
       "explanation": "No plugs."
     },
@@ -1428,12 +1293,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Chart of accounts and ledgers",
       "question": "Total of all customer subledgers is $9.8m but the general ledger deposits account says $10m. What does this indicate?",
-      "options": [
-        "Everything is fine",
-        "Profit",
-        "A mismatch to investigate between subledger and general ledger",
-        "A fee"
-      ],
+      "options": ["Everything is fine — rounding explains it", "The bank made $200,000 in profit", "A subledger/general ledger mismatch to investigate", "A fee of $200,000 was posted"],
       "correct": 2,
       "explanation": "Roll-up."
     },
@@ -1454,12 +1314,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Pending and posted, value and posting dates",
       "question": "A deposit is made on Saturday, posted Monday, with value date Saturday. From when does interest accrue?",
-      "options": [
-        "Saturday (the value date)",
-        "Monday",
-        "Never",
-        "Next month"
-      ],
+      "options": ["Saturday (the value date)", "Monday (the posting date)", "Never, for weekend deposits", "From the start of next month"],
       "correct": 0,
       "explanation": "Value date."
     },
@@ -1480,12 +1335,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Pending and posted, value and posting dates",
       "question": "A pending card purchase posts two days later. What happens to the ledger balance?",
-      "options": [
-        "It increases",
-        "Nothing",
-        "It decreases when the entry posts",
-        "It doubles"
-      ],
+      "options": ["It increases by the amount", "Nothing changes on posting", "It decreases once it posts", "It doubles until it settles"],
       "correct": 2,
       "explanation": "Posting."
     },
@@ -1519,12 +1369,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Example: an internal transfer",
       "question": "Midway through posting, the system crashes after debiting A but before crediting B. What should the atomic commit guarantee?",
-      "options": [
-        "A is debited, B isn't",
-        "B is credited twice",
-        "Both are deleted forever",
-        "Neither entry takes effect, so nothing is half-done"
-      ],
+      "options": ["A is debited, but B isn't", "B is credited twice", "Both are deleted forever", "Neither entry takes effect"],
       "correct": 3,
       "explanation": "Atomic."
     },
@@ -1532,12 +1377,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Trial balance and reconciliation",
       "question": "End of day, total debits $1,204,000 and total credits $1,203,500. What next?",
-      "options": [
-        "Publish reports",
-        "Find the missing or wrong $500 entry",
-        "Record $500 profit",
-        "Ignore it"
-      ],
+      "options": ["Publish the reports as normal", "Find the missing or wrong $500 entry", "Record the $500 as profit", "Ignore it as a rounding gap"],
       "correct": 1,
       "explanation": "Investigate."
     },
@@ -1545,12 +1385,7 @@ export const pool: MasterPool = {
       "topic": "banking-accounting-and-ledgers",
       "section": "Trial balance and reconciliation",
       "question": "The trial balance balances, but one customer's fee was posted to another customer. Will the trial balance catch it?",
-      "options": [
-        "Yes, always",
-        "It deletes the fee",
-        "No, debits still equal credits; reconciliation or review must catch it",
-        "It doubles the fee"
-      ],
+      "options": ["Yes — the trial balance always catches it", "It deletes the misposted fee", "No — debits still equal credits; reviews must", "It doubles the fee on the account"],
       "correct": 2,
       "explanation": "Limits."
     },

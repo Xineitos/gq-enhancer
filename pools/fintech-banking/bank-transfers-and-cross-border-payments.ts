@@ -10,48 +10,28 @@ export const pool: TopicPool = {
     {
       "section": "Why should you know this?",
       "question": "Why do fintechs often compete in cross-border payments?",
-      "options": [
-        "They're always instant and free",
-        "They're illegal for banks",
-        "Traditional international payments can be slow, costly and opaque",
-        "No one uses them"
-      ],
+      "options": ["They're always instant and free for every customer", "Banks are legally barred from offering them", "International payments are often slow, costly and opaque", "No one really uses cross-border payments any more"],
       "correct": 2,
       "explanation": "Lesson intro."
     },
     {
       "section": "Why should you know this?",
       "question": "A US recipient gets less than the Jamaican sender sent. What explains it?",
-      "options": [
-        "SWIFT kept the money",
-        "FX conversion and intermediary fees",
-        "A chargeback",
-        "Interest posting"
-      ],
+      "options": ["SWIFT kept part of the money as its fee", "FX conversion and intermediary fees", "A chargeback was raised on the transfer", "Interest was posted against the amount"],
       "correct": 1,
       "explanation": "Use case 1."
     },
     {
       "section": "Domestic transfers",
       "question": "What is an intrabank transfer?",
-      "options": [
-        "Moving money between accounts at the same bank",
-        "Moving money between countries",
-        "A card payment",
-        "A cash withdrawal"
-      ],
+      "options": ["Moving money between accounts at one bank", "Moving money between two countries", "A card payment made at a shop", "A cash withdrawal from an ATM"],
       "correct": 0,
       "explanation": "Intrabank."
     },
     {
       "section": "Domestic transfers",
       "question": "What is an interbank transfer?",
-      "options": [
-        "Moving money within one bank",
-        "Moving money between banks over a domestic rail",
-        "A balance inquiry",
-        "A PIN change"
-      ],
+      "options": ["Moving money within one bank's accounts", "Moving money between banks on a domestic rail", "A balance inquiry made at another bank", "A PIN change made at another bank's ATM"],
       "correct": 1,
       "explanation": "Interbank."
     },
@@ -82,96 +62,56 @@ export const pool: TopicPool = {
     {
       "section": "International wires and SWIFT",
       "question": "What is SWIFT?",
-      "options": [
-        "A central bank",
-        "A global network that carries payment messages between banks",
-        "A currency",
-        "A card network"
-      ],
+      "options": ["A central bank that settles international payments", "A global network carrying payment messages between banks", "A currency used for international trade", "A card network for cross-border purchases"],
       "correct": 1,
       "explanation": "SWIFT."
     },
     {
       "section": "International wires and SWIFT",
       "question": "Does SWIFT move the money itself?",
-      "options": [
-        "Yes, it settles every payment",
-        "Only for USD",
-        "Only for small payments",
-        "No, it provides messaging, not settlement"
-      ],
+      "options": ["Yes — it settles every payment itself", "Only for payments in US dollars", "Only for small retail payments", "No — it provides messaging, not settlement"],
       "correct": 3,
       "explanation": "Messaging only."
     },
     {
       "section": "International wires and SWIFT",
       "question": "How does money actually move in an international wire?",
-      "options": [
-        "Through the SWIFT message itself",
-        "By cash courier",
-        "Through card networks",
-        "Through accounts the banks hold with each other"
-      ],
+      "options": ["Inside the SWIFT message, which carries the funds", "By armoured cash courier between the banks", "Through the card networks' settlement systems", "Through accounts the banks hold at each other"],
       "correct": 3,
       "explanation": "Settlement."
     },
     {
       "section": "International wires and SWIFT",
       "question": "What is ISO 20022?",
-      "options": [
-        "A modern standard for structured payment messages with richer data",
-        "A currency code",
-        "A card security standard",
-        "A tax law"
-      ],
+      "options": ["A modern standard for richer payment messages", "A three-letter currency code standard", "A card security standard for issuers", "A tax law for international payments"],
       "correct": 0,
       "explanation": "ISO 20022."
     },
     {
       "section": "International wires and SWIFT",
       "question": "Why is ISO 20022 an improvement on older formats?",
-      "options": [
-        "It's shorter",
-        "It carries richer, more structured data",
-        "It removes compliance checks",
-        "It settles payments"
-      ],
+      "options": ["It's shorter than the old formats", "It carries richer, more structured data", "It removes compliance checks from payments", "It settles payments as well as messaging"],
       "correct": 1,
       "explanation": "Richer data."
     },
     {
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "When are correspondent or intermediary banks used?",
-      "options": [
-        "When the sending and receiving banks have no direct relationship",
-        "For every domestic payment",
-        "For ATM withdrawals",
-        "Never"
-      ],
+      "options": ["When the two banks have no direct relationship", "For every domestic payment between banks", "For ATM withdrawals made abroad", "Never — banks always connect directly"],
       "correct": 0,
       "explanation": "Correspondents."
     },
     {
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "What is a Nostro account?",
-      "options": [
-        "'Your account with us'",
-        "'Our account with you': an account a bank holds at a foreign bank",
-        "A customer savings account",
-        "A card account"
-      ],
+      "options": ["'Your account with us', seen from the foreign bank", "'Our account with you': a bank's account at a foreign bank", "A customer savings account held in a foreign currency", "A card account used for overseas spending"],
       "correct": 1,
       "explanation": "Nostro."
     },
     {
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "What is a Vostro account?",
-      "options": [
-        "'Our account with you'",
-        "A loan account",
-        "'Your account with us': the same account seen from the foreign bank's side",
-        "A suspense account"
-      ],
+      "options": ["'Our account with you', from the home bank", "A loan account opened between two banks", "'Your account with us', from the foreign side", "A suspense account for unmatched payments"],
       "correct": 2,
       "explanation": "Vostro."
     },
@@ -214,48 +154,28 @@ export const pool: TopicPool = {
     {
       "section": "FX, spreads and fees",
       "question": "What does foreign exchange do in a cross-border payment?",
-      "options": [
-        "Adds interest",
-        "Blocks the payment",
-        "Converts the sender's currency into the recipient's",
-        "Creates a chargeback"
-      ],
+      "options": ["Adds interest to the amount while in transit", "Blocks the payment until rates improve", "Converts the sender's currency into the recipient's", "Creates a chargeback on the sender's card"],
       "correct": 2,
       "explanation": "FX."
     },
     {
       "section": "FX, spreads and fees",
       "question": "What is the exchange spread?",
-      "options": [
-        "A type of loan",
-        "A card fee",
-        "A settlement cycle",
-        "The difference between the rate a bank buys and sells currency at"
-      ],
+      "options": ["A type of loan offered on currency balances", "A card fee charged on foreign purchases", "A settlement cycle for currency trades", "The gap between a bank's buy and sell rates"],
       "correct": 3,
       "explanation": "Spread."
     },
     {
       "section": "FX, spreads and fees",
       "question": "Who might charge fees on a cross-border payment?",
-      "options": [
-        "The sending, intermediary and receiving banks",
-        "Only the sender",
-        "Only SWIFT",
-        "No one"
-      ],
+      "options": ["The sending, intermediary and receiving banks", "Only the sender's own bank, at the start", "Only SWIFT, as a per-message network fee", "No one, for standard bank transfers"],
       "correct": 0,
       "explanation": "Fees."
     },
     {
       "section": "FX, spreads and fees",
       "question": "Why can the amount received be less than expected?",
-      "options": [
-        "SWIFT keeps a share always",
-        "FX spreads and fees along the chain",
-        "Interest is deducted",
-        "Chargebacks"
-      ],
+      "options": ["SWIFT always keeps a percentage", "FX spreads and fees along the chain", "Interest is deducted in transit", "Chargebacks reduce the amount"],
       "correct": 1,
       "explanation": "Shortfall."
     },
@@ -274,24 +194,14 @@ export const pool: TopicPool = {
     {
       "section": "Compliance, tracking and investigations",
       "question": "What are cross-border payments checked against before they're sent?",
-      "options": [
-        "Credit scores only",
-        "Weather forecasts",
-        "Nothing",
-        "Sanctions lists, plus financial crime screening"
-      ],
+      "options": ["Credit scores only, for both parties", "Weather forecasts for the destination", "Nothing — they're sent straight away", "Sanctions lists, plus financial crime screening"],
       "correct": 3,
       "explanation": "Screening."
     },
     {
       "section": "Compliance, tracking and investigations",
       "question": "A payment is held for sanctions screening. Why?",
-      "options": [
-        "To make sure it isn't going to or from a sanctioned party",
-        "To earn interest",
-        "To convert currency",
-        "To apply interchange"
-      ],
+      "options": ["To check it isn't to or from a sanctioned party", "To earn interest while the payment is held", "To convert the currency at a better rate", "To apply card interchange fees to the payment"],
       "correct": 0,
       "explanation": "Use case 2."
     },
@@ -346,12 +256,7 @@ export const pool: TopicPool = {
     {
       "section": "Example: an international transfer",
       "question": "Through what does the originating bank send the payment message?",
-      "options": [
-        "A card network",
-        "A cash courier",
-        "A financial messaging network",
-        "An ATM"
-      ],
+      "options": ["A card network's switch", "A cash courier service", "A financial messaging network", "An ATM network"],
       "correct": 2,
       "explanation": "Example."
     },
@@ -394,12 +299,7 @@ export const pool: TopicPool = {
     {
       "section": "Practical: Jamaica to the US",
       "question": "Which elements should your trace show?",
-      "options": [
-        "Only the sender's name",
-        "Only the amount",
-        "Only the app screen",
-        "Intermediary banks, FX, where fees are taken, compliance checks and timings"
-      ],
+      "options": ["Only the sender's name and address", "Only the amount that was sent", "Only the app screen the customer saw", "Intermediaries, FX, fees, compliance, timings"],
       "correct": 3,
       "explanation": "Practical."
     },
@@ -454,12 +354,7 @@ export const pool: TopicPool = {
     {
       "section": "Compliance, tracking and investigations",
       "question": "Why do sanctions checks slow some international payments?",
-      "options": [
-        "SWIFT is slow",
-        "Potential matches need review before release",
-        "FX takes days",
-        "Interest must be posted"
-      ],
+      "options": ["SWIFT messages are slow to deliver", "Potential matches need review before release", "FX conversion always takes several days", "Interest must be posted before release"],
       "correct": 1,
       "explanation": "Review."
     },
@@ -478,12 +373,7 @@ export const pool: TopicPool = {
     {
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "Why might a small bank use a larger correspondent bank for USD payments?",
-      "options": [
-        "It has no direct access to the US payment system",
-        "Correspondents are cheaper for cash",
-        "It's required for ATMs",
-        "To avoid compliance"
-      ],
+      "options": ["It has no direct access to the US payment system", "Correspondents are cheaper for cash handling", "It's required for running ATMs in the US", "To avoid compliance checks on the payment"],
       "correct": 0,
       "explanation": "Access."
     },
@@ -502,36 +392,21 @@ export const pool: TopicPool = {
     {
       "section": "Example: an international transfer",
       "question": "In the example, how does settlement reach the beneficiary bank?",
-      "options": [
-        "Through the relevant accounts, via correspondent banks where required",
-        "Inside the SWIFT message",
-        "By cash courier",
-        "Through the card network"
-      ],
+      "options": ["Through the relevant accounts, via correspondents where needed", "Inside the SWIFT message, which carries the funds", "By cash courier between the two banks involved", "Through the card network that the bank uses"],
       "correct": 0,
       "explanation": "Settlement path."
     },
     {
       "section": "Why should you know this?",
       "question": "Why should integrators know SWIFT doesn't move money?",
-      "options": [
-        "Settlement happens separately through correspondent accounts, so a sent message isn't a settled payment",
-        "SWIFT is a bank",
-        "It doesn't matter",
-        "SWIFT settles in cash"
-      ],
+      "options": ["Settlement is separate: sent isn't settled", "SWIFT is itself a bank that holds customer funds", "It doesn't matter for building integrations", "SWIFT settles every payment in cash later"],
       "correct": 0,
       "explanation": "Use case 3."
     },
     {
       "section": "FX, spreads and fees",
       "question": "A fintech advertises 'no fees' but uses a wide spread. Is the transfer free?",
-      "options": [
-        "No, the spread is a hidden cost",
-        "Yes, completely",
-        "Only for USD",
-        "Only for large amounts"
-      ],
+      "options": ["No, the spread is a hidden cost", "Yes, it's completely free", "Only for payments in USD", "Only for large amounts"],
       "correct": 0,
       "explanation": "Hidden cost."
     },
@@ -562,48 +437,28 @@ export const pool: TopicPool = {
     {
       "section": "Practical: Jamaica to the US",
       "question": "Where in the chain could fees be deducted?",
-      "options": [
-        "At the sending, intermediary and receiving banks",
-        "Only at SWIFT",
-        "Nowhere",
-        "Only at the central bank"
-      ],
+      "options": ["At the sending, intermediary and receiving banks", "Only at SWIFT, as a network fee per message", "Nowhere — fees on transfers are banned", "Only at the central bank that settles it"],
       "correct": 0,
       "explanation": "Fees."
     },
     {
       "section": "Correspondent banks, Nostro and Vostro",
       "question": "An intermediary bank sits where in the chain?",
-      "options": [
-        "Before the sender",
-        "After the recipient",
-        "Inside SWIFT",
-        "Between the originating and beneficiary banks"
-      ],
+      "options": ["Before the sender's own bank", "After the recipient's own bank", "Inside the SWIFT network itself", "Between the two end banks"],
       "correct": 3,
       "explanation": "Position."
     },
     {
       "section": "International wires and SWIFT",
       "question": "What do banks exchange over SWIFT?",
-      "options": [
-        "Physical cash",
-        "Payment instructions (messages)",
-        "Gold",
-        "Card plastics"
-      ],
+      "options": ["Physical cash in transit", "Payment instructions (messages)", "Gold held in vaults", "Card plastics for customers"],
       "correct": 1,
       "explanation": "Messages."
     },
     {
       "section": "FX, spreads and fees",
       "question": "Which three costs can reduce what a cross-border recipient receives?",
-      "options": [
-        "Only SWIFT membership fees",
-        "The FX spread and fees at sending and intermediary banks (and the receiving bank)",
-        "Interest posting",
-        "Card interchange"
-      ],
+      "options": ["Only SWIFT membership fees passed on to customers", "The FX spread plus each bank's fees in the chain", "Interest posted on the amount while it's in transit", "Card interchange charged on the transfer amount"],
       "correct": 1,
       "explanation": "Costs."
     }
