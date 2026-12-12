@@ -5,6 +5,7 @@ import { jsTopics, reactTopics } from "@/lib/topics/data";
 import UserActions from "./user-actions";
 import DarkModeAccess from "./dark-mode-access";
 import PathAccess from "./path-access";
+import SmoothDisclosure from "@/components/smooth-disclosure";
 import { SUBJECTS } from "@/lib/subjects";
 import { learningPaths } from "@/lib/paths/data";
 import { getPathSettings, getUserPathOverrides, type PathAccessMode } from "@/lib/paths/access";
@@ -119,7 +120,15 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const displayName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? userId;
 
   return (
-    <div className={`${showPool ? "max-w-[1680px]" : "max-w-[1440px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10`}>
+    <div className={`${showPool ? "max-w-[1960px]" : "max-w-[1760px]"} mx-auto px-4 sm:px-6 lg:px-8 py-10`}>
+      {/* Three columns on wide screens: path access hangs off the left, the student's work stays centred,
+          and an empty column of the same width on the right keeps it centred. Stacks on smaller screens. */}
+      <div className="grid gap-8 xl:grid-cols-[300px_minmax(0,1fr)_300px] items-start">
+      <aside className="xl:sticky xl:top-6 order-2 xl:order-1">
+        <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
+      </aside>
+
+      <div className="min-w-0 space-y-10 order-1 xl:order-2">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-ink-soft">
         <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
@@ -139,14 +148,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
         <UserActions userId={userId} />
       </div>
 
-      {/* Two columns on wide screens: access settings down the left, the student's work on the right. */}
-      {/* The page is wide enough that the main column keeps (at least) its old width beside the sidebar. */}
-      <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start">
-      <aside>
-        <PathAccess userId={userId} paths={pathAccessRows} customPaths={customPathRows} />
-      </aside>
-
-      <div className="min-w-0 space-y-10">
       <DarkModeAccess userId={userId} initial={darkModeAccess} />
 
       {/* Tabs */}
@@ -250,37 +251,68 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           return lastMissAt.has(t.slug) || best === null || best < 80;
         });
 
-        const chip = (t: (typeof allTopics)[number], extra: React.ReactNode) => (
-          <Link
-            key={t.slug}
-            href={`/topics/${t.subject}/${t.slug}`}
-            className={`text-[16px] px-4 py-1.5 rounded-control border transition-colors ${
-              "border-line bg-tint text-ink hover:border-ink-muted"
-            }`}
-          >
-            {t.title}
-            {extra}
-          </Link>
+        type TopicRow = (typeof allTopics)[number];
+        const SUBJECT_LABEL: Record<string, string> = { javascript: "JavaScript", react: "React" };
+        // Chips grouped under a small subject label, so long lists read in two short blocks.
+        const bySubject = (list: TopicRow[], render: (t: TopicRow) => React.ReactNode) =>
+          Object.keys(SUBJECT_LABEL)
+            .map((s) => ({ s, items: list.filter((t) => t.subject === s) }))
+            .filter((g) => g.items.length > 0)
+            .map((g) => (
+              <div key={g.s} className="flex flex-wrap items-center gap-2">
+                <span className="w-24 shrink-0 text-[12px] font-medium uppercase tracking-wide text-ink-soft">{SUBJECT_LABEL[g.s]}</span>
+                {g.items.map(render)}
+              </div>
+            ));
+
+        // Review chips are tinted by why they need review: missed in a master test (red),
+        // under 80% on topic tests (amber), or not attempted yet (plain).
+        const reviewChip = (t: TopicRow) => {
+          const best = bestSinceMiss(t.slug);
+          const missed = lastMissAt.has(t.slug);
+          const tone = missed
+            ? "border-danger/30 bg-danger-tint text-ink hover:border-danger/60"
+            : best !== null
+              ? "border-warning/30 bg-warning-tint text-ink hover:border-warning/60"
+              : "border-line bg-panel text-ink-muted hover:border-ink-muted";
+          return (
+            <Link
+              key={t.slug}
+              href={`/topics/${t.subject}/${t.slug}`}
+              title={missed ? "Missed in a master test" : best !== null ? `Best topic test ${best}%` : "Not attempted yet"}
+              className={`inline-flex items-center gap-1.5 text-[14px] px-3 py-1 rounded-control border transition-colors ${tone}`}
+            >
+              {missed && <span className="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden />}
+              {t.title}
+              {best !== null && <span className={`text-[12px] ${missed ? "text-danger" : "text-warning"}`}>{best}%</span>}
+            </Link>
+          );
+        };
+
+        const legendDot = (cls: string, label: string) => (
+          <span className="inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${cls}`} aria-hidden />{label}</span>
         );
 
         return (
           <>
             {weakTopics.length > 0 ? (
-              <section>
-                <h2 className="text-[18px] font-semibold text-danger uppercase tracking-wider mb-1">Topics to Review</h2>
-                <p className="text-[16px] text-ink-soft mb-4">Missed in a master test (and not yet 100% on the topic test since), below 80% on topic tests, or not yet attempted</p>
-                <div className="flex flex-wrap gap-2">
-                  {weakTopics.map((t) => {
-                    const best = bestSinceMiss(t.slug);
-                    return chip(t, (
-                      <>
-                        {best !== null && <span className="ml-1.5 opacity-50">{best}%</span>}
-                        {lastMissAt.has(t.slug) && <span className="ml-1.5 opacity-40">master</span>}
-                      </>
-                    ));
-                  })}
+              <SmoothDisclosure
+                defaultOpen
+                inlineChevron
+                summaryClassName="select-none rounded-control"
+                summary={
+                  <span role="heading" aria-level={2} className="block text-[18px] font-semibold text-danger uppercase tracking-wider">
+                    Topics to Review <span className="text-ink-soft font-normal normal-case tracking-normal text-[14px]">· {weakTopics.length}</span>
+                  </span>
+                }
+              >
+                <div className="flex items-center gap-4 text-[12px] text-ink-muted mt-1 mb-3">
+                  {legendDot("bg-danger", "Missed in master")}
+                  {legendDot("bg-warning", "Under 80%")}
+                  {legendDot("border border-ink-muted", "Not attempted")}
                 </div>
-              </section>
+                <div className="space-y-2.5">{bySubject(weakTopics, reviewChip)}</div>
+              </SmoothDisclosure>
             ) : (
               <section>
                 <h2 className="text-[18px] font-semibold text-success uppercase tracking-wider mb-2">Topics to Review</h2>
@@ -289,13 +321,29 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
             )}
 
             {completedTopics.length > 0 && (
-              <section>
-                <h2 className="text-[18px] font-semibold text-success uppercase tracking-wider mb-1">Completed Topics</h2>
-                <p className="text-[16px] text-ink-soft mb-4">Scored 100% on the topic test since the topic was last missed in a master test</p>
-                <div className="flex flex-wrap gap-2">
-                  {completedTopics.map((t) => chip(t, <span className="ml-1.5 text-success">✓</span>))}
+              <SmoothDisclosure
+                inlineChevron
+                summaryClassName="select-none rounded-control"
+                summary={
+                  <span role="heading" aria-level={2} className="block text-[18px] font-semibold text-success uppercase tracking-wider">
+                    Completed Topics <span className="text-ink-soft font-normal normal-case tracking-normal text-[14px]">· {completedTopics.length}</span>
+                  </span>
+                }
+              >
+                <p className="text-[13px] text-ink-soft mt-1 mb-3">100% on the topic test since it was last missed in a master test.</p>
+                <div className="space-y-2.5">
+                  {bySubject(completedTopics, (t) => (
+                    <Link
+                      key={t.slug}
+                      href={`/topics/${t.subject}/${t.slug}`}
+                      className="inline-flex items-center gap-1.5 text-[14px] px-3 py-1 rounded-control border border-success/25 bg-success-tint text-ink hover:border-success/60 transition-colors"
+                    >
+                      {t.title}
+                      <span className="text-success text-[12px]" aria-hidden>✓</span>
+                    </Link>
+                  ))}
                 </div>
-              </section>
+              </SmoothDisclosure>
             )}
           </>
         );

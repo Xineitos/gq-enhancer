@@ -7,7 +7,8 @@ import PathToggle from "./path-toggle";
 import BulkToggle from "./bulk-toggle";
 
 // Global learning path visibility. Turning a path off hides it — with its lessons, topic tests and
-// master tests — from every student, unless a student has their own "Show" override.
+// master tests — from every student. Changing it here clears per-student settings for that path;
+// a student's own page can then show or hide it for them alone.
 export default async function AdminLearningPathsPage() {
   const [settings, overridesRes] = await Promise.all([
     getPathSettings(),
@@ -34,7 +35,7 @@ export default async function AdminLearningPathsPage() {
         <h1 className="text-2xl font-bold text-ink">Learning paths</h1>
         <p className="text-sm text-ink-muted mt-1">
           Choose which learning paths students can see. A hidden path hides its lessons, topic tests and master tests.
-          Set exceptions for one student on their page in Users · Admins always see every path.
+          Changes here apply to every student. To show or hide a path for one student, use their page in Users · Admins always see every path.
         </p>
         {overridesRes.error && (
           <p className="text-xs text-danger mt-2">Run migration 017_learning_path_access.sql in Supabase to save these settings.</p>

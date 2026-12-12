@@ -6,16 +6,18 @@ import Link from "next/link";
 import { getTopicBySlug, type Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
 import { learningPaths, type PathId } from "@/lib/paths/data";
-import { courses, type Course } from "@/lib/admin/course-groups";
+import { courses, type Course, type CourseTopic } from "@/lib/admin/course-groups";
 import { resultPathId } from "@/lib/pools/path-topics";
 import { hasRealLesson } from "@/lib/lessons/paths";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { getMasterSpec, masterSpecsForPath } from "@/lib/pools/master";
-import { masterAttempts as masterAttemptsLeft, poolUsage } from "@/lib/pools/remaining";
+import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
+import { canAccessMasterTest } from "@/lib/custom-master-paths";
+import { masterAttempts as masterAttemptsLeft, poolUsage, topicAttempts } from "@/lib/pools/remaining";
+import { TopicIcon, pathIcon } from "@/components/topic-icon";
 
-// Student dashboard: continue the learning path you're working on, see your paths' progress and
-// your recent results. Topic lists come from the learning paths (lib/admin/course-groups), so shared
-// topics count on every path that includes them.
+// Student dashboard: what to do next, how far the current path is, what needs another look, and
+// every started path broken into its skill domains. Progress means topics at 100% — students are
+// asked not to move on from a topic until they reach it.
 
 interface TopicResult {
   id: string;
@@ -35,9 +37,12 @@ interface MasterResult {
   score: number;
   total: number;
   created_at: string;
+  missed_topics: string[] | null;
+  topic_scores: Record<string, { correct: number; total: number }> | null;
 }
 
 const pct = (score: number, total: number) => Math.round((score / total) * 100);
+const scoreTone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
 
 /** Original JS/React topics always have lessons; path topics only once their lesson is written. */
 function hasContent(subject: string, slug: string) {
@@ -48,18 +53,20 @@ function masterLabel(r: MasterResult) {
   if (r.test_key) {
     const [pathId, domainSlug] = r.test_key.split(":");
     const spec = getMasterSpec(pathId, domainSlug);
-    if (spec) return { title: `${spec.domain.name} Master Test`, sub: spec.path.label, text: SUBJECTS[spec.path.id].text };
+    if (spec) return { title: `${spec.domain.name} Master Test`, sub: `Master Test · ${spec.path.label}`, text: SUBJECTS[spec.path.id].text };
   }
-  if (r.subject === "combined") return { title: "Full GQ Master Test", sub: "Master Test", text: "text-primary" };
-  return { title: `${getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`, sub: "Master Test", text: "text-primary" };
+  if (r.subject === "combined") return { title: "Full GQ Master Test", sub: "Master Test", text: "text-ink-muted" };
+  return { title: `${getSubjectMeta(r.subject)?.label ?? r.subject} Master Test`, sub: "Master Test", text: "text-ink-muted" };
 }
+
+
+
 
 export default async function DashboardPage() {
   const supabase = await createClient();
   const user = await getAuthUser();
   if (!user) redirect("/login");
 
-  // The pool summary and visible paths are started now so later lookups don't wait on them.
   const [{ data: topicResults }, { data: masterResults }, , visible] = await Promise.all([
     fetchAll<TopicResult>((from, to) =>
       supabase
@@ -73,7 +80,7 @@ export default async function DashboardPage() {
     fetchAll<MasterResult>((from, to) =>
       supabase
         .from("master_test_results")
-        .select("id, subject, test_key, score, total, created_at")
+        .select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .range(from, to)
@@ -82,24 +89,37 @@ export default async function DashboardPage() {
     visiblePathIds(user.id),
   ]);
 
-  // Attempted topics and master test attempts.
-  const attempted = new Set(topicResults.map((r) => `${r.subject}/${r.topic_slug}`));
-  const masterAttempts = new Map<string, number>();
-  for (const r of masterResults) if (r.test_key) masterAttempts.set(r.test_key, (masterAttempts.get(r.test_key) ?? 0) + 1);
+  // Latest master test in which each topic (by slug) was missed; results are newest first.
+  const lastMissAt = new Map<string, string>();
+  for (const r of masterResults) {
+    const missed = new Set<string>(r.missed_topics ?? []);
+    for (const [slug, sc] of Object.entries(r.topic_scores ?? {})) if (sc.total > 0 && sc.correct < sc.total) missed.add(slug);
+    for (const slug of missed) if (!lastMissAt.has(slug)) lastMissAt.set(slug, r.created_at);
+  }
 
-  const pathStats = (c: Course) => {
-    const topics = c.groups.flatMap((g) => g.topics);
-    const masters = masterSpecsForPath(c.id);
-    return {
-      topics,
-      done: topics.filter((t) => attempted.has(t.key)).length,
-      mastersTaken: masters.reduce((n, m) => n + (masterAttempts.get(m.key) ?? 0), 0),
-      masters,
-    };
-  };
-  // A path shows only once the student has worked on it: a topic test taken from that path (older
-  // results count towards the topic's home path) or one of its master tests. Shared topics still
-  // count as done in every path that lists them.
+  // Best topic score — only attempts after the topic's latest master-test miss count, so a new miss
+  // sends the topic back for review (the same rule the admin view uses).
+  const bestOf = new Map<string, number>();
+  for (const r of topicResults) {
+    const since = lastMissAt.get(r.topic_slug);
+    if (since && r.created_at <= since) continue;
+    const key = `${r.subject}/${r.topic_slug}`;
+    bestOf.set(key, Math.max(bestOf.get(key) ?? 0, pct(r.score, r.total)));
+  }
+  const missedInMaster = (t: CourseTopic) => lastMissAt.has(t.slug) && bestOf.get(t.key) !== 100;
+  const isMastered = (t: CourseTopic) => bestOf.get(t.key) === 100;
+  const isTried = (t: CourseTopic) => !isMastered(t) && (bestOf.has(t.key) || missedInMaster(t));
+
+  const masterAttemptCount = new Map<string, number>();
+  for (const r of masterResults) if (r.test_key) masterAttemptCount.set(r.test_key, (masterAttemptCount.get(r.test_key) ?? 0) + 1);
+
+  const statsOf = (topics: CourseTopic[]) => ({
+    total: topics.length,
+    mastered: topics.filter(isMastered).length,
+    tried: topics.filter(isTried).length,
+  });
+
+  // A path shows once the student has worked on it: a topic test taken from it or one of its masters.
   const activePaths = new Set<string>([
     ...topicResults.map((r) => resultPathId(r)),
     ...masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : [])),
@@ -115,167 +135,354 @@ export default async function DashboardPage() {
   }
   if (!current && latestTopic) current = startedCourses.find((c) => c.id === resultPathId(latestTopic));
 
-  // Continue card details: next topic to try and next master test.
-  let nextTopic: { subject: string; slug: string; title: string } | undefined;
-  let nextMaster: { href: string; name: string; left: number; total: number } | undefined;
-  let currentStats: ReturnType<typeof pathStats> | undefined;
-  if (current) {
-    currentStats = pathStats(current);
-    nextTopic = currentStats.topics.find((t) => !attempted.has(t.key) && hasContent(t.subject, t.slug));
-    // Tests left come from pool usage; specs without a stocked pool aren't returned.
-    const left = await masterAttemptsLeft(user.id, currentStats.masters);
-    const m = currentStats.masters.find((s) => (left.get(s.key)?.left ?? 0) > 0);
-    if (m) {
-      const a = left.get(m.key)!;
-      nextMaster = { href: `/learning-paths/${current.id}/master/${m.domainSlug}`, name: `${m.domain.name} Master Test`, left: a.left, total: a.total };
-    }
-  }
+  // Next topic: one missed in a master test first, then one tried but under 100%, then the next new one.
+  const currentTopics = current ? current.groups.flatMap((g) => g.topics.map((t) => ({ ...t, domain: g.name }))) : [];
+  const withContent = currentTopics.filter((t) => hasContent(t.subject, t.slug));
+  // Next topic: the first one in study order that isn't at 100% yet (topics missed in a master test
+  // count as not at 100%), so students work through a path in order.
+  const nextTopic = withContent.find((t) => !isMastered(t));
+  const everTried = (key: string) => topicResults.some((r) => `${r.subject}/${r.topic_slug}` === key);
+  const nextReason = !nextTopic
+    ? null
+    : missedInMaster(nextTopic)
+      ? { text: "Missed in a master test", tone: "text-danger" }
+      : bestOf.has(nextTopic.key)
+        ? { text: `Best ${bestOf.get(nextTopic.key)}% · aim for 100%`, tone: "text-warning" }
+        : everTried(nextTopic.key)
+          ? { text: "Tried before · aim for 100%", tone: "text-warning" }
+          : { text: "New topic", tone: "text-ink-muted" };
+
+  // Review list for the current path (or every started path when there's no current one).
+  const reviewPool = (current ? [current] : startedCourses).flatMap((c) => c.groups.flatMap((g) => g.topics.map((t) => ({ ...t, pathId: c.id }))));
+  const seen = new Set<string>();
+  const review = reviewPool
+    .filter((t) => (missedInMaster(t) || isTried(t)) && !seen.has(t.key) && (seen.add(t.key), true))
+    .sort((a, b) => Number(missedInMaster(b)) - Number(missedInMaster(a)));
+
+  // Master tests for the current path: tests left, and which domains have every topic at 100%.
+  const currentSpecs = current ? masterSpecsForPath(current.id) : [];
+  const left = current ? await masterAttemptsLeft(user.id, currentSpecs) : new Map();
+  const readyMaster = current
+    ? currentSpecs.find((s) => {
+        const g = current!.groups.find((x) => x.name === s.domain.name);
+        return g && g.topics.length > 0 && g.topics.every(isMastered) && (left.get(s.key)?.left ?? 0) > 0;
+      })
+    : undefined;
+  const nextMaster = readyMaster ?? currentSpecs.find((s) => (left.get(s.key)?.left ?? 0) > 0);
+
 
   // Recent results: newest first across topic and master tests.
   const recent = [
     ...masterResults.slice(0, 5).map((r) => ({ kind: "master" as const, r, at: r.created_at })),
-    ...topicResults.slice(0, 8).map((r) => ({ kind: "topic" as const, r, at: r.created_at })),
+    ...topicResults.slice(0, 6).map((r) => ({ kind: "topic" as const, r, at: r.created_at })),
   ]
     .sort((a, b) => (a.at < b.at ? 1 : -1))
-    .slice(0, 8);
+    .slice(0, 6);
+
+  // Stats strip (moved over from the profile page).
+  const allPcts = [...topicResults, ...masterResults].map((r) => pct(r.score, r.total));
+  const avgScore = allPcts.length ? Math.round(allPcts.reduce((a, b) => a + b, 0) / allPcts.length) : null;
+  const bestScore = allPcts.length ? Math.max(...allPcts) : null;
+  const topicsTried = new Set(topicResults.map((r) => `${r.subject}/${r.topic_slug}`)).size;
+
+  // Master tests taken, per learning path (moved over from the profile page): best score, recent
+  // attempts, topics missed last time, and whether the student can still retake it.
+  const takenMasters = new Map<string, { spec: MasterSpec; attempts: MasterResult[] }>();
+  for (const r of masterResults) {
+    const [pathId, domainSlug] = (r.test_key ?? "").split(":");
+    const spec = pathId && domainSlug ? getMasterSpec(pathId, domainSlug) : null;
+    if (!spec || !visible.has(spec.path.id as PathId)) continue;
+    const e = takenMasters.get(spec.key) ?? { spec, attempts: [] };
+    e.attempts.push(r);
+    takenMasters.set(spec.key, e);
+  }
+  const takenSpecs = [...takenMasters.values()].map((m) => m.spec);
+  const [takenLeft, takenAccess] = await Promise.all([
+    masterAttemptsLeft(user.id, takenSpecs),
+    Promise.all(takenSpecs.map((s) => canAccessMasterTest(user.id, s.path.id, s.domainSlug))),
+  ]);
+  const canRetake = new Set(takenSpecs.filter((_, i) => takenAccess[i]).map((s) => s.key));
+  const missedLastTime = (spec: MasterSpec, latest: MasterResult) =>
+    spec.topics.filter((t) => {
+      const sc = latest.topic_scores?.[t.slug];
+      return sc ? sc.total > 0 && sc.correct < sc.total : (latest.missed_topics ?? []).includes(t.slug);
+    });
 
   const firstName = user.user_metadata?.full_name?.split(" ")[0] || user.email?.split("@")[0] || "there";
+  const glass = "rounded-[26px] border border-line bg-panel/80 backdrop-blur";
+
+  // Score history for the chart: the last 12 tests, oldest first.
+  const history = [...topicResults, ...masterResults]
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
+    .slice(-12)
+    .map((r) => ({ p: pct(r.score, r.total), at: r.created_at }));
+
+  // Per started path: progress, average and a sparkline of its recent topic scores.
+  const pathRows = startedCourses.map((c) => {
+    const topics = c.groups.flatMap((g) => g.topics);
+    // Topic tests have to reach 100%, so a topic average says little. This row uses the path's master
+    // test scores instead: their average and the trend of the latest attempts (newest results come first).
+    const topicKeys = new Set(topics.map((t) => t.key));
+    const ms = masterResults.filter((r) => (r.test_key ?? "").startsWith(`${c.id}:`));
+    const mScores = ms.map((r) => pct(r.score, r.total));
+    return {
+      c,
+      s: statsOf(topics),
+      avg: mScores.length ? Math.round(mScores.reduce((a, b) => a + b, 0) / mScores.length) : null,
+      masters: ms.length,
+      // Trend of the last 8 tests in this path — topic tests on its topics and its master tests.
+      spark: [
+        ...topicResults.filter((r) => topicKeys.has(`${r.subject}/${r.topic_slug}`)),
+        ...ms,
+      ]
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        .slice(0, 8)
+        .reverse()
+        .map((r) => pct(r.score, r.total)),
+    };
+  });
+
+  const currentMeta = current ? SUBJECTS[current.id as PathId] : undefined;
+  // Next test: the next topic test to take (missed in a master first, then under 100%, then new).
+  const nextTestLeft = nextTopic ? (await topicAttempts(user.id, [{ subject: nextTopic.subject, slug: nextTopic.slug }])).get(nextTopic.key) : undefined;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Header */}
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold text-ink">Welcome back, {firstName}</h1>
-        <p className="text-ink-muted mt-1 text-sm">Pick up where you left off.</p>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Hero: welcome, continue, stats */}
+        <section className={`${glass} relative overflow-hidden lg:col-span-8 min-h-[340px] flex flex-col`}>
+          {/* Soft glow in the current path's colour */}
+          <div className={`pointer-events-none absolute inset-0 ${currentMeta?.text ?? "text-ink-soft"}`} aria-hidden>
+            <span className="absolute -right-16 -top-10 w-[420px] h-[420px] rounded-full bg-current opacity-[0.16] blur-3xl" />
+            <span className="absolute right-24 top-32 w-56 h-56 rounded-full bg-current opacity-[0.12] blur-2xl" />
+            <span className="absolute -right-10 top-6 w-[360px] h-[360px] rounded-full border border-current opacity-[0.12]" />
+            <span className="absolute right-10 top-20 w-[240px] h-[240px] rounded-full border border-current opacity-[0.10]" />
+          </div>
+          {current && (
+            <span className={`pointer-events-none absolute right-10 top-10 hidden sm:inline-flex w-28 h-28 rounded-[28px] border items-center justify-center ${currentMeta?.badge} ${currentMeta?.text}`} aria-hidden>
+              <TopicIcon icon={pathIcon(current.id, current.label)} className="w-14 h-14" />
+            </span>
+          )}
 
-      {/* Continue · Browse · Master test */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
-        {current && currentStats ? (
-          <Link
-            href={`/learning-paths?path=${current.id}`}
-            className="md:col-span-1 bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
-          >
-            <p className="text-xs text-ink-muted mb-1">Continue learning</p>
-            <h3 className={`font-semibold text-sm mb-3 ${current.text}`}>{current.label}</h3>
-            <div className="h-1.5 rounded-full bg-subtle overflow-hidden mb-2">
-              <div
-                className="h-full bg-primary"
-                style={{ width: `${Math.round((currentStats.done / Math.max(1, currentStats.topics.length)) * 100)}%` }}
-              />
-            </div>
-            <p className="text-xs text-ink-muted">
-              {currentStats.done} / {currentStats.topics.length} topics attempted
-            </p>
-            {nextTopic && (
-              <p className="text-xs text-ink mt-3">
-                Next up: <span className="text-ink">{nextTopic.title}</span>
+          <div className="relative p-7 sm:p-9 flex-1">
+            <p className="text-[12px] text-ink-muted">{current ? `Continue learning · ${current.label}` : "Get started"}</p>
+            <h1 className="mt-3 text-4xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.05] max-w-md">
+              Welcome back,
+              <br />
+              {firstName}
+            </h1>
+            {current && nextTopic ? (
+              <p className="mt-4 text-[14px] text-ink-muted max-w-sm">
+                Next up: <span className="text-ink font-medium">{nextTopic.title}</span>
+                {nextReason && <span className={`block text-[12px] mt-0.5 ${nextReason.tone}`}>{nextReason.text}</span>}
+              </p>
+            ) : (
+              <p className="mt-4 text-[14px] text-ink-muted max-w-sm">
+                {current ? "Every topic in this path is at 100%. Time for its master tests." : "Pick the GQ role you're preparing for and start its first topic."}
               </p>
             )}
-          </Link>
-        ) : (
-          <Link
-            href="/learning-paths"
-            className="bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
-          >
-            <p className="text-xs text-ink-muted mb-1">Get started</p>
-            <h3 className="text-ink font-semibold text-sm mb-1">Choose a learning path</h3>
-            <p className="text-ink-muted text-xs">Pick the GQ role you&apos;re preparing for and start with its first topic.</p>
-          </Link>
-        )}
-
-        <Link
-          href="/learning-paths"
-          className="bg-panel border border-line hover:border-primary/40 rounded-card p-6 transition-all"
-        >
-          <h3 className="text-ink font-semibold mb-1 text-sm">Browse learning paths</h3>
-          <p className="text-ink-muted text-xs">Lessons, topic tests and master tests for every GQ role</p>
-        </Link>
-
-        {nextMaster ? (
-          <Link
-            href={nextMaster.href}
-            className="bg-tint-active border border-primary/30 hover:border-primary/50 rounded-card p-6 transition-all"
-          >
-            <h3 className="text-ink font-semibold mb-1 text-sm">{nextMaster.name}</h3>
-            <p className="text-ink-muted text-xs">
-              {current?.label} · {nextMaster.left} of {nextMaster.total} tests left
-            </p>
-          </Link>
-        ) : (
-          <div className="bg-panel border border-line rounded-card p-6">
-            <h3 className="text-ink font-semibold mb-1 text-sm">Master tests</h3>
-            <p className="text-ink-muted text-xs">
-              {current
-                ? "You've taken every available master test for this path, or none are ready yet."
-                : "Each area of a learning path ends with a master test once you've studied its topics."}
-            </p>
+            <Link
+              href={current && nextTopic ? `/topics/${nextTopic.subject}/${nextTopic.slug}?path=${current.id}` : current ? `/learning-paths?path=${current.id}` : "/learning-paths"}
+              className="mt-6 inline-flex items-center justify-center h-12 px-8 rounded-full bg-primary text-on-solid text-[14px] font-semibold shadow-sm hover:bg-primary-hover transition-colors"
+            >
+              {current && nextTopic ? "Continue" : current ? "Open path" : "Choose a path"}
+            </Link>
           </div>
-        )}
+
+          {/* Glass stats strip */}
+          {allPcts.length > 0 && (
+            <div className="relative m-3 mt-0 rounded-[20px] border border-line bg-panel/70 backdrop-blur px-5 py-4 flex items-center gap-4">
+              <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                  { label: "Tests taken", value: String(allPcts.length), bar: Math.min(100, allPcts.length * 4), cls: "bg-ink-muted" },
+                  { label: "Average", value: avgScore === null ? "—" : `${avgScore}%`, bar: avgScore ?? 0, cls: "bg-warning" },
+                  { label: "Best", value: bestScore === null ? "—" : `${bestScore}%`, bar: bestScore ?? 0, cls: "bg-success" },
+                  { label: "Topics tried", value: String(topicsTried), bar: Math.min(100, topicsTried * 5), cls: "bg-ink-muted" },
+                ].map((s) => (
+                  <div key={s.label}>
+                    <p className="text-[26px] font-semibold leading-none tabular-nums text-ink">{s.value}</p>
+                    <p className="text-[11px] text-ink-muted mt-1.5">{s.label}</p>
+                    <span className="mt-1.5 block h-0.5 rounded-full bg-tint overflow-hidden">
+                      <span className={`block h-full ${s.cls}`} style={{ width: `${s.bar}%` }} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/profile" aria-label="All your results" className="shrink-0 w-10 h-10 rounded-full bg-primary text-on-solid inline-flex items-center justify-center hover:bg-primary-hover transition-colors">
+                <svg viewBox="0 0 16 16" className="w-4 h-4" aria-hidden>
+                  <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+          )}
+        </section>
+
+        {/* Right column: score chart + next master test */}
+        <div className="lg:col-span-4 grid gap-5">
+          <section className={`${glass} p-5`}>
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[14px] font-semibold text-ink">Your scores</h2>
+              <span className="text-[11px] text-ink-muted">last {history.length || 0} tests</span>
+            </div>
+            {history.length >= 2 ? <ScoreChart points={history.map((h) => h.p)} /> : <p className="text-[13px] text-ink-muted mt-6 mb-4">Your scores appear here after a couple of tests.</p>}
+          </section>
+
+          <section className={`${glass} p-5 flex items-center gap-4`}>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[14px] font-semibold text-ink">Next test</h2>
+              {current && nextTopic ? (
+                <>
+                  <p className="text-[13px] text-ink-muted mt-1 truncate" title={nextTopic.title}>{nextTopic.title}</p>
+                  <p className="text-[34px] font-bold leading-tight tabular-nums text-ink mt-1">
+                    {missedInMaster(nextTopic) ? "Review" : bestOf.has(nextTopic.key) ? `${bestOf.get(nextTopic.key)}%` : everTried(nextTopic.key) ? "Retry" : "New"}
+                    <span className="text-[13px] font-normal text-ink-muted">
+                      {" "}
+                      {missedInMaster(nextTopic)
+                        ? "missed in a master test"
+                        : bestOf.has(nextTopic.key)
+                          ? "best · aim for 100%"
+                          : everTried(nextTopic.key)
+                            ? "aim for 100%"
+                            : "not tried yet"}
+                    </span>
+                  </p>
+                  <div className="flex items-center gap-3 text-[12px]">
+                    <Link href={`/topics/${nextTopic.subject}/${nextTopic.slug}/test?path=${current.id}`} className="font-medium text-ink hover:underline underline-offset-2">
+                      Take the test →
+                    </Link>
+                    {nextTestLeft && <span className="text-ink-soft">{nextTestLeft.left} of {nextTestLeft.total} left</span>}
+                  </div>
+                </>
+              ) : current && nextMaster ? (
+                <>
+                  <p className="text-[13px] text-ink-muted mt-1">Every topic is at 100%.</p>
+                  <Link href={`/learning-paths/${current.id}/master/${nextMaster.domainSlug}`} className="mt-2 inline-block text-[12px] font-medium text-ink hover:underline underline-offset-2">
+                    Take the {nextMaster.domain.name} Master →
+                  </Link>
+                </>
+              ) : (
+                <p className="text-[13px] text-ink-muted mt-1">Your next topic test shows here once you start a path.</p>
+              )}
+            </div>
+            {current && nextTopic && (
+              <span className={`w-24 h-24 shrink-0 rounded-[22px] border inline-flex items-center justify-center ${currentMeta?.badge} ${currentMeta?.text}`} aria-hidden>
+                <TopicIcon name={nextTopic.domain} className="w-10 h-10" />
+              </span>
+            )}
+          </section>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Your learning paths */}
-        <div className="bg-panel border border-line rounded-card p-6">
-          <h2 className="text-ink font-semibold mb-5 text-sm">Your learning paths</h2>
-          {startedCourses.length > 0 ? (
-            <div className="space-y-3">
-              {startedCourses.map((c) => {
-                const s = pathStats(c);
-                const p = Math.round((s.done / Math.max(1, s.topics.length)) * 100);
+      {/* Your learning paths, as a list */}
+      <section className={`${glass} p-5 sm:p-6`}>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h2 className="text-[15px] font-semibold text-ink">Your learning paths</h2>
+          <Link href="/learning-paths" className="text-[12px] px-3.5 py-1.5 rounded-full bg-tint text-ink-muted hover:text-ink transition-colors">
+            All paths →
+          </Link>
+        </div>
+        {pathRows.length === 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {learningPaths
+              .filter((p) => visible.has(p.id))
+              .map((p) => (
+                <Link key={p.id} href={`/learning-paths?path=${p.id}`} className={`text-[13px] rounded-full border px-3 py-1 ${SUBJECTS[p.id].badge} ${SUBJECTS[p.id].text}`}>
+                  {p.label}
+                </Link>
+              ))}
+          </div>
+        ) : (
+          <>
+            <div className="hidden md:grid grid-cols-[minmax(0,1fr)_140px_110px_130px_24px] gap-4 px-3 pb-2 text-[11px] text-ink-soft border-b border-line">
+              <span>Path</span>
+              <span>Topics at 100%</span>
+              <span title="Average of your master test scores in this path">Master average</span>
+              <span title="Your last 8 tests in this path (topic and master)">Recent tests</span>
+              <span />
+            </div>
+            <div className="mt-2 space-y-2">
+              {pathRows.map(({ c, s, avg, masters, spark }) => {
+                const meta = SUBJECTS[c.id as PathId];
                 return (
                   <Link
                     key={c.id}
                     href={`/learning-paths?path=${c.id}`}
-                    className="block rounded-card border border-line hover:border-primary/40 px-4 py-3 transition-colors"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_140px_110px_130px_24px] items-center gap-4 rounded-[18px] border border-line bg-subtle px-3 py-3 hover:border-primary/40 transition-colors"
                   >
-                    <div className="flex items-center justify-between gap-3 mb-2">
-                      <span className={`text-sm font-semibold ${c.text}`}>{c.label}</span>
-                      <span className="text-xs text-ink-muted">
-                        {s.done} / {s.topics.length} topics
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className={`w-14 h-14 shrink-0 rounded-[14px] border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                        <TopicIcon icon={pathIcon(c.id, c.label)} className="w-6 h-6" />
                       </span>
-                    </div>
-                    <div className="h-1 rounded-full bg-subtle overflow-hidden">
-                      <div className="h-full bg-tint-active" style={{ width: `${p}%` }} />
-                    </div>
-                    <p className="text-[11px] text-ink-muted mt-2">
-                      {s.mastersTaken} master test{s.mastersTaken === 1 ? "" : "s"} taken
-                    </p>
+                      <span className="min-w-0">
+                        <span className="block text-[14px] font-semibold text-ink truncate">{c.label}</span>
+                        <span className="block text-[12px] text-ink-muted">
+                          {c.groups.length} domains{s.tried > 0 ? ` · ${s.tried} in progress` : ""}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="hidden md:flex items-center gap-1.5 text-[12px] text-ink">
+                      <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden />
+                      {s.mastered} / {s.total}
+                    </span>
+                    <span className={`hidden md:flex items-center gap-1.5 text-[12px] ${avg === null ? "text-ink-soft" : scoreTone(avg)}`} title={avg === null ? "No master tests yet" : undefined}>
+                      {avg === null ? (
+                        "No masters yet"
+                      ) : (
+                        <>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden />
+                          {avg}%<span className="text-ink-soft"> · {masters} taken</span>
+                        </>
+                      )}
+                    </span>
+                    <span className={`hidden md:block ${meta.text}`}>{spark.length >= 2 ? <Sparkline points={spark} /> : <span className="text-[12px] text-ink-soft">—</span>}</span>
+                    <svg viewBox="0 0 16 16" className="w-4 h-4 text-ink-muted justify-self-end" aria-hidden>
+                      <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </Link>
                 );
               })}
             </div>
-          ) : (
-            <div className="space-y-1">
-              <p className="text-xs text-ink-muted mb-3">You haven&apos;t started a path yet. Pick one to begin:</p>
-              {learningPaths.filter((p) => visible.has(p.id)).map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/learning-paths?path=${p.id}`}
-                  className={`block text-sm py-1.5 hover:underline ${SUBJECTS[p.id].text}`}
-                >
-                  {p.label} →
-                </Link>
-              ))}
-            </div>
-          )}
-          <Link href="/learning-paths" className="inline-block mt-5 text-xs text-primary hover:text-primary transition-colors">
-            View all learning paths →
-          </Link>
-        </div>
+          </>
+        )}
+      </section>
 
-        {/* Recent results */}
-        <div className="bg-panel border border-line rounded-card p-6">
-          <h2 className="text-ink font-semibold mb-5 text-sm">Recent Test Results</h2>
-          {recent.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-ink-muted text-sm mb-4">No tests taken yet.</p>
-              <Link href="/learning-paths" className="text-primary text-sm transition-colors">
-                Start with a topic →
-              </Link>
-            </div>
+      {/* To review · Recent results */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section className={`${glass} p-5`}>
+          <h2 className="text-[15px] font-semibold text-ink mb-3">
+            To review {review.length > 0 && <span className="text-ink-soft font-normal text-[13px]">· {review.length}</span>}
+          </h2>
+          {review.length === 0 ? (
+            <p className="text-[13px] text-ink-muted">Nothing to review — every topic you&apos;ve tried is at 100%.</p>
           ) : (
-            <div className="space-y-2">
+            <ul className="space-y-1.5">
+              {review.slice(0, 6).map((t) => {
+                const missed = missedInMaster(t);
+                return (
+                  <li key={t.key}>
+                    <Link
+                      href={`/topics/${t.subject}/${t.slug}?path=${t.pathId}`}
+                      className={`flex items-center gap-2.5 rounded-[14px] border px-3 py-2 text-[13px] transition-colors ${
+                        missed ? "border-danger/25 bg-danger-tint hover:border-danger/50" : "border-warning/25 bg-warning-tint hover:border-warning/50"
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${missed ? "bg-danger" : "bg-warning"}`} aria-hidden />
+                      <span className="text-ink truncate">{t.title}</span>
+                      <span className={`ml-auto shrink-0 text-[11px] ${missed ? "text-danger" : "text-warning"}`}>{missed ? "Missed in master" : `${bestOf.get(t.key)}%`}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className={`${glass} p-5`}>
+          <h2 className="text-[15px] font-semibold text-ink mb-3">Recent results</h2>
+          {recent.length === 0 ? (
+            <p className="text-[13px] text-ink-muted">No tests taken yet.</p>
+          ) : (
+            <div className="divide-y divide-line">
               {recent.map((item) => {
                 const r = item.r;
                 const label =
@@ -288,21 +495,128 @@ export default async function DashboardPage() {
                       };
                 const p = pct(r.score, r.total);
                 return (
-                  <div key={`${item.kind}-${r.id}`} className="flex items-center justify-between py-2.5 border-b border-line last:border-0">
-                    <div>
-                      <p className="text-sm text-ink">{label.title}</p>
-                      <p className={`text-xs ${label.text}`}>
-                        {item.kind === "master" && label.sub !== "Master Test" ? `Master Test · ${label.sub}` : label.sub}
-                      </p>
+                  <div key={`${item.kind}-${r.id}`} className="flex items-center justify-between gap-4 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-[13px] text-ink truncate">{label.title}</p>
+                      <p className={`text-[11px] ${label.text}`}>{label.sub}</p>
                     </div>
-                    <span className={`text-sm font-bold ${p >= 70 ? "text-success" : "text-danger"}`}>{p}%</span>
+                    <span className={`text-[13px] font-bold tabular-nums ${scoreTone(p)}`}>{p}%</span>
                   </div>
                 );
               })}
             </div>
           )}
-        </div>
+        </section>
       </div>
+
+      {/* Master tests taken */}
+      {takenMasters.size > 0 && (
+        <section className={`${glass} p-5 sm:p-6`}>
+          <h2 className="text-[15px] font-semibold text-ink mb-4">Master tests</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[...takenMasters.values()].map(({ spec, attempts }) => {
+              const bestP = Math.max(...attempts.map((r) => pct(r.score, r.total)));
+              const mLeft = takenLeft.get(spec.key);
+              const missed = missedLastTime(spec, attempts[0]);
+              return (
+                <div key={spec.key} className="rounded-[18px] border border-line bg-subtle p-4 flex flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-ink">{spec.domain.name} Master</p>
+                      <p className={`text-[12px] ${SUBJECTS[spec.path.id].text}`}>{spec.path.label}</p>
+                    </div>
+                    <span className={`text-[20px] font-bold tabular-nums ${scoreTone(bestP)}`} title="Best score">{bestP}%</span>
+                  </div>
+                  <div className="mt-3 space-y-1">
+                    {attempts.slice(0, 3).map((r) => (
+                      <div key={r.id} className="flex items-center justify-between text-[12px]">
+                        <span className="text-ink-muted">{new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                        <span className={`font-semibold tabular-nums ${scoreTone(pct(r.score, r.total))}`}>{r.score}/{r.total}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {missed.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {missed.map((t) => (
+                        <Link
+                          key={t.slug}
+                          href={`/topics/${t.subject}/${t.slug}?path=${spec.path.id}`}
+                          className="text-[11px] px-2 py-0.5 rounded-full border border-danger/30 bg-danger-tint text-ink hover:border-danger/60 transition-colors"
+                        >
+                          {t.title}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-auto pt-4 flex items-center justify-between text-[12px]">
+                    <span className="text-ink-soft">{mLeft ? `${mLeft.left} of ${mLeft.total} left` : ""}</span>
+                    {canRetake.has(spec.key) && mLeft && mLeft.left > 0 ? (
+                      <Link href={`/learning-paths/${spec.path.id}/master/${spec.domainSlug}`} className="font-medium text-ink hover:underline underline-offset-2">
+                        Retake →
+                      </Link>
+                    ) : (
+                      <span className="text-ink-soft">{canRetake.has(spec.key) ? "All tests used" : "No longer available"}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
+  );
+}
+
+/** Smooth SVG path through points (Catmull-Rom → cubic Bézier). */
+function smoothPath(pts: { x: number; y: number }[]) {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`;
+  }
+  return d;
+}
+
+/** Score line chart (0–100%) with the latest point labelled. */
+function ScoreChart({ points }: { points: number[] }) {
+  const W = 300, H = 150, L = 26, T = 22, B = 14;
+  const x = (i: number) => L + (i * (W - L - 8)) / Math.max(1, points.length - 1);
+  const y = (v: number) => T + ((100 - v) * (H - T - B)) / 100;
+  const pts = points.map((v, i) => ({ x: x(i), y: y(v) }));
+  const lastP = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full mt-3" role="img" aria-label={`Last ${points.length} test scores`}>
+      {[0, 50, 100].map((g) => (
+        <g key={g}>
+          <line x1={L} x2={W} y1={y(g)} y2={y(g)} className="stroke-line" strokeDasharray="2 4" />
+          <text x={0} y={y(g) + 3} className="fill-ink-soft" fontSize="9">{g}</text>
+        </g>
+      ))}
+      <rect x={lastP.x - 9} y={T - 4} width="18" height={H - T - B + 8} rx="9" className="fill-tint" />
+      <path d={smoothPath(pts)} fill="none" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
+      <circle cx={lastP.x} cy={lastP.y} r="4" className="fill-panel stroke-ink" strokeWidth="2" />
+      <g transform={`translate(${Math.min(lastP.x, W - 18)}, ${Math.max(lastP.y - 16, 8)})`}>
+        <rect x="-17" y="-10" width="34" height="18" rx="9" className="fill-ink" />
+        <text x="0" y="3" textAnchor="middle" fontSize="10" fontWeight="600" className="fill-panel">{points[points.length - 1]}%</text>
+      </g>
+    </svg>
+  );
+}
+
+/** Tiny trend line for a path's recent topic scores (uses the current text colour). */
+function Sparkline({ points }: { points: number[] }) {
+  const W = 120, H = 28;
+  const pts = points.map((v, i) => ({ x: 2 + (i * (W - 4)) / Math.max(1, points.length - 1), y: 3 + ((100 - v) * (H - 6)) / 100 }));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-[120px] h-7" aria-hidden>
+      <path d={smoothPath(pts)} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }

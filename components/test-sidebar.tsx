@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 /** State of each question for the navigator grid. */
 export type QuestionState = "unanswered" | "answered" | "correct" | "incorrect";
 
@@ -12,6 +14,8 @@ interface Props {
   score?: number;
   /** Questions the student flagged for review. */
   flagged?: Set<number>;
+  /** Where "Finish review" goes once the test is submitted (closes the test). */
+  finishHref?: string;
 }
 
 // Gentle eased scroll (the native smooth scroll moves too fast over long distances).
@@ -64,6 +68,13 @@ function scrollToId(id: string) {
   frame = requestAnimationFrame(step);
 }
 
+/** The first wrong question below the one currently at the top of the screen (wraps to the first). */
+function nextMistake(mistakes: number[]): number {
+  const line = HEADER_OFFSET + 8;
+  const next = mistakes.find((i) => (document.getElementById(`q-${i}`)?.getBoundingClientRect().top ?? 0) > line);
+  return next ?? mistakes[0];
+}
+
 const CELL: Record<QuestionState, string> = {
   unanswered: "bg-subtle text-ink border-line hover:border-primary/40",
   answered: "bg-primary text-on-solid border-primary/30 hover:bg-primary-hover",
@@ -72,10 +83,11 @@ const CELL: Record<QuestionState, string> = {
 };
 
 /** Sticky side panel for tests: progress, question navigator and submit / score. */
-export default function TestSidebar({ states, submitted, canSubmit, onSubmit, score, flagged }: Props) {
+export default function TestSidebar({ states, submitted, canSubmit, onSubmit, score, flagged, finishHref }: Props) {
   const total = states.length;
   const answered = states.filter((s) => s !== "unanswered").length;
   const pct = submitted && score !== undefined ? Math.round((score / total) * 100) : null;
+  const mistakes = states.flatMap((s, i) => (s === "incorrect" ? [i] : []));
 
   return (
     <div className="rounded-card border border-line bg-panel shadow-card p-5 space-y-5">
@@ -132,13 +144,32 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
       </div>
 
       {submitted ? (
-        <button
-          type="button"
-          onClick={() => scrollToId("results")}
-          className="w-full rounded-control bg-panel border border-line hover:bg-subtle text-ink text-sm font-semibold h-[39px] transition-colors"
-        >
-          View results ↓
-        </button>
+        <div className="space-y-2">
+          {mistakes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => scrollToId(`q-${nextMistake(mistakes)}`)}
+              className="w-full rounded-control bg-primary hover:bg-primary-hover text-on-solid text-sm font-semibold h-[39px] transition-colors"
+            >
+              Next mistake ↓ <span className="font-normal opacity-70">({mistakes.length})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => scrollToId("results")}
+            className="w-full rounded-control bg-panel border border-line hover:bg-subtle text-ink text-sm font-semibold h-[39px] transition-colors"
+          >
+            Summary ↑
+          </button>
+          {finishHref && (
+            <Link
+              href={finishHref}
+              className="flex items-center justify-center w-full rounded-control border border-line text-ink-muted hover:text-ink hover:bg-subtle text-sm font-semibold h-[39px] transition-colors"
+            >
+              Finish review
+            </Link>
+          )}
+        </div>
       ) : (
         <button
           type="button"

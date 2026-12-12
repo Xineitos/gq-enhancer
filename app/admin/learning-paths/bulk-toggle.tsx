@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setAllPathsEnabled } from "./actions";
 
-/** Show all / Hide all for every learning path at once (per-student overrides still win). */
+/** Show all / Hide all for every learning path and every student at once (clears per-student settings). */
 export default function BulkToggle() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);

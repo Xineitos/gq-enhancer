@@ -8,21 +8,32 @@ import { learningPaths, type PathTopic } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
-import { masterSpecsForPath, MASTER_TEST_SIZE } from "@/lib/pools/master";
+import { masterSpecsForPath, MASTER_TEST_SIZE, slugify } from "@/lib/pools/master";
+import ZoomLink from "@/components/zoom-link";
+import { reviewByDomain, type ReviewTopic } from "@/lib/pools/review";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
+import { TopicIcon, pathIcon } from "@/components/topic-icon";
+import PathSwitcher, { type PathTab } from "./path-switcher";
 import { TopicCard, topicStatus, type BestScores } from "./topic-card";
 import { topicAttempts, masterAttempts, masterPoolSizes, type Attempts } from "@/lib/pools/remaining";
-import { customPathsForUser, type CustomMasterPath } from "@/lib/custom-master-paths";
+import { customPathsForUser } from "@/lib/custom-master-paths";
 import CustomMasterPathView from "./custom-master-path";
 
 interface Props {
   /** custom = id of a custom master path to show instead of a learning path */
-  searchParams: Promise<{ path?: string | string[]; uncovered?: string; custom?: string; tab?: string }>;
+  searchParams: Promise<{ path?: string | string[]; uncovered?: string; custom?: string; tab?: string; domain?: string }>;
 }
 
-const DEFAULT_PATH = "ui-engineer";
 
-function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: SubjectMeta, attempts: Map<string, Attempts>) {
+function pathTopicCard(
+  pathId: string,
+  t: PathTopic,
+  best: BestScores,
+  meta: SubjectMeta,
+  attempts: Map<string, Attempts>,
+  pop?: number,
+  seq?: { step: number; index: number; count: number }
+) {
   const subject = t.link?.subject ?? pathId;
   const slug = t.link?.slug ?? t.slug;
   return (
@@ -41,6 +52,8 @@ function pathTopicCard(pathId: string, t: PathTopic, best: BestScores, meta: Sub
       best={best.get(`${subject}/${slug}`)}
       meta={meta}
       attempts={attempts.get(`${subject}/${slug}`)}
+      pop={pop}
+      seq={seq}
     />
   );
 }
@@ -66,20 +79,29 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       </div>
     );
   }
-  const activeCustom =
-    customPaths.find((c) => c.id === sp.custom) ?? (paths.length === 0 ? customPaths[0] : undefined);
+  // Path tabs across the top: learning paths first, then custom master paths.
+  const tabs: PathTab[] = [
+    ...paths.map((p) => ({
+      id: p.id,
+      label: p.label,
+      href: `/learning-paths?path=${p.id}${showUncovered ? "&uncovered=1" : ""}`,
+      text: SUBJECTS[p.id].text,
+      badge: SUBJECTS[p.id].badge,
+      icon: pathIcon(p.id, p.label),
+    })),
+    ...customPaths.map((c) => ({ id: c.id, label: c.name, href: `/learning-paths?custom=${c.id}`, text: "text-ink", badge: "bg-tint border-line", icon: "star" as const })),
+  ];
+  const activeCustom = customPaths.find((c) => c.id === sp.custom) ?? (paths.length === 0 ? customPaths[0] : undefined);
   if (activeCustom) {
     return (
-      <PageShell paths={paths} customPaths={customPaths} activeId={activeCustom.id} showUncovered={showUncovered}>
+      <PageShell tabs={tabs} activeId={activeCustom.id}>
         <CustomMasterPathView userId={user.id} path={activeCustom} tab={sp.tab === "topics" ? "topics" : "tests"} />
       </PageShell>
     );
   }
 
-  const active =
-    paths.find((p) => p.id === requested) ??
-    paths.find((p) => p.id === DEFAULT_PATH) ??
-    paths[0];
+  // The path asked for, else the first one this student can open.
+  const active = paths.find((p) => p.id === requested) ?? paths[0];
   const meta = SUBJECTS[active.id];
 
   // GQ-gap areas and topics are hidden unless "Show uncovered topics" is ticked.
@@ -92,6 +114,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     }))
     .filter((d) => d.areas.length > 0);
   const visibleTopics = active.topics.filter((t) => showUncovered || !t.notCovered);
+  // ?domain= opens one skill domain; an unknown slug falls back to the domain cards.
+  const openDomain = visibleDomains.some((d) => slugify(d.name) === sp.domain) ? sp.domain : undefined;
   const hiddenCount = active.topics.filter((t) => t.notCovered).length;
 
   // Scores, master pool counts and tests left (from pool usage) load in parallel.
@@ -99,12 +123,16 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     ...active.topics.filter((t) => !t.notCovered).map((t) => ({ subject: t.link?.subject ?? active.id, slug: t.link?.slug ?? t.slug })),
     ...active.domains.flatMap((d) => d.areas.flatMap((a) => a.extras.map((e) => ({ subject: e.subject, slug: e.slug })))),
   ];
-  const [{ data: results }, masterCounts, topicLeft, masterLeft] = await Promise.all([
-    supabase.from("topic_test_results").select("subject, topic_slug, score, total").eq("user_id", user.id),
+  const [{ data: results }, { data: masterRows }, masterCounts, topicLeft, masterLeft] = await Promise.all([
+    supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id),
+    supabase.from("master_test_results").select("id, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id).like("test_key", `${active.id}:%`),
     masterPoolSizes(user.id, active.id),
     topicAttempts(user.id, pathTopicKeys),
     masterAttempts(user.id, masterSpecsForPath(active.id)),
   ]);
+  // Topics missed in this path's master tests (latest attempt, not yet 100% on the topic test since).
+  const review = reviewByDomain(active.id, masterRows ?? [], results ?? []);
+  const reviewFor = (domainName: string) => [...review.values()].find((r) => r.spec.domain.name === domainName)?.topics ?? [];
   const best: BestScores = new Map();
   for (const r of results ?? []) {
     const key = `${r.subject}/${r.topic_slug}`;
@@ -120,6 +148,20 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     ])
   );
 
+  // This path's own results (the profile page's info, scoped to the path): topic tests taken from
+  // the path's topics, its master tests, averages and topics at 100%.
+  const pct100 = (s: number, tot: number) => Math.round((s / Math.max(1, tot)) * 100);
+  const pathKeys = new Set(pathTopicKeys.map((k) => `${k.subject}/${k.slug}`));
+  const pathTopicResults = (results ?? []).filter((r) => pathKeys.has(`${r.subject}/${r.topic_slug}`));
+  const pathMasterResults = (masterRows ?? []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const pathPcts = [...pathTopicResults, ...pathMasterResults].map((r) => pct100(r.score, r.total));
+  const pathAvg = pathPcts.length ? Math.round(pathPcts.reduce((a, b) => a + b, 0) / pathPcts.length) : null;
+  const pathMastered = [...pathKeys].filter((k) => best.get(k) === 100).length;
+  const tone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
+  const attemptsOf = (specKey: string) => pathMasterResults.filter((r) => r.test_key === specKey);
+
+  // Running position for the topic cards' one-by-one pop-in on a domain page.
+  let popIndex = 0;
   const statuses = visibleTopics.map((t) => topicStatus(t.link?.subject ?? active.id, t.link?.slug ?? t.slug));
   const readyCount = statuses.filter((st) => st === "ready").length;
   const lessonCount = statuses.filter((st) => st === "lesson").length;
@@ -129,13 +171,13 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   ].filter(Boolean);
 
   return (
-    <PageShell paths={paths} customPaths={customPaths} activeId={active.id} showUncovered={showUncovered}>
-      {/* Active path header */}
+    <PageShell tabs={tabs} activeId={active.id} viewKey={`${active.id}/${openDomain ?? ""}`} hideTabs={!!openDomain}>
+      {/* Path header and content notice: only on the domain cards view. */}
+      {!openDomain && (
+      <>
       <div className="mb-6">
-        <h2 className={`text-2xl font-bold ${meta.text}`}>{active.label}</h2>
-        <p className="text-ink-muted text-sm mt-1">
-          <span className="text-ink-muted">Contains: </span>
-          {visibleDomains.map((d) => d.name).join(" · ")}
+        <p className="text-ink-muted text-sm">
+          {visibleDomains.length} skill domain{visibleDomains.length === 1 ? "" : "s"} · {visibleTopics.length} topics. Pick a domain to see its topics and master test.
         </p>
         <div className="mt-3">
           {!active.custom && <ShowUncoveredToggle hiddenCount={hiddenCount} />}
@@ -150,13 +192,130 @@ export default async function LearningPathsPage({ searchParams }: Props) {
           ? `Of ${visibleTopics.length} topics: ${statusParts.join(", ")}. The rest are skeleton placeholders for now.`
           : "Skeleton only. The topic list is from the GQ Roles Curriculum; lessons and tests are placeholders."}
       </div>
+      </>
+      )}
 
-      {/* Skill domain › learning area › topics */}
-      {visibleDomains.map((domain) => (
+      {/* Master-test review list for the whole path, above the domain tiles. */}
+      {!openDomain && review.size > 0 && (
+        <ReviewPanel
+          pathId={active.id}
+          groups={[...review.values()].map((r) => ({ title: `${r.spec.domain.name} Master`, topics: r.topics }))}
+        />
+      )}
+
+      {/* Your results in this path */}
+      {!openDomain && pathPcts.length > 0 && (
+        <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Topic tests taken", value: String(pathTopicResults.length), cls: "text-ink" },
+            { label: "Average score", value: pathAvg === null ? "—" : `${pathAvg}%`, cls: pathAvg === null ? "text-ink" : tone(pathAvg) },
+            { label: "Topics at 100%", value: `${pathMastered} / ${pathKeys.size}`, cls: "text-ink" },
+            {
+              label: "Master tests taken",
+              value: String(pathMasterResults.length),
+              cls: "text-ink",
+              sub: pathMasterResults.length ? `best ${Math.max(...pathMasterResults.map((r) => pct100(r.score, r.total)))}%` : undefined,
+            },
+          ].map((s) => (
+            <div key={s.label} className="rounded-card border border-line bg-panel px-4 py-3">
+              <p className="text-[12px] text-ink-muted">{s.label}</p>
+              <p className={`text-[22px] leading-tight font-semibold mt-0.5 tabular-nums ${s.cls}`}>
+                {s.value}
+                {s.sub && <span className="ml-2 text-[12px] font-normal text-ink-soft">{s.sub}</span>}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* No domain picked: one card per skill domain. */}
+      {!openDomain && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleDomains.map((domain, i) => {
+            const keys = [
+              ...domain.areas.flatMap((a) => a.topics.map((t) => `${t.link?.subject ?? active.id}/${t.link?.slug ?? t.slug}`)),
+              ...domain.areas.flatMap((a) => a.extras.map((e) => `${e.subject}/${e.slug}`)),
+            ];
+            const total = keys.length;
+            const mastered = keys.filter((k) => best.get(k) === 100).length;
+            const tried = keys.filter((k) => best.has(k) && best.get(k)! < 100).length;
+            const m = masters.get(domain.name);
+            const left = m ? masterLeft.get(m.spec.key) : undefined;
+            const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";
+            return (
+              <ZoomLink
+                key={domain.name}
+                pop={i}
+                href={`/learning-paths?path=${active.id}&domain=${slugify(domain.name)}${showUncovered ? "&uncovered=1" : ""}`}
+                className="group relative flex flex-col rounded-card border border-line bg-panel p-5 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
+              >
+                {/* Soft wash of the path colour in the top corner. */}
+                <span className={`pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-60 ${meta.pill}`} aria-hidden />
+                <div className="relative flex items-start justify-between gap-3">
+                  <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                    <TopicIcon name={domain.name} />
+                  </span>
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{total} topics</span>
+                    {reviewFor(domain.name).length > 0 && (
+                      <span className="text-[11px] text-danger border border-danger/30 bg-danger-tint rounded-full px-2 py-0.5">
+                        {reviewFor(domain.name).length} to review
+                      </span>
+                    )}
+                    {m && attemptsOf(m.spec.key).length > 0 && (
+                      <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">
+                        Master best {Math.max(...attemptsOf(m.spec.key).map((r) => pct100(r.score, r.total)))}%
+                      </span>
+                    )}
+                    {m && (
+                      <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">
+                        {m.ready && left ? `Master · ${left.left}/${left.total} left` : "Master soon"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <h3 className="relative mt-6 text-[17px] font-semibold text-ink flex items-center gap-1.5">
+                  {domain.name}
+                </h3>
+                <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-3">
+                  {domain.areas.map((a) => a.name).join(" · ")}
+                </p>
+                <div className="relative mt-auto pt-5">
+                  <div className="flex h-1.5 rounded-full bg-subtle overflow-hidden">
+                    <div className="h-full bg-success" style={{ width: `${(mastered / Math.max(1, total)) * 100}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between mt-2 text-[12px]">
+                    <span className="text-ink-muted">{mastered} of {total} at 100%{tried > 0 ? ` · ${tried} in progress` : ""}</span>
+                    <span className={state === "Mastered" ? "text-success font-medium" : state === "In progress" ? "text-ink" : "text-ink-soft"}>{state}</span>
+                  </div>
+                </div>
+              </ZoomLink>
+            );
+          })}
+        </div>
+      )}
+
+      {/* A domain picked: its learning areas, topics and master test. */}
+      {openDomain && (
+        <Link
+          href={`/learning-paths?path=${active.id}${showUncovered ? "&uncovered=1" : ""}`}
+          className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors mb-5"
+        >
+          ← All {active.label} domains
+        </Link>
+      )}
+      {visibleDomains.filter((d) => openDomain && slugify(d.name) === openDomain).map((domain) => (
         <section key={domain.name} className="mb-12">
-          <div className={`rounded-card border px-5 py-3 mb-6 ${meta.badge}`}>
-            <h3 className="text-lg font-semibold text-ink">{domain.name}</h3>
+          <div className="mb-8 flex items-center gap-4">
+            <span className={`w-12 h-12 shrink-0 rounded-card border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+              <TopicIcon name={domain.name} className="w-6 h-6" />
+            </span>
+            <div className="min-w-0">
+              <p className={`text-xs font-semibold ${meta.text}`}>{active.label}</p>
+              <h1 className="text-3xl font-bold text-ink">{domain.name}</h1>
+            </div>
           </div>
+          {reviewFor(domain.name).length > 0 && <ReviewPanel pathId={active.id} groups={[{ title: `${domain.name} Master`, topics: reviewFor(domain.name) }]} />}
 
           {domain.areas.map((area) => (
             <div key={area.name} className="mb-8">
@@ -165,11 +324,20 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 <span className="text-xs text-ink-muted">{area.topics.length} topics</span>
                 {area.notCovered && <NotCoveredBadge />}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {area.topics.map((t) => pathTopicCard(active.id, t, best, meta, topicLeft))}
-                {area.extras.map((l) => {
-                  const t = getTopicBySlug(l.subject, l.slug);
-                  if (!t) return null;
+              {/* Cards in study order, numbered. */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {(() => {
+                  const extras = area.extras.filter((l) => getTopicBySlug(l.subject, l.slug));
+                  const count = area.topics.length + extras.length;
+                  return (
+                    <>
+                {area.topics.map((t, i) => {
+                  const step = popIndex + 1;
+                  return pathTopicCard(active.id, t, best, meta, topicLeft, popIndex++, { step, index: i, count });
+                })}
+                {extras.map((l, j) => {
+                  const t = getTopicBySlug(l.subject, l.slug)!;
+                  const step = popIndex + 1;
                   return (
                     <TopicCard
                       key={`${l.subject}/${l.slug}`}
@@ -180,9 +348,14 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                       best={best.get(`${l.subject}/${l.slug}`)}
                       meta={SUBJECTS[l.subject]}
                       attempts={topicLeft.get(`${l.subject}/${l.slug}`)}
+                      pop={popIndex++}
+                      seq={{ step, index: area.topics.length + j, count }}
                     />
                   );
                 })}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           ))}
@@ -195,6 +368,24 @@ export default async function LearningPathsPage({ searchParams }: Props) {
               <div className="rounded-card border border-line bg-subtle p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h4 className="text-ink font-semibold">{domain.name} Master Test</h4>
+                  {attemptsOf(m.spec.key).length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+                      <span className="text-ink-muted">
+                        Best{" "}
+                        <span className={`font-semibold ${tone(Math.max(...attemptsOf(m.spec.key).map((r) => pct100(r.score, r.total))))}`}>
+                          {Math.max(...attemptsOf(m.spec.key).map((r) => pct100(r.score, r.total)))}%
+                        </span>
+                      </span>
+                      {attemptsOf(m.spec.key).slice(0, 3).map((r) => (
+                        <span key={r.id} className="text-ink-soft">
+                          {new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{" "}
+                          <span className={`font-semibold ${tone(pct100(r.score, r.total))}`}>
+                            {r.score}/{r.total}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <p className="text-xs text-ink-muted mt-1">
                     {MASTER_TEST_SIZE} questions across all {m.spec.topics.length} {domain.name} topics.
                     {m.ready && masterLeft.get(m.spec.key) && (
@@ -224,65 +415,62 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   );
 }
 
-/** Page header plus the selector: learning paths, then the student's custom master paths. */
+/**
+ * Page header: the current learning path as the title, with a menu to switch to the student's other paths.
+ * Domain pages hide it and show their own "All … domains" link instead.
+ */
 function PageShell({
-  paths,
-  customPaths,
+  tabs,
   activeId,
-  showUncovered,
+  viewKey,
+  hideTabs = false,
   children,
 }: {
-  paths: typeof learningPaths;
-  customPaths: CustomMasterPath[];
+  tabs: PathTab[];
   activeId: string;
-  showUncovered: boolean;
+  /** Changes per view so the zoom-in plays again when moving between a path and a domain. */
+  viewKey?: string;
+  hideTabs?: boolean;
   children: React.ReactNode;
 }) {
-  const tab = (isActive: boolean) =>
-    `flex items-center gap-2 px-3.5 py-2 rounded-control border text-sm transition-colors ${
-      isActive
-        ? "border-primary/30 bg-tint-active text-primary font-medium"
-        : "border-line bg-panel text-ink-muted font-medium hover:text-ink hover:border-primary/40"
-    }`;
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold text-ink">Learning Paths</h1>
-          <span className="text-xs font-semibold text-ink bg-tint border border-line px-2.5 py-0.5 rounded-full">
-            Under review
-          </span>
-        </div>
-        <p className="text-ink-muted mt-1 text-sm">
-          GQ role paths and our own courses, broken down by skill domain, learning area and topic.
-        </p>
+      {!hideTabs && <PathSwitcher tabs={tabs} activeId={activeId} />}
+      <div key={viewKey ?? activeId} data-zoom-root className="zoom-enter">
+        {children}
       </div>
+    </div>
+  );
+}
 
-      {/* Path selector */}
-      <div className="flex flex-wrap gap-2 mb-10">
-        {paths.map((p) => {
-          const m = SUBJECTS[p.id];
-          return (
-            <Link key={p.id} href={`/learning-paths?path=${p.id}${showUncovered ? "&uncovered=1" : ""}`} className={tab(p.id === activeId)}>
-              {p.label}
-              <span className={`text-xs font-semibold ${m.text} ${m.pill} px-2 py-0.5 rounded-full`}>
-                {showUncovered ? p.topics.length : p.topics.filter((t) => !t.notCovered).length}
-              </span>
-            </Link>
-          );
-        })}
-        {customPaths.map((c) => (
-          <Link key={c.id} href={`/learning-paths?custom=${c.id}`} className={tab(c.id === activeId)}>
-            {c.name}
-            <span className="text-xs font-semibold text-primary bg-tint px-2 py-0.5 rounded-full" title="Master tests">
-              {c.tests.length} {c.tests.length === 1 ? "test" : "tests"}
-            </span>
-          </Link>
+/** Topics missed in the student's latest master test(s), linked to their lessons. */
+function ReviewPanel({ pathId, groups }: { pathId: string; groups: { title: string; topics: ReviewTopic[] }[] }) {
+  const count = groups.reduce((n, g) => n + g.topics.length, 0);
+  return (
+    <section className="mb-8 rounded-card border border-danger/25 bg-danger-tint px-5 py-4">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <h2 className="text-[15px] font-semibold text-ink">
+          To review <span className="text-ink-soft font-normal">· {count} topic{count === 1 ? "" : "s"}</span>
+        </h2>
+        <p className="text-[12px] text-ink-muted">Missed in your last master test. Get 100% on each topic test to clear it.</p>
+      </div>
+      <div className="mt-3 space-y-2.5">
+        {groups.map((g) => (
+          <div key={g.title} className="flex flex-wrap items-center gap-2">
+            {groups.length > 1 && <span className="w-40 shrink-0 text-[12px] font-medium text-ink-muted">{g.title}</span>}
+            {g.topics.map((t) => (
+              <Link
+                key={`${t.subject}/${t.slug}`}
+                href={`/topics/${t.subject}/${t.slug}?path=${pathId}`}
+                className="inline-flex items-center gap-1.5 text-[13px] px-3 py-1 rounded-control border border-danger/30 bg-panel text-ink hover:border-danger/60 transition-colors"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden />
+                {t.title}
+              </Link>
+            ))}
+          </div>
         ))}
       </div>
-
-      {children}
-    </div>
+    </section>
   );
 }

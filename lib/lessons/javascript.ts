@@ -914,7 +914,7 @@ for (let k = 0; k < 3; k++) {
       },
       {
         heading: "Arrow Functions",
-        content: "Arrow functions are a shorter function syntax with three important behavioral differences from regular functions. First: no own this — they inherit this from the enclosing lexical scope, which is why they're the fix for the class method callback problem and why they work correctly inside setTimeout and event listeners. Second: no arguments object — use rest parameters instead. Third: cannot be used as constructors — calling new on an arrow function throws a TypeError. Single-expression arrow functions implicitly return the expression without needing the return keyword.",
+        content: "Arrow functions are a shorter way to write a function, and they behave differently from regular functions in three important ways. First: They don't have their own `this` — an arrow function uses the `this` of the code around it, which is why it's the fix for the class method callback problem and why it works correctly inside setTimeout and event listeners. Second: They don't have an `arguments` object — use rest parameters (`...args`) instead. Third: They can't be used as constructors — calling `new` on an arrow function throws a TypeError. One more difference: a single-expression arrow function returns that expression automatically, without the `return` keyword.",
         code: `// Concise syntax — implicit return
 const double = x => x * 2;
 const add    = (a, b) => a + b;

@@ -907,6 +907,9 @@ export interface PathTopic {
   notCovered: boolean;
   /** Set when an existing JavaScript / React topic covers this one (real content, keeps progress). */
   link?: TopicLink;
+  /** Position in the GQ curriculum listing (before study ordering). Master quotas use this order, so
+   *  re-ordering topics for study never changes how many questions each topic gets. */
+  curriculumIndex: number;
 }
 
 export interface PathArea {
@@ -964,6 +967,7 @@ function build(raw: RawPath): LearningPath {
           area: areaName,
           notCovered: gaps.has(areaName),
           link: links[title],
+          curriculumIndex: topics.length,
         };
         topics.push(t);
         return t;
@@ -973,7 +977,58 @@ function build(raw: RawPath): LearningPath {
   return { id: raw.id, label: raw.label, custom: Boolean(raw.custom), domains, topics };
 }
 
-export const learningPaths: LearningPath[] = RAW.map(build);
+/**
+ * Study order: the order students should work through each path's skill domains (listed domains
+ * first, in this order; any others keep their place after them), and topics within an area. The raw
+ * data above follows the GQ curriculum's listing order. Applied after build, so slugs never change.
+ */
+const STUDY_ORDER: Partial<Record<PathId, string[]>> = {
+  "ui-engineer": ["HTML & CSS", "JavaScript", "React"],
+  "full-stack-engineer": ["HTML & CSS", "JavaScript", "React", "Java", "SQL", "HTTP & REST APIs", "Unix"],
+  "dotnet-engineer": ["C# Language", "SQL", "ASP.NET Core", "JavaScript"],
+  "data-engineer": ["SQL", "Python", "Data Architecture", "ETL Testing", "Power BI", "Microsoft Azure"],
+  "data-engineer-aws": ["SQL", "Python", "Data Architecture", "ETL Testing", "AWS"],
+  "sql-server-dba": ["SQL", "Data Architecture", "AWS", "Java"],
+};
+const TOPIC_STUDY_ORDER: Partial<Record<PathId, Record<string, string[]>>> = {
+  "dotnet-engineer": {
+    "JavaScript Core Language": ["Syntax & Parsing", "Type System & Equality", "Execution Flow & Recursion", "Arrays & Higher-Order Functions", "Regular Expressions"],
+    "Advanced JavaScript Concepts": ["Closures & Scope", "this Keyword & Context", "Destructuring", "Classes & Inheritance", "Async, Promises & Event Loop", "Modules & Dynamic Imports"],
+  },
+  "full-stack-engineer": {
+    "JavaScript Core Concepts": ["Type Conversion & Syntax", "Execution Flow & Regex", "Arrays & Higher-Order Functions"],
+    "Advanced JavaScript": ["Closures & Scope", "Modern ES6+ Features", "Async & Promises"],
+  },
+  "ui-engineer": {
+    "Modern JavaScript Features": ["Destructuring", "Classes", "Modules", "Async & Promises", "Regular Expressions"],
+  },
+};
+
+const rank = (order: string[], name: string) => {
+  const i = order.indexOf(name);
+  return i < 0 ? order.length : i;
+};
+
+function inStudyOrder(path: LearningPath): LearningPath {
+  const order = STUDY_ORDER[path.id] ?? [];
+  const topicOrder = TOPIC_STUDY_ORDER[path.id] ?? {};
+  const domains = [...path.domains]
+    .map((d, i) => ({ d, i }))
+    .sort((x, y) => rank(order, x.d.name) - rank(order, y.d.name) || x.i - y.i)
+    .map(({ d }) => ({
+      ...d,
+      areas: d.areas.map((a) => {
+        const o = topicOrder[a.name];
+        if (!o) return a;
+        const topics = a.topics.map((t, i) => ({ t, i })).sort((x, y) => rank(o, x.t.title) - rank(o, y.t.title) || x.i - y.i).map(({ t }) => t);
+        return { ...a, topics };
+      }),
+    }));
+  const topics = domains.flatMap((d) => d.areas.flatMap((a) => a.topics));
+  return { ...path, domains, topics };
+}
+
+export const learningPaths: LearningPath[] = RAW.map(build).map(inStudyOrder);
 
 if (process.env.NODE_ENV !== "production") {
   for (const [id, map] of Object.entries(AREA_EXTRAS)) {

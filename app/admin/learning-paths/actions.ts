@@ -24,15 +24,21 @@ const fail = (e: unknown): Result => {
   return { ok: false, message: /learning_path_settings|user_path_access/.test(message) ? MISSING : message };
 };
 
-/** Turn a learning path on or off for every student (per-student overrides still win). */
+/**
+ * Turn a learning path on or off for every student. This also clears per-student settings for the
+ * path, so every student ends up shown or hidden — the latest change always wins.
+ */
 export async function setPathEnabled(pathId: string, enabled: boolean): Promise<Result> {
   try {
     const adminId = await requireAdmin();
     if (!knownPath(pathId)) throw new Error("Unknown learning path");
-    const { error } = await createAdminClient()
+    const db = createAdminClient();
+    const { error } = await db
       .from("learning_path_settings")
       .upsert({ path_id: pathId, enabled, updated_by: adminId, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
+    const { error: clearError } = await db.from("user_path_access").delete().eq("path_id", pathId);
+    if (clearError) throw new Error(clearError.message);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
@@ -40,7 +46,7 @@ export async function setPathEnabled(pathId: string, enabled: boolean): Promise<
   }
 }
 
-/** Per-student override: follow the global setting, always show, or always hide. */
+/** Per-student setting: show or hide a path for one student ("default" clears it back to the global setting). */
 export async function setUserPathAccess(userId: string, pathId: string, mode: PathAccessMode): Promise<Result> {
   try {
     const adminId = await requireAdmin();
@@ -64,15 +70,18 @@ export async function setUserPathAccess(userId: string, pathId: string, mode: Pa
   }
 }
 
-/** Turn every learning path on or off for every student at once. */
+/** Turn every learning path on or off for every student at once, clearing per-student settings. */
 export async function setAllPathsEnabled(enabled: boolean): Promise<Result> {
   try {
     const adminId = await requireAdmin();
     const now = new Date().toISOString();
-    const { error } = await createAdminClient()
+    const db = createAdminClient();
+    const { error } = await db
       .from("learning_path_settings")
       .upsert(learningPaths.map((p) => ({ path_id: p.id, enabled, updated_by: adminId, updated_at: now })));
     if (error) throw new Error(error.message);
+    const { error: clearError } = await db.from("user_path_access").delete().in("path_id", learningPaths.map((p) => p.id));
+    if (clearError) throw new Error(clearError.message);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {

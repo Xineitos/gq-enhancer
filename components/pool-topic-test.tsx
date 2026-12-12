@@ -219,6 +219,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
           onSubmit={handleSubmit}
           score={submitted ? phase.score : 0}
           flagged={flagged}
+          finishHref={backHref}
         />
       </aside>
     </div>

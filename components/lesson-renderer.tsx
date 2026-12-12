@@ -10,7 +10,8 @@ import type { Lesson } from "@/lib/lessons/types";
 //   - inline numbered lists ("1. … 2. … 3. …") become real lists
 //   - tips ("The fix: …", "Remember …", "Rule of thumb …") become callouts
 //   - a term that opens a sentence before a colon ("'Remounted': …") is bolded
-//   - code-like words (fetch(), res.ok, useState, web_url, <div>, @Autowired) are shown as code
+//   - code-like words (fetch(), res.ok, useState, web_url, <div>, @Autowired) are shown as code,
+//     and so is anything written in backticks in the lesson text (`this`, `new`)
 // Content is never changed — only how it's displayed.
 
 /* ---------------------------------------------------------------- inline formatting ---------- */
@@ -18,6 +19,7 @@ import type { Lesson } from "@/lib/lessons/types";
 // Code-like tokens inside prose. Order matters: the first alternative that matches wins.
 const CODE_TOKEN = new RegExp(
   [
+    String.raw`\`[^\`\n]{1,40}\``, // `this`, `new` — keywords marked by hand in the lesson text
     String.raw`(?<![\w/])(?:~|\.{1,2})?\/[\w.<>*-]+(?:\/[\w.<>*-]*)*(?<!\.)`, // /etc/datadog-agent/datadog.yaml, ~/x, ./bin (no trailing full stop)
     String.raw`\b[\w-]+(?:\/[\w.<>*-]+)+\.[A-Za-z]\w*\b`, // conf.d/openmetrics.d/conf.yaml, bin/jmeter.bat
     String.raw`<\/?[a-zA-Z][\w-]*(?:\s[^<>]{0,40})?\/?>`, // <div>, </p>, <input type="email">
@@ -40,9 +42,10 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
     const start = m.index!;
     if (NOT_CODE.has(token.replace(/\.$/, ""))) continue;
     if (start > last) out.push(text.slice(last, start));
+    const shown = token.startsWith("`") ? token.slice(1, -1) : token;
     out.push(
       <code key={`${keyPrefix}-c${i++}`} className="font-mono text-[0.92em] text-primary bg-tint rounded-xs px-1 py-px">
-        {token}
+        {shown}
       </code>
     );
     last = start + token.length;
@@ -110,6 +113,19 @@ const PARAGRAPH_CHARS = 280;
 
 /** Group sentences into short paragraphs and pull tips out into callouts. */
 function toBlocks(text: string): Block[] {
+  // Inline ordinal list: "intro. First: … Second: … Third: … closing sentence."
+  const ordinal = /(?:^|\s)(First|Second|Third|Fourth|Fifth|Sixth):\s+/g;
+  const marks = [...text.matchAll(ordinal)];
+  if (marks.length >= 2 && marks[0][1] === "First" && marks[1][1] === "Second") {
+    const intro = text.slice(0, marks[0].index).trim();
+    const items = marks.map((m, i) => text.slice(m.index! + m[0].length, i + 1 < marks.length ? marks[i + 1].index : undefined).trim());
+    // The last item is its first sentence; anything after it is closing prose.
+    const lastSentences = sentences(items[items.length - 1]);
+    items[items.length - 1] = lastSentences[0] ?? "";
+    const outro = lastSentences.slice(1).join(" ");
+    return [{ kind: "ol", intro, items, outro }];
+  }
+
   // Inline numbered list: "intro 1. First … 2. Second … 3. Third …"
   const listStart = text.search(/(?:^|\s)1\.\s+(?=[A-Z])/);
   if (listStart !== -1 && /\s2\.\s+[A-Z]/.test(text.slice(listStart))) {
@@ -203,6 +219,11 @@ function Prose({ text, k }: { text: string; k: string }) {
                   </li>
                 ))}
               </ol>
+              {b.outro && (
+                <p className="text-ink text-sm leading-relaxed">
+                  <Sentence text={b.outro} k={`${key}-outro`} />
+                </p>
+              )}
             </div>
           );
         }
@@ -276,7 +297,7 @@ function SectionText({ content, k }: { content: string; k: string }) {
 // Snippets in a language the browser can run get an editor with a Run button; the rest stay static.
 function LessonCode({ code }: { code: string }) {
   const lang = detectLang(code);
-  return lang ? <CodePlayground code={code} lang={lang} /> : <CodeCard code={code} />;
+  return lang ? <CodePlayground code={code} lang={lang} /> : <CodeCard code={code} wrap={false} />;
 }
 
 export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
@@ -293,4 +314,22 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
       ))}
     </div>
   );
+}
+
+/** The lesson as separate steps (heading + rendered body) for the one-section-at-a-time view. */
+export function lessonSteps(lesson: Lesson): { heading: string; body: ReactNode }[] {
+  return lesson.sections.map((section, i) => ({
+    heading: section.heading,
+    // Explanation, then the code underneath, both full width.
+    body: (
+      <div className="text-[15px] space-y-6">
+        <SectionText content={section.content} k={`s${i}`} />
+        {section.code && (
+          <div className="min-w-0">
+            <LessonCode code={section.code} />
+          </div>
+        )}
+      </div>
+    ),
+  }));
 }

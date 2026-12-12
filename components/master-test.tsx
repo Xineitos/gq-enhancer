@@ -314,6 +314,7 @@ export default function MasterTest({ testSet }: Props) {
           onSubmit={handleSubmit}
           flagged={flagged}
           score={score}
+          finishHref="/test"
         />
       </aside>
     </div>

@@ -22,6 +22,8 @@ export function TopicCard({
   best,
   meta,
   attempts,
+  pop,
+  seq,
 }: {
   href: string;
   title: string;
@@ -33,41 +35,64 @@ export function TopicCard({
   meta: SubjectMeta;
   /** Topic tests left for this student (from pool usage) */
   attempts?: Attempts;
+  /** Position on the page, for the one-by-one pop-in (.tile-pop) */
+  pop?: number;
+  /** Study-order position, shown as a numbered badge. */
+  seq?: { step: number; index: number; count: number };
 }) {
+  const state = best === 100 ? "done" : best !== undefined ? "progress" : "new";
   return (
-    <Link
-      href={href}
-      className="bg-panel border border-line hover:border-primary/40 rounded-card p-5 transition-all group flex flex-col"
+    <div
+      className={`relative ${pop === undefined ? "" : "tile-pop"}`}
+      style={pop === undefined ? undefined : { animationDelay: `${260 + pop * 70}ms` }}
     >
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <h4 className="text-ink font-semibold text-sm group-hover:text-primary transition-colors">{title}</h4>
-        <span className="text-ink-soft group-hover:text-ink-muted transition-colors text-xs">→</span>
-      </div>
-      <p className="text-ink-muted text-xs leading-relaxed">{body}</p>
-      <div className="mt-auto pt-3">
-        <div className="flex items-center gap-3 text-xs text-ink-muted">
-          <span>Lesson</span>
-          <span>·</span>
-          <span>Test</span>
-          <span className="ml-auto flex items-center gap-2">
-            {attempts && (
-              <span className={attempts.left === 0 ? "text-ink-soft" : "text-ink-muted"}>
-                {attempts.left} of {attempts.total} tests left
+      <Link
+        href={href}
+        className="group relative h-full flex flex-col rounded-card border border-line bg-panel p-5 transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm"
+      >
+        {/* Soft wash of the path colour in the corner */}
+        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
+          <span className={`absolute -top-14 -left-14 w-40 h-40 rounded-full blur-2xl opacity-60 ${meta.pill}`} />
+        </span>
+        <div className="relative flex items-start justify-between gap-3">
+          {seq ? (
+            <span className={`w-9 h-9 shrink-0 rounded-full border inline-flex items-center justify-center text-[13px] font-bold tabular-nums ${meta.badge} ${meta.text}`}>
+              {seq.step}
+            </span>
+          ) : (
+            <span />
+          )}
+          <span className="flex flex-wrap justify-end gap-1.5">
+            {best !== undefined && (
+              <span className={`text-[11px] font-semibold border rounded-full px-2 py-0.5 ${
+                best === 100 ? "text-success border-success/30 bg-success-tint" : best >= 80 ? "text-warning border-warning/30 bg-warning-tint" : "text-danger border-danger/30 bg-danger-tint"
+              }`}>
+                Best {best}%
               </span>
             )}
-            <ScoreBadge pct={best} />
-            {status === "ready" ? (
-              <span className="text-ink">Ready</span>
-            ) : status === "lesson" ? (
-              <span className="text-ink">Lesson ready</span>
-            ) : (
-              <span className={`${meta.text} opacity-70`}>Skeleton</span>
+            {attempts && (
+              <span className={`text-[11px] border border-line bg-panel rounded-full px-2 py-0.5 ${attempts.left === 0 ? "text-ink-soft" : "text-ink-muted"}`}>
+                {attempts.left}/{attempts.total} tests left
+              </span>
             )}
           </span>
         </div>
-        {notCovered && <p className="mt-2 text-[11px] text-danger">Not covered in the GQ as yet</p>}
-      </div>
-    </Link>
+        <h4 className="relative mt-4 text-[15px] font-semibold text-ink ">
+          {title}
+        </h4>
+        <p className="relative mt-1.5 text-[12.5px] leading-relaxed text-ink-muted">{body}</p>
+        <div className="relative mt-auto pt-4 flex items-center justify-between gap-3 text-[12px]">
+          <span className={state === "done" ? "text-success font-medium" : state === "progress" ? "text-warning" : "text-ink-soft"}>
+            {state === "done" ? "✓ At 100%" : state === "progress" ? "In progress" : "Not started"}
+          </span>
+          <span className="text-ink-muted">
+            {status === "ready" ? "Lesson · Test" : status === "lesson" ? "Lesson ready" : <span className={`${meta.text} opacity-70`}>Skeleton</span>}
+          </span>
+        </div>
+        {notCovered && <p className="relative mt-2 text-[11px] text-danger">Not covered in the GQ as yet</p>}
+      </Link>
+
+    </div>
   );
 }
 

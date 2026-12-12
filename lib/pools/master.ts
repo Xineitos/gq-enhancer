@@ -63,9 +63,14 @@ export function getMasterSpec(pathId: string, domainSlug: string): MasterSpec | 
     // A path's own topic only counts once it has a lesson (and so a topic test) — master tests
     // shouldn't ask about topics students can't study yet. Linked topics always have content.
     .filter((t) => !!t.link || hasRealLesson(path.id, t.slug))
-    .map((t) => ({ subject: t.link?.subject ?? path.id, slug: t.link?.slug ?? t.slug, title: t.title, area: t.area }));
+    .map((t) => ({ subject: t.link?.subject ?? path.id, slug: t.link?.slug ?? t.slug, title: t.title, area: t.area, at: t.curriculumIndex }));
   if (topics.length === 0) return null;
-  const withQuotas = quotas(topics);
+  // Quotas are worked out in curriculum order (the study order shown to students can differ), then
+  // returned in display order.
+  const byCurriculum = [...topics].sort((a, b) => a.at - b.at);
+  const strip = (t: (typeof topics)[number]) => ({ subject: t.subject, slug: t.slug, title: t.title, area: t.area });
+  const quotaOf = new Map(quotas(byCurriculum.map(strip)).map((t) => [`${t.subject}/${t.slug}`, t.quota]));
+  const withQuotas: MasterTopic[] = topics.map((t) => ({ ...strip(t), quota: quotaOf.get(`${t.subject}/${t.slug}`)! }));
   return {
     key: `${path.id}:${domainSlug}`,
     sessionTopic: `master:${domainSlug}`,

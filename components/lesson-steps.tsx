@@ -1,0 +1,402 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { ConceptExtra } from "@/lib/lessons/extras";
+import CodeCard from "@/components/code-card";
+import CodePlayground from "@/components/code-playground";
+import { detectLang } from "@/lib/code-lang";
+
+export interface LessonStep {
+  heading: string;
+  body: ReactNode;
+}
+
+/**
+ * A lesson shown one concept (section) at a time: progress segments (click to jump), one card each,
+ * Back / Next (or ← / → keys), and a final card that leads into the topic test. The current step is
+ * remembered per lesson for the browser session.
+ */
+export default function LessonSteps({
+  storageKey,
+  steps,
+  testHref,
+  backHref,
+  backLabel,
+  extras,
+  header,
+}: {
+  storageKey: string;
+  steps: LessonStep[];
+  /** Topic test link, or undefined when the topic has no test yet */
+  testHref?: string;
+  backHref: string;
+  backLabel: string;
+  /** Optional side panels per concept (key takeaways left, quick check right), on extra-wide screens. */
+  extras?: ConceptExtra[];
+  /** Title block, lined up with the concept card (its width changes when tips are on). */
+  header?: ReactNode;
+}) {
+  const total = steps.length + 1; // + the closing "you're ready" card
+  const [step, setStep] = useState(0);
+  // Tips (the side panels) on/off, remembered in this browser.
+  const tipsOn = useSyncExternalStore(subscribeTips, readTips, () => true);
+  const showTips = Boolean(extras) && tipsOn;
+  // With tips available the layout keeps its side columns either way, so the card never changes size.
+  const colMargin = `lg:mx-[80px] ${extras ? "xl:mx-[404px] 2xl:mx-[444px]" : ""}`;
+  const top = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+
+  // Resume where the student left off (this browser session).
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(`lesson-step:${storageKey}`));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
+    if (saved > 0 && saved < total) setStep(saved);
+    restored.current = true;
+  }, [storageKey, total]);
+
+  useEffect(() => {
+    if (restored.current) sessionStorage.setItem(`lesson-step:${storageKey}`, String(step));
+  }, [step, storageKey]);
+
+  function go(next: number) {
+    if (next < 0 || next >= total || next === step) return;
+    setStep(next);
+    const y = (top.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 90;
+    if (window.scrollY > y) window.scrollTo({ top: y, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, [contenteditable='true'], .cm-editor")) return;
+      if (e.key === "ArrowRight") go(step + 1);
+      if (e.key === "ArrowLeft") go(step - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const last = step === total - 1;
+
+  const card = (i: number) =>
+    i === total - 1 ? (
+          <section className="rounded-[26px] border border-line bg-panel p-7 sm:p-9 text-center">
+            <span className="mx-auto w-14 h-14 rounded-full bg-success-tint text-success inline-flex items-center justify-center" aria-hidden>
+              <svg viewBox="0 0 24 24" className="w-7 h-7">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <h2 className="mt-4 text-xl font-semibold text-ink">You&apos;ve finished the lesson</h2>
+            <p className="mt-2 text-[14px] text-ink-muted">Now check yourself. Aim for 100% before moving on to the next topic.</p>
+            <ul className="mt-6 grid gap-1.5 text-left max-w-md mx-auto">
+              {steps.map((s, j) => (
+                <li key={j}>
+                  <button
+                    type="button"
+                    onClick={() => go(j)}
+                    className="w-full flex items-center gap-2.5 rounded-control px-3 py-2 text-[13px] text-ink hover:bg-subtle transition-colors text-left"
+                  >
+                    <span className="w-5 h-5 shrink-0 rounded-full bg-success-tint text-success text-[11px] inline-flex items-center justify-center">✓</span>
+                    {s.heading}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+              {testHref ? (
+                <Link
+                  href={testHref}
+                  className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-primary text-on-solid text-[14px] font-semibold hover:bg-primary-hover transition-colors"
+                >
+                  Take the topic test
+                </Link>
+              ) : (
+                <span className="text-sm text-ink-muted">Topic test coming soon</span>
+              )}
+              <Link href={backHref} className="text-[13px] text-ink-muted hover:text-ink transition-colors">
+                {backLabel}
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-[26px] border border-line bg-panel p-6 sm:p-9">
+            <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
+              {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
+            </p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink lesson-rise" style={{ animationDelay: "90ms" }}>
+              {steps[i].heading}
+            </h2>
+            <div className="mt-5 lesson-rise" style={{ animationDelay: "170ms" }}>
+              {steps[i].body}
+            </div>
+            {extras?.[i]?.context && <MoreContext items={extras[i].context!} />}
+          </section>
+    );
+
+  return (
+    <div ref={top} className="scroll-mt-24">
+      {/* Progress */}
+      {header && (
+        <div className={`mb-8 ${colMargin} flex items-start gap-6`}>
+          <div className="min-w-0 flex-1">{header}</div>
+          {extras && <TipsToggle on={tipsOn} />}
+        </div>
+      )}
+
+      <div className={`mb-5 ${colMargin}`}>
+        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-muted mb-2">
+          <span className="truncate pr-4">{last ? "Ready for the test" : steps[step].heading}</span>
+          <span className="shrink-0">
+            <span className="tabular-nums">{last ? "All concepts done" : `Concept ${step + 1} of ${steps.length}`}</span>
+          </span>
+        </div>
+        <div className="flex gap-1.5" role="tablist" aria-label="Lesson concepts">
+          {Array.from({ length: total }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === step}
+              aria-label={i < steps.length ? steps[i].heading : "Ready for the test"}
+              title={i < steps.length ? steps[i].heading : "Ready for the test"}
+              onClick={() => go(i)}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? "bg-primary" : "bg-ink/15 hover:bg-ink/30"}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Previous · current concept · Next — round buttons at the sides on large screens */}
+      <div
+        className={`lg:grid lg:grid-cols-[56px_minmax(0,1fr)_56px] lg:gap-6 lg:items-start ${
+          extras ? "xl:grid-cols-[300px_56px_minmax(0,1fr)_56px_300px] 2xl:grid-cols-[340px_56px_minmax(0,1fr)_56px_340px]" : ""
+        }`}
+      >
+        {extras && (
+          <aside key={`l${step}`} className="hidden xl:block sticky top-24 lesson-pop" style={{ animationDelay: "120ms" }}>
+            {showTips && extras[step] && <Takeaways extra={extras[step]} />}
+          </aside>
+        )}
+          <button
+            type="button"
+            onClick={() => go(step - 1)}
+            disabled={step === 0}
+            aria-label="Previous concept"
+            title="Previous concept"
+            className="hidden lg:inline-flex sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full border border-line bg-panel text-ink hover:bg-subtle items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none"
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        <div key={step} className="lesson-pop min-w-0">
+          {card(step)}
+        </div>
+          <button
+            type="button"
+            onClick={() => go(step + 1)}
+            disabled={last}
+            aria-label="Next concept"
+            title="Next concept"
+            className="hidden lg:inline-flex sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full bg-primary text-on-solid hover:bg-primary-hover shadow-sm items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none"
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        {extras && (
+          <aside key={`r${step}`} className="hidden xl:block sticky top-24 lesson-pop" style={{ animationDelay: "200ms" }}>
+            {showTips && extras[step] && <QuickCheck extra={extras[step]} />}
+          </aside>
+        )}
+      </div>
+
+      {/* Back / Next (small screens) */}
+      <div className="mt-6 flex lg:hidden items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => go(step - 1)}
+          disabled={step === 0}
+          className="inline-flex items-center gap-2 h-11 px-5 rounded-full border border-line bg-panel text-[14px] font-medium text-ink hover:bg-subtle disabled:opacity-0 disabled:pointer-events-none transition-all"
+        >
+          <span aria-hidden>←</span> Previous
+        </button>
+        {!last && (
+          <button
+            type="button"
+            onClick={() => go(step + 1)}
+            className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-on-solid text-[14px] font-semibold hover:bg-primary-hover transition-colors"
+          >
+            {step === steps.length - 1 ? "Finish lesson" : "Next concept"} <span aria-hidden>→</span>
+          </button>
+        )}
+      </div>
+      <p className="mt-4 text-center text-[11px] text-ink-soft hidden sm:block">Tip: use ← and → to move between concepts</p>
+    </div>
+  );
+}
+
+// Tips on/off lives in localStorage; components re-read it when it changes.
+const TIPS_KEY = "lesson-tips";
+const subscribeTips = (cb: () => void) => {
+  window.addEventListener(TIPS_KEY, cb);
+  return () => window.removeEventListener(TIPS_KEY, cb);
+};
+const readTips = () => localStorage.getItem(TIPS_KEY) !== "off";
+function setTips(on: boolean) {
+  localStorage.setItem(TIPS_KEY, on ? "on" : "off");
+  window.dispatchEvent(new Event(TIPS_KEY));
+}
+
+/** Tips on/off: a pill in the top right of the lesson header (wide screens, where the panels show). */
+function TipsToggle({ on }: { on: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setTips(!on)}
+      title="Show or hide the takeaways and quick check beside each concept"
+      className={`hidden xl:inline-flex shrink-0 items-center gap-2.5 h-10 pl-3.5 pr-2 rounded-full border text-[13px] font-medium transition-colors ${
+        on ? "border-warning/40 bg-warning-tint text-ink" : "border-line bg-panel text-ink-muted hover:text-ink"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className={`w-4 h-4 ${on ? "text-warning" : ""}`} aria-hidden>
+        <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      Tips {on ? "on" : "off"}
+      <span className={`relative w-9 h-5 rounded-full transition-colors ${on ? "bg-primary" : "bg-ink/15"}`} aria-hidden>
+        <span className={`absolute top-[3px] w-[14px] h-[14px] rounded-full bg-panel shadow-sm transition-[left] duration-200 ${on ? "left-[19px]" : "left-[3px]"}`} />
+      </span>
+    </button>
+  );
+}
+
+/** Panel text: anything in backticks is shown as a code chip so it stands out from the words. */
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(`[^`]+`)/).map((part, i) =>
+        part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+          part.length > 26 ? (
+            // Longer code gets its own little block so it can wrap instead of running out of the panel.
+            <code key={i} className="block my-1.5 font-mono text-[0.88em] leading-relaxed text-primary bg-tint rounded-control px-2.5 py-1.5 whitespace-pre-wrap break-words">
+              {part.slice(1, -1)}
+            </code>
+          ) : (
+            <code key={i} className="font-mono text-[0.9em] text-primary bg-tint rounded-xs px-1 py-px whitespace-nowrap">
+              {part.slice(1, -1)}
+            </code>
+          )
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+/** Runnable examples (JS, Python, SQL…) get the editor with a Run button, like the lesson code. */
+function ContextCode({ code }: { code: string }) {
+  const lang = detectLang(code);
+  return lang ? <CodePlayground code={code} lang={lang} /> : <CodeCard code={code} wrap={false} />;
+}
+
+/** "Need more context?" — beginner explanations of terms the concept uses, one open at a time. */
+function MoreContext({ items }: { items: NonNullable<ConceptExtra["context"]> }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <div className="mt-8 pt-6 border-t border-line">
+      <p className="text-[13px] font-semibold text-ink">Need more context?</p>
+      <p className="text-[12px] text-ink-muted mt-0.5">Terms used above, explained with an example.</p>
+      <div className="mt-3 divide-y divide-line rounded-card border border-line overflow-hidden">
+        {items.map((item, i) => {
+          const on = open === i;
+          return (
+            <div key={i}>
+              <button
+                type="button"
+                onClick={() => setOpen(on ? null : i)}
+                aria-expanded={on}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-[14px] font-medium text-ink hover:bg-subtle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/20"
+              >
+                <svg viewBox="0 0 16 16" className={`w-3.5 h-3.5 shrink-0 text-ink-muted transition-transform duration-300 ${on ? "rotate-0" : "-rotate-90"}`} aria-hidden>
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <Inline text={item.term} />
+              </button>
+              <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} inert={!on}>
+                <div className="overflow-hidden">
+                  <div className="px-4 pb-4 pl-[42px] space-y-3">
+                    <p className="text-[14px] leading-relaxed text-ink">
+                      <Inline text={item.explain} />
+                    </p>
+                    {item.example && (
+                      <div className="rounded-control border border-line bg-subtle px-3.5 py-2.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">Example</p>
+                        <p className="text-[14px] leading-relaxed text-ink">
+                          <Inline text={item.example} />
+                        </p>
+                      </div>
+                    )}
+                    {item.code && <ContextCode code={item.code} />}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Left panel: the concept's key takeaways. */
+function Takeaways({ extra }: { extra: ConceptExtra }) {
+  return (
+    <div className="rounded-[22px] border border-line bg-panel p-6">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Remember</p>
+      <ul className="mt-3 space-y-3">
+        {extra.takeaways.map((t, i) => (
+          <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-ink">
+            <span className="mt-2 w-1.5 h-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+            <span className="min-w-0">
+              <Inline text={t} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Right panel: a one-line self-check (tap to reveal) and the common mistake to watch for. */
+function QuickCheck({ extra }: { extra: ConceptExtra }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="space-y-3">
+      <div className="rounded-[22px] border border-line bg-panel p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Quick check</p>
+        <p className="mt-3 text-[14px] leading-relaxed text-ink font-medium"><Inline text={extra.check.q} /></p>
+        {shown && (
+          <p className="mt-3 rounded-control bg-success-tint border border-success/25 px-3.5 py-2.5 text-[14px] leading-relaxed text-ink lesson-rise"><Inline text={extra.check.a} /></p>
+        )}
+        <button
+          type="button"
+          onClick={() => setShown((s) => !s)}
+          aria-expanded={shown}
+          className="mt-3 w-full h-9 rounded-full border border-line text-[12px] font-medium text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
+        >
+          {shown ? "Hide answer" : "Show answer"}
+        </button>
+      </div>
+      {extra.watchOut && (
+        <div className="rounded-[22px] border border-warning/30 bg-warning-tint p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">Watch out</p>
+          <p className="mt-2.5 text-[14px] leading-relaxed text-ink"><Inline text={extra.watchOut} /></p>
+        </div>
+      )}
+    </div>
+  );
+}

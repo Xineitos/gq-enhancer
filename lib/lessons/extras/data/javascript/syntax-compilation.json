@@ -1,0 +1,253 @@
+[
+  {
+    "takeaways": [
+      "Scope decides where a variable can be used.",
+      "Hoisting decides when it can be used.",
+      "Closures let a function keep using outer variables."
+    ],
+    "check": {
+      "q": "Why can a function declaration be called before the line it's written on?",
+      "a": "Function declarations are fully hoisted."
+    },
+    "watchOut": "Knowing why the loop bug happens matters more than memorising the `let` fix.",
+    "context": [
+      {
+        "term": "Scope",
+        "explain": "Scope is the part of your code where a variable can be used. A variable made inside a function only exists inside that function — code outside it can't see it.",
+        "code": "function greet() {\n  const name = \"Ana\";   // only exists inside greet\n  console.log(name);    // Ana\n}\ngreet();\nconsole.log(name);      // ReferenceError: name is not defined"
+      },
+      {
+        "term": "Hoisting",
+        "explain": "Before your code runs, JavaScript scans it and sets up every declaration first. That's why some things can be used on a line above where they're written. The next concepts show exactly which ones.",
+        "code": "sayHi(); // works, even though it's written below\n\nfunction sayHi() {\n  console.log(\"Hi!\");\n}"
+      },
+      {
+        "term": "Closure",
+        "explain": "A closure is a function that still remembers the variables around it, even after the code that created them has finished. You'll see a full example in the Closures concept.",
+        "code": "function makeGreeter(name) {\n  return function () {\n    console.log(\"Hello, \" + name);\n  };\n}\n\nconst greetAna = makeGreeter(\"Ana\"); // makeGreeter has finished...\ngreetAna(); // ...but this still remembers name: Hello, Ana"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`var`: function-scoped, hoisted as `undefined`.",
+      "`let` / `const`: block-scoped, in the TDZ until their line runs.",
+      "`const` stops reassignment — not changes to an object's contents."
+    ],
+    "check": {
+      "q": "`const obj = { a: 1 }; obj.a = 2;` — does this throw?",
+      "a": "No. `const` stops `obj` being reassigned, not its properties changing."
+    },
+    "watchOut": "Reading a `let` or `const` before its line throws a `ReferenceError` — it doesn't give `undefined`.",
+    "context": [
+      {
+        "term": "Function-scoped vs block-scoped",
+        "explain": "A block is any code between `{ }` — an `if`, a loop, a function body. `let` and `const` only exist inside the nearest block. `var` ignores blocks and belongs to the whole function around it.",
+        "code": "if (true) {\n  var a = 1;\n  let b = 2;\n}\nconsole.log(a); // 1 — var leaked out of the if block\nconsole.log(b); // ReferenceError — b only lived inside the block"
+      },
+      {
+        "term": "Temporal Dead Zone (TDZ)",
+        "explain": "The stretch of code between the start of a block and the line where a `let` or `const` is declared. The variable exists, but touching it there throws a `ReferenceError` — JavaScript is stopping you from using it before it has a value.",
+        "code": "function demo() {\n  // TDZ for score starts here\n  console.log(score); // ReferenceError\n  let score = 10;     // TDZ ends — score can be used from here on\n}\ndemo();"
+      },
+      {
+        "term": "Reassignment",
+        "explain": "Pointing a variable at a completely new value with `=`. `const` forbids this — once a `const` has a value, `=` can't give it another one.",
+        "code": "let count = 1;\ncount = 2;          // fine — let allows reassignment\n\nconst limit = 5;\nlimit = 6;          // TypeError: Assignment to constant variable"
+      },
+      {
+        "term": "Immutable (and why const isn't)",
+        "explain": "Immutable means \"can't be changed after it's created\". `const` does NOT make an object immutable: it only stops the variable being pointed at a different object. The object it points to can still have its properties added, changed or removed.",
+        "code": "const user = { name: \"Ana\" };\nuser.name = \"Bo\";       // allowed — changes the object's contents\nuser.age = 30;          // allowed — adds a property\nconsole.log(user);      // { name: \"Bo\", age: 30 }\n\nuser = { name: \"Cy\" };  // TypeError — that's reassignment, which const forbids"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Function declarations are hoisted completely.",
+      "`var` is hoisted, but as `undefined`.",
+      "A function expression stored in a `var` can't be called before its line."
+    ],
+    "check": {
+      "q": "`sayHi()` runs before `var sayHi = function () {}`. What happens?",
+      "a": "`TypeError: sayHi is not a function` — it's still `undefined`."
+    },
+    "watchOut": "`let` and `const` are hoisted too — they just sit in the Temporal Dead Zone.",
+    "context": [
+      {
+        "term": "Function declaration vs function expression",
+        "explain": "A declaration starts with the word `function` and has a name. An expression creates a function and stores it in a variable. Only declarations are fully hoisted.",
+        "code": "// declaration — can be called before this line\nfunction add(a, b) {\n  return a + b;\n}\n\n// expression — the function is stored in a variable\nconst multiply = function (a, b) {\n  return a * b;\n};"
+      },
+      {
+        "term": "Why a var function expression gives a TypeError",
+        "explain": "The `var` is hoisted with the value `undefined`. Calling it early means calling `undefined()` — and `undefined` isn't a function, so JavaScript throws a `TypeError` (not a `ReferenceError`).",
+        "code": "console.log(typeof sayHi); // undefined — the var exists but has no function yet\n\nvar sayHi = function () {\n  console.log(\"Hi\");\n};\n\nsayHi(); // works now: Hi"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A closure keeps access to its outer variables after the outer function returns.",
+      "Every function in JavaScript forms a closure.",
+      "Closures give you private data and factory functions."
+    ],
+    "check": {
+      "q": "In `makeCounter`, can code outside read `count` directly?",
+      "a": "No — only through the returned `increment()` and `getCount()`."
+    },
+    "watchOut": "`count` lives on after `makeCounter()` returns — that's the closure, not a global.",
+    "context": [
+      {
+        "term": "Outer scope",
+        "explain": "The variables that surround a function — the ones in the function (or file) it was written inside. An inner function can always read and update its outer scope's variables.",
+        "code": "const greeting = \"Hi\";          // outer scope\n\nfunction greet(name) {\n  console.log(greeting + \", \" + name); // reads greeting from outside\n}\n\ngreet(\"Bo\"); // Hi, Bo"
+      },
+      {
+        "term": "Factory function",
+        "explain": "A normal function that builds and returns something new each time it's called. `makeCounter()` is a factory: every call creates a brand-new `count` and a new pair of functions that use it.",
+        "code": "function makeCounter() {\n  let count = 0;\n  return {\n    increment() { count++; },\n    getCount() { return count; }\n  };\n}\n\nconst a = makeCounter();\nconst b = makeCounter();\na.increment();\na.increment();\nb.increment();\nconsole.log(a.getCount()); // 2\nconsole.log(b.getCount()); // 1 — b has its own count"
+      },
+      {
+        "term": "Data privacy",
+        "explain": "Keeping a value hidden so only certain functions can change it. Nothing outside `makeCounter` can write `count = 1000` — the only way in is through `increment()` and `getCount()`.",
+        "code": "function makeWallet() {\n  let balance = 0;                 // private — nothing outside can reach it\n  return {\n    deposit(n) { balance += n; },\n    getBalance() { return balance; }\n  };\n}\n\nconst wallet = makeWallet();\nwallet.deposit(50);\nconsole.log(wallet.getBalance()); // 50\nconsole.log(wallet.balance);      // undefined — no way in from outside"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`let` and `const` live only inside the `{ }` they're declared in.",
+      "`var` leaks out of blocks (but not out of functions).",
+      "`let` in a `for` loop creates a new binding each iteration."
+    ],
+    "check": {
+      "q": "`for (var k = 0; k < 3; k++) setTimeout(() => console.log(k), 0)` — what's logged?",
+      "a": "`3 3 3` — every callback shares the same `var k`."
+    },
+    "watchOut": "Swap `var` for `let` in the loop and you get `0 1 2`.",
+    "context": [
+      {
+        "term": "Binding",
+        "explain": "The connection between a variable name and the value it holds. With `let`, each loop round gets its own fresh `k` binding, so every callback remembers a different value. With `var` there's only one `k`, shared by all of them.",
+        "code": "for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(\"let\", i), 0); // 0, 1, 2 — a new i each round\n}\nfor (var j = 0; j < 3; j++) {\n  setTimeout(() => console.log(\"var\", j), 0); // 3, 3, 3 — one shared j\n}"
+      },
+      {
+        "term": "Why the callbacks run after the loop",
+        "explain": "`setTimeout(fn, 0)` doesn't run `fn` immediately — it schedules it to run once the current code has finished. By then the `var` loop has already ended and `k` is `3`.",
+        "code": "console.log(\"first\");\nsetTimeout(() => console.log(\"third — runs after everything else\"), 0);\nconsole.log(\"second\");"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "They don't have their own `this` — they use the `this` of the code around them.",
+      "They don't have an `arguments` object — use `...args` instead.",
+      "They can't be called with `new`; a one-expression body returns automatically."
+    ],
+    "check": {
+      "q": "Why is the object wrapped in `( )` in `id => ({ id, active: true })`?",
+      "a": "Without `( )`, the `{ }` would be read as a function body, not an object."
+    },
+    "watchOut": "A regular function passed to `setInterval` loses `this` — the arrow version keeps it.",
+    "context": [
+      {
+        "term": "`this` and lexical scope",
+        "explain": "`this` refers to the object a function is working with — inside `timer.start()`, `this` is `timer`. A regular function decides its `this` by how it's called. An arrow function is \"lexical\": it borrows the `this` of the code it was written in, so inside a method it stays the object.",
+        "code": "const timer = {\n  seconds: 0,\n  start() {\n    const tick = () => {\n      this.seconds++;               // arrow: this is still timer\n      console.log(this.seconds);\n    };\n    tick();\n    tick();\n  }\n};\n\ntimer.start(); // 1, 2"
+      },
+      {
+        "term": "Constructor",
+        "explain": "A function you call with `new` to create an object, like `new Date()` or `new Timer()`. Arrow functions can't do this, so `new` on one throws a `TypeError`.",
+        "code": "function Person(name) {\n  this.name = name;\n}\nconst ana = new Person(\"Ana\");  // regular function: works\nconsole.log(ana.name);          // Ana\n\nconst Pet = (name) => { this.name = name; };\nnew Pet(\"Rex\");                 // TypeError: Pet is not a constructor"
+      },
+      {
+        "term": "Rest parameters (`...args`)",
+        "explain": "`...args` collects all the arguments passed to a function into a real array. It's the modern replacement for the old `arguments` object, and it works in arrow functions.",
+        "code": "const total = (...nums) => nums.reduce((sum, n) => sum + n, 0);\nconsole.log(total(1, 2, 3)); // 6"
+      },
+      {
+        "term": "Implicit return",
+        "explain": "If an arrow function's body is a single expression (no `{ }`), its value is returned automatically — no `return` needed. Add `{ }` and you must write `return` yourself.",
+        "code": "const double = x => x * 2;           // returns x * 2\nconst doubleToo = x => { x * 2; };    // returns undefined — braces need return\nconsole.log(double(4));    // 8\nconsole.log(doubleToo(4)); // undefined"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Exactly six falsy values: `false`, `0`, `\"\"`, `null`, `undefined`, `NaN`.",
+      "`[]`, `{}` and `\"0\"` are all truthy.",
+      "Check `items.length`, not `items`, to see if an array is empty."
+    ],
+    "check": {
+      "q": "What is `Boolean([])`?",
+      "a": "`true` — an empty array is still truthy."
+    },
+    "watchOut": "`count || \"No items\"` hides a real `0`. Use `??` when `0` is a valid value.",
+    "context": [
+      {
+        "term": "Boolean context",
+        "explain": "Any place JavaScript needs a yes/no answer — an `if`, a ternary `? :`, `&&`, `||`, `!`. Whatever value you put there is treated as either truthy (yes) or falsy (no).",
+        "code": "const name = \"\";\nif (name) {\n  console.log(\"Hello \" + name);\n} else {\n  console.log(\"No name given\");   // runs — \"\" is falsy\n}\n\nconst items = [1, 2];\nconsole.log(items.length ? \"has items\" : \"empty\"); // has items"
+      },
+      {
+        "term": "`NaN`",
+        "explain": "Short for \"Not a Number\" — the result of maths that can't produce a real number, like `Number(\"hello\")` or `0 / 0`. It's one of the six falsy values.",
+        "code": "const age = Number(\"twenty\");\nconsole.log(age);           // NaN — \"twenty\" isn't a number\nconsole.log(Boolean(age));  // false — NaN is falsy\nconsole.log(age === NaN);   // false — NaN isn't even equal to itself"
+      },
+      {
+        "term": "Why `\"0\"` is truthy",
+        "explain": "Only the empty string `\"\"` is falsy. `\"0\"` is a string with one character in it, so it counts as truthy — even though the number `0` is falsy.",
+        "code": "console.log(Boolean(0));    // false — the number zero\nconsole.log(Boolean(\"0\"));  // true  — a string with one character\nconsole.log(Boolean(\"\"));   // false — the only falsy string"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`?.` gives `undefined` instead of throwing on `null` or `undefined`.",
+      "It works for properties, method calls and array indexes.",
+      "`??` falls back only on `null` or `undefined` — not on `0`, `false` or `\"\"`."
+    ],
+    "check": {
+      "q": "`const name = \"\";` What is `name ?? \"Guest\"`?",
+      "a": "`\"\"` — an empty string isn't `null` or `undefined`, so `??` keeps it."
+    },
+    "watchOut": "Use `||` when any falsy value should fall back; `??` when only a missing value should.",
+    "context": [
+      {
+        "term": "Short-circuit",
+        "explain": "Stopping early. When `?.` hits `null` or `undefined`, it stops right there and returns `undefined` instead of trying to read the next property (which would crash).",
+        "code": "const user = null;\nconsole.log(user?.address?.city); // undefined — stops at user, no crash\n\nconst admin = { address: { city: \"Lisbon\" } };\nconsole.log(admin?.address?.city); // Lisbon"
+      },
+      {
+        "term": "Nullish",
+        "explain": "A value is \"nullish\" if it is `null` or `undefined` — the two ways JavaScript says \"nothing here\". `??` only reacts to nullish values, which is why it keeps `0`, `false` and `\"\"`.",
+        "code": "console.log(null ?? \"default\");      // default\nconsole.log(undefined ?? \"default\"); // default\nconsole.log(0 ?? \"default\");         // 0  — not nullish, kept\nconsole.log(\"\" ?? \"default\");        // \"\" — not nullish, kept"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`&&` returns the first falsy value, or the last value.",
+      "`||` returns the first truthy value, or the last value.",
+      "The result isn't always a boolean — it's one of the operands."
+    ],
+    "check": {
+      "q": "What does `0 && \"world\"` return?",
+      "a": "`0` — the first falsy value, so it short-circuits."
+    },
+    "watchOut": "`{count && <Badge />}` renders `0` on screen. Use `count > 0` or `!!count`.",
+    "context": [
+      {
+        "term": "Operand",
+        "explain": "A value an operator works on. In `a && b`, `a` and `b` are the operands. `&&` and `||` hand back one of their operands — not a fresh `true` / `false`.",
+        "code": "console.log(\"hi\" && 5);   // 5\nconsole.log(null || \"x\"); // x\nconsole.log(0 && \"x\");    // 0"
+      },
+      {
+        "term": "`!!` (double not)",
+        "explain": "`!` turns a value into its opposite boolean; doing it twice turns any value into a real `true` or `false`. `!!0` is `false`, `!!\"hi\"` is `true`.",
+        "code": "console.log(!!0);       // false\nconsole.log(!!\"hi\");    // true\nconsole.log(!![]);      // true\n\nconst count = 0;\nconsole.log(count && \"badge\");   // 0 — would show 0 on screen\nconsole.log(!!count && \"badge\"); // false — React shows nothing"
+      }
+    ]
+  }
+]

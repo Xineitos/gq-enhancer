@@ -259,6 +259,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
           onSubmit={handleSubmit}
           flagged={flagged}
           score={score}
+          finishHref={`/topics/${subject}/${topicSlug}`}
         />
       </aside>
     </div>
