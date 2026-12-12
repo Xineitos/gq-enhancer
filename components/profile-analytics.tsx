@@ -107,7 +107,9 @@ export default function ProfileAnalytics({
     .sort((a, b) => at(b.r) - at(a.r))
     .slice(0, 6);
 
-  const card = "rounded-[22px] border border-line bg-panel";
+  const card = "rounded-[22px] border border-line bg-panel tile-pop";
+  // Cards pop in one after another, roughly left-to-right, top-to-bottom.
+  const pop = (ms: number) => ({ animationDelay: `${ms}ms` });
   const stats = [
     { label: "Topic tests", value: topicResults.length, sub: `+${topicResults.filter((r) => at(r) >= weekAgo).length} this week`, icon: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" },
     {
@@ -135,8 +137,8 @@ export default function ProfileAnalytics({
           weekly activity and "By learning path" end on the same line. */}
       <div className="min-w-0 space-y-5 xl:space-y-0 xl:flex xl:flex-col xl:gap-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          {stats.map((s) => (
-            <div key={s.label} className={`${card} p-5`}>
+          {stats.map((s, i) => (
+            <div key={s.label} className={`${card} p-5`} style={pop(i * 60)}>
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-full bg-tint text-ink inline-flex items-center justify-center" aria-hidden>
                   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
@@ -152,7 +154,7 @@ export default function ProfileAnalytics({
         </div>
 
         {/* Weekly activity — grows so its bottom meets the bottom of "By learning path" */}
-        <section className={`${card} p-6 xl:flex-1`}>
+        <section className={`${card} p-6 xl:flex-1`} style={pop(180)}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[15px] font-semibold text-ink">Weekly activity</h2>
             <span className="text-[12px] text-ink-muted">Last 7 days</span>
@@ -201,7 +203,7 @@ export default function ProfileAnalytics({
         </section>
       </div>
       <div className="space-y-5 xl:space-y-0 xl:flex xl:flex-col xl:gap-5">
-        <section className={`${card} p-6 text-center shrink-0`}>
+        <section className={`${card} p-6 text-center shrink-0`} style={pop(90)}>
           {avatarUrl ? (
             <Image src={avatarUrl} alt={name} width={80} height={80} className="mx-auto rounded-full ring-4 ring-tint" />
           ) : (
@@ -215,7 +217,7 @@ export default function ProfileAnalytics({
           <p className="text-[12px] text-ink-muted mt-1">tests taken · member since {memberSince}</p>
         </section>
 
-        <section className={`${card} p-6 xl:flex-1`}>
+        <section className={`${card} p-6 xl:flex-1`} style={pop(220)}>
           <h2 className="text-[15px] font-semibold text-ink">By learning path</h2>
           {pathRows.length === 0 ? (
             <p className="mt-3 text-[13px] text-ink-muted">Take a test to see your paths here.</p>
@@ -242,7 +244,7 @@ export default function ProfileAnalytics({
       <div className="min-w-0">
         {/* Score breakdown · Recent activity */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-5">
-          <section className={`${card} p-6`}>
+          <section className={`${card} p-6`} style={pop(300)}>
             <h2 className="text-[15px] font-semibold text-ink">Score breakdown</h2>
             <div className="mt-4 space-y-3.5">
               {buckets.map((b) => (
@@ -261,7 +263,7 @@ export default function ProfileAnalytics({
             </div>
           </section>
 
-          <section className={`${card} p-6`}>
+          <section className={`${card} p-6`} style={pop(360)}>
             <h2 className="text-[15px] font-semibold text-ink">Recent activity</h2>
             {recent.length === 0 ? (
               <p className="mt-3 text-[13px] text-ink-muted">No tests taken yet.</p>

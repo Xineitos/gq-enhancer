@@ -28,7 +28,7 @@ export default function PanelCard({
   // Bumped on every open so the tiles inside pop in again (the body re-mounts with a new key).
   const [opened, setOpened] = useState(0);
   return (
-    <section className="rounded-[22px] border border-line bg-panel p-6">
+    <section className="tile-pop rounded-[22px] border border-line bg-panel p-6" style={{ animationDelay: "480ms" }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"

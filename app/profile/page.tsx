@@ -12,7 +12,6 @@ import TestHistory from "@/components/test-history";
 import { reviewList } from "@/lib/pools/review-list";
 import { stillMissedIn, topicProgress } from "@/lib/pools/progress";
 import ToReviewCard from "@/components/to-review-card";
-import AreaDrill from "@/components/area-drill";
 import PanelCard from "@/components/panel-card";
 import { getMasterSpec, masterSpecsForPath, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
@@ -234,7 +233,7 @@ export default async function ProfilePage() {
     };
   });
   const masterCard = masterTiles.length > 0 && (
-    <section className="rounded-[22px] border border-line bg-panel p-6 xl:h-full xl:flex xl:flex-col">
+    <section style={{ animationDelay: "420ms" }} className="tile-pop rounded-[22px] border border-line bg-panel p-6 xl:h-full xl:flex xl:flex-col">
       <h2 className="text-[15px] font-semibold text-ink shrink-0">
         Master tests <span className="text-ink-soft font-normal text-[13px]">· {masterTiles.length}</span>
       </h2>
@@ -339,37 +338,39 @@ export default async function ProfilePage() {
                   title={<span className="text-sm font-semibold text-ink">{cp.name}</span>}
                   meta={<span className="text-xs text-ink-soft">{attempted} / {total} attempted</span>}
                 >
-                  <AreaDrill
-                    areas={sections.map(({ spec, areas }) => {
+                  {/* One tile per skill area; a tile opens that area's page, where its topics pop in. */}
+                  <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+                    {sections.map(({ spec, areas }) => {
                       const keys = [...new Set(areas.flatMap((a) => a.topics).map((t) => { const x = topicTarget(spec.path.id, t); return `${x.subject}/${x.slug}`; }))];
                       const tried = keys.filter((k) => topicMap.has(k)).length;
-                      return {
-                        key: spec.key,
-                        name: `${spec.domain.name} · ${spec.path.label}`,
-                        text: SUBJECTS[spec.path.id]?.text ?? "text-ink",
-                        meta: `${tried} / ${keys.length} attempted`,
-                        bar: keys.length ? Math.round((tried / keys.length) * 100) : 0,
-                        content: (
-                        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
-                          {areas.flatMap((a) => a.topics).map((t) => {
-                            const { subject, slug } = topicTarget(spec.path.id, t);
-                            const attempts = topicMap.get(`${subject}/${slug}`) ?? [];
-                            return (
-                              <TopicTile
-                                key={`${subject}/${slug}`}
-                                title={t.title}
-                                testHref={`/topics/${subject}/${slug}/test?path=${spec.path.id}&cp=${cp.id}`}
-                                attempts={attempts.length}
-                                best={bestOf(subject, slug)}
-                                missed={missedOf(subject, slug)}
-                              />
-                            );
-                          })}
-                        </div>
-                        ),
-                      };
+                      const pctTried = keys.length ? Math.round((tried / keys.length) * 100) : 0;
+                      return (
+                        <Link
+                          key={spec.key}
+                          href={`/learning-paths?custom=${cp.id}&tab=topics&domain=${spec.path.id}.${spec.domainSlug}`}
+                          className="group block rounded-[14px] border border-line bg-panel px-3.5 pt-2.5 pb-3 hover:border-primary/40 hover:-translate-y-0.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="min-w-0">
+                              <span className={`block text-[12px] font-semibold uppercase tracking-wider leading-snug ${SUBJECTS[spec.path.id]?.text ?? "text-ink"}`}>
+                                {spec.domain.name}
+                              </span>
+                              <span className="block text-[11px] text-ink-muted">{spec.path.label}</span>
+                            </span>
+                            <span className="shrink-0 text-ink-muted group-hover:text-ink transition-colors" aria-hidden>
+                              →
+                            </span>
+                          </span>
+                          <span className="mt-1 block text-[11px] text-ink-muted">
+                            {tried} / {keys.length} attempted
+                          </span>
+                          <span className="mt-2 block h-1 rounded-full bg-tint overflow-hidden">
+                            <span className="block h-full bg-primary" style={{ width: `${Math.max(pctTried, pctTried > 0 ? 4 : 0)}%` }} />
+                          </span>
+                        </Link>
+                      );
                     })}
-                  />
+                  </div>
                 </Collapsible>
               );
             })}
