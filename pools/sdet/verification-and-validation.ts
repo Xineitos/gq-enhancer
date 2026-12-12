@@ -53,7 +53,7 @@ export const pool: TopicPool = {
     q(D, "'Does it match the spec?' belongs to?", ["Validation", "Verification", "UAT", "Beta"], 1, "Conformance."),
     q(D, "'Does it meet the user's need?' belongs to?", ["Verification", "Validation", "Inspection", "Linting"], 1, "Fitness."),
     q(D, "Which finds defects before code is executed?", ["Validation", "Verification", "Beta", "UAT"], 1, "Static."),
-    q(D, "Unit tests checking a method matches its design are mainly?", ["Validation", "Verification", "UAT", "Beta"], 1, "Conformance to detailed design."),
+    q(D, "Unit tests checking a method matches its design are mainly?", ["Validation", "Verification", "UAT", "Beta"], 1, "They check the code conforms to its detailed design — that's verification, even though they execute code."),
     q(D, "Which is cheaper per defect found?", ["Late validation", "Early verification", "Production incidents", "They're equal"], 1, "Earlier is cheaper."),
     q(D, "Do you need both verification and validation?", ["No — either one is enough on its own", "Yes — they catch different problems", "Only verification really matters", "Only validation really matters"], 1, "Complementary."),
     q(D, "An inspection of the requirements document is an example of?", ["Validation", "Verification", "UAT", "Load testing"], 1, "Static review."),

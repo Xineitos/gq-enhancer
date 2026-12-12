@@ -36,7 +36,7 @@ export const pool: TopicPool = {
     q(C, "For integers, the BVA step is?", ["0.1", "1", "10", "0.01"], 1, "Nearest integer."),
     q(C, "For money with cents, the step is?", ["$1", "$0.01", "$10", "$0.10"], 1, "Smallest unit."),
     q(C, "Boundary values for 'at least $50.00' with cents?", ["49, 50", "49.99, 50.00", "45, 55", "0, 50"], 1, "Cent precision."),
-    q(C, "For string length 3–15, the step is?", ["1 character", "5 characters", "0.5 characters", "1 word"], 1, "Length ±1."),
+    q(C, "For string length 3–15, the step is?", ["1 character", "5 characters", "0.5 characters", "1 word"], 0, "Lengths are whole characters, so the step is 1: test 2, 3, 15 and 16 characters."),
     q(C, "For a date range, the step is usually?", ["1 year", "1 day", "1 month", "1 hour always"], 1, "Day granularity."),
     q(C, "Why ask about precision before choosing boundaries?", ["It's only a style preference for testers", "The 'nearest value' depends on storage", "It isn't needed for numeric fields", "To slow the analysis down on purpose"], 1, "Decimal places matter."),
     q(C, "A field stores 2 decimals: 0.00–1.00. Upper 2-value boundaries?", ["1, 2", "1.00, 1.01", "0.99, 1", "0.5, 1.5"], 1, "Step 0.01."),
