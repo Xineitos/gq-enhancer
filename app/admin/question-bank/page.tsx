@@ -7,7 +7,7 @@ import { getPoolCounts } from "@/lib/pools/counts";
 import { learningPaths } from "@/lib/paths/data";
 import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS } from "@/lib/subjects";
-import Collapsible from "@/components/collapsible";
+import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PoolQuestionCard from "@/components/admin/pool-question-card";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
 import { pathTopicGroups, pathsUsingTopic, type NavTopic } from "@/lib/pools/path-topics";
@@ -34,16 +34,6 @@ interface QuestionRow {
   section: string | null;
   status: "draft" | "active" | "retired";
   updated_at: string;
-}
-
-function poolBadge(active: number) {
-  if (active === 0) return <span className="text-xs text-ink-soft">No pool yet</span>;
-  const full = active >= POOL_SIZE;
-  return (
-    <span className={`text-xs font-semibold ${full ? "text-ink" : "text-ink-muted"}`}>
-      {active}/{POOL_SIZE}
-    </span>
-  );
 }
 
 function href(params: Record<string, string | undefined>) {
@@ -117,115 +107,155 @@ export default async function QuestionBankPage({ searchParams }: Props) {
         </div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-6 lg:items-start">
-        {/* ── Path / topic navigator ── */}
-        <nav className="rounded-[22px] border border-line bg-panel p-3 space-y-0.5 mb-6 lg:mb-0 lg:sticky lg:top-0 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-          {learningPaths.map((path) => {
-            const meta = SUBJECTS[path.id];
-            const groups = pathTopicGroups(path);
-            const unique = new Map<string, NavTopic>();
-            for (const g of groups) for (const t of g.topics) unique.set(`${t.subject}/${t.slug}`, t);
-            const full = [...unique.values()].filter((t) => countFor(t.subject, t.slug).active >= POOL_SIZE).length;
-            const masters = masterSpecsForPath(path.id);
-            const isOpen = pathParam ? pathParam === path.id : subject === path.id;
-            return (
-              <Collapsible
-                key={path.id}
-                defaultOpen={isOpen}
-                headerClassName="px-2.5 py-2.5 rounded-[12px] hover:bg-subtle"
-                title={<span className={`text-sm font-semibold ${meta.text}`}>{path.label}</span>}
-                meta={
-                  <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums">
-                    <span
-                      title={`${full} of ${unique.size} topic pools full`}
-                      className={`rounded-full border px-1.5 py-0.5 ${full === unique.size ? "border-success/30 bg-success-tint text-success" : "border-warning/30 bg-warning-tint text-warning"}`}
-                    >
-                      {full}/{unique.size}
-                    </span>
-                    {masters.length > 0 && (
-                      <span
-                        title={`${masters.filter(masterReady).length} of ${masters.length} master pools full`}
-                        className={`rounded-full border px-1.5 py-0.5 ${masters.every(masterReady) ? "border-success/30 bg-success-tint text-success" : "border-warning/30 bg-warning-tint text-warning"}`}
-                      >
-                        M {masters.filter(masterReady).length}/{masters.length}
-                      </span>
-                    )}
-                  </span>
-                }
-              >
-                <div className="pl-6 pr-1 pb-2 space-y-0.5">
-                  {groups.map((g) => (
-                    <div key={g.domain}>
-                      <p className="pt-2 pb-1 px-2 text-[11px] font-semibold text-ink">{g.domain}</p>
-                      {g.topics.map((t) => {
-                        const active = subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
-                        const shared = t.subject !== path.id;
-                        return (
-                          <PoolNavLink
-                            key={`${t.subject}/${t.slug}`}
-                            href={href({ path: path.id, subject: t.subject, topic: t.slug })}
-                            className={`flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
-                              active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
-                            }`}
-                          >
-                            <span className="truncate">
-                              {t.title}
-                              {shared && <span className="ml-1.5 text-[11px] text-ink-soft">shared</span>}
-                            </span>
-                            {poolBadge(countFor(t.subject, t.slug).active)}
-                          </PoolNavLink>
-                        );
-                      })}
-                    </div>
-                  ))}
-                  {masters.length > 0 && (
-                    <>
-                      <p className="pt-3 pb-1 px-2 text-[11px] font-semibold text-ink">Master tests</p>
-                      {masters.map((spec) => {
-                        const active = subject === path.id && master === spec.domainSlug;
-                        const n = masterActive(spec);
-                        return (
-                          <PoolNavLink
-                            key={spec.domainSlug}
-                            href={href({ path: path.id, subject: path.id, master: spec.domainSlug })}
-                            className={`flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
-                              active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
-                            }`}
-                          >
-                            <span className="truncate">{spec.domain.name}</span>
-                            {n === 0 ? (
-                              <span className="text-xs text-ink-soft">No pool yet</span>
-                            ) : (
-                              <span className={`text-xs font-semibold ${masterReady(spec) ? "text-ink" : "text-ink-muted"}`}>
-                                {n}/{spec.poolSize}
-                              </span>
-                            )}
-                          </PoolNavLink>
-                        );
-                      })}
-                    </>
-                  )}
-                </div>
-              </Collapsible>
-            );
-          })}
-        </nav>
-
-        {/* ── Selected topic or master pool ── */}
-        <section>
-          <Suspense
-            key={JSON.stringify({ subject, topic, status, section, master, mt, pathParam })}
-            fallback={<PoolPanelSkeleton />}
+      {(() => {
+        // Three views, like the learning paths: path tiles → a path's topic and master tiles → a pool.
+        const selectedPath = pathParam ?? (subject && learningPaths.some((pp) => pp.id === subject) ? subject : undefined);
+        const tileBase =
+          "group relative flex flex-col rounded-card border border-line bg-panel p-5 overflow-hidden transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/20";
+        const chip = (ok: boolean, text: string, title: string) => (
+          <span
+            title={title}
+            className={`rounded-full border px-2 py-0.5 text-[11px] tabular-nums ${ok ? "border-success/30 bg-success-tint text-success" : "border-warning/30 bg-warning-tint text-warning"}`}
           >
-            <SelectedPanel
-              params={{ subject, topic, status, section, master, mt, pathParam }}
-              countFor={countFor}
-              masterTopicCount={masterTopicCount}
-              masterActive={masterActive}
-            />
-          </Suspense>
-        </section>
-      </div>
+            {text}
+          </span>
+        );
+
+        // ── A pool is open: back to its path, then the editor ──
+        if (topic || master) {
+          const back = selectedPath ?? subject;
+          const backPath = learningPaths.find((pp) => pp.id === back);
+          return (
+            <div className="space-y-4">
+              {backPath && (
+                <Link href={href({ path: backPath.id })} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors">
+                  ← {backPath.label}
+                </Link>
+              )}
+              <section className="tile-pop rounded-[22px] border border-line bg-panel p-6">
+                <Suspense key={JSON.stringify({ subject, topic, status, section, master, mt, pathParam })} fallback={<PoolPanelSkeleton />}>
+                  <SelectedPanel
+                    params={{ subject, topic, status, section, master, mt, pathParam }}
+                    countFor={countFor}
+                    masterTopicCount={masterTopicCount}
+                    masterActive={masterActive}
+                  />
+                </Suspense>
+              </section>
+            </div>
+          );
+        }
+
+        // ── A path is open: its topics by skill area, then its master tests ──
+        const openPath = learningPaths.find((pp) => pp.id === selectedPath);
+        if (openPath) {
+          const meta = SUBJECTS[openPath.id];
+          const groups = pathTopicGroups(openPath);
+          const masters = masterSpecsForPath(openPath.id);
+          return (
+            <div className="space-y-8">
+              <Link href="/admin/question-bank" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors">
+                ← All paths
+              </Link>
+              <div className="tile-pop flex items-center gap-4">
+                <span className={`w-12 h-12 shrink-0 rounded-card border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                  <TopicIcon icon={pathIcon(openPath.id, openPath.label)} className="w-6 h-6" />
+                </span>
+                <h2 className="text-[26px] font-bold tracking-tight text-ink">{openPath.label}</h2>
+              </div>
+              {groups.map((g) => (
+                <div key={g.domain}>
+                  <p className={`mb-3 text-sm font-semibold ${meta.text}`}>{g.domain}</p>
+                  <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
+                    {g.topics.map((tp) => {
+                      const c = countFor(tp.subject, tp.slug);
+                      const shared = tp.subject !== openPath.id;
+                      return (
+                        <PoolNavLink
+                          key={`${tp.subject}/${tp.slug}`}
+                          href={href({ path: openPath.id, subject: tp.subject, topic: tp.slug })}
+                          className="block rounded-[14px] border border-line bg-panel px-3.5 py-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug">{tp.title}</span>
+                            {c.active === 0 ? (
+                              <span className="shrink-0 text-[11px] text-ink-soft">No pool</span>
+                            ) : (
+                              chip(c.active >= POOL_SIZE, `${c.active}/${POOL_SIZE}`, `${c.active} active questions`)
+                            )}
+                          </span>
+                          <span className="mt-1 block text-[11px] text-ink-muted">
+                            {shared ? `Shared · ${tp.subject}` : "This path"}
+                            {c.draft > 0 && ` · ${c.draft} draft`}
+                          </span>
+                        </PoolNavLink>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {masters.length > 0 && (
+                <div>
+                  <p className="mb-3 text-sm font-semibold text-ink">Master tests</p>
+                  <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
+                    {masters.map((spec) => {
+                      const n = masterActive(spec);
+                      return (
+                        <PoolNavLink
+                          key={spec.domainSlug}
+                          href={href({ path: openPath.id, subject: openPath.id, master: spec.domainSlug })}
+                          className="block rounded-[14px] border border-line bg-panel px-3.5 py-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 text-[13px] font-semibold text-ink leading-snug">{spec.domain.name} Master</span>
+                            {n === 0 ? (
+                              <span className="shrink-0 text-[11px] text-ink-soft">No pool</span>
+                            ) : (
+                              chip(masterReady(spec), `${n}/${spec.poolSize}`, `${n} active master questions`)
+                            )}
+                          </span>
+                          <span className="mt-1 block text-[11px] text-ink-muted">{spec.topics.length} topics · 40 per test</span>
+                        </PoolNavLink>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        // ── No path picked: one tile per path ──
+        return (
+          <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
+            {learningPaths.map((pth) => {
+              const meta = SUBJECTS[pth.id];
+              const groups = pathTopicGroups(pth);
+              const unique = new Map<string, NavTopic>();
+              for (const g of groups) for (const tp of g.topics) unique.set(`${tp.subject}/${tp.slug}`, tp);
+              const full = [...unique.values()].filter((tp) => countFor(tp.subject, tp.slug).active >= POOL_SIZE).length;
+              const masters = masterSpecsForPath(pth.id);
+              const ready = masters.filter(masterReady).length;
+              return (
+                <PoolNavLink key={pth.id} href={href({ path: pth.id })} className={tileBase}>
+                  <span className={`pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-60 ${meta.pill}`} aria-hidden />
+                  <span className="relative flex items-start justify-between gap-3">
+                    <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                      <TopicIcon icon={pathIcon(pth.id, pth.label)} />
+                    </span>
+                    <span className="flex flex-wrap justify-end gap-1.5">
+                      {chip(full === unique.size, `${full}/${unique.size} topics`, `${full} of ${unique.size} topic pools full`)}
+                      {masters.length > 0 && chip(ready === masters.length, `${ready}/${masters.length} masters`, `${ready} of ${masters.length} master pools full`)}
+                    </span>
+                  </span>
+                  <span className={`relative mt-5 text-[17px] font-semibold ${meta.text}`}>{pth.label}</span>
+                  <span className="relative mt-1 text-[13px] text-ink-muted">{groups.map((g) => g.domain).join(" · ")}</span>
+                </PoolNavLink>
+              );
+            })}
+          </div>
+        );
+      })()}
     </div>
   );
 }
