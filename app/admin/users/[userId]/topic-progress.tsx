@@ -4,12 +4,14 @@ import Collapsible from "@/components/collapsible";
 import AreaDrill from "@/components/area-drill";
 import type { Attempts } from "@/lib/pools/remaining";
 import { resultPathId } from "@/lib/pools/path-topics";
+import { topicProgress, type ProgressMasterResult } from "@/lib/pools/progress";
 
 interface Row {
   subject: string;
   topic_slug: string;
   score: number;
   total: number;
+  created_at: string;
   path_id?: string | null;
 }
 
@@ -19,8 +21,12 @@ function pct(score: number, total: number) {
 
 const GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2";
 
-/** Slim topic tile: name and best score, attempts and tests left, then a score bar. Links to the topic's question pool when it has one. */
-function ProgressTile({ title, best, attempts, left, href }: { title: string; best: number | null; attempts: number; left: string | null; href: string | null }) {
+/**
+ * Slim topic tile: name and best score, attempts and tests left, then a score bar. Links to the
+ * topic's question pool when it has one. best = best since the last master-test miss (else best
+ * ever); missed with no score since shows "Missed".
+ */
+function ProgressTile({ title, best, missed, attempts, left, href }: { title: string; best: number | null; missed?: boolean; attempts: number; left: string | null; href: string | null }) {
   const tone = best === null ? "" : best === 100 ? "text-success" : best >= 80 ? "text-warning" : "text-danger";
   const bar = best === null ? "" : best === 100 ? "bg-success" : best >= 80 ? "bg-warning" : "bg-danger";
   const body = (
@@ -29,6 +35,8 @@ function ProgressTile({ title, best, attempts, left, href }: { title: string; be
         <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{title}</span>
         {best !== null ? (
           <span className={`shrink-0 text-[14px] font-bold tabular-nums ${tone}`}>{best}%</span>
+        ) : missed ? (
+          <span className="shrink-0 text-[12px] font-semibold text-danger">Missed</span>
         ) : (
           <span className="shrink-0 text-[12px] text-ink-soft">Not tried</span>
         )}
@@ -56,11 +64,14 @@ function ProgressTile({ title, best, attempts, left, href }: { title: string; be
 export default function TopicProgress({
   userId,
   results,
+  masterResults,
   testsLeft,
   masterPaths = [],
 }: {
   userId: string;
   results: Row[];
+  /** Every master result of the student — misses in their latest attempts reset a topic's best */
+  masterResults: ProgressMasterResult[];
   /** Paths the student has taken a master test in */
   masterPaths?: string[];
   /** Topic tests left per "subject/slug", from pool usage */
@@ -72,6 +83,9 @@ export default function TopicProgress({
     const key = `${r.subject}/${r.topic_slug}`;
     attemptsByKey.set(key, [...(attemptsByKey.get(key) ?? []), r]);
   }
+
+  // Missed / at 100% / best per topic — the shared rule (lib/pools/progress.ts), same as the student sees.
+  const progress = topicProgress(results, masterResults);
 
   // Show only the paths the student has worked on: a topic test taken from that path (older results
   // count towards the topic's home path) or one of its master tests. Inside a shown path, shared
@@ -112,7 +126,7 @@ export default function TopicProgress({
                       <div className={GRID}>
                         {group.topics.map((t) => {
                           const attempts = attemptsByKey.get(t.key) ?? [];
-                          const bestP = attempts.length > 0 ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null;
+                          const p = progress.get(t.key);
                           const left = testsLeft.get(t.key);
                           // Topics with a pool open this student's Question Pool tab on that topic.
                           const poolHref = left ? `/admin/users/${userId}?tab=pool&path=${course.id}&subject=${t.subject}&topic=${t.slug}` : null;
@@ -120,7 +134,8 @@ export default function TopicProgress({
                             <ProgressTile
                               key={t.key}
                               title={t.title}
-                              best={bestP}
+                              best={p?.best ?? null}
+                              missed={p?.missed}
                               attempts={attempts.length}
                               left={left ? `${left.left} of ${left.total} left` : null}
                               href={poolHref}
@@ -148,7 +163,7 @@ export default function TopicProgress({
                   <ProgressTile
                     key={topic.key}
                     title={topic.title}
-                    best={Math.max(...rows.map((r) => pct(r.score, r.total)))}
+                    best={progress.get(topic.key)?.best ?? Math.max(...rows.map((r) => pct(r.score, r.total)))}
                     attempts={rows.length}
                     left={null}
                     href={null}

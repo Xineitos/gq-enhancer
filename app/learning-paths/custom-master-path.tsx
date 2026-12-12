@@ -2,6 +2,7 @@ import Link from "next/link";
 import { customPathTopicSections, specsFor, topicTarget, type CustomMasterPath } from "@/lib/custom-master-paths";
 import { MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import { masterAttempts, topicAttempts } from "@/lib/pools/remaining";
+import { topicProgress } from "@/lib/pools/progress";
 import { SUBJECTS } from "@/lib/subjects";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TopicCard, topicStatus, type BestScores } from "./topic-card";
@@ -156,27 +157,29 @@ async function MasterTestsTab({ userId, path }: { userId: string; path: CustomMa
 
 const areaId = (spec: { path: { id: string }; domainSlug: string }) => `${spec.path.id}.${spec.domainSlug}`;
 
-/** The student's best topic score per "subject/slug", and topic tests left. */
-async function topicProgress(userId: string, path: CustomMasterPath) {
+/**
+ * The student's progress per "subject/slug" (the shared rule in lib/pools/progress.ts: missed in a
+ * latest master attempt, at 100%, best since the last miss else best ever), and topic tests left.
+ */
+async function loadTopicProgress(userId: string, path: CustomMasterPath) {
   const sections = customPathTopicSections(path);
   const keys = sections.flatMap((sec) => sec.spec.topics.map((t) => ({ subject: t.subject, slug: t.slug })));
-  const [{ data: results }, attempts] = await Promise.all([
-    createAdminClient().from("topic_test_results").select("subject, topic_slug, score, total").eq("user_id", userId),
+  const db = createAdminClient();
+  const [{ data: results }, { data: masters }, attempts] = await Promise.all([
+    db.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", userId),
+    db.from("master_test_results").select("subject, test_key, created_at, missed_topics, topic_scores").eq("user_id", userId),
     topicAttempts(userId, keys),
   ]);
+  const progress = topicProgress(results ?? [], masters ?? []);
   const best: BestScores = new Map();
-  for (const r of results ?? []) {
-    const key = `${r.subject}/${r.topic_slug}`;
-    const pct = Math.round((r.score / r.total) * 100);
-    if (pct > (best.get(key) ?? -1)) best.set(key, pct);
-  }
-  return { best, attempts };
+  for (const [key, p] of progress) if (p.best !== undefined) best.set(key, p.best);
+  return { progress, best, attempts };
 }
 
 /** Topics tab: one card per skill area (like a learning path's domain cards); a card opens its topics. */
 async function TopicsTab({ userId, path }: { userId: string; path: CustomMasterPath }) {
   const sections = customPathTopicSections(path);
-  const { best } = await topicProgress(userId, path);
+  const { progress } = await loadTopicProgress(userId, path);
 
   if (sections.length === 0) {
     return (
@@ -193,8 +196,8 @@ async function TopicsTab({ userId, path }: { userId: string; path: CustomMasterP
         const meta = SUBJECTS[spec.path.id];
         const keys = [...new Set(areas.flatMap((a) => a.topics).map((t) => { const x = topicTarget(spec.path.id, t); return `${x.subject}/${x.slug}`; }))];
         const total = keys.length;
-        const mastered = keys.filter((k) => best.get(k) === 100).length;
-        const tried = keys.filter((k) => best.has(k) && best.get(k)! < 100).length;
+        const mastered = keys.filter((k) => progress.get(k)?.mastered).length;
+        const tried = keys.filter((k) => progress.get(k)?.tried).length;
         const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";
         return (
           <PopLink
@@ -243,7 +246,7 @@ async function AreaView({
 }) {
   const { spec, areas } = section;
   const meta = SUBJECTS[spec.path.id];
-  const { best, attempts } = await topicProgress(userId, path);
+  const { best, attempts } = await loadTopicProgress(userId, path);
   let pop = 0;
   return (
     <section>

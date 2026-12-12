@@ -3,13 +3,17 @@ import { customPathTopicSections, specsFor, topicTarget, type CustomMasterPath }
 import { masterAttempts } from "@/lib/pools/remaining";
 import { SUBJECTS } from "@/lib/subjects";
 import Collapsible from "@/components/collapsible";
+import { topicProgress } from "@/lib/pools/progress";
 
 // Admin → Users → student → Overview: progress on each custom master path assigned to this student.
 // The tests inside are the regular master tests, so the numbers come from the same results as the
 // learning path sections below; this just groups them the way the admin built the custom path.
 
 interface MasterResult {
+  subject?: string | null;
   test_key: string | null;
+  missed_topics?: string[] | null;
+  topic_scores?: Record<string, { correct: number; total: number }> | null;
   score: number;
   total: number;
   created_at: string;
@@ -20,6 +24,7 @@ interface TopicResult {
   topic_slug: string;
   score: number;
   total: number;
+  created_at: string;
 }
 
 const pct = (score: number, total: number) => Math.round((score / total) * 100);
@@ -40,12 +45,10 @@ export default async function CustomPathProgress({
   if (paths.length === 0) return null;
   const attempts = await masterAttempts(userId, paths.flatMap(specsFor));
 
-  // Best topic test score per "subject/slug", and master results per test key (newest first).
-  const bestTopic = new Map<string, number>();
-  for (const r of topicResults) {
-    const key = `${r.subject}/${r.topic_slug}`;
-    bestTopic.set(key, Math.max(bestTopic.get(key) ?? -1, pct(r.score, r.total)));
-  }
+  // Per "subject/slug": the shared progress rule (lib/pools/progress.ts) — best since the last
+  // master-test miss (else best ever), and at 100%. Master results per test key (newest first).
+  const progress = topicProgress(topicResults, masterResults);
+  const attemptedKeys = new Set(topicResults.map((r) => `${r.subject}/${r.topic_slug}`));
   const byTest = new Map<string, MasterResult[]>();
   for (const r of masterResults) {
     if (!r.test_key) continue;
@@ -62,8 +65,8 @@ export default async function CustomPathProgress({
         {paths.map((path) => {
           const sections = customPathTopicSections(path);
           const topicKeys = [...new Set(sections.flatMap((s) => s.spec.topics.map((t) => `${t.subject}/${t.slug}`)))];
-          const attempted = topicKeys.filter((k) => bestTopic.has(k)).length;
-          const perfect = topicKeys.filter((k) => bestTopic.get(k) === 100).length;
+          const attempted = topicKeys.filter((k) => attemptedKeys.has(k)).length;
+          const perfect = topicKeys.filter((k) => progress.get(k)?.mastered).length;
           const testsWithResults = sections.filter((s) => byTest.has(s.spec.key)).length;
           return (
             <div key={path.id} className="bg-panel border border-line rounded-card">
@@ -115,7 +118,7 @@ export default async function CustomPathProgress({
                             <div className="grid sm:grid-cols-2 gap-x-8">
                               {topics.map((t) => {
                                 const { subject, slug } = topicTarget(spec.path.id, t);
-                                const b = bestTopic.get(`${subject}/${slug}`);
+                                const b = progress.get(`${subject}/${slug}`)?.best;
                                 return (
                                   <Link
                                     key={`${subject}/${slug}`}

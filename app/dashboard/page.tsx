@@ -11,6 +11,7 @@ import { resultPathId } from "@/lib/pools/path-topics";
 import { hasRealLesson } from "@/lib/lessons/paths";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getMasterSpec, masterSpecsForPath, type MasterSpec } from "@/lib/pools/master";
+import { stillMissedIn, topicProgress } from "@/lib/pools/progress";
 import { canAccessMasterTest } from "@/lib/custom-master-paths";
 import { masterAttempts as masterAttemptsLeft, poolUsage, topicAttempts } from "@/lib/pools/remaining";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
@@ -91,26 +92,15 @@ export default async function DashboardPage() {
     visiblePathIds(user.id),
   ]);
 
-  // Latest master test in which each topic (by slug) was missed; results are newest first.
-  const lastMissAt = new Map<string, string>();
-  for (const r of masterResults) {
-    const missed = new Set<string>(r.missed_topics ?? []);
-    for (const [slug, sc] of Object.entries(r.topic_scores ?? {})) if (sc.total > 0 && sc.correct < sc.total) missed.add(slug);
-    for (const slug of missed) if (!lastMissAt.has(slug)) lastMissAt.set(slug, r.created_at);
-  }
-
-  // Best topic score — only attempts after the topic's latest master-test miss count, so a new miss
-  // sends the topic back for review (the same rule the admin view uses).
+  // Missed / at 100% / best score per topic — the shared rule (lib/pools/progress.ts): a miss in the
+  // latest attempt of any master test covering the topic sends it back for review until the topic
+  // test reaches 100% again; the best shown is the best since that miss (else best ever).
+  const progress = topicProgress(topicResults, masterResults);
   const bestOf = new Map<string, number>();
-  for (const r of topicResults) {
-    const since = lastMissAt.get(r.topic_slug);
-    if (since && r.created_at <= since) continue;
-    const key = `${r.subject}/${r.topic_slug}`;
-    bestOf.set(key, Math.max(bestOf.get(key) ?? 0, pct(r.score, r.total)));
-  }
-  const missedInMaster = (t: CourseTopic) => lastMissAt.has(t.slug) && bestOf.get(t.key) !== 100;
-  const isMastered = (t: CourseTopic) => bestOf.get(t.key) === 100;
-  const isTried = (t: CourseTopic) => !isMastered(t) && (bestOf.has(t.key) || missedInMaster(t));
+  for (const [key, p] of progress) if (p.best !== undefined) bestOf.set(key, p.best);
+  const missedInMaster = (t: CourseTopic) => !!progress.get(t.key)?.missed;
+  const isMastered = (t: CourseTopic) => !!progress.get(t.key)?.mastered;
+  const isTried = (t: CourseTopic) => !!progress.get(t.key)?.tried;
 
   const masterAttemptCount = new Map<string, number>();
   for (const r of masterResults) if (r.test_key) masterAttemptCount.set(r.test_key, (masterAttemptCount.get(r.test_key) ?? 0) + 1);
@@ -197,11 +187,8 @@ export default async function DashboardPage() {
     Promise.all(takenSpecs.map((s) => canAccessMasterTest(user.id, s.path.id, s.domainSlug))),
   ]);
   const canRetake = new Set(takenSpecs.filter((_, i) => takenAccess[i]).map((s) => s.key));
-  const missedLastTime = (spec: MasterSpec, latest: MasterResult) =>
-    spec.topics.filter((t) => {
-      const sc = latest.topic_scores?.[t.slug];
-      return sc ? sc.total > 0 && sc.correct < sc.total : (latest.missed_topics ?? []).includes(t.slug);
-    });
+  // Topics this test's latest attempt missed that are still missed (not at 100% on the topic test since).
+  const missedLastTime = (spec: MasterSpec) => stillMissedIn(progress, spec.key, spec.topics);
 
   // Dashboard design: "tiles" (default) or "classic", flipped with "Switch dashboard" in the sidebar.
   const layout = (await cookies()).get("dash-layout")?.value === "classic" ? "classic" : "tiles";
@@ -732,7 +719,7 @@ export default async function DashboardPage() {
             {[...takenMasters.values()].map(({ spec, attempts }) => {
               const bestP = Math.max(...attempts.map((r) => pct(r.score, r.total)));
               const mLeft = takenLeft.get(spec.key);
-              const missed = missedLastTime(spec, attempts[0]);
+              const missed = missedLastTime(spec);
               return (
                 <div key={spec.key} className="rounded-[18px] border border-line bg-subtle p-4 flex flex-col">
                   <div className="flex items-start justify-between gap-3">

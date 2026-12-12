@@ -6,6 +6,7 @@
 import { courses } from "@/lib/admin/course-groups";
 import { resultPathId } from "@/lib/pools/path-topics";
 import type { PathId } from "@/lib/paths/data";
+import { topicProgress } from "@/lib/pools/progress";
 
 interface TopicRow {
   subject: string;
@@ -16,6 +17,8 @@ interface TopicRow {
   path_id?: string | null;
 }
 interface MasterRow {
+  /** "javascript" | "react" | "combined" for the original fixed masters (test_key null) */
+  subject?: string | null;
   test_key?: string | null;
   created_at: string;
   missed_topics?: string[] | null;
@@ -35,9 +38,7 @@ export interface ReviewEntry {
   pathLabel: string;
 }
 
-const pct = (s: number, t: number) => Math.round((s / Math.max(1, t)) * 100);
-
-/** Results must be newest first. */
+/** Results can be in any order; pass every master result (legacy ones need their subject). */
 export function reviewList(topicResults: TopicRow[], masterResults: MasterRow[], visible: Set<string>): ReviewEntry[] {
   return classify(topicResults, masterResults, visible).review;
 }
@@ -48,19 +49,8 @@ export function completedList(topicResults: TopicRow[], masterResults: MasterRow
 }
 
 function classify(topicResults: TopicRow[], masterResults: MasterRow[], visible: Set<string>) {
-  const lastMissAt = new Map<string, string>();
-  for (const r of masterResults) {
-    const missed = new Set<string>(r.missed_topics ?? []);
-    for (const [slug, sc] of Object.entries(r.topic_scores ?? {})) if (sc.total > 0 && sc.correct < sc.total) missed.add(slug);
-    for (const slug of missed) if (!lastMissAt.has(slug)) lastMissAt.set(slug, r.created_at);
-  }
-  const bestOf = new Map<string, number>();
-  for (const r of topicResults) {
-    const since = lastMissAt.get(r.topic_slug);
-    if (since && r.created_at <= since) continue;
-    const key = `${r.subject}/${r.topic_slug}`;
-    bestOf.set(key, Math.max(bestOf.get(key) ?? 0, pct(r.score, r.total)));
-  }
+  // The shared progress rule (lib/pools/progress.ts): missed / at 100% / best since the last miss.
+  const progress = topicProgress(topicResults, masterResults);
 
   const active = new Set<string>([
     ...topicResults.map((r) => resultPathId(r)),
@@ -73,10 +63,11 @@ function classify(topicResults: TopicRow[], masterResults: MasterRow[], visible:
     for (const g of c.groups) {
       for (const t of g.topics) {
         if (seen.has(t.key)) continue;
-        const best = bestOf.get(t.key);
-        const missed = lastMissAt.has(t.slug) && best !== 100;
-        const tried = best !== undefined && best < 100;
-        if (best === 100) {
+        const p = progress.get(t.key);
+        const best = p?.best;
+        const missed = !!p?.missed;
+        const tried = !!p?.tried;
+        if (p?.mastered) {
           seen.add(t.key);
           done.push({ key: t.key, title: t.title, href: `/topics/${t.subject}/${t.slug}?path=${c.id}`, missed: false, best, urgent: false, pathId: c.id, pathLabel: c.label });
           continue;

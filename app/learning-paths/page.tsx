@@ -11,6 +11,7 @@ import { NotCoveredBadge } from "@/components/not-covered-notice";
 import { masterSpecsForPath, MASTER_TEST_SIZE, slugify } from "@/lib/pools/master";
 import PopLink from "@/components/pop-link";
 import { reviewByDomain, type ReviewTopic } from "@/lib/pools/review";
+import { topicProgress } from "@/lib/pools/progress";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PathSwitcher, { type PathTab } from "./path-switcher";
@@ -130,20 +131,21 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   ];
   const [{ data: results }, { data: masterRows }, masterCounts, topicLeft, masterLeft] = await Promise.all([
     supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id),
-    supabase.from("master_test_results").select("id, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id).like("test_key", `${active.id}:%`),
+    // Every master result, not just this path's: a miss in another path's (or an original) master test
+    // that covers a shared topic counts here too.
+    supabase.from("master_test_results").select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id),
     masterPoolSizes(user.id, active.id),
     topicAttempts(user.id, pathTopicKeys),
     masterAttempts(user.id, masterSpecsForPath(active.id)),
   ]);
-  // Topics missed in this path's master tests (latest attempt, not yet 100% on the topic test since).
+  // Topics of this path's master tests that are missed (the shared rule in lib/pools/progress.ts).
   const review = reviewByDomain(active.id, masterRows ?? [], results ?? []);
   const reviewFor = (domainName: string) => [...review.values()].find((r) => r.spec.domain.name === domainName)?.topics ?? [];
+  // Per topic: best score shown on its card (best since its last master miss, else best ever), and
+  // whether it is at 100% / in progress — the same rule as the dashboard.
+  const progress = topicProgress(results ?? [], masterRows ?? []);
   const best: BestScores = new Map();
-  for (const r of results ?? []) {
-    const key = `${r.subject}/${r.topic_slug}`;
-    const pct = Math.round((r.score / r.total) * 100);
-    if (pct > (best.get(key) ?? -1)) best.set(key, pct);
-  }
+  for (const [key, p] of progress) if (p.best !== undefined) best.set(key, p.best);
 
   // Domain master tests: ready once every topic has enough master questions for 3 tests.
   const masters = new Map(
@@ -158,10 +160,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const pct100 = (s: number, tot: number) => Math.round((s / Math.max(1, tot)) * 100);
   const pathKeys = new Set(pathTopicKeys.map((k) => `${k.subject}/${k.slug}`));
   const pathTopicResults = (results ?? []).filter((r) => pathKeys.has(`${r.subject}/${r.topic_slug}`));
-  const pathMasterResults = (masterRows ?? []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const pathMasterResults = (masterRows ?? []).filter((r) => (r.test_key ?? "").startsWith(`${active.id}:`)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const pathPcts = [...pathTopicResults, ...pathMasterResults].map((r) => pct100(r.score, r.total));
   const pathAvg = pathPcts.length ? Math.round(pathPcts.reduce((a, b) => a + b, 0) / pathPcts.length) : null;
-  const pathMastered = [...pathKeys].filter((k) => best.get(k) === 100).length;
+  const pathMastered = [...pathKeys].filter((k) => progress.get(k)?.mastered).length;
   const tone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
   const attemptsOf = (specKey: string) => pathMasterResults.filter((r) => r.test_key === specKey);
 
@@ -242,8 +244,8 @@ export default async function LearningPathsPage({ searchParams }: Props) {
               ...domain.areas.flatMap((a) => a.extras.map((e) => `${e.subject}/${e.slug}`)),
             ];
             const total = keys.length;
-            const mastered = keys.filter((k) => best.get(k) === 100).length;
-            const tried = keys.filter((k) => best.has(k) && best.get(k)! < 100).length;
+            const mastered = keys.filter((k) => progress.get(k)?.mastered).length;
+            const tried = keys.filter((k) => progress.get(k)?.tried).length;
             const m = masters.get(domain.name);
             const left = m ? masterLeft.get(m.spec.key) : undefined;
             const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";

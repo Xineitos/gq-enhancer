@@ -233,6 +233,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       <TopicProgress
         userId={userId}
         results={topicResults}
+        masterResults={masterResults}
         testsLeft={testsLeft}
         masterPaths={masterResults.flatMap((r) => (r.test_key ? [r.test_key.split(":")[0]] : []))}
       />

@@ -10,6 +10,7 @@ import Collapsible from "@/components/collapsible";
 import ProfileAnalytics from "@/components/profile-analytics";
 import TestHistory from "@/components/test-history";
 import { reviewList } from "@/lib/pools/review-list";
+import { stillMissedIn, topicProgress } from "@/lib/pools/progress";
 import ToReviewCard from "@/components/to-review-card";
 import AreaDrill from "@/components/area-drill";
 import PanelCard from "@/components/panel-card";
@@ -89,6 +90,12 @@ export default async function ProfilePage() {
   const topicResults: TopicResult[] = topicRows ?? [];
   const masterResults: MasterResult[] = masterRows ?? [];
 
+  // Missed / at 100% / best score per "subject/slug" — the shared rule (lib/pools/progress.ts). Tiles
+  // show the best since the topic's last master-test miss (else best ever), like the dashboard.
+  const progress = topicProgress(topicResults, masterResults);
+  const bestOf = (subject: string, slug: string) => progress.get(`${subject}/${slug}`)?.best ?? null;
+  const missedOf = (subject: string, slug: string) => !!progress.get(`${subject}/${slug}`)?.missed;
+
   // Group topic results by subject + slug (path topics can share a slug with other subjects)
   const topicMap = new Map<string, TopicResult[]>();
   for (const r of topicResults) {
@@ -154,16 +161,12 @@ export default async function ProfilePage() {
   ]);
   const openTopic = new Set(legacyTopics.filter((_, i) => legacyFlags[i]).map((t) => `${t.subject}/${t.slug}`));
 
-  // Topics missed in a domain master test's latest attempt, linked to their lesson pages. When the
-  // test is part of one of the student's custom master paths, the link stays inside that path.
-  const missedLinks = (spec: MasterSpec, latest: MasterResult) => {
-    const scores = latest.topic_scores ?? {};
+  // Topics missed in a domain master test's latest attempt and still missed (not at 100% on the
+  // topic test since), linked to their lesson pages. When the test is part of one of the student's
+  // custom master paths, the link stays inside that path.
+  const missedLinks = (spec: MasterSpec) => {
     const cp = myCustomPaths.find((c) => c.tests.some((t) => t.pathId === spec.path.id && t.domainSlug === spec.domainSlug));
-    return spec.topics
-      .filter((t) => {
-        const sc = scores[t.slug];
-        return sc ? sc.correct < sc.total : (latest.missed_topics ?? []).includes(t.slug);
-      })
+    return stillMissedIn(progress, spec.key, spec.topics)
       .map((t) => ({
         key: `${t.subject}/${t.slug}`,
         title: t.title,
@@ -216,7 +219,7 @@ export default async function ProfilePage() {
       attempts,
       href: open ? `/learning-paths/${spec.path.id}/master/${spec.domainSlug}` : null,
       action: open ? (attempts.length ? "Retake" : "Take test") : canRetake.has(spec.key) ? "All tests used" : "No longer available",
-      missed: attempts[0] ? missedLinks(spec, attempts[0]) : [],
+      missed: missedLinks(spec),
     };
   });
   const masterCard = masterTiles.length > 0 && (
@@ -293,7 +296,7 @@ export default async function ProfilePage() {
       {jsTopics.some((t) => openTopic.has(`javascript/${t.slug}`)) && (
       <PanelCard title="JavaScript topics" aside={<span className="text-[12px] text-ink-muted">{jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {jsResults.filter(({ topic }) => openTopic.has(`javascript/${topic.slug}`)).map(({ topic, attempts }) => (
-            <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/javascript/${topic.slug}/test`} attempts={attempts.length} best={attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null} />
+            <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/javascript/${topic.slug}/test`} attempts={attempts.length} best={bestOf("javascript", topic.slug)} missed={missedOf("javascript", topic.slug)} />
           ))}
         </div>
       </PanelCard>
@@ -303,7 +306,7 @@ export default async function ProfilePage() {
       {reactTopics.some((t) => openTopic.has(`react/${t.slug}`)) && (
       <PanelCard title="React topics" aside={<span className="text-[12px] text-ink-muted">{reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {reactResults.filter(({ topic }) => openTopic.has(`react/${topic.slug}`)).map(({ topic, attempts }) => (
-            <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/react/${topic.slug}/test`} attempts={attempts.length} best={attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null} />
+            <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/react/${topic.slug}/test`} attempts={attempts.length} best={bestOf("react", topic.slug)} missed={missedOf("react", topic.slug)} />
           ))}
         </div>
       </PanelCard>
@@ -346,7 +349,8 @@ export default async function ProfilePage() {
                                 title={t.title}
                                 testHref={`/topics/${subject}/${slug}/test?path=${spec.path.id}&cp=${cp.id}`}
                                 attempts={attempts.length}
-                                best={attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null}
+                                best={bestOf(subject, slug)}
+                                missed={missedOf(subject, slug)}
                               />
                             );
                           })}
@@ -381,7 +385,8 @@ export default async function ProfilePage() {
                       title={topicLabel(topic.subject, topic.slug)}
                       testHref={testHref(course.id, viaCustom, topic.subject, topic.slug)}
                       attempts={rows.length}
-                      best={Math.max(...rows.map((r) => pct(r.score, r.total)))}
+                      best={bestOf(topic.subject, topic.slug)}
+                      missed={missedOf(topic.subject, topic.slug)}
                     />
                   ))}
                 </div>
@@ -422,8 +427,11 @@ export default async function ProfilePage() {
   );
 }
 
-/** A topic as a slim tile: name and best score on one line, attempts and the test link below, then a score bar. */
-function TopicTile({ title, testHref, attempts, best }: { title: string; testHref: string; attempts: number; best: number | null }) {
+/**
+ * A topic as a slim tile: name and best score on one line, attempts and the test link below, then a
+ * score bar. best = best since the last master-test miss (else best ever); missed with no score since shows "Missed".
+ */
+function TopicTile({ title, testHref, attempts, best, missed }: { title: string; testHref: string; attempts: number; best: number | null; missed?: boolean }) {
   const lessonHref = testHref.replace(/\/test(\?|$)/, "$1");
   const tone = best === null ? "" : best === 100 ? "text-success" : best >= 80 ? "text-warning" : "text-danger";
   const bar = best === null ? "" : best === 100 ? "bg-success" : best >= 80 ? "bg-warning" : "bg-danger";
@@ -435,6 +443,8 @@ function TopicTile({ title, testHref, attempts, best }: { title: string; testHre
         </Link>
         {best !== null ? (
           <span className={`shrink-0 text-[14px] font-bold tabular-nums ${tone}`}>{best}%</span>
+        ) : missed ? (
+          <span className="shrink-0 text-[12px] font-semibold text-danger">Missed</span>
         ) : (
           <span className="shrink-0 text-[12px] text-ink-soft">Not tried</span>
         )}

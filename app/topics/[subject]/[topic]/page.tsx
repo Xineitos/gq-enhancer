@@ -16,7 +16,7 @@ import { NotCoveredNotice } from "@/components/not-covered-notice";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 import { createClient } from "@/lib/supabase/server";
 import TopicCrumbs from "@/components/topic-crumbs";
-import { reviewByDomain } from "@/lib/pools/review";
+import { topicProgress } from "@/lib/pools/progress";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -50,19 +50,15 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   // A topic shared between paths is shown under the name the student's path gives it.
   const title = (pathId && pathTopicTitle(pathId, subject, topicSlug)) || topic.title;
 
-  // Opened from a learning path: was this topic missed in that path's latest master test?
-  let missedIn: string | undefined;
-  if (pathId) {
-    const supabase = await createClient();
-    const [{ data: masters }, { data: topics }] = await Promise.all([
-      supabase.from("master_test_results").select("test_key, created_at, missed_topics, topic_scores").eq("user_id", user.id).like("test_key", `${pathId}:%`),
-      supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id).eq("subject", subject).eq("topic_slug", topicSlug),
-    ]);
-    const hit = [...reviewByDomain(pathId, masters ?? [], topics ?? []).values()].find((r) =>
-      r.topics.some((t) => t.subject === subject && t.slug === topicSlug)
-    );
-    missedIn = hit ? `${hit.spec.domain.name} Master` : undefined;
-  }
+  // Is this topic missed (the shared rule in lib/pools/progress.ts: the latest attempt of a master
+  // test covering it got it wrong, and no 100% on the topic test since)? Every master result counts,
+  // so the banner agrees with the dashboard whichever path the lesson was opened from.
+  const supabase = await createClient();
+  const [{ data: masters }, { data: topics }] = await Promise.all([
+    supabase.from("master_test_results").select("subject, test_key, created_at, missed_topics, topic_scores").eq("user_id", user.id),
+    supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id).eq("subject", subject).eq("topic_slug", topicSlug),
+  ]);
+  const missedIn = topicProgress(topics ?? [], masters ?? []).get(`${subject}/${topicSlug}`)?.missedIn;
 
   // Side panels (takeaways + quick check) — only lessons that have them; a trial on one lesson for now.
   const extras = LESSON_EXTRAS[`${subject}/${topicSlug}`];
