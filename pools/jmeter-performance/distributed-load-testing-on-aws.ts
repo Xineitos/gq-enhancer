@@ -391,11 +391,11 @@ export const pool: TopicPool = {
       "options": [
         "Only 80",
         "All ports to the internet",
-        "TCP 1099 and 50000 to 50001",
+        "TCP 1099 and 50000 to 50003",
         "Only 22"
       ],
       "correct": 2,
-      "explanation": "RMI ports."
+      "explanation": "1099 is the RMI registry; 50000 is the worker's port and 50001–50003 are the controller's result ports (it opens up to three starting at client.rmi.localport)."
     },
     {
       "section": "Hands-on lab: 1 controller plus 2 workers on EC2",

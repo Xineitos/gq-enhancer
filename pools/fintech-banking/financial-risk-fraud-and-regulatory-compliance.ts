@@ -105,7 +105,7 @@ export const pool: TopicPool = {
     },
     {
       "section": "Types of financial risk",
-      "question": "The JMD falls sharply and the bank's USD positions lose value. Which risk?",
+      "question": "The USD falls sharply against the JMD and the bank's USD positions lose value. Which risk?",
       "options": [
         "Credit risk",
         "Market risk",
@@ -113,7 +113,7 @@ export const pool: TopicPool = {
         "Fraud risk"
       ],
       "correct": 1,
-      "explanation": "FX movement."
+      "explanation": "A loss from moving market prices — here an exchange rate — is market risk."
     },
     {
       "section": "Fraud typologies",
@@ -516,7 +516,7 @@ export const pool: TopicPool = {
     // 2026-12-12: lesson-only additions for 15-question tests.
     {"section":"Why should you know this?","question":"This deposit meets the rule below. What happens?","options":["A compliance review is opened for it","A suspicious activity report is filed at once","The deposit is rejected and returned","Nothing, as the customer has no prior alerts"],"correct":0,"explanation":"The monitoring rule flags the deposit and opens a review. A suspicious activity report is only filed if the review finds the activity suspicious.","code":"Rule LARGE_CASH_DEPOSIT\n  when:   type = cash AND amount >= 10,000.00\n  action: open a compliance review\nEvent:  cash deposit, 12,500.00, account acc-881\nCustomer profile: no prior alerts"},
     {"section":"Why should you know this?","question":"What is wrong with this onboarding flow?","options":["Step 4 should come before step 1","Step 1 isn't needed if KYC runs later","Step 3 must pass before step 2","Nothing; KYC can follow account opening"],"correct":2,"explanation":"A new customer must pass KYC before their account opens. Opening the account and issuing a card before verification gets this backwards.","code":"Onboarding flow v2\n  1  collect name, address and ID document\n  2  open the account and issue a debit card\n  3  run KYC identity verification (next day, in background)\n  4  send the welcome email"},
-    {"section":"Why should you know this?","question":"Which of the lesson's use cases is about data protection rather than financial crime?","options":["A rule flagging a large cash deposit","Meeting PCI DSS when handling card data","A new customer passing KYC","Screening a payment against sanctions lists"],"correct":1,"explanation":"PCI DSS is the security standard for anyone handling card data. The other three are financial crime controls (monitoring, KYC, sanctions)."},
+    {"section":"Why should you know this?","question":"Which of these controls is about data protection rather than financial crime?","options":["A rule flagging a large cash deposit","Meeting PCI DSS when handling card data","A new customer passing KYC","Screening a payment against sanctions lists"],"correct":1,"explanation":"PCI DSS is the security standard for anyone handling card data. The other three are financial crime controls (monitoring, KYC, sanctions)."},
     {"section":"Types of financial risk","question":"Which entry in this risk register is liquidity risk?","options":["Entry 1","Entry 4","Entry 5","Entry 2"],"correct":3,"explanation":"Liquidity risk is not having enough cash to meet obligations, as in entry 2. Entry 1 is credit risk, 4 settlement risk and 5 market risk.","code":"1  Borrower is three months behind on loan repayments\n2  Bank can't meet Friday's withdrawals; cash is tied up\n3  Core banking down 6 hours after a failed upgrade\n4  Bank paid its side of an FX trade; the other side never delivered\n5  Bond holdings lose value as interest rates rise"},
     {"section":"Types of financial risk","question":"In the same register, which entry is settlement risk?","options":["Entry 1","Entry 2","Entry 4","Entry 3"],"correct":2,"explanation":"Settlement risk is one party paying but not receiving what it's owed. Entry 3 is operational risk.","code":"1  Borrower is three months behind on loan repayments\n2  Bank can't meet Friday's withdrawals; cash is tied up\n3  Core banking down 6 hours after a failed upgrade\n4  Bank paid its side of an FX trade; the other side never delivered\n5  Bond holdings lose value as interest rates rise"},
     {"section":"Types of financial risk","question":"Which risk is shown, and how much is at stake?","options":["Settlement risk, on the 500,000.00 paid","Market risk, on the 500,000.00 paid","Credit risk, on the EUR still due","Liquidity risk, on Bank Z's cash"],"correct":0,"explanation":"Bank A has paid its side but will not receive what it's owed, which is settlement risk. The full 500,000.00 it already paid is exposed.","code":"FX trade FX-220\n  09:00  Bank A pays 500,000.00 USD to Bank Z\n  12:00  Bank Z fails and stops all payments\n  15:00  Bank Z was due to deliver the agreed EUR to Bank A\n  15:00  no EUR received by Bank A"},
