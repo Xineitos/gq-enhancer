@@ -15,7 +15,8 @@ import { pathTopicGroups, pathsUsingTopic, type NavTopic } from "@/lib/pools/pat
 // Admin → Question Bank: every path's topic pools (editable) and domain master pools (view-only).
 // (Access is restricted to admins by app/admin/layout.tsx.)
 
-const POOL_SIZE = 50;
+// A topic pool is full at 75 active questions (15-question tests, five of them per student).
+const POOL_SIZE = 75;
 
 interface Props {
   searchParams: Promise<{ subject?: string; topic?: string; status?: string; section?: string; master?: string; mt?: string; path?: string }>;
@@ -92,7 +93,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
 
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
       {/* Breadcrumb + header */}
       <div className="flex items-center gap-2 text-xs text-ink-soft mb-6">
         <Link href="/admin" className="hover:text-ink-muted transition-colors">Admin</Link>
@@ -101,20 +102,24 @@ export default async function QuestionBankPage({ searchParams }: Props) {
       </div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Question Bank</h1>
+          <h1 className="text-[26px] font-bold tracking-tight text-ink">Question Bank</h1>
           <p className="text-sm text-ink-muted mt-1">
-            Topic test pools ({POOL_SIZE} questions each) and master test pools for every learning path.
+            Topic test pools ({POOL_SIZE} active questions each) and master test pools for every learning path.
           </p>
         </div>
-        <p className="text-sm text-ink-muted">
-          <span className="text-ink font-semibold">{totalActive}</span> topic ·{" "}
-          <span className="text-ink font-semibold">{totalMasterActive}</span> master questions
-        </p>
+        <div className="flex flex-wrap gap-2">
+          <span className="rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted">
+            <span className="text-ink font-semibold tabular-nums">{totalActive.toLocaleString()}</span> topic questions
+          </span>
+          <span className="rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted">
+            <span className="text-ink font-semibold tabular-nums">{totalMasterActive.toLocaleString()}</span> master questions
+          </span>
+        </div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8 lg:items-start">
+      <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-6 lg:items-start">
         {/* ── Path / topic navigator ── */}
-        <nav className="space-y-2 mb-8 lg:mb-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto pr-1">
+        <nav className="rounded-[22px] border border-line bg-panel p-3 space-y-0.5 mb-6 lg:mb-0 lg:sticky lg:top-0 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           {learningPaths.map((path) => {
             const meta = SUBJECTS[path.id];
             const groups = pathTopicGroups(path);
@@ -127,14 +132,22 @@ export default async function QuestionBankPage({ searchParams }: Props) {
               <Collapsible
                 key={path.id}
                 defaultOpen={isOpen}
-                headerClassName="px-2 py-2 rounded-control hover:bg-subtle"
+                headerClassName="px-2.5 py-2.5 rounded-[12px] hover:bg-subtle"
                 title={<span className={`text-sm font-semibold ${meta.text}`}>{path.label}</span>}
                 meta={
-                  <span className="flex flex-col items-end text-[11px] leading-tight text-ink-muted">
-                    <span>{full}/{unique.size} topics</span>
+                  <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums">
+                    <span
+                      title={`${full} of ${unique.size} topic pools full`}
+                      className={`rounded-full border px-1.5 py-0.5 ${full === unique.size ? "border-success/30 bg-success-tint text-success" : "border-warning/30 bg-warning-tint text-warning"}`}
+                    >
+                      {full}/{unique.size}
+                    </span>
                     {masters.length > 0 && (
-                      <span className={masters.every(masterReady) ? "text-ink" : undefined}>
-                        {masters.filter(masterReady).length}/{masters.length} master
+                      <span
+                        title={`${masters.filter(masterReady).length} of ${masters.length} master pools full`}
+                        className={`rounded-full border px-1.5 py-0.5 ${masters.every(masterReady) ? "border-success/30 bg-success-tint text-success" : "border-warning/30 bg-warning-tint text-warning"}`}
+                      >
+                        M {masters.filter(masterReady).length}/{masters.length}
                       </span>
                     )}
                   </span>
@@ -143,7 +156,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                 <div className="pl-6 pr-1 pb-2 space-y-0.5">
                   {groups.map((g) => (
                     <div key={g.domain}>
-                      <p className="pt-2 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{g.domain}</p>
+                      <p className="pt-2 pb-1 px-2 text-[11px] font-semibold text-ink">{g.domain}</p>
                       {g.topics.map((t) => {
                         const active = subject === t.subject && topic === t.slug && (!pathParam || pathParam === path.id);
                         const shared = t.subject !== path.id;
@@ -151,7 +164,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           <PoolNavLink
                             key={`${t.subject}/${t.slug}`}
                             href={href({ path: path.id, subject: t.subject, topic: t.slug })}
-                            className={`flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
+                            className={`flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
                               active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
                             }`}
                           >
@@ -167,7 +180,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                   ))}
                   {masters.length > 0 && (
                     <>
-                      <p className="pt-3 pb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Master tests</p>
+                      <p className="pt-3 pb-1 px-2 text-[11px] font-semibold text-ink">Master tests</p>
                       {masters.map((spec) => {
                         const active = subject === path.id && master === spec.domainSlug;
                         const n = masterActive(spec);
@@ -175,7 +188,7 @@ export default async function QuestionBankPage({ searchParams }: Props) {
                           <PoolNavLink
                             key={spec.domainSlug}
                             href={href({ path: path.id, subject: path.id, master: spec.domainSlug })}
-                            className={`flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
+                            className={`flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary/30 ${
                               active ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink hover:bg-subtle"
                             }`}
                           >
@@ -296,7 +309,7 @@ async function SelectedPanel({
                 </p>
               </div>
 
-              <div className="mb-6 rounded-card border border-line overflow-hidden">
+              <div className="mb-6 rounded-[16px] border border-line bg-panel overflow-hidden">
                 <table className="w-full text-xs">
                   <thead className="bg-subtle text-ink-muted">
                     <tr>
@@ -366,7 +379,7 @@ async function SelectedPanel({
               )}
             </>
           ) : !subject || !topic ? (
-            <div className="rounded-card border border-line bg-subtle p-8 text-center">
+            <div className="rounded-[22px] border border-line bg-panel p-8 text-center">
               <p className="text-ink font-semibold">Pick a topic or master test</p>
               <p className="text-sm text-ink-muted mt-1">
                 Choose a path on the left, then a topic or one of its master tests, to see the question pool. Green

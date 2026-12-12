@@ -37,11 +37,11 @@ export default function Collapsible({
         className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary/30 rounded-control ${headerClassName}`}
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span
-            aria-hidden
-            className={`text-ink-soft text-xs transition-transform duration-300 ease-in-out ${open ? "rotate-90" : ""}`}
-          >
-            ▶
+          {/* Right when closed, down when open — same chevron as the rest of the app. */}
+          <span aria-hidden className="w-5 h-5 shrink-0 rounded-full border border-line inline-flex items-center justify-center text-ink-muted">
+            <svg viewBox="0 0 16 16" className={`w-3 h-3 transition-transform duration-200 ${open ? "rotate-0" : "-rotate-90"}`}>
+              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </span>
           {title}
         </span>
