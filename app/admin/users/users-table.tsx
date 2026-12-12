@@ -24,16 +24,16 @@ interface Option {
   label: string;
 }
 
-type Sort = "active" | "newest" | "oldest" | "name" | "best" | "worst";
-
-const SORTS: { value: Sort; label: string }[] = [
-  { value: "active", label: "Most tests taken" },
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "name", label: "Name A–Z" },
-  { value: "best", label: "Highest average" },
-  { value: "worst", label: "Lowest average" },
-];
+/** Sortable columns. The sort lives in the URL as "<column>:<asc|desc>", e.g. "avg:desc". */
+type SortCol = "user" | "paths" | "topic" | "master" | "avg" | "joined";
+type Dir = "asc" | "desc";
+// The direction a column sorts in on its first click: text A→Z, numbers and dates biggest/newest first.
+const FIRST_DIR: Record<SortCol, Dir> = { user: "asc", paths: "desc", topic: "desc", master: "desc", avg: "desc", joined: "desc" };
+const COLS = Object.keys(FIRST_DIR) as SortCol[];
+function parseSort(v: string): { col: SortCol; dir: Dir } {
+  const [c, d] = v.split(":");
+  return COLS.includes(c as SortCol) ? { col: c as SortCol, dir: d === "asc" ? "asc" : "desc" } : { col: "topic", dir: "desc" };
+}
 
 const control =
   "h-10 px-3.5 rounded-full border border-line bg-panel text-[13px] text-ink focus:outline-none focus:border-primary";
@@ -43,7 +43,7 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
   const pathLabel = new Map(paths.map((p) => [p.id, p.label]));
   const pathname = usePathname();
   const params = useSearchParams();
-  const DEFAULTS: Record<string, string> = { q: "", role: "all", activity: "all", score: "all", lp: "all", cmp: "all", sort: "active" };
+  const DEFAULTS: Record<string, string> = { q: "", role: "all", activity: "all", score: "all", lp: "all", cmp: "all", sort: "topic:desc" };
   // Filters are filtered here in the browser; the URL is updated without a server round trip.
   const [f, setF] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k, params.get(k) ?? d]))
@@ -63,7 +63,9 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
     writeUrl(next);
   };
   const { q, role, activity, score, lp: path, cmp: custom } = f;
-  const sort = f.sort as Sort;
+  const { col: sortCol, dir: sortDir } = parseSort(f.sort);
+  // Click a header: same column flips the direction, a new column starts in its natural direction.
+  const sortBy = (col: SortCol) => set("sort", `${col}:${col === sortCol ? (sortDir === "asc" ? "desc" : "asc") : FIRST_DIR[col]}`);
   const filtered = q !== "" || role !== "all" || activity !== "all" || score !== "all" || path !== "all" || custom !== "all";
 
   const shown = useMemo(() => {
@@ -84,19 +86,21 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
       return true;
     });
     const label = (u: UserRow) => (u.name ?? u.email).toLowerCase();
-    const avgOr = (u: UserRow, empty: number) => u.avg ?? empty;
+    const sign = sortDir === "asc" ? 1 : -1;
     out.sort((a, b) => {
-      switch (sort) {
-        case "newest": return b.createdAt.localeCompare(a.createdAt);
-        case "oldest": return a.createdAt.localeCompare(b.createdAt);
-        case "name": return label(a).localeCompare(label(b));
-        case "best": return avgOr(b, -1) - avgOr(a, -1);
-        case "worst": return avgOr(a, 101) - avgOr(b, 101);
-        default: return b.topicTests + b.masterTests - (a.topicTests + a.masterTests);
-      }
+      // Users with no average always go last, whichever direction.
+      if (sortCol === "avg" && (a.avg === null) !== (b.avg === null)) return a.avg === null ? 1 : -1;
+      const diff =
+        sortCol === "user" ? label(a).localeCompare(label(b))
+        : sortCol === "paths" ? a.paths.length - b.paths.length
+        : sortCol === "topic" ? a.topicTests - b.topicTests
+        : sortCol === "master" ? a.masterTests - b.masterTests
+        : sortCol === "avg" ? (a.avg ?? 0) - (b.avg ?? 0)
+        : a.createdAt.localeCompare(b.createdAt);
+      return diff * sign || label(a).localeCompare(label(b));
     });
     return out;
-  }, [rows, q, role, activity, score, path, custom, sort]);
+  }, [rows, q, role, activity, score, path, custom, sortCol, sortDir]);
 
   return (
     <>
@@ -147,11 +151,6 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>
-          <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort" className={`${control} font-medium`}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>Sort: {s.label}</option>
-            ))}
-          </select>
         </div>
         <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
           <span>
@@ -169,12 +168,32 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
       {/* Table */}
       <div className="rounded-card border border-line bg-panel overflow-hidden">
         <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 border-b border-line text-[11px] text-ink-soft uppercase tracking-wide">
-          <span className="col-span-4">User</span>
-          <span className="col-span-3">Paths</span>
-          <span className="col-span-1 text-center">Topic tests</span>
-          <span className="col-span-1 text-center">Master tests</span>
-          <span className="col-span-2">Avg score</span>
-          <span className="col-span-1 text-right">Joined</span>
+          {([
+            ["user", "User", "col-span-4", "justify-start"],
+            ["paths", "Paths", "col-span-3", "justify-start"],
+            ["topic", "Topic tests", "col-span-1", "justify-center"],
+            ["master", "Master tests", "col-span-1", "justify-center"],
+            ["avg", "Avg score", "col-span-2", "justify-start"],
+            ["joined", "Joined", "col-span-1", "justify-end"],
+          ] as const).map(([col, label, span, align]) => {
+            const on = sortCol === col;
+            return (
+              <button
+                key={col}
+                type="button"
+                onClick={() => sortBy(col)}
+                title={on ? `Sorted ${sortDir === "asc" ? "ascending" : "descending"} — click to reverse` : `Sort by ${label.toLowerCase()}`}
+                className={`${span} flex items-center gap-1 ${align} uppercase tracking-wide outline-none rounded focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors ${on ? "text-ink font-semibold" : "hover:text-ink"}`}
+              >
+                {label}
+                {/* Two small stacked triangles: faint on every column, the active direction drawn solid. */}
+                <svg viewBox="0 0 10 14" className="w-2 h-3 shrink-0" aria-hidden>
+                  <path d="M5 1 9 5.5H1z" fill="currentColor" className={on && sortDir === "asc" ? "opacity-100" : "opacity-25"} />
+                  <path d="M5 13 1 8.5h8z" fill="currentColor" className={on && sortDir === "desc" ? "opacity-100" : "opacity-25"} />
+                </svg>
+              </button>
+            );
+          })}
         </div>
 
         {shown.length === 0 && (
