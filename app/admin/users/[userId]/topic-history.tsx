@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Collapsible from "@/components/collapsible";
+import ActivityDetails, { activityFlags, activityRecorded } from "@/components/admin/activity-details";
+import type { TestActivity } from "@/lib/pools/activity";
 import AreaDrill from "@/components/area-drill";
 
 interface QuestionResponse {
@@ -23,6 +25,8 @@ export interface TopicResult {
   created_at: string;
   variant_index: number | null;
   question_responses: QuestionResponse[] | null;
+  /** What the browser recorded while the test was answered (migration 022) */
+  activity?: Partial<TestActivity> | null;
 }
 
 function pct(score: number, total: number) {
@@ -65,7 +69,7 @@ export interface HistoryCourse {
   }[];
 }
 
-export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) {
+export default function TopicHistory({ courses, activityTracked = true }: { courses: HistoryCourse[]; activityTracked?: boolean }) {
   const [modal, setModal] = useState<{ row: TopicResult; title: string; text: string } | null>(null);
 
   if (courses.length === 0) return null;
@@ -112,7 +116,9 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                                   {topic.rows.map((r) => {
                                     const p = pct(r.score, r.total);
-                                    const hasDetail = !!r.question_responses && r.question_responses.length > 0;
+                                    // Clickable when there's a question breakdown or recorded activity to show.
+                                    const hasDetail = (!!r.question_responses && r.question_responses.length > 0) || activityRecorded(r.activity);
+                                    const flags = activityFlags(r.activity);
                                     const tone = p === 100 ? "border-success/30 bg-success-tint" : p >= 80 ? "border-warning/30 bg-warning-tint" : "border-danger/25 bg-danger-tint";
                                     const label = (
                                       <>
@@ -120,6 +126,11 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                                         <span className={`font-semibold tabular-nums ${scoreColor(p)}`}>
                                           {r.score}/{r.total}
                                         </span>
+                                        {flags > 0 && (
+                                          <span title={`${flags} activity flag${flags === 1 ? "" : "s"} — see Details`} className="rounded-full bg-danger text-on-solid px-1 text-[10px] font-bold leading-4 tabular-nums">
+                                            {flags}
+                                          </span>
+                                        )}
                                       </>
                                     );
                                     return hasDetail ? (
@@ -127,7 +138,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                                         key={r.id}
                                         type="button"
                                         onClick={() => setModal({ row: r, title: topic.title, text: group.text })}
-                                        title={`${formatDate(r.created_at)} · ${p}% — click for the question breakdown`}
+                                        title={`${formatDate(r.created_at)} · ${p}% — click for details and the question breakdown`}
                                         className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-full border text-[11px] hover:brightness-95 transition outline-none focus-visible:ring-2 focus-visible:ring-primary/20 ${tone}`}
                                       >
                                         {label}
@@ -185,8 +196,13 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
               </div>
             </div>
 
-            {/* Question list */}
+            {/* Details (recorded activity), then the question list */}
             <div className="overflow-y-auto px-6 py-4 space-y-4">
+              <div className="rounded-[16px] border border-line p-4">
+                <p className="mb-3 text-[13px] font-semibold text-ink">Details</p>
+                <ActivityDetails activity={modal.row.activity} tracked={activityTracked} />
+              </div>
+              {(modal.row.question_responses ?? []).length > 0 && <p className="text-[13px] font-semibold text-ink">Questions</p>}
               {(modal.row.question_responses ?? []).map((qr, qi) => {
                 const isCorrect = qr.chosen === qr.correct;
                 return (

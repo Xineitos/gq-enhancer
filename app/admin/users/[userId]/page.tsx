@@ -98,7 +98,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const masterResults = masterRows ?? [];
   // Test activity for each master attempt ("Details"): read from its session (migration 022).
   // Before that migration runs the column doesn't exist; the query errors and Details says so.
-  const masterSessionIds = masterResults.map((r) => r.session_id as string | null).filter((x): x is string => !!x);
+  const masterSessionIds = [...masterResults, ...topicResults].map((r) => r.session_id as string | null).filter((x): x is string => !!x);
   const activityBySession = new Map<string, unknown>();
   let activityTracked = true;
   if (masterSessionIds.length) {
@@ -119,7 +119,11 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     groups: c.groups.map((g) => ({
       name: g.group.name,
       text: g.group.text,
-      topics: g.topics.map((t) => ({ key: t.topic.key, title: t.topic.title, rows: t.rows })),
+      topics: g.topics.map((t) => ({
+        key: t.topic.key,
+        title: t.topic.title,
+        rows: t.rows.map((r) => ({ ...r, activity: (r.session_id && activityBySession.get(r.session_id)) || null })),
+      })),
     })),
   }));
 
@@ -252,7 +256,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       />
 
       {/* Full history */}
-      <TopicHistory courses={history} />
+      <TopicHistory courses={history} activityTracked={activityTracked} />
       </>
       )}
     </div>
