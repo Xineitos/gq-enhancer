@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { TestQuestion, MasterTestSet } from "@/lib/tests/types";
 import { createClient } from "@/lib/supabase/client";
+import { submitLegacyMasterTest } from "@/lib/tests/actions";
 import QuestionCard from "@/components/question-card";
 import { scrollToY } from "@/lib/scroller";
 import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
@@ -88,47 +89,18 @@ export default function MasterTest({ testSet }: Props) {
     .map((q) => q.reviewSlug)
     .filter((slug, i, arr) => arr.indexOf(slug) === i);
 
-  const topicScores = questions.reduce<Record<string, { correct: number; total: number }>>(
-    (acc, q, i) => {
-      const slug = q.reviewSlug;
-      if (!acc[slug]) acc[slug] = { correct: 0, total: 0 };
-      acc[slug].total++;
-      if (answers[i] === q.correct) acc[slug].correct++;
-      return acc;
-    },
-    {}
-  );
-
   const saveResult = useCallback(async () => {
     setSaving(true);
     setSaveError(null);
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setSaveError("Not signed in — result not saved.");
-        return;
-      }
-      const { error } = await supabase.from("master_test_results").insert({
-        user_id: user.id,
-        subject: testSet.subject,
-        variant_index: variantIndex,
-        score,
-        total: questions.length,
-        missed_topics: missedTopics,
-        topic_scores: topicScores,
-        question_responses: questions.map((q, i) => ({
-          question: q.question,
-          chosen: answers[i],
-          correct: q.correct,
-          chosen_text: q.options[answers[i]],
-          correct_text: q.options[q.correct],
-          explanation: q.explanation,
-          reviewSlug: q.reviewSlug,
-        })),
-      });
-      if (error) {
-        setSaveError(error.message);
+      // Graded and saved on the server; only the chosen options are sent.
+      const res = await submitLegacyMasterTest(
+        testSet.subject,
+        variantIndex,
+        questions.map((_, i) => answers[i])
+      );
+      if (res.status === "error") {
+        setSaveError(res.message);
       } else {
         setSaved(true);
       }
@@ -137,7 +109,7 @@ export default function MasterTest({ testSet }: Props) {
     } finally {
       setSaving(false);
     }
-  }, [testSet.subject, variantIndex, score, questions, answers, missedTopics, topicScores]);
+  }, [testSet.subject, variantIndex, questions, answers]);
 
   function toggleFlag(qi: number) {
     setFlagged((prev) => {

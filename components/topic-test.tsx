@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { TestQuestion } from "@/lib/tests/types";
 import { createClient } from "@/lib/supabase/client";
+import { submitLegacyTopicTest } from "@/lib/tests/actions";
 import QuestionCard from "@/components/question-card";
 import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 
@@ -74,31 +75,15 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
     setSaving(true);
     setSaveError(null);
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setSaveError("Not signed in — result not saved.");
-        return;
-      }
-      const { error } = await supabase.from("topic_test_results").insert({
-        user_id: user.id,
+      // Graded and saved on the server; only the chosen options are sent.
+      const res = await submitLegacyTopicTest(
         subject,
-        topic_slug: topicSlug,
-        variant_index: variantIndex,
-        score,
-        total: questions.length,
-        question_responses: questions.map((q, i) => ({
-          question: q.question,
-          chosen: answers[i],
-          correct: q.correct,
-          chosen_text: q.options[answers[i]],
-          correct_text: q.options[q.correct],
-          explanation: q.explanation,
-          reviewSlug: q.reviewSlug,
-        })),
-      });
-      if (error) {
-        setSaveError(error.message);
+        topicSlug,
+        variantIndex,
+        questions.map((_, i) => answers[i])
+      );
+      if (res.status === "error") {
+        setSaveError(res.message);
       } else {
         setSaved(true);
       }
@@ -107,7 +92,7 @@ export default function TopicTest({ variants, subject, topicSlug, topicTitle }: 
     } finally {
       setSaving(false);
     }
-  }, [subject, topicSlug, variantIndex, score, questions, answers]);
+  }, [subject, topicSlug, variantIndex, questions, answers]);
 
   function toggleFlag(qi: number) {
     setFlagged((prev) => {
