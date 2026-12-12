@@ -47,9 +47,14 @@ interface MasterResult {
 const pct = (score: number, total: number) => Math.round((score / total) * 100);
 const scoreTone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
 
-/** Original JS/React topics always have lessons; path topics only once their lesson is written. */
-function hasContent(subject: string, slug: string) {
-  return subject === "javascript" || subject === "react" || hasRealLesson(subject, slug);
+/**
+ * Whether a topic of this path counts towards its progress (and is offered as the next topic): the
+ * rule getMasterSpec uses — topics linked in from another subject / path (and area extras) always
+ * have a lesson and test; the path's own topics only once their lesson is written. Topics without a
+ * lesson can't be studied or tested, so counting them would keep the ring below 100% forever.
+ */
+function hasContent(pathId: string, t: { subject: string; slug: string }) {
+  return t.subject !== pathId || hasRealLesson(pathId, t.slug);
 }
 
 function masterLabel(r: MasterResult) {
@@ -78,6 +83,7 @@ export default async function DashboardPage() {
         .select("id, subject, topic_slug, score, total, created_at, path_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
+        .order("id") // tie-breaker so pages never overlap or skip a row
         .range(from, to)
     ),
     fetchAll<MasterResult>((from, to) =>
@@ -86,6 +92,7 @@ export default async function DashboardPage() {
         .select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
+        .order("id") // tie-breaker so pages never overlap or skip a row
         .range(from, to)
     ),
     poolUsage(user.id),
@@ -105,11 +112,11 @@ export default async function DashboardPage() {
   const masterAttemptCount = new Map<string, number>();
   for (const r of masterResults) if (r.test_key) masterAttemptCount.set(r.test_key, (masterAttemptCount.get(r.test_key) ?? 0) + 1);
 
-  const statsOf = (topics: CourseTopic[]) => ({
-    total: topics.length,
-    mastered: topics.filter(isMastered).length,
-    tried: topics.filter(isTried).length,
-  });
+  // Progress of a path's topics, counting only those with a lesson / test (hasContent).
+  const statsOf = (pathId: string, all: CourseTopic[]) => {
+    const topics = all.filter((t) => hasContent(pathId, t));
+    return { total: topics.length, mastered: topics.filter(isMastered).length, tried: topics.filter(isTried).length };
+  };
 
   // A path shows once the student has worked on it: a topic test taken from it or one of its masters.
   const activePaths = new Set<string>([
@@ -129,7 +136,7 @@ export default async function DashboardPage() {
 
   // Next topic: one missed in a master test first, then one tried but under 100%, then the next new one.
   const currentTopics = current ? current.groups.flatMap((g) => g.topics.map((t) => ({ ...t, domain: g.name }))) : [];
-  const withContent = currentTopics.filter((t) => hasContent(t.subject, t.slug));
+  const withContent = current ? currentTopics.filter((t) => hasContent(current!.id, t)) : [];
   // Next topic: the first one in study order that isn't at 100% yet (topics missed in a master test
   // count as not at 100%), so students work through a path in order.
   const nextTopic = withContent.find((t) => !isMastered(t));
@@ -149,8 +156,10 @@ export default async function DashboardPage() {
   const left = current ? await masterAttemptsLeft(user.id, currentSpecs) : new Map();
   const readyMaster = current
     ? currentSpecs.find((s) => {
+        // Every topic of the domain that has a lesson / test is at 100% (lesson-less ones can't be).
         const g = current!.groups.find((x) => x.name === s.domain.name);
-        return g && g.topics.length > 0 && g.topics.every(isMastered) && (left.get(s.key)?.left ?? 0) > 0;
+        const topics = g ? g.topics.filter((t) => hasContent(current!.id, t)) : [];
+        return topics.length > 0 && topics.every(isMastered) && (left.get(s.key)?.left ?? 0) > 0;
       })
     : undefined;
   const nextMaster = readyMaster ?? currentSpecs.find((s) => (left.get(s.key)?.left ?? 0) > 0);
@@ -212,7 +221,7 @@ export default async function DashboardPage() {
     const mScores = ms.map((r) => pct(r.score, r.total));
     return {
       c,
-      s: statsOf(topics),
+      s: statsOf(c.id, topics),
       avg: mScores.length ? Math.round(mScores.reduce((a, b) => a + b, 0) / mScores.length) : null,
       masters: ms.length,
       // Trend of the last 8 tests in this path — topic tests on its topics and its master tests.
@@ -228,7 +237,7 @@ export default async function DashboardPage() {
   });
 
   const currentMeta = current ? SUBJECTS[current.id as PathId] : undefined;
-  const pathStats = statsOf(currentTopics);
+  const pathStats = current ? statsOf(current.id, currentTopics) : { total: 0, mastered: 0, tried: 0 };
   const pathPct = Math.round((pathStats.mastered / Math.max(1, pathStats.total)) * 100);
   // Next test: the next topic test to take (missed in a master first, then under 100%, then new).
   const nextTestLeft = nextTopic ? (await topicAttempts(user.id, [{ subject: nextTopic.subject, slug: nextTopic.slug }])).get(nextTopic.key) : undefined;

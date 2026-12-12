@@ -13,7 +13,7 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { testSizeFor } from "@/lib/pools/engine";
-import type { MasterSpec } from "@/lib/pools/master";
+import { masterStocked, type MasterSpec } from "@/lib/pools/master";
 
 export interface Attempts {
   left: number;
@@ -125,12 +125,17 @@ async function masterRows(userId: string) {
   return out;
 }
 
-/** Master tests left per spec key ("path:domain"); specs whose pool isn't stocked are left out. */
+/**
+ * Master tests left per spec key ("path:domain"). Specs that can't be started yet (masterStocked:
+ * some topic has fewer active questions than its quota) are left out, so "has an entry" means
+ * "the test can be started" everywhere — the same rule startMasterTest uses.
+ */
 export async function masterAttempts(userId: string, specs: MasterSpec[]): Promise<Map<string, Attempts>> {
   const out = new Map<string, Attempts>();
   if (specs.length === 0) return out;
   const rows = await masterRows(userId);
   for (const spec of specs) {
+    if (!masterStocked(spec, (subject, slug) => rows.get(`${spec.path.id}|${topicKey(subject, slug)}`)?.active ?? 0)) continue;
     let left = Infinity;
     let total = Infinity;
     for (const t of spec.topics) {
@@ -138,7 +143,9 @@ export async function masterAttempts(userId: string, specs: MasterSpec[]): Promi
       total = Math.min(total, Math.floor((r?.total ?? 0) / t.quota));
       left = Math.min(left, Math.floor((r?.available ?? 0) / t.quota));
     }
-    if (Number.isFinite(total) && total > 0) out.set(spec.key, { left, total });
+    // total can be 0 when the student's blocked questions leave too few: the test starts but reports
+    // "exhausted", so it still gets an entry (0 of 0 left) rather than showing as "soon".
+    if (Number.isFinite(total)) out.set(spec.key, { left, total });
   }
   return out;
 }

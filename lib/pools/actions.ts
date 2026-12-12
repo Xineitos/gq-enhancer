@@ -19,7 +19,7 @@ import {
   type GradedQuestion,
   type PoolQuestionRow,
 } from "./engine";
-import { getMasterSpec, slugify } from "./master";
+import { getMasterSpec, masterStocked, slugify } from "./master";
 import { getTopicBySlug, type Subject } from "@/lib/topics/data";
 import { shuffle } from "./engine";
 
@@ -102,6 +102,60 @@ function topicInfo(subject: string, slug: string) {
   return { subject, slug, title: getTopicBySlug(subject as Subject, slug)?.title ?? slug.replace(/-/g, " ") };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Orphaned attempts. A submit closes the session first and saves the result after it; if that save
+// fails and the student reloads instead of pressing Submit again, the attempt is used but has no
+// result. Before drawing a new test, startTopicTest / startMasterTest look for this student's recent
+// closed sessions of the same test that have no result row and finish them through the normal retry
+// path (submitTopicTest / submitMasterTest in "recovery" mode: re-grade from the stored answers,
+// write any missing history and insert the result).
+// The look-back is short on purpose: an admin "Clear test history" deletes result rows, and an old
+// closed session without a result may be one of those, not a failed save. (clearTestHistory also
+// deletes the closed sessions now, so this only matters for clears made before that change.)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ORPHAN_LOOKBACK_MS = 60 * 60 * 1000; // 1 hour
+const ORPHAN_LIMIT = 3;
+
+/** This student's recent closed sessions of one test. Run alongside the start queries. */
+function recentClosedSessions(admin: ReturnType<typeof createAdminClient>, userId: string, subject: string, topicSlug: string) {
+  return admin
+    .from("topic_test_sessions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("subject", subject)
+    .eq("topic_slug", topicSlug)
+    .not("submitted_at", "is", null)
+    .gte("submitted_at", new Date(Date.now() - ORPHAN_LOOKBACK_MS).toISOString())
+    .order("submitted_at", { ascending: false })
+    .limit(ORPHAN_LIMIT);
+}
+
+/**
+ * Finish any of these closed sessions that have no result row. Returns true when one was finished
+ * (its history may have been written just now, so the caller re-reads history before drawing).
+ * Best effort: a failure here never stops a new test from starting.
+ */
+async function finishOrphans(
+  admin: ReturnType<typeof createAdminClient>,
+  table: "topic_test_results" | "master_test_results",
+  userId: string,
+  sessionIds: string[],
+  finish: (sessionId: string) => Promise<{ status: string }>
+): Promise<boolean> {
+  if (sessionIds.length === 0) return false;
+  const { data, error } = await admin.from(table).select("session_id").eq("user_id", userId).in("session_id", sessionIds);
+  if (error) return false;
+  const saved = new Set((data ?? []).map((r) => r.session_id as string));
+  let finished = false;
+  for (const id of sessionIds) {
+    if (saved.has(id)) continue;
+    const res = await finish(id).catch(() => null);
+    if (res?.status === "submitted") finished = true;
+  }
+  return finished;
+}
+
 
 /**
  * Resume the student's open test for this topic, or draw a new one.
@@ -127,7 +181,14 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
 
     // Look for an open test and load what a new draw needs at the same time — one round trip
     // instead of two when the student is starting fresh.
-    const [openRes, poolRes, historyRes, overridesRes] = await Promise.all([
+    const historyQuery = () =>
+      admin
+        .from("user_question_history")
+        .select("question_id")
+        .eq("user_id", userId)
+        .eq("subject", subject)
+        .eq("topic_slug", topicSlug);
+    const [openRes, poolRes, firstHistoryRes, overridesRes, closedRes] = await Promise.all([
       openQuery(),
       admin
         .from("pool_questions")
@@ -136,14 +197,18 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
         .eq("subject", subject)
         .eq("topic_slug", topicSlug)
         .eq("status", "active"),
-      admin
-        .from("user_question_history")
-        .select("question_id")
-        .eq("user_id", userId)
-        .eq("subject", subject)
-        .eq("topic_slug", topicSlug),
+      historyQuery(),
       admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId),
+      recentClosedSessions(admin, userId, subject, topicSlug),
     ]);
+    // Finish a recent attempt whose result never saved (see "Orphaned attempts" above); if one was
+    // finished its history may be new, so read history again before drawing.
+    const recovered = await finishOrphans(
+      admin, "topic_test_results", userId,
+      (closedRes.data ?? []).map((r) => r.id as string),
+      (id) => submitTopicTest(id, {})
+    );
+    const historyRes = recovered ? await historyQuery() : firstHistoryRes;
     if (openRes.error) throw new Error(openRes.error.message);
     if (openRes.data) {
       const open = openRes.data as SessionRow;
@@ -440,6 +505,22 @@ export type MasterSubmitResult =
   | { status: "error"; message: string };
 
 
+/** Ids of these questions this student already has a history row for (chunked to keep URLs short). */
+async function takenQuestionIds(admin: ReturnType<typeof createAdminClient>, userId: string, ids: string[]): Promise<Set<string>> {
+  const CHUNK = 150;
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += CHUNK) chunks.push(ids.slice(i, i + CHUNK));
+  const pages = await Promise.all(
+    chunks.map((c) => admin.from("user_question_history").select("question_id").eq("user_id", userId).in("question_id", c))
+  );
+  const taken = new Set<string>();
+  for (const { data, error } of pages) {
+    if (error) throw new Error(error.message);
+    for (const r of data ?? []) taken.add(r.question_id as string);
+  }
+  return taken;
+}
+
 export async function startMasterTest(pathId: string, domainSlug: string): Promise<StartResult> {
   try {
     const userId = await requireUserId();
@@ -452,12 +533,19 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
         .eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic)
         .is("submitted_at", null).maybeSingle();
     // Open test check and the draw inputs in one parallel round trip.
-    const [openRes, poolRes, historyRes, overridesRes] = await Promise.all([
+    const [openRes, poolRes, overridesRes, closedRes] = await Promise.all([
       openQuery(),
       admin.from("pool_questions").select("id, subject, topic_slug").eq("kind", "master").eq("path_id", pathId).eq("status", "active"),
-      admin.from("user_question_history").select("question_id").eq("user_id", userId).eq("subject", pathId).eq("topic_slug", spec.sessionTopic),
       admin.from("user_question_overrides").select("question_id").eq("user_id", userId).eq("mode", "block"),
+      recentClosedSessions(admin, userId, pathId, spec.sessionTopic),
     ]);
+    // Finish a recent attempt whose result never saved (see "Orphaned attempts" above) before the
+    // history below is read, so its questions count as taken.
+    await finishOrphans(
+      admin, "master_test_results", userId,
+      (closedRes.data ?? []).map((r) => r.id as string),
+      (id) => submitMasterTest(id, {})
+    );
     if (openRes.error) throw new Error(openRes.error.message);
     if (openRes.data) {
       const open = openRes.data as SessionRow;
@@ -467,16 +555,22 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
       await admin.from("topic_test_sessions").delete().eq("id", open.id).is("submitted_at", null);
     }
     if (poolRes.error) throw new Error(poolRes.error.message);
-    const taken = new Set((historyRes.data ?? []).map((r) => r.question_id as string));
     const blocked = new Set((overridesRes.data ?? []).map((r) => r.question_id as string));
-    const pool = (poolRes.data ?? []) as { id: string; subject: string; topic_slug: string }[];
+    // Only this test's topics matter (the path's master pool also holds its other domains).
+    const inSpec = new Set(spec.topics.map((t) => `${t.subject}/${t.slug}`));
+    const pool = ((poolRes.data ?? []) as { id: string; subject: string; topic_slug: string }[]).filter((q) =>
+      inSpec.has(`${q.subject}/${q.topic_slug}`)
+    );
     if (pool.length === 0) return { status: "unavailable" };
+    // "Taken" is any history row for one of these questions, matched by question id — the same rule
+    // pool usage ("tests left") counts with. Matching on the history row's subject / topic_slug
+    // ("master:<domain>") would miss questions answered before a domain was renamed or a topic moved.
+    const taken = await takenQuestionIds(admin, userId, pool.map((q) => q.id));
 
     // A topic with fewer active questions than its quota (e.g. a lesson added before its master
     // questions) means the test isn't stocked yet — not that the student used everything.
-    for (const t of spec.topics) {
-      const stocked = pool.filter((q) => q.subject === t.subject && q.topic_slug === t.slug).length;
-      if (stocked < t.quota) return { status: "unavailable" };
+    if (!masterStocked(spec, (subject, slug) => pool.filter((q) => q.subject === subject && q.topic_slug === slug).length)) {
+      return { status: "unavailable" };
     }
     const drawn: string[] = [];
     for (const t of spec.topics) {

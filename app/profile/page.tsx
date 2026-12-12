@@ -16,6 +16,7 @@ import AreaDrill from "@/components/area-drill";
 import PanelCard from "@/components/panel-card";
 import { getMasterSpec, masterSpecsForPath, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { SUBJECTS } from "@/lib/subjects";
 import { canAccessMasterTest, canAccessTopicOrCustom, customPathHasTopic, customPathTopicSections, customPathsForUser, topicTarget } from "@/lib/custom-master-paths";
 
@@ -73,22 +74,32 @@ export default async function ProfilePage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  // Paged (fetchAll): PostgREST returns at most 1000 rows per request. id breaks created_at ties so
+  // pages never overlap or skip a row.
   const [{ data: topicRows }, { data: masterRows }] = await Promise.all([
-    supabase
-      .from("topic_test_results")
-      // Only what the profile shows — not the stored question responses.
-      .select("id, subject, topic_slug, score, total, created_at, path_id")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("master_test_results")
-      .select("id, subject, test_key, variant_index, score, total, created_at, missed_topics, topic_scores")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false }),
+    fetchAll<TopicResult>((from, to) =>
+      supabase
+        .from("topic_test_results")
+        // Only what the profile shows — not the stored question responses.
+        .select("id, subject, topic_slug, score, total, created_at, path_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAll<MasterResult>((from, to) =>
+      supabase
+        .from("master_test_results")
+        .select("id, subject, test_key, variant_index, score, total, created_at, missed_topics, topic_scores")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
-  const topicResults: TopicResult[] = topicRows ?? [];
-  const masterResults: MasterResult[] = masterRows ?? [];
+  const topicResults: TopicResult[] = topicRows;
+  const masterResults: MasterResult[] = masterRows;
 
   // Missed / at 100% / best score per "subject/slug" — the shared rule (lib/pools/progress.ts). Tiles
   // show the best since the topic's last master-test miss (else best ever), like the dashboard.

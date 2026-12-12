@@ -2,8 +2,6 @@ import { getAuthUser } from "@/lib/auth";
 import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
 import { getTopicBySlug } from "@/lib/topics/data";
-import { getTestBySlug } from "@/lib/tests";
-import TopicTest from "@/components/topic-test";
 import PoolTest from "@/components/pool-topic-test";
 import { topicAttempts, hasTopicPool } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
@@ -32,8 +30,9 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   const pathQuery = params2 ? `?${params2}` : "";
 
   const topic = getTopicBySlug(subject as Subject, topicSlug);
-  const testSet = getTestBySlug(subject, topicSlug);
-  // Topics with a question pool use pool tests; the rest keep their fixed variant tests. Both checks
+  // Only topics with a question pool have a test. The old fixed variant tests (lib/tests) are retired:
+  // they sent their correct answers to the browser as page props. Every covered topic that had one
+  // now has an active pool; any topic without a pool shows a "no test yet" note instead. Both checks
   // read the same cached per-student pool summary, so this is one database call.
   const [usePool, attemptsMap] = await Promise.all([
     hasTopicPool(user.id, subject, topicSlug),
@@ -41,7 +40,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   ]);
 
   // Hidden when every learning path that lists this topic is hidden for the student.
-  if (!topic || !getSubjectMeta(subject) || (!testSet && !usePool) || !(await canAccessTopicOrCustom(user.id, subject, topicSlug))) notFound();
+  if (!topic || !getSubjectMeta(subject) || !(await canAccessTopicOrCustom(user.id, subject, topicSlug))) notFound();
 
   const meta = getSubjectMeta(subject)!;
   const attempts = usePool ? attemptsMap.get(`${subject}/${topicSlug}`) : undefined;
@@ -75,7 +74,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
         chips={
           usePool
             ? [`${attempts?.size ?? 10} questions`, "New questions each test", ...(attempts ? [`${attempts.left} of ${attempts.total} tests left`] : [])]
-            : ["10 questions", "New variant each attempt"]
+            : []
         }
       />
 
@@ -85,12 +84,9 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
       {usePool ? (
         <PoolTest test={{ kind: "topic", subject, topicSlug, title, pathId, customPathId: custom?.id }} />
       ) : (
-        <TopicTest
-          variants={testSet!.variants}
-          subject={subject}
-          topicSlug={topicSlug}
-          topicTitle={title}
-        />
+        <p className="rounded-card border border-line bg-panel px-5 py-4 text-sm text-ink-muted">
+          No test for this topic yet.
+        </p>
       )}
     </div>
   );

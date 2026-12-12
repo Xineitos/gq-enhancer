@@ -20,6 +20,11 @@ export async function clearTestHistory(userId: string) {
   await Promise.all([
     supabase.from("topic_test_results").delete().eq("user_id", userId),
     supabase.from("master_test_results").delete().eq("user_id", userId),
+    // Also drop the closed pool-test sessions: a closed session with no result looks like a failed
+    // save, and starting that test again would re-create the cleared result from it (see "Orphaned
+    // attempts" in lib/pools/actions.ts). Their history rows stay (session_id is set to null), so
+    // questions already used stay used. Open (unsubmitted) tests are left alone.
+    supabase.from("topic_test_sessions").delete().eq("user_id", userId).not("submitted_at", "is", null),
   ]);
 }
 

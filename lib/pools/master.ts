@@ -82,6 +82,18 @@ export function getMasterSpec(pathId: string, domainSlug: string): MasterSpec | 
   };
 }
 
+/**
+ * True when a master test can be started: every topic has at least its quota of active master
+ * questions, i.e. enough for one test. This is the rule startMasterTest checks before drawing, and
+ * every page that shows a master as available / "soon" uses it (through masterAttempts), so a page
+ * never offers a test that can't start or hides one that can. (The admin Question Bank's "fully
+ * stocked" check — quota × MASTER_ATTEMPTS per topic — is a different, stricter goal for admins.)
+ * `activeOf` gives the active master-question count for a topic.
+ */
+export function masterStocked(spec: MasterSpec, activeOf: (subject: string, slug: string) => number): boolean {
+  return spec.topics.every((t) => activeOf(t.subject, t.slug) >= t.quota);
+}
+
 /** Every domain of a path that has GQ-covered topics, with its master spec. */
 export function masterSpecsForPath(pathId: string): MasterSpec[] {
   const path = learningPaths.find((p) => p.id === pathId);

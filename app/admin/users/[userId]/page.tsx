@@ -18,6 +18,7 @@ import TopicHistory, { type HistoryCourse } from "./topic-history";
 import TopicProgress from "./topic-progress";
 import { allTopicAttempts } from "@/lib/pools/remaining";
 import { groupResults } from "@/lib/admin/course-groups";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import StudentPool from "./student-pool";
 import { Suspense } from "react";
 import { PoolLayoutSkeleton } from "@/components/admin/pool-skeletons";
@@ -59,8 +60,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
     visible,
   ] = await Promise.all([
     supabase.auth.admin.getUserById(userId),
-    supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-    supabase.from("master_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+    // Paged (fetchAll): PostgREST returns at most 1000 rows per request. id breaks created_at ties so
+    // pages never overlap or skip a row.
+    fetchAll((from, to) =>
+      supabase.from("topic_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to)
+    ),
+    fetchAll((from, to) =>
+      supabase.from("master_test_results").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to)
+    ),
     // Tests left per topic (pool usage) — only needed on the overview tab.
     showPool ? Promise.resolve(new Map()) : allTopicAttempts(userId),
     // "*" so this still works before migration 015 adds dark_mode_access

@@ -16,7 +16,8 @@ import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import PathSwitcher, { type PathTab } from "./path-switcher";
 import { TopicCard, topicStatus, type BestScores } from "./topic-card";
-import { topicAttempts, masterAttempts, masterPoolSizes, type Attempts } from "@/lib/pools/remaining";
+import { topicAttempts, masterAttempts, type Attempts } from "@/lib/pools/remaining";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { customPathsForUser } from "@/lib/custom-master-paths";
 import CustomMasterPathView from "./custom-master-path";
 
@@ -129,12 +130,19 @@ export default async function LearningPathsPage({ searchParams }: Props) {
     ...active.topics.filter((t) => !t.notCovered).map((t) => ({ subject: t.link?.subject ?? active.id, slug: t.link?.slug ?? t.slug })),
     ...active.domains.flatMap((d) => d.areas.flatMap((a) => a.extras.map((e) => ({ subject: e.subject, slug: e.slug })))),
   ];
-  const [{ data: results }, { data: masterRows }, masterCounts, topicLeft, masterLeft] = await Promise.all([
-    supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id),
+  // Results are paged (fetchAll): PostgREST returns at most 1000 rows per request.
+  const [{ data: results }, { data: masterRows }, topicLeft, masterLeft] = await Promise.all([
+    fetchAll<{ subject: string; topic_slug: string; score: number; total: number; created_at: string }>((from, to) =>
+      supabase.from("topic_test_results").select("subject, topic_slug, score, total, created_at").eq("user_id", user.id).order("id").range(from, to)
+    ),
     // Every master result, not just this path's: a miss in another path's (or an original) master test
     // that covers a shared topic counts here too.
-    supabase.from("master_test_results").select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id),
-    masterPoolSizes(user.id, active.id),
+    fetchAll<{
+      id: string; subject: string; test_key: string | null; score: number; total: number; created_at: string;
+      missed_topics: string[] | null; topic_scores: Record<string, { correct: number; total: number }> | null;
+    }>((from, to) =>
+      supabase.from("master_test_results").select("id, subject, test_key, score, total, created_at, missed_topics, topic_scores").eq("user_id", user.id).order("id").range(from, to)
+    ),
     topicAttempts(user.id, pathTopicKeys),
     masterAttempts(user.id, masterSpecsForPath(active.id)),
   ]);
@@ -147,12 +155,10 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const best: BestScores = new Map();
   for (const [key, p] of progress) if (p.best !== undefined) best.set(key, p.best);
 
-  // Domain master tests: ready once every topic has enough master questions for 3 tests.
+  // Domain master tests: ready once the test can be started — every topic has at least its quota of
+  // master questions (masterStocked, the rule startMasterTest uses; masterAttempts only lists those).
   const masters = new Map(
-    masterSpecsForPath(active.id).map((spec) => [
-      spec.domain.name,
-      { spec, ready: spec.topics.every((t) => (masterCounts[`${t.subject}/${t.slug}`] ?? 0) >= t.quota * 3) },
-    ])
+    masterSpecsForPath(active.id).map((spec) => [spec.domain.name, { spec, ready: masterLeft.has(spec.key) }])
   );
 
   // This path's own results (the profile page's info, scoped to the path): topic tests taken from

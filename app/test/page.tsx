@@ -6,7 +6,7 @@ import Link from "next/link";
 import { learningPaths } from "@/lib/paths/data";
 import { SUBJECTS } from "@/lib/subjects";
 import { masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
-import { masterAttempts, poolUsage } from "@/lib/pools/remaining";
+import { masterAttempts } from "@/lib/pools/remaining";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 
 // Tests tab: every learning path's master tests, one per skill area (e.g. UI Engineer → JavaScript,
@@ -22,19 +22,12 @@ export default async function TestsPage() {
   const visible = await visiblePathIds(user.id);
   const visiblePaths = learningPaths.filter((p) => visible.has(p.id));
   const allSpecs = visiblePaths.flatMap((p) => masterSpecsForPath(p.id));
-  const [usage, { data: results }, left] = await Promise.all([
-    poolUsage(user.id),
+  const [{ data: results }, left] = await Promise.all([
     supabase.from("master_test_results").select("test_key, score, total").eq("user_id", user.id).not("test_key", "is", null),
     masterAttempts(user.id, allSpecs),
   ]);
 
-  // Active master questions per "path|subject/topic", and this student's attempts per test.
-  const masterCounts = new Map<string, number>();
-  for (const r of usage) {
-    if (r.kind !== "master") continue;
-    const key = `${r.path_id}|${r.subject}/${r.topic_slug}`;
-    masterCounts.set(key, (masterCounts.get(key) ?? 0) + r.active);
-  }
+  // This student's attempts per test.
   const attempts = new Map<string, { n: number; best: number }>();
   for (const r of (results ?? []) as { test_key: string; score: number; total: number }[]) {
     const p = Math.round((r.score / r.total) * 100);
@@ -47,7 +40,9 @@ export default async function TestsPage() {
       path,
       tests: masterSpecsForPath(path.id).map((spec) => ({
         spec,
-        ready: spec.topics.every((t) => (masterCounts.get(`${path.id}|${t.subject}/${t.slug}`) ?? 0) >= t.quota * 3),
+        // Startable: every topic has at least its quota of master questions (masterStocked — the rule
+        // startMasterTest uses; masterAttempts only lists those tests).
+        ready: left.has(spec.key),
         taken: attempts.get(spec.key),
         left: left.get(spec.key),
       })),
