@@ -7,6 +7,7 @@ import { learningPaths } from "@/lib/paths/data";
 import { SUBJECTS } from "@/lib/subjects";
 import { masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
+import MasterTestSearch from "@/components/master-test-search";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 
 // Tests tab: every learning path's master tests, one per skill area (e.g. UI Engineer → JavaScript,
@@ -57,19 +58,22 @@ export default async function TestsPage() {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
-      <div className="mb-10 max-w-3xl">
+      <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-3xl">
         <h1 className="text-3xl font-bold tracking-tight text-ink">Master Tests</h1>
         <p className="text-ink-muted mt-2 text-sm leading-relaxed">
           Each area of a learning path has its own master test: {MASTER_TEST_SIZE} questions mixing every topic in the area, like the real GQ.
           You get {MASTER_ATTEMPTS} different tests per area (never repeating a question), and your results show a score for each topic.
         </p>
       </div>
+        <MasterTestSearch rootId="master-test-list" />
+      </div>
 
-      <div className="space-y-12">
+      <div id="master-test-list" className="space-y-12">
         {paths.map(({ path, tests }) => {
           const meta = SUBJECTS[path.id];
           return (
-            <section key={path.id}>
+            <section key={path.id} data-search-group>
               <div className="flex items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
                   <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
@@ -132,13 +136,14 @@ export default async function TestsPage() {
                     return ready ? (
                       <Link
                         key={spec.key}
+                        data-search={`${spec.domain.name} master ${path.label} ${spec.topics.map((t) => t.title).join(" ")}`.toLowerCase()}
                         href={`/learning-paths/${path.id}/master/${spec.domainSlug}`}
                         className={`${cls} hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm`}
                       >
                         {body}
                       </Link>
                     ) : (
-                      <div key={spec.key} className={`${cls} opacity-70`}>
+                      <div key={spec.key} data-search={`${spec.domain.name} master ${path.label} ${spec.topics.map((t) => t.title).join(" ")}`.toLowerCase()} className={`${cls} opacity-70`}>
                         {body}
                       </div>
                     );
