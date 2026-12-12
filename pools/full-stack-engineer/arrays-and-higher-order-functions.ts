@@ -74,7 +74,7 @@ cart.filter(i => i.qty > 0).map(i => \`\${i.name} x\${i.qty}\`).join(", ");`),
     q(E, "Which correctly converts [\"1\", \"2\", \"3\"] to numbers?", ["map(parseInt)", "map(Number)", "map(String)", "map(isNaN)"], 1, "Number takes one argument."),
     q(E, "Why can't you break out of forEach early?", ["You can — break works there", "It visits every item; use for...of or some", "It's async, so break is ignored", "Calling break inside throws an error"], 1, "break is a syntax error inside the callback."),
     q(E, "A component calls items.sort() directly on a prop array. Why is that risky?", ["It's slow on large arrays", "sort mutates the parent's array", "sort returns undefined", "It isn't risky at all"], 1, "Copy first or use toSorted()."),
-    q(E, "What is total?", ["34", "\"0122540\"", "NaN", "0"], 1, "The prices are strings, so + concatenates.", `const prices = ["12", "2", "20"];
+    q(E, "What is total?", ["34", "\"012220\"", "NaN", "\"34\""], 1, "The prices are strings, so + concatenates: \"0\" + \"12\" + \"2\" + \"20\" = \"012220\".", `const prices = ["12", "2", "20"];
 const total = prices.reduce((sum, p) => sum + p, "0");`),
     q(E, "What does [1, 2, 3].indexOf(4) return?", ["undefined", "-1", "null", "false"], 1, "indexOf returns -1 when the value is missing."),
   ],

@@ -1591,8 +1591,8 @@ function Outer() {
           reviewSlug: "use-callback",
         },
         {
-          question: "useCallback with [] returns the same function reference:",
-          options: ["Until the component unmounts", "Only on the first render", "On every render — it never changes with empty deps", "It still changes on every render"],
+          question: "With an empty dependency array, when does useCallback give you a new function?",
+          options: ["Whenever the parent component re-renders", "Whenever any state in the component changes", "Only once, on mount — the same one is reused after that", "On every render, so memoised children re-render too"],
           correct: 2,
           explanation: "Empty deps means no dependencies to change. The function is created once on mount and that same reference is returned on every subsequent render.",
           reviewSlug: "use-callback",

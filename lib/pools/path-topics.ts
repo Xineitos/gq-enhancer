@@ -61,3 +61,14 @@ export function resultPathId(r: { subject: string; topic_slug: string; path_id?:
   if (r.path_id && pathIncludesTopic(r.path_id, r.subject, r.topic_slug)) return r.path_id;
   return homePathId(r.subject);
 }
+
+/** The name a learning path gives a topic (a linked topic can be called something else in each path). */
+export function pathTopicTitle(pathId: string, subject: string, slug: string): string | undefined {
+  const path = learningPaths.find((p) => p.id === pathId);
+  if (!path) return undefined;
+  for (const g of pathTopicGroups(path)) {
+    const t = g.topics.find((x) => x.subject === subject && x.slug === slug);
+    if (t) return t.title;
+  }
+  return undefined;
+}

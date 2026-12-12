@@ -11,7 +11,7 @@ import { topicAttempts, hasTopicPool } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
-import { pathIncludesTopic } from "@/lib/pools/path-topics";
+import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -49,6 +49,9 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   const subjectColor = meta.text;
   const subjectBg = meta.badge;
 
+  // A topic shared between paths is shown under the name the student's path gives it.
+  const title = (pathId && pathTopicTitle(pathId, subject, topicSlug)) || topic.title;
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
@@ -58,7 +61,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
         <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
         <span>/</span>
         <Link href={`/topics/${subject}/${topicSlug}${pathQuery}`} className="hover:text-ink transition-colors">
-          {topic.title}
+          {title}
         </Link>
         <span>/</span>
         <span className="text-ink-muted">Topic Test</span>
@@ -76,7 +79,7 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
             </div>
           )}
         </div>
-        <h1 className="text-3xl font-bold text-ink mb-2">{topic.title}</h1>
+        <h1 className="text-3xl font-bold text-ink mb-2">{title}</h1>
         <p className="text-ink-muted text-sm mb-1">Topic Test</p>
         <p className="text-ink-muted text-xs">
           {usePool
@@ -89,13 +92,13 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
 
       {/* Test */}
       {usePool ? (
-        <PoolTest test={{ kind: "topic", subject, topicSlug, title: topic.title, pathId, customPathId: custom?.id }} />
+        <PoolTest test={{ kind: "topic", subject, topicSlug, title, pathId, customPathId: custom?.id }} />
       ) : (
         <TopicTest
           variants={testSet!.variants}
           subject={subject}
           topicSlug={topicSlug}
-          topicTitle={topic.title}
+          topicTitle={title}
         />
       )}
     </div>

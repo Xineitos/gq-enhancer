@@ -12,7 +12,7 @@ import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
 import type { PathId } from "@/lib/paths/data";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
-import { pathIncludesTopic } from "@/lib/pools/path-topics";
+import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
@@ -46,6 +46,9 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
   const subjectColor = meta.text;
   const subjectBg = meta.badge;
 
+  // A topic shared between paths is shown under the name the student's path gives it.
+  const title = (pathId && pathTopicTitle(pathId, subject, topicSlug)) || topic.title;
+
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb */}
@@ -54,7 +57,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
         <span>/</span>
         <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
         <span>/</span>
-        <span className="text-ink-muted">{topic.title}</span>
+        <span className="text-ink-muted">{title}</span>
       </div>
 
       {/* Header */}
@@ -69,7 +72,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
             </div>
           )}
         </div>
-        <h1 className="text-3xl font-bold text-ink mb-3">{topic.title}</h1>
+        <h1 className="text-3xl font-bold text-ink mb-3">{title}</h1>
         {topic.expects ? (
           <div className="rounded-card border border-line bg-panel px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
