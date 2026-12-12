@@ -127,6 +127,8 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   if (/^\s*(<!--|<!DOCTYPE|<\?xml|<[a-zA-Z][\w.:-]*[\s>/])/.test(c) || /^\s*@(model|inject|page)\b/m.test(c)) return "markup";
   // Groovy (JMeter JSR223)
   if (/\bdef \w+\s*=|(^|[\s;{])println\b|groovy\.|\b(prev|vars|props|sampler|ctx)\.\w+\(/m.test(c) && !/System\.out|\b(const|let)\b|=>/.test(c)) return "groovy";
+  // Gherkin feature files first: their @tag lines look like Python decorators / Java annotations.
+  if (/^\s*(Feature|Scenario|Scenario Outline):/m.test(c) && /^\s*(Given|When|Then|And|But) /m.test(c) && !/[;{}]\s*$/m.test(c)) return "gherkin";
   // C#
   if (/\busing System\b|\bConsole\.Write|\bnamespace\s+\w|\b\w+Async\(|\[(HttpGet|HttpPost|ApiController|Fact|Theory|Route|Authorize)|\{\s*get;\s*(set;|init;)?\s*\}|\bbuilder\.(Services|Build)|\bapp\.(Use|Map)\w*\(|\busing\s+var\b|\bvar\s+\w+\s*=.*;\s*$|\b(string|decimal|bool)\s+\w+\s*[=;(),]|\bIActionResult\b|\bTask<|\bclass \w+\s*:\s*I[A-Z]|\bint\.(Try)?Parse\(|\bout (int|var|string) \w|=>\s*\w+\.\w+.*;\s*$/m.test(noComments)
       && !/System\.out|import java|@(Autowired|Override|Service|RestController|Test)\b|\bString\s+\w+|\bfinal\s+\w|\b(const|let)\b|useState/.test(noComments)) return "csharp";
