@@ -222,14 +222,14 @@ function CounterB() {
       },
       {
         heading: "Why the use Prefix Is Required",
-        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter has no way to know your function contains hooks, so it will not warn you if you call it inside a condition, a loop, or outside a component. These violations compile and run at first, but as soon as the condition changes between renders React matches state to the wrong hook — one useState gets another's value — or throws 'Rendered more hooks than during the previous render'. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), the linter misses every violation inside or around it.",
-        code: `// BAD — no use prefix, linter is blind to violations
+        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter can't treat your function as a hook: at best it complains about the useState inside it ("called in function getUser that is neither a React function component nor a custom React Hook"), but it never warns when you call that function inside a condition, a loop, or outside a component — which is the mistake that actually breaks things. These violations compile and run at first, but as soon as the condition changes between renders React matches state to the wrong hook — one useState gets another's value — or throws 'Rendered more hooks than during the previous render'. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), the linter misses every conditional or looped call to it.",
+        code: `// BAD — no use prefix, so the linter can't treat it as a hook
 function getAuthUser() {        // doesn't look like a hook
-  const [user] = useState(null); // but it uses one!
+  const [user] = useState(null); // ESLint only says this function isn't a component or hook
   return user;
 }
 
-// This violates the Rules of Hooks — but the linter stays silent
+// This violates the Rules of Hooks — but nothing flags the conditional call
 function App({ isAdmin }) {
   if (isAdmin) {
     const user = getAuthUser(); // hook inside a condition — silent bug
