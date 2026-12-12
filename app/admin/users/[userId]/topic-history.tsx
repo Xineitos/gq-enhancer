@@ -96,7 +96,7 @@ export default function TopicHistory({ courses }: { courses: HistoryCourse[] }) 
                       meta: `${groupCount} tests · ${group.topics.length} topic${group.topics.length === 1 ? "" : "s"}`,
                       bar: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
                       content: (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2">
+                        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2">
                           {group.topics.map((topic) => {
                             const bestP = Math.max(...topic.rows.map((r) => pct(r.score, r.total)));
                             return (

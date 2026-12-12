@@ -50,7 +50,7 @@ export default function AreaDrill({ areas, defaultKey = null }: { areas: DrillAr
 
   return (
     <div className="pt-2 pb-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+      <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
         {areas.map((a) => {
           const on = a.key === picked;
           return (
@@ -88,7 +88,7 @@ export default function AreaDrill({ areas, defaultKey = null }: { areas: DrillAr
       >
         <div ref={inner}>
           {current && (
-            <div key={current.key} className="area-swap pt-3">
+            <div key={current.key} className="pt-3">
               <p className={`mb-2 text-[12px] font-semibold uppercase tracking-wider ${current.text}`}>{current.name}</p>
               {current.content}
             </div>

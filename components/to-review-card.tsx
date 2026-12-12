@@ -31,7 +31,7 @@ export default function ToReviewCard({
       {items.length === 0 ? (
         <p className="text-[13px] text-ink-muted">{emptyText}</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
+        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
           {items.map((t) => (
             <Link
               key={t.key}
@@ -68,7 +68,7 @@ export function CompletedCard({ items }: { items: ReviewEntry[] }) {
       sub="100% on the topic test since it was last missed in a master test."
       defaultOpen={false}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
+      <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
         {items.map((t) => (
           <Link
             key={t.key}

@@ -238,7 +238,7 @@ export default async function ProfilePage() {
       <h2 className="text-[15px] font-semibold text-ink shrink-0">
         Master tests <span className="text-ink-soft font-normal text-[13px]">· {masterTiles.length}</span>
       </h2>
-      <div className="mt-4 space-y-2.5 xl:flex-1 xl:min-h-0 xl:overflow-y-auto xl:-mr-2 xl:pr-2">
+      <div className="pop-grid mt-4 space-y-2.5 xl:flex-1 xl:min-h-0 xl:overflow-y-auto xl:-mr-2 xl:pr-2">
         {masterTiles.map((m) => {
           const best = bestScore(m.attempts) as MasterResult | null;
           const bestP = best ? pct(best.score, best.total) : null;
@@ -305,7 +305,7 @@ export default async function ProfilePage() {
 
       {/* Topic results — JS */}
       {jsTopics.some((t) => openTopic.has(`javascript/${t.slug}`)) && (
-      <PanelCard title="JavaScript topics" aside={<span className="text-[12px] text-ink-muted">{jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+      <PanelCard title="JavaScript topics" aside={<span className="text-[12px] text-ink-muted">{jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted</span>}>        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {jsResults.filter(({ topic }) => openTopic.has(`javascript/${topic.slug}`)).map(({ topic, attempts }) => (
             <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/javascript/${topic.slug}/test`} attempts={attempts.length} best={bestOf("javascript", topic.slug)} missed={missedOf("javascript", topic.slug)} />
           ))}
@@ -315,7 +315,7 @@ export default async function ProfilePage() {
 
       {/* Topic results — React */}
       {reactTopics.some((t) => openTopic.has(`react/${t.slug}`)) && (
-      <PanelCard title="React topics" aside={<span className="text-[12px] text-ink-muted">{reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+      <PanelCard title="React topics" aside={<span className="text-[12px] text-ink-muted">{reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted</span>}>        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {reactResults.filter(({ topic }) => openTopic.has(`react/${topic.slug}`)).map(({ topic, attempts }) => (
             <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/react/${topic.slug}/test`} attempts={attempts.length} best={bestOf("react", topic.slug)} missed={missedOf("react", topic.slug)} />
           ))}
@@ -350,7 +350,7 @@ export default async function ProfilePage() {
                         meta: `${tried} / ${keys.length} attempted`,
                         bar: keys.length ? Math.round((tried / keys.length) * 100) : 0,
                         content: (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+                        <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
                           {areas.flatMap((a) => a.topics).map((t) => {
                             const { subject, slug } = topicTarget(spec.path.id, t);
                             const attempts = topicMap.get(`${subject}/${slug}`) ?? [];
@@ -389,7 +389,7 @@ export default async function ProfilePage() {
                 title={<span className={`text-sm font-semibold ${course.text}`}>{course.label}</span>}
                 meta={<span className="text-xs text-ink-soft">{groups.reduce((n, g) => n + g.topics.length, 0)} attempted</span>}
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+                <div className="pop-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
                   {groups.flatMap((g) => g.topics).map(({ topic, rows }) => (
                     <TopicTile
                       key={topic.key}

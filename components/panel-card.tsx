@@ -25,12 +25,17 @@ export default function PanelCard({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  // Bumped on every open so the tiles inside pop in again (the body re-mounts with a new key).
+  const [opened, setOpened] = useState(0);
   return (
     <section className="rounded-[22px] border border-line bg-panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            if (!open) setOpened((n) => n + 1);
+            setOpen((o) => !o);
+          }}
           aria-expanded={open}
           className="group inline-flex items-center gap-2.5 text-left rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
         >
@@ -52,7 +57,7 @@ export default function PanelCard({
       >
         <div className="overflow-hidden">
           {sub && <p className="mt-1 text-[12px] text-ink-muted">{sub}</p>}
-          <div className="pt-4">{children}</div>
+          <div key={opened} className="pt-4">{children}</div>
         </div>
       </div>
     </section>
