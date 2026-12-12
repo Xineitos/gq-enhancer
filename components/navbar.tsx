@@ -15,11 +15,6 @@ const subscribeMini = (cb: () => void) => {
 };
 const readMini = () => localStorage.getItem(MINI_KEY) === "1";
 
-// Dashboard design ("tiles" or "classic"), read by the dashboard page on the server.
-function flipDashboardCookie() {
-  const classic = document.cookie.split("; ").some((c) => c === "dash-layout=classic");
-  document.cookie = `dash-layout=${classic ? "tiles" : "classic"}; path=/; max-age=31536000; samesite=lax`;
-}
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export default function Navbar({
@@ -142,21 +137,6 @@ export default function Navbar({
         </nav>
 
         <div className="mt-auto flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              flipDashboardCookie();
-              if (pathname === "/dashboard") router.refresh();
-              else router.push("/dashboard");
-            }}
-            title={mini ? "Switch dashboard" : undefined}
-            className={`flex items-center gap-3 h-11 px-3 rounded-[14px] text-[14px] font-medium text-ink-muted hover:text-ink hover:bg-subtle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/20 ${mini ? "justify-center" : ""}`}
-          >
-            <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" />
-            </svg>
-            {!mini && <span className="whitespace-nowrap">Switch dashboard</span>}
-          </button>
           {darkModeAccess && (
             <button
               type="button"

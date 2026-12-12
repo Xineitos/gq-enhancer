@@ -199,8 +199,10 @@ export default async function DashboardPage() {
   // Topics this test's latest attempt missed that are still missed (not at 100% on the topic test since).
   const missedLastTime = (spec: MasterSpec) => stillMissedIn(progress, spec.key, spec.topics);
 
-  // Dashboard design: "tiles" (default) or "classic", flipped with "Switch dashboard" in the sidebar.
-  const layout = (await cookies()).get("dash-layout")?.value === "classic" ? "classic" : "tiles";
+  // Dashboard design. Only "tiles" is offered for now (the "Switch dashboard" button was removed);
+  // set CLASSIC_LAYOUT to true to bring back the "classic" design for anyone with the dash-layout cookie.
+  const CLASSIC_LAYOUT = false;
+  const layout: "tiles" | "classic" = CLASSIC_LAYOUT && (await cookies()).get("dash-layout")?.value === "classic" ? "classic" : "tiles";
 
   const firstName = user.user_metadata?.full_name?.split(" ")[0] || user.email?.split("@")[0] || "there";
   const glass = "rounded-[26px] border border-line bg-panel/80 backdrop-blur";
