@@ -141,7 +141,12 @@ export default function LessonSteps({
       {header && (
         <div className={`mb-8 ${colMargin} flex items-start gap-6`}>
           <div className="min-w-0 flex-1">{header}</div>
-          {extras && <TipsToggle on={tipsOn} />}
+          {/* On wide screens the toggle sits above the tips column instead (see the aside below). */}
+          {extras && (
+            <div className="xl:hidden">
+              <TipsToggle on={tipsOn} />
+            </div>
+          )}
         </div>
       )}
 
@@ -202,9 +207,13 @@ export default function LessonSteps({
             </svg>
           </button>
         {extras && (
-          <aside key={`r${step}`} className="hidden xl:block sticky top-6 lesson-pop" style={{ animationDelay: "160ms" }}>
+          <aside className="hidden xl:block sticky top-6">
+            {/* Tips on/off, right-aligned above the tips cards (stays put when tips are off). */}
+            <div className="mb-3 flex justify-end">
+              <TipsToggle on={tipsOn} />
+            </div>
             {showTips && extras[step] && (
-              <div className="space-y-3">
+              <div key={`r${step}`} className="space-y-3 lesson-pop" style={{ animationDelay: "160ms" }}>
                 <Takeaways extra={extras[step]} />
                 <QuickCheck extra={extras[step]} />
               </div>
