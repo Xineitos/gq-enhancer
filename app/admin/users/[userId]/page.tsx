@@ -96,6 +96,16 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
 
   const topicResults = topicRows ?? [];
   const masterResults = masterRows ?? [];
+  // Test activity for each master attempt ("Details"): read from its session (migration 022).
+  // Before that migration runs the column doesn't exist; the query errors and Details says so.
+  const masterSessionIds = masterResults.map((r) => r.session_id as string | null).filter((x): x is string => !!x);
+  const activityBySession = new Map<string, unknown>();
+  let activityTracked = true;
+  if (masterSessionIds.length) {
+    const { data: actRows, error: actErr } = await supabase.from("topic_test_sessions").select("id, activity").in("id", masterSessionIds);
+    if (actErr) activityTracked = false;
+    for (const a of actRows ?? []) activityBySession.set(a.id as string, a.activity);
+  }
   const queryError = topicError?.message ?? masterError?.message ?? null;
 
   const allScores = [...topicResults, ...masterResults].map((r) => pct(r.score, r.total));
@@ -226,8 +236,10 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
           // Domain master tests are keyed "pathId:domainSlug" — name them after the domain and path.
           const [pathId, domainSlug] = ((r.test_key as string | null) ?? "").split(":");
           const spec = pathId && domainSlug ? getMasterSpec(pathId, domainSlug) : null;
-          return spec ? { ...r, label: `${spec.domain.name} Master · ${spec.path.label}` } : r;
+          const activity = (r.session_id && activityBySession.get(r.session_id)) || null;
+          return spec ? { ...r, activity, label: `${spec.domain.name} Master · ${spec.path.label}` } : { ...r, activity };
         })}
+        activityTracked={activityTracked}
       />
 
       {/* Topic progress: course → group → topic */}

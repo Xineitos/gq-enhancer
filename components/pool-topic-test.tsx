@@ -7,6 +7,7 @@ import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 import type { TestQuestion } from "@/lib/tests/types";
 import type { ClientQuestion, GradedQuestion } from "@/lib/pools/engine";
 import { scrollToY } from "@/lib/scroller";
+import { useTestActivity } from "@/components/use-test-activity";
 import {
   saveTopicAnswer,
   startMasterTest,
@@ -51,6 +52,9 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
     `/topics/${subject}/${slug}${join(test.kind === "master" && `path=${test.pathId}`, cpQuery)}`;
   const backLabel = test.kind === "topic" ? "← Back to Lesson" : "← Back to Learning Path";
 
+  // While answering: record leaving the page, copy/paste and screenshot keys (admin "Details").
+  const { flush: flushActivity } = useTestActivity(phase.kind === "answering" || phase.kind === "submitting" ? phase.sessionId : null);
+
   const begin = useCallback(async () => {
     setPhase({ kind: "loading" });
     setAnswers({});
@@ -88,6 +92,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
     if (phase.kind !== "answering") return;
     const { sessionId, questions } = phase;
     setPhase({ kind: "submitting", sessionId, questions });
+    await flushActivity(); // the session closes on submit, so send the last activity first
     if (test.kind === "topic") {
       const res = await submitTopicTest(sessionId, answers);
       if (res.status === "submitted") setPhase({ kind: "submitted", score: res.score, total: res.total, graded: res.questions });
@@ -179,6 +184,16 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
               <button onClick={() => void begin()} className="text-sm text-primary hover:text-primary">Take another test →</button>
             </div>
           </div>
+        )}
+
+        {!submitted && (
+          <p className="flex items-center gap-2 rounded-[14px] border border-line bg-panel px-4 py-2.5 text-[12px] text-ink-muted">
+            <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            This test records when you leave the page, copy or paste, and use screenshot keys. Your admin can see it.
+          </p>
         )}
 
         {cards.map((c, i) => (
