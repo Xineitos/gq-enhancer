@@ -16,7 +16,7 @@ export const dataEngineerAwsLessons: Lesson[] = [
       {
         heading: "Variables, Types and Truthiness",
         content:
-          "Python is dynamically typed: a variable is a name that points to an object, and the object has the type. Core types are int, float, str, bool and None. Empty values are falsy — 0, 0.0, \"\", None, [], {} and set() all count as False in an if — which is handy but means if value: can't tell 0 apart from None. / always returns a float; // is floor division.",
+          "Python is dynamically typed: a variable is a name that points to an object, and the object has the type. Core types are int, float, str, bool and None. Empty values are falsy — 0, 0.0, \"\", None, [], {} and set() all count as False in an if — which is handy but means if value: can't tell 0 apart from None — a real quantity of 0 gets treated as missing. / always returns a float; // is floor division.",
         code: `count = 10            # int
 price = 9.99          # float
 name = "orders"       # str
@@ -53,7 +53,7 @@ for i, value in enumerate(["a", "b"]):   # index + value
       {
         heading: "Error Handling",
         content:
-          "try / except catches exceptions so one bad record doesn't stop the pipeline. Catch specific exceptions rather than a bare except. else runs if no exception happened; finally always runs (cleanup). raise re-raises or raises your own exception, and custom exceptions subclass Exception.",
+          "try / except catches exceptions so one bad record doesn't stop the pipeline. Catch specific exceptions rather than a bare except, which would also hide typos and real bugs as if they were bad records. else runs if no exception happened; finally always runs (cleanup). raise re-raises or raises your own exception, and custom exceptions subclass Exception.",
         code: `class InvalidRecord(Exception):
     pass
 
@@ -72,12 +72,13 @@ for raw in ["10.5", "abc", "-3"]:
         good.append(parse_amount(raw))
     except InvalidRecord as e:
         bad.append((raw, str(e)))     # quarantine instead of crashing
-print(good, bad)   # [10.5] [('abc', ...), ('-3', ...)]`,
+print(good, bad)
+# [10.5] [('abc', "not a number: 'abc'"), ('-3', 'amount cannot be negative')]`,
       },
       {
         heading: "File I/O and Context Managers",
         content:
-          "open() returns a file object; always use it with a with block, which closes the file automatically even if an error occurs. Mode \"r\" reads, \"w\" overwrites, \"a\" appends, and \"b\" means binary. Iterating over a file reads it line by line without loading it all into memory. The csv and json modules handle those formats correctly (quoting, escaping) — don't split on commas yourself.",
+          "open() returns a file object; always use it with a with block, which closes the file automatically even if an error occurs. Mode \"r\" reads, \"w\" overwrites, \"a\" appends, and \"b\" means binary. Iterating over a file reads it line by line without loading it all into memory. The csv and json modules handle those formats correctly (quoting, escaping) — don't split on commas yourself, or a quoted value like \"Smith, John\" becomes two columns.",
         code: `import csv, json
 
 with open("orders.csv", newline="", encoding="utf-8") as f:
@@ -118,7 +119,7 @@ print(S3Extractor("s3://raw/orders").extract())`,
       {
         heading: "Common Traps",
         content:
-          "Mutable default arguments (def f(items=[])) are created once and shared between calls. == compares values while is compares identity — use is only for None. A bare except also swallows KeyboardInterrupt and real bugs. Floats are approximate (0.1 + 0.2 != 0.3) — use decimal.Decimal for money. Forgetting encoding=\"utf-8\" when opening files gives different results on different machines.",
+          "Mutable default arguments (def f(items=[])) are created once and shared between calls, so items from one call leak into the next. == compares values while is compares identity — use is only for None. A bare except also swallows KeyboardInterrupt (Ctrl+C can't stop the job) and real bugs (a typo looks like a bad record). Floats are approximate (0.1 + 0.2 != 0.3) — use decimal.Decimal for money. Without encoding=\"utf-8\", Python may use the machine's default encoding (cp1252 on many Windows setups), so a file with £ or é reads fine on one machine and garbled — or with a UnicodeDecodeError — on another.",
         code: `def add_item(item, items=[]):     # BUG: shared list
     items.append(item)
     return items
@@ -177,7 +178,7 @@ print(Counter(["a", "b", "a"]).most_common(1))   # [('a', 2)]`,
       {
         heading: "Sets and Tuples",
         content:
-          "Sets are unordered collections of unique, hashable items with very fast membership tests, plus union (|), intersection (&) and difference (-). Tuples are ordered and immutable — good for fixed records and as dict keys or set members (lists can't be). A single-item tuple needs a trailing comma: (5,).",
+          "Sets are unordered collections of unique, hashable items with very fast membership tests, plus union (|), intersection (&) and difference (-). Tuples are ordered and immutable — good for fixed records and as dict keys or set members (lists can't be: they can change, so their hash could change after they're stored). A single-item tuple needs a trailing comma: (5,).",
         code: `known = {"c1", "c2", "c3"}
 incoming = ["c2", "c9", "c3"]
 new_ids = set(incoming) - known      # {'c9'}
@@ -204,7 +205,7 @@ total = sum(o["amount"] for o in orders)                     # generator: no lis
       {
         heading: "Common Traps",
         content:
-          "Assignment doesn't copy: b = a makes both names point to the same list. list.copy() is a shallow copy — nested lists are still shared (use copy.deepcopy). Modifying a list while iterating over it skips items — build a new list instead. [[0] * 3] * 3 creates three references to the same inner list. Checking membership in a large list (x in big_list) is slow — convert it to a set first.",
+          "Assignment doesn't copy: b = a makes both names point to the same list. list.copy() is a shallow copy — nested lists are still shared (use copy.deepcopy). Modifying a list while iterating over it skips items — build a new list instead. [[0] * 3] * 3 creates three references to the same inner list. Checking membership in a large list (x in big_list) is slow because Python compares items one by one — convert it to a set first, which jumps straight to the answer.",
         code: `a = [1, 2]
 b = a
 b.append(3)
@@ -229,7 +230,7 @@ grid = [[0] * 3 for _ in range(3)]   # correct`,
       {
         heading: "Defining Functions and Arguments",
         content:
-          "Functions are defined with def and return None if they don't return anything. Parameters can have defaults, and callers can pass arguments by position or by name. *args collects extra positional arguments into a tuple; **kwargs collects extra keyword arguments into a dict. Type hints document intent but aren't enforced at runtime.",
+          "Functions are defined with def and return None if they don't return anything. Parameters can have defaults, and callers can pass arguments by position or by name. *args collects extra positional arguments into a tuple; **kwargs collects extra keyword arguments into a dict. Type hints document intent but aren't enforced at runtime — passing \"500\" where an int is hinted raises no error.",
         code: `def load(table: str, batch_size: int = 1000, *columns, **options) -> int:
     print(table, batch_size, columns, options)
     return batch_size
@@ -284,7 +285,7 @@ for chunk in batches(only_paid(read_records("orders.csv")), 500):
       {
         heading: "Decorators",
         content:
-          "A decorator is a function that takes a function and returns a new function wrapping it, applied with @name above the definition. It's the standard way to add cross-cutting behaviour such as timing, logging, caching (functools.lru_cache) or retries. Use functools.wraps so the wrapped function keeps its name and docstring.",
+          "A decorator is a function that takes a function and returns a new function wrapping it, applied with @name above the definition. It's the standard way to add cross-cutting behaviour such as timing, logging, caching (functools.lru_cache) or retries. Use functools.wraps so the wrapped function keeps its name and docstring — otherwise logs, tracebacks and help() all show \"wrapper\".",
         code: `import functools, time
 
 def retry(times=3, delay=1.0):
@@ -334,7 +335,7 @@ print([f() for f in funcs])     # [0, 1, 2]`,
       {
         heading: "SELECT, WHERE and ORDER BY",
         content:
-          "SELECT chooses columns (avoid SELECT * in production queries — it scans every column, which costs money in Athena and Redshift). WHERE filters rows. ORDER BY sorts (ASC is the default), and LIMIT returns the first N rows. DISTINCT removes duplicate rows from the result. AND binds tighter than OR, so use parentheses.",
+          "SELECT chooses columns (avoid SELECT * in production queries — it reads every column, which costs money in Athena (billed per data scanned) and slows column-based engines like Redshift). WHERE filters rows. ORDER BY sorts (ASC is the default), and LIMIT returns the first N rows. DISTINCT removes duplicate rows from the result. AND binds tighter than OR, so use parentheses.",
         code: `SELECT order_id, customer_id, amount
 FROM orders
 WHERE status = 'PAID'
@@ -357,7 +358,7 @@ SELECT * FROM customers WHERE LOWER(name) LIKE 'ana%';`,
       {
         heading: "NULL Handling",
         content:
-          "NULL means unknown, and any comparison with NULL (=, <>, >) is unknown — not true — so the row is filtered out. Always use IS NULL / IS NOT NULL. COALESCE returns the first non-NULL value. NOT IN with a subquery that contains a NULL returns no rows at all, which surprises many people — use NOT EXISTS instead.",
+          "NULL means unknown, and any comparison with NULL (=, <>, >) is unknown — not true — so the row is filtered out. Always use IS NULL / IS NOT NULL. COALESCE returns the first non-NULL value. NOT IN with a subquery that contains a NULL returns no rows at all — every customer_id <> NULL check is unknown, so no row passes — use NOT EXISTS instead.",
         code: `SELECT * FROM orders WHERE customer_id = NULL;     -- returns NOTHING
 SELECT * FROM orders WHERE customer_id IS NULL;    -- correct
 
@@ -373,7 +374,7 @@ WHERE NOT EXISTS (SELECT 1 FROM blocked_customers b WHERE b.customer_id = o.cust
         heading: "Subqueries and CASE",
         content:
           "A subquery is a query inside another: in WHERE (with IN or EXISTS), in FROM (a derived table) or as a single value. A correlated subquery refers to the outer row. CASE adds conditional logic to produce derived columns. CTEs (WITH ... AS) name a subquery so complex logic reads top to bottom.",
-        code: `-- Customers who spent more than the average order
+        code: `-- Orders bigger than the average order
 SELECT * FROM orders
 WHERE amount > (SELECT AVG(amount) FROM orders);
 
@@ -389,9 +390,10 @@ FROM recent;`,
       {
         heading: "Logical Order of Execution and Common Traps",
         content:
-          "A query is written SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY, but it's evaluated as FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT. That's why a column alias defined in SELECT usually can't be used in WHERE, but can be used in ORDER BY. Traps: = NULL, NOT IN with NULLs, BETWEEN on timestamps (BETWEEN '2026-12-01' AND '2026-12-07' misses most of the 7th — use >= and <), and relying on row order without ORDER BY.",
+          "A query is written SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY, but it's evaluated as FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT. That's why a column alias defined in SELECT usually can't be used in WHERE, but can be used in ORDER BY. Traps: = NULL, NOT IN with NULLs, BETWEEN on timestamps (BETWEEN '2026-12-01' AND '2026-12-07' misses most of the 7th — use >= and <), and relying on row order without ORDER BY (the engine may return rows in any order, and it can change between runs).",
         code: `SELECT amount * 1.2 AS gross FROM orders
-WHERE gross > 100;          -- error in most engines: alias not visible in WHERE
+WHERE gross > 100;          -- error in PostgreSQL, SQL Server, Athena and most engines:
+                            -- alias not visible in WHERE (a few, such as DuckDB and SQLite, allow it)
 -- Repeat the expression, or wrap the query in a CTE`,
       },
     ],
@@ -440,7 +442,7 @@ FULL OUTER JOIN yesterday y ON y.id = t.id;`,
       {
         heading: "CROSS JOIN and Self-Joins",
         content:
-          "CROSS JOIN returns every combination of rows (a Cartesian product): 1,000 × 1,000 rows = 1,000,000. It's useful for generating combinations, such as every store × every date for a calendar, but disastrous by accident. A self-join joins a table to itself with two aliases — for example employees to their managers.",
+          "CROSS JOIN returns every combination of rows (a Cartesian product): 1,000 × 1,000 rows = 1,000,000. It's useful for generating combinations, such as every store × every date for a calendar, but disastrous by accident — the result can be too big to finish, and every SUM over it is multiplied. A self-join joins a table to itself with two aliases — for example employees to their managers.",
         code: `-- Every store for every day (to fill gaps with zero sales)
 SELECT s.store_id, d.date
 FROM stores s
@@ -455,7 +457,7 @@ LEFT JOIN employees m ON m.employee_id = e.manager_id;`,
       {
         heading: "Row Multiplication, Filters and Performance",
         content:
-          "If the join key isn't unique on one side, rows multiply: an order joined to a table with three rows for its customer appears three times, inflating SUMs. Check key uniqueness before joining. A filter on the right table in WHERE turns a LEFT JOIN back into an INNER JOIN — put it in the ON clause to keep unmatched rows. On large tables, join on matching data types, filter early, and in Redshift use distribution keys so joined rows sit on the same node (otherwise data is shuffled across the cluster).",
+          "If the join key isn't unique on one side, rows multiply: an order joined to a table with three rows for its customer appears three times, inflating SUMs. Check key uniqueness before joining. A filter on the right table in WHERE turns a LEFT JOIN back into an INNER JOIN — put it in the ON clause to keep unmatched rows. On large tables, join on matching data types (otherwise every row is converted before comparing), filter early (fewer rows to join and move), and in Redshift use distribution keys so joined rows sit on the same node (otherwise data is shuffled across the cluster).",
         code: `-- WRONG: the WHERE filter removes customers with no orders (acts like INNER JOIN)
 SELECT c.name, o.order_id FROM customers c
 LEFT JOIN orders o ON o.customer_id = c.customer_id
@@ -484,7 +486,7 @@ LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'PAID';`,
       {
         heading: "Aggregate Functions",
         content:
-          "COUNT, SUM, AVG, MIN and MAX collapse many rows into one value. COUNT(*) counts rows; COUNT(column) counts non-NULL values; COUNT(DISTINCT column) counts unique non-NULL values. All aggregates except COUNT(*) ignore NULLs — so AVG(discount) averages only the rows that have a discount.",
+          "COUNT, SUM, AVG, MIN and MAX collapse many rows into one value. COUNT(*) counts rows; COUNT(column) counts non-NULL values; COUNT(DISTINCT column) counts unique non-NULL values. All aggregates except COUNT(*) ignore NULLs — so AVG(discount) averages only the rows that have a discount (4 discounts of 10 among 10 orders average 10, not 4).",
         code: `SELECT COUNT(*)                  AS total_rows,
        COUNT(discount)           AS rows_with_discount,   -- NULLs ignored
        COUNT(DISTINCT customer_id) AS unique_customers,
@@ -543,7 +545,7 @@ SELECT * FROM (
       {
         heading: "Common Traps",
         content:
-          "Using an aggregate in WHERE (WHERE SUM(amount) > 100) is an error — use HAVING. Window functions can't be used directly in WHERE either; wrap them in a subquery or CTE as shown above. AVG ignores NULLs, which may or may not be what the business means. COUNT(column) silently skips NULLs. Choosing RANK when you need exactly one row per group returns several rows on ties — use ROW_NUMBER.",
+          "Using an aggregate in WHERE (WHERE SUM(amount) > 100) is an error — use HAVING. Window functions can't be used directly in WHERE either; wrap them in a subquery or CTE as shown above. AVG ignores NULLs, which may or may not be what the business means — if NULL means \"no discount\", use AVG(COALESCE(discount, 0)). COUNT(column) silently skips NULLs. Choosing RANK when you need exactly one row per group returns several rows on ties — use ROW_NUMBER.",
       },
     ],
   },
@@ -561,7 +563,7 @@ SELECT * FROM (
       {
         heading: "Users, Groups, Roles and Policies",
         content:
-          "An IAM user is a long-term identity for a person or legacy app (with passwords or access keys). A group holds users so permissions can be managed together. A role is an identity with no long-term credentials — services and people assume it and receive temporary credentials. AWS services (Glue, Lambda, EC2, ECS) should always use roles, never access keys stored in code. Permissions come from JSON policies attached to identities or resources.",
+          "An IAM user is a long-term identity for a person or legacy app (with passwords or access keys). A group holds users so permissions can be managed together. A role is an identity with no long-term credentials — services and people assume it and receive temporary credentials. AWS services (Glue, Lambda, EC2, ECS) should always use roles, never access keys stored in code — keys in code end up in Git and logs and work until someone deletes them, while a role's credentials expire on their own. Permissions come from JSON policies attached to identities or resources.",
       },
       {
         heading: "Policy Structure and Evaluation",
@@ -596,7 +598,7 @@ SELECT * FROM (
       {
         heading: "Encryption at Rest and in Transit",
         content:
-          "At rest: S3 encrypts new objects by default with SSE-S3; SSE-KMS uses a KMS key you control, adds an audit trail in CloudTrail and requires kms:Decrypt permission to read. Redshift, RDS, DynamoDB and EBS all support KMS encryption. In transit: use TLS (HTTPS endpoints) and enforce it, for example with a bucket policy that denies requests where aws:SecureTransport is false. Store credentials in Secrets Manager or Parameter Store, not in code or environment files.",
+          "At rest: S3 encrypts new objects by default with SSE-S3; SSE-KMS uses a KMS key you control, adds an audit trail in CloudTrail and requires kms:Decrypt permission to read. Redshift, RDS, DynamoDB and EBS all support KMS encryption. In transit: use TLS (HTTPS endpoints) and enforce it, for example with a bucket policy that denies requests where aws:SecureTransport is false. Store credentials in Secrets Manager or Parameter Store, not in code or environment files, which get copied into Git, logs and images where anyone with access can read them.",
         code: `{
   "Effect": "Deny",
   "Principal": "*",
@@ -624,7 +626,7 @@ SELECT * FROM (
       {
         heading: "AWS Lambda",
         content:
-          "Lambda runs a function in response to an event (S3 upload, SQS message, EventBridge schedule, API call) with no servers to manage, billed per request and per millisecond of run time. Limits shape what it's good for: a maximum of 15 minutes per invocation, up to 10 GB of memory (CPU scales with memory) and limited temporary storage. Great for short, event-driven tasks; wrong for long or heavy processing.",
+          "Lambda runs a function in response to an event (S3 upload, SQS message, EventBridge schedule, API call) with no servers to manage, billed per request and per millisecond of run time. Limits shape what it's good for: a maximum of 15 minutes per invocation, up to 10 GB of memory (CPU scales with memory) and limited temporary /tmp storage (512 MB by default, up to 10 GB). Great for short, event-driven tasks; wrong for long or heavy processing.",
         code: `import boto3, csv, io
 
 s3 = boto3.client("s3")
@@ -640,7 +642,7 @@ def handler(event, context):
       {
         heading: "Amazon EC2",
         content:
-          "EC2 gives you virtual machines with full control of the OS. Instance families target different needs: general purpose (m), compute optimised (c), memory optimised (r) for in-memory processing, and storage optimised (i/d). Pricing options: On-Demand (flexible), Reserved Instances/Savings Plans (cheaper for steady use), and Spot (up to ~90% cheaper but can be interrupted — good for fault-tolerant batch work). You manage patching and scaling yourself.",
+          "EC2 gives you virtual machines with full control of the OS. Instance families target different needs: general purpose (m), compute optimised (c), memory optimised (r) for in-memory processing, and storage optimised (i/d). Pricing options: On-Demand (flexible), Reserved Instances/Savings Plans (cheaper for steady use), and Spot (up to ~90% cheaper, but AWS can reclaim the instance with a two-minute warning — good for fault-tolerant batch work). You manage patching and scaling yourself.",
       },
       {
         heading: "Amazon ECS and Fargate",
@@ -685,7 +687,7 @@ aws s3 ls s3://acme-lake/curated/orders/ --recursive --summarize`,
       {
         heading: "Storage Classes",
         content:
-          "S3 Standard — frequently accessed data. S3 Intelligent-Tiering — moves objects between tiers automatically when access patterns are unknown. S3 Standard-IA and One Zone-IA — infrequently accessed but needed quickly (cheaper storage, retrieval fee). S3 Glacier Instant Retrieval, Flexible Retrieval and Deep Archive — archives that are progressively cheaper with slower retrieval (minutes to hours). IA and Glacier classes have minimum storage durations, so moving short-lived files there can cost more.",
+          "S3 Standard — frequently accessed data. S3 Intelligent-Tiering — moves objects between tiers automatically when access patterns are unknown. S3 Standard-IA and One Zone-IA — infrequently accessed but needed quickly (cheaper storage, retrieval fee). S3 Glacier Instant Retrieval, Flexible Retrieval and Deep Archive — archives that are progressively cheaper with slower retrieval (milliseconds, minutes to hours, and up to 48 hours). IA and Glacier classes have minimum storage durations (30 days for IA, 90–180 for Glacier), so moving short-lived files there can cost more — you're billed for the minimum even if you delete sooner.",
       },
       {
         heading: "Lifecycle Policies and Versioning",
@@ -713,7 +715,7 @@ aws s3 ls s3://acme-lake/curated/orders/ --recursive --summarize`,
       {
         heading: "Access Patterns and Common Traps",
         content:
-          "Store analytics data as compressed columnar files (Parquet) in partitioned prefixes, and aim for files of roughly 128 MB–1 GB — thousands of tiny files make every query slow. Block public access at the account level. Traps: partitioning by a high-cardinality column (one prefix per customer), lifecycle-moving objects that are read daily into Glacier, keeping unlimited old versions with versioning on, and choosing EBS for data that several machines need to share (use EFS or S3).",
+          "Store analytics data as compressed columnar files (Parquet) in partitioned prefixes, and aim for files of roughly 128 MB–1 GB — thousands of tiny files make every query slow. Block public access at the account level, so one mistaken bucket policy can't expose data to the whole internet. Traps: partitioning by a high-cardinality column (one prefix per customer), lifecycle-moving objects that are read daily into Glacier (each read then pays a retrieval fee and may wait minutes or hours), keeping unlimited old versions with versioning on, and choosing EBS for data that several machines need to share (use EFS or S3).",
       },
     ],
   },

@@ -10,7 +10,7 @@ export const javaSpringLessons: Lesson[] = [
       {
         heading: "Why should you know this?",
         content:
-          "Spring builds your application for you — but only for classes it knows about. Stereotype annotations are how you tell it \"manage this class\", and choosing the right one documents what each class does. Use case 1: Marking an OrderService with @Service and an OrderRepository with @Repository so Spring creates them and wires them together at startup. Use case 2: Using @Repository so database exceptions are translated into Spring's consistent DataAccessException hierarchy. Use case 3: Using @RestController on an API class so every method's return value is written straight to the response as JSON. The GQ asks what each stereotype means and what's different about them.",
+          "Spring builds your application for you — but only for classes it knows about. Stereotype annotations are how you tell it \"manage this class\", and choosing the right one documents what each class does. Use case 1: Marking an OrderService with @Service and an OrderRepository with @Repository so Spring creates them and wires them together at startup. Use case 2: Using @Repository so database exceptions are translated into Spring's consistent DataAccessException hierarchy — your service catches the same exceptions whichever database sits underneath. Use case 3: Using @RestController on an API class so every method's return value is written straight to the response as JSON. The GQ asks what each stereotype means and what's different about them.",
       },
       {
         heading: "Beans and the Application Context",
@@ -30,18 +30,24 @@ public class ShopApplication {
         content:
           "@Component is the generic \"this is a Spring bean\" annotation. @Service, @Repository and @Controller are specialisations of @Component — they register a bean the same way, but they signal the class's role and some add behaviour. @Repository adds persistence exception translation. @Controller marks a web MVC controller whose methods return view names. @RestController is @Controller + @ResponseBody, so return values become the response body (usually JSON).",
         code: `@Component
-public class PriceFormatter { }        // general-purpose bean
+public class PriceFormatter {          // general-purpose bean
+}
 
 @Service
-public class OrderService { }          // business logic layer
+public class OrderService {            // business logic layer
+}
 
 @Repository
-public class JdbcOrderRepository { }   // data access + exception translation
+public class JdbcOrderRepository {     // data access + exception translation
+}
 
 @RestController
 public class OrderController {         // REST API: returns JSON
+
     @GetMapping("/orders/{id}")
-    public Order get(@PathVariable Long id) { ... }
+    public Order get(@PathVariable Long id) {
+        ...
+    }
 }`,
       },
       {
@@ -59,7 +65,7 @@ public class AppConfig {
       {
         heading: "Common Traps",
         content:
-          "A class outside the scanned packages is silently ignored, which shows up later as \"No qualifying bean of type ...\" at startup. Annotating an interface instead of its implementation doesn't create a bean (except for Spring Data repository interfaces). Using @Controller instead of @RestController on an API makes Spring look for a view template named after your return value.",
+          "A class outside the scanned packages is silently ignored, which shows up later as \"No qualifying bean of type ...\" at startup. Annotating an interface instead of its implementation doesn't create a bean, because Spring can't create an object from an interface (Spring Data repository interfaces are the exception — Spring generates their class). Using @Controller instead of @RestController on an API makes Spring look for a view template named after your return value, so the request ends in an error instead of returning your JSON.",
       },
     ],
   },
@@ -98,7 +104,9 @@ public class ReportService {
     private Formatter formatter = new DefaultFormatter();
 
     @Autowired(required = false)        // setter: optional dependency
-    public void setFormatter(Formatter f) { this.formatter = f; }
+    public void setFormatter(Formatter f) {
+        this.formatter = f;
+    }
 
     @Autowired
     private AuditLog audit;             // field injection — avoid
@@ -108,24 +116,34 @@ public class ReportService {
         heading: "Resolving Which Bean: @Primary and @Qualifier",
         content:
           "Spring injects by type. If exactly one bean of that type exists, it's used. If several match, startup fails with NoUniqueBeanDefinitionException unless you mark one as @Primary (the default choice) or name the one you want with @Qualifier. If none match, startup fails with NoSuchBeanDefinitionException.",
-        code: `public interface Notifier { void send(String msg); }
+        code: `public interface Notifier {
+    void send(String msg);
+}
 
-@Component @Primary
-public class EmailNotifier implements Notifier { ... }
+@Component
+@Primary
+public class EmailNotifier implements Notifier {
+    ...
+}
 
 @Component("sms")
-public class SmsNotifier implements Notifier { ... }
+public class SmsNotifier implements Notifier {
+    ...
+}
 
 @Service
 public class AlertService {
+
     public AlertService(Notifier defaultNotifier,                 // EmailNotifier (@Primary)
-                        @Qualifier("sms") Notifier urgentNotifier) { ... }
+                        @Qualifier("sms") Notifier urgentNotifier) {
+        ...
+    }
 }`,
       },
       {
         heading: "Common Traps",
         content:
-          "Circular dependencies (A needs B, B needs A) fail at startup with constructor injection — that's a design smell telling you to split responsibilities. Calling new OrderService() yourself skips Spring entirely, so its dependencies stay null. Injecting a List<Notifier> gives you every Notifier bean, which is handy for plugin-style designs.",
+          "Circular dependencies (A needs B, B needs A) fail at startup with constructor injection, because neither object can be built first — that's a design smell telling you to split responsibilities. Since Spring Boot 2.6, cycles through field or setter injection are rejected at startup too, unless you set spring.main.allow-circular-references=true. Calling new OrderService() yourself skips Spring entirely, so its dependencies stay null and the first call that uses one throws NullPointerException. Injecting a List<Notifier> gives you every Notifier bean, which is handy for plugin-style designs.",
       },
     ],
   },
@@ -170,11 +188,14 @@ public class CheckoutService {
       {
         heading: "Lifecycle Callbacks",
         content:
-          "Spring creates the bean, injects its dependencies, then calls any @PostConstruct method — that's the place for initialization that needs the dependencies. On shutdown it calls @PreDestroy for cleanup. For @Bean methods you can use @Bean(initMethod = \"...\", destroyMethod = \"...\"). Spring does not call @PreDestroy on prototype beans — you're responsible for cleaning those up.",
+          "Spring creates the bean, injects its dependencies, then calls any @PostConstruct method — that's the place for initialization that needs the dependencies. On shutdown it calls @PreDestroy for cleanup. For @Bean methods you can use @Bean(initMethod = \"...\", destroyMethod = \"...\"). Spring does not call @PreDestroy on prototype beans — it stops tracking a prototype once it hands it out, so if you don't clean it up yourself, whatever it opened (files, connections) stays open. In Spring Boot 3 both annotations come from jakarta.annotation (javax.annotation in Boot 2).",
         code: `@Component
 public class CacheWarmer {
     private final ProductRepository repo;
-    public CacheWarmer(ProductRepository repo) { this.repo = repo; }
+
+    public CacheWarmer(ProductRepository repo) {
+        this.repo = repo;
+    }
 
     @PostConstruct
     void warmUp() {                 // runs after injection, before use
@@ -190,11 +211,14 @@ public class CacheWarmer {
       {
         heading: "Common Traps",
         content:
-          "Injecting a prototype bean into a singleton gives the singleton one prototype instance forever, because injection happens once. Use ObjectProvider<T> (or a scoped proxy) to get a fresh instance each time. Doing setup work in the constructor fails if it needs field-injected dependencies, because they're not set yet — use @PostConstruct.",
+          "Injecting a prototype bean into a singleton gives the singleton one prototype instance forever, because injection happens once. Use ObjectProvider<T> (or a scoped proxy) to get a fresh instance each time. Doing setup work in the constructor fails with NullPointerException if it needs field-injected dependencies, because Spring only fills fields after the constructor finishes — use @PostConstruct.",
         code: `@Service
 public class ReportService {
     private final ObjectProvider<ReportBuilder> builders;
-    public ReportService(ObjectProvider<ReportBuilder> builders) { this.builders = builders; }
+
+    public ReportService(ObjectProvider<ReportBuilder> builders) {
+        this.builders = builders;
+    }
 
     public Report build() {
         ReportBuilder b = builders.getObject();   // new prototype each call
@@ -216,7 +240,7 @@ public class ReportService {
       {
         heading: "Java-Based Configuration",
         content:
-          "A @Configuration class contains @Bean methods that build and register beans. @Configuration classes are proxied, so calling one @Bean method from another returns the same singleton instead of creating a new object.",
+          "A @Configuration class contains @Bean methods that build and register beans. Spring wraps @Configuration classes in a proxy — a generated subclass that intercepts calls to @Bean methods — so calling one @Bean method from another returns the existing singleton instead of creating a second object with its own settings and resources.",
         code: `@Configuration
 public class HttpConfig {
     @Bean
@@ -233,16 +257,26 @@ public class HttpConfig {
       {
         heading: "Properties, @Value and @ConfigurationProperties",
         content:
-          "Settings live in application.properties or application.yml. @Value(\"${key}\") injects a single value, with an optional default after a colon. @ConfigurationProperties binds a whole group of properties with a common prefix to a typed class, which is cleaner and supports validation.",
+          "Settings live in application.properties or application.yml. @Value(\"${key}\") injects a single value, with an optional default after a colon. @ConfigurationProperties binds a whole group of properties with a common prefix to a typed class: every setting in one place with real types instead of strings scattered across classes, and with @Validated a bad value stops the app at startup instead of failing on first use. Register the class with @ConfigurationPropertiesScan (or @EnableConfigurationProperties) — the annotation alone doesn't create a bean.",
         code: `# application.properties
 payment.url=https://pay.example.com
 payment.timeout-seconds=10
 
-@Value("\${payment.url}") String paymentUrl;
-@Value("\${payment.retries:3}") int retries;       // default 3 if missing
+@Value("\${payment.url}")
+String paymentUrl;
+
+@Value("\${payment.retries:3}")                    // default 3 if missing
+int retries;
 
 @ConfigurationProperties(prefix = "payment")
-public record PaymentProperties(String url, int timeoutSeconds) {}`,
+public record PaymentProperties(String url, int timeoutSeconds) {
+}
+
+@SpringBootApplication
+@ConfigurationPropertiesScan   // finds and registers PaymentProperties
+public class ShopApplication {
+    ...
+}`,
       },
       {
         heading: "Profiles",
@@ -250,11 +284,18 @@ public record PaymentProperties(String url, int timeoutSeconds) {}`,
           "A profile is a named set of beans and properties. @Profile(\"dev\") only registers a bean when the dev profile is active. application-dev.properties is loaded on top of application.properties when dev is active. Activate profiles with spring.profiles.active=prod (in properties, an environment variable or a command-line argument).",
         code: `@Configuration
 public class DataSourceConfig {
-    @Bean @Profile("dev")
-    DataSource devDb() { return new EmbeddedDatabaseBuilder().build(); }
 
-    @Bean @Profile("prod")
-    DataSource prodDb() { ... }
+    @Bean
+    @Profile("dev")
+    DataSource devDb() {
+        return new EmbeddedDatabaseBuilder().build();
+    }
+
+    @Bean
+    @Profile("prod")
+    DataSource prodDb() {
+        ...
+    }
 }
 
 // Run with:  java -jar app.jar --spring.profiles.active=prod
@@ -263,7 +304,7 @@ public class DataSourceConfig {
       {
         heading: "Property Precedence and Common Traps",
         content:
-          "Spring Boot reads many sources and later/higher sources override earlier ones. From strongest to weakest, the common ones are: command-line arguments, environment variables, profile-specific files (application-prod.properties), then application.properties. A missing property used by @Value without a default fails startup. Never commit secrets to application.properties — inject them from the environment.",
+          "Spring Boot reads many sources and later/higher sources override earlier ones. From strongest to weakest, the common ones are: command-line arguments, environment variables, profile-specific files (application-prod.properties), then application.properties. A missing property used by @Value without a default fails startup (\"Could not resolve placeholder\"). Never commit secrets to application.properties — everyone with access to the repository can read them and they stay in its history even after you delete them; inject them from the environment instead.",
         code: `# application.properties
 server.port=8080
 
@@ -291,13 +332,20 @@ server.port=8080
 @RequestMapping("/api/orders")            // base path for every method
 public class OrderController {
     private final OrderService service;
-    public OrderController(OrderService service) { this.service = service; }
+
+    public OrderController(OrderService service) {
+        this.service = service;
+    }
 
     @GetMapping                           // GET /api/orders
-    public List<Order> all() { return service.findAll(); }
+    public List<Order> all() {
+        return service.findAll();
+    }
 
     @GetMapping("/{id}")                  // GET /api/orders/42
-    public Order one(@PathVariable Long id) { return service.find(id); }
+    public Order one(@PathVariable Long id) {
+        return service.find(id);
+    }
 }`,
       },
       {
@@ -306,13 +354,17 @@ public class OrderController {
           "@PathVariable reads a value from the URL path. @RequestParam reads a query-string parameter (required by default — use required = false or defaultValue). @RequestBody converts the JSON body into a Java object. @RequestHeader reads a header.",
         code: `@GetMapping("/search")
 public List<Product> search(@RequestParam String category,
-                            @RequestParam(defaultValue = "0") int page) { ... }
+                            @RequestParam(defaultValue = "0") int page) {
+    ...
+}
 // GET /api/products/search?category=books        → page = 0
 // GET /api/products/search                       → 400 Bad Request (category missing)
 
 @PostMapping
 public Order create(@RequestBody CreateOrderRequest body,
-                    @RequestHeader("X-Request-Id") String requestId) { ... }`,
+                    @RequestHeader("X-Request-Id") String requestId) {
+    ...
+}`,
       },
       {
         heading: "ResponseEntity and Status Codes",
@@ -328,12 +380,14 @@ public ResponseEntity<Order> create(@RequestBody CreateOrderRequest req) {
 
 @DeleteMapping("/{id}")
 @ResponseStatus(HttpStatus.NO_CONTENT)                       // 204
-public void delete(@PathVariable Long id) { service.delete(id); }`,
+public void delete(@PathVariable Long id) {
+    service.delete(id);
+}`,
       },
       {
         heading: "Common Traps",
         content:
-          "Using @Controller instead of @RestController makes Spring treat the return value as a view name. Forgetting @RequestBody leaves the object empty, because Spring tries to bind it from query parameters instead of the JSON body. A path variable name must match the placeholder (or be named explicitly: @PathVariable(\"id\") Long orderId).",
+          "Using @Controller instead of @RestController makes Spring treat the return value as a view name, so the client gets an error page instead of your data. Forgetting @RequestBody leaves the object's fields null or 0 with no error, because Spring tries to bind it from query parameters instead of the JSON body. A path variable name must match the placeholder (or be named explicitly: @PathVariable(\"id\") Long orderId) — otherwise every call fails with MissingPathVariableException, a 500.",
       },
     ],
   },
@@ -349,13 +403,14 @@ public void delete(@PathVariable Long id) { service.delete(id); }`,
       {
         heading: "Constraint Annotations",
         content:
-          "Bean Validation (Jakarta Validation) annotations describe the rules on the fields of a request class. The important differences: @NotNull allows an empty string; @NotEmpty rejects null and empty (\"\"); @NotBlank also rejects whitespace-only strings (\"   \"). @Size checks the length of strings and collections, @Min/@Max check numeric values, @Email checks format, @Pattern checks a regex, @Positive and @Past/@Future are also common.",
+          "Bean Validation (Jakarta Validation) annotations describe the rules on the fields of a request class. The important differences: @NotNull allows an empty string; @NotEmpty rejects null and empty (\"\"); @NotBlank also rejects whitespace-only strings (\"   \"). @Size checks the length of strings and collections, @Min/@Max check numeric values, @Email checks format, @Pattern checks a regex, @Positive and @Past/@Future are also common. In Spring Boot 3 they're imported from jakarta.validation.constraints (javax.validation in Boot 2).",
         code: `public record SignUpRequest(
     @NotBlank String name,                     // not null, not "", not "  "
     @NotBlank @Email String email,
     @Size(min = 8, max = 64) String password,
     @Min(18) @Max(120) int age
-) {}`,
+) {
+}`,
       },
       {
         heading: "Triggering Validation with @Valid",
@@ -368,18 +423,23 @@ public ResponseEntity<User> signUp(@Valid @RequestBody SignUpRequest req) {
 
 public record OrderRequest(
     @NotEmpty List<@Valid OrderLine> lines              // validates each line too
-) {}`,
+) {
+}`,
       },
       {
         heading: "Validating Path and Query Parameters",
         content:
-          "To validate simple parameters like @PathVariable or @RequestParam, add @Validated to the controller class and put constraints directly on the parameters. Violations throw ConstraintViolationException (which you typically map to 400 yourself).",
+          "To validate simple parameters like @PathVariable or @RequestParam, put constraints directly on the parameters. The classic way is to add @Validated to the controller class: Spring then checks the parameters through a proxy and violations throw ConstraintViolationException, which becomes a 500 unless you map it to 400 yourself. Since Spring 6.1 (Spring Boot 3.2), Spring MVC also checks parameter constraints without @Validated: violations then throw HandlerMethodValidationException, which is a 400 by default. Don't mix the two — @Validated on the class switches the controller to the proxy style.",
         code: `@RestController
 @Validated
 public class ProductController {
+
     @GetMapping("/products")
-    public List<Product> list(@RequestParam @Min(1) @Max(100) int pageSize) { ... }
-}`,
+    public List<Product> list(@RequestParam @Min(1) @Max(100) int pageSize) {
+        ...
+    }
+}
+// GET /products?pageSize=500 → ConstraintViolationException (list never runs)`,
       },
       {
         heading: "Custom Validators",
@@ -395,6 +455,8 @@ public @interface ValidDateRange {
 }
 
 public class DateRangeValidator implements ConstraintValidator<ValidDateRange, Booking> {
+
+    @Override
     public boolean isValid(Booking b, ConstraintValidatorContext ctx) {
         return b.end().isAfter(b.start());
     }
@@ -403,7 +465,7 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, B
       {
         heading: "Common Traps",
         content:
-          "Forgetting @Valid is the classic bug — the annotations are ignored and invalid data goes straight through. Constraints like @Size and @Email treat null as valid, so pair them with @NotNull/@NotBlank when the field is required. Primitive int fields can never be null, so @NotNull on them is meaningless — use Integer if \"missing\" must be detectable.",
+          "Forgetting @Valid is the classic bug — the annotations are ignored and invalid data goes straight through. The same happens if spring-boot-starter-validation is missing: since Spring Boot 2.3 the web starter no longer includes it, and without a validator on the classpath @Valid checks nothing. Constraints like @Size and @Email treat null as valid, so pair them with @NotNull/@NotBlank when the field is required. Primitive int fields can never be null, so @NotNull on them is meaningless — use Integer if \"missing\" must be detectable.",
       },
     ],
   },
@@ -414,12 +476,12 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, B
       {
         heading: "Why should you know this?",
         content:
-          "When something goes wrong, an API should return a consistent, useful error with the right status code — not a stack trace and a 500. Centralised exception handling gives you that in one place. Use case 1: Returning 404 with a clear message when an order ID doesn't exist. Use case 2: Turning validation failures into a 400 response that lists each invalid field. Use case 3: Logging unexpected errors once while returning a safe generic message to the client. The GQ tests @ControllerAdvice, @ExceptionHandler and how status codes are chosen.",
+          "When something goes wrong, an API should return a consistent, useful error with the right status code. Left alone, Spring Boot answers every uncaught exception with a bare 500 Internal Server Error — even for \"order not found\", which is the client's mistake (404), not a server crash — so clients can't tell what went wrong or whether retrying helps. Centralised exception handling fixes that in one place. Use case 1: Returning 404 with a clear message when an order ID doesn't exist. Use case 2: Turning validation failures into a 400 response that lists each invalid field. Use case 3: Logging unexpected errors once while returning a safe generic message to the client. The GQ tests @ControllerAdvice, @ExceptionHandler and how status codes are chosen.",
       },
       {
         heading: "@ExceptionHandler",
         content:
-          "A method annotated with @ExceptionHandler(SomeException.class) runs when a handler method throws that exception (or a subclass). Placed inside a controller, it only applies to that controller.",
+          "A method annotated with @ExceptionHandler(SomeException.class) runs when a handler method throws that exception (or a subclass), and whatever it returns becomes the response instead of the default 500. Placed inside a controller, it only applies to that controller. Without @ResponseStatus (or a ResponseEntity) the response goes out as 200, so set the status explicitly.",
         code: `@RestController
 public class OrderController {
     @GetMapping("/orders/{id}")
@@ -437,7 +499,7 @@ public class OrderController {
       {
         heading: "@ControllerAdvice: One Place for Every Controller",
         content:
-          "A class annotated with @RestControllerAdvice (= @ControllerAdvice + @ResponseBody) holds @ExceptionHandler methods that apply to all controllers. This is how you return the same error format across the whole API. When several handlers could match, Spring picks the most specific exception type.",
+          "A class annotated with @RestControllerAdvice (= @ControllerAdvice + @ResponseBody, so each handler's return value is written as the JSON body) holds @ExceptionHandler methods that apply to all controllers. This is how you return the same error format across the whole API. When several handlers could match, Spring picks the most specific exception type.",
         code: `@RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -465,18 +527,26 @@ public class GlobalExceptionHandler {
       {
         heading: "@ResponseStatus and ResponseStatusException",
         content:
-          "Putting @ResponseStatus(HttpStatus.NOT_FOUND) on a custom exception class tells Spring which status to use when it's thrown and not otherwise handled. For a quick one-off, throw new ResponseStatusException(HttpStatus.CONFLICT, \"message\") directly. Spring Boot can also format errors as RFC 7807 ProblemDetail responses.",
+          "Putting @ResponseStatus(HttpStatus.NOT_FOUND) on a custom exception class tells Spring which status to use when it's thrown and not otherwise handled. For a quick one-off, throw new ResponseStatusException(HttpStatus.CONFLICT, \"message\") directly. Since Spring 6 / Boot 3 there is also ProblemDetail, a standard error body (RFC 9457, which replaced RFC 7807) that clients and tools already know how to read: return one from a handler, or set spring.mvc.problemdetails.enabled=true so Spring's own errors use it.",
         code: `@ResponseStatus(HttpStatus.NOT_FOUND)
 public class OrderNotFoundException extends RuntimeException {
-    public OrderNotFoundException(Long id) { super("Order " + id + " not found"); }
+    public OrderNotFoundException(Long id) {
+        super("Order " + id + " not found");
+    }
 }
 
-throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");`,
+throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+
+@ExceptionHandler(OrderNotFoundException.class)
+public ProblemDetail notFound(OrderNotFoundException ex) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    // body: {"type":"about:blank","title":"Not Found","status":404,"detail":"Order 7 not found",...}
+}`,
       },
       {
         heading: "Common Traps",
         content:
-          "A catch-all Exception handler that returns 200 hides real failures from clients and monitoring. Returning the exception's internal message or stack trace can leak sensitive details. A handler in one controller doesn't apply to others — use @ControllerAdvice for anything shared.",
+          "A catch-all Exception handler that returns 200 hides real failures: clients treat the error as success, and monitoring that counts 5xx responses never raises an alert. Returning the exception's internal message or stack trace can leak sensitive details — table names, SQL, file paths — that help an attacker; log them and send a generic message. A handler in one controller doesn't apply to others, so their errors fall back to the default 500 — use @ControllerAdvice for anything shared.",
       },
     ],
   },
@@ -494,7 +564,7 @@ throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered
       {
         heading: "Entities",
         content:
-          "An entity is a class mapped to a table. @Entity marks it, @Id marks the primary key and @GeneratedValue lets the database generate it. @Column customises a column, and relationships use @OneToMany, @ManyToOne and similar annotations. JPA needs a no-argument constructor.",
+          "An entity is a class mapped to a table. @Entity marks it, @Id marks the primary key and @GeneratedValue lets the database generate it. @Column customises a column, and relationships use @OneToMany, @ManyToOne and similar annotations. JPA needs a no-argument constructor (it may be protected): when it loads a row it first creates an empty object and then fills in the fields, so without one loading fails at runtime.",
         code: `@Entity
 @Table(name = "customers")
 public class Customer {
@@ -508,14 +578,17 @@ public class Customer {
     private String city;
     private boolean active;
 
-    protected Customer() {}     // required by JPA
+    protected Customer() {
+        // required by JPA
+    }
 }`,
       },
       {
         heading: "Repository Interfaces",
         content:
-          "Extend JpaRepository<EntityType, IdType> and Spring generates an implementation at runtime with save, saveAll, findById (returns Optional), findAll, count, existsById, deleteById and paging/sorting support. You don't annotate it or implement it.",
-        code: `public interface CustomerRepository extends JpaRepository<Customer, Long> { }
+          "Extend JpaRepository<EntityType, IdType> and Spring generates an implementation at runtime with save, saveAll, findById (returns Optional), findAll, count, existsById, deleteById and paging/sorting support. You don't annotate it or implement it: Spring Boot finds every interface that extends a Spring Data repository and creates a bean for it, ready to inject.",
+        code: `public interface CustomerRepository extends JpaRepository<Customer, Long> {
+}
 
 Customer c = repo.save(new Customer("Ana", "Lisbon"));
 Optional<Customer> found = repo.findById(c.getId());
@@ -525,7 +598,7 @@ Page<Customer> page = repo.findAll(PageRequest.of(0, 20, Sort.by("name")));`,
       {
         heading: "Derived Query Methods",
         content:
-          "Spring parses the method name to build the query: findBy / countBy / existsBy / deleteBy, followed by property names joined with And / Or, plus keywords like GreaterThan, Between, Like, Containing, In, IsNull, True/False, OrderBy...Asc/Desc and Top/First. A property name that doesn't exist on the entity fails at startup.",
+          "Spring parses the method name to build the query: findBy / countBy / existsBy / deleteBy, followed by property names joined with And / Or, plus keywords like GreaterThan, Between, Like, Containing, In, IsNull, True/False, OrderBy...Asc/Desc and Top/First. A property name that doesn't exist on the entity fails at startup — annoying, but it means a typo is caught when the app boots, not when a user first hits that query.",
         code: `public interface CustomerRepository extends JpaRepository<Customer, Long> {
     List<Customer> findByCity(String city);
     List<Customer> findByCityAndActiveTrue(String city);
@@ -538,7 +611,7 @@ Page<Customer> page = repo.findAll(PageRequest.of(0, 20, Sort.by("name")));`,
       {
         heading: "@Query: JPQL and Native SQL",
         content:
-          "When a name would get too long, write the query with @Query. By default it's JPQL, which queries entity classes and their fields (not table and column names). Set nativeQuery = true for raw SQL. Bind parameters with :name and @Param. Update or delete queries also need @Modifying and a transaction.",
+          "When a name would get too long, write the query with @Query. By default it's JPQL, which queries entity classes and their fields (not table and column names). Set nativeQuery = true for raw SQL. Bind parameters with :name and @Param — the value is sent separately from the query text, so user input can't change the query (no SQL injection). Update or delete queries also need @Modifying (without it Spring runs the query as a read and it fails) and a transaction (without one JPA refuses to run a write and throws).",
         code: `@Query("SELECT c FROM Customer c WHERE c.city = :city AND c.active = true")
 List<Customer> activeIn(@Param("city") String city);
 
@@ -553,7 +626,7 @@ int deactivateCity(@Param("city") String city);`,
       {
         heading: "Common Traps",
         content:
-          "The N+1 problem: loading 100 orders and then touching each order's lazy customers triggers 101 queries — fix it with a JOIN FETCH query or @EntityGraph. Accessing a lazy relationship outside a transaction throws LazyInitializationException. findById returns Optional, so calling get() on an empty result throws NoSuchElementException. JPQL uses entity and field names, so writing table names in a non-native @Query fails.",
+          "The N+1 problem: loading 100 orders and then touching each order's lazy customer triggers 101 queries — each one a separate round trip to the database, so the page gets slower as the list grows — fix it with a JOIN FETCH query or @EntityGraph. Accessing a lazy relationship after the transaction (and its persistence context) has closed throws LazyInitializationException, because the session that would run the extra query is gone. (Spring Boot's spring.jpa.open-in-view=true default keeps it open until a web request ends, which hides this in controllers but not in scheduled jobs or async code.) findById returns Optional, so calling get() on an empty result throws NoSuchElementException. JPQL uses entity and field names, so writing table names in a non-native @Query fails.",
         code: `@Query("SELECT o FROM Order o JOIN FETCH o.customer")   // one query, no N+1
 List<Order> findAllWithCustomer();`,
       },
@@ -571,7 +644,7 @@ List<Order> findAllWithCustomer();`,
       {
         heading: "@Transactional",
         content:
-          "Annotating a public method (or a class) with @Transactional makes Spring start a transaction before the method runs, commit it if the method returns normally and roll it back if it throws. readOnly = true hints that no writes happen, which lets the database and JPA optimise.",
+          "Annotating a method (or a whole class) with @Transactional makes Spring start a transaction before the method runs, commit it if the method returns normally and roll it back if it throws. Use it on public methods; since Spring 6, protected and package-private methods also work with Spring Boot's default class-based proxies, but private methods never do. readOnly = true hints that no writes happen: Hibernate then skips checking every loaded entity for changes at commit, and some setups route the query to a read-only database replica.",
         code: `@Service
 public class TransferService {
     @Transactional
@@ -583,18 +656,24 @@ public class TransferService {
     }
 
     @Transactional(readOnly = true)
-    public Account get(Long id) { return repo.findById(id).orElseThrow(); }
+    public Account get(Long id) {
+        return repo.findById(id).orElseThrow();
+    }
 }`,
       },
       {
         heading: "Rollback Rules",
         content:
-          "By default Spring rolls back only on unchecked exceptions (RuntimeException and its subclasses) and Errors. A checked exception (like IOException or a custom Exception subclass) commits the transaction unless you add rollbackFor. Use noRollbackFor to keep changes for a specific runtime exception. Catching an exception inside the method and not rethrowing it means no rollback happens.",
+          "By default Spring rolls back only on unchecked exceptions (RuntimeException and its subclasses) and Errors. A checked exception (like IOException or a custom Exception subclass) commits the transaction unless you add rollbackFor — Spring follows the older Java enterprise convention that a checked exception is an expected business outcome (like \"payment declined\"), not a failure. So an import that saves half its rows and then hits an IOException keeps those half-saved rows. Use noRollbackFor to keep changes for a specific runtime exception. Catching an exception inside the method and not rethrowing it means no rollback happens, because Spring only sees exceptions that leave the method.",
         code: `@Transactional                                   // checked exception → still COMMITS
-public void importFile() throws IOException { ... }
+public void importFile() throws IOException {
+    // ...
+}
 
 @Transactional(rollbackFor = Exception.class)    // roll back on checked exceptions too
-public void importFileSafely() throws IOException { ... }`,
+public void importFileSafely() throws IOException {
+    // ...
+}`,
       },
       {
         heading: "Propagation",
@@ -603,7 +682,9 @@ public void importFileSafely() throws IOException { ... }`,
         code: `@Service
 public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void record(String event) { auditRepo.save(new AuditEntry(event)); }
+    public void record(String event) {
+        auditRepo.save(new AuditEntry(event));
+    }
 }
 
 @Service
@@ -619,7 +700,7 @@ public class OrderService {
       {
         heading: "Common Traps: Proxies and Self-Invocation",
         content:
-          "@Transactional works through a proxy that wraps your bean. Calling a @Transactional method from another method in the same class bypasses the proxy, so no transaction starts. The annotation is also ignored on private methods. Put the transactional method in a separate bean, or call it through the injected proxy.",
+          "@Transactional works through a proxy: other beans are handed a wrapper object that starts and ends the transaction, then passes the call on to your real bean. Calling a @Transactional method from another method in the same class (this.saveReport()) goes straight to the real object, bypassing the proxy, so no transaction starts — and nothing warns you; the saves just aren't rolled back on failure. The annotation is also ignored on private methods, because the proxy can't override them. The usual fix: move the transactional method into a separate bean and call it through that bean, so the call passes through its proxy.",
         code: `@Service
 public class ReportService {
     public void runAll() {
@@ -627,7 +708,9 @@ public class ReportService {
     }
 
     @Transactional
-    public void saveReport() { ... }
+    public void saveReport() {
+        // ...
+    }
 }`,
       },
     ],
@@ -644,7 +727,7 @@ public class ReportService {
       {
         heading: "The Vocabulary",
         content:
-          "Aspect: the class holding the cross-cutting logic (@Aspect, and it must also be a bean). Join point: a point where advice can run — in Spring AOP, always a method execution. Pointcut: an expression that selects which join points to apply to. Advice: the code that runs at those join points. Weaving: linking aspects to the target — Spring does it at runtime with proxies.",
+          "Aspect: the class holding the cross-cutting logic (@Aspect, and it must also be a bean). Join point: a point where advice can run — in Spring AOP, always a method execution. Pointcut: an expression that selects which join points to apply to. Advice: the code that runs at those join points. Weaving: linking aspects to the target — Spring does it at runtime with proxies (wrapper objects that run the advice and then call your real bean), which is why only calls that come in through the proxy are advised.",
       },
       {
         heading: "Advice Types",
@@ -666,16 +749,19 @@ public class TimingAspect {
     }
 
     @AfterThrowing(pointcut = "execution(* com.shop.service..*(..))", throwing = "ex")
-    public void logError(Exception ex) { log.error("Service failed", ex); }
+    public void logError(Exception ex) {
+        log.error("Service failed", ex);   // the exception still reaches the caller
+    }
 }`,
       },
       {
         heading: "Pointcut Expressions",
         content:
-          "execution(* com.shop.service.*.*(..)) matches any method of any class directly in that package. The .. in a package means \"and sub-packages\"; (..) in the parameters means any arguments. @annotation(Audited) matches methods carrying a specific annotation — a clean way to opt methods in. within(com.shop..*) matches every method in classes inside a package.",
+          "execution(* com.shop.service.*.*(..)) matches any method of any class directly in that package. The .. in a package means \"and sub-packages\"; (..) in the parameters means any arguments. @annotation(Audited) matches methods carrying a specific annotation — a clean way to opt methods in. The annotation needs @Retention(RetentionPolicy.RUNTIME); without it the annotation isn't visible while the program runs, so the pointcut never sees it and the advice silently never runs. within(com.shop..*) matches every method in classes inside a package.",
         code: `@Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface Audited { }
+public @interface Audited {
+}
 
 @Before("@annotation(com.shop.audit.Audited)")
 public void audit(JoinPoint jp) {
@@ -685,13 +771,15 @@ public void audit(JoinPoint jp) {
 @Service
 public class AccountService {
     @Audited
-    public void close(Long id) { ... }      // audit advice runs before this
+    public void close(Long id) {
+        // audit advice runs before this body
+    }
 }`,
       },
       {
         heading: "Common Traps",
         content:
-          "Spring AOP is proxy-based, so — just like @Transactional — calls from one method to another in the same class skip the aspect, and it only applies to Spring beans (not objects you create with new). Forgetting jp.proceed() in @Around silently stops the real method from running. An @Aspect class that isn't also a @Component is never picked up.",
+          "Spring AOP is proxy-based, so — just like @Transactional — calls from one method to another in the same class skip the aspect, and it only applies to Spring beans (not objects you create with new). Forgetting jp.proceed() in @Around silently stops the real method from running: no error, the caller just gets whatever the advice returns (often null). An @Aspect class that isn't also a @Component is never picked up, because @Aspect only describes the class — it doesn't register it as a bean, so Spring never knows it exists.",
       },
     ],
   },
@@ -712,10 +800,11 @@ public class AccountService {
       {
         heading: "Configuring the Filter Chain",
         content:
-          "In modern Spring Security you declare a SecurityFilterChain bean and describe the rules with authorizeHttpRequests. Rules are checked in order, so put specific paths before general ones. Stateless REST APIs usually disable CSRF and sessions and use a token (such as a JWT via oauth2ResourceServer) instead.",
+          "In modern Spring Security you declare a SecurityFilterChain bean and describe the rules with authorizeHttpRequests, using lambdas for each part. (Spring Security 6 removed the old WebSecurityConfigurerAdapter base class and antMatchers, and deprecated authorizeRequests, so many older tutorials no longer compile.) Rules are checked in order and the first match wins, so put specific paths before general ones — a general rule placed first swallows the specific one below it. Stateless REST APIs usually disable CSRF and sessions and use a token (such as a JWT via oauth2ResourceServer) instead: CSRF attacks ride on cookies the browser sends automatically, and a token in the Authorization header is never sent automatically.",
         code: `@Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -733,36 +822,43 @@ public class SecurityConfig {
       {
         heading: "Users, Passwords and Roles",
         content:
-          "Spring loads users through a UserDetailsService and checks passwords with a PasswordEncoder. Always store passwords hashed with BCryptPasswordEncoder — never in plain text. Roles are authorities prefixed with ROLE_: hasRole(\"ADMIN\") checks for the authority ROLE_ADMIN, while hasAuthority(\"ROLE_ADMIN\") needs the full name.",
+          "Spring loads users through a UserDetailsService and checks passwords with a PasswordEncoder. Always store passwords hashed with BCryptPasswordEncoder — never in plain text: a hash can't be turned back into the password, and BCrypt is deliberately slow, so if the database leaks, attackers can only guess passwords one slow attempt at a time. Roles are authorities prefixed with ROLE_: hasRole(\"ADMIN\") checks for the authority ROLE_ADMIN, while hasAuthority(\"ROLE_ADMIN\") needs the full name.",
         code: `@Bean
 PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
 }
 
-String hash = encoder.encode("s3cret");          // store this
-boolean ok = encoder.matches("s3cret", hash);    // true`,
+String hash = encoder.encode("s3cret");          // store this, e.g. "$2a$10$..." (60 chars)
+boolean ok = encoder.matches("s3cret", hash);    // true
+boolean bad = encoder.matches("S3cret", hash);   // false`,
       },
       {
         heading: "Method-Level Security",
         content:
-          "With @EnableMethodSecurity you can protect individual service methods using @PreAuthorize with a SpEL expression, which can also compare against method arguments — for example letting users read only their own data.",
-        code: `@EnableMethodSecurity
-@Configuration
-public class MethodSecurityConfig { }
+          "With @EnableMethodSecurity (which replaced the older @EnableGlobalMethodSecurity) you can protect individual service methods using @PreAuthorize with a SpEL expression, which can also compare against method arguments — for example letting users read only their own data. Without @EnableMethodSecurity the annotations are silently ignored. It works through a proxy, like @Transactional, so a call from inside the same class skips the check.",
+        code: `@Configuration
+@EnableMethodSecurity
+public class MethodSecurityConfig {
+}
 
 @Service
 public class AccountService {
+
     @PreAuthorize("hasRole('ADMIN')")
-    public void closeAccount(Long id) { ... }
+    public void closeAccount(Long id) {
+        // ...
+    }
 
     @PreAuthorize("#username == authentication.name")    // only your own account
-    public Account getAccount(String username) { ... }
+    public Account getAccount(String username) {
+        // ...
+    }
 }`,
       },
       {
         heading: "Common Traps",
         content:
-          "Rule order matters: putting anyRequest().authenticated() before other rules — anyRequest() must be the last rule, and Spring refuses to start if it isn't. Writing hasRole(\"ROLE_ADMIN\") instead of hasRole(\"ADMIN\") — hasRole adds the ROLE_ prefix itself, so Spring rejects the already-prefixed name (use hasRole(\"ADMIN\") or hasAuthority(\"ROLE_ADMIN\")). Disabling CSRF is fine for stateless token-based APIs but dangerous for browser apps that use session cookies. Returning 403 when the user isn't logged in at all (should be 401) confuses clients.",
+          "Rule order matters: putting anyRequest().authenticated() before other rules — anyRequest() must be the last rule, and Spring refuses to start if it isn't. Writing hasRole(\"ROLE_ADMIN\") instead of hasRole(\"ADMIN\") — hasRole adds the ROLE_ prefix itself, so in authorizeHttpRequests Spring rejects the already-prefixed name at startup (use hasRole(\"ADMIN\") or hasAuthority(\"ROLE_ADMIN\")). Disabling CSRF is fine for stateless token-based APIs but dangerous for browser apps that use session cookies: another site could then make the user's browser submit requests as them. Returning 403 when the user isn't logged in at all (should be 401) confuses clients: a 401 tells the app to send the user to log in, while a 403 tells it to show \"access denied\", so the user is never asked to sign in.",
       },
     ],
   },

@@ -70,7 +70,7 @@ public IActionResult AddReview(int id, [FromForm] ReviewModel review,
       {
         heading: "Over-Posting and Custom Model Binders",
         content:
-          "Binding straight into an entity is dangerous: a user can post extra fields (IsAdmin=true) and they'll be bound. Bind into a view model or DTO that only has the fields the form should change. When the built-in binders can't parse a format (say a comma-separated list of IDs), write a custom IModelBinder and apply it with [ModelBinder].",
+          "Binding straight into an entity is dangerous: a user can post extra fields (IsAdmin=true) and they'll be bound and saved — making themselves an admin. Bind into a view model or DTO that only has the fields the form should change. When the built-in binders can't parse a format (say a comma-separated list of IDs), write a custom IModelBinder and apply it with [ModelBinder].",
         code: `public class CommaSeparatedIdsBinder : IModelBinder
 {
     public Task BindModelAsync(ModelBindingContext ctx)
@@ -89,7 +89,7 @@ public IActionResult Compare([ModelBinder(typeof(CommaSeparatedIdsBinder))] List
       {
         heading: "Common Traps",
         content:
-          "Ambiguous routes (two actions matching the same URL) throw AmbiguousMatchException at runtime. Parameter names must match route placeholders ({id} won't bind to orderId unless you rename it). A missing or unparsable value silently binds to the default (0 or null) — check ModelState.IsValid. Only one [FromBody] parameter is allowed. Binding directly into EF entities invites over-posting.",
+          "Ambiguous routes (two actions matching the same URL) throw AmbiguousMatchException at runtime. Parameter names must match route placeholders ({id} won't bind to orderId unless you rename it). A missing value silently binds to the default (0 or null); an unparsable one (abc for an int) also gets the default, and the failure is only recorded in ModelState — so check ModelState.IsValid instead of trusting the value. Only one [FromBody] parameter is allowed. Binding directly into EF entities invites over-posting, letting users change fields the form never showed.",
       },
     ],
   },
@@ -121,7 +121,7 @@ public IActionResult Legacy() => RedirectToActionPermanent("Index");   // 301`,
       {
         heading: "Post/Redirect/Get",
         content:
-          "After a successful POST, redirect to a GET page instead of returning a view. Otherwise refreshing the page re-submits the form (duplicate orders). TempData survives exactly one redirect, which makes it ideal for a \"Saved successfully\" message.",
+          "After a successful POST, redirect to a GET page instead of returning a view. Otherwise refreshing the page re-submits the form (duplicate orders). TempData keeps a value until the next request reads it, so it survives exactly one redirect, which makes it ideal for a \"Saved successfully\" message.",
         code: `[HttpPost]
 [ValidateAntiForgeryToken]
 public IActionResult Create(CreateProductModel model)
@@ -137,7 +137,7 @@ public IActionResult Create(CreateProductModel model)
       {
         heading: "Validation with Data Annotations",
         content:
-          "Attributes on a model's properties declare rules: [Required], [StringLength], [Range], [EmailAddress], [RegularExpression], [Compare] (two fields must match) and [Display] for the label. Model binding runs validation automatically and records failures in ModelState; the action must check ModelState.IsValid. In views, asp-validation-for shows field errors and jQuery unobtrusive validation adds client-side checks — but server-side validation is what actually protects you.",
+          "Attributes on a model's properties declare rules: [Required], [StringLength], [Range], [EmailAddress], [RegularExpression], [Compare] (two fields must match) and [Display] for the label. Model binding runs validation automatically and records failures in ModelState; the action must check ModelState.IsValid. In views, asp-validation-for shows field errors and jQuery unobtrusive validation adds client-side checks — but server-side validation is what actually protects you, because anyone can switch off JavaScript or send the request directly with a tool like curl, skipping the browser's checks.",
         code: `public class CreateProductModel
 {
     [Required, StringLength(100)]
@@ -184,7 +184,7 @@ if (_repo.NameExists(model.Name))
       {
         heading: "Common Traps",
         content:
-          "Forgetting to check ModelState.IsValid — MVC controllers don't reject invalid input automatically (only [ApiController] does). Relying on client-side validation alone. Returning View() after a successful POST instead of redirecting. [Required] on a non-nullable int never fails because the default 0 counts as a value — use int? when \"missing\" matters. Returning 200 with an error message instead of a proper status code.",
+          "Forgetting to check ModelState.IsValid — MVC controllers don't reject invalid input automatically (only [ApiController] does). Relying on client-side validation alone, which requests sent outside the browser skip. Returning View() after a successful POST instead of redirecting. [Required] on a non-nullable int never fails when the field is left out, because the default 0 counts as a value — use int? when \"missing\" matters. Returning 200 with an error message instead of a proper status code, so API clients and monitoring treat the failure as a success.",
       },
     ],
   },
@@ -287,7 +287,7 @@ public class EmailTagHelper : TagHelper
       {
         heading: "Common Traps",
         content:
-          "@Html.Raw() outputs unencoded HTML — never use it with user input (XSS). Putting business logic or database calls in views instead of the controller or a view component. Using ViewBag/ViewData for main page data loses type safety — use a view model. Hard-coding URLs instead of asp-action/asp-route, which break when routes change. Forgetting to register custom tag helpers in _ViewImports.cshtml.",
+          "@Html.Raw() outputs unencoded HTML — never use it with user input (XSS). Putting business logic or database calls in views instead of the controller or a view component — they can't be unit-tested there, and slow queries hide in markup. Using ViewBag/ViewData for main page data loses type safety, so a mistyped name renders nothing instead of failing the build — use a view model. Hard-coding URLs instead of asp-action/asp-route, which break when routes change. Forgetting to register custom tag helpers in _ViewImports.cshtml — they're then silently ignored and the raw custom tag is sent to the browser.",
       },
     ],
   },
@@ -364,7 +364,7 @@ public class OrdersController : Controller
       {
         heading: "Common Traps",
         content:
-          "Changing data in a GET action, which bypasses anti-forgery validation (it only applies to unsafe methods). Disabling anti-forgery checks to \"fix\" a 400 error on an AJAX call instead of sending the header. Hiding a button in the view but not protecting the action with [Authorize]. Forgetting app.UseAuthentication() before app.UseAuthorization() in the pipeline. Mixing up 401 (not logged in) and 403 (logged in but not allowed).",
+          "Changing data in a GET action, which bypasses anti-forgery validation (it only applies to unsafe methods). Disabling anti-forgery checks to \"fix\" a 400 error on an AJAX call instead of sending the header, which reopens the CSRF hole. Hiding a button in the view but not protecting the action with [Authorize] — anyone can still send the request directly. Forgetting app.UseAuthentication() before app.UseAuthorization() in the pipeline: authorization then runs before the user is identified, so logged-in users are treated as anonymous. Mixing up 401 (not logged in) and 403 (logged in but not allowed): a 401 tells the client to log in, which can't help a user who simply lacks permission.",
       },
     ],
   },
@@ -453,7 +453,7 @@ public class ReportsController : Controller { }`,
       {
         heading: "Middleware or Filter? Common Traps",
         content:
-          "Use middleware for concerns that apply to every request regardless of MVC (correlation IDs, request logging, compression, static files, global exception handling). Use filters when you need MVC context such as the action, its arguments or model state. Traps: adding UseAuthorization before UseAuthentication; putting UseExceptionHandler late so it can't catch earlier errors; writing to the response after next() when the response has already started; and expecting an exception filter to catch errors from middleware.",
+          "Use middleware for concerns that apply to every request regardless of MVC (correlation IDs, request logging, compression, static files, global exception handling). Use filters when you need MVC context such as the action, its arguments or model state. Traps: adding UseAuthorization before UseAuthentication; putting UseExceptionHandler late so it can't catch earlier errors; writing to the response after next() when the response has already started (status and headers are already sent, so changing them throws); and expecting an exception filter to catch errors from middleware.",
       },
     ],
   },
@@ -518,12 +518,12 @@ return RedirectToAction("Index", "Dashboard", new { area = "Admin" });`,
       {
         heading: "Keeping a Clean Project Structure",
         content:
-          "Beyond areas: keep controllers thin and move business logic into services; use view models instead of passing entities to views; group shared partials in Views/Shared; and in larger systems separate layers or projects (Web, Application/Services, Domain, Infrastructure/Data) so the web project depends on abstractions rather than data access details. Some teams prefer vertical \"feature folders\" — the principle is the same: related code lives together.",
+          "Beyond areas: keep controllers thin and move business logic into services, so it can be tested and reused without HTTP; use view models instead of passing entities to views, so each view gets only what it displays; group shared partials in Views/Shared; and in larger systems separate layers or projects (Web, Application/Services, Domain, Infrastructure/Data) so the web project depends on abstractions rather than data access details. Some teams prefer vertical \"feature folders\" — the principle is the same: related code lives together.",
       },
       {
         heading: "Common Traps",
         content:
-          "Forgetting the [Area] attribute, so the controller isn't found under the area's routes or its views aren't located. Adding the area route after the default route, so the default route matches first. Links that drop or wrongly keep the area — always set asp-area explicitly when crossing areas. Assuming an area is secured just because it's called Admin — apply [Authorize] to its controllers.",
+          "Forgetting the [Area] attribute, so the controller isn't found under the area's routes or its views aren't located. Adding the area route after the default route, so the default route matches first — /Admin/Products is then read as controller Admin, action Products, and returns 404. Links that drop or wrongly keep the area point at the wrong controller and 404 — always set asp-area explicitly when crossing areas. Assuming an area is secured just because it's called Admin — apply [Authorize] to its controllers.",
       },
     ],
   },
@@ -568,7 +568,7 @@ builder.Services.AddHttpClient<IPaymentClient, PaymentClient>();             // 
       {
         heading: "Captive Dependencies",
         content:
-          "A captive dependency happens when a longer-lived service holds a shorter-lived one: a singleton that injects a scoped DbContext keeps that one DbContext forever, sharing it across requests and threads (and never seeing a fresh unit of work). ASP.NET Core's scope validation throws \"Cannot consume scoped service from singleton\" in Development. Rule: a service may only depend on services with the same or a longer lifetime. If a singleton needs scoped work, create a scope with IServiceScopeFactory.",
+          "A captive dependency happens when a longer-lived service holds a shorter-lived one: a singleton that injects a scoped DbContext keeps that one DbContext forever, sharing it across requests and threads (and never seeing a fresh unit of work). DbContext isn't thread-safe, so concurrent requests fail with errors such as \"A second operation was started on this context\", and its tracked objects grow stale. ASP.NET Core's scope validation throws \"Cannot consume scoped service from singleton\" in Development. Rule: a service may only depend on services with the same or a longer lifetime. If a singleton needs scoped work, create a scope with IServiceScopeFactory.",
         code: `// ✗ Captive dependency
 builder.Services.AddSingleton<ReportCache>();     // ReportCache(ShopDbContext db) — scoped!
 
@@ -589,7 +589,7 @@ public class ReportCache
       {
         heading: "Multiple Implementations and Keyed Services",
         content:
-          "Registering several implementations of the same interface means a single injection gets the last one registered, while injecting IEnumerable<T> gets all of them (useful for plugin-style pipelines). In .NET 8+, keyed services let you choose by key with [FromKeyedServices]. TryAdd methods only register if nothing is registered yet.",
+          "Registering several implementations of the same interface means a single injection gets the last one registered, while injecting IEnumerable<T> gets all of them (useful for plugin-style pipelines). In .NET 8+, keyed services let you choose by key with [FromKeyedServices]. TryAdd methods only register if nothing is registered yet, so a library's default doesn't overwrite the app's own registration.",
         code: `builder.Services.AddScoped<INotifier, EmailNotifier>();
 builder.Services.AddScoped<INotifier, SmsNotifier>();
 // INotifier            → SmsNotifier (last registration wins)
@@ -601,7 +601,7 @@ public CheckoutService([FromKeyedServices("stripe")] IPaymentGateway gateway) { 
       {
         heading: "Common Traps",
         content:
-          "Captive dependencies (scoped inside singleton). Storing request-specific data in a singleton's fields. Resolving services manually with the service locator pattern (IServiceProvider everywhere) instead of constructor injection. Registering a disposable as transient and resolving it from the root provider, so it's never disposed until shutdown. Creating new HttpClient instances manually instead of using IHttpClientFactory.",
+          "Captive dependencies (scoped inside singleton). Storing request-specific data in a singleton's fields, where one user's data leaks into another user's request. Resolving services manually with the service locator pattern (IServiceProvider everywhere) instead of constructor injection, which hides what a class depends on and makes it harder to test. Registering a disposable as transient and resolving it from the root provider, so it's never disposed until shutdown. Creating new HttpClient instances manually instead of using IHttpClientFactory, which risks exhausting sockets under load.",
       },
     ],
   },
@@ -684,7 +684,7 @@ builder.Services.AddOptions<PaymentOptions>()
       {
         heading: "Common Traps",
         content:
-          "Committing secrets to appsettings.json — use user secrets locally and Key Vault or environment variables in production. Using a single underscore in environment variables (Payments_ApiUrl doesn't map; it must be Payments__ApiUrl). Injecting IOptionsSnapshot into a singleton. Expecting IOptions<T> to reflect file changes at runtime. Property names in the class not matching the JSON keys, so values silently stay at their defaults — validation catches this.",
+          "Committing secrets to appsettings.json, where anyone with access to the repository (or its history) can read them — use user secrets locally and Key Vault or environment variables in production. Using a single underscore in environment variables (Payments_ApiUrl doesn't map; it must be Payments__ApiUrl). Injecting IOptionsSnapshot into a singleton — a captive dependency, rejected by scope validation. Expecting IOptions<T> to reflect file changes at runtime. Property names in the class not matching the JSON keys, so values silently stay at their defaults — validation catches this.",
       },
     ],
   },

@@ -19,7 +19,7 @@ export const sdetQaLessons: Lesson[] = [
       {
         heading: "The Test Pyramid",
         content:
-          "The pyramid says: many fast unit tests at the bottom, fewer integration/service tests in the middle, and a small number of slow end-to-end UI tests at the top. Lower tests are cheaper to write, faster to run and point straight at the broken code. An 'ice-cream cone' (mostly UI tests, few unit tests) is the classic anti-pattern: slow feedback and flaky suites.",
+          "The pyramid says: many fast unit tests at the bottom, fewer integration/service tests in the middle, and a small number of slow end-to-end UI tests at the top. Lower tests are cheaper to write, faster to run and point straight at the broken code. An 'ice-cream cone' (mostly UI tests, few unit tests) is the classic anti-pattern: a full run takes hours, so bugs are found late, and UI tests fail randomly on timing and layout changes, so the team learns to ignore red results.",
         code: `        /\\        E2E / UI      — few, slow, brittle
        /  \\
       /----\\      Integration / API — some
@@ -29,17 +29,17 @@ export const sdetQaLessons: Lesson[] = [
       {
         heading: "Functional vs Non-Functional Testing",
         content:
-          "Functional testing checks what the system does — does login succeed with valid credentials, does the cart total update? Non-functional testing checks how well it does it: performance (load, stress, spike, endurance/soak), security, usability, accessibility, compatibility, reliability and recoverability. Load testing applies expected traffic; stress testing pushes beyond capacity to find the breaking point; soak testing runs a normal load for hours to find leaks.",
+          "Functional testing checks what the system does — does login succeed with valid credentials, does the cart total update? Non-functional testing checks how well it does it: performance (load, stress, spike, endurance/soak), security, usability, accessibility, compatibility, reliability and recoverability. Load testing applies expected traffic; stress testing pushes beyond capacity to find the breaking point; soak testing runs a normal load for hours to find slow-building problems such as memory leaks, which a 10-minute test never shows.",
       },
       {
         heading: "Other Common Test Types",
         content:
-          "Smoke testing is a quick, shallow check that the build's critical paths work before deeper testing. Sanity testing is a narrow check that a specific fix or change works. Regression testing re-runs existing tests to make sure new changes didn't break old behaviour — the main target for automation. Black-box testing uses only inputs and outputs (no knowledge of code); white-box testing uses knowledge of the code (e.g. branch coverage); grey-box mixes both. Exploratory testing is simultaneous learning, test design and execution without scripted cases.",
+          "Smoke testing is a quick, shallow check that the build's critical paths work before deeper testing. Sanity testing is a narrow check that a specific fix or change works. Regression testing re-runs existing tests to make sure new changes didn't break old behaviour — the main target for automation, because the same tests are repeated after every change and running them by hand would take days. Black-box testing uses only inputs and outputs (no knowledge of code); white-box testing uses knowledge of the code (e.g. branch coverage); grey-box mixes both. Exploratory testing is simultaneous learning, test design and execution without scripted cases.",
       },
       {
         heading: "Static vs Dynamic Testing",
         content:
-          "Dynamic testing executes the software. Static testing examines artifacts without running them — reviews of requirements, code reviews, walkthroughs, inspections and static analysis tools (linters, SonarQube). Static testing finds defects earliest, when they're cheapest to fix, which is the idea behind 'shift-left' testing.",
+          "Dynamic testing executes the software. Static testing examines artifacts without running them — reviews of requirements, code reviews, walkthroughs, inspections and static analysis tools (linters, SonarQube). Static testing finds defects earliest, when they're cheapest to fix — a wrong rule caught in a requirements review is a quick edit, but caught after release it means recoding, retesting and redeploying. Moving testing earlier like this is the idea behind 'shift-left' testing.",
       },
     ],
   },
@@ -55,7 +55,7 @@ export const sdetQaLessons: Lesson[] = [
       {
         heading: "Verification — Building It Right",
         content:
-          "Verification checks that each work product conforms to its specification and standards. It is mostly static: requirement reviews, design reviews, code reviews, walkthroughs, inspections and static analysis. It happens throughout development, is often done by the team (developers, QA, architects), and catches defects early. The question it answers: does this artifact match what the previous phase said it should be?",
+          "Verification checks that each work product conforms to its specification and standards. It is mostly static: requirement reviews, design reviews, code reviews, walkthroughs, inspections and static analysis. It happens throughout development, is often done by the team (developers, QA, architects), and catches defects early, before other work is built on top of them and the fix gets expensive. The question it answers: does this artifact match what the previous phase said it should be?",
       },
       {
         heading: "Validation — Building the Right Thing",
@@ -124,12 +124,12 @@ Pass rate      = passed / executed × 100`,
       {
         heading: "Test Plan and Test Strategy",
         content:
-          "A test strategy is a high-level, often organisation- or programme-wide document: overall approach, test levels and types, tools, environments and standards. A test plan is project- or release-specific: scope (in and out), objectives, approach, resources and roles, schedule, environments, risks and mitigations, entry/exit criteria, deliverables. IEEE 829 is the classic template for test documentation.",
+          "A test strategy is a high-level, often organisation- or programme-wide document: overall approach, test levels and types, tools, environments and standards. A test plan is project- or release-specific: scope (in and out), objectives, approach, resources and roles, schedule, environments, risks and mitigations, entry/exit criteria, deliverables. IEEE 829 is the classic template for test documentation (formally replaced by ISO/IEC/IEEE 29119-3, but many company templates still follow it).",
       },
       {
         heading: "Test Scenarios and Test Cases",
         content:
-          "A test scenario is a high-level 'what to test' (e.g. 'verify login'). A test case is a detailed, executable set of steps for one condition. A good test case has: a unique ID, a title, preconditions, test data, numbered steps, expected result, and after execution an actual result and status. It should test one thing, be independent of other cases, and be clear enough for anyone to run.",
+          "A test scenario is a high-level 'what to test' (e.g. 'verify login'). A test case is a detailed, executable set of steps for one condition. A good test case has: a unique ID, a title, preconditions, test data, numbered steps, expected result, and after execution an actual result and status. It should test one thing (so a failure points to one cause), be independent of other cases (so it still works when run alone or in a different order), and be clear enough for anyone to run.",
         code: `ID:            TC-LOGIN-003
 Title:         Login fails with wrong password
 Precondition:  User "ana@test.com" exists and is active
@@ -140,7 +140,7 @@ Actual/Status: (filled in at execution)`,
       {
         heading: "Test Scripts and Test Data",
         content:
-          "A test script is the automated (or very detailed manual) implementation of test cases — e.g. a Selenium or REST Assured class. Test data is the input needed: valid and invalid values, boundary values, and data set up in databases. Good data is version-controlled or generated, isolated per test, and never real customer PII unless masked.",
+          "A test script is the automated (or very detailed manual) implementation of test cases — e.g. a Selenium or REST Assured class. Test data is the input needed: valid and invalid values, boundary values, and data set up in databases. Good data is version-controlled or generated, and isolated per test — if two tests share and change the same record, one can break the other depending on run order. Never use real customer personal data (PII) unless masked: test environments are less protected, so it could leak, and privacy laws such as GDPR restrict its use.",
       },
       {
         heading: "Test Reports",
@@ -150,7 +150,7 @@ Actual/Status: (filled in at execution)`,
       {
         heading: "Maintaining Artifacts",
         content:
-          "Artifacts rot when requirements change. Keep them in a test management tool (Jira + Xray/Zephyr, TestRail, Azure Test Plans), link them to requirements, review them when stories change, and retire obsolete cases. Version-control automated scripts alongside the application code.",
+          "Artifacts rot when requirements change: a test case still checking the old rule fails when there's no real bug, or passes while the new rule goes untested. Keep them in a test management tool (Jira + Xray/Zephyr, TestRail, Azure Test Plans), link them to requirements, review them when stories change, and retire obsolete cases. Version-control automated scripts alongside the application code.",
       },
     ],
   },
@@ -210,7 +210,7 @@ Actual/Status: (filled in at execution)`,
       {
         heading: "Writing a Good Defect Report",
         content:
-          "Include: a short, specific title (what fails, where, under what condition); environment (build, browser, OS, data); preconditions; numbered steps to reproduce; expected vs actual result; severity and priority; evidence (screenshots, logs, video, request/response); and the linked test case/requirement. One defect per report. Be factual, not judgmental.",
+          "Include: a short, specific title (what fails, where, under what condition); environment (build, browser, OS, data); preconditions; numbered steps to reproduce; expected vs actual result; severity and priority; evidence (screenshots, logs, video, request/response); and the linked test case/requirement. One defect per report, so each can be fixed, retested and closed on its own — a report holding two bugs stays open until both are fixed. Be factual, not judgmental: blame puts developers on the defensive and slows the fix.",
         code: `Title:    Cart total ignores discount code when quantity > 9
 Env:      Build 4.2.1, Chrome 131, staging
 Steps:    1. Add 10× item SKU-55  2. Apply code SAVE10  3. View cart
@@ -246,7 +246,7 @@ Severity: Major   Priority: High   Evidence: cart.png, network.har`,
       {
         heading: "Valid and Invalid Partitions",
         content:
-          "For a field accepting integers 18–65: one valid partition (18–65) and two invalid partitions (below 18, above 65). You might add invalid partitions for non-numeric input, decimals or empty. Test one value from each: e.g. 30, 10, 70. Combine multiple valid partitions in one test where possible, but test each invalid partition on its own so one error doesn't mask another.",
+          "For a field accepting integers 18–65: one valid partition (18–65) and two invalid partitions (below 18, above 65). You might add invalid partitions for non-numeric input, decimals or empty. Test one value from each: e.g. 30, 10, 70. Combine multiple valid partitions in one test where possible, but test each invalid partition on its own so one error doesn't mask another — a form that stops at the first error never checks the second invalid value, so a broken check there goes unnoticed.",
         code: `   invalid      |      valid       |    invalid
   ... 16 17     | 18 ......... 65  |  66 67 ...
   pick: 10      |   pick: 30       |  pick: 70     → 3 test cases minimum`,
@@ -280,7 +280,7 @@ Severity: Major   Priority: High   Evidence: cart.png, network.har`,
       {
         heading: "Two-Value vs Three-Value BVA",
         content:
-          "Two-value (2-point) BVA tests each boundary and its nearest neighbour in the adjacent partition: for 18–65 → 17, 18, 65, 66. Three-value (3-point) BVA tests each boundary plus the values just below and just above it: 17, 18, 19 and 64, 65, 66. Three-value is more thorough and catches mistakes like == instead of >=.",
+          "Two-value (2-point) BVA tests each boundary and its nearest neighbour in the adjacent partition: for 18–65 → 17, 18, 65, 66. Three-value (3-point) BVA tests each boundary plus the values just below and just above it: 17, 18, 19 and 64, 65, 66. Three-value is more thorough and catches mistakes like == instead of >=: code that checks age == 18 gives the right answer for 17 and 18, and only 19 shows it wrongly rejects valid ages.",
         code: `Valid range 18–65 (integers)
 2-value BVA: 17 | 18 ... 65 | 66            → 4 tests
 3-value BVA: 17 18 19 ... 64 65 66          → 6 tests`,
@@ -326,7 +326,7 @@ Decline: card                X   X`,
       {
         heading: "Building One",
         content:
-          "1. List the conditions and their possible values. 2. Compute the number of combinations (2^n for binary). 3. Fill the condition rows systematically (halve the alternating pattern each row). 4. Determine the action for each rule from the requirements — gaps or contradictions here are defects in the requirements. 5. Turn each rule into a test.",
+          "1. List the conditions and their possible values. 2. Compute the number of combinations (2^n for binary). 3. Fill the condition rows systematically (halve the alternating pattern each row) so every combination appears exactly once and none is missed. 4. Determine the action for each rule from the requirements — gaps or contradictions here are defects in the requirements. 5. Turn each rule into a test.",
       },
       {
         heading: "Collapsing Rules",
@@ -363,7 +363,7 @@ Profile avatar         2          1      2    Smoke only`,
       {
         heading: "Assessing Likelihood and Impact",
         content:
-          "Likelihood rises with complexity, new technology, frequent changes, inexperienced teams, many integrations and a history of defects. Impact rises with financial loss, safety, legal/regulatory exposure, number of affected users, and reputational damage. Assessment should involve business, development and QA — testers alone underestimate business impact.",
+          "Likelihood rises with complexity, new technology, frequent changes, inexperienced teams, many integrations and a history of defects. Impact rises with financial loss, safety, legal/regulatory exposure, number of affected users, and reputational damage. Assessment should involve business, development and QA — testers alone underestimate business impact (they rarely see the financial, legal or reputational cost of a failure), and developers know which code is fragile.",
       },
       {
         heading: "Using Risk to Plan Testing",

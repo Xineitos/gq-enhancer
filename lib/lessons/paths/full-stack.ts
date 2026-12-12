@@ -11,7 +11,7 @@ export const fullStackLessons: Lesson[] = [
       {
         heading: "Why should you know this?",
         content:
-          "Almost every piece of data a full stack app touches arrives as an array — API responses, database rows, form fields. Higher-order array methods let you transform that data declaratively in a few readable lines instead of hand-written loops. Use case 1: Turning an API response of users into a list of display names (map). Use case 2: Showing only in-stock products after a filter is applied (filter). Use case 3: Calculating a shopping cart total from its line items (reduce). The GQ asks you to predict the output of chained array methods and to spot the methods that mutate.",
+          "Almost every piece of data a full stack app touches arrives as an array — API responses, database rows, form fields. Higher-order array methods let you transform that data declaratively (you say what you want, not how to loop) in a few readable lines instead of hand-written loops. Use case 1: Turning an API response of users into a list of display names (map). Use case 2: Showing only in-stock products after a filter is applied (filter). Use case 3: Calculating a shopping cart total from its line items (reduce). The GQ asks you to predict the output of chained array methods and to spot the methods that mutate.",
       },
       {
         heading: "What Is a Higher-Order Function?",
@@ -27,7 +27,7 @@ console.log(add10(5));                       // 15`,
       {
         heading: "map, filter and reduce",
         content:
-          "map returns a new array of the same length with each element transformed. filter returns a new array containing only elements whose callback returns a truthy value. reduce walks the array carrying an accumulator and returns a single value — always pass an initial value. None of these change the original array.",
+          "map returns a new array of the same length with each element transformed. filter returns a new array containing only elements whose callback returns a truthy value. reduce walks the array carrying an accumulator and returns a single value — always pass an initial value, because without one reduce starts from the first element and throws a TypeError on an empty array. None of these change the original array.",
         code: `const cart = [
   { name: "Book", price: 12, qty: 2 },
   { name: "Pen",  price: 2,  qty: 5 },
@@ -47,7 +47,7 @@ const summary = cart
       {
         heading: "find, some, every, includes and flatMap",
         content:
-          "find returns the first matching element (or undefined); findIndex returns its index (or -1). some returns true if at least one element matches; every returns true if all do (and true for an empty array). includes checks for a value with strict equality. flatMap maps and then flattens one level.",
+          "find returns the first matching element (or undefined); findIndex returns its index (or -1). some returns true if at least one element matches; every returns true if all do (and true for an empty array). includes checks for a value with strict equality (so [1, 2].includes(\"2\") is false), except that it does find NaN. flatMap maps and then flattens one level.",
         code: `const users = [{ id: 1, admin: false }, { id: 2, admin: true }];
 
 users.find(u => u.admin);          // { id: 2, admin: true }
@@ -63,7 +63,7 @@ orders.flatMap(o => o.items);      // ["a", "b", "c"]`,
       {
         heading: "Sorting and Mutating Methods",
         content:
-          "sort() sorts in place and, without a compare function, converts elements to strings — so numbers sort alphabetically. Pass (a, b) => a - b for numbers. Other mutating methods: push, pop, shift, unshift, splice and reverse. toSorted(), toReversed() and toSpliced() return new arrays without mutating (ES2023), or copy first with [...arr].",
+          "sort() sorts in place — it reorders the original array, so any other code holding that array sees the new order — and, without a compare function, converts elements to strings — so numbers sort alphabetically. Pass (a, b) => a - b for numbers. Other mutating methods: push, pop, shift, unshift, splice and reverse. toSorted(), toReversed() and toSpliced() return new arrays without mutating (ES2023), or copy first with [...arr].",
         code: `const scores = [10, 9, 100, 1];
 scores.sort();                        // [1, 10, 100, 9]   ← string order!
 scores.sort((a, b) => a - b);         // [1, 9, 10, 100]
@@ -75,7 +75,7 @@ console.log(original);                // [3, 1, 2] — untouched`,
       {
         heading: "Common Traps",
         content:
-          "forEach always returns undefined, so it can't be chained or used to build an array — use map. Forgetting to return inside a map callback with braces gives an array of undefined. reduce on an empty array with no initial value throws a TypeError. ['1', '2', '3'].map(parseInt) gives [1, NaN, NaN] because map passes the index as parseInt's radix argument.",
+          "forEach always returns undefined, so it can't be chained or used to build an array — use map. Forgetting to return inside a map callback with braces gives an array of undefined. reduce on an empty array with no initial value throws a TypeError. ['1', '2', '3'].map(parseInt) gives [1, NaN, NaN] because map passes the index as parseInt's radix argument: \"2\" is read in base 1 (invalid) and \"3\" in base 2 (where 3 isn't a digit).",
         code: `[1, 2, 3].map(n => { n * 2 });        // [undefined, undefined, undefined]
 [1, 2, 3].map(n => n * 2);            // [2, 4, 6]
 
@@ -94,12 +94,12 @@ console.log(original);                // [3, 1, 2] — untouched`,
       {
         heading: "Why should you know this?",
         content:
-          "JavaScript converts types silently, and most \"impossible\" bugs come from that: a price concatenated instead of added, a 0 treated as missing, a form value compared to a number. Use case 1: Adding two quantities read from input fields — they're strings, so \"2\" + \"3\" gives \"23\". Use case 2: Showing a discount only when one exists, where 0 is a valid discount but also falsy. Use case 3: Comparing an ID from a URL (a string) with an ID from the database (a number). The GQ is full of short snippets that test coercion and equality.",
+          "JavaScript converts types silently — instead of throwing an error on mixed types, it carries on and gives a wrong value — and most \"impossible\" bugs come from that: a price concatenated instead of added, a 0 treated as missing, a form value compared to a number. Use case 1: Adding two quantities read from input fields — they're strings, so \"2\" + \"3\" gives \"23\". Use case 2: Showing a discount only when one exists, where 0 is a valid discount but also falsy. Use case 3: Comparing an ID from a URL (a string) with an ID from the database (a number). The GQ is full of short snippets that test coercion and equality.",
       },
       {
         heading: "Types and typeof",
         content:
-          "JavaScript has seven primitive types — string, number, bigint, boolean, undefined, symbol and null — plus objects (which include arrays and functions). typeof returns a string naming the type, with two famous quirks: typeof null is \"object\" (a historical bug) and typeof a function is \"function\". Use Array.isArray to detect arrays.",
+          "JavaScript has seven primitive types — string, number, bigint, boolean, undefined, symbol and null — plus objects (which include arrays and functions). typeof returns a string naming the type, with two famous quirks: typeof null is \"object\" (a historical bug, so a typeof x === \"object\" check also lets null through) and typeof a function is \"function\". Use Array.isArray to detect arrays, because typeof [] is just \"object\".",
         code: `typeof "hi";         // "string"
 typeof 42;           // "number"
 typeof NaN;          // "number"
@@ -127,7 +127,7 @@ Array.isArray([]);   // true`,
       {
         heading: "Equality: == vs ===",
         content:
-          "=== (strict equality) compares type and value with no conversion — use it by default. == (loose equality) converts types first, following rules that are hard to remember. One common, deliberate use of == is value == null, which matches both null and undefined. NaN is not equal to anything, including itself — use Number.isNaN().",
+          "=== (strict equality) compares type and value with no conversion — use it by default, so a comparison means exactly what it says. == (loose equality) converts types first, following rules that are hard to remember and that make surprising pairs equal, such as \"\" == 0 and 0 == false. One common, deliberate use of == is value == null, which matches both null and undefined. NaN is not equal to anything, including itself, so x === NaN is always false — use Number.isNaN() to test for it.",
         code: `1 === "1";            // false
 1 == "1";             // true   (string converted to number)
 0 == false;           // true
@@ -155,7 +155,7 @@ discount ?? 10;     // 0   ← ?? only falls back on null / undefined`,
       {
         heading: "Explicit Conversion and Syntax Traps",
         content:
-          "Convert deliberately with Number(), String(), Boolean() and parseInt()/parseFloat(). Number(\"12px\") is NaN while parseInt(\"12px\") is 12 (it parses until the first invalid character); always pass a radix to parseInt. Automatic semicolon insertion can bite: a return followed by a newline returns undefined.",
+          "Convert deliberately with Number(), String(), Boolean() and parseInt()/parseFloat(). Number(\"12px\") is NaN while parseInt(\"12px\") is 12 (it parses until the first invalid character). Always pass a radix (the number base, usually 10) to parseInt — without one, text starting with \"0x\" is read as hexadecimal, so parseInt(\"0x10\") is 16. Automatic semicolon insertion (JavaScript adding a semicolon you left out at a line break) can bite: a return followed by a newline returns undefined, and the value on the next line is silently ignored.",
         code: `Number("42");        // 42
 Number("12px");      // NaN
 parseInt("12px", 10);// 12
@@ -205,7 +205,7 @@ switch (n) {
       {
         heading: "Loops: for, for...of, for...in, while",
         content:
-          "Use for...of to iterate values of arrays, strings, Maps and Sets. for...in iterates an object's enumerable keys (as strings) — don't use it for arrays. while checks before each pass; do...while always runs at least once. break exits a loop, continue skips to the next iteration, and a label lets break/continue target an outer loop.",
+          "Use for...of to iterate values of arrays, strings, Maps and Sets. for...in iterates an object's enumerable keys (as strings) — don't use it for arrays, because you get the indexes as strings (\"0\", \"1\") rather than the values, plus any extra properties added to the array. while checks before each pass; do...while always runs at least once. break exits a loop, continue skips to the next iteration, and a label lets break/continue target an outer loop.",
         code: `const colors = ["red", "green"];
 for (const c of colors) console.log(c);      // red, green  (values)
 for (const k in colors) console.log(k);      // "0", "1"    (keys as strings)
@@ -262,7 +262,7 @@ for (const m of msg.matchAll(/ORD-(?<year>\\d{4})-(?<num>\\d+)/g)) {
       {
         heading: "Common Traps",
         content:
-          "A regex with the g flag remembers lastIndex, so calling .test() repeatedly on the same regex alternates between true and false. Forgetting ^ and $ makes a validation regex match a substring (/\\d{5}/ accepts \"abc12345xyz\"). In a string passed to new RegExp, backslashes must be doubled. for...in on an array iterates string keys and inherited properties — use for...of.",
+          "A regex with the g flag remembers lastIndex, so calling .test() repeatedly on the same regex alternates between true and false — valid input fails every other check. Forgetting ^ and $ makes a validation regex match a substring (/\\d{5}/ accepts \"abc12345xyz\"). In a string passed to new RegExp, backslashes must be doubled, because the string itself swallows a single one: \"\\d\" reaches the regex as just \"d\". for...in on an array iterates string keys and inherited properties — use for...of.",
         code: `const re = /a/g;
 re.test("a");   // true   (lastIndex now 1)
 re.test("a");   // false  (search starts at index 1)
@@ -287,7 +287,7 @@ re.test("a");   // true   (lastIndex reset to 0)
       {
         heading: "let, const and Arrow Functions",
         content:
-          "let and const are block-scoped (unlike var). const prevents reassignment, but an object or array declared with const can still be modified. Arrow functions are a shorter function syntax; with a single expression they return it implicitly (wrap an object literal in parentheses). Arrow functions don't have their own this — they use the this of the surrounding scope — so they're great for callbacks but wrong as object methods that need this.",
+          "let and const are block-scoped (unlike var). const prevents reassignment, but an object or array declared with const can still be modified. Arrow functions are a shorter function syntax; with a single expression they return it implicitly (wrap an object literal in parentheses). Arrow functions don't have their own this — they use the this of the surrounding scope — so they're great for callbacks but wrong as object methods that need this: inside such a method, this isn't the object, so this.count doesn't read the object's count.",
         code: `const list = [1, 2];
 list.push(3);              // allowed — the array is mutable
 // list = [];              // TypeError: assignment to constant variable
@@ -334,7 +334,7 @@ function Card({ title, subtitle = "" }) { ... } // destructured parameters`,
       {
         heading: "Spread and Rest",
         content:
-          "Spread (...) expands an array or object into individual elements or properties — for copying, merging and passing arguments. Rest (...) collects the remaining items into an array or object — in function parameters or destructuring. Later properties in an object spread override earlier ones. Spread makes shallow copies only: nested objects are still shared.",
+          "Spread (...) expands an array or object into individual elements or properties — for copying, merging and passing arguments. Rest (...) collects the remaining items into an array or object — in function parameters or destructuring. Later properties in an object spread override earlier ones. Spread makes shallow copies only: nested objects are still shared, so changing one through the copy also changes the original.",
         code: `const a = [1, 2], b = [3];
 const merged = [...a, ...b];                  // [1, 2, 3]
 Math.max(...merged);                          // 3
@@ -402,7 +402,7 @@ const { city } = undefined;           // TypeError: cannot destructure`,
       {
         heading: "Updating Objects and Arrays Immutably",
         content:
-          "Never mutate state directly — React compares references, so changing an object in place may not trigger a re-render. Create a new object or array with spread, map or filter instead.",
+          "Never mutate state directly — React compares references, so changing an object in place may not trigger a re-render and the screen keeps showing the old data. Create a new object or array with spread, map or filter instead.",
         code: `const [user, setUser] = useState({ name: "Ana", city: "Lisbon" });
 setUser({ ...user, city: "Porto" });             // new object ✓
 // user.city = "Porto"; setUser(user);           // same reference ✗ — may not re-render
@@ -414,7 +414,7 @@ setItems(prev => prev.filter(i => i.id !== id)); // remove`,
       {
         heading: "useEffect and the Dependency Array",
         content:
-          "useEffect runs a side effect after React has rendered and updated the screen. The dependency array controls when it re-runs: no array → after every render; [] → once after the first render (mount); [a, b] → after the first render and whenever a or b changes. Every value from the component that the effect uses should be listed.",
+          "useEffect runs a side effect after React has rendered and updated the screen. The dependency array controls when it re-runs: no array → after every render; [] → once after the first render (mount); [a, b] → after the first render and whenever a or b changes. Every value from the component that the effect uses should be listed — leave one out and the effect won't re-run when it changes, so it keeps working with the old value.",
         code: `useEffect(() => {
   document.title = \`\${count} items\`;
 });                                  // every render
@@ -430,7 +430,7 @@ useEffect(() => {
       {
         heading: "Cleanup and Data Fetching",
         content:
-          "An effect can return a cleanup function, which runs before the effect re-runs and when the component unmounts — use it to clear timers, remove listeners and cancel requests. When fetching, guard against a slow earlier request finishing after a newer one (a race condition) by ignoring stale results or aborting the request.",
+          "An effect can return a cleanup function, which runs before the effect re-runs and when the component unmounts — use it to clear timers, remove listeners and cancel requests. Without cleanup they keep running after the component is gone, and a new copy is added every time the effect re-runs. When fetching, guard against a slow earlier request finishing after a newer one (a race condition) by ignoring stale results or aborting the request.",
         code: `useEffect(() => {
   const id = setInterval(() => setSeconds(s => s + 1), 1000);
   return () => clearInterval(id);            // cleanup
@@ -487,7 +487,7 @@ function handleClick() {
       {
         heading: "What an Error Boundary Is",
         content:
-          "An error boundary is a component that catches JavaScript errors thrown while rendering its child tree, shows a fallback UI instead, and lets you log the error. Without one, an error during rendering unmounts the entire React tree, leaving a blank page. Error boundaries must be class components that implement static getDerivedStateFromError (to show the fallback) and/or componentDidCatch (to log).",
+          "An error boundary is a component that catches JavaScript errors thrown while rendering its child tree, shows a fallback UI instead, and lets you log the error. Without one, an error during rendering unmounts the entire React tree, leaving a blank page. Error boundaries must be class components (React has no hook equivalent of these two methods) that implement static getDerivedStateFromError (to show the fallback) and/or componentDidCatch (to log).",
         code: `class ErrorBoundary extends React.Component {
   state = { hasError: false };
 
@@ -508,7 +508,7 @@ function handleClick() {
       {
         heading: "Placing Error Boundaries",
         content:
-          "Wrap independent sections of the UI — a sidebar, each dashboard widget, a route — so a failure stays contained. One boundary at the very top catches everything but replaces the whole app with the fallback; boundaries around every tiny component add noise. Many teams use the react-error-boundary package, which provides an ErrorBoundary component with a reset option.",
+          "Wrap independent sections of the UI — a sidebar, each dashboard widget, a route — so a failure stays contained. One boundary at the very top catches everything but replaces the whole app with the fallback; boundaries around every tiny component add repetitive code and can leave a half-broken screen dotted with small error messages. Many teams use the react-error-boundary package, which provides an ErrorBoundary component with a reset option.",
         code: `<Layout>
   <ErrorBoundary fallback={<p>Chart unavailable</p>}>
     <RevenueChart />
@@ -521,7 +521,7 @@ function handleClick() {
       {
         heading: "What Error Boundaries Don't Catch",
         content:
-          "They only catch errors during rendering, in lifecycle methods and in constructors of their children. They don't catch errors in event handlers (use try/catch there), in asynchronous code like setTimeout or fetch callbacks, during server-side rendering, or errors thrown by the boundary itself. To send an async error to a boundary, store it in state and throw it during render.",
+          "They only catch errors during rendering, in lifecycle methods and in constructors of their children. They don't catch errors in event handlers (use try/catch there), in asynchronous code like setTimeout or fetch callbacks, during server-side rendering, or errors thrown by the boundary itself. Event handlers and async callbacks run outside React's rendering, so the boundary never sees their errors — an uncaught one only shows up in the browser console, and the user sees no message while the action quietly fails. To send an async error to a boundary, store it in state and throw it during render.",
         code: `function SaveButton() {
   const [error, setError] = useState(null);
   if (error) throw error;              // rethrow during render → boundary catches it

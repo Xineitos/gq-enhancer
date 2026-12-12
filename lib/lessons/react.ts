@@ -25,7 +25,7 @@ function App({ isLoggedIn }) {
       },
       {
         heading: "Never Define Components Inside Components",
-        content: "Defining a component inside another component creates a new function reference on every render. React sees a new type each render and unmounts/remounts the child every time — losing its state and hurting performance. Always define components at the module level.",
+        content: "Defining a component inside another component creates a new function reference on every render. React sees a new type each render and unmounts/remounts the child every time — wiping its state (half-typed text, a counter, an open dropdown) on every parent render, re-running its effects, and rebuilding its DOM from scratch. There's no error or warning; it just silently resets. Always define components at the module level.",
         code: `// BAD — Inner is a new reference every render
 function Parent() {
   function Inner() {        // recreated every render!
@@ -44,7 +44,7 @@ function Parent() {
       },
       {
         heading: "Same Position, Same Type = State Preserved",
-        content: "React tracks position in the JSX tree. At the same position, if the type stays the same, state is preserved even when props change. This is why conditionally rendering the same component type at the same position does NOT reset its internal state.",
+        content: "React tracks position in the JSX tree. At the same position, if the type stays the same, state is preserved even when props change. This is why conditionally rendering the same component type at the same position does NOT reset its internal state — a common surprise (to force a reset, give each one a different key).",
         code: `function App({ isAdmin }) {
   return (
     <div>
@@ -108,7 +108,7 @@ function Parent() {
       },
       {
         heading: "Renders Are Snapshots",
-        content: "Each render is a snapshot in time. State values captured in that render don't change during that render, even if setState is called. The next render gets the new values. Reading state inside event handlers always reads the value from the render when the handler was created.",
+        content: "Each render is a snapshot in time. State values captured in that render don't change during that render, even if setState is called. The next render gets the new values. Reading state inside event handlers always reads the value from the render when the handler was created — which is why calling setCount(count + 1) three times in one handler only adds 1.",
         code: `function Counter() {
   const [count, setCount] = useState(0);
 
@@ -222,7 +222,7 @@ function CounterB() {
       },
       {
         heading: "Why the use Prefix Is Required",
-        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter has no way to know your function contains hooks, so it will not warn you if you call it inside a condition, a loop, or outside a component. These violations compile and run but produce silent, hard-to-diagnose state bugs. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), every violation goes uncaught.",
+        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter has no way to know your function contains hooks, so it will not warn you if you call it inside a condition, a loop, or outside a component. These violations compile and run at first, but as soon as the condition changes between renders React matches state to the wrong hook — one useState gets another's value — or throws 'Rendered more hooks than during the previous render'. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), the linter misses every violation inside or around it.",
         code: `// BAD — no use prefix, linter is blind to violations
 function getAuthUser() {        // doesn't look like a hook
   const [user] = useState(null); // but it uses one!
@@ -249,7 +249,7 @@ if (isAdmin) {
       },
       {
         heading: "Rules of Hooks",
-        content: "Only call hooks at the top level — never inside conditions, loops, or nested functions. Only call hooks from React function components or custom hooks. React relies on the order of hook calls being identical on every render to track state correctly.",
+        content: "Only call hooks at the top level — never inside conditions, loops, or nested functions. Only call hooks from React function components or custom hooks. React relies on the order of hook calls being identical on every render to track state correctly: it doesn't know your hooks' names, only their position (1st call, 2nd call…). Skip one and every later hook reads the wrong state, or React throws a 'Rendered fewer/more hooks' error.",
         code: `// BAD — conditional hook breaks the rules
 function Component({ show }) {
   if (show) {
@@ -296,7 +296,7 @@ function Component({ show }) {
       },
       {
         heading: "Synthetic Events",
-        content: "React wraps native browser events in SyntheticEvent objects, normalizing behavior across browsers. SyntheticEvents have the same interface as native events (.target, .preventDefault(), .stopPropagation(), etc.). The event is passed automatically to handler functions.",
+        content: "React wraps native browser events in SyntheticEvent objects, smoothing out the small differences between browsers so the same handler code works the same in Chrome, Safari and Firefox. SyntheticEvents have the same interface as native events (.target, .preventDefault(), .stopPropagation(), etc.). The event is passed automatically to handler functions.",
         code: `function Form() {
   function handleSubmit(e) {
     e.preventDefault(); // prevent page reload
@@ -367,7 +367,7 @@ function NavLink({ href, children }) {
       },
       {
         heading: "State Updates from Events",
-        content: "Call the state setter from useState inside event handlers to trigger re-renders. Multiple state updates in the same event handler are batched — React performs a single re-render after the handler completes (React 18+).",
+        content: "Call the state setter from useState inside event handlers to trigger re-renders. Multiple state updates in the same event handler are batched — React performs a single re-render after the handler completes (React 18+), so the screen never shows a half-updated state and no renders are wasted.",
         code: `function Toggle() {
   const [on, setOn] = useState(false);
   return (
@@ -389,7 +389,7 @@ function MultiUpdate() {
       },
       {
         heading: "Passing Handlers as Props",
-        content: "Pass event handlers as props to child components — the parent controls the logic. The convention is to name handler props starting with on. Pass the reference, not the invocation — accidentally invoking the function during render is a common mistake.",
+        content: "Pass event handlers as props to child components — the parent controls the logic. The convention is to name handler props starting with on. Pass the reference, not the invocation — onClick={handleClick()} runs the function during every render instead of on click, and hands onClick its return value (usually undefined), so clicking does nothing. If it sets state, it triggers another render, which calls it again: React stops with a 'Too many re-renders' error.",
         code: `function Button({ onClick, children }) {
   return <button onClick={onClick}>{children}</button>;
 }
@@ -469,7 +469,7 @@ function ControlledForm() {
       },
       {
         heading: "Dependency Array",
-        content: "The dependency array works identically to useEffect's — the callback is recreated when any dependency changes. Any value from the component scope used inside the callback must be in the deps array, or the callback will read a stale value.",
+        content: "The dependency array works identically to useEffect's — the callback is recreated when any dependency changes. Any value from the component scope used inside the callback must be in the deps array, or the callback will read a stale value — e.g. leave out query and Search keeps sending the first query even after the user types a new one.",
         code: `function SearchComponent({ query, onSearch }) {
   const handleSearch = useCallback(() => {
     onSearch(query); // uses both — both must be in deps
@@ -526,7 +526,7 @@ function Parent() {
         content: "useMemo caches the result of a computation and only recomputes when its dependencies change. Without it, expensive computations run on every render even when the input data is the same. The dependency array works identically to useEffect and useCallback. The relationship between the two: useCallback(fn, deps) is exactly useMemo(() => fn, deps) — useCallback memoizes a function reference, useMemo memoizes any computed value. Use useMemo for expensive filtering, sorting, or transformations, and to stabilize an object or array reference being passed as a prop to a React.memo child.",
         code: `function ProductList({ products, filterText }) {
   // Without useMemo — filters the entire list on every render
-  const filtered = products.filter(p => p.name.includes(filterText));
+  // const filtered = products.filter(p => p.name.includes(filterText));
 
   // With useMemo — only re-filters when products or filterText changes
   const filtered = useMemo(
@@ -597,7 +597,7 @@ componentDidCatch(error, { componentStack }) {
       },
       {
         heading: "What Error Boundaries Don't Catch",
-        content: "Error boundaries only catch errors during rendering and in lifecycle methods of their children. They do NOT catch: errors in event handlers (use try/catch there), async errors (Promises, setTimeout), errors in the boundary component itself, or server-side rendering errors.",
+        content: "Error boundaries only catch errors during rendering and in lifecycle methods of their children. They do NOT catch: errors in event handlers (use try/catch there), async errors (Promises, setTimeout), errors in the boundary component itself, or server-side rendering errors. Those errors skip the boundary entirely — no fallback appears, the error just lands in the console — so handle them yourself (try/catch, then store the error in state and show a message).",
         code: `// Event handler — NOT caught by boundary
 function Button() {
   function handleClick() {
@@ -627,7 +627,7 @@ function AsyncComponent() {
       },
       {
         heading: "React.lazy and Dynamic Import",
-        content: "React.lazy() lets you dynamically import a component and load it only when it's first rendered. It takes a function that calls import() and returns a Promise. The imported module must have a default export that is a React component.",
+        content: "React.lazy() lets you dynamically import a component and load it only when it's first rendered. It takes a function that calls import() and returns a Promise. The imported module must have a default export that is a React component — with only a named export, React throws 'Element type is invalid'. For a named export, map it: lazy(() => import('./Chart').then(m => ({ default: m.Chart }))).",
         code: `import { Suspense, lazy } from 'react';
 
 // HeavyChart is NOT loaded until it's rendered
@@ -643,7 +643,7 @@ function Dashboard() {
       },
       {
         heading: "Suspense Shows the Fallback While Loading",
-        content: "The Suspense fallback shows while the lazy component's Promise is pending. Once the Promise resolves, React swaps the fallback for the actual component. The fallback can be any React element. Suspense must be an ancestor of the lazy component.",
+        content: "The Suspense fallback shows while the lazy component's Promise is pending. Once the Promise resolves, React swaps the fallback for the actual component. The fallback can be any React element. Suspense must be an ancestor of the lazy component — otherwise there is no fallback to show: in current React (createRoot) the whole app renders nothing until the code arrives, and older React (17's ReactDOM.render) threw an error.",
         code: `// Fallback shows until all lazy children are loaded
 <Suspense fallback={<Spinner />}>
   <LazyHeader />
@@ -652,7 +652,7 @@ function Dashboard() {
 
 // WRONG — no Suspense boundary
 function App() {
-  return <LazyPage />; // Error: missing Suspense boundary
+  return <LazyPage />; // no fallback: the page stays blank until LazyPage loads
 }`,
       },
       {
@@ -673,7 +673,7 @@ function App() {
       },
       {
         heading: "What Suspense Does NOT Handle",
-        content: "Suspense only activates for async loading triggered during the render phase itself — such as a lazy component that hasn't loaded yet, or a data-fetching library that integrates with the Suspense API (like React Query with its suspense option). It does NOT activate for fetch() calls inside useEffect, useState updates, or event handlers. Those are side effects, not render-phase async work. If you do your data fetching inside a useEffect and then set state, Suspense will never show the fallback for that — you need to manage your own loading state with useState for that pattern.",
+        content: "Suspense only activates for async loading triggered during the render phase itself — such as a lazy component that hasn't loaded yet, or a data-fetching library that integrates with the Suspense API (like TanStack Query's useSuspenseQuery, or React 19's use() reading a Promise). It does NOT activate for fetch() calls inside useEffect, useState updates, or event handlers. Those are side effects, not render-phase async work. If you do your data fetching inside a useEffect and then set state, Suspense will never show the fallback for that — you need to manage your own loading state with useState for that pattern.",
       },
     ],
   },
@@ -687,7 +687,7 @@ function App() {
       },
       {
         heading: "When Effects Run",
-        content: "useEffect runs after every render by default (no dependency array). React first updates the DOM, then runs effects synchronously in tree order. Effects always see a fully committed DOM. Effects do not run during server-side rendering.",
+        content: "useEffect runs after every render by default (no dependency array). React first updates the DOM, then runs effects — usually after the browser has painted — children's effects before their parent's. Effects always see a fully committed DOM. Effects do not run during server-side rendering.",
         code: `function Component() {
   const [count, setCount] = useState(0);
 
@@ -718,7 +718,7 @@ useEffect(() => {
       },
       {
         heading: "Cleanup Functions",
-        content: "Return a function from the effect to clean up side effects. React calls the cleanup before running the effect again on the next render, and before unmounting. Use cleanup to cancel subscriptions, clear timers, or remove event listeners.",
+        content: "Return a function from the effect to clean up side effects. React calls the cleanup before running the effect again on the next render, and before unmounting. Use cleanup to cancel subscriptions, clear timers, or remove event listeners — otherwise they keep firing after the component is gone, and each re-run of the effect adds another copy, so handlers fire twice, three times… and memory leaks.",
         code: `useEffect(() => {
   const sub = dataSource.subscribe(handleData);
   return () => sub.unsubscribe(); // cleanup
@@ -817,7 +817,7 @@ function Component({ value }) {
       },
       {
         heading: "Why Your Effect Runs Twice in Development",
-        content: "If you're in development mode with React Strict Mode enabled (which Next.js uses by default), React intentionally runs every effect twice on mount. It mounts, runs the effect, runs the cleanup, then mounts again and runs the effect a second time. This is NOT a bug — React does this deliberately to help you catch effects that don't clean up properly. In production, effects only run once. If your app works correctly with the double-invoke, it will work correctly in production too. The fix for unexpected behavior in this case is to write a proper cleanup function, not to remove Strict Mode.",
+        content: "If you're in development mode with React Strict Mode enabled (which Next.js uses by default), React intentionally runs every effect twice on mount. It mounts, runs the effect, runs the cleanup, then mounts again and runs the effect a second time. This is NOT a bug — React does this deliberately to help you catch effects that don't clean up properly: a missing cleanup shows up straight away as two connections or two listeners, instead of surfacing in production when a user leaves the page and comes back. In production, effects only run once. If your app works correctly with the double-invoke, it will work correctly in production too. The fix for unexpected behavior in this case is to write a proper cleanup function, not to remove Strict Mode.",
         code: `useEffect(() => {
   console.log("effect ran"); // prints TWICE in dev, ONCE in prod
 
@@ -837,11 +837,11 @@ function Component({ value }) {
     sections: [
       {
         heading: "Why should you know this?",
-        content: "The functional updater pattern is what makes state updates reliable when multiple updates happen in rapid succession or inside async code. Use case 1: A like button that the user can click rapidly — using setLikes(prev => prev + 1) ensures every click counts, even if React batches multiple clicks together. Use case 2: Updating state inside a setTimeout or async function where the closure has captured a stale state value — the updater function always receives the actual current value at the time it runs. Use case 3: Building a shopping cart where multiple items can be added quickly — each addItem call needs to work from the actual current cart contents, not a snapshot from when the click handler was first created. This pattern is tested directly in the GQ because it's a real source of subtle bugs.",
+        content: "The functional updater pattern is what makes state updates reliable when multiple updates happen in rapid succession or inside async code. Use case 1: A like button that the user can click rapidly — using setLikes(prev => prev + 1) ensures every click counts, even when several updates are queued before React re-renders. Use case 2: Updating state inside a setTimeout or async function where the closure has captured a stale state value — the updater function always receives the actual current value at the time it runs. Use case 3: Building a shopping cart where multiple items can be added quickly — each addItem call needs to work from the actual current cart contents, not a snapshot from when the click handler was first created. This pattern is tested directly in the GQ because it's a real source of subtle bugs.",
       },
       {
         heading: "The Stale State Problem",
-        content: "State values captured in event handlers reflect the render when the handler was created. If you call setState multiple times using the same state variable, each call reads the original render's value — not the already-updated value. This leads to incorrect results.",
+        content: "State values captured in event handlers reflect the render when the handler was created. If you call setState multiple times using the same state variable, each call reads the original render's value — not the already-updated value. So two +1 updates in one handler only add 1, and updates after an await can overwrite newer changes with old data.",
         code: `function Counter() {
   const [count, setCount] = useState(0);
 
@@ -950,7 +950,7 @@ const [data, setData] = useState(() => processLargeDataset(rawInput));
       },
       {
         heading: "key in Lists",
-        content: "Keys in lists help React identify which items changed, were added, or removed. Keys must be stable and unique among siblings. Never use the array index as a key when the list can reorder — React can't distinguish items correctly, causing state bugs.",
+        content: "Keys in lists help React identify which items changed, were added, or removed. Keys must be stable and unique among siblings. Never use the array index as a key when the list can reorder, or items can be inserted or deleted — after the change, each index points at a different item, so React keeps the old item's state (typed text, a ticked checkbox, focus) attached to the wrong row.",
         code: `// BAD — index as key causes bugs on reorder
 items.map((item, i) => <Item key={i} {...item} />)
 
@@ -973,7 +973,7 @@ items.map(item => <Item key={item.id} {...item} />)
       },
       {
         heading: "The Render Phase",
-        content: "During the render phase, React calls your component functions to compute what the UI should look like. This phase is pure — no side effects, no DOM mutations. React may call component functions multiple times (Strict Mode does this deliberately to surface impure renders).",
+        content: "During the render phase, React calls your component functions to compute what the UI should look like. This phase must be pure — no side effects, no DOM mutations. React may call component functions multiple times (Strict Mode does this deliberately to surface impure renders), so a side effect in the body — sending an analytics event, pushing to a shared array — would happen twice.",
         code: `function Component() {
   console.log("render phase"); // synchronous, pure
 
@@ -985,7 +985,7 @@ items.map(item => <Item key={item.id} {...item} />)
       },
       {
         heading: "Commit Phase and Effect Timing",
-        content: "After rendering, React commits changes to the DOM (commit phase). After the DOM is updated, useEffect callbacks run. Effects always run after the DOM is painted. The order: child effects run before parent effects on mount. Cleanups run before the next effect fires. When the whole tree unmounts, the order flips: the parent's cleanup runs first, then the child's.",
+        content: "After rendering, React commits changes to the DOM (commit phase). After the DOM is updated, useEffect callbacks run — usually after the browser has painted (when a click or keypress caused the update, React may run them just before painting). The order: child effects run before parent effects on mount. Cleanups run before the next effect fires. When the whole tree unmounts, the order flips: the parent's cleanup runs first, then the child's.",
         code: `function Parent() {
   useEffect(() => {
     console.log("parent effect");
@@ -1048,7 +1048,7 @@ function Tooltip({ anchorRef }) {
 }
 
 // Timing comparison:
-// useEffect:       render → DOM update → browser paints → effect runs
+// useEffect:       render → DOM update → browser paints → effect runs (usually)
 // useLayoutEffect: render → DOM update → effect runs → browser paints`,
       },
     ],
@@ -1063,7 +1063,7 @@ function Tooltip({ anchorRef }) {
       },
       {
         heading: "Why Context Exists: The Prop Drilling Problem",
-        content: "Imagine you have an app where the user's theme preference is set at the top level, but needs to be used five levels deep in a Button component. Without context, you'd have to pass the theme prop through every component in between — even the ones that don't use it themselves. This is called prop drilling, and it makes code harder to maintain. Context is like a TV broadcast: the Provider broadcasts a value, and any component in the entire subtree can tune in and receive it, no matter how deep it is. No intermediate components need to pass anything.",
+        content: "Imagine you have an app where the user's theme preference is set at the top level, but needs to be used five levels deep in a Button component. Without context, you'd have to pass the theme prop through every component in between — even the ones that don't use it themselves. This is called prop drilling, and it makes code harder to maintain: every middle component must accept and pass on a prop it doesn't use, so adding or renaming a value means editing every layer. Context is like a TV broadcast: the Provider broadcasts a value, and any component in the entire subtree can tune in and receive it, no matter how deep it is. No intermediate components need to pass anything.",
       },
       {
         heading: "createContext and the Default Value",
@@ -1082,7 +1082,7 @@ function Child() {
       },
       {
         heading: "Provider and useContext",
-        content: "Wrap part of the tree in a Provider to supply a value to all consumers below it. Any component in the subtree can read the value with useContext — no prop drilling needed. When the Provider's value prop changes, all consumers re-render.",
+        content: "Wrap part of the tree in a Provider to supply a value to all consumers below it. Any component in the subtree can read the value with useContext — no prop drilling needed. When the Provider's value prop changes, all consumers re-render — even ones wrapped in React.memo. (In React 19 you can also write <ThemeContext value={theme}> without .Provider.)",
         code: `const ThemeContext = createContext("light");
 
 function App() {

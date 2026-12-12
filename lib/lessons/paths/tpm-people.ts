@@ -14,7 +14,7 @@ export const tpmPeopleLessons: Lesson[] = [
       {
         heading: "Preboarding and First Days",
         content:
-          "Preboarding happens before day one: laptop and accounts ready, welcome message, first-week schedule. Day one should focus on people and context, not paperwork: meet the team, understand the mission, set up the dev environment (documented and scripted). Aim for a 'first commit' or small win in the first days to build confidence. Assign an onboarding buddy (a peer, not the manager) for everyday questions.",
+          "Preboarding happens before day one: laptop and accounts ready, welcome message, first-week schedule. Day one should focus on people and context, not paperwork: meet the team, understand the mission, set up the dev environment (documented and scripted, so it takes hours rather than days of asking around). Aim for a 'first commit' or small win in the first days to build confidence. Assign an onboarding buddy (a peer, not the manager) for everyday questions — newcomers will ask a peer the 'obvious' questions they'd hesitate to ask the person who evaluates them.",
       },
       {
         heading: "Structured Onboarding Plans",
@@ -24,12 +24,12 @@ export const tpmPeopleLessons: Lesson[] = [
       {
         heading: "Mentoring, Coaching and Learning Paths",
         content:
-          "Mentoring is a longer-term relationship where an experienced person shares advice and perspective. Coaching helps someone find their own answers through questions (e.g. the GROW model: Goal, Reality, Options, Will). Sponsorship is a senior person actively advocating for someone's advancement. Learning paths combine courses, stretch assignments, pairing and conference talks. The 70-20-10 model suggests ~70% of learning comes from on-the-job experience, 20% from others, 10% from formal training.",
+          "Mentoring is a longer-term relationship where an experienced person shares advice and perspective. Coaching helps someone find their own answers through questions (e.g. the GROW model: Goal, Reality, Options, Will). Sponsorship is a senior person actively advocating for someone's advancement. Learning paths combine courses, stretch assignments, pairing and conference talks. The 70-20-10 model (a rule of thumb, not a precise measurement) suggests ~70% of learning comes from on-the-job experience, 20% from others, 10% from formal training.",
       },
       {
         heading: "Individual Development Plans",
         content:
-          "An IDP captures career goals, skill gaps, development actions (stretch projects, training, mentoring) and timelines, owned by the employee and supported by the manager. Review it regularly, not just at annual reviews. Use a career ladder or competency framework so expectations for each level are clear. Distinguish growth on an IC (individual contributor) track from a management track — both should be valued.",
+          "An IDP captures career goals, skill gaps, development actions (stretch projects, training, mentoring) and timelines, owned by the employee and supported by the manager. Review it regularly, not just at annual reviews. Use a career ladder or competency framework so expectations for each level are clear. Distinguish growth on an IC (individual contributor) track from a management track — both should be valued; if the only way up is management, strong engineers become managers just to progress, and you may lose a great engineer and gain a reluctant manager.",
       },
     ],
   },
@@ -45,12 +45,12 @@ export const tpmPeopleLessons: Lesson[] = [
       {
         heading: "Setting Clear Expectations",
         content:
-          "Use SMART goals: Specific, Measurable, Achievable, Relevant, Time-bound. OKRs (Objectives and Key Results) align individual or team goals with company objectives — objectives are qualitative and inspiring, key results are measurable outcomes. Combine 'what' (results) with 'how' (behaviours and values). Document expectations by role and level so people understand what good looks like.",
+          "Use SMART goals: Specific, Measurable, Achievable, Relevant, Time-bound. OKRs (Objectives and Key Results) align individual or team goals with company objectives — objectives are qualitative and inspiring, key results are measurable outcomes. Combine 'what' (results) with 'how' (behaviours and values) — otherwise someone who hits targets by bulldozing colleagues looks like a top performer while the team around them suffers. Document expectations by role and level so people understand what good looks like.",
       },
       {
         heading: "Giving Feedback",
         content:
-          "Feedback should be timely, specific, behaviour-focused (not personality), and actionable. The SBI model: Situation (when/where), Behaviour (what you observed), Impact (the effect). Balance positive (reinforcing) and constructive (redirecting) feedback; praise publicly, give critical feedback privately. Radical Candor describes caring personally while challenging directly. Ask for feedback too — and act on it. Regular one-on-ones are the main venue.",
+          "Feedback should be timely (while the details are fresh), specific, behaviour-focused (not personality — people can change what they do, but a label like 'you're careless' just feels like an attack), and actionable. The SBI model: Situation (when/where), Behaviour (what you observed), Impact (the effect). Balance positive (reinforcing) and constructive (redirecting) feedback; praise publicly, give critical feedback privately, because criticism in front of others embarrasses people and makes them defend themselves instead of listening. Radical Candor describes caring personally while challenging directly. Ask for feedback too — and act on it. Regular one-on-ones are the main venue.",
         code: `SBI example:
 Situation: "In yesterday's design review..."
 Behaviour: "...you interrupted Priya three times before she finished her proposal."
@@ -64,7 +64,7 @@ Impact:    "She stopped contributing, and we lost her perspective on the caching
       {
         heading: "Coaching and Underperformance",
         content:
-          "First diagnose the cause: unclear expectations, skill gap, lack of resources, personal circumstances, or motivation. Address it early with coaching and support. If performance doesn't improve, a Performance Improvement Plan (PIP) sets specific goals, support and a timeline, documented and involving HR. Be fair and consistent; document conversations. Recognise strong performance too — recognition is a powerful, low-cost motivator.",
+          "First diagnose the cause: unclear expectations, skill gap, lack of resources, personal circumstances, or motivation. Address it early with coaching and support — small problems left alone become big ones, and the person loses time they could have used to improve. If performance doesn't improve, a Performance Improvement Plan (PIP) sets specific goals, support and a timeline, documented and involving HR. Be fair and consistent; document conversations, so there's a clear record of what was agreed and the process can be shown to be fair if it's later challenged. Recognise strong performance too — recognition is a powerful, low-cost motivator.",
       },
     ],
   },
@@ -85,12 +85,12 @@ Impact:    "She stopped contributing, and we lost her perspective on the caching
       {
         heading: "Delegating Effectively",
         content:
-          "Delegate outcomes, not just tasks: explain the goal, why it matters, constraints, deadline, and the level of authority (e.g. 'recommend', 'decide and inform me', 'decide'). Match tasks to people's skills and development goals. Provide resources and check-in points, then resist micromanaging. You can delegate authority but not ultimate accountability. Common mistakes: delegating only unpleasant work, taking work back at the first problem, and unclear decision rights.",
+          "Delegate outcomes, not just tasks: explain the goal, why it matters, constraints, deadline, and the level of authority (e.g. 'recommend', 'decide and inform me', 'decide'). Match tasks to people's skills and development goals. Provide resources and check-in points, then resist micromanaging — it signals distrust and keeps you as the bottleneck. You can delegate authority but not ultimate accountability: if it goes wrong you still answer for it, which is why agreed check-ins matter. Common mistakes: delegating only unpleasant work (people stop seeing delegation as growth), taking work back at the first problem (they learn you don't trust them and stop owning things), and unclear decision rights (they either wait for permission or overstep).",
       },
       {
         heading: "Empowerment and Autonomy",
         content:
-          "Daniel Pink's motivators: autonomy, mastery and purpose. Give teams clear goals and context, then let them decide how. Psychological safety (Amy Edmondson) — people feel safe to speak up, admit mistakes and take risks — is the strongest predictor of team effectiveness (Google's Project Aristotle). Leaders build it by inviting input, responding constructively to bad news, and admitting their own mistakes.",
+          "Daniel Pink's motivators: autonomy, mastery and purpose. Give teams clear goals and context, then let them decide how. Psychological safety (Amy Edmondson) — people feel safe to speak up, admit mistakes and take risks — was the most important factor in team effectiveness in Google's Project Aristotle study of its own teams — without it, people hide problems and mistakes until they become expensive. Leaders build it by inviting input, responding constructively to bad news, and admitting their own mistakes.",
       },
       {
         heading: "Building Leadership Capacity",
@@ -126,7 +126,7 @@ Impact:    "She stopped contributing, and we lost her perspective on the caching
       {
         heading: "Employee Relations and Escalation",
         content:
-          "Some issues must go to HR promptly: harassment, discrimination, threats, safety concerns, and legal or policy violations. Don't promise confidentiality you can't keep; document facts objectively with dates. Treat people consistently and follow company policy. Maintain team cohesion under stress with clear priorities, fair workload distribution, recognition, and team rituals such as retrospectives where concerns can be raised safely.",
+          "Some issues must go to HR promptly: harassment, discrimination, threats, safety concerns, and legal or policy violations. Don't promise confidentiality you can't keep — once you hear about harassment or a safety risk, company policy (and sometimes the law) may require you to report it, and breaking a promise destroys trust. Document facts objectively with dates. Treat people consistently and follow company policy. Maintain team cohesion under stress with clear priorities, fair workload distribution, recognition, and team rituals such as retrospectives where concerns can be raised safely.",
       },
     ],
   },
@@ -147,12 +147,12 @@ Impact:    "She stopped contributing, and we lost her perspective on the caching
       {
         heading: "Sourcing and Screening",
         content:
-          "Sources include referrals, job boards, LinkedIn outreach, communities and events, and internal mobility. Screen consistently against the must-haves; a short recruiter or hiring manager screen confirms interest, logistics and basics. Use inclusive language in job ads and diverse sourcing channels to widen the pool.",
+          "Sources include referrals, job boards, LinkedIn outreach, communities and events, and internal mobility. Screen consistently against the must-haves — applying different bars to different candidates is unfair, lets bias in, and is hard to defend if a decision is challenged; a short recruiter or hiring manager screen confirms interest, logistics and basics. Use inclusive language in job ads and diverse sourcing channels to widen the pool.",
       },
       {
         heading: "Structured and Technical Interviews",
         content:
-          "Structured interviews ask every candidate the same core questions and score answers against a rubric — they are far more predictive and fairer than unstructured chats. Behavioural questions ('Tell me about a time when…') answered with STAR (Situation, Task, Action, Result) reveal past behaviour. Technical assessments should reflect real work: system design, pair programming, code review, or a reasonable take-home. Assign each interviewer specific competencies to avoid overlap.",
+          "Structured interviews ask every candidate the same core questions and score answers against a rubric — they are far more predictive and fairer than unstructured chats. Behavioural questions ('Tell me about a time when…') answered with STAR (Situation, Task, Action, Result) reveal past behaviour. Technical assessments should reflect real work: system design, pair programming, code review, or a reasonable take-home. Assign each interviewer specific competencies to avoid overlap — otherwise four people may all probe coding while nobody assesses communication.",
       },
       {
         heading: "Assessing Fit and Deciding",
@@ -173,9 +173,10 @@ Impact:    "She stopped contributing, and we lost her perspective on the caching
       {
         heading: "Compensation Philosophy and Bands",
         content:
-          "A compensation philosophy defines how the company pays relative to the market (lead, match or lag — e.g. 'pay at the 75th percentile'). Salary bands set a minimum, midpoint and maximum for each level, based on market benchmarking data. Compa-ratio = salary ÷ band midpoint (1.0 = at midpoint). Range penetration shows where someone sits within the band. Pay transparency laws in many places require posting salary ranges.",
+          "A compensation philosophy defines how the company pays relative to the market (lead, match or lag — e.g. 'pay at the 75th percentile'). Salary bands set a minimum, midpoint and maximum for each level, based on market benchmarking data. Compa-ratio = salary ÷ band midpoint (1.0 = at midpoint). Range penetration = (salary − min) ÷ (max − min) shows where someone sits within the band. Pay transparency laws in a growing number of places require posting salary ranges.",
         code: `Band for Senior Engineer: min $120k – mid $140k – max $160k
-Salary $126k → compa-ratio 126/140 = 0.90 (below midpoint)`,
+Salary $126k → compa-ratio 126/140 = 0.90 (below midpoint)
+             → range penetration (126−120)/(160−120) = 6/40 = 15%`,
       },
       {
         heading: "Total Rewards",
@@ -185,12 +186,12 @@ Salary $126k → compa-ratio 126/140 = 0.90 (below midpoint)`,
       {
         heading: "Pay Equity and Advocacy",
         content:
-          "Pay equity means comparable pay for comparable work regardless of gender, race or other protected characteristics. Pay compression happens when new hires' market-rate salaries approach or exceed those of experienced staff. Managers advocate by gathering data (market rates, performance evidence, internal comparisons), raising issues during compensation cycles, and working with HR. Explain decisions transparently within policy; never discuss others' salaries.",
+          "Pay equity means comparable pay for comparable work regardless of gender, race or other protected characteristics. Pay compression happens when new hires' market-rate salaries approach or exceed those of experienced staff. Managers advocate by gathering data (market rates, performance evidence, internal comparisons), raising issues during compensation cycles, and working with HR. Explain decisions transparently within policy, but never reveal another employee's salary — it's confidential personal data. (Employees themselves are often legally protected when discussing their own pay, so managers shouldn't forbid that.)",
       },
       {
         heading: "Conversations About Pay",
         content:
-          "Separate performance feedback from pay conversations where possible so the feedback is heard. Explain how pay is set (bands, market data, performance) and what a person can do to grow it (promotion criteria). Avoid promises you can't keep. Off-cycle adjustments may be justified for retention risks or equity corrections.",
+          "Separate performance feedback from pay conversations where possible so the feedback is heard — once a number is on the table, people tend to hear only the number. Explain how pay is set (bands, market data, performance) and what a person can do to grow it (promotion criteria). Avoid promises you can't keep: a raise you hinted at but can't deliver damages trust more than a clear 'not this cycle'. Off-cycle adjustments may be justified for retention risks or equity corrections.",
       },
     ],
   },
@@ -201,7 +202,7 @@ Salary $126k → compa-ratio 126/140 = 0.90 (below midpoint)`,
       {
         heading: "Why should you know this?",
         content:
-          "Diverse teams make better decisions and build products that work for more people — and managers carry legal responsibilities in hiring, promotion and day-to-day treatment. Use case 1: An interview panel keeps rejecting candidates for 'not being a culture fit', masking bias. Use case 2: A team member requests an accommodation for a disability, and the manager must respond appropriately. Use case 3: An offhand joke in a meeting creates a hostile environment. The GQ checks unconscious bias, inclusive practices and relevant employment law principles.",
+          "Diverse teams tend to make better decisions (more perspectives catch more blind spots) and build products that work for more people — and managers carry legal responsibilities in hiring, promotion and day-to-day treatment. Use case 1: An interview panel keeps rejecting candidates for 'not being a culture fit', masking bias. Use case 2: A team member requests an accommodation for a disability, and the manager must respond appropriately. Use case 3: An offhand joke in a meeting creates a hostile environment. The GQ checks unconscious bias, inclusive practices and relevant employment law principles.",
       },
       {
         heading: "Diversity, Equity and Inclusion",
@@ -216,12 +217,12 @@ Salary $126k → compa-ratio 126/140 = 0.90 (below midpoint)`,
       {
         heading: "Employment Law Principles",
         content:
-          "Laws vary by country, but core principles are widely shared. Anti-discrimination laws prohibit decisions based on protected characteristics (in the US, Title VII covers race, colour, religion, sex and national origin; other laws cover age (ADEA) and disability (ADA)). Reasonable accommodations must be provided for disabilities and often religious practices. Harassment, including a hostile work environment, is prohibited. Retaliation against someone who raises a complaint is illegal. Equal pay laws require equal pay for equal work. Wage and hour rules, family and medical leave, and data privacy (e.g. GDPR for employee data) also apply.",
+          "Laws vary by country, but core principles are widely shared. Anti-discrimination laws prohibit decisions based on protected characteristics (in the US, Title VII covers race, colour, religion, sex and national origin; other laws cover age (ADEA, for workers 40 and over) and disability (ADA)). Reasonable accommodations must be provided for disabilities and often religious practices, unless they would cause the employer undue hardship. Harassment, including a hostile work environment, is prohibited. Retaliation against someone who raises a complaint is illegal. Equal pay laws require equal pay for equal work. Wage and hour rules, family and medical leave, and data privacy (e.g. GDPR for employee data) also apply.",
       },
       {
         heading: "Manager Responsibilities",
         content:
-          "Ask only job-related interview questions — never about age, marital status, pregnancy, religion or similar. Apply policies consistently and document decisions with objective reasons. Escalate complaints to HR promptly, protect complainants from retaliation, and don't investigate serious issues alone. When in doubt, involve HR or legal early — managers can create liability for the company through their actions.",
+          "Ask only job-related interview questions — never about age, marital status, pregnancy, religion or similar: the answer can't lawfully be used, and if the candidate is rejected, having asked looks like evidence it was used. Apply policies consistently and document decisions with objective reasons. Escalate complaints to HR promptly, protect complainants from retaliation, and don't investigate serious issues alone — an untrained investigation can miss or taint evidence and look biased. When in doubt, involve HR or legal early — managers can create liability for the company through their actions.",
       },
     ],
   },

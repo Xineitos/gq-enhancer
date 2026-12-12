@@ -26,7 +26,7 @@
     "takeaways": [
       "`@Transactional` starts a transaction before the method runs.",
       "It commits when the method returns normally and rolls back when it throws.",
-      "`readOnly = true` hints there are no writes, so the database and JPA can optimise."
+      "`readOnly = true` hints there are no writes, so Hibernate can skip change-checking."
     ],
     "check": {
       "q": "In `transfer`, `to.credit(amount)` throws. What happens to `from.debit(amount)`?",
@@ -38,12 +38,13 @@
         "explain": "Inside a transaction, JPA remembers every entity it loaded. At commit it compares them with how they were loaded and writes any changes — which is why `transfer` never calls `save()`.",
         "example": "`transfer` loads Ana's account (balance 100) and Bo's (50), then changes them in memory to 70 and 80. At commit, JPA sees both balances differ from what it loaded and sends two `UPDATE` statements — no `save()` call needed."
       }
-    ]
+    ],
+    "watchOut": "`@Transactional` on a `private` method does nothing — the proxy can't override it, so no transaction starts."
   },
   {
     "takeaways": [
       "By default only unchecked exceptions (`RuntimeException`) and `Error`s trigger a rollback.",
-      "A checked exception commits the transaction unless you add `rollbackFor`.",
+      "A checked exception counts as an expected outcome, so it commits unless you add `rollbackFor`.",
       "Catching an exception without rethrowing it means no rollback happens."
     ],
     "check": {
@@ -99,6 +100,11 @@
     },
     "watchOut": "Self-invocation fails silently: no error, no warning — just no transaction.",
     "context": [
+      {
+        "term": "Proxy",
+        "explain": "A stand-in object Spring creates around your bean. Other beans receive the proxy, not your object; it runs extra work — such as starting a transaction — and then passes the call to the real method.",
+        "example": "A controller calls `reportService.saveReport()`. It's really talking to the proxy: the proxy begins a transaction, calls the real `saveReport()`, then commits — or rolls back if it threw. The real `ReportService` never contains any transaction code."
+      },
       {
         "term": "Self-invocation",
         "explain": "A method calling another method on the same object, through `this`. The call never leaves the object, so the proxy wrapped around it never sees it.",

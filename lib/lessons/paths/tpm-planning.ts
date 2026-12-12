@@ -24,7 +24,7 @@ export const tpmPlanningLessons: Lesson[] = [
       {
         heading: "User Stories and Acceptance Criteria",
         content:
-          "A user story captures a need from the user's perspective: 'As a <role>, I want <capability>, so that <benefit>.' Good stories follow INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable. Acceptance criteria define when the story is done, often as Given/When/Then scenarios or a checklist. They should be specific and testable — 'fast' is not testable; 'search results return within 2 seconds for 95% of requests' is. The Definition of Done applies to all stories (code reviewed, tested, documented), while acceptance criteria are specific to one story.",
+          "A user story captures a need from the user's perspective: 'As a <role>, I want <capability>, so that <benefit>.' Good stories follow INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable. Acceptance criteria define when the story is done, often as Given/When/Then scenarios or a checklist. They should be specific and testable — 'fast' is not testable (nobody can prove it passed, so QA and the PO end up arguing); 'search results return within 2 seconds for 95% of requests' is. The Definition of Done applies to all stories (code reviewed, tested, documented), while acceptance criteria are specific to one story.",
       },
       {
         heading: "Clarifying and Validating Requirements",
@@ -34,7 +34,7 @@ export const tpmPlanningLessons: Lesson[] = [
       {
         heading: "Common Pitfalls",
         content:
-          "Gold-plating (adding unrequested features), solution-first requirements ('add a button') without the problem, missing non-functional requirements discovered late, unidentified stakeholders (e.g. legal or security), and treating requirements as fixed when they should be refined iteratively. In Agile, requirements evolve through backlog refinement, but each sprint's stories still need clear acceptance criteria before work starts (a Definition of Ready).",
+          "Gold-plating (adding unrequested features) spends time and budget on work nobody asked for — and every extra feature must be tested and maintained. Solution-first requirements ('add a button') without the problem can be built perfectly and still leave the real need unsolved. Non-functional requirements discovered late force costly redesign (a system built for 100 users rarely stretches to 10,000 without rework). Unidentified stakeholders (e.g. legal or security) surface late and can block a launch. Treating requirements as fixed when they should be refined iteratively means building to an outdated spec. In Agile, requirements evolve through backlog refinement, but each sprint's stories still need clear acceptance criteria before work starts (a Definition of Ready) — otherwise the team discovers mid-sprint that nobody knows what 'done' looks like, and the story stalls.",
       },
     ],
   },
@@ -50,22 +50,22 @@ export const tpmPlanningLessons: Lesson[] = [
       {
         heading: "Defining Scope",
         content:
-          "A scope statement describes the deliverables, objectives, boundaries (in scope and explicitly out of scope), acceptance criteria, constraints and assumptions. A Work Breakdown Structure (WBS) decomposes deliverables into smaller work packages until they can be estimated and assigned — the 100% rule says the WBS includes all the work and only the work. The scope baseline = approved scope statement + WBS + WBS dictionary.",
+          "A scope statement describes the deliverables, objectives, boundaries (in scope and explicitly out of scope), acceptance criteria, constraints and assumptions. A Work Breakdown Structure (WBS) decomposes deliverables into smaller work packages until they can be estimated and assigned — the 100% rule says the WBS includes all the work and only the work (work left out never gets estimated or budgeted; work added in is unapproved scope). The scope baseline = approved scope statement + WBS + WBS dictionary; it is the reference every later change is measured against.",
       },
       {
         heading: "Scope Creep and Gold-Plating",
         content:
-          "Scope creep is uncontrolled growth in scope without adjustments to time, cost or resources — usually many small, unapproved additions. Gold-plating is when the team adds features nobody asked for. Both consume budget and add risk. Prevent them with a clear baseline, a visible backlog, a change process, and the discipline to say 'yes, and here is the impact' instead of a silent yes.",
+          "Scope creep is uncontrolled growth in scope without adjustments to time, cost or resources — usually many small, unapproved additions. Gold-plating is when the team adds features nobody asked for. Both consume budget and add risk. Prevent them with a clear baseline, a visible backlog, a change process, and the discipline to say 'yes, and here is the impact' instead of a silent yes — a silent yes still costs time, so the date slips later and nobody ever agreed to the trade-off.",
       },
       {
         heading: "Formal Change Control",
         content:
-          "A change control process: 1. Submit a change request (what, why, who). 2. Analyse impact on scope, schedule, cost, quality, risk and resources. 3. Decide — a Change Control Board (CCB) or designated owner approves, rejects or defers. 4. Update baselines and plans if approved. 5. Communicate the decision to stakeholders. 6. Track implementation. A change log records every request and its outcome. Emergency changes may use an expedited path but still get documented.",
+          "A change control process: 1. Submit a change request (what, why, who). 2. Analyse impact on scope, schedule, cost, quality, risk and resources. 3. Decide — a Change Control Board (CCB) or designated owner approves, rejects or defers. 4. Update baselines and plans if approved. 5. Communicate the decision to stakeholders. 6. Track implementation. A change log records every request and its outcome, so later disputes ('who approved this?') can be settled from the record. Emergency changes may use an expedited path but still get documented afterwards — otherwise the baseline no longer matches what was actually built.",
       },
       {
         heading: "Balancing Stakeholder Requests",
         content:
-          "Use the triple constraint (scope, time, cost — with quality in the middle): if scope grows, something else must give. Offer options: swap the new item for a lower-priority one, extend the date, add resources, or defer to a later phase. Tie requests back to business objectives and priorities. In Agile, the product owner manages scope through backlog prioritisation — the sprint scope is protected once committed, and new requests go to the backlog.",
+          "Use the triple constraint (scope, time, cost — with quality in the middle): if scope grows, something else must give. Offer options: swap the new item for a lower-priority one, extend the date, add resources, or defer to a later phase. Tie requests back to business objectives and priorities. In Agile, the product owner manages scope through backlog prioritisation — the sprint scope is protected once committed, and new requests go to the backlog — changing it mid-sprint breaks the team's focus and makes the sprint goal (and the velocity used for forecasts) unreliable.",
       },
     ],
   },
@@ -81,7 +81,7 @@ export const tpmPlanningLessons: Lesson[] = [
       {
         heading: "Relative Estimation",
         content:
-          "Story points measure relative size — effort, complexity and uncertainty combined — not hours. Teams often use a modified Fibonacci scale (1, 2, 3, 5, 8, 13, 21) because larger items are inherently less precise. Planning Poker: each person reveals a card simultaneously, outliers explain their reasoning, and the team re-votes; this avoids anchoring. T-shirt sizing (XS, S, M, L, XL) is fast and good for early, high-level roadmap estimates. Affinity estimation sorts many items into size buckets quickly.",
+          "Story points measure relative size — effort, complexity and uncertainty combined — not hours. People judge 'this is about twice that one' more consistently than they guess hours, and velocity converts points into time later. Teams often use a modified Fibonacci scale (1, 2, 3, 5, 8, 13, 21) because larger items are inherently less precise — the widening gaps stop pointless debates such as 14 vs 15. Planning Poker: each person reveals a card simultaneously, outliers explain their reasoning, and the team re-votes; this avoids anchoring (once someone says a number aloud, everyone's estimate drifts toward it). T-shirt sizing (XS, S, M, L, XL) is fast and good for early, high-level roadmap estimates. Affinity estimation sorts many items into size buckets quickly.",
       },
       {
         heading: "Velocity and Forecasting",
@@ -93,20 +93,20 @@ Forecast: 120 / 20 = 6 sprints (range 120/22 ≈ 5.5 to 120/18 ≈ 6.7 sprints)`
       {
         heading: "Three-Point Estimation and PERT",
         content:
-          "Ask for optimistic (O), most likely (M) and pessimistic (P) estimates. Triangular average = (O + M + P) / 3. PERT (beta) weighted average = (O + 4M + P) / 6, with standard deviation ≈ (P − O) / 6. The spread between O and P shows uncertainty; a wide spread signals risk that needs investigation or buffer.",
+          "Ask for optimistic (O), most likely (M) and pessimistic (P) estimates. Triangular average = (O + M + P) / 3. PERT (beta) weighted average = (O + 4M + P) / 6, with standard deviation ≈ (P − O) / 6 — it weights the most likely case heavily, but a long pessimistic tail still pulls the estimate up, which a single 'most likely' figure would hide. The spread between O and P shows uncertainty; a wide spread signals risk that needs investigation or buffer.",
         code: `O = 4 days, M = 6 days, P = 14 days
-PERT = (4 + 4×6 + 14) / 6 = 42 / 6 = 7 days
+PERT = (4 + 4×6 + 14) / 6 = 42 / 6 = 7 days   (above M because P is far out)
 SD   = (14 − 4) / 6 ≈ 1.7 days`,
       },
       {
         heading: "Other Techniques",
         content:
-          "Analogous (top-down) estimation uses actuals from similar past projects — quick but less accurate. Parametric estimation uses a unit rate (e.g. 2 days per API endpoint × 15 endpoints). Bottom-up estimation sums detailed task estimates from the WBS — accurate but time-consuming. Expert judgement draws on experienced people; Wideband Delphi structures it with anonymous rounds. #NoEstimates approaches forecast from throughput (items per week) instead of sizing.",
+          "Analogous (top-down) estimation uses actuals from similar past projects — quick but less accurate, because no two projects are truly alike. Parametric estimation uses a unit rate (e.g. 2 days per API endpoint × 15 endpoints = 30 days). Bottom-up estimation sums detailed task estimates from the WBS — accurate but time-consuming, because the work must already be broken down in detail. Expert judgement draws on experienced people; Wideband Delphi structures it with anonymous rounds. #NoEstimates approaches forecast from throughput (items per week) instead of sizing.",
       },
       {
         heading: "Handling Uncertainty",
         content:
-          "The cone of uncertainty says early estimates can be off by 4× either way, narrowing as work progresses — so re-estimate as you learn. Communicate ranges and confidence ('80% confident between 6 and 8 weeks'), not single dates. Use spikes (time-boxed research) to reduce unknowns before committing. Add contingency buffers based on risk, not padding on every task (padding gets consumed — Parkinson's Law). Track estimate accuracy to improve over time, and never let estimates be negotiated down without changing scope.",
+          "The cone of uncertainty says early estimates can be off by 4× either way, narrowing as work progresses — so re-estimate as you learn. Communicate ranges and confidence ('80% confident between 6 and 8 weeks'), not single dates. Use spikes (time-boxed research) to reduce unknowns before committing. Add contingency buffers based on risk, not padding on every task (padding gets consumed — Parkinson's Law: work expands to fill the time available, so every padded task finishes 'just in time' and the extra time is lost). Track estimate accuracy to improve over time, and never let estimates be negotiated down without changing scope — the work doesn't shrink because the number did, so a lower estimate is just a missed date waiting to happen.",
       },
     ],
   },
@@ -130,17 +130,17 @@ Focus factor 75%                                            → ~185 plannable h
       {
         heading: "Resource Allocation",
         content:
-          "Allocate based on priority, skills and availability. A RACI or skills matrix shows who can do what. Watch for single points of failure (one person who knows a system) and plan knowledge transfer. Avoid over-allocating people across many projects — context switching can cost 20%+ of productive time per extra concurrent project. Resource levelling shifts tasks to resolve over-allocation (may extend the schedule); resource smoothing adjusts within float so the end date doesn't move.",
+          "Allocate based on priority, skills and availability. A RACI or skills matrix shows who can do what. Watch for single points of failure (one person who knows a system — if they are ill or leave, that work stops) and plan knowledge transfer. Avoid over-allocating people across many projects — context switching can cost 20%+ of productive time per extra concurrent project. Resource levelling shifts tasks to resolve over-allocation (may extend the schedule); resource smoothing adjusts within float so the end date doesn't move.",
       },
       {
         heading: "Competing Priorities",
         content:
-          "When demand exceeds capacity, make trade-offs explicit: rank initiatives by business value, cost of delay and strategic fit, and show leadership what is funded and what isn't. Use a portfolio view — all work competing for the same people in one place. Keep slack for unplanned work (production incidents, urgent bugs) rather than planning to 100%; teams at full utilisation have exploding wait times.",
+          "When demand exceeds capacity, make trade-offs explicit: rank initiatives by business value, cost of delay and strategic fit, and show leadership what is funded and what isn't. Use a portfolio view — all work competing for the same people in one place. Keep slack for unplanned work (production incidents, urgent bugs) rather than planning to 100%; teams at full utilisation have exploding wait times — with no spare capacity, every new urgent item queues behind everything already planned, and queues grow sharply (not gradually) as utilisation nears 100%.",
       },
       {
         heading: "Sustainable Pace",
         content:
-          "Chronic overtime reduces quality and increases attrition — a short crunch may be necessary, but it's not a plan. Track planned vs actual capacity and adjust. Protect time for tech debt and learning (e.g. 15–20% of capacity), and revisit allocation when priorities shift. Burnout signals — missed commitments, rising defects, disengagement — are capacity problems, not motivation problems.",
+          "Chronic overtime reduces quality and increases attrition — a short crunch may be necessary, but it's not a plan. Track planned vs actual capacity and adjust. Protect time for tech debt and learning (e.g. 15–20% of capacity) — if it's always the first thing cut, debt piles up and every future feature gets slower. Revisit allocation when priorities shift. Burnout signals — missed commitments, rising defects, disengagement — are capacity problems, not motivation problems: the fix is less load, and pep talks or pressure make them worse.",
       },
     ],
   },
@@ -174,12 +174,12 @@ C has 3 days of float: it can slip 3 days without delaying the project.`,
       {
         heading: "Compressing the Schedule",
         content:
-          "Fast-tracking runs activities in parallel that were planned in sequence — no extra cost but more risk and rework. Crashing adds resources to critical-path activities to shorten them — costs more, and only works when work can be divided (Brooks's Law: adding people to a late software project can make it later). Other options: reduce scope, or change the approach. Only compressing critical-path activities shortens the project.",
+          "Fast-tracking runs activities in parallel that were planned in sequence — no extra cost but more risk and rework, because the later activity starts on inputs that may still change. Crashing adds resources to critical-path activities to shorten them — costs more, and only works when work can be divided (Brooks's Law: adding people to a late software project can make it later, because newcomers need ramp-up time from the existing team and every extra person adds communication overhead). Other options: reduce scope, or change the approach. Only compressing critical-path activities shortens the project — shortening a non-critical task just gives it more float.",
       },
       {
         heading: "Parallel Work Streams and Adjusting",
         content:
-          "Run independent streams in parallel with clear interfaces (e.g. API contracts agreed early so frontend and backend can work simultaneously). Re-baseline only with approval after major changes. Track progress against the baseline weekly, update forecasts, and communicate slips early with options. Critical chain project management adds shared buffers at the end of chains rather than padding every task.",
+          "Run independent streams in parallel with clear interfaces (e.g. API contracts agreed early so frontend and backend can work simultaneously). Re-baseline only with approval after major changes — quietly moving the baseline hides slips, so nobody can see how far the plan has drifted. Track progress against the baseline weekly, update forecasts, and communicate slips early with options (early, there are still options; late, there are only excuses). Critical chain project management adds shared buffers at the end of chains rather than padding every task, because padding on each task tends to get used up whether it's needed or not, while a shared buffer is spent only where delays actually happen.",
       },
     ],
   },
@@ -195,7 +195,7 @@ C has 3 days of float: it can slip 3 days without delaying the project.`,
       {
         heading: "Identifying Risks",
         content:
-          "Techniques: brainstorming with the team, pre-mortems ('imagine the project failed — why?'), checklists from past projects, assumption analysis, SWOT, expert interviews, and reviewing dependencies. Write risks in a cause–event–effect format: 'Because the vendor's API is still in beta, it may change before launch, causing integration rework.' Categories include technical, organisational, external (vendors, regulation) and project management risks.",
+          "Techniques: brainstorming with the team, pre-mortems ('imagine the project failed — why?'), checklists from past projects, assumption analysis, SWOT, expert interviews, and reviewing dependencies. Write risks in a cause–event–effect format: 'Because the vendor's API is still in beta, it may change before launch, causing integration rework.' Naming the cause and effect shows what to act on — a vague risk like 'vendor' can't be mitigated. Categories include technical, organisational, external (vendors, regulation) and project management risks.",
       },
       {
         heading: "Assessing Risks",
@@ -212,7 +212,7 @@ EMV = 0.30 × 50,000 = $15,000  → helps size the contingency reserve`,
       {
         heading: "Monitoring and Communicating",
         content:
-          "Maintain a risk register: ID, description, owner, likelihood, impact, score, response, trigger, status. Every risk needs an owner. Review it regularly (e.g. weekly), retire risks that have passed, and add new ones. Report top risks to stakeholders with trends and asks. Distinguish risks (may happen) from issues (happening now) — when a risk materialises, it moves to the issue log. Residual risk remains after responses; secondary risks are created by the responses themselves.",
+          "Maintain a risk register: ID, description, owner, likelihood, impact, score, response, trigger, status. Every risk needs an owner — an unowned risk gets no action, because everyone assumes someone else is watching it. Review it regularly (e.g. weekly), retire risks that have passed, and add new ones. Report top risks to stakeholders with trends and asks. Distinguish risks (may happen) from issues (happening now) — when a risk materialises, it moves to the issue log. Residual risk remains after responses; secondary risks are created by the responses themselves.",
       },
     ],
   },
@@ -233,7 +233,7 @@ EMV = 0.30 × 50,000 = $15,000  → helps size the contingency reserve`,
       {
         heading: "Mapping Dependencies",
         content:
-          "Make dependencies visible: dependency matrices, network diagrams, program boards (e.g. SAFe PI planning boards with strings between team features), and tags/links in Jira. For each dependency record the provider, consumer, what's needed, by when, and status. Identify dependencies early — in planning, not when someone is blocked. Look for chains and circular dependencies that need breaking.",
+          "Make dependencies visible: dependency matrices, network diagrams, program boards (e.g. SAFe PI planning boards with strings between team features), and tags/links in Jira. For each dependency record the provider, consumer, what's needed, by when, and status. Identify dependencies early — in planning, not when someone is blocked, because by then the providing team has already committed its time elsewhere and you wait in their queue. Look for chains (one slip ripples down every link) and circular dependencies (A waits for B while B waits for A, so neither can start) that need breaking.",
       },
       {
         heading: "Coordinating Handoffs",
@@ -243,7 +243,7 @@ EMV = 0.30 × 50,000 = $15,000  → helps size the contingency reserve`,
       {
         heading: "Sequencing Interdependent Work",
         content:
-          "Order work so the riskiest and most depended-upon pieces come first (build the API contract before the UI polish). Decouple where possible to reduce dependencies — vertical slices, team topologies aligned to products, and platform self-service. For coordinated releases, create a cutover plan or runbook with ordered steps, owners, go/no-go checkpoints and rollback steps. Minimise the number of dependencies on the critical path.",
+          "Order work so the riskiest and most depended-upon pieces come first (build the API contract before the UI polish) — surprises then surface while there's still time to react, and other teams are unblocked sooner. Decouple where possible to reduce dependencies — vertical slices, team topologies aligned to products, and platform self-service. For coordinated releases, create a cutover plan or runbook with ordered steps, owners, go/no-go checkpoints and rollback steps. Minimise the number of dependencies on the critical path — each one is a chance for another team's slip to move your launch date.",
       },
     ],
   },

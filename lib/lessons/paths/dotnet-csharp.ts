@@ -45,7 +45,7 @@ void Process()
       {
         heading: "Structs and Copy Semantics",
         content:
-          "A struct is a value type: passing it to a method or assigning it creates a copy, so the method changes its own copy. Use ref (or in for read-only) to pass by reference. Mark structs readonly when they shouldn't change. Structs suit small, immutable values (like coordinates or money amounts); classes suit entities with identity and larger data.",
+          "A struct is a value type: passing it to a method or assigning it creates a copy, so the method changes its own copy. Use ref (or in for read-only) to pass by reference. Mark structs readonly when they shouldn't change, so the compiler rejects any code that tries to modify them. Structs suit small, immutable values (like coordinates or money amounts); classes suit entities with identity and larger data.",
         code: `struct Point { public int X; public int Y; }
 
 void Move(Point p) { p.X += 10; }          // changes a copy
@@ -66,7 +66,7 @@ public readonly struct Money
       {
         heading: "Boxing and Unboxing",
         content:
-          "Boxing wraps a value type in an object on the heap so it can be treated as object (or an interface). Unboxing extracts it again with an explicit cast — and must use the exact original type. Boxing allocates memory, so it's expensive in tight loops. Generics (List<int>) avoid boxing; old non-generic collections (ArrayList) box every value.",
+          "Boxing wraps a value type in an object on the heap so it can be treated as object (or an interface). Unboxing extracts it again with an explicit cast — and must use the exact original type. Every box is a new heap object that the garbage collector must later clean up, so boxing inside a loop that runs millions of times slows it down noticeably. Generics (List<int>) avoid boxing; old non-generic collections (ArrayList) box every value.",
         code: `int n = 42;
 object boxed = n;            // boxing: new heap object
 int back = (int)boxed;       // unboxing
@@ -80,7 +80,7 @@ var fast = new List<int>();  // no boxing`,
       {
         heading: "Strings: Immutable Reference Types",
         content:
-          "string is a reference type, but it's immutable and == compares its contents, so it often behaves like a value. Every modification creates a new string, so building a large string in a loop with + creates many temporary objects — use StringBuilder.",
+          "string is a reference type, but it's immutable and == compares its contents, so it often behaves like a value. Every modification creates a new string, so building a large string in a loop with + creates many temporary objects, each copying all the text built so far, so the loop gets slower and slower as the string grows. StringBuilder appends into one growing buffer instead.",
         code: `string s = "hi";
 string t = s;
 t += "!";                 // creates a NEW string; s is unchanged
@@ -93,7 +93,7 @@ string csv = sb.ToString();`,
       {
         heading: "Common Traps",
         content:
-          "Modifying a struct returned from a property or a List indexer changes a temporary copy (the compiler often refuses: \"cannot modify the return value\"). Mutable structs are confusing — make them readonly. Unboxing to the wrong type throws even if a conversion would normally work. Comparing two class instances with == checks reference equality unless the type overrides it.",
+          "Modifying a struct returned from a property or a List indexer changes a temporary copy (the compiler often refuses: \"cannot modify the return value\"). Mutable structs are confusing because it's easy to change a copy and silently lose the change — make them readonly. Unboxing to the wrong type throws InvalidCastException even if a conversion would normally work. Comparing two class instances with == checks reference equality unless the type overrides it.",
         code: `var points = new List<Point> { new Point() };
 // points[0].X = 5;        // compile error: points[0] returns a copy
 var p = points[0];
@@ -124,7 +124,7 @@ int pct = discount ?? 0;                         // 0`,
       {
         heading: "Nullable Reference Types",
         content:
-          "With <Nullable>enable</Nullable> in the project, reference types are non-nullable by default: string means \"never null\" and string? means \"may be null\". The compiler tracks null state and warns when you dereference something that might be null, or assign null to a non-nullable variable. These are compile-time warnings only — they don't change runtime behaviour. The null-forgiving operator ! silences a warning when you know better (use sparingly).",
+          "With <Nullable>enable</Nullable> in the project, reference types are non-nullable by default: string means \"never null\" and string? means \"may be null\". The compiler tracks null state and warns when you dereference something that might be null, or assign null to a non-nullable variable. These are compile-time warnings only — they don't change runtime behaviour. The null-forgiving operator ! silences a warning when you know better — use it sparingly: if you're wrong, the code still throws NullReferenceException at runtime, and the warning that would have caught it is gone.",
         code: `public class Customer
 {
     public string Name { get; set; } = "";   // must never be null
@@ -187,7 +187,7 @@ string Describe(Shape s) => s switch
       {
         heading: "Common Traps",
         content:
-          "Nullable reference types are only warnings — public APIs still need runtime null checks (ArgumentNullException.ThrowIfNull). Overusing ! hides real bugs. Placing the _ arm or a broad pattern first in a switch expression makes later arms unreachable. == null can be overridden by a type's operator; is null always checks for an actual null reference.",
+          "Nullable reference types are only warnings — public APIs still need runtime null checks (ArgumentNullException.ThrowIfNull). Overusing ! hides real bugs: each one turns a compile-time warning back into a possible runtime crash. Placing the _ arm or a broad pattern first in a switch expression makes later arms unreachable. == null calls the type's == operator, which can be overloaded (and a buggy overload can return the wrong answer); is null always checks for an actual null reference.",
       },
     ],
   },
@@ -238,7 +238,7 @@ Console.WriteLine(Max("b", "a"));   // b`,
       {
         heading: "Reference Equality vs Value Equality",
         content:
-          "For classes, == and Equals default to reference equality — are these the same object? Structs default to comparing fields (via slow reflection). Records, strings and many framework types override equality to compare values. To give your own class value semantics, override Equals and GetHashCode together, and usually implement IEquatable<T> and the == / != operators.",
+          "For classes, == and Equals default to reference equality — are these the same object? Structs default to comparing their fields, which can be slow because it may use reflection. Records, strings and many framework types override equality to compare values. To give your own class value semantics, override Equals and GetHashCode together, and usually implement IEquatable<T> and the == / != operators.",
         code: `public sealed class Money : IEquatable<Money>
 {
     public decimal Amount { get; }
@@ -266,7 +266,7 @@ Console.WriteLine(set.Contains(new Money(10m, "USD")));
       {
         heading: "Common Traps",
         content:
-          "Records are shallowly immutable: a record holding a List can still have that list modified, and equality compares the list by reference. Overriding Equals without GetHashCode (the compiler warns). Using a mutable class as a dictionary key. Expecting == on two class instances to compare their data. Using record for EF Core entities that need identity-based tracking.",
+          "Records are shallowly immutable: a record holding a List can still have that list modified, and equality compares the list by reference. Overriding Equals without GetHashCode (the compiler warns). Using a mutable class as a dictionary key — change it after adding it and the entry can no longer be found. Expecting == on two class instances to compare their data. Using record for EF Core entities that need identity-based tracking: records treat any two objects with the same data as equal and are designed to be copied with with rather than changed, while EF Core tracks each entity as one specific object whose changes it saves.",
       },
     ],
   },
@@ -277,7 +277,7 @@ Console.WriteLine(set.Contains(new Money(10m, "USD")));
       {
         heading: "Why should you know this?",
         content:
-          "Delegates let you pass behaviour around as a value, and events let one component announce that something happened without knowing who's listening. That keeps components decoupled. Use case 1: A payment service that raises PaymentCompleted, while email, analytics and inventory each subscribe without the payment code knowing about them. Use case 2: Passing a filtering rule into a reusable method as a Func<Order, bool>. Use case 3: Every LINQ query you write — Where and Select take delegates. The GQ tests delegate types, multicast behaviour and the event pattern.",
+          "Delegates let you pass behaviour around as a value, and events let one component announce that something happened without knowing who's listening. That keeps components decoupled: you can add a new listener without editing the code that raises the event. Use case 1: A payment service that raises PaymentCompleted, while email, analytics and inventory each subscribe without the payment code knowing about them. Use case 2: Passing a filtering rule into a reusable method as a Func<Order, bool>. Use case 3: Every LINQ query you write — Where and Select take delegates. The GQ tests delegate types, multicast behaviour and the event pattern.",
       },
       {
         heading: "Delegates",
@@ -298,7 +298,7 @@ var big = Filter(orders, o => o.Total > 100m);`,
       {
         heading: "Multicast Delegates",
         content:
-          "Delegates can hold several methods: += adds a method to the invocation list and -= removes one. Invoking the delegate calls them in the order they were added. If a multicast delegate returns a value, you only get the last method's result. Invoke a delegate that might be empty with ?.Invoke().",
+          "Delegates can hold several methods: += adds a method to the invocation list and -= removes one. Invoking the delegate calls them in the order they were added. If a multicast delegate returns a value, you only get the last method's result. A delegate with no methods is null, so calling it directly throws NullReferenceException — invoke one that might be empty with ?.Invoke().",
         code: `Action notify = () => Console.WriteLine("email");
 notify += () => Console.WriteLine("sms");
 notify += () => Console.WriteLine("push");
@@ -343,7 +343,7 @@ payments.Pay("A-42", 25m);`,
       {
         heading: "Common Traps",
         content:
-          "Forgetting to unsubscribe a short-lived object from a long-lived publisher's event keeps it alive (a memory leak) — the publisher holds a reference to the subscriber. Unsubscribing a lambda with -= doesn't work unless you kept a reference to the same delegate instance. Raising an event without a null check throws when there are no subscribers. An exception in one subscriber stops the remaining subscribers from running.",
+          "Forgetting to unsubscribe a short-lived object from a long-lived publisher's event keeps it alive (a memory leak) — the publisher holds a reference to the subscriber. Unsubscribing a lambda with -= doesn't work unless you kept a reference to the same delegate instance. Raising an event without a null check throws NullReferenceException when there are no subscribers, because the event's delegate is then null. An exception in one subscriber stops the remaining subscribers from running and escapes to the code that raised the event.",
         code: `EventHandler<PaymentCompletedEventArgs> handler = (s, e) => Console.WriteLine(e.OrderId);
 payments.PaymentCompleted += handler;
 payments.PaymentCompleted -= handler;   // works — same instance
@@ -364,7 +364,7 @@ payments.PaymentCompleted -= (s, e) => Console.WriteLine(e.OrderId);   // does n
       {
         heading: "try, catch, finally",
         content:
-          "Code that might fail goes in try. catch blocks are checked in order, so put specific exception types before general ones (the compiler rejects an unreachable catch). finally always runs — whether the try succeeds, an exception is caught or one propagates — making it the place for cleanup. Exception filters (when) catch only when a condition is true, without unwinding the stack first.",
+          "Code that might fail goes in try. catch blocks are checked in order, so put specific exception types before general ones (the compiler rejects an unreachable catch). finally always runs — whether the try succeeds, an exception is caught or one propagates — making it the place for cleanup. Exception filters (when) catch only when a condition is true, without unwinding the stack first — if the condition is false, the exception carries on untouched to the next catch, with its stack still intact for debugging.",
         code: `try
 {
     var order = repo.Get(id);
@@ -391,7 +391,7 @@ finally
       {
         heading: "Throwing and Rethrowing",
         content:
-          "throw; inside a catch rethrows the same exception and keeps its original stack trace. throw ex; resets the stack trace to the current line, hiding where the error really happened. To add context, wrap it: throw new XException(\"message\", ex) keeps the original as InnerException. Only catch exceptions you can handle; let the rest bubble up to a global handler.",
+          "throw; inside a catch rethrows the same exception and keeps its original stack trace. throw ex; resets the stack trace to the current line, hiding where the error really happened. To add context, wrap it: throw new XException(\"message\", ex) keeps the original as InnerException. Only catch exceptions you can handle; let the rest bubble up to a global handler, which logs them in one place instead of each method half-handling or hiding them.",
         code: `catch (IOException ex)
 {
     throw;                                           // ✓ original stack trace kept
@@ -402,7 +402,7 @@ finally
       {
         heading: "Custom Exceptions",
         content:
-          "Create a custom exception when callers need to handle a specific situation differently. Derive from Exception (not ApplicationException), end the name with Exception, and provide the standard constructors including one that accepts an inner exception. Use guard helpers like ArgumentNullException.ThrowIfNull and ArgumentOutOfRangeException.ThrowIfNegative for input validation.",
+          "Create a custom exception when callers need to handle a specific situation differently. Derive from Exception (not ApplicationException, which adds nothing and which .NET's design guidelines advise against), end the name with Exception, and provide the standard constructors including one that accepts an inner exception. Use guard helpers like ArgumentNullException.ThrowIfNull and ArgumentOutOfRangeException.ThrowIfNegative for input validation.",
         code: `public class OrderNotFoundException : Exception
 {
     public int OrderId { get; }
@@ -420,7 +420,7 @@ public void Ship(Order order, int quantity)
       {
         heading: "IDisposable and using",
         content:
-          "Classes that hold unmanaged or scarce resources (file handles, database connections, HttpResponseMessage, streams) implement IDisposable. Dispose releases the resource immediately instead of waiting for the garbage collector. A using statement or using declaration calls Dispose automatically when the scope ends — even if an exception is thrown. For async resources, IAsyncDisposable and await using do the same.",
+          "Classes that hold unmanaged or scarce resources (file handles, database connections, HttpResponseMessage, streams) implement IDisposable. Dispose releases the resource immediately instead of waiting for the garbage collector, which may not run for a long time — meanwhile the file stays locked or the connection stays borrowed from the pool. A using statement or using declaration calls Dispose automatically when the scope ends — even if an exception is thrown. For async resources, IAsyncDisposable and await using do the same.",
         code: `// using declaration: disposed at the end of the enclosing scope
 using var connection = new SqlConnection(connectionString);
 await connection.OpenAsync();
@@ -436,7 +436,7 @@ await using var stream = File.OpenWrite("report.pdf");   // IAsyncDisposable`,
       {
         heading: "The Dispose Pattern and Finalizers",
         content:
-          "A finalizer (~ClassName) is a last-resort cleanup the garbage collector runs at some unknown time — only needed when a class directly owns unmanaged handles. The full dispose pattern implements Dispose() to call Dispose(true) and GC.SuppressFinalize(this), so the finalizer doesn't run twice. Most classes only wrap other disposables and just need a simple Dispose that disposes them; prefer SafeHandle over writing finalizers.",
+          "A finalizer (~ClassName) is a last-resort cleanup the garbage collector runs at some unknown time — only needed when a class directly owns unmanaged handles. The full dispose pattern implements Dispose() to call Dispose(true) and GC.SuppressFinalize(this), so the garbage collector skips the finalizer and the cleanup doesn't run a second time. Most classes only wrap other disposables and just need a simple Dispose that disposes them; prefer SafeHandle over writing finalizers, because it already contains a correct one and hand-written finalizers are easy to get wrong.",
         code: `public class ReportWriter : IDisposable
 {
     private readonly StreamWriter _writer = new("report.txt");
@@ -454,7 +454,7 @@ await using var stream = File.OpenWrite("report.pdf");   // IAsyncDisposable`,
       {
         heading: "Common Traps",
         content:
-          "Catching Exception and doing nothing (swallowing errors). Using throw ex; and losing the stack trace. Using exceptions for normal control flow, which is slow — use TryParse-style methods instead. Forgetting to dispose HttpResponseMessage, streams or connections, leading to exhausted connection pools. Creating a new HttpClient per request and disposing it, which exhausts sockets — use IHttpClientFactory or one shared instance.",
+          "Catching Exception and doing nothing (swallowing errors). Using throw ex; and losing the stack trace. Using exceptions for normal control flow, which is slow (throwing captures a stack trace and unwinds the stack, far costlier than returning false) — use TryParse-style methods instead. Forgetting to dispose HttpResponseMessage, streams or connections, leading to exhausted connection pools. Creating a new HttpClient per request and disposing it: each disposed client's connection lingers in the operating system for a while, so under load you run out of sockets and new calls fail — use IHttpClientFactory or one shared instance.",
         code: `if (int.TryParse(input, out int qty)) { ... }   // ✓ no exception for bad input
 // try { qty = int.Parse(input); } catch { }    // ✗ exceptions as control flow`,
       },
@@ -474,7 +474,7 @@ await using var stream = File.OpenWrite("report.pdf");   // IAsyncDisposable`,
       {
         heading: "Task, async and await",
         content:
-          "An async method returns Task (no result), Task<T> (a result) or ValueTask<T> (to avoid allocations on hot paths that often complete synchronously). await pauses the method without blocking the thread, and resumes when the awaited task completes; exceptions are rethrown at the await. Async methods should end in Async by convention. async void is only for event handlers, because callers can't await it or catch its exceptions.",
+          "An async method returns Task (no result), Task<T> (a result) or ValueTask<T> (to avoid allocations on hot paths that often complete synchronously). await pauses the method without blocking the thread, and resumes when the awaited task completes; exceptions are rethrown at the await. Async methods should end in Async by convention. async void is only for event handlers, because callers can't await it or catch its exceptions — an exception thrown in one can crash the whole process.",
         code: `public async Task<Order> GetOrderAsync(int id)
 {
     var order = await _db.Orders.FindAsync(id);          // thread freed while waiting
@@ -488,7 +488,7 @@ async void Button_Click(object sender, EventArgs e) { ... }   // only for event 
       {
         heading: "Running Work Concurrently",
         content:
-          "Awaiting tasks one after another runs them sequentially. Start independent tasks first, then await them together with Task.WhenAll, so the total time is the slowest call rather than the sum. Task.WhenAny returns when the first task finishes (useful for timeouts). Task.Run moves CPU-bound work to the thread pool — it doesn't make I/O faster.",
+          "Awaiting tasks one after another runs them sequentially. Start independent tasks first, then await them together with Task.WhenAll, so the total time is the slowest call rather than the sum. Task.WhenAny returns when the first task finishes (useful for timeouts). Task.Run moves CPU-bound work to the thread pool — it doesn't make I/O faster, because an awaited I/O call already waits without using a thread.",
         code: `// Sequential: ~300ms
 var user = await GetUserAsync(id);       // 100ms
 var orders = await GetOrdersAsync(id);   // 100ms
@@ -504,7 +504,7 @@ var user2 = userTask.Result;             // safe: already completed`,
       {
         heading: "Cancellation Tokens",
         content:
-          "A CancellationToken lets callers ask an operation to stop. Accept one as the last parameter, pass it down to every async API you call, and check it in long loops with ThrowIfCancellationRequested. Cancelled operations throw OperationCanceledException. ASP.NET Core provides one that fires when the client disconnects (HttpContext.RequestAborted, or a CancellationToken parameter on an action).",
+          "A CancellationToken lets callers ask an operation to stop. Accept one as the last parameter, pass it down to every async API you call, and check it in long loops with ThrowIfCancellationRequested. Cancelled operations throw OperationCanceledException — an expected way to stop, so catch it separately rather than logging it as an error. ASP.NET Core provides one that fires when the client disconnects (HttpContext.RequestAborted, or a CancellationToken parameter on an action).",
         code: `public async Task<Report> BuildReportAsync(int year, CancellationToken ct)
 {
     var rows = await _db.Sales.Where(s => s.Year == year).ToListAsync(ct);
@@ -532,7 +532,7 @@ public async Task<Order> GetOrder(int id) => await GetOrderAsync(id);`,
       {
         heading: "ConfigureAwait(false)",
         content:
-          "By default, await captures the current synchronization context and resumes on it (for example the UI thread). ConfigureAwait(false) tells it to resume on any thread-pool thread instead. In library code, using ConfigureAwait(false) avoids needlessly hopping back to a caller's context and protects against deadlocks if a caller blocks. ASP.NET Core has no synchronization context, so it matters mostly for libraries and UI apps — and after ConfigureAwait(false) you must not touch UI elements.",
+          "By default, await captures the current synchronization context and resumes on it (for example the UI thread). ConfigureAwait(false) tells it to resume on any thread-pool thread instead. In library code, using ConfigureAwait(false) avoids needlessly hopping back to a caller's context and protects against deadlocks if a caller blocks. ASP.NET Core has no synchronization context, so it matters mostly for libraries and UI apps — and after ConfigureAwait(false) you must not touch UI elements: the code may now be running on a background thread, and UI controls throw if touched from any thread other than the UI thread.",
         code: `// In a reusable library
 public async Task<string> DownloadAsync(string url)
 {
@@ -543,7 +543,7 @@ public async Task<string> DownloadAsync(string url)
       {
         heading: "Common Traps",
         content:
-          "Forgetting to await a task (fire-and-forget) means exceptions are lost and work may not finish. async void outside event handlers crashes the process on exceptions. Wrapping I/O in Task.Run inside ASP.NET Core just uses an extra thread. Not passing the CancellationToken down. Using .Result in a loop over many tasks instead of Task.WhenAll.",
+          "Forgetting to await a task (fire-and-forget) means exceptions are lost and work may not finish. async void outside event handlers crashes the process on exceptions. Wrapping I/O in Task.Run inside ASP.NET Core just uses an extra thread for no gain. Not passing the CancellationToken down, so abandoned requests keep running queries nobody will read. Using .Result in a loop over many tasks instead of Task.WhenAll, which blocks the thread at every step.",
         code: `SaveAuditAsync(entry);          // ✗ not awaited — failures vanish silently
 await SaveAuditAsync(entry);    // ✓`,
       },
@@ -622,7 +622,7 @@ var pendingList = pending.ToList();       // ✓ one query, then work in memory`
       {
         heading: "IEnumerable vs IQueryable",
         content:
-          "IEnumerable<T> queries run in memory, executing your lambdas as C# code. IQueryable<T> (from EF Core) builds an expression tree that the provider translates into SQL, so filtering happens in the database. Calling AsEnumerable() or ToList() too early switches to in-memory processing and downloads more data than needed. Keep composing on IQueryable until the query is complete.",
+          "IEnumerable<T> queries run in memory, executing your lambdas as C# code. IQueryable<T> (from EF Core) builds an expression tree that the provider translates into SQL, so filtering happens in the database. Calling AsEnumerable() or ToList() too early switches to in-memory processing: every row matched so far — possibly the whole table — is downloaded, then filtered in your app. Keep composing on IQueryable until the query is complete.",
         code: `// ✓ WHERE and TOP are translated to SQL — only 10 rows come back
 var top = await db.Orders.Where(o => o.Total > 100m)
                          .OrderByDescending(o => o.Total)
@@ -635,7 +635,7 @@ var slow = db.Orders.ToList().Where(o => o.Total > 100m).Take(10);`,
       {
         heading: "Common Traps",
         content:
-          "Expecting a query result to be fixed when it's deferred (later changes to the source show up). First() on an empty sequence throws InvalidOperationException; FirstOrDefault returns default (null for reference types). Single() throws if there's more than one match. Calling a C# method EF Core can't translate inside a database query throws at runtime. Capturing a loop variable or a variable that changes before the deferred query runs gives unexpected results.",
+          "Expecting a query result to be fixed when it's deferred (later changes to the source show up). First() on an empty sequence throws InvalidOperationException; FirstOrDefault returns default (null for reference types). Single() throws if there's more than one match. Calling a C# method EF Core can't translate inside a database query throws at runtime. A lambda in a deferred query reads captured variables when the query runs, not when it's written — so changing the variable in between changes the result.",
         code: `int minimum = 10;
 var query = numbers.Where(n => n > minimum);
 minimum = 100;                     // changes the result — the lambda reads it later

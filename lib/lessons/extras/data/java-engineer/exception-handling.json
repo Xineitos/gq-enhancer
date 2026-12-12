@@ -2,7 +2,7 @@
   {
     "takeaways": [
       "An API should return a consistent, useful error with the right status code.",
-      "Never a raw stack trace and a 500 for problems you can predict.",
+      "Left unhandled, every exception becomes a bare `500` — even \"order not found\".",
       "Centralised handling puts all of that in one place."
     ],
     "check": {
@@ -48,7 +48,8 @@
         "explain": "Exceptions form a family tree. A handler for `RuntimeException` also catches every exception that extends it, such as `IllegalArgumentException`.",
         "code": "try {\n    throw new IllegalArgumentException(\"bad id\");\n} catch (RuntimeException e) {   // parent type catches the child\n    System.out.println(\"caught \" + e.getClass().getSimpleName()); // caught IllegalArgumentException\n}"
       }
-    ]
+    ],
+    "watchOut": "Forget `@ResponseStatus` (or a `ResponseEntity`) and the error goes out as `200`, so clients treat it as success."
   },
   {
     "takeaways": [
@@ -77,7 +78,7 @@
     "takeaways": [
       "`@ResponseStatus` on an exception class sets the status used when it isn't handled elsewhere.",
       "For a quick one-off, throw `ResponseStatusException` with a status and message.",
-      "Spring Boot can also format errors as RFC 7807 `ProblemDetail` responses."
+      "`ProblemDetail` (RFC 9457, formerly 7807) is Spring 6's standard error body."
     ],
     "check": {
       "q": "Sign-up finds the email is already registered. What's the quickest way to return `409 Conflict`?",
@@ -90,8 +91,8 @@
         "example": "`ana@example.com` already has an account. A second sign-up with the same email is valid JSON with every field filled in, so it isn't a `400`. It conflicts with existing data, so the API answers `409 Conflict`."
       },
       {
-        "term": "RFC 7807 `ProblemDetail`",
-        "explain": "A published standard (RFC 7807) for the shape of error responses in HTTP APIs. Spring's `ProblemDetail` class produces it, so clients get a familiar format.",
+        "term": "RFC 9457 `ProblemDetail`",
+        "explain": "A published standard for the shape of HTTP error responses (RFC 9457, which replaced RFC 7807). Because the shape is standard, clients and tools can read errors from any API without custom parsing code. Spring 6's `ProblemDetail` class produces it.",
         "code": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"Order 7 not found\",\n  \"instance\": \"/orders/7\"\n}"
       }
     ]

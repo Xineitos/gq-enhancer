@@ -11,7 +11,7 @@ export const javascriptLessons: Lesson[] = [
       },
       {
         heading: "What is a Promise?",
-        content: "A Promise represents the eventual result of an asynchronous operation. It exists in one of three states: pending (initial), fulfilled (operation succeeded), or rejected (operation failed). Once a Promise settles, its state never changes.",
+        content: "A Promise represents the eventual result of an asynchronous operation. It exists in one of three states: pending (initial), fulfilled (operation succeeded), or rejected (operation failed). Once a Promise settles, its state never changes — a later resolve() or reject() call is simply ignored, so a Promise can't succeed and then fail.",
         code: `const p = new Promise((resolve, reject) => {
   resolve(42);       // moves to fulfilled
   // reject(new Error("failed")); // moves to rejected
@@ -42,7 +42,7 @@ Promise.resolve(1)
       },
       {
         heading: "Promise Combinators",
-        content: "Promise.all(arr) resolves when ALL resolve, rejects if any reject. Promise.race(arr) settles as soon as the first one settles. Promise.allSettled(arr) waits for all and returns results with a status field — it never rejects. Promise.any(arr) resolves with the first fulfilled value.",
+        content: "Promise.all(arr) resolves when ALL resolve, and rejects as soon as any one rejects — you get that error but none of the successful results. Promise.race(arr) settles as soon as the first one settles. Promise.allSettled(arr) waits for all and returns results with a status field — it never rejects. Promise.any(arr) resolves with the first fulfilled value (it rejects only if every one rejects).",
         code: `const [a, b] = await Promise.all([
   fetch('/api/a').then(r => r.json()),
   fetch('/api/b').then(r => r.json()),
@@ -56,7 +56,7 @@ results.forEach(r => {
       },
       {
         heading: "async / await",
-        content: "async functions always return a Promise. await pauses execution inside the async function until the Promise settles — it does not block the main thread. Use try/catch for error handling. await can only be used inside async functions or top-level modules.",
+        content: "async functions always return a Promise. await pauses execution inside the async function until the Promise settles — it does not block the main thread (the one thread that also handles clicks and screen updates), so the page stays responsive. Use try/catch for error handling. await can only be used inside async functions or at the top level of an ES module — anywhere else it's a SyntaxError.",
         code: `async function getUser(id) {
   try {
     const res = await fetch(\`/api/users/\${id}\`);
@@ -102,9 +102,10 @@ async function getUser() {
   return res.json(); // only parse if status is 200-299
 }
 
-// Without the res.ok check:
-// a 404 gives you a resolved Promise with an error HTML body
-// your code happily tries to parse it as JSON and crashes later`,
+// Without the res.ok check, a 404 still resolves. res.json() then
+// rejects with a confusing SyntaxError (the body is an HTML error
+// page, not JSON) — or, if the error body IS JSON, your code
+// treats the error message as if it were real data.`,
       },
       {
         heading: "Execution Order",
@@ -122,7 +123,7 @@ console.log("4");
       },
       {
         heading: ".then() is Always Asynchronous — Even for Instant Resolves",
-        content: "A common misconception: if a Promise resolves immediately, surely the .then() callback runs immediately too? No. Even when Promise.resolve() is called with a plain value, the .then() callback is always scheduled as a microtask and runs after the current synchronous code finishes. This is a deliberate design choice — it makes Promise behaviour consistent and predictable.",
+        content: "A common misconception: if a Promise resolves immediately, surely the .then() callback runs immediately too? No. Even when Promise.resolve() is called with a plain value, the .then() callback is always scheduled as a microtask and runs after the current synchronous code finishes. This is deliberate: the code after .then() always runs first, whether the value was already there or arrives later — so the order your code runs in never depends on timing you can't see.",
         code: `const p = Promise.resolve(42);
 p.then(val => console.log("async:", val));
 console.log("sync");
@@ -142,7 +143,7 @@ console.log("sync");
       },
       {
         heading: "Class Syntax",
-        content: "Classes are syntactic sugar over prototype-based inheritance. The class body always runs in strict mode. The constructor is called when you use new. If no constructor is defined, a default empty one is used automatically.",
+        content: "Classes are syntactic sugar over prototype-based inheritance. The class body always runs in strict mode — JavaScript's stricter rule set, where some silent mistakes become errors (for example, assigning to an undeclared variable throws instead of creating a global). The constructor is called when you use new. If no constructor is defined, a default empty one is used automatically.",
         code: `class Animal {
   constructor(name) {
     this.name = name;
@@ -158,7 +159,7 @@ console.log(a.speak()); // "Dog makes a sound."`,
       },
       {
         heading: "Class Fields",
-        content: "Public class fields are declared directly in the class body. Private fields use the # prefix and are only accessible within the class — accessing them from outside throws a SyntaxError. Private fields are not properties on the object; they're part of the class definition.",
+        content: "Public class fields are declared directly in the class body. Private fields use the # prefix and are only accessible within the class — writing obj.#secret outside the class is a SyntaxError, reported when the file is parsed, so none of that file runs. Private fields aren't ordinary properties: they don't show up in Object.keys(), for...in or JSON.stringify(), and code outside the class has no way to reach them.",
         code: `class Counter {
   count = 0;      // public field
   #secret = 42;   // private field
@@ -189,7 +190,7 @@ console.log(MathHelper.square(4)); // 16
       },
       {
         heading: "Inheritance with extends",
-        content: "extends sets up the prototype chain. super() in the constructor calls the parent constructor and must be called before accessing this. super.method() calls a parent method. Subclasses can override parent methods entirely.",
+        content: "extends sets up the prototype chain. super() in the constructor calls the parent constructor and must be called before accessing this — until the parent constructor has run, this doesn't exist yet, so touching it throws a ReferenceError. super.method() calls a parent method. Subclasses can override parent methods entirely.",
         code: `class Animal {
   constructor(name) { this.name = name; }
   speak() { return \`\${this.name} makes a sound.\`; }
@@ -209,7 +210,7 @@ console.log(d.speak()); // "Rex barks."`,
       },
       {
         heading: "Getters and Setters",
-        content: "Define get name() and set name(value) to run logic when a property is read or written. The getter is called when you access instance.name. The setter is called when you assign instance.name = value. From outside the class, they look and behave like plain properties — no parentheses needed. Common uses: computed/derived properties, validation on write, and read-only properties (define a getter with no setter — assignment silently fails or throws in strict mode).",
+        content: "Define get name() and set name(value) to run logic when a property is read or written. The getter is called when you access instance.name. The setter is called when you assign instance.name = value. From outside the class, they look and behave like plain properties — no parentheses needed. Common uses: computed/derived properties, validation on write, and read-only properties (define a getter with no setter — assigning to it throws a TypeError in strict-mode code such as modules and classes, and is silently ignored in old non-strict scripts; either way the value doesn't change).",
         code: `class Temperature {
   #celsius;
 
@@ -235,13 +236,13 @@ t.celsius = -300;           // RangeError`,
       },
       {
         heading: "this Binding Pitfall: Methods as Callbacks",
-        content: "Class methods are defined on the prototype, not bound to the instance. When you detach a method and pass it as a callback (like an event handler or a setTimeout), it loses its 'this' binding — 'this' becomes undefined in strict mode, which all class bodies use. There are two fixes: bind the method in the constructor, or define it as an arrow function class field. Arrow function fields are own properties on each instance and always have the correct 'this' — the most common modern solution.",
+        content: "Class methods are defined on the prototype, not bound to the instance. When you detach a method and pass it as a callback (like an event handler or a setTimeout), it loses its 'this' binding. Called on its own, 'this' is undefined (class bodies are strict mode), so reading this.label throws a TypeError. setTimeout and event listeners do supply a 'this' — the window or the element — but it still isn't your instance, so you silently get undefined instead. There are two fixes: bind the method in the constructor, or define it as an arrow function class field. Arrow function fields are own properties on each instance and always have the correct 'this' — the most common modern solution.",
         code: `class Button {
   label = "Click me";
 
-  // BROKEN — 'this' is lost when passed as a callback
+  // BROKEN — 'this' is lost when the method is detached
   handleClickBroken() {
-    console.log(this.label); // TypeError: Cannot read 'label' of undefined
+    console.log(this.label);
   }
 
   // FIX 1: bind in the constructor
@@ -257,8 +258,12 @@ t.celsius = -300;           // RangeError`,
 }
 
 const btn = new Button();
-setTimeout(btn.handleClickBroken, 100); // TypeError — lost 'this'
-setTimeout(btn.handleClickArrow, 100);  // "Click me" — works`,
+setTimeout(btn.handleClickArrow, 100);  // "Click me" — works
+setTimeout(btn.handleClick, 100);       // "Click me" — bound in constructor
+setTimeout(btn.handleClickBroken, 100); // undefined — 'this' isn't btn (it's the window in a browser)
+
+const detached = btn.handleClickBroken;
+detached(); // TypeError: Cannot read properties of undefined (reading 'label')`,
       },
     ],
   },
@@ -306,7 +311,7 @@ console.log(userRole); // "guest"`,
       },
       {
         heading: "Nested Destructuring",
-        content: "Mirror the object/array structure to destructure nested values. Each level adds another pattern. If an intermediate property is undefined, the entire destructure throws — guard against this with defaults at the right level.",
+        content: "Mirror the object/array structure to destructure nested values. Each level adds another pattern. If an intermediate property is undefined, the entire destructure throws a TypeError (there's nothing to read the inner values from) — guard against this with defaults at the right level.",
         code: `const data = {
   user: { name: "Jason", address: { city: "Kingston" } }
 };
@@ -333,13 +338,13 @@ greet({ name: "Sam" });
       },
       {
         heading: "Watch Out: Destructuring null or undefined Throws",
-        content: "Destructuring works by looking up properties on the value you're destructuring. If that value is null or undefined, JavaScript has nothing to look up properties on — it throws a TypeError immediately. Default values only help if a property is missing (undefined) — they do NOT save you from destructuring null itself. Always guard against null/undefined before destructuring from API responses or optional data.",
-        code: `// This throws: TypeError: Cannot destructure property 'name' of undefined
-const { name } = undefined;
-const { name } = null;
+        content: "Destructuring works by looking up properties on the value you're destructuring. If that value is null or undefined, JavaScript has nothing to look up properties on — it throws a TypeError immediately. Default values only help if a property is missing (undefined) — they do NOT save you from destructuring null itself (and a property whose value is null keeps null; only undefined triggers the default). Always guard against null/undefined before destructuring from API responses or optional data.",
+        code: `// Each of these throws a TypeError:
+// const { name } = undefined; // Cannot destructure property 'name' of 'undefined'
+// const { name } = null;      // Cannot destructure property 'name' of 'null'
 
 // Default values only apply to missing properties, not null
-const { name = "Unknown" } = null; // still throws!
+// const { name = "Unknown" } = null; // still throws!
 
 // Safe guard:
 function display(user) {
@@ -382,13 +387,13 @@ function test() {
   null.property;
 } catch (err) {
   console.log(err.name);    // "TypeError"
-  console.log(err.message); // "Cannot read properties of null"
+  console.log(err.message); // "Cannot read properties of null (reading 'property')" — wording varies by browser
   console.log(err instanceof Error); // true
 }`,
       },
       {
         heading: "Built-in Error Types",
-        content: "TypeError: wrong type (calling non-function, accessing property of null/undefined). ReferenceError: variable not found in scope. RangeError: value out of valid range (e.g. new Array(-1)). SyntaxError: invalid syntax (usually caught at parse time). All inherit from Error.",
+        content: "TypeError: wrong type (calling non-function, accessing property of null/undefined). ReferenceError: variable not found in scope. RangeError: value out of valid range (e.g. new Array(-1)). SyntaxError: invalid syntax — usually found when the code is parsed, before anything runs (JSON.parse also throws one at runtime on malformed JSON). All inherit from Error.",
         code: `// TypeError
 null.toString();
 
@@ -426,7 +431,7 @@ try {
       },
       {
         heading: "Async Error Handling",
-        content: "With async/await, use try/catch to handle rejected Promises — it works exactly like synchronous error handling. Without try/catch, an unhandled rejection propagates. Never mix .catch() and try/catch on the same await — pick one style.",
+        content: "With async/await, use try/catch to handle rejected Promises — it works exactly like synchronous error handling. Without try/catch, the rejection propagates: the async function's own Promise rejects, and if nothing ever catches it the browser logs 'Uncaught (in promise)' and Node.js (v15+) stops the whole process. Don't mix .catch() and try/catch on the same await: the .catch() handles the error first and hands back a value, so your catch block never runs and the code after the await carries on with that value — easy to misread.",
         code: `async function fetchData() {
   try {
     const res = await fetch('/api/data');
@@ -440,7 +445,7 @@ try {
       },
       {
         heading: "throw Can Throw Any Value — Always Check instanceof",
-        content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Calling .message on a thrown string or number throws a new error. The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript enforces this by typing the catch variable as unknown rather than Error, which forces you to narrow the type before using it.",
+        content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Reading .message on a thrown string or number just gives undefined, so your log or error message shows \"undefined\" instead of the real problem (and if someone threw null, reading .message throws a fresh TypeError). The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript enforces this by typing the catch variable as unknown rather than Error, which forces you to narrow the type before using it.",
         code: `// You can throw anything — not just Errors
 throw "something went wrong";
 throw 404;
@@ -452,7 +457,7 @@ try {
   riskyOperation();
 } catch (err) {
   // UNSAFE — err might not have .message
-  console.log(err.message); // TypeError if err is a string or number
+  console.log(err.message); // undefined for a string or number; TypeError if null was thrown
 
   // SAFE — check first
   if (err instanceof Error) {
@@ -475,7 +480,7 @@ try {
       },
       {
         heading: "The Call Stack",
-        content: "JavaScript is single-threaded with one call stack. When a function is called, a frame is pushed. When it returns, the frame is popped. If the stack is empty, the event loop can process the next queued task. A stack overflow occurs when too many nested calls fill the stack.",
+        content: "JavaScript is single-threaded with one call stack. When a function is called, a frame is pushed. When it returns, the frame is popped. If the stack is empty, the event loop can process the next queued task. A stack overflow occurs when too many nested calls fill the stack — usually a function calling itself with no stopping point — and JavaScript throws RangeError: Maximum call stack size exceeded.",
         code: `function a() { b(); }
 function b() { c(); }
 function c() { console.log("c"); }
@@ -485,7 +490,7 @@ a();
       },
       {
         heading: "The Event Loop",
-        content: "The event loop monitors the call stack and task queues. When the call stack is empty, it picks the next task from the queue and pushes it onto the stack. It processes one task at a time. Long-running synchronous code blocks the loop — nothing else runs until it finishes.",
+        content: "The event loop monitors the call stack and task queues. When the call stack is empty, it picks the next task from the queue and pushes it onto the stack. It processes one task at a time. Long-running synchronous code blocks the loop — clicks, timers and screen updates all wait, so the page freezes until it finishes.",
         code: `setTimeout(() => console.log("later"), 0);
 console.log("now");
 
@@ -535,7 +540,7 @@ console.log("E");
       },
       {
         heading: "Generator Functions",
-        content: "A generator function is defined with function* and returns a generator object when called. The body does not execute immediately — it pauses at each yield and only resumes when .next() is called. Generators implement both the iterator and iterable protocols.",
+        content: "A generator function is defined with function* and returns a generator object when called. The body does not execute immediately — it pauses at each yield and only resumes when .next() is called. Generators implement both the iterator and iterable protocols — they have a .next() method, and they work directly with for...of and spread.",
         code: `function* counter() {
   yield 1;
   yield 2;
@@ -562,7 +567,7 @@ console.log(gen.next("Jason").value); // "Hello, Jason!"`,
       },
       {
         heading: "Infinite Sequences",
-        content: "Because generators produce values on demand (lazily), they can represent infinite sequences without exhausting memory. Simply stop calling .next() when you have enough values.",
+        content: "Because generators produce values on demand (lazily), they can represent infinite sequences without exhausting memory. Simply stop calling .next() when you have enough values. Never spread one or loop over it with for...of without a break — it would try to collect values forever, hanging the program until it runs out of memory.",
         code: `function* naturals(start = 1) {
   while (true) {
     yield start++;
@@ -576,7 +581,7 @@ console.log(nums.next().value); // 3`,
       },
       {
         heading: "for...of and yield* Delegation",
-        content: "Since generators are iterable, for...of and spread work directly on them (for finite generators). yield* delegates to another iterable, yielding each of its values in turn — useful for composing generators.",
+        content: "Since generators are iterable, for...of and spread work directly on them (only finite ones — on an infinite generator they never finish). yield* delegates to another iterable, yielding each of its values in turn — useful for composing generators.",
         code: `function* range(start, end) {
   for (let i = start; i <= end; i++) yield i;
 }
@@ -619,7 +624,7 @@ gen.next(); // returns { value: undefined, done: true }`,
       },
       {
         heading: "Map vs Object",
-        content: "Map is a key-value store where keys can be any type (objects, functions, primitives). Objects only support string/Symbol keys. Map preserves insertion order and has a .size property. Use Map when keys are dynamic, non-string, or when you need to iterate in insertion order.",
+        content: "Map is a key-value store where keys can be any type (objects, functions, primitives). Objects only support string/Symbol keys — any other key is converted to a string, so obj[{ id: 1 }] and obj[{ id: 2 }] both become the key \"[object Object]\" and overwrite each other. Map preserves insertion order and has a .size property. Use Map when keys are dynamic, non-string, or when you need to iterate in insertion order.",
         code: `const map = new Map();
 map.set("name", "Jason");
 map.set(42, "answer");
@@ -644,7 +649,7 @@ const entries = [...map.entries()]; // [["a",1],["b",2]]`,
       },
       {
         heading: "Set Basics",
-        content: "Set stores unique values of any type — duplicates are silently ignored. Order of insertion is preserved. .has() is O(1), making Set faster than Array.includes() for large collections. The most common use: removing duplicates from an array.",
+        content: "Set stores unique values of any type — duplicates are silently ignored. Order of insertion is preserved. .has() is O(1) — about the same speed however big the set is — while Array.includes() may check every item, so Set is much faster for large collections. The most common use: removing duplicates from an array.",
         code: `const set = new Set([1, 2, 2, 3, 3]);
 console.log(set.size); // 3
 
@@ -657,7 +662,7 @@ const unique = [...new Set([1, 1, 2, 3, 3])]; // [1, 2, 3]`,
       },
       {
         heading: "Set Operations",
-        content: "JavaScript has no built-in set algebra operators, but they're straightforward with spread and filter. Union combines all elements from both sets. Intersection keeps only elements in both. Difference keeps elements in A that are not in B.",
+        content: "Union combines all elements from both sets. Intersection keeps only elements in both. Difference keeps elements in A that are not in B. Newer engines (ES2025: Node 22+, Chrome 122+, Firefox 127+, Safari 17+) have these built in as a.union(b), a.intersection(b) and a.difference(b). On older browsers there are no built-ins, but spread and filter do the job and work everywhere.",
         code: `const a = new Set([1, 2, 3, 4]);
 const b = new Set([3, 4, 5, 6]);
 
@@ -667,7 +672,10 @@ const difference   = new Set([...a].filter(x => !b.has(x)));
 
 console.log([...union]);        // [1,2,3,4,5,6]
 console.log([...intersection]); // [3,4]
-console.log([...difference]);   // [1,2]`,
+console.log([...difference]);   // [1,2]
+
+// ES2025 built-ins give the same results
+console.log([...a.intersection(b)]); // [3,4]`,
       },
     ],
   },
@@ -765,7 +773,7 @@ import { Input } from '@/components/Input';`,
     sections: [
       {
         heading: "Why should you know this?",
-        content: "Spread and rest syntax are core tools for working with arrays, objects, and function arguments cleanly and immutably. Use case 1: Performing immutable state updates in a React reducer — { ...currentState, theme: 'dark' } creates a new object with one field changed, without mutating the original, which is a React requirement. Use case 2: Merging user settings with defaults where user preferences override the defaults — { ...defaults, ...userPreferences } in one line. Use case 3: Writing variadic utility functions that accept any number of arguments — function log(level, ...messages) collects all messages into an array regardless of how many are passed. Spread and rest appear constantly in React, Redux, and virtually every modern JavaScript codebase.",
+        content: "Spread and rest syntax are core tools for working with arrays, objects, and function arguments cleanly and immutably. Use case 1: Performing immutable state updates in a React reducer — { ...currentState, theme: 'dark' } creates a new object with one field changed, without mutating the original — React needs this because it spots changes by checking whether state is a new object, so mutating the old one leaves the screen un-updated. Use case 2: Merging user settings with defaults where user preferences override the defaults — { ...defaults, ...userPreferences } in one line. Use case 3: Writing variadic utility functions that accept any number of arguments — function log(level, ...messages) collects all messages into an array regardless of how many are passed. Spread and rest appear constantly in React, Redux, and virtually every modern JavaScript codebase.",
       },
       {
         heading: "Spread in Arrays",
@@ -818,7 +826,7 @@ console.log(others); // { c: 3, d: 4 }`,
       },
       {
         heading: "The Shallow Copy Trap",
-        content: "Spread copies only the top level — nested objects and arrays are not duplicated, they remain the same reference in both the original and the copy. Mutating a nested value through the copy also mutates the original. This causes silent bugs in React state updates where you think you created new state but nested objects are still shared. The fix: spread at every level you are changing, not just the top.",
+        content: "Spread copies only the top level — nested objects and arrays are not duplicated, they remain the same reference in both the original and the copy. Mutating a nested value through the copy also mutates the original. In React this is a silent bug: editing the copy's nested object also edits the old state, and anything that checks whether that nested object is new (memo, effect dependencies) sees the same object and doesn't update. The fix: spread at every level you are changing, not just the top.",
         code: `const original = { name: "Jason", address: { city: "Kingston" } };
 const copy = { ...original };
 
@@ -830,15 +838,17 @@ console.log(original.name); // "Jason" — unaffected
 copy.address.city = "London";
 console.log(original.address.city); // "London" — original mutated!
 
-// React state bug: looks immutable, but address is still shared
-const newState = { ...state, address: { city: "London" } }; // wrong
-// 'address' is a brand-new object — this is correct
+// React state bug: the top level is new, but address is the same object
+const newState = { ...original };
+newState.address.city = "Paris";
+console.log(original.address.city); // "Paris" — old state changed too
 
 // Correct: spread at the level you're changing
 const fixed = {
   ...original,
   address: { ...original.address, city: "London" },
-};`,
+};
+console.log(fixed.address === original.address); // false — a new address object`,
       },
     ],
   },
@@ -930,8 +940,8 @@ class Timer {
     }, 1000);
 
     setInterval(function() {
-      this.seconds++; // TypeError — regular function lost 'this'
-    }, 1000);
+      this.seconds++; // BUG — 'this' isn't the Timer (it's the window in a browser),
+    }, 1000);         // so the Timer's seconds never changes
   }
 }
 
@@ -945,8 +955,8 @@ new Obj(); // TypeError: Obj is not a constructor`,
       },
       {
         heading: "Truthy and Falsy Values",
-        content: "Every value in JavaScript is either truthy or falsy when evaluated in a boolean context — if statements, &&, ||, and ternaries all check truthiness. There are exactly 6 falsy values: false, 0, empty string '', null, undefined, and NaN. Everything else is truthy — including empty arrays [], empty objects {}, and the string '0'. This surprises people who expect arrays and objects to be falsy when empty. Knowing the falsy list is essential for writing correct conditionals.",
-        code: `// The 6 falsy values
+        content: "Every value in JavaScript is either truthy or falsy when evaluated in a boolean context — if statements, &&, ||, and ternaries all check truthiness. There are six falsy values you'll meet every day: false, 0, empty string '', null, undefined, and NaN (plus the rarer -0 and 0n, the BigInt zero). Everything else is truthy — including empty arrays [], empty objects {}, and the string '0'. This surprises people who expect arrays and objects to be falsy when empty. Knowing the falsy list is essential for writing correct conditionals.",
+        code: `// The six everyday falsy values (-0 and 0n are falsy too)
 Boolean(false)     // false
 Boolean(0)         // false
 Boolean("")        // false
@@ -976,7 +986,7 @@ const display2 = count ?? "No items"; // 0 — ?? only triggers on null/undefine
         code: `const user = null;
 
 // Without optional chaining — throws TypeError
-user.address.city; // Cannot read 'address' of null
+// user.address.city; // Cannot read properties of null (reading 'address')
 
 // With optional chaining — returns undefined instead of throwing
 user?.address?.city         // undefined
@@ -1012,11 +1022,11 @@ null || undefined   // undefined — both falsy, returns last
 function Dashboard({ isLoaded, count }) {
   return (
     <div>
-      {isLoaded && <Charts />}        // renders Charts only when isLoaded
+      {isLoaded && <Charts />}  {/* renders Charts only when isLoaded */}
 
-      {count && <Badge />}            // BUG — renders "0" when count is 0!
-      {count > 0 && <Badge />}        // SAFE — explicit boolean check
-      {!!count && <Badge />}          // also safe — !! converts to boolean
+      {count && <Badge />}      {/* BUG — renders "0" when count is 0! */}
+      {count > 0 && <Badge />}  {/* SAFE — explicit boolean check */}
+      {!!count && <Badge />}    {/* also safe — !! converts to boolean */}
     </div>
   );
 }`,
@@ -1029,11 +1039,11 @@ function Dashboard({ isLoaded, count }) {
     sections: [
       {
         heading: "Why should you know this?",
-        content: "Tagged templates are the mechanism behind some of the most popular JavaScript libraries — you're already using them if you use styled-components, GraphQL, or SQL query builders. Use case 1: styled-components — writing component-scoped CSS directly in JavaScript, e.g. const Button = styled.button`color: red;`. The tag function receives the styles and dynamic values, and returns a React component. Use case 2: Safe SQL queries — libraries like Drizzle and Postgres.js use tagged templates to sanitize user input before it reaches the database, preventing SQL injection without any extra escaping on your part. Use case 3: GraphQL — the gql tag from Apollo and urql parses your query string into an AST that the client can understand. If you've written gql`query { ... }`, you've used a tagged template.",
+        content: "Tagged templates are the mechanism behind some of the most popular JavaScript libraries — you're already using them if you use styled-components, GraphQL, or SQL query builders. Use case 1: styled-components — writing component-scoped CSS directly in JavaScript, e.g. const Button = styled.button`color: red;`. The tag function receives the styles and dynamic values, and returns a React component. Use case 2: Safe SQL queries — libraries like Drizzle and Postgres.js use tagged templates to send each interpolated value to the database separately from the SQL text (as a query parameter), so user input can never run as SQL — no SQL injection, and no manual escaping on your part. Use case 3: GraphQL — the gql tag from Apollo and urql parses your query string into an AST that the client can understand. If you've written gql`query { ... }`, you've used a tagged template.",
       },
       {
         heading: "Template Literal Review",
-        content: "Template literals use backticks and ${} for interpolation. Any JavaScript expression can be interpolated. They support multi-line strings naturally. The expression result is converted to a string via .toString().",
+        content: "Template literals use backticks and ${} for interpolation. Any JavaScript expression can be interpolated. They support multi-line strings naturally. The expression result is converted to a string, like String(value) — so a plain object shows up as [object Object] unless it has its own toString().",
         code: `const name = "Jason";
 const greeting = \`Hello, \${name}!\`;
 const math = \`2 + 2 = \${2 + 2}\`;
@@ -1044,7 +1054,7 @@ const multiLine = \`
       },
       {
         heading: "Tag Functions",
-        content: "A tagged template calls a function with the template's parts as arguments. The first argument is an array of the raw string literals (between interpolations). Remaining arguments are the evaluated interpolated values. The tag function's return value is the result of the entire expression.",
+        content: "A tagged template calls a function with the template's parts as arguments. The first argument is an array of the literal text pieces (between interpolations). Remaining arguments are the evaluated interpolated values. The tag function's return value is the result of the entire expression.",
         code: `function tag(strings, ...values) {
   console.log(strings); // ["Hello ", "! You are ", "."]
   console.log(values);  // ["Jason", 25]
@@ -1055,7 +1065,8 @@ const multiLine = \`
 }
 
 const name = "Jason", age = 25;
-const result = tag\`Hello \${name}! You are \${age}.\`;`,
+const result = tag\`Hello \${name}! You are \${age}.\`;
+console.log(result); // "Hello Jason! You are 25."`,
       },
       {
         heading: "The raw Property",
@@ -1064,7 +1075,7 @@ const result = tag\`Hello \${name}! You are \${age}.\`;`,
   console.log(strings[0]);     // actual newline character
   console.log(strings.raw[0]); // literal backslash + n
 }
-showRaw\`line1\nline2\`;
+showRaw\`line1\\nline2\`;
 
 // String.raw built-in tag
 const path = String.raw\`C:\\Users\\Jason\\n\`;
@@ -1072,14 +1083,14 @@ console.log(path); // C:\\Users\\Jason\\n — no actual newline`,
       },
       {
         heading: "Real-world Use Cases",
-        content: "Tagged templates power many popular libraries. styled-components uses them for CSS-in-JS. SQL libraries use them to safely escape query parameters. GraphQL uses them for query strings. The tag function has full control over how values are interpolated.",
+        content: "Tagged templates power many popular libraries. styled-components uses them for CSS-in-JS. SQL libraries use them to send each value separately from the query text (a parameterised query), so user input can't change the SQL. GraphQL uses them for query strings. The tag function has full control over how values are interpolated.",
         code: `// styled-components pattern
 const Button = styled.button\`
   background: \${props => props.primary ? "blue" : "white"};
   color: \${props => props.primary ? "white" : "black"};
 \`;
 
-// Safe SQL — library escapes the value
+// Safe SQL — userId is sent as a separate parameter, never pasted into the SQL text
 const result = await sql\`
   SELECT * FROM users WHERE id = \${userId}
 \`;`,
@@ -1115,7 +1126,7 @@ function safe(strings, ...values) {
       },
       {
         heading: "Weak References and Garbage Collection",
-        content: "WeakMap and WeakSet hold weak references to their keys (WeakMap) or values (WeakSet). If the only remaining reference to an object is inside a WeakMap/WeakSet, the garbage collector can reclaim that object — the entry disappears automatically. This prevents memory leaks.",
+        content: "WeakMap and WeakSet hold weak references to their keys (WeakMap) or values (WeakSet). If the only remaining reference to an object is inside a WeakMap/WeakSet, the garbage collector can reclaim that object — the entry disappears automatically. This prevents memory leaks: data you attach to an object goes away with the object, instead of piling up in memory for as long as the app runs.",
         code: `let obj = { name: "Jason" };
 const weak = new WeakMap();
 weak.set(obj, "some metadata");
@@ -1125,7 +1136,7 @@ obj = null; // entry may be garbage collected now`,
       },
       {
         heading: "WeakMap vs Map",
-        content: "WeakMap keys must be objects (not primitives). WeakMap has no .size property and is not iterable — no .keys(), .values(), .entries(), or forEach. It only has .get(), .set(), .has(), .delete(). These restrictions exist because GC timing is non-deterministic.",
+        content: "WeakMap keys must be objects (recent engines also accept symbols) — strings and numbers throw a TypeError. WeakMap has no .size property and is not iterable — no .keys(), .values(), .entries(), or forEach. It only has .get(), .set(), .has(), .delete(). These restrictions exist because garbage-collection (GC) timing is non-deterministic: an entry can vanish at any moment, so a size or a list of keys could change between two lines of your code.",
         code: `const wm = new WeakMap();
 const key1 = {};
 const key2 = {};
@@ -1143,7 +1154,7 @@ wm.delete(key1);
       },
       {
         heading: "WeakSet vs Set",
-        content: "WeakSet stores objects only (no primitives). Like WeakMap, it has no .size and is not iterable. It only has .add(), .has(), .delete(). WeakSet is useful for tracking whether an object belongs to a group without preventing it from being garbage collected.",
+        content: "WeakSet stores objects only (no strings or numbers). Like WeakMap, it has no .size and is not iterable. It only has .add(), .has(), .delete(). WeakSet is useful for tracking whether an object belongs to a group without preventing it from being garbage collected.",
         code: `const processed = new WeakSet();
 
 function process(obj) {
@@ -1183,14 +1194,16 @@ console.log(p.getName()); // "Jason"
 const cache = new Map();
 let element = document.getElementById("btn");
 cache.set(element, { clickCount: 0 });
-element = null; // element removed from DOM, but cache still holds a reference!
-// The DOM node can NEVER be garbage collected
+element.remove(); // node taken off the page...
+element = null;   // ...and our variable cleared — but cache still holds it!
+// The node can't be garbage collected for as long as cache exists
 
 // No memory leak with WeakMap
 const safeCache = new WeakMap();
 let el = document.getElementById("btn");
 safeCache.set(el, { clickCount: 0 });
-el = null; // el is eligible for GC — WeakMap won't prevent it`,
+el.remove();
+el = null; // the node is now eligible for GC — WeakMap won't prevent it`,
       },
     ],
   },

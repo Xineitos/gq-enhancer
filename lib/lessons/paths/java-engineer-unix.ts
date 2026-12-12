@@ -34,7 +34,7 @@ echo "too    many   spaces" | tr -s ' ' # too many spaces`,
       {
         heading: "sed: Stream Editor",
         content:
-          "sed edits text line by line. The most common command is substitution: s/old/new/ replaces the first match on each line; add g to replace every match on the line. -i edits the file in place (without it, sed prints the result and leaves the file unchanged). sed can also delete lines (d) and print specific lines with -n and p.",
+          "sed edits text line by line. The most common command is substitution: s/old/new/ replaces the first match on each line; add g to replace every match on the line. -i edits the file in place, with no undo (without it, sed prints the result and leaves the file unchanged; on macOS/BSD sed, write -i '' instead). sed can also delete lines (d) and print specific lines with -n and p.",
         code: `sed 's/http:/https:/' links.txt        # first match per line, prints result
 sed 's/foo/bar/g' file.txt             # every match on each line
 sed -i 's/localhost/db.prod/g' app.conf  # edit the file in place
@@ -56,7 +56,7 @@ awk '{print NF}' file.txt                    # number of fields per line`,
       {
         heading: "Common Traps",
         content:
-          "Without g, sed only replaces the first match on each line. Without -i, sed never changes the file. cut can't treat a run of spaces as one delimiter (use awk for space-aligned output). awk field numbers start at 1 — $0 is the whole line, not the first field. tr doesn't accept a filename argument; feed it with < file or a pipe.",
+          "Without g, sed only replaces the first match on each line. Without -i, sed never changes the file. cut can't treat a run of spaces as one delimiter: every extra space starts a new, empty field, so -f2 prints a blank line on space-aligned output — use awk, which treats any run of spaces as one separator. awk field numbers start at 1 — $0 is the whole line, not the first field. tr doesn't accept a filename argument; feed it with < file or a pipe.",
         code: `echo "a a a" | sed 's/a/b/'     # b a a   (first only)
 echo "a a a" | sed 's/a/b/g'    # b b b
 tr 'a-z' 'A-Z' < notes.txt      # tr reads from stdin`,
@@ -108,7 +108,7 @@ awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5`,
       {
         heading: "Common Traps",
         content:
-          "uniq without sort misses duplicates that aren't next to each other. Plain sort on numbers gives 1, 10, 2 — use -n. grep -c counts matching lines, not total matches (a line with three matches counts once). Forgetting to quote a pattern with spaces or special characters lets the shell split or expand it.",
+          "uniq without sort misses duplicates that aren't next to each other. Plain sort on numbers gives 1, 10, 2 — use -n. grep -c counts matching lines, not total matches (a line with three matches counts once). Forgetting to quote a pattern with spaces or special characters lets the shell split or expand it: grep disk full app.log searches for just \"disk\" and treats full as a file name to open.",
         code: `printf "b\\na\\nb\\n" | uniq          # b a b  (the two b's aren't adjacent)
 printf "b\\na\\nb\\n" | sort | uniq   # a b`,
       },
@@ -169,7 +169,7 @@ gzip server.log                             # → server.log.gz (original replac
       {
         heading: "Common Traps",
         content:
-          "rm -rf with a mistyped or empty variable (rm -rf $DIR/) can delete far more than intended. cp and mv silently overwrite an existing target — use -i or -n. Unquoted find patterns like find . -name *.log may be expanded by the shell before find sees them. In tar, f must be directly followed by the filename, so tar -cfz archive.tar.gz is wrong.",
+          "rm -rf with a mistyped or empty variable can delete far more than intended: if DIR is empty, rm -rf $DIR/ becomes rm -rf / (everything). cp and mv silently overwrite an existing target, so the old file is lost — use -i (ask) or -n (never overwrite). Unquoted find patterns like find . -name *.log are expanded by the shell before find sees them: with one a.log in the current folder, find searches only for a.log; with several, it fails with \"paths must precede expression\". In tar, f takes the very next word as the archive name, so tar -cfz archive.tar.gz creates an archive called z and then fails looking for a file named archive.tar.gz.",
       },
     ],
   },
@@ -185,7 +185,7 @@ gzip server.log                             # → server.log.gz (original replac
       {
         heading: "Viewing Processes: ps, top and pgrep",
         content:
-          "Every running program is a process with a process ID (PID). ps aux lists all processes with user, PID, CPU and memory usage. top (or htop) shows a live, sorted view. pgrep returns PIDs matching a name, which is handy in scripts.",
+          "Every running program is a process with a process ID (PID). ps aux lists all processes with user, PID, CPU and memory usage. top (or htop) shows a live, sorted view. pgrep prints just the PIDs matching a name, ready to pass to kill, which makes it handy in scripts.",
         code: `ps aux                       # all processes, all users
 ps aux | grep java           # find the Java process
 pgrep -f "orders-service"    # PID(s) whose command line matches
@@ -194,7 +194,7 @@ top                          # live view; press P (CPU) or M (memory) to sort, q
       {
         heading: "Signals and kill",
         content:
-          "kill sends a signal to a process — it doesn't always kill it. The default is SIGTERM (15), which asks the process to shut down cleanly (a Spring Boot app runs its shutdown hooks). SIGKILL (9) forcibly ends it immediately with no cleanup — use it only when SIGTERM fails. SIGINT (2) is what Ctrl+C sends. pkill and killall send signals by name.",
+          "kill sends a signal to a process — it doesn't always kill it. The default is SIGTERM (15), which asks the process to shut down cleanly (a Spring Boot app runs its shutdown hooks). SIGKILL (9) forcibly ends it immediately — the process can't catch it, so it gets no chance to close database connections or finish writing files. Use it only when SIGTERM fails. SIGINT (2) is what Ctrl+C sends. pkill and killall send signals by name.",
         code: `kill 4821          # SIGTERM — polite shutdown
 kill -15 4821      # same thing, explicit
 kill -9 4821       # SIGKILL — forced, no cleanup
@@ -203,7 +203,7 @@ pkill -f orders-service   # signal by matching name`,
       {
         heading: "Foreground, Background and Job Control",
         content:
-          "Adding & starts a command in the background so you get your prompt back. Ctrl+Z suspends the foreground job; bg resumes it in the background, fg brings it back to the foreground and jobs lists your jobs. Background jobs still die when you log out — nohup (or running as a service) keeps them alive and sends output to nohup.out.",
+          "Adding & starts a command in the background so you get your prompt back. Ctrl+Z suspends the foreground job; bg resumes it in the background, fg brings it back to the foreground and jobs lists your jobs. Background jobs can still be killed when your session ends: a dropped connection or closed terminal sends them SIGHUP (the \"hangup\" signal), and some servers kill all of a user's processes at logout. nohup makes the command ignore SIGHUP (a systemd service or tmux also works); if you don't redirect its output yourself, it goes to nohup.out.",
         code: `java -jar app.jar &              # run in the background
 jobs                             # [1]+ Running  java -jar app.jar &
 fg %1                            # bring job 1 to the foreground
@@ -215,7 +215,7 @@ nohup java -jar app.jar > app.log 2>&1 &   # survives logout`,
       {
         heading: "Common Traps",
         content:
-          "Reaching for kill -9 first skips the app's cleanup — open connections and half-written files can be left behind. ps aux | grep java also matches the grep command itself (use pgrep, or grep [j]ava). A process started with & in an SSH session dies when you disconnect unless you use nohup, screen/tmux or a systemd service.",
+          "Reaching for kill -9 first skips the app's cleanup — open connections and half-written files can be left behind. ps aux | grep java also matches the grep command itself, so you see a line even when no Java app is running (use pgrep, or grep [j]ava). A process started with & in an SSH session is usually killed when the connection drops unless you use nohup, screen/tmux or a systemd service.",
       },
     ],
   },
@@ -252,7 +252,7 @@ chmod -R 750 /opt/app   # recursively: rwxr-x---`,
         heading: "chmod: Symbolic Mode",
         content:
           "Symbolic mode changes specific bits without restating everything: who (u user/owner, g group, o others, a all) + an operator (+ add, - remove, = set exactly) + permissions.",
-        code: `chmod +x run.sh          # add execute for everyone
+        code: `chmod +x run.sh          # add execute for everyone (bits your umask blocks are skipped)
 chmod u+x,g-w file       # owner gains execute, group loses write
 chmod o-rwx secrets.env  # others get nothing
 chmod g=r report.txt     # group is set to read only`,
@@ -260,19 +260,19 @@ chmod g=r report.txt     # group is set to read only`,
       {
         heading: "chown, chgrp and umask",
         content:
-          "chown changes the owner (and optionally the group with owner:group); -R applies it recursively. Changing ownership usually requires sudo. umask sets which permissions are removed from newly created files: with the common umask 022, new files get 644 and new directories get 755.",
+          "chown changes the owner (and optionally the group with owner:group); -R applies it recursively. Changing ownership usually requires sudo, because only root may give a file to another user. umask sets which permissions are removed from newly created files (which start from 666, directories from 777): with the common umask 022, new files get 644 and new directories get 755. It removes bits rather than subtracting numbers — umask 033 still gives files 644, not 633.",
         code: `sudo chown appuser app.jar           # change owner
 sudo chown -R appuser:appgroup /opt/app
 chgrp devs shared/                   # change group only
 
 umask            # 0022
-touch new.txt    # created as -rw-r--r-- (666 minus 022)
-mkdir newdir     # created as drwxr-xr-x (777 minus 022)`,
+touch new.txt    # created as -rw-r--r-- (666 with 022's bits removed)
+mkdir newdir     # created as drwxr-xr-x (777 with 022's bits removed)`,
       },
       {
         heading: "Common Traps",
         content:
-          "chmod 777 \"fixes\" permission errors by letting everyone write the file — a security hole, never do it in production. A script without the x bit gives \"Permission denied\" even if you own it (or run it as bash script.sh instead). Removing x from a directory stops people entering it even if they can read the files inside. umask subtracts permissions; it doesn't set them directly.",
+          "chmod 777 \"fixes\" permission errors by letting every user on the machine write the file — a security hole: any compromised account could add its own commands to a script your service then runs. Never do it in production. A script without the x bit gives \"Permission denied\" even if you own it (or run it as bash script.sh instead). Removing x from a directory stops people entering it even if they can read the files inside. umask subtracts permissions; it doesn't set them directly.",
       },
     ],
   },
@@ -288,7 +288,7 @@ mkdir newdir     # created as drwxr-xr-x (777 minus 022)`,
       {
         heading: "curl: Talk to HTTP APIs",
         content:
-          "curl sends HTTP requests from the terminal. -X sets the method, -H adds a header, -d sends a body (and switches to POST), -i includes response headers, -I fetches headers only, -v shows the full exchange, -L follows redirects, -o saves to a file and -s silences progress output.",
+          "curl sends HTTP requests from the terminal. -X sets the method, -H adds a header, -d sends a body (and switches to POST; it labels the body as form data, so add -H \"Content-Type: application/json\" for JSON), -i includes response headers, -I fetches headers only, -v shows the full exchange, -L follows redirects, -o saves to a file and -s silences progress output.",
         code: `curl https://api.example.com/health                  # GET
 curl -i https://api.example.com/orders/42            # include status + headers
 curl -X POST https://api.example.com/orders \\
@@ -308,7 +308,7 @@ wget -c https://example.com/big.iso            # resume a partial download`,
       {
         heading: "netstat and ss: Ports and Connections",
         content:
-          "netstat (older) and ss (modern replacement) show listening ports and open connections. The common flags are -t (TCP), -u (UDP), -l (listening only), -n (numeric — don't resolve names) and -p (show the owning process). lsof -i :8080 is another way to see what's using a port.",
+          "netstat (older) and ss (modern replacement) show listening ports and open connections. The common flags are -t (TCP), -u (UDP), -l (listening only), -n (numeric — don't resolve names) and -p (show the owning process — needs sudo to see processes owned by other users). lsof -i :8080 is another way to see what's using a port.",
         code: `ss -tlnp                  # TCP ports in LISTEN state, numeric, with process
 netstat -tulnp            # same idea with netstat
 ss -tlnp | grep 8080      # is anything listening on 8080?
@@ -328,7 +328,7 @@ nslookup api.example.com                # what IP does this name resolve to?`,
       {
         heading: "Common Traps",
         content:
-          "curl without -i or -v only shows the body, so a 500 error can look like success if the body is a friendly message. ping failing doesn't prove a service is down — many networks block ICMP while HTTP works fine. An app bound to 127.0.0.1 is only reachable from the same machine; bind to 0.0.0.0 to accept outside connections. SSH private keys need strict permissions (chmod 600) or ssh refuses to use them.",
+          "curl without -i or -v only shows the body, so a 500 error can look like success if the body is a friendly message. ping failing doesn't prove a service is down — many networks block ICMP (the protocol ping uses) while HTTP works fine. An app bound to 127.0.0.1 is only reachable from the same machine; bind to 0.0.0.0 to accept outside connections. SSH private keys need strict permissions (chmod 600) or ssh refuses to use them, because a key other users can read is no longer secret.",
       },
     ],
   },
@@ -358,7 +358,7 @@ echo "Got $# arguments"
       {
         heading: "Quoting and Command Substitution",
         content:
-          "Double quotes expand variables but keep spaces together, single quotes keep everything literal. Always double-quote variables to avoid word-splitting surprises. $(command) runs a command and inserts its output, which you can store in a variable.",
+          "Double quotes expand variables but keep spaces together, single quotes keep everything literal. Always double-quote variables: unquoted, a value with spaces is split into separate words, so with FILE=\"my report.txt\", rm $FILE tries to delete two files, my and report.txt. $(command) runs a command and inserts its output, which you can store in a variable.",
         code: `NAME="Ana Lopez"
 echo "Hi $NAME"       # Hi Ana Lopez
 echo 'Hi $NAME'       # Hi $NAME   (literal)
@@ -370,7 +370,7 @@ echo "$COUNT errors on $TODAY"`,
       {
         heading: "Conditionals and Exit Codes",
         content:
-          "Every command returns an exit code: 0 means success, anything else means failure. $? holds the last command's exit code. if runs a command and checks its exit code; [ ] / [[ ]] tests conditions. File tests: -f (file exists), -d (directory exists), -z (string is empty). Numbers compare with -eq, -ne, -lt, -gt; strings with = and !=. exit N ends the script with a code.",
+          "Every command returns an exit code: 0 means success, anything else means failure. $? holds the last command's exit code. if runs a command and checks its exit code; [ ] tests conditions ([[ ]] is bash's safer version, which doesn't word-split variables). File tests: -f (a regular file exists), -d (a directory exists), -z (string is empty). Numbers compare with -eq, -ne, -lt, -gt; strings with = and !=. exit N ends the script with a code.",
         code: `if [ -f /opt/app/app.jar ]; then
     echo "JAR found"
 else
@@ -412,7 +412,7 @@ check_port 8080`,
       {
         heading: "Common Traps",
         content:
-          "Spaces around = (NAME = x) make the shell treat NAME as a command. Unquoted variables break on file names with spaces. [ needs spaces inside the brackets: [$x -eq 1] fails. By default a script keeps going after a command fails — add set -euo pipefail at the top to stop on errors, unset variables and failures inside pipelines.",
+          "Spaces around = (NAME = x) make the shell treat NAME as a command, so you get \"NAME: command not found\" and the variable is never set. Unquoted variables break on file names with spaces. [ needs spaces inside the brackets: [$x -eq 1] fails. By default a script keeps going after a command fails — a failed cp of the new JAR still lets the next line restart the app on the old one. Add set -euo pipefail at the top to stop on errors, unset variables and failures inside pipelines.",
         code: `#!/bin/bash
 set -euo pipefail       # stop on error, unset variable, or failed pipe stage
 
@@ -467,7 +467,7 @@ cat access.log | wc -l               # count lines (wc -l < access.log also work
       {
         heading: "Common Traps",
         content:
-          "Using > when you meant >> wipes the existing file. sort file > file empties the file before sort reads it, because the shell truncates it first — write to a temporary file instead. In a pipeline, the exit code is the last command's by default, so a failing first stage goes unnoticed unless you set -o pipefail.",
+          "Using > when you meant >> wipes the existing file. sort file > file empties the file before sort reads it, because the shell truncates it first — write to a temporary file instead. In a pipeline, the exit code is the last command's by default, so a failing first stage goes unnoticed: grep ERROR missing.log | sort reports success because sort succeeded, and an if or && carries on. set -o pipefail fixes that.",
         code: `sort data.txt > data.txt          # data.txt ends up EMPTY
 sort data.txt > sorted.txt && mv sorted.txt data.txt   # safe`,
       },

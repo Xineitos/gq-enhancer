@@ -27,7 +27,7 @@ SELECT COUNT(*) FROM dw.fact_orders WHERE order_date = '2026-12-06';
       {
         heading: "Level 2: Aggregate and Checksum Comparison",
         content:
-          "Compare totals of key numeric columns (SUM of amounts, MIN/MAX of dates, COUNT DISTINCT of keys) between source and target. These catch wrong values and duplicates that counts miss. Hash-based checksums go further: compute a hash per row (or per partition) from the relevant columns and compare the results.",
+          "Compare totals of key numeric columns (SUM of amounts, MIN/MAX of dates, COUNT DISTINCT of keys) between source and target. These catch wrong values and duplicates that counts miss. Hash-based checksums go further: compute a hash per row (or per partition) from the relevant columns and compare the results. A changed value in any hashed column changes the hash, even in a text column no SUM would notice, and comparing one hash per day is far cheaper than comparing every row.",
         code: `SELECT COUNT(*)                AS row_count,
        SUM(amount)             AS total_amount,
        COUNT(DISTINCT order_id) AS distinct_orders,
@@ -39,7 +39,7 @@ WHERE order_date = '2026-12-06';
       {
         heading: "Level 3: Column-Level and Row-Level Comparison",
         content:
-          "To find exactly which rows differ, compare the full rows. EXCEPT (MINUS in Oracle) returns rows in one set that aren't in the other — run it in both directions. Or FULL OUTER JOIN on the business key and compare each column, which also shows rows missing from either side.",
+          "To find exactly which rows differ, compare the full rows. EXCEPT (MINUS in Oracle) returns rows in one set that aren't in the other — run it in both directions, because source EXCEPT target can't see rows that exist only in the target. EXCEPT also removes duplicates, so a row loaded twice passes; pair it with the Level 2 COUNT DISTINCT check. Or FULL OUTER JOIN on the business key and compare each column, which also shows rows missing from either side.",
         code: `-- Rows in source but missing or different in target
 SELECT order_id, customer_id, amount FROM src.orders
 EXCEPT
@@ -55,7 +55,7 @@ WHERE s.order_id IS NULL OR t.order_id IS NULL OR s.amount <> t.amount;`,
       {
         heading: "Verifying Transformations",
         content:
-          "When the target isn't a straight copy, re-apply the business rule to the source independently and compare with the target: derived columns (amount_usd = amount × rate), lookups (country code → country name), type conversions, trimming and default values. Test edge cases deliberately: NULLs, empty strings, very large values, special characters and time-zone boundaries.",
+          "When the target isn't a straight copy, re-apply the business rule to the source independently and compare with the target: derived columns (amount_usd = amount × rate), lookups (country code → country name), type conversions, trimming and default values. Test edge cases deliberately: NULLs, empty strings, very large values, special characters and time-zone boundaries — that's where rules break (a value that overflows its column, a time near midnight landing on the wrong day). Watch what the check itself hides: its inner JOIN skips orders with no matching rate, and a NULL amount_usd makes <> unknown, so neither shows up as a failure.",
         code: `-- Independently recompute the converted amount and compare
 SELECT s.order_id
 FROM src.orders s
@@ -66,7 +66,7 @@ WHERE ROUND(s.amount * r.rate_to_usd, 2) <> t.amount_usd;   -- should return 0 r
       {
         heading: "Reconciling Discrepancies and Common Traps",
         content:
-          "When numbers don't match, narrow down: compare by partition (per day or per region) to find where the gap is, then compare rows inside that slice, then trace one row through each pipeline stage. Record every reconciliation result so trends are visible. Traps: comparing at different times while the source is still changing (use a snapshot or watermark), NULL comparisons (NULL <> NULL is not true — use IS DISTINCT FROM or COALESCE), rounding and floating-point differences, and time-zone conversions shifting rows into the next day.",
+          "When numbers don't match, narrow down: compare by partition (per day or per region) to find where the gap is, then compare rows inside that slice, then trace one row through each pipeline stage. Record every reconciliation result so trends are visible: a gap of a few rows that grows every night points to a slow leak no single run would flag. Traps: comparing at different times while the source is still changing (use a snapshot or watermark), NULL comparisons (NULL <> NULL is unknown, not true, so a WHERE filter silently skips the row — use IS DISTINCT FROM or COALESCE), rounding and floating-point differences, and time-zone conversions shifting rows into the next day.",
       },
     ],
   },
@@ -95,6 +95,7 @@ SELECT COUNT(*) FROM staging.orders WHERE customer_id IS NULL;
 SELECT order_id, COUNT(*) FROM staging.orders GROUP BY order_id HAVING COUNT(*) > 1;
 
 -- Validity: allowed values and ranges
+-- (a NULL status or quantity slips past both tests: NOT IN and <= are unknown for NULL)
 SELECT * FROM staging.orders
 WHERE status NOT IN ('PENDING', 'PAID', 'SHIPPED') OR quantity <= 0;
 
@@ -122,7 +123,7 @@ FROM daily WHERE load_date = CURRENT_DATE;`,
       {
         heading: "Acting on Failures: Fail, Warn or Quarantine",
         content:
-          "Decide per rule what a failure does. Critical rules (duplicate keys in a fact table) should stop the pipeline before bad data is published. Warning rules log and alert but let the load continue. Row-level problems can be quarantined: send bad rows to an errors table with the reason and load the good ones. Record a result for every rule on every run so you can report quality metrics and trends over time. Tools such as Great Expectations, dbt tests, Deequ and AWS Glue Data Quality automate this.",
+          "Decide per rule what a failure does. Critical rules (duplicate keys in a fact table) should stop the pipeline before bad data is published. Warning rules log and alert but let the load continue — for problems that don't make the data wrong to use, such as a badly formatted phone number no report reads. Row-level problems can be quarantined: send bad rows to an errors table with the reason and load the good ones. Record a result for every rule on every run so you can report quality metrics and trends over time. Tools such as Great Expectations, dbt tests, Deequ and AWS Glue Data Quality automate this.",
         code: `# dbt example: declare tests next to the model
 models:
   - name: fact_orders
@@ -136,7 +137,7 @@ models:
       {
         heading: "Common Traps",
         content:
-          "Checking quality only after publishing, so consumers see bad data first. Hard-coded thresholds that don't account for weekends or seasonality and cause false alarms. Silently dropping invalid rows (nobody knows data is missing) instead of quarantining them. Forgetting that NULL fails most comparisons, so a rule like amount > 0 quietly skips NULL amounts — check NULLs explicitly.",
+          "Checking quality only after publishing, so consumers see bad data first. Hard-coded thresholds that don't account for weekends or seasonality, so they fire on normal quiet days until the team starts ignoring the alerts — including the real ones. Silently dropping invalid rows instead of quarantining them: totals come out too low and nobody knows data is missing, or which rows to fix. Forgetting that NULL fails most comparisons, so a rule like amount > 0 quietly skips NULL amounts — check NULLs explicitly.",
       },
     ],
   },
@@ -157,14 +158,15 @@ models:
       {
         heading: "Watermark-Based Incremental Loads",
         content:
-          "A watermark is the highest value of a change-tracking column (such as last_modified or an ever-increasing ID) that was successfully loaded. Each run reads rows above the stored watermark, loads them, and only then updates the watermark. Store the watermark in a control table, and update it in the same transaction as (or only after) a successful load.",
+          "A watermark is the highest value of a change-tracking column (such as last_modified or an ever-increasing ID) that was successfully loaded. Each run reads rows above the stored watermark, loads them, and only then updates the watermark. Store the watermark in a control table, and update it in the same transaction as (or only after) a successful load — if it moves first and the load then fails, the next run starts past rows that were never loaded.",
         code: `-- 1. Read the previous high watermark
 SELECT last_value FROM etl.watermarks WHERE table_name = 'orders';   -- '2026-12-06 23:59:58'
 
--- 2. Extract changed rows (use >, and capture the new max)
+-- 2. Extract changed rows (use >, and cap the window at the run's start time)
 SELECT * FROM src.orders
 WHERE last_modified > '2026-12-06 23:59:58'
-  AND last_modified <= :run_started_at;      -- upper bound avoids racing with in-flight writes
+  AND last_modified <= :run_started_at;      -- upper bound avoids racing with in-flight writes:
+                                             -- rows written after the run starts wait for the next run
 
 -- 3. After a successful load, store the new watermark
 UPDATE etl.watermarks SET last_value = :run_started_at WHERE table_name = 'orders';`,
@@ -184,7 +186,7 @@ WHEN NOT MATCHED THEN INSERT (customer_id, name, email, updated_at)
       {
         heading: "Change Data Capture (CDC)",
         content:
-          "CDC captures every insert, update and delete from the source, usually by reading the database's transaction log (SQL Server CDC, PostgreSQL logical replication, MySQL binlog via Debezium, AWS DMS, Azure Data Factory CDC). Each change record carries an operation type (I/U/D), the row values and an ordering value such as an LSN or timestamp. It captures deletes and intermediate updates that a watermark would miss, with little load on the source. Changes must be applied in order — otherwise an older update can overwrite a newer one.",
+          "CDC captures every insert, update and delete from the source, usually by reading the database's transaction log (SQL Server CDC, PostgreSQL logical replication, MySQL binlog via Debezium, AWS DMS, Azure Data Factory CDC). Each change record carries an operation type (I/U/D), the row values and an ordering value such as an LSN or timestamp. It captures deletes and intermediate updates that a watermark would miss, with little load on the source, because it reads the log instead of querying the tables. Changes must be applied in order — otherwise an older update can overwrite a newer one.",
       },
       {
         heading: "Idempotency and How to Test Incremental Loads",
@@ -197,7 +199,7 @@ GROUP BY customer_id HAVING COUNT(*) > 1;`,
       {
         heading: "Common Traps",
         content:
-          "Using >= on the watermark reloads boundary rows every run (duplicates without MERGE); using > with a low-precision timestamp can skip rows that share the boundary value. Updating the watermark before the load succeeds loses data on failure. Source clocks or late-arriving transactions can commit a row with an older last_modified after you've passed it — use a small overlap window plus MERGE. last_modified columns that aren't updated by every code path silently miss changes.",
+          "Using >= on the watermark reloads boundary rows every run (duplicates without MERGE); using > with a low-precision timestamp can skip rows that share the boundary value. Updating the watermark before the load succeeds loses data on failure. Source clocks or late-arriving transactions can commit a row with an older last_modified after you've passed it — use a small overlap window plus MERGE. last_modified columns that aren't updated by every code path silently miss changes — a bulk UPDATE script that doesn't set last_modified changes rows the watermark never sees.",
       },
     ],
   },
@@ -230,12 +232,12 @@ GROUP BY customer_id HAVING COUNT(*) > 1;`,
       {
         heading: "Types of Measures and Fact Tables",
         content:
-          "Additive measures can be summed across every dimension (sales amount). Semi-additive measures can be summed across some dimensions but not time (an account balance — sum across accounts, but take the last or average value over time). Non-additive measures can't be summed at all (ratios and percentages — store the numerator and denominator instead). Fact table types: transaction (one row per event), periodic snapshot (state at regular intervals, such as daily inventory) and accumulating snapshot (one row per process instance updated as it moves through milestones, such as an order's lifecycle).",
+          "Additive measures can be summed across every dimension (sales amount). Semi-additive measures can be summed across some dimensions but not time (an account balance — sum across accounts, but take the last or average value over time). Non-additive measures can't be summed at all (ratios and percentages — store the numerator and denominator instead, so the ratio can be recomputed correctly for any total: averaging 1/10 and 90/100 gives 50%, but the real rate is 91/110 ≈ 83%). Fact table types: transaction (one row per event), periodic snapshot (state at regular intervals, such as daily inventory) and accumulating snapshot (one row per process instance updated as it moves through milestones, such as an order's lifecycle).",
       },
       {
         heading: "Surrogate Keys and Slowly Changing Dimensions",
         content:
-          "Dimensions use surrogate keys (warehouse-generated integers) rather than the source's natural keys, so history can be kept and sources can change. Slowly changing dimensions handle attribute changes: Type 1 overwrites the old value (no history — fine for corrections). Type 2 adds a new row with a new surrogate key, effective dates and a current flag (full history). Type 3 adds a column holding the previous value (limited history — just the last change).",
+          "Dimensions use surrogate keys (warehouse-generated integers) rather than the source's natural keys, so one customer can have several history rows, each with its own key, and a source that changes or reuses its IDs doesn't break the warehouse. Slowly changing dimensions handle attribute changes: Type 1 overwrites the old value (no history — fine for corrections). Type 2 adds a new row with a new surrogate key, effective dates and a current flag (full history). Type 3 adds a column holding the previous value (limited history — just the last change).",
         code: `-- SCD Type 2: customer 'C42' moves from Lisbon to Porto
 customer_key | customer_id | city   | valid_from | valid_to   | is_current
 -------------+-------------+--------+------------+------------+-----------
@@ -248,12 +250,12 @@ customer_key | customer_id | city   | valid_from | valid_to   | is_current
       {
         heading: "Conformed Dimensions, Star vs Snowflake",
         content:
-          "A conformed dimension is shared, with the same keys and meaning, across several fact tables — for example one dim_date and one dim_product used by sales, returns and inventory. It's what makes cross-process reporting consistent (the \"bus matrix\" in Kimball). A star schema keeps each dimension denormalised in a single table; a snowflake splits dimensions into normalised sub-tables. Stars mean fewer joins and simpler queries, which is why they're preferred for analytics.",
+          "A conformed dimension is shared, with the same keys and meaning, across several fact tables — for example one dim_date and one dim_product used by sales, returns and inventory. It's what makes cross-process reporting consistent (the \"bus matrix\" in Kimball). A star schema keeps each dimension denormalised in a single table; a snowflake splits dimensions into normalised sub-tables. Stars mean fewer joins and simpler queries — faster to run and easier for business users to write — which is why they're preferred for analytics.",
       },
       {
         heading: "Common Traps",
         content:
-          "Mixing grains in one fact table (order headers and order lines together) causes double counting. Using natural keys in facts makes Type 2 history impossible. Summing a semi-additive measure such as a balance over time. Forgetting an \"Unknown\" dimension row (e.g. key -1), so facts with missing references get dropped by inner joins. Overwriting attributes with Type 1 when the business needs historical reporting.",
+          "Mixing grains in one fact table (order headers and order lines together) causes double counting. Using natural keys in facts makes Type 2 history impossible: a fact holding C42 can't say whether it belongs to the Lisbon row or the Porto row, so it joins to both and is counted twice. Summing a semi-additive measure such as a balance over time (a steady £100 balance summed over 30 days reports £3,000). Forgetting an \"Unknown\" dimension row (e.g. key -1), so facts with missing references get dropped by inner joins. Overwriting attributes with Type 1 when the business needs historical reporting.",
       },
     ],
   },
@@ -269,12 +271,12 @@ customer_key | customer_id | city   | valid_from | valid_to   | is_current
       {
         heading: "Warehouse, Lake and Lakehouse",
         content:
-          "A data warehouse stores structured, modelled data with strong SQL performance and ACID guarantees, but is costlier and less flexible with raw or semi-structured data. A data lake stores any data (CSV, JSON, images, Parquet) cheaply in object storage (ADLS Gen2, Amazon S3), but on its own lacks transactions and schema enforcement — it can turn into a \"data swamp\". A lakehouse adds a table format (Delta Lake, Apache Iceberg, Apache Hudi) on top of the lake to give it ACID transactions, schema enforcement and warehouse-like performance.",
+          "A data warehouse stores structured, modelled data with strong SQL performance and ACID guarantees, but is costlier and less flexible with raw or semi-structured data. A data lake stores any data (CSV, JSON, images, Parquet) cheaply in object storage (ADLS Gen2, Amazon S3), but on its own lacks transactions (a job that fails halfway leaves readers seeing half a load) and schema enforcement (a malformed file is stored anyway) — it can turn into a \"data swamp\". A lakehouse adds a table format (Delta Lake, Apache Iceberg, Apache Hudi) on top of the lake to give it ACID transactions, schema enforcement and warehouse-like performance.",
       },
       {
         heading: "Lake Zones and the Medallion Architecture",
         content:
-          "Data moves through zones of increasing quality. Raw / landing / bronze: data exactly as received, immutable and append-only, so you can always reprocess. Curated / silver: cleaned, deduplicated, typed, conformed and joined. Consumption / gold: business-level aggregates and dimensional models built for specific reports and teams. Each zone usually has its own access rules — few people read bronze, many read gold.",
+          "Data moves through zones of increasing quality. Raw / landing / bronze: data exactly as received, immutable and append-only, so you can always reprocess. Curated / silver: cleaned, deduplicated, typed, conformed and joined. Consumption / gold: business-level aggregates and dimensional models built for specific reports and teams. Each zone usually has its own access rules — few people read bronze, which holds raw and possibly sensitive data such as unmasked emails, while many read gold.",
         code: `/lake
   /bronze/sales/orders/ingest_date=2026-12-07/part-0001.json   # as received
   /silver/sales/orders/                                         # Delta table: cleaned, deduped
@@ -303,7 +305,7 @@ WHEN NOT MATCHED THEN INSERT *;`,
       {
         heading: "Partitioning and the Small Files Problem",
         content:
-          "Partitioning splits a table into folders by a column used in filters (usually a date), so queries skip partitions they don't need. Choose low-to-medium cardinality partition columns — partitioning by customer_id creates millions of tiny folders. Many small files slow down every query; compact them regularly (Delta OPTIMIZE, with Z-ORDER to co-locate related values) and aim for files in the hundreds of megabytes.",
+          "Partitioning splits a table into folders by a column used in filters (usually a date), so queries skip partitions they don't need. Choose low-to-medium cardinality partition columns — partitioning by customer_id creates millions of tiny folders. Many small files slow down every query, because each file has to be listed and opened, so time goes on overhead rather than reading data; compact them regularly (Delta OPTIMIZE, with Z-ORDER to co-locate related values) and aim for files in the hundreds of megabytes.",
         code: `df.write.format("delta").partitionBy("order_date").save("/lake/silver/orders")
 
 OPTIMIZE silver.orders ZORDER BY (customer_id);   -- compact files + co-locate data`,
@@ -311,7 +313,7 @@ OPTIMIZE silver.orders ZORDER BY (customer_id);   -- compact files + co-locate d
       {
         heading: "Common Traps",
         content:
-          "Modifying or deleting files in the bronze zone, losing the ability to reprocess. Letting raw CSV/JSON be the format analysts query directly. Over-partitioning by high-cardinality columns. Skipping schema enforcement so a renamed upstream column silently becomes NULLs. Building gold tables directly from bronze, which duplicates cleaning logic in every report.",
+          "Modifying or deleting files in the bronze zone, losing the ability to reprocess. Letting raw CSV/JSON be the format analysts query directly — it's slow to scan, untyped and uncleaned, so each analyst cleans it differently and their numbers disagree. Over-partitioning by high-cardinality columns. Skipping schema enforcement so a renamed upstream column silently becomes NULLs. Building gold tables directly from bronze, which duplicates cleaning logic in every report.",
       },
     ],
   },
@@ -332,7 +334,7 @@ OPTIMIZE silver.orders ZORDER BY (customer_id);   -- compact files + co-locate d
       {
         heading: "Data Catalog and Metadata Management",
         content:
-          "A data catalog is a searchable inventory of data assets. It holds technical metadata (schemas, columns, types, location), business metadata (descriptions, glossary terms like \"Active Customer\", owners) and operational metadata (freshness, quality scores, usage). Catalogs such as Microsoft Purview, AWS Glue Data Catalog, Unity Catalog and DataHub scan sources automatically to populate schemas and detect sensitive data.",
+          "A data catalog is a searchable inventory of data assets. It holds technical metadata (schemas, columns, types, location), business metadata (descriptions, glossary terms like \"Active Customer\", owners) and operational metadata (freshness, quality scores, usage). Catalogs such as Microsoft Purview, AWS Glue Data Catalog, Unity Catalog and DataHub scan sources automatically to populate schemas and detect sensitive data, so the catalog stays current without anyone typing it in.",
       },
       {
         heading: "Data Lineage",
@@ -357,7 +359,7 @@ ALTER COLUMN Email ADD MASKED WITH (FUNCTION = 'email()');
       {
         heading: "Common Traps",
         content:
-          "Treating governance as a one-off documentation project — catalogs go stale unless metadata is captured automatically. No clear owner, so nobody can approve access or answer questions. Copying production PII into development environments. Masking data in the warehouse but leaving it unmasked in the lake files underneath. Deleting a customer from one table while copies remain in other zones and backups.",
+          "Treating governance as a one-off documentation project — catalogs go stale unless metadata is captured automatically. No clear owner, so nobody can approve access or answer questions. Copying production PII into development environments, where far more people have access and security is looser. Masking data in the warehouse but leaving it unmasked in the lake files underneath, so anyone who can read the lake sees the raw values. Deleting a customer from one table while copies remain in other zones and backups.",
       },
     ],
   },

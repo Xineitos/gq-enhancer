@@ -21,7 +21,7 @@ email = email.trim().toLowerCase();
 console.log(email);           // "ana@example.com"
 
 const s = "hello";
-s[0] = "H";                   // silently ignored
+s[0] = "H";                   // ignored in sloppy mode; TypeError in strict mode (modules, classes)
 console.log(s);               // "hello"`,
       },
       {
@@ -43,7 +43,7 @@ file.at(-1);                      // "f"
       {
         heading: "Parsing Numbers, Dates and JSON",
         content:
-          "Values from inputs, the URL and storage are always strings. Number() converts a whole string (and returns NaN if any part is invalid); parseInt and parseFloat read from the start until they hit an invalid character — always pass a radix to parseInt. JSON.parse turns a JSON string into objects (and throws on invalid JSON, so wrap it in try/catch); JSON.stringify does the reverse. URLSearchParams parses query strings safely.",
+          "Values from inputs, the URL and storage are always strings. Number() converts a whole string (and returns NaN if any part is invalid — but an empty string gives 0, not NaN); parseInt and parseFloat read from the start until they hit an invalid character — always pass a radix to parseInt (without one, \"0x10\" is read as hexadecimal and gives 16). JSON.parse turns a JSON string into objects (and throws a SyntaxError on invalid JSON, which stops the rest of your code unless you wrap it in try/catch); JSON.stringify does the reverse. URLSearchParams parses query strings safely.",
         code: `Number("42");             // 42
 Number("42px");           // NaN
 parseInt("42px", 10);     // 42
@@ -63,7 +63,7 @@ try {
       {
         heading: "Template Literals",
         content:
-          "Backtick strings embed any expression with ${...}, span multiple lines and avoid juggling quotes and + signs. They're ideal for messages, URLs and small HTML snippets — but always escape user input before inserting it into HTML.",
+          "Backtick strings embed any expression with ${...}, span multiple lines and avoid juggling quotes and + signs. They're ideal for messages, URLs and small HTML snippets — but always escape user input before inserting it into HTML — otherwise a name containing <script> or an onerror attribute runs as code in the page (XSS).",
         code: `const user = { name: "Ana", items: 2, total: 31.5 };
 
 const msg = \`Thanks \${user.name}! \${user.items} items, total \${user.total.toFixed(2)}\`;
@@ -79,7 +79,7 @@ const html = \`
       {
         heading: "Syntax Rules: Declarations, Semicolons and Strict Mode",
         content:
-          "Declare variables with const (default) or let (when the value changes); avoid var, which is function-scoped and hoisted. JavaScript inserts semicolons automatically in many places (ASI), but not always where you'd expect: a return followed by a line break returns undefined, and a line starting with ( or [ can join the previous line. Modules and classes run in strict mode automatically, which turns silent mistakes (like assigning to an undeclared variable) into errors.",
+          "Declare variables with const (default) or let (when the value changes); avoid var, which is function-scoped and hoisted: it leaks out of if and for blocks, and reading it before its line gives undefined instead of an error. JavaScript inserts semicolons automatically in many places (ASI), but not always where you'd expect: a return followed by a line break returns undefined, and a line starting with ( or [ can join the previous line. Modules and classes run in strict mode automatically, which turns silent mistakes (like assigning to an undeclared variable) into errors.",
         code: `function getConfig() {
   return            // ASI inserts a semicolon here
   { debug: true };
@@ -95,7 +95,7 @@ const b = a
       {
         heading: "Common Traps",
         content:
-          "Forgetting that string methods return new strings (calling s.trim() without assigning it). Comparing strings from inputs with numbers (\"10\" > \"9\" is false — string comparison). Using parseInt without a radix or on values like \"1e3\". Calling JSON.parse on untrusted text without try/catch. replace with a plain string only replaces the first match — use replaceAll or a regex with the g flag.",
+          "Forgetting that string methods return new strings (calling s.trim() without assigning it). Comparing strings from inputs with numbers (\"10\" > \"9\" is false — string comparison). Using parseInt without a radix or on values like \"1e3\" (parseInt gives 1, Number gives 1000). Calling JSON.parse on untrusted text without try/catch, so one malformed response throws and stops the script. replace with a plain string only replaces the first match — use replaceAll or a regex with the g flag.",
         code: `"10" > "9";            // false — compared character by character
 Number("10") > 9;      // true
 
@@ -195,7 +195,7 @@ button.addEventListener("click", function () {
       {
         heading: "Common Traps",
         content:
-          "Destructuring or assigning a method to a variable detaches it from its object. Arrow functions as object methods or prototype methods don't get the object as this. Nested regular functions inside a method get their own this (undefined in strict mode). Calling bind inside render or a loop creates a new function every time, which can break equality checks. At the top level of an ES module, this is undefined.",
+          "Destructuring or assigning a method to a variable detaches it from its object. Arrow functions as object methods or prototype methods don't get the object as this. Nested regular functions inside a method get their own this (undefined in strict mode). Calling bind inside render or a loop creates a new function every time, which can break equality checks — removeEventListener can't find the handler to remove, and React sees a changed prop and re-renders. At the top level of an ES module, this is undefined.",
         code: `const { count } = cart;   // detached
 count();                  // this is undefined → error
 

@@ -33,7 +33,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Key ideas to remember",
-        "content": "Golden signals: latency, traffic, errors and saturation. If you monitor nothing else, monitor these. Tags are the glue: env:prod, service:checkout and team:payments let you filter and group everything. Bad tagging is the number one beginner mistake. Monitoring vs observability: monitoring tells you a known thing broke (disk full); observability helps with unknown problems. SLI and SLO: an SLI is a measurement (99.2% of requests under 500 ms); an SLO is the target (99% over 30 days)."
+        "content": "Golden signals: latency, traffic, errors and saturation. If you monitor nothing else, monitor these: together they show whether users are being served, and almost every outage moves at least one of them. Tags are the glue: env:prod, service:checkout and team:payments let you filter and group everything. Bad tagging is the number one beginner mistake: if one service says env:prod and another environment:production, a filter on env:prod silently leaves the second one out. Monitoring vs observability: monitoring tells you a known thing broke (disk full); observability helps with unknown problems, because rich, tagged data lets you ask new questions you never wrote an alert for. SLI and SLO: an SLI is a measurement (99.2% of requests under 500 ms); an SLO is the target (99% over 30 days)."
       },
       {
         "heading": "Hands-on lab: no account needed",
@@ -51,7 +51,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Datadog site: your account lives in one region (US1 datadoghq.com, EU datadoghq.eu, US3, US5 and others). Every install command must use your site, or data is rejected or sent to the wrong region. Find it in the URL after you log in. API key vs application key: the API key lets agents send data; the application key lets scripts read and change your account (dashboards, monitors). Treat both like passwords. EC2 basics: a VM with a key pair (for SSH) and a security group (a firewall). Agents only make outbound HTTPS calls, so you do not need to open any inbound ports for Datadog."
+        "content": "Datadog site: your account lives in one region (US1 datadoghq.com, EU datadoghq.eu, US3, US5 and others). Every install command must use your site, or data is rejected or sent to the wrong region. Find it in the URL after you log in. API key vs application key: the API key lets agents send data; the application key lets scripts read and change your account (dashboards, monitors). Treat both like passwords: anyone holding your API key can send data that lands in (and is billed to) your account, and an application key paired with it can read or delete your dashboards and monitors. EC2 basics: a VM with a key pair (for SSH) and a security group (a firewall). Agents only make outbound HTTPS calls, so you do not need to open any inbound ports for Datadog."
       },
       {
         "heading": "Hands-on lab: account and VM",
@@ -70,7 +70,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Agentless vs Agent",
-        "content": "The integration reads CloudWatch through an IAM role, which is good for RDS, S3, Lambda and ELB where you cannot install anything. The Agent runs inside a VM and gives much richer, per-second data. Use both."
+        "content": "The integration reads CloudWatch through an IAM role, which is good for RDS, S3, Lambda and ELB where you cannot install anything. The Agent runs inside a VM and gives much richer data: metrics every 15 seconds (CloudWatch's are usually 1 to 5 minutes apart and polled every 10), plus per-process data and traces that CloudWatch does not give you. Use both: the integration for services that cannot run the Agent, the Agent for your own VMs."
       },
       {
         "heading": "How it connects",
@@ -82,7 +82,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Controlling metric flow and cost",
-        "content": "Every namespace you enable creates metrics, and Datadog bills for hosts and custom metrics. Turn off namespaces you do not use, and limit collection by tag, for example only instances tagged datadog:monitored."
+        "content": "Every namespace you enable creates metrics, and Datadog bills for hosts and custom metrics; for example, each EC2 instance the integration discovers counts as a billable host even without the Agent. Turn off namespaces you do not use, and limit collection by tag, for example only instances tagged datadog:monitored."
       },
       {
         "heading": "CloudWatch logs",
@@ -104,7 +104,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Service account impersonation: you create a GCP service account, grant it read-only roles, and allow Datadog's own principal to impersonate it. No JSON key file leaves your project, so there is nothing to leak or rotate. Roles needed: Compute Viewer, Monitoring Viewer and Cloud Asset Viewer at minimum. GCP logs are exported through a Pub/Sub topic (or Dataflow) that Datadog subscribes to. Same rule as AWS: limit which projects, services and labels are collected to control cost."
+        "content": "Service account impersonation: you create a GCP service account, grant it read-only roles, and allow Datadog's own principal to impersonate it. No JSON key file leaves your project, so there is nothing to leak or rotate. Roles needed: Compute Viewer, Monitoring Viewer and Cloud Asset Viewer at minimum (Datadog's setup guide also asks for Browser on the service account's own project, so it can list projects). GCP logs are exported through a Pub/Sub topic (or Dataflow) that Datadog subscribes to. Same rule as AWS: limit which projects, services and labels are collected to control cost."
       },
       {
         "heading": "Hands-on lab: connect GCP",
@@ -126,7 +126,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Config files and checks",
-        "content": "On Linux the main file is /etc/datadog-agent/datadog.yaml, and integrations live in /etc/datadog-agent/conf.d/<name>.d/conf.yaml. On Windows they are under C:\\ProgramData\\Datadog\\. Each integration (nginx, postgres, JVM) is a \"check\" that runs every 15 seconds by default. In real companies the Agent is installed by Ansible, Chef, Puppet, Terraform or a golden image, never by hand on 500 servers."
+        "content": "On Linux the main file is /etc/datadog-agent/datadog.yaml, and integrations live in /etc/datadog-agent/conf.d/<name>.d/conf.yaml. On Windows they are under C:\\ProgramData\\Datadog\\. Each integration (nginx, postgres, JVM) is a \"check\" that runs every 15 seconds by default. In real companies the Agent is installed by Ansible, Chef, Puppet, Terraform or a golden image, never by hand on 500 servers: hand installs take days and drift apart, so one server ends up with a typo'd key or missing tags that nobody notices."
       },
       {
         "heading": "Hands-on lab: install and break the Agent",
@@ -135,7 +135,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Agent configuration",
-        "content": "Host tags, log collection and process collection in /etc/datadog-agent/datadog.yaml. After any change, restart the Agent; forgetting to restart is the most common reason a change does nothing.",
+        "content": "Host tags, log collection and process collection in /etc/datadog-agent/datadog.yaml. After any change, restart the Agent: it reads its config files only when it starts, so forgetting to restart is the most common reason a change does nothing.",
         "code": "tags:\n  - env:lab\n  - team:learning\nlogs_enabled: true\nprocess_config:\n  process_collection:\n    enabled: true"
       },
       {
@@ -162,7 +162,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Unified service tagging, RED metrics and sampling",
-        "content": "Set DD_ENV, DD_SERVICE and DD_VERSION on every service. This links traces to logs, metrics and deployments, and enables release comparison. Every service page shows RED metrics: Requests, Errors and Duration (p50, p95, p99). Watch p99, not averages, because averages hide the slow requests real users feel. High-traffic services do not keep every trace: ingestion controls decide what is kept, and error and slow traces are favored."
+        "content": "Set DD_ENV, DD_SERVICE and DD_VERSION on every service. This links traces to logs, metrics and deployments, and enables release comparison. Every service page shows RED metrics: Requests, Errors and Duration (p50, p95, p99). Watch p99, not averages, because averages hide the slow requests real users feel. High-traffic services do not keep every trace, because storing millions of near-identical successful requests costs a lot and adds little: ingestion controls decide what is kept, and error and slow traces are favored, since those are the ones you investigate."
       },
       {
         "heading": "Hands-on lab: two Java services talking to each other",
@@ -181,7 +181,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Node Agent (DaemonSet): one Agent pod on each node collects container, pod and node metrics, logs and traces. Cluster Agent: one per cluster; it talks to the Kubernetes API so the node Agents do not all hammer it, and powers cluster-level checks and events. Two install methods: the Datadog Operator (you apply a DatadogAgent custom resource) or the Helm chart (datadog/datadog with a values.yaml). Companies use both, so learn both. Autodiscovery: the Agent finds services in pods using annotations or labels and configures checks automatically. Single Step Instrumentation and the admission controller label pods so the Java tracer is injected without changing the Docker image."
+        "content": "Node Agent (DaemonSet): one Agent pod on each node collects container, pod and node metrics, logs and traces. Cluster Agent: one per cluster; it talks to the Kubernetes API so the node Agents do not all hammer it, and powers cluster-level checks and events. Two install methods: the Datadog Operator (you apply a DatadogAgent custom resource) or the Helm chart (datadog/datadog with a values.yaml). Companies use both, so learn both. Autodiscovery: the Agent finds services in pods using annotations or labels and configures checks automatically. Tracer injection: you add a label to a pod and the Cluster Agent's admission controller injects the Java tracer as the pod starts, without changing the Docker image (Single Step Instrumentation does the same for a whole cluster or namespace without per-pod labels)."
       },
       {
         "heading": "Helm values",
@@ -205,7 +205,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Integration vs DBM: the basic Postgres or MySQL integration gives health metrics (connections, cache hit rate, replication lag). DBM adds query-level data: normalized query samples, explain plans, wait events and active sessions. How it works: the Agent connects to the database as a read-only datadog user and reads system views such as pg_stat_statements and pg_stat_activity. APM link: with DD_DBM_PROPAGATION_MODE=full on the Java tracer, each SQL query carries the trace ID, so you can jump from a slow trace to the exact query and back. What to watch: queries by total time (not just per-call time), lock waits, connection pool saturation, and rows examined vs rows returned."
+        "content": "Integration vs DBM: the basic Postgres or MySQL integration gives health metrics (connections, cache hit rate, replication lag). DBM adds query-level data: normalized query samples, explain plans, wait events and active sessions. How it works: the Agent connects to the database as a read-only datadog user and reads system views such as pg_stat_statements and pg_stat_activity. APM link: with DD_DBM_PROPAGATION_MODE=full on the Java tracer, each SQL query carries the trace ID, so you can jump from a slow trace to the exact query and back (for prepared statements on Postgres, which Spring Data JPA uses, the Java tracer also needs DD_DBM_TRACE_PREPARED_STATEMENTS=true). What to watch: queries by total time (not just per-call time), lock waits, connection pool saturation, and rows examined vs rows returned."
       },
       {
         "heading": "Agent configuration for Postgres",
@@ -214,7 +214,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Hands-on lab: find and fix a slow query",
-        "content": "1. Install Postgres on your VM, set shared_preload_libraries = 'pg_stat_statements' in postgresql.conf and restart Postgres. 2. Create the datadog user and grants from Datadog's Postgres DBM setup page, which gives you the exact SQL (CREATE USER datadog, GRANT pg_monitor TO datadog and an explain-plan function). 3. Configure the Postgres check (above). 4. Restart the Agent and confirm the postgres check is OK in sudo datadog-agent status. 5. Point order-service at Postgres with Spring Data JPA and add one deliberately bad query: a LIKE '%x%' on an unindexed column over 100,000 rows. 6. In APM > Database Monitoring, find the bad query, open its explain plan, see the sequential scan, add an index that can serve it and watch the duration drop. Because the pattern starts with %, an ordinary (B-tree) index can't be used — Postgres needs a trigram index here (CREATE EXTENSION pg_trgm, then a GIN index on the column with gin_trgm_ops)."
+        "content": "1. Install Postgres on your VM, set shared_preload_libraries = 'pg_stat_statements' in postgresql.conf and restart Postgres. 2. Create the datadog user and grants from Datadog's Postgres DBM setup page, which gives you the exact SQL (CREATE USER datadog, GRANT pg_monitor TO datadog and an explain-plan function). 3. Configure the Postgres check (above). 4. Restart the Agent and confirm the postgres check is OK in sudo datadog-agent status. 5. Point order-service at Postgres with Spring Data JPA and add one deliberately bad query: a LIKE '%x%' on an unindexed column over 100,000 rows. 6. In APM > Database Monitoring, find the bad query, open its explain plan, see the sequential scan, add an index that can serve it and watch the duration drop. Because the pattern starts with %, an ordinary (B-tree) index can't be used — Postgres needs a trigram index here (CREATE EXTENSION pg_trgm, then a GIN index on the column with gin_trgm_ops). Search for a term of at least 3 characters: trigrams are 3-letter chunks, so a 1- or 2-letter pattern gets little help from the index."
       }
     ]
   },
@@ -246,7 +246,7 @@ export const datadogLessons: Lesson[] = [
     "sections": [
       {
         "heading": "Why should you know this?",
-        "content": "Sometimes you need one more log line in production, right now, and a redeploy takes an hour. Use case 1: Payments over $500 fail intermittently and you need to see the arguments without a restart. Use case 2: You want to count how often an exception is thrown, without shipping new code. Use case 3: A stack trace needs to point at the real source line in your Git repository. Dynamic Instrumentation adds log lines, captures variable values and adds spans and metrics to running Java code, without a redeploy or restart."
+        "content": "Sometimes you need one more log line in production, right now, and a redeploy takes an hour. Use case 1: Payments over $500 fail intermittently and you need to see the arguments without a restart. Use case 2: You want to count how often an exception is thrown, without shipping new code. Use case 3: A stack trace needs to point at the real source line in your Git repository. Dynamic Instrumentation adds log lines, captures variable values and adds spans and metrics to running Java code. After a one-time restart to switch it on, each new probe needs no redeploy or restart."
       },
       {
         "heading": "Concepts",
@@ -268,7 +268,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Metric types: count (things that happened), gauge (a value right now), histogram and distribution (the spread of values, with percentiles). Use distributions for latencies. Three ways to send: DogStatsD (UDP port 8125 to the local Agent, fastest and most common), the HTTP API (from scripts or serverless), and OpenMetrics/Prometheus (the Agent scrapes a /metrics endpoint). Cardinality = cost: each unique combination of metric name and tag values is one billable custom metric. Tagging by user_id or order_id can create millions. Tag by low-cardinality things such as env, region and payment_method. Metrics without Limits lets you choose which tags stay queryable, to cut cost after the fact."
+        "content": "Metric types: count (things that happened), gauge (a value right now), histogram and distribution (the spread of values, with percentiles). Use distributions for latencies. Three ways to send: DogStatsD (UDP port 8125 to the local Agent, fastest and most common, because the app fires the metric off without waiting for a reply), the HTTP API (from scripts or serverless), and OpenMetrics/Prometheus (the Agent scrapes a /metrics endpoint). Cardinality = cost: each unique combination of metric name and tag values is one billable custom metric. Tagging by user_id or order_id can create millions. Tag by low-cardinality things such as env, region and payment_method. Metrics without Limits lets you choose which tags stay queryable, to cut cost after the fact."
       },
       {
         "heading": "DogStatsD from Java",
@@ -348,7 +348,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Correlation, access and cost",
-        "content": "With dd.logs.injection=true, every log line gets dd.trace_id and dd.span_id, so you can jump from a trace to its exact logs. Restriction queries and roles decide who can see which logs (for example only the payments team sees service:payment), and Sensitive Data Scanner masks card numbers and emails. Logs to metrics: generate a metric (count of status:error by service) and keep it 15 months while the raw logs expire in 15 days, for cheap long-term trends. Flex Logs and archives to S3 keep logs searchable or rehydratable at lower cost."
+        "content": "With dd.logs.injection=true, every log line gets dd.trace_id and dd.span_id, so you can jump from a trace to its exact logs. Restriction queries and roles decide who can see which logs (for example only the payments team sees service:payment), and Sensitive Data Scanner masks card numbers and emails. Logs to metrics: generate a metric (count of status:error by service) and keep it 15 months while the raw logs expire with the index (for example after 15 days; retention depends on your plan), for cheap long-term trends. Flex Logs and archives to S3 keep logs searchable or rehydratable at lower cost."
       },
       {
         "heading": "Tailing log files",
@@ -376,7 +376,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Alert coverage strategy",
-        "content": "Alert on symptoms users feel (error rate, latency, availability), not on every cause (CPU 80%); causes go on dashboards. Use two levels: page (wake someone up: SLO burn, site down) and notify (Slack or a ticket: disk 80%, certificate expires in 14 days). Every alert has an owner, a runbook link and a clear title saying what, where and how bad. Reduce noise with evaluation windows longer than one blip, recovery thresholds, no-data handling, grouping (multi-alert by service instead of one alert per host) and downtimes during maintenance."
+        "content": "Alert on symptoms users feel (error rate, latency, availability), not on every cause (CPU 80%); causes go on dashboards. Use two levels: page (wake someone up: SLO burn, site down) and notify (Slack or a ticket: disk 80%, certificate expires in 14 days). Every alert has an owner, a runbook link and a clear title saying what, where and how bad. Reduce noise with evaluation windows longer than one blip, recovery thresholds, no-data handling (deciding whether a metric that stops reporting should alert, so a dead host isn't silently ignored), grouping (multi-alert by service instead of one alert per host) and downtimes during maintenance."
       },
       {
         "heading": "Monitor types",
@@ -407,7 +407,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Concepts",
-        "content": "Locations: managed public locations around the world, or a private location (a Docker container you run) to test internal apps. Frequency and retries: test every 1 to 5 minutes for critical paths, and require 2 failing locations before alerting to avoid false alarms. APM link: synthetic requests produce real traces, so a failed test opens straight into the backend trace. Cost: billed per test run. A browser test every minute from 5 locations is about 216,000 runs a month, so start slow."
+        "content": "Locations: managed public locations around the world, or a private location (a Docker container you run) to test internal apps. Frequency and retries: test every 1 to 5 minutes for critical paths, and require 2 failing locations before alerting to avoid false alarms: a network blip near one test location fails the test there even though your app is fine. APM link: synthetic requests produce real traces, so a failed test opens straight into the backend trace. Cost: billed per test run. A browser test every minute from 5 locations is about 216,000 runs a month, so start slow."
       },
       {
         "heading": "Hands-on lab: API, multistep, SSL and browser tests",
@@ -429,7 +429,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "DORA metrics",
-        "content": "1. Deployment frequency — how often you ship to production; elite teams deploy on demand, many times per day. 2. Lead time for changes — commit to production; elite teams take under one day. 3. Change failure rate — deploys that cause an incident; elite teams are low, roughly 0 to 15%. 4. Time to restore service — incident to recovery; elite teams take under one hour. Datadog calculates them from deployment events (from CI or the datadog-ci CLI), Git metadata and incidents (from Datadog Incident Management or PagerDuty). Change failure rate needs both deployments and incidents."
+        "content": "1. Deployment frequency — how often you ship to production; elite teams deploy on demand, many times per day. 2. Lead time for changes — commit to production; elite teams take under one day. 3. Change failure rate — deploys that cause an incident; elite teams are low, roughly 0 to 15%. 4. Time to restore service — incident to recovery; elite teams take under one hour. These are DORA's classic elite bands; newer DORA reports regroup teams each year and rename the last metric (failed deployment recovery time), so treat the numbers as rough targets. Datadog calculates them from deployment events (from CI or the datadog-ci CLI), Git metadata and incidents (from Datadog Incident Management or PagerDuty). Change failure rate needs both deployments and incidents."
       },
       {
         "heading": "Hands-on lab: pipelines and DORA",
@@ -516,7 +516,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Cost-saving tips: AWS and GCP",
-        "content": "Use one t3.small (or a free-tier t3.micro for non-Java labs) and stop it when you are not studying; stopped instances only cost for disk. Set an AWS Budget alert and a GCP budget alert at $5 on day one. Run Kubernetes labs locally with kind or minikube instead of EKS or GKE (EKS control planes cost about $0.10 per hour even when idle). Skip CloudWatch Metric Streams in labs. In the final week, delete the Forwarder Lambda, log subscriptions, the CloudFormation stack and test VMs."
+        "content": "Use one t3.small (or a free-tier t3.micro for non-Java labs) and stop it when you are not studying; stopped instances only cost for disk. Set an AWS Budget alert and a GCP budget alert at $5 on day one. Run Kubernetes labs locally with kind or minikube instead of EKS or GKE (EKS control planes cost about $0.10 per hour even when idle, and on both you also pay for the worker VMs). Skip CloudWatch Metric Streams in labs. In the final week, delete the Forwarder Lambda, log subscriptions, the CloudFormation stack and test VMs."
       },
       {
         "heading": "Good habits at work",

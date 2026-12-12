@@ -12,7 +12,7 @@ export const javaEngineerLessons: Lesson[] = [
       {
         heading: "Why should you know this?",
         content:
-          "Every line of Java you write sits on top of its type system and operators. If you misjudge how an int divides, how a byte overflows, or how a String compares, the code still compiles — it just gives the wrong answer, quietly. Use case 1: Calculating an order total or a discount percentage — integer division silently drops the decimals unless you know to use double or BigDecimal. Use case 2: Counting records in a batch job that processes millions of rows — an int can overflow past 2.1 billion and turn negative without any error. Use case 3: Comparing a username or status code from a request — using == instead of .equals() on Strings works in testing and then fails in production. The GQ tests these exact rules with short code snippets, so you need to be able to predict the output by reading the code.",
+          "Every line of Java you write sits on top of its type system and operators. If you misjudge how an int divides, how a byte overflows, or how a String compares, the code still compiles — it just gives the wrong answer, quietly. Use case 1: Calculating an order total or a discount percentage — integer division silently drops the decimals unless you know to use double or BigDecimal. Use case 2: Counting records in a batch job that processes millions of rows — an int can overflow past 2.1 billion and turn negative without any error. Use case 3: Comparing a username or status code from a request — using == instead of .equals() on Strings works in testing (where both sides are often the same literal, so the same object) and then fails in production, where the value read from the request is a separate String object, so a correct password or status is rejected. The GQ tests these exact rules with short code snippets, so you need to be able to predict the output by reading the code.",
       },
       {
         heading: "Primitive Types",
@@ -58,19 +58,23 @@ System.out.println(5 / 0);     // throws ArithmeticException`,
       {
         heading: "Increment, Decrement and Compound Assignment",
         content:
-          "x++ (postfix) uses the current value in the expression and then adds 1. ++x (prefix) adds 1 first and then uses the new value. Compound operators like += and *= include a hidden cast back to the variable's type, so they compile in places where the long form would not.",
+          "x++ (postfix) uses the current value in the expression and then adds 1. ++x (prefix) adds 1 first and then uses the new value. Compound operators like += and *= include a hidden cast back to the variable's type, so they compile in places where the long form would not. The catch: that cast can overflow without any error — a byte holding 120 becomes -126 after += 10.",
         code: `int a = 5;
 int b = a++;   // b = 5, a = 6
 int c = ++a;   // a = 7, c = 7
 
 byte small = 10;
 // small = small + 5;  // compile error: small + 5 is an int
-small += 5;            // compiles — same as small = (byte)(small + 5)`,
+small += 5;            // compiles — same as small = (byte)(small + 5)
+
+byte big = 120;
+big += 10;             // no error, but 130 doesn't fit in a byte
+System.out.println(big); // -126`,
       },
       {
         heading: "Type Conversion, Casting and Overflow",
         content:
-          "Widening conversions (byte → short → int → long → float → double) happen automatically because no information is lost. Narrowing conversions need an explicit cast and can lose data: casting a double to an int truncates the decimals, and casting a large int to a byte keeps only the low 8 bits. Arithmetic on byte, short and char is always promoted to int first. Integer overflow does not throw — the value wraps around.",
+          "Widening conversions (byte → short → int → long → float → double) happen automatically because no information is lost. Narrowing conversions need an explicit cast and can lose data: casting a double to an int truncates the decimals, and casting a large int to a byte keeps only the low 8 bits, so (byte) 300 is 44 — a different number, with no error. Arithmetic on byte, short and char is always promoted to int first. Integer overflow does not throw — the value wraps around, because Java does plain fixed-size binary arithmetic and never checks the result (Math.addExact does check, and throws instead).",
         code: `int i = 100;
 long l = i;            // widening: automatic
 double d = 9.99;
@@ -108,7 +112,7 @@ System.out.println("1" + 2 + 3);  // 123  (String first, all concatenation)`,
       {
         heading: "Common Traps",
         content:
-          "Floating-point values are binary approximations, so 0.1 + 0.2 is not exactly 0.3 — use BigDecimal for money. Wrapper objects (Integer, Long) are cached only from -128 to 127, so == between two Integers works for small numbers and fails for larger ones; always use .equals(). Unboxing a null wrapper throws NullPointerException. Math.round returns a long for a double argument.",
+          "Floating-point values are binary approximations, so 0.1 + 0.2 is not exactly 0.3 — use BigDecimal for money, because those tiny errors add up across many calculations and make totals and == checks come out a cent wrong. Wrapper objects (Integer, Long) are cached only from -128 to 127 (Java reuses one object for each small value), so == between two Integers works for small numbers and fails for larger ones; always use .equals(). Unboxing a null wrapper throws NullPointerException, because there is no number inside to take out. Math.round returns a long for a double argument, so int r = Math.round(2.5); does not compile without a cast.",
         code: `System.out.println(0.1 + 0.2);          // 0.30000000000000004
 System.out.println(0.1 + 0.2 == 0.3);   // false
 
@@ -152,7 +156,7 @@ String label = score >= 50 ? "pass" : "fail";`,
       {
         heading: "Classic switch and Fall-Through",
         content:
-          "The classic switch statement uses case labels with a colon. Without a break, execution falls through into the next case — it keeps running the following cases' code until it hits a break or the end. default runs when no case matches. switch works on int-compatible types (byte, short, char, int), their wrappers, String and enums — not on long, double or boolean.",
+          "The classic switch statement uses case labels with a colon. Without a break, execution falls through into the next case — it keeps running the following cases' code until it hits a break or the end. default runs when no case matches. switch works on int-compatible types (byte, short, char, int), their wrappers, String and enums — not on long, double or boolean (switch (id) on a long is a compile error: \"selector type long is not allowed\"). Since Java 21, switch can also match an object by its type with patterns (case Long l ->), but the primitive long, double and boolean still can't be switched on.",
         code: `int day = 2;
 switch (day) {
     case 1:
@@ -170,7 +174,7 @@ switch (day) {
       {
         heading: "Switch Expressions (Arrow Syntax)",
         content:
-          "Since Java 14, switch can be written with -> arrows. Arrow cases never fall through, several labels can share a case (case 6, 7 ->), and the switch can be used as an expression that returns a value. If a case needs several statements, use a block with yield to return the value. A switch expression must be exhaustive — every possible value must be handled, usually with default.",
+          "Since Java 14, switch can be written with -> arrows. Arrow cases never fall through, several labels can share a case (case 6, 7 ->), and the switch can be used as an expression that returns a value. If a case needs several statements, use a block with yield to return the value. A switch expression must be exhaustive — every possible value must be handled, usually with default — because it has to produce a value whatever the input; an unhandled value would leave the variable with nothing, so the compiler refuses.",
         code: `int day = 6;
 String type = switch (day) {
     case 1, 2, 3, 4, 5 -> "Weekday";
@@ -231,13 +235,19 @@ Status parsed = Status.valueOf("SHIPPED");  // ok
       {
         heading: "Enums with Fields, Constructors and Methods",
         content:
-          "Enums can have fields, a constructor and methods, which lets each constant carry its own data. The constructor is always private (you cannot call new on an enum). In a switch on an enum, case labels use the bare constant name (case PAID, not case Status.PAID). EnumMap and EnumSet are fast collections keyed by enum constants.",
+          "Enums can have fields, a constructor and methods, which lets each constant carry its own data. The constructor is always private (you cannot call new on an enum), so the set of constants can never grow at runtime. In a switch on an enum, case labels usually use the bare constant name (case PAID); before Java 21 the qualified case Status.PAID was a compile error, and since Java 21 it is also allowed. EnumMap and EnumSet are collections keyed by enum constants; they are faster and smaller than HashMap and HashSet because each constant's ordinal works as a ready-made array index.",
         code: `enum Plan {
     FREE(0), PRO(15), TEAM(40);
 
     private final int price;
-    Plan(int price) { this.price = price; }   // implicitly private
-    int getPrice() { return price; }
+
+    Plan(int price) {                  // implicitly private
+        this.price = price;
+    }
+
+    int getPrice() {
+        return price;
+    }
 }
 
 System.out.println(Plan.PRO.getPrice());     // 15
@@ -252,12 +262,19 @@ String describe(Plan p) {
       {
         heading: "Common Traps",
         content:
-          "Forgetting break in a classic switch is the most common bug — the GQ often asks what prints when a case falls through. Off-by-one loop bounds (<= vs <) change the iteration count. ordinal() is based on declaration order, so reordering an enum changes every ordinal — never store ordinals in a database. Switching on a null enum or String throws NullPointerException.",
-        code: `for (int i = 0; i <= 3; i++) { }   // runs 4 times (0,1,2,3)
-for (int i = 0; i < 3; i++) { }    // runs 3 times (0,1,2)
+          "Forgetting break in a classic switch is the most common bug — the GQ often asks what prints when a case falls through. Off-by-one loop bounds (<= vs <) change the iteration count. ordinal() is based on declaration order, so reordering an enum changes every ordinal — never store ordinals in a database: after a reorder, every saved row silently reads back as a different status. Store name() instead. Switching on a null enum or String throws NullPointerException; since Java 21 an arrow switch can handle it with a case null label.",
+        code: `for (int i = 0; i <= 3; i++) {    // runs 4 times (0,1,2,3)
+}
+for (int i = 0; i < 3; i++) {     // runs 3 times (0,1,2)
+}
 
 Status unknown = null;
-// switch (unknown) { ... }        // throws NullPointerException`,
+// switch (unknown) { ... }        // throws NullPointerException
+
+String label = switch (unknown) {  // Java 21+
+    case null -> "no status";        // handles null instead of throwing
+    default -> unknown.name();
+};`,
       },
     ],
   },
@@ -299,7 +316,9 @@ Account a = new Account("Ana");
         code: `public class Account {
     private double balance;           // nobody outside can set this directly
 
-    public double getBalance() { return balance; }
+    public double getBalance() {
+        return balance;
+    }
 
     public void deposit(double amount) {
         if (amount <= 0) {
@@ -315,8 +334,14 @@ Account a = new Account("Ana");
           "A class extends one parent class (Java has single inheritance for classes) and inherits its non-private members. A subclass constructor always calls a parent constructor first — either explicitly with super(...) as the very first line, or implicitly with super() if you leave it out. If the parent has no no-arg constructor, the subclass must call super(...) explicitly or it won't compile. super.method() calls the parent's version of an overridden method.",
         code: `class Animal {
     protected String name;
-    Animal(String name) { this.name = name; }
-    String sound() { return "..."; }
+
+    Animal(String name) {
+        this.name = name;
+    }
+
+    String sound() {
+        return "...";
+    }
 }
 
 class Dog extends Animal {
@@ -335,14 +360,22 @@ System.out.println(new Dog("Rex").sound());  // ... Woof`,
       {
         heading: "Polymorphism: Overriding vs Overloading",
         content:
-          "Overriding is when a subclass provides its own version of an inherited method with the same signature. Which version runs is decided at runtime by the actual object type, not the variable's declared type — this is dynamic dispatch. Overloading is several methods with the same name but different parameter lists in the same class; which one runs is decided at compile time from the argument types. @Override asks the compiler to check you really are overriding something.",
+          "Overriding is when a subclass provides its own version of an inherited method with the same signature. Which version runs is decided at runtime by the actual object type, not the variable's declared type — this is dynamic dispatch. Overloading is several methods with the same name but different parameter lists in the same class; which one runs is decided at compile time from the argument types. @Override asks the compiler to check you really are overriding something — without it, a typo in the name or parameters quietly creates a new method, and the parent's version keeps running.",
         code: `Animal a = new Dog("Rex");       // declared Animal, actual Dog
 System.out.println(a.sound());    // ... Woof  — Dog's version runs
 
 class Printer {
-    void print(int x)    { System.out.println("int"); }
-    void print(double x) { System.out.println("double"); }
-    void print(Object x) { System.out.println("object"); }
+    void print(int x) {
+        System.out.println("int");
+    }
+
+    void print(double x) {
+        System.out.println("double");
+    }
+
+    void print(Object x) {
+        System.out.println("object");
+    }
 }
 
 Printer p = new Printer();
@@ -356,16 +389,28 @@ p.print("hi");    // object`,
           "An abstract class cannot be instantiated and can mix abstract methods (no body, must be implemented by subclasses) with normal methods and state. An interface defines a contract of methods a class promises to provide; a class can implement many interfaces but extend only one class. Use an abstract class when subclasses share code and state; use an interface to define a capability that unrelated classes can share.",
         code: `abstract class Shape {
     abstract double area();                 // subclasses must implement
-    String describe() { return "Area: " + area(); }
+
+    String describe() {
+        return "Area: " + area();
+    }
 }
 
 class Circle extends Shape {
     private final double r;
-    Circle(double r) { this.r = r; }
-    @Override double area() { return Math.PI * r * r; }
+
+    Circle(double r) {
+        this.r = r;
+    }
+
+    @Override
+    double area() {
+        return Math.PI * r * r;
+    }
 }
 
-interface Payable { double amountDue(); }
+interface Payable {
+    double amountDue();
+}
 
 // Shape s = new Shape();   // compile error — abstract
 Shape s = new Circle(2);     // fine`,
@@ -373,14 +418,21 @@ Shape s = new Circle(2);     // fine`,
       {
         heading: "static, final and Hiding vs Overriding",
         content:
-          "static members belong to the class, not to any object, so all instances share them. Static methods are not overridden — a subclass static method with the same signature hides the parent's, and which one runs depends on the declared type, not the object. Fields are also not polymorphic: accessing a field uses the declared type. A final method cannot be overridden and a final class cannot be extended (String is final).",
+          "static members belong to the class, not to any object, so all instances share them. Static methods are not overridden — a subclass static method with the same signature hides the parent's, and which one runs depends on the declared type, not the object. Fields are also not polymorphic: accessing a field uses the declared type. A final method cannot be overridden and a final class cannot be extended (String is final, so no subclass can sneak in a mutable or misbehaving String).",
         code: `class Parent {
     String name = "parent";
-    static String kind() { return "Parent"; }
+
+    static String kind() {
+        return "Parent";
+    }
 }
+
 class Child extends Parent {
     String name = "child";
-    static String kind() { return "Child"; }
+
+    static String kind() {
+        return "Child";
+    }
 }
 
 Parent p = new Child();
@@ -390,14 +442,24 @@ System.out.println(p.kind());   // Parent (static methods are hidden, not overri
       {
         heading: "Common Traps",
         content:
-          "Calling an overridable method from a parent constructor runs the child's version before the child's fields are initialized, so it can see default values. If you override equals() you must also override hashCode(), or HashMap and HashSet will behave incorrectly. A subclass cannot reduce the visibility of an overridden method (public in the parent cannot become private). Overloading resolution prefers widening over boxing, so print(5) picks print(long) before print(Integer).",
+          "Calling an overridable method from a parent constructor runs the child's version before the child's fields are initialized, so it sees default values (null, 0) — and calling a method on that null field throws NullPointerException. If you override equals() you must also override hashCode(): HashMap and HashSet use the hash code to pick where to look, so two equal objects with different hash codes are filed in different places — contains() returns false for an equal copy and a HashSet keeps duplicates. A subclass cannot reduce the visibility of an overridden method (public in the parent cannot become private), because code holding a parent-type variable must still be able to call it. Overloading resolution prefers widening over boxing, so print(5) picks print(long) before print(Integer).",
         code: `class Base {
-    Base() { show(); }               // calls the overridden version
-    void show() { System.out.println("Base"); }
+    Base() {
+        show();                      // calls the overridden version
+    }
+
+    void show() {
+        System.out.println("Base");
+    }
 }
+
 class Derived extends Base {
     private String msg = "ready";
-    @Override void show() { System.out.println(msg); }
+
+    @Override
+    void show() {
+        System.out.println(msg);
+    }
 }
 
 new Derived();   // prints null — msg isn't set yet when Base() runs`,

@@ -14,7 +14,7 @@ export const tpmOrgLessons: Lesson[] = [
       {
         heading: "Structure Types",
         content:
-          "Functional: grouped by discipline (engineering, marketing); deep expertise, but cross-functional work is slow and project managers have little authority. Projectized: teams organised around projects; the PM has high authority, but resources may sit idle between projects. Matrix: people report to both a functional manager and a project/product leader. Divisional: organised by product, region or customer segment. Flat/networked: few management layers, fast but can blur accountability. Product-aligned teams (e.g. Spotify-style squads and tribes) are common in tech.",
+          "Functional: grouped by discipline (engineering, marketing); deep expertise, but cross-functional work is slow (every hand-off crosses into another manager's priorities) and project managers have little authority. Projectized: teams organised around projects; the PM has high authority, but resources may sit idle between projects. Matrix: people report to both a functional manager and a project/product leader. Divisional: organised by product, region or customer segment. Flat/networked: few management layers, fast but can blur accountability. Product-aligned teams (e.g. Spotify-style squads and tribes) are common in tech.",
       },
       {
         heading: "Matrix Organisations",
@@ -29,7 +29,7 @@ export const tpmOrgLessons: Lesson[] = [
       {
         heading: "Working Across Functions",
         content:
-          "TPMs often lead without formal authority. Build influence through credibility (knowing the details), relationships, shared goals, and making others successful. Clarify decision rights with RACI (Responsible, Accountable, Consulted, Informed) or DACI (Driver, Approver, Contributors, Informed) — exactly one Accountable/Approver per decision. Understand informal networks — who actually influences decisions — not just the org chart.",
+          "TPMs often lead without formal authority. Build influence through credibility (knowing the details), relationships, shared goals, and making others successful. Clarify decision rights with RACI (Responsible, Accountable, Consulted, Informed) or DACI (Driver, Approver, Contributors, Informed) — exactly one Accountable/Approver per decision: with two, each waits for (or overrules) the other; with none, nothing gets decided. Understand informal networks — who actually influences decisions — not just the org chart.",
       },
     ],
   },
@@ -50,7 +50,7 @@ export const tpmOrgLessons: Lesson[] = [
       {
         heading: "OKRs and KPIs",
         content:
-          "OKRs: an Objective (qualitative, ambitious) with 2–5 Key Results (measurable outcomes, not tasks). 'Launch the new search' is a task; 'Increase search-to-purchase conversion from 12% to 15%' is a key result. OKRs are often set quarterly; stretch OKRs aim for ~70% achievement. KPIs (Key Performance Indicators) are ongoing health metrics (uptime, NPS, revenue). Distinguish leading indicators (predictive, e.g. trial signups) from lagging indicators (results, e.g. revenue).",
+          "OKRs: an Objective (qualitative, ambitious) with 2–5 Key Results (measurable outcomes, not tasks). 'Launch the new search' is a task; 'Increase search-to-purchase conversion from 12% to 15%' is a key result. OKRs are often set quarterly; stretch OKRs aim for ~70% achievement — if a team always hits 100%, its goals weren't ambitious enough. KPIs (Key Performance Indicators) are ongoing health metrics (uptime, NPS, revenue). Distinguish leading indicators (predictive, e.g. trial signups) from lagging indicators (results, e.g. revenue): by the time a lagging indicator moves it's too late to change the result, so leading ones are what you can act on.",
       },
       {
         heading: "Strategic Analysis Tools",
@@ -89,7 +89,7 @@ Feature B: (1,000 × 3 × 1.0) / 2 = 1,500   → A scores higher`,
       {
         heading: "Managing Expectations",
         content:
-          "Set expectations early and in writing: scope, timeline, what 'done' means and known risks. Communicate bad news early with context and options — surprises are worse than bad news. Under-promise and over-deliver is safer than the reverse. Confirm understanding by summarising decisions and action items after meetings. Escalate in a structured way: issue, impact, options, recommendation, decision needed by when.",
+          "Set expectations early and in writing: scope, timeline, what 'done' means and known risks. Communicate bad news early with context and options — surprises are worse than bad news. Under-promise and over-deliver is safer than the reverse — beating a promise builds trust, missing one spends it. Confirm understanding by summarising decisions and action items after meetings. Escalate in a structured way: issue, impact, options, recommendation, decision needed by when.",
       },
       {
         heading: "Building Influential Relationships",
@@ -111,7 +111,7 @@ Feature B: (1,000 × 3 × 1.0) / 2 = 1,500   → A scores higher`,
         heading: "Decision Frameworks",
         content:
           "One-way vs two-way doors (Amazon): irreversible decisions deserve careful analysis; reversible ones should be made quickly. The OODA loop (Observe, Orient, Decide, Act) supports fast iteration. The Cynefin framework sorts situations into clear, complicated, complex and chaotic — in chaos, act first to stabilise, then sense and respond. Decision matrices score options against weighted criteria. RAPID/DACI clarify who recommends, agrees, decides and executes.",
-        code: `Weighted decision matrix (score 1–5 × weight)
+        code: `Weighted decision matrix (score 1–5 × weight; 5 = best, so Risk 4 = low risk)
 Criteria       Weight  Option A  Option B
 Time to ship     0.4      4         2
 Risk             0.3      2         4
@@ -121,17 +121,17 @@ Total                   3.1       2.9   → Option A`,
       {
         heading: "Evaluating Trade-offs Under Uncertainty",
         content:
-          "Define the decision and its deadline, identify options (always include 'do nothing'), list criteria, gather just enough data, and assess risks and consequences. Use expected value thinking for uncertain outcomes. Beware biases: sunk cost fallacy (continuing because of past investment), anchoring, confirmation bias, groupthink and overconfidence. A pre-mortem exposes risks; a 'disagree and commit' norm prevents endless debate.",
+          "Define the decision and its deadline, identify options (always include 'do nothing' — it's the baseline every other option must beat), list criteria, gather just enough data, and assess risks and consequences. Use expected value thinking for uncertain outcomes. Beware biases: sunk cost fallacy (continuing because of past investment), anchoring, confirmation bias, groupthink and overconfidence. A pre-mortem exposes risks; a 'disagree and commit' norm prevents endless debate.",
       },
       {
         heading: "When to Escalate",
         content:
-          "Escalate when a decision exceeds your authority, affects other teams or budgets significantly, involves legal/ethical/security risk, or when you're blocked and options are exhausted. Escalate early, not as a last resort, and bring the problem, impact, options and a recommendation. Escalation isn't failure — late escalation is. Define escalation paths and thresholds in advance.",
+          "Escalate when a decision exceeds your authority, affects other teams or budgets significantly, involves legal/ethical/security risk, or when you're blocked and options are exhausted. Escalate early, not as a last resort, and bring the problem, impact, options and a recommendation. Escalation isn't failure — late escalation is, because by then the cheap options (moving a date, borrowing people) are gone. Define escalation paths and thresholds in advance.",
       },
       {
         heading: "Communicating Decisions",
         content:
-          "State the decision, the reasoning, alternatives considered, who decided, and what happens next. Document it (decision log or Architecture Decision Record) so it isn't relitigated. Communicate to everyone affected, acknowledge concerns, and set a point to revisit if new information emerges. In incidents, a single incident commander makes calls while others execute and communicate.",
+          "State the decision, the reasoning, alternatives considered, who decided, and what happens next. Document it (decision log or Architecture Decision Record) so it isn't relitigated. Communicate to everyone affected, acknowledge concerns, and set a point to revisit if new information emerges. In incidents, a single incident commander makes calls while others execute and communicate — two people giving orders means conflicting fixes and lost minutes while the outage continues.",
       },
     ],
   },
@@ -147,12 +147,12 @@ Total                   3.1       2.9   → Option A`,
       {
         heading: "Building a Budget",
         content:
-          "Estimate costs bottom-up from the WBS: labour (people × rates × time), infrastructure and cloud, licences and tools, vendors and contractors, hardware, travel and training. Add a contingency reserve for identified risks (managed by the PM) and a management reserve for unknown unknowns (controlled by management). The cost baseline is the approved, time-phased budget excluding management reserve. CapEx (capital expenditure, e.g. building a long-lived asset) vs OpEx (operating expenses, e.g. subscriptions) affects how costs are accounted.",
+          "Estimate costs bottom-up from the WBS: labour (people × rates × time), infrastructure and cloud, licences and tools, vendors and contractors, hardware, travel and training. Add a contingency reserve for identified risks (managed by the PM) and a management reserve for unknown unknowns (controlled by management). The cost baseline is the approved, time-phased budget excluding management reserve. CapEx (capital expenditure, e.g. building a long-lived asset) vs OpEx (operating expenses, e.g. subscriptions) affects how costs are accounted: CapEx is spread over the asset's useful life, OpEx counts in full in the year it's spent — so the same project can look very different in this year's numbers, and often comes out of a different budget.",
       },
       {
         heading: "Earned Value Management",
         content:
-          "Planned Value (PV) is the budgeted cost of work scheduled; Earned Value (EV) is the budgeted cost of work actually completed; Actual Cost (AC) is what was spent. Cost Variance CV = EV − AC (negative = over budget). Schedule Variance SV = EV − PV (negative = behind schedule). CPI = EV / AC and SPI = EV / PV (below 1.0 is bad). Estimate at Completion EAC = BAC / CPI when current cost performance is expected to continue.",
+          "Planned Value (PV) is the budgeted cost of work scheduled; Earned Value (EV) is the budgeted cost of work actually completed; Actual Cost (AC) is what was spent. Cost Variance CV = EV − AC (negative = over budget). Schedule Variance SV = EV − PV (negative = behind schedule). CPI = EV / AC and SPI = EV / PV (below 1.0 is bad: a CPI of 0.8 means each $1 spent delivers only 80 cents of planned work). Estimate at Completion EAC = BAC / CPI when current cost performance is expected to continue.",
         code: `BAC = $200k   PV = $100k   EV = $80k   AC = $100k
 CV  = 80 − 100 = −$20k (over budget)     CPI = 80/100 = 0.8
 SV  = 80 − 100 = −$20k (behind schedule) SPI = 80/100 = 0.8
@@ -166,7 +166,7 @@ EAC = 200 / 0.8 = $250k`,
       {
         heading: "Vendor Contracts",
         content:
-          "Fixed-price contracts put cost risk on the vendor but need well-defined scope. Time & materials contracts are flexible but put cost risk on the buyer. Cost-reimbursable contracts pay costs plus a fee. Statements of Work (SOW) define deliverables, acceptance criteria, milestones and payment terms. Manage vendors with SLAs, regular reviews and change orders for scope changes; verify deliverables before approving payment.",
+          "Fixed-price contracts put cost risk on the vendor but need well-defined scope. Time & materials contracts are flexible but put cost risk on the buyer. Cost-reimbursable contracts pay costs plus a fee. Statements of Work (SOW) define deliverables, acceptance criteria, milestones and payment terms. Manage vendors with SLAs, regular reviews and change orders for scope changes; verify deliverables before approving payment — once you've paid, you've lost your main leverage to get defects fixed.",
       },
     ],
   },
@@ -182,7 +182,7 @@ EAC = 200 / 0.8 = $250k`,
       {
         heading: "Analysing Workflows",
         content:
-          "Map the current state before changing anything: process maps, swimlane diagrams, and value stream mapping (VSM), which shows each step's process time and wait time. Flow efficiency = active work time ÷ total lead time — often below 15% in knowledge work, meaning most time is waiting. Gather data (cycle time, queue sizes, rework rates) and talk to the people doing the work (go to the gemba).",
+          "Map the current state before changing anything — otherwise you risk speeding up a step that wasn't the slow one: process maps, swimlane diagrams, and value stream mapping (VSM), which shows each step's process time and wait time. Flow efficiency = active work time ÷ total lead time — often below 15% in knowledge work, meaning most time is waiting. Gather data (cycle time, queue sizes, rework rates) and talk to the people doing the work (go to the gemba).",
       },
       {
         heading: "Finding Bottlenecks and Waste",
@@ -200,7 +200,7 @@ Cut WIP to 15 → 1.5 weeks (at the same throughput)`,
       {
         heading: "Measuring Impact",
         content:
-          "Define a baseline and target before changing anything. Useful delivery metrics: DORA's four keys (deployment frequency, lead time for changes, change failure rate, time to restore service), cycle time, throughput and WIP. Run changes as experiments, measure results, and keep or revert. Beware Goodhart's Law — when a measure becomes a target, it ceases to be a good measure — so pair metrics (speed with quality) and focus on outcomes.",
+          "Define a baseline and target before changing anything — without a 'before' number you can't show the change helped. Useful delivery metrics: DORA's four keys (deployment frequency, lead time for changes, change failure rate, time to restore service), cycle time, throughput and WIP. Run changes as experiments, measure results, and keep or revert. Beware Goodhart's Law — when a measure becomes a target, it ceases to be a good measure — so pair metrics (speed with quality) and focus on outcomes.",
       },
     ],
   },
@@ -221,7 +221,7 @@ Cut WIP to 15 → 1.5 weeks (at the same throughput)`,
       {
         heading: "Testing Strategy",
         content:
-          "Follow the test pyramid: many unit tests, fewer integration tests, few end-to-end tests. Shift left: involve QA in requirements, automate tests in CI, and test early. Include non-functional testing (performance, security, accessibility) and define entry/exit criteria for releases. Quality is the whole team's responsibility, not just QA's.",
+          "Follow the test pyramid: many unit tests, fewer integration tests, few end-to-end tests — unit tests are fast and point straight at the broken code, while end-to-end tests are slow, costly to maintain and fail for many reasons. Shift left: involve QA in requirements, automate tests in CI, and test early, because a defect caught in requirements or code review costs far less to fix than one found just before (or after) release. Include non-functional testing (performance, security, accessibility) and define entry/exit criteria for releases. Quality is the whole team's responsibility, not just QA's.",
       },
       {
         heading: "Code Reviews and Quality Gates",
@@ -231,12 +231,12 @@ Cut WIP to 15 → 1.5 weeks (at the same throughput)`,
       {
         heading: "Technical Debt",
         content:
-          "Technical debt is the future cost of shortcuts — deliberate (we'll ship now and refactor) or accidental (we didn't know better). Like financial debt, it accrues 'interest' as slower delivery and more defects. Make it visible (a debt register, tagged backlog items), quantify impact where possible (time lost, incident rates), and reserve capacity to pay it down (e.g. 15–20% per sprint). Prioritise debt in areas that change frequently.",
+          "Technical debt is the future cost of shortcuts — deliberate (we'll ship now and refactor) or accidental (we didn't know better). Like financial debt, it accrues 'interest' as slower delivery and more defects. Make it visible (a debt register, tagged backlog items), quantify impact where possible (time lost, incident rates), and reserve capacity to pay it down (e.g. 15–20% per sprint). Prioritise debt in areas that change frequently — that's where the 'interest' is paid every time someone touches the code; debt in code nobody changes costs little.",
       },
       {
         heading: "Quality Metrics",
         content:
-          "Track defect escape rate, defect density, change failure rate, mean time to restore, test coverage (as a signal, not a goal), customer-reported issues and SLO compliance. Use control charts to see whether a process is stable, and root cause analysis on escaped defects to improve the process.",
+          "Track defect escape rate, defect density, change failure rate, mean time to restore, test coverage (as a signal, not a goal — set a coverage target and people write tests that run code without checking its results), customer-reported issues and SLO compliance. Use control charts to see whether a process is stable, and root cause analysis on escaped defects to improve the process.",
       },
     ],
   },
@@ -257,17 +257,17 @@ Cut WIP to 15 → 1.5 weeks (at the same throughput)`,
       {
         heading: "Managing Resistance",
         content:
-          "Resistance usually comes from fear of loss (status, competence, control), lack of understanding, or past bad experiences. Address it by explaining the why (not just the what), involving people early, listening to concerns, identifying change champions in each team, and showing quick wins. Leaders must visibly sponsor the change. Treat resistance as information about what's missing.",
+          "Resistance usually comes from fear of loss (status, competence, control), lack of understanding, or past bad experiences. Address it by explaining the why (not just the what), involving people early, listening to concerns, identifying change champions in each team, and showing quick wins. Leaders must visibly sponsor the change — people copy what leaders do, so a director who keeps using the old spreadsheet tells everyone the change is optional. Treat resistance as information about what's missing.",
       },
       {
         heading: "Training and Communication",
         content:
-          "Run a stakeholder impact assessment: who is affected and how much. Plan communication in waves (announce, explain, prepare, launch, reinforce) through multiple channels. Train with role-based, hands-on sessions close to go-live, plus documentation, FAQs, office hours and super-users. Measure adoption: usage rates, proficiency, support tickets, and feedback.",
+          "Run a stakeholder impact assessment: who is affected and how much. Plan communication in waves (announce, explain, prepare, launch, reinforce) through multiple channels. Train with role-based, hands-on sessions close to go-live (skills learned weeks earlier are forgotten by the time they're needed), plus documentation, FAQs, office hours and super-users. Measure adoption: usage rates, proficiency, support tickets, and feedback.",
       },
       {
         heading: "Transition Strategies",
         content:
-          "Big-bang cutover switches everyone at once — simple, but risky. Phased rollout moves groups or features in stages. Parallel running operates old and new systems together for a period — safer but costly. Pilot launches start with a small group to learn first. Feature flags and canary releases do the same for software. Every cutover needs a plan with go/no-go criteria, data migration and validation, rollback steps, hypercare support after launch, and a decommission plan for the old system.",
+          "Big-bang cutover switches everyone at once — simple, but risky: if it fails, everyone is affected at the same moment. Phased rollout moves groups or features in stages. Parallel running operates old and new systems together for a period — safer (you can compare results and fall back) but costly, because every transaction is entered and checked twice. Pilot launches start with a small group to learn first. Feature flags and canary releases do the same for software. Every cutover needs a plan with go/no-go criteria, data migration and validation, rollback steps, hypercare support after launch, and a decommission plan for the old system.",
       },
     ],
   },

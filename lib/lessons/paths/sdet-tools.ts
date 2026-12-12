@@ -14,7 +14,7 @@ export const sdetToolsLessons: Lesson[] = [
       {
         heading: "Classes, Fields and Objects",
         content:
-          "A class is a blueprint defining fields (state) and methods (behaviour). new creates an object (instance) on the heap and returns a reference to it. Instance fields get default values if not set: 0 for numbers, false for boolean, null for references. Static fields belong to the class and are shared by all instances.",
+          "A class is a blueprint defining fields (state) and methods (behaviour). new creates an object (instance) on the heap and returns a reference to it. Instance fields get default values if not set: 0 for numbers, false for boolean, null for references. Static fields belong to the class and are shared by all instances — change one through any object and every object sees the new value.",
         code: `public class LoginPage {
     private final WebDriver driver;      // instance field
     private static int created = 0;      // shared by all LoginPage objects
@@ -35,7 +35,7 @@ LoginPage page = new LoginPage(driver);  // object created, constructor runs`,
       {
         heading: "Overloading and this() Chaining",
         content:
-          "Constructors can be overloaded (different parameter lists). One constructor can call another with this(...), which must be the first statement. This keeps defaults in one place.",
+          "Constructors can be overloaded (different parameter lists). One constructor can call another with this(...), which must be the first statement. This keeps defaults in one place: to change the default email you edit one line, not every constructor.",
         code: `public class User {
     private final String email;
     private final String role;
@@ -66,7 +66,7 @@ class DashboardPage extends BasePage {
       {
         heading: "Initialisation Order",
         content:
-          "When a class is first loaded, static fields and static blocks run once, top to bottom. For each new object: the superclass constructor runs first, then the subclass's instance field initialisers and instance blocks, then the rest of the subclass constructor body. final fields must be assigned exactly once — by the end of every constructor.",
+          "When a class is first loaded, static fields and static blocks run once, top to bottom. For each new object: the superclass constructor runs first, then the subclass's instance field initialisers and instance blocks, then the rest of the subclass constructor body. final fields must be assigned exactly once — by the end of every constructor, or the class doesn't compile.",
       },
     ],
   },
@@ -99,7 +99,7 @@ Stream.iterate(1, n -> n * 2).limit(5).forEach(System.out::println); // 1 2 4 8 
       {
         heading: "Terminal Operations",
         content:
-          "forEach, collect, toList, count, reduce, min/max, findFirst/findAny (return Optional), anyMatch/allMatch/noneMatch (short-circuit booleans), and sum/average on primitive streams. reduce combines elements with an identity and an accumulator. mapToInt/mapToDouble give IntStream/DoubleStream with sum(), average() and summaryStatistics().",
+          "forEach, collect, toList, count, reduce, min/max, findFirst/findAny (return Optional, which is empty when nothing matches instead of null), anyMatch/allMatch/noneMatch (short-circuit booleans), and sum/average on primitive streams. reduce combines elements with an identity and an accumulator. mapToInt/mapToDouble give IntStream/DoubleStream with sum(), average() and summaryStatistics().",
         code: `int total = orders.stream().mapToInt(Order::qty).sum();
 boolean allSorted = IntStream.range(1, prices.size())
     .allMatch(i -> prices.get(i - 1) <= prices.get(i));
@@ -118,7 +118,7 @@ String csv = names.stream().collect(Collectors.joining(","));`,
       {
         heading: "Pitfalls",
         content:
-          "Don't modify the source collection inside a pipeline. Avoid side effects in map/filter; use forEach or collect for results. flatMap flattens nested collections (List<List<T>> → Stream<T>). Parallel streams (parallelStream()) can speed CPU-heavy work on large data but add overhead and break code with shared mutable state — rarely useful in test code.",
+          "Don't modify the source collection inside a pipeline — adding to a list while streaming it typically throws ConcurrentModificationException. Avoid side effects in map/filter: they may run fewer times than you expect (laziness, short-circuiting) or in any order in parallel; use forEach or collect for results. flatMap flattens nested collections (List<List<T>> → Stream<T>). Parallel streams (parallelStream()) can speed CPU-heavy work on large data but add thread overhead and give wrong results or exceptions when threads change shared mutable state (e.g. an ArrayList outside the stream). They're rarely useful in test code, where time is spent waiting for browsers and networks, not CPU.",
       },
     ],
   },
@@ -159,12 +159,12 @@ vuser_end()   { /* logout once */           return 0; }`,
       {
         heading: "Recording and Replay",
         content:
-          "Recording captures the traffic between client and server while you perform the flow, generating functions like web_url, web_submit_data and web_custom_request. Recording modes include HTML-based (one step per page) and URL-based (one step per resource). After recording, replay in VuGen to verify the script works for a single user, using the replay log and Snapshot view to compare recorded vs replayed responses. A script that replays successfully once is still not ready for load — it usually needs correlation and parameterisation.",
+          "Recording captures the traffic between client and server while you perform the flow, generating functions like web_url, web_submit_data and web_custom_request. Recording modes include HTML-based (one step per page) and URL-based (one step per resource). After recording, replay in VuGen to verify the script works for a single user, using the replay log and Snapshot view to compare recorded vs replayed responses. A script that replays successfully once is still not ready for load — it still sends the recorded session values and the same user data every time, so it usually needs correlation and parameterisation.",
       },
       {
         heading: "Run-time Settings",
         content:
-          "Run-time settings control how the script behaves: number of iterations and pacing (delay between iterations), think time handling (replay as recorded, ignore, multiply, random %), logging level (disable extended logging under load), browser emulation and caching, and network speed simulation. Settings in VuGen apply to debugging; the Controller can override them per group.",
+          "Run-time settings control how the script behaves: number of iterations and pacing (delay between iterations), think time handling (replay as recorded, ignore, multiply, random %), logging level (disable extended logging under load: writing detailed logs for hundreds of Vusers eats load-generator CPU and disk and slows the measured times), browser emulation and caching, and network speed simulation. Settings in VuGen apply to debugging; the Controller can override them per group.",
       },
     ],
   },
@@ -200,7 +200,7 @@ web_submit_data("Login", ..., "Name=csrf", "Value={CsrfToken}", ENDITEM, LAST);`
       {
         heading: "Transactions",
         content:
-          "Transactions measure the response time of a business step. Wrap the requests with lr_start_transaction and lr_end_transaction; the end status can be LR_AUTO, LR_PASS or LR_FAIL. Analysis reports average, 90th percentile and max times per transaction. Don't include think time inside a transaction (or exclude it), or response times will be inflated.",
+          "Transactions measure the response time of a business step. Wrap the requests with lr_start_transaction and lr_end_transaction; the end status can be LR_AUTO, LR_PASS or LR_FAIL. Analysis reports average, 90th percentile and max times per transaction. Don't include think time inside a transaction: the user's pause is added to the measured time, so a 1-second search with 8 seconds of think time inside reports about 9 seconds (if you can't avoid it, exclude think time in Analysis).",
         code: `lr_start_transaction("02_Search");
 web_submit_data("Search", ..., LAST);
 lr_end_transaction("02_Search", LR_AUTO);`,
@@ -208,12 +208,12 @@ lr_end_transaction("02_Search", LR_AUTO);`,
       {
         heading: "Think Time and Pacing",
         content:
-          "Think time (lr_think_time(seconds)) simulates the pause a real user takes between actions, keeping load realistic. Pacing controls the time between iterations. Without think time, a few Vusers generate unrealistically high request rates; with it, you need more Vusers to reach the target throughput.",
+          "Think time (lr_think_time(seconds)) simulates the pause a real user takes between actions, keeping load realistic. Pacing controls the time between iterations. Without think time, a few Vusers fire requests back-to-back, a request rate no real user population produces, so results don't predict production; with it, each Vuser sends less often, so you need more Vusers to reach the target throughput.",
       },
       {
         heading: "Checkpoints and Error Handling",
         content:
-          "A request can return HTTP 200 with an error page. Text checks (web_reg_find with Text= registered before the request) verify the expected content is present and fail the step if it isn't. Combine with lr_error_message and lr_exit or conditional logic for robust scripts. lr_output_message and lr_log_message help debugging.",
+          "A request can return HTTP 200 with an error page. Text checks (web_reg_find with Text= registered before the request) verify the expected content is present and fail the step if it isn't. Add SaveCount and it stores the number of matches instead of failing, so you test the count yourself, as below. Combine with lr_error_message and lr_exit or conditional logic for robust scripts. lr_output_message and lr_log_message help debugging.",
         code: `web_reg_find("Text=Welcome back", "SaveCount=WelcomeCount", LAST);
 web_submit_data("Login", ..., LAST);
 if (atoi(lr_eval_string("{WelcomeCount}")) == 0) lr_error_message("Login failed for %s", lr_eval_string("{Username}"));`,
@@ -246,17 +246,17 @@ if (atoi(lr_eval_string("{WelcomeCount}")) == 0) lr_error_message("Login failed 
       {
         heading: "Execution and Monitoring",
         content:
-          "The Controller distributes Vuser groups across Load Generators (keep generator CPU/memory below ~70–80%, or the generator becomes the bottleneck). During the run, monitor running Vusers, transaction response times, hits per second, throughput, errors, and server resources (CPU, memory, disk, network, DB metrics) via monitors or APM tools. Run from a network location representative of real users.",
+          "The Controller distributes Vuser groups across Load Generators (keep generator CPU/memory below ~70–80%, or the generator becomes the bottleneck: it sends requests late and reads responses slowly, so the times it records look worse than the application really is). During the run, monitor running Vusers, transaction response times, hits per second, throughput, errors, and server resources (CPU, memory, disk, network, DB metrics) via monitors or APM tools. Run from a network location representative of real users — load sent from inside the data centre skips the network delay real users have, so response times look better than they will be.",
       },
       {
         heading: "Analysing Results",
         content:
-          "Key metrics: transaction response time (average, and especially 90th/95th percentile), throughput (bytes per second), hits per second, transactions per second, error rate, and running Vusers. Correlate graphs — e.g. response times rise exactly when CPU saturates, or throughput plateaus while hits keep rising (a bottleneck). Compare against SLAs and the baseline from previous runs. Use the Analysis tool's merged and correlated graphs and the summary report.",
+          "Key metrics: transaction response time (average, and especially 90th/95th percentile, because an average hides the slow responses that one user in ten still gets), throughput (bytes per second), hits per second, transactions per second, error rate, and running Vusers. Correlate graphs — e.g. response times rise exactly when CPU saturates, or throughput plateaus while hits keep rising (a bottleneck). Compare against SLAs and the baseline from previous runs. Use the Analysis tool's merged and correlated graphs and the summary report.",
       },
       {
         heading: "Good Practice",
         content:
-          "Agree on measurable non-functional requirements first (e.g. 95% of searches under 2 s at 500 concurrent users). Use production-like environments and data volumes. Run a baseline (single user, then small load) before the big test. Change one thing at a time between runs, and re-run to confirm results are repeatable.",
+          "Agree on measurable non-functional requirements first (e.g. 95% of searches under 2 s at 500 concurrent users). Use production-like environments and data volumes. Run a baseline (single user, then small load) before the big test, to catch script errors cheaply and have a reference to compare against. Change one thing at a time between runs, or you can't tell which change caused a difference, and re-run to confirm results are repeatable.",
       },
     ],
   },
@@ -272,7 +272,7 @@ if (atoi(lr_eval_string("{WelcomeCount}")) == 0) lr_error_message("Login failed 
       {
         heading: "Feature, Scenario and Steps",
         content:
-          "A .feature file starts with Feature: and a short description of the capability. Each Scenario: describes one concrete example of behaviour. Steps begin with Given (context/preconditions), When (the action or event), and Then (the expected outcome). And and But continue the previous step type. Each scenario should test one behaviour and be independent of the others.",
+          "A .feature file starts with Feature: and a short description of the capability. Each Scenario: describes one concrete example of behaviour. Steps begin with Given (context/preconditions), When (the action or event), and Then (the expected outcome). And and But continue the previous step type. Each scenario should test one behaviour (so a failure tells you which behaviour broke) and be independent of the others, because scenarios may run alone, filtered by tag, in parallel or in any order.",
         code: `Feature: Account login
   Registered users can sign in to see their dashboard
 
@@ -285,7 +285,7 @@ if (atoi(lr_eval_string("{WelcomeCount}")) == 0) lr_error_message("Login failed 
       {
         heading: "Background",
         content:
-          "Background: holds Given steps shared by every scenario in the feature; it runs before each scenario (not once per feature). Keep it short and only include context every scenario needs — if only some scenarios need a step, it doesn't belong in Background.",
+          "Background: holds Given steps shared by every scenario in the feature; it runs before each scenario (not once per feature). Keep it short, because readers must scroll back to it to understand each scenario, and only include context every scenario needs — if only some scenarios need a step, it doesn't belong in Background (the others would run setup they don't use).",
       },
       {
         heading: "Scenario Outline and Examples",
@@ -316,7 +316,7 @@ When I POST to "/orders" with body:
       {
         heading: "Writing Good Gherkin",
         content:
-          "Write declaratively (what the user achieves: 'When she signs in') rather than imperatively (UI mechanics: 'When she clicks the #email field and types…'). Use business language, one When per scenario, concrete example data, and third-person or consistent voice. Avoid technical details that make scenarios brittle and unreadable to stakeholders.",
+          "Write declaratively (what the user achieves: 'When she signs in') rather than imperatively (UI mechanics: 'When she clicks the #email field and types…'). Use business language, one When per scenario, concrete example data, and third-person or consistent voice. Avoid technical details that make scenarios brittle and unreadable to stakeholders — if a step names the #email field, renaming that field breaks the scenario even though sign-in still works.",
       },
     ],
   },
@@ -332,7 +332,7 @@ When I POST to "/orders" with body:
       {
         heading: "Organising Feature Files",
         content:
-          "Feature files live under src/test/resources/features (Maven/Gradle convention), grouped by business capability (login/, checkout/, search/). One feature per file, named after the capability. Step definition classes live under src/test/java in a package configured as the glue. Organise step classes by domain, not by feature file, so steps are reused.",
+          "Feature files live under src/test/resources/features (Maven/Gradle convention), grouped by business capability (login/, checkout/, search/). One feature per file, named after the capability. Step definition classes live under src/test/java in a package configured as the glue. Organise step classes by domain, not by feature file, so steps are reused: every step definition in the glue is available to every feature, so per-feature classes tend to duplicate the same step and cause ambiguous-step errors.",
       },
       {
         heading: "Step Definitions",
@@ -352,7 +352,7 @@ When I POST to "/orders" with body:
       {
         heading: "Undefined, Ambiguous and Pending",
         content:
-          "Undefined: no step definition matches — Cucumber skips the remaining steps and prints a suggested snippet. Ambiguous: more than one definition matches — the run errors; make expressions more specific. Pending: the definition throws io.cucumber.java.PendingException as a placeholder. Steps after a failed step are skipped.",
+          "Undefined: no step definition matches — Cucumber skips the remaining steps, prints a suggested snippet, and (in current versions, which are strict) the scenario counts as failed. Ambiguous: more than one definition matches — the run errors; make expressions more specific. Pending: the definition throws io.cucumber.java.PendingException as a placeholder. Steps after a failed step are skipped.",
       },
       {
         heading: "Runner and Glue",
@@ -369,7 +369,7 @@ public class RunCucumberTest {}`,
       {
         heading: "Hooks and Sharing State",
         content:
-          "@Before and @After hooks run before/after each scenario (ordered with order=, filterable by tag expression); @BeforeStep/@AfterStep run around each step; @BeforeAll/@AfterAll run once per run (static). After hooks receive a Scenario object so you can attach screenshots on failure. Share state between step classes with dependency injection (cucumber-picocontainer, Spring, Guice) — a new instance is created per scenario, so don't rely on static fields.",
+          "@Before and @After hooks run before/after each scenario (ordered with order=, filterable by tag expression); @BeforeStep/@AfterStep run around each step; @BeforeAll/@AfterAll run once per run (static). After hooks receive a Scenario object so you can attach screenshots on failure. Share state between step classes with dependency injection (cucumber-picocontainer, Spring, Guice) — a new instance is created per scenario, so don't rely on static fields: they keep their value into the next scenario, leaking data between scenarios and clashing when scenarios run in parallel.",
         code: `@After
 public void tearDown(Scenario scenario) {
     if (scenario.isFailed()) {
@@ -427,7 +427,7 @@ public void closeBrowser() { driver.quit(); }`,
       {
         heading: "Organisation Strategies",
         content:
-          "Common tag families: suite (@smoke, @regression), priority (@critical), type (@ui, @api), status (@wip, @flaky, @manual), and traceability (@JIRA-1234 linking a scenario to a story). Keep a documented tag vocabulary so tags stay consistent. Combine with the folder structure (features grouped by capability) and parallel execution in CI. Quarantine flaky tests with a tag and fix them rather than deleting them silently.",
+          "Common tag families: suite (@smoke, @regression), priority (@critical), type (@ui, @api), status (@wip, @flaky, @manual), and traceability (@JIRA-1234 linking a scenario to a story). Keep a documented tag vocabulary so tags stay consistent — tags are case-sensitive, so a filter for @smoke silently skips scenarios tagged @Smoke or @smoke-test. Combine with the folder structure (features grouped by capability) and parallel execution in CI. Quarantine flaky tests with a tag and fix them rather than deleting them silently — deleting loses that coverage without anyone noticing, and the flakiness may be hiding a real timing bug.",
       },
     ],
   },

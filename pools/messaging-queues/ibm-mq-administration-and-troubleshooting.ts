@@ -166,13 +166,13 @@ export const pool: TopicPool = {
       "section": "Introduction to MQSC commands",
       "question": "Remote messages aren't arriving. Which MQSC command would you run to check the link?",
       "options": [
-        "DISPLAY CHANNEL(*)",
+        "DISPLAY CHSTATUS(*)",
         "DEFINE QLOCAL(X)",
         "amqsput",
         "DISPLAY QMGR only"
       ],
       "correct": 0,
-      "explanation": "Check channel."
+      "explanation": "CHSTATUS shows whether each channel is running, retrying or stopped; DISPLAY CHANNEL only shows how it is defined."
     },
     {
       "section": "Introduction to MQSC commands",

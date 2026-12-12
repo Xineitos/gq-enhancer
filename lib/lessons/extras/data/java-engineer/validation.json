@@ -36,7 +36,7 @@
     "context": [
       {
         "term": "Bean Validation (Jakarta)",
-        "explain": "The standard Java specification that defines these annotations. Jakarta is the current name for Java's enterprise standards (formerly Java EE), which is why the annotations live in `jakarta.validation`.",
+        "explain": "The standard Java specification that defines these annotations. Jakarta is the current name for Java's enterprise standards (formerly Java EE), so Spring Boot 3 imports them from `jakarta.validation`; Spring Boot 2 used `javax.validation`.",
         "code": "import jakarta.validation.constraints.Email;\nimport jakarta.validation.constraints.NotBlank;\n\npublic record ContactRequest(\n    @NotBlank @Email String email\n) {\n}"
       },
       {
@@ -72,19 +72,25 @@
   },
   {
     "takeaways": [
-      "Validating simple parameters needs `@Validated` on the controller class.",
-      "Put constraints directly on the `@PathVariable` or `@RequestParam`.",
-      "Violations throw `ConstraintViolationException`, which you usually map to 400 yourself."
+      "Put constraints directly on the `@PathVariable` or `@RequestParam` parameters.",
+      "With `@Validated` on the class, violations throw `ConstraintViolationException` — a 500 unless you map it.",
+      "Since Spring 6.1, no `@Validated` is needed: violations throw `HandlerMethodValidationException`, a 400."
     ],
     "check": {
-      "q": "`GET /products?pageSize=500` arrives. Does `list` run?",
-      "a": "No — `500` breaks `@Max(100)`, so a `ConstraintViolationException` is thrown first."
+      "q": "`GET /products?pageSize=500` hits the `@Validated` controller shown. Does `list` run, and what does the client get without a handler?",
+      "a": "`list` never runs: `500` breaks `@Max(100)`, so `ConstraintViolationException` is thrown — a 500 unless you map it to 400."
     },
+    "watchOut": "Don't mix the two styles — `@Validated` on the class switches the controller back to the proxy style and its exception.",
     "context": [
       {
         "term": "Mapping an exception to a status",
-        "explain": "Deciding which HTTP status the client sees when a particular exception is thrown, usually in an exception handler. Without one, an unexpected exception typically becomes a `500`.",
+        "explain": "Deciding which HTTP status the client sees when a particular exception is thrown, usually in an exception handler. An exception nobody maps — like `ConstraintViolationException` — becomes a `500`, telling the client the server broke when really their input was wrong.",
         "code": "@ExceptionHandler(ConstraintViolationException.class)\n@ResponseStatus(HttpStatus.BAD_REQUEST)\npublic Map<String, String> invalid(ConstraintViolationException ex) {\n    return Map.of(\"error\", ex.getMessage());   // the client gets 400, not 500\n}"
+      },
+      {
+        "term": "Built-in method validation (Spring 6.1+)",
+        "explain": "Since Spring 6.1 (Spring Boot 3.2), Spring MVC checks constraints on controller parameters by itself. No `@Validated` is needed, and a failure becomes `400 Bad Request` without any handler of yours.",
+        "code": "@RestController   // no @Validated\npublic class ProductController {\n\n    @GetMapping(\"/products\")\n    public List<Product> list(@RequestParam @Max(100) int pageSize) {\n        return service.list(pageSize);\n    }\n}\n// GET /products?pageSize=500 -> HandlerMethodValidationException -> 400"
       }
     ]
   },
@@ -113,7 +119,7 @@
   },
   {
     "takeaways": [
-      "Forget `@Valid` and every constraint is silently ignored.",
+      "Forget `@Valid`, or the validation starter, and every constraint is silently ignored.",
       "`@Size` and `@Email` treat `null` as valid — pair them with `@NotNull` or `@NotBlank`.",
       "An `int` can never be `null`, so use `Integer` when \"missing\" must be detectable."
     ],

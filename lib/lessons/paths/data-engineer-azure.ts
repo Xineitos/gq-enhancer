@@ -53,14 +53,14 @@ az role assignment create --assignee <user-or-identity> \\
       {
         heading: "Least Privilege and Troubleshooting",
         content:
-          "Grant the smallest role at the narrowest scope that does the job, and assign roles to groups rather than individual users. When access fails, check: the right principal (system vs user-assigned identity?), the right role type (data plane?), the right scope, and propagation — new role assignments can take a few minutes to take effect. ADLS Gen2 can also apply POSIX-style ACLs on folders on top of RBAC.",
+          "Grant the smallest role at the narrowest scope that does the job, and assign roles to groups rather than individual users, so access follows team membership — a leaver removed from the group loses it everywhere at once. When access fails, check: the right principal (system vs user-assigned identity?), the right role type (data plane?), the right scope, and propagation — new role assignments can take a few minutes to take effect. ADLS Gen2 can also apply POSIX-style ACLs on folders on top of RBAC.",
         code: `# List what an identity can do on a scope
 az role assignment list --assignee <principal-id> --all -o table`,
       },
       {
         heading: "Common Traps",
         content:
-          "Storing storage account keys or SAS tokens in pipeline configs instead of using managed identities. Assuming Owner/Contributor implies data access. Granting a role at the subscription scope \"to make it work\", which silently gives access to every resource in it. Forgetting that a deleted-and-recreated resource gets a new system-assigned identity, so old role assignments no longer apply.",
+          "Storing storage account keys or SAS tokens in pipeline configs instead of using managed identities — anyone who sees the config can use them, and nothing records who did. Assuming Owner/Contributor implies data access. Granting a role at the subscription scope \"to make it work\", which silently gives access to every resource in it. Forgetting that a deleted-and-recreated resource gets a new system-assigned identity, so old role assignments no longer apply.",
       },
     ],
   },
@@ -116,14 +116,14 @@ az role assignment list --assignee <principal-id> --all -o table`,
       {
         heading: "Compliance, Remediation and Locks",
         content:
-          "Policies are evaluated when resources are created or changed and periodically for existing resources; the compliance dashboard shows non-compliant resources. A new Deny policy doesn't delete or fix existing resources — use a remediation task (with Modify or DeployIfNotExists) for that. Resource locks are a separate safeguard: CanNotDelete prevents deletion, ReadOnly prevents any change — useful on a production data lake.",
+          "Policies are evaluated when resources are created or changed and periodically for existing resources; the compliance dashboard shows non-compliant resources. A new Deny policy doesn't delete or fix existing resources — use a remediation task (with Modify or DeployIfNotExists) for that. Resource locks are a separate safeguard: CanNotDelete prevents deletion — the usual choice for a production data lake. ReadOnly prevents any change, which can also block everyday operations (for example listing a storage account's keys), so it suits resources that truly never change.",
         code: `az lock create --name no-delete --lock-type CanNotDelete \\
   --resource-group rg-data-prod`,
       },
       {
         heading: "Common Traps",
         content:
-          "Rolling out a new rule straight to Deny can break deployment pipelines — start with Audit, review the results, then switch. Assigning a policy at too low a scope so new subscriptions aren't covered. Expecting a Deny policy to fix resources that already exist. Tag policies are case-sensitive on tag names in conditions, so CostCenter and cost-center are different.",
+          "Rolling out a new rule straight to Deny can break deployment pipelines — start with Audit, review the results, then switch. Assigning a policy at too low a scope so new subscriptions aren't covered. Expecting a Deny policy to fix resources that already exist. A tag policy only checks the exact tag name it was written for, so cost-center, CostCenter and cost_center become three different tags in your cost reports — agree one spelling and use it in every policy and template.",
       },
     ],
   },
@@ -136,7 +136,7 @@ az role assignment list --assignee <principal-id> --all -o table`,
       {
         heading: "Why should you know this?",
         content:
-          "By default, Azure data services like Storage and SQL Database have public endpoints on the internet. Most organisations require data to stay on private networks. Use case 1: Making a production data lake reachable only from inside your virtual network, with public access disabled. Use case 2: Letting a Databricks or Synapse workspace reach Azure SQL privately. Use case 3: Fixing a pipeline that suddenly fails after public access was turned off — usually a DNS problem. The GQ tests the difference between service endpoints and private endpoints and the DNS that makes private endpoints work.",
+          "By default, Azure data services like Storage and SQL Database have public endpoints on the internet. Most organisations require data to stay on private networks, so that a leaked password or a wrong permission alone isn't enough for someone on the internet to reach it. Use case 1: Making a production data lake reachable only from inside your virtual network, with public access disabled. Use case 2: Letting a Databricks or Synapse workspace reach Azure SQL privately. Use case 3: Fixing a pipeline that suddenly fails after public access was turned off — usually a DNS problem. The GQ tests the difference between service endpoints and private endpoints and the DNS that makes private endpoints work.",
       },
       {
         heading: "Virtual Networks and Subnets",
@@ -149,7 +149,7 @@ az role assignment list --assignee <principal-id> --all -o table`,
       {
         heading: "Service Endpoints",
         content:
-          "A service endpoint extends your subnet's identity to an Azure service, so traffic from that subnet travels over the Azure backbone and the service can allow \"only this subnet\" in its firewall. But the service still uses its public IP address and public endpoint, and the rule only works for traffic coming from that VNet.",
+          "A service endpoint extends your subnet's identity to an Azure service, so traffic from that subnet travels over the Azure backbone and the service can allow \"only this subnet\" in its firewall. But the service still uses its public IP address and public endpoint, so you can't switch public access off entirely, and the rule only recognises traffic from that VNet — not from peered VNets or on-premises.",
       },
       {
         heading: "Private Endpoints",
@@ -174,7 +174,7 @@ nslookup lakeprod.blob.core.windows.net
       {
         heading: "Common Traps",
         content:
-          "Disabling public access before DNS is in place breaks every pipeline. Creating a private endpoint for blob but not dfs, then ADLS Gen2 (dfs) calls still go public. Managed services such as Data Factory need a managed virtual network with managed private endpoints, or a self-hosted integration runtime inside the VNet, to reach private resources. Overlapping address spaces block peering.",
+          "Disabling public access before DNS is in place breaks every pipeline. Creating a private endpoint for blob but not dfs, then ADLS Gen2 (dfs) calls still go public — and fail once public access is off. Managed services such as Data Factory need a managed virtual network with managed private endpoints, or a self-hosted integration runtime inside the VNet, to reach private resources. Overlapping address spaces block peering.",
       },
     ],
   },
@@ -209,7 +209,7 @@ az network nsg rule create --nsg-name nsg-data --resource-group rg-data \\
       {
         heading: "Service Tags and Application Security Groups",
         content:
-          "Service tags (Storage, Sql, AzureCloud, EventHub, Internet, VirtualNetwork, optionally region-scoped like Storage.WestEurope) stand in for Microsoft's changing IP ranges, so you can write \"allow outbound to Storage\" without maintaining IP lists. Application security groups let you group VMs by role and write rules like \"web tier can reach data tier\".",
+          "Service tags (Storage, Sql, AzureCloud, EventHub, Internet, VirtualNetwork, optionally region-scoped like Storage.WestEurope) stand in for Microsoft's changing IP ranges, so you can write \"allow outbound to Storage\" without maintaining IP lists — a hand-kept list goes stale when Microsoft adds addresses, and traffic to the new ones is silently blocked. Application security groups let you group VMs by role and write rules like \"web tier can reach data tier\".",
         code: `# Block internet, but allow Azure Storage, from a sensitive subnet
 --name allow-storage-out --priority 100 --direction Outbound --access Allow \\
   --destination-address-prefixes Storage --destination-port-ranges 443
@@ -224,7 +224,7 @@ az network nsg rule create --nsg-name nsg-data --resource-group rg-data \\
       {
         heading: "Common Traps",
         content:
-          "Adding an Allow rule with a higher priority number than an existing Deny — the Deny matches first. Allowing traffic on the NIC NSG but forgetting the subnet NSG blocks it. NSGs filter by IP and port, not by URL or hostname (use Azure Firewall for FQDN filtering). Denying all outbound traffic without allowing the service tags the platform needs (for example AzureMonitor or Storage) can break agents and pipelines.",
+          "Adding an Allow rule with a higher priority number than an existing Deny — the Deny matches first. Allowing traffic on the NIC NSG but forgetting the subnet NSG blocks it. NSGs filter by IP and port, not by URL or hostname (use Azure Firewall for FQDN filtering). Denying all outbound traffic without allowing the service tags the platform needs (for example AzureMonitor or Storage) can break agents and pipelines — monitoring agents stop sending logs and pipelines can no longer reach storage.",
       },
     ],
   },
@@ -261,13 +261,14 @@ def pull_partner_api(timer: func.TimerRequest):
       {
         heading: "Hosting Plans",
         content:
-          "Consumption: pay per execution and scale to zero, but cold starts and a time limit per execution (5 minutes by default, up to 10). Flex Consumption: serverless billing with faster scaling, VNet integration and longer runs. Premium: pre-warmed instances (no cold start), VNet integration, longer runs. Dedicated (App Service plan): runs on VMs you already pay for. Long or heavy data processing usually belongs in Databricks, Synapse or Data Factory instead of a function.",
+          "Consumption: pay per execution and scale to zero, but cold starts and a time limit per execution (5 minutes by default, up to 10). Flex Consumption: serverless billing with faster scaling, VNet integration and longer runs. Premium: pre-warmed instances (no cold start), VNet integration, longer runs. Dedicated (App Service plan): runs on VMs you already pay for. Long or heavy data processing usually belongs in Databricks, Synapse or Data Factory instead of a function — they spread the work across many machines and have no per-execution time limit.",
       },
       {
         heading: "Durable Functions",
         content:
           "Durable Functions add reliable, stateful workflows. An orchestrator function describes the workflow and calls activity functions that do the work; the framework checkpoints progress so a crash or restart resumes where it left off. Common patterns: function chaining (step 1 → 2 → 3), fan-out/fan-in (run many activities in parallel, then aggregate), async HTTP APIs (start a long job and poll its status), monitor (periodic polling) and human interaction (wait for an approval event).",
-        code: `import azure.durable_functions as df
+        code: `# Classic (v1) model shown; the v2 model registers it with @app.orchestration_trigger
+import azure.durable_functions as df
 
 def orchestrator(context: df.DurableOrchestrationContext):
     files = yield context.call_activity("ListFiles", "landing/2026-12-07")
@@ -282,12 +283,12 @@ main = df.Orchestrator.create(orchestrator)`,
       {
         heading: "Orchestrator Rules",
         content:
-          "Orchestrators are replayed from their history to rebuild state, so their code must be deterministic. Don't read the current time directly (use context.current_utc_datetime), don't generate random values or GUIDs directly, and don't do I/O such as HTTP calls or database reads inside the orchestrator — put that work in activity functions.",
+          "Orchestrators are replayed from their history to rebuild state, so their code must be deterministic — every replay has to make the same decisions as the first run, or the history no longer matches and the orchestration fails. Don't read the current time directly (use context.current_utc_datetime), don't generate random values or GUIDs directly, and don't do I/O such as HTTP calls or database reads inside the orchestrator — put that work in activity functions.",
       },
       {
         heading: "Common Traps",
         content:
-          "Running a long transformation on the Consumption plan and hitting the execution timeout. Doing network calls inside an orchestrator, which breaks replay. Using Blob triggers on very high-volume containers — Event Grid triggers are faster and more reliable at scale. Storing connection strings in code instead of app settings (or better, identity-based connections).",
+          "Running a long transformation on the Consumption plan and hitting the execution timeout. Doing network calls inside an orchestrator, which breaks replay. Using Blob triggers on very high-volume containers — Event Grid triggers are faster and more reliable at scale. Storing connection strings in code instead of app settings (or better, identity-based connections) — the secret then sits in source control for anyone with repo access, and changing it means a redeploy.",
       },
     ],
   },
@@ -332,7 +333,7 @@ az webapp deployment slot swap --name data-api-prod --resource-group rg-data \\
       {
         heading: "Virtual Machines and Scale Sets",
         content:
-          "VMs give full control of the OS, installed software and drivers — and with it, responsibility for patching, backups and security. Use them for workloads App Service can't run, such as self-hosted integration runtimes or legacy tools. VM Scale Sets run many identical VMs with autoscale. Stopping a VM from inside the OS keeps billing for compute; deallocating it (stop in the portal or az vm deallocate) stops compute charges. Give VMs a managed identity instead of storing credentials on disk.",
+          "VMs give full control of the OS, installed software and drivers — and with it, responsibility for patching, backups and security. Use them for workloads App Service can't run, such as self-hosted integration runtimes or legacy tools. VM Scale Sets run many identical VMs with autoscale. Stopping a VM from inside the OS keeps billing for compute; deallocating it (stop in the portal or az vm deallocate) stops compute charges. Give VMs a managed identity instead of storing credentials on disk, where anyone who gets into the VM — or a copy of its disk — can read them.",
         code: `az vm create --name vm-shir --resource-group rg-data --image Win2022Datacenter \\
   --size Standard_D4s_v5 --assign-identity
 az vm deallocate --name vm-shir --resource-group rg-data   # stop paying for compute`,
@@ -340,7 +341,7 @@ az vm deallocate --name vm-shir --resource-group rg-data   # stop paying for com
       {
         heading: "Choosing Compute and Common Traps",
         content:
-          "Short, event-driven tasks → Functions. Long-running APIs or web apps → App Service. Full OS control → VMs. Large-scale data processing → Databricks, Synapse or Data Factory, not a VM you script yourself. Traps: scaling up when the problem is concurrency (scale out instead), autoscale with no maximum (surprise bills), forgetting slot settings so staging talks to the production database, and leaving VMs stopped but not deallocated.",
+          "Short, event-driven tasks → Functions. Long-running APIs or web apps → App Service. Full OS control → VMs. Large-scale data processing → Databricks, Synapse or Data Factory, not a VM you script yourself (they scale across many machines and you don't patch them). Traps: scaling up when the problem is concurrency (scale out instead), autoscale with no maximum (surprise bills), forgetting slot settings so a swap points production at the staging database (and staging at production's), and leaving VMs stopped but not deallocated.",
       },
     ],
   },
@@ -370,12 +371,12 @@ Each dimension filters the fact table through a one-to-many relationship.`,
       {
         heading: "Cardinality",
         content:
-          "One-to-many (1:*) is the normal relationship: one row in the dimension (one product) relates to many rows in the fact table (many sales of it). The \"one\" side must have unique key values. One-to-one is rare and usually means the tables should be merged. Many-to-many (*:*) exists but makes results harder to reason about — prefer a bridge table between two one-to-many relationships.",
+          "One-to-many (1:*) is the normal relationship: one row in the dimension (one product) relates to many rows in the fact table (many sales of it). The \"one\" side must have unique key values. One-to-one is rare and usually means the tables should be merged. Many-to-many (*:*) exists but makes results harder to reason about: one row can match several rows on each side, so the same amount appears under several items and a visual's total no longer equals the sum of its rows — prefer a bridge table between two one-to-many relationships.",
       },
       {
         heading: "Cross-Filter Direction",
         content:
-          "Single direction (the default for 1:*) means the dimension filters the fact table, not the other way round. Both (bi-directional) lets filters flow both ways. Use Both sparingly: it can create ambiguous paths, unexpected totals and slower queries. When you need it for one calculation, enable it temporarily in DAX with CROSSFILTER instead of on the model.",
+          "Single direction (the default for 1:*) means the dimension filters the fact table, not the other way round. Both (bi-directional) lets filters flow both ways. Use Both sparingly: filters then flow back through the fact table into other dimensions, so picking a product can silently shrink a customer list or change another visual's total; it can also create ambiguous paths and slows queries. When you need it for one calculation, enable it temporarily in DAX with CROSSFILTER instead of on the model.",
         code: `Customers Who Bought =
 CALCULATE(
     DISTINCTCOUNT(DimCustomer[CustomerKey]),
@@ -426,12 +427,12 @@ Total Sales = SUM(FactSales[Amount])`,
 
 All Product Sales = CALCULATE([Total Sales], REMOVEFILTERS(DimProduct))
 
-% of All Products = DIVIDE([Total Sales], [All Product Sales])   -- DIVIDE avoids divide-by-zero errors`,
+% of All Products = DIVIDE([Total Sales], [All Product Sales])   -- DIVIDE returns blank when the denominator is 0`,
       },
       {
         heading: "Row Context, Iterators and Context Transition",
         content:
-          "Row context exists inside calculated columns and iterator functions (SUMX, AVERAGEX, FILTER) — it means \"the current row\". It does not filter other tables by itself. When CALCULATE (or a measure reference, which has an implicit CALCULATE) runs inside a row context, the current row is turned into a filter — this is context transition.",
+          "Row context exists inside calculated columns and iterator functions (SUMX, AVERAGEX, FILTER) — it means \"the current row\". It does not filter other tables by itself — a calculated column on DimCustomer written as SUM(FactSales[Amount]) shows the grand total on every customer row. When CALCULATE (or a measure reference, which has an implicit CALCULATE) runs inside a row context, the current row is turned into a filter — this is context transition.",
         code: `-- Iterator: computes Quantity * Price per row, then sums
 Revenue = SUMX(FactSales, FactSales[Quantity] * FactSales[UnitPrice])
 
@@ -455,7 +456,7 @@ RETURN DIVIDE(Current - LastYear, LastYear)`,
       {
         heading: "Performance and Common Traps",
         content:
-          "Prefer simple column filters in CALCULATE (Table[Col] = \"x\") over FILTER on an entire table, which iterates every row. Use measures instead of calculated columns for aggregations to save memory. Traps: using SUM on a calculated column that should have been a measure, expecting row context to filter related tables without CALCULATE, using / instead of DIVIDE, and time intelligence silently returning blanks because the Date table has gaps or isn't marked.",
+          "Prefer simple column filters in CALCULATE (Table[Col] = \"x\") over FILTER on an entire table, which iterates every row and gets slow on large tables. Use measures instead of calculated columns for aggregations to save memory. Traps: using SUM on a calculated column that should have been a measure, expecting row context to filter related tables without CALCULATE, using / instead of DIVIDE (a zero or blank denominator shows Infinity or NaN in the visual), and time intelligence silently returning blanks because the Date table has gaps or isn't marked.",
       },
     ],
   },
@@ -471,7 +472,7 @@ RETURN DIVIDE(Current - LastYear, LastYear)`,
       {
         heading: "How M Queries Are Built",
         content:
-          "Every query is a let ... in expression: each step is a named variable that transforms the previous one, and the in clause returns the final step. The Power Query editor writes this code for you as you click, and you can edit it in the Advanced Editor. M is case-sensitive.",
+          "Every query is a let ... in expression: each step is a named variable that transforms the previous one, and the in clause returns the final step. The Power Query editor writes this code for you as you click, and you can edit it in the Advanced Editor. M is case-sensitive: Table.selectRows or a column typed as orderdate instead of OrderDate is an error, not a near match.",
         code: `let
     Source   = Sql.Database("sql-prod", "SalesDB"),
     Orders   = Source{[Schema = "dbo", Item = "Orders"]}[Data],
@@ -510,7 +511,7 @@ in
       {
         heading: "Error Handling and Common Traps",
         content:
-          "try ... otherwise returns a fallback value instead of failing the whole refresh. Table.ReplaceErrorValues and Table.RemoveRowsWithErrors deal with errors column-wide (keep a separate errors query so bad rows are visible rather than silently dropped). Traps: changing types too early on raw text, breaking folding with an early index column, filtering incremental refresh with >= on both ends (rows on the boundary load twice — use >= and <), and referencing a column name with different casing.",
+          "try ... otherwise returns a fallback value instead of failing the whole refresh. Table.ReplaceErrorValues and Table.RemoveRowsWithErrors deal with errors column-wide (keep a separate errors query so bad rows are visible rather than silently dropped). Traps: changing types too early on raw text (a value like N/A becomes an error before you've had a chance to clean it), breaking folding with an early index column, filtering incremental refresh with >= on both ends (rows on the boundary load twice — use >= and <), and referencing a column name with different casing (the step fails with a column-not-found error and the whole refresh stops).",
         code: `SafeAmount = Table.AddColumn(Source, "AmountNum",
     each try Number.From([Amount]) otherwise null, type nullable number)`,
       },

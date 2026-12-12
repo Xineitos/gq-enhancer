@@ -115,7 +115,7 @@
   {
     "takeaways": [
       "N+1: one query for the list, then one per row — fix with `JOIN FETCH` or `@EntityGraph`.",
-      "Touching a lazy relationship outside a transaction throws `LazyInitializationException`.",
+      "Reading a lazy relationship after its transaction closed throws `LazyInitializationException`.",
       "`findById` returns `Optional`; non-native `@Query` needs entity names, not table names."
     ],
     "check": {
@@ -126,7 +126,7 @@
     "context": [
       {
         "term": "Lazy loading",
-        "explain": "Not fetching related data until your code actually touches it. Reading a lazy relationship sends a new query at that moment.",
+        "explain": "Not fetching related data until your code actually touches it, which saves loading what you never use. Reading a lazy relationship sends a new query at that moment. `@OneToMany` is lazy by default; `@ManyToOne` is eager unless you write `fetch = FetchType.LAZY`.",
         "example": "You load 100 orders in one query; their customers aren't loaded yet. When the code reads `order.getCustomer().getName()` for the first order, JPA runs a query for that customer — then another for the second order, and so on."
       },
       {
@@ -136,8 +136,13 @@
       },
       {
         "term": "`LazyInitializationException`",
-        "explain": "Thrown when code reads a lazy relationship after the transaction that loaded the entity has finished, so JPA can no longer run the query.",
-        "example": "A service loads an order inside a transaction and returns it. Later the controller calls `order.getCustomer().getName()`. The transaction has already ended, so JPA can't fetch the customer and throws `LazyInitializationException`."
+        "explain": "Thrown when code reads a lazy relationship after the transaction that loaded the entity has finished, so JPA has no open session to run the query. Spring Boot's `open-in-view` default keeps the session open during web requests, so it bites mostly in background jobs.",
+        "example": "A nightly job calls a `@Transactional` service method that loads an order and returns it. The job then calls `order.getItems().size()`. The transaction ended when the service method returned, so JPA can't fetch the items and throws `LazyInitializationException`."
+      },
+      {
+        "term": "`@EntityGraph`",
+        "explain": "An annotation on a repository method listing which lazy relationships to load in the same query. It fixes N+1 like `JOIN FETCH`, without writing the query yourself.",
+        "code": "public interface OrderRepository extends JpaRepository<Order, Long> {\n\n    @EntityGraph(attributePaths = \"customer\")   // load each order's customer too\n    List<Order> findByStatus(String status);    // one query, no N+1\n}"
       }
     ]
   }

@@ -70,7 +70,7 @@ export const jmeterLessons: Lesson[] = [
       {
         "heading": "Groovy warm-up",
         "content": "Groovy is Java with less typing, and it is the scripting language you will use inside JMeter. Run this in any Groovy console now, or in a JSR223 Sampler later. It sizes users with Little's Law and checks that a workload mix adds up to 100%.",
-        "code": "// Variables and string templates\ndef users = 250\ndef tps = 50\nprintln \"Users needed: ${tps * (1 + 4)}\"\n\n// Lists and maps\ndef flows = [browse: 60, search: 25, cart: 10, checkout: 5]\nflows.each { name, pct -> println \"${name} -> ${pct}%\" }\nassert flows.values().sum() == 100"
+        "code": "// Variables and string templates\ndef tps = 50            // target transactions per second\ndef responseTime = 1    // seconds\ndef thinkTime = 4       // seconds\nprintln \"Users needed: ${tps * (responseTime + thinkTime)}\"   // Users needed: 250\n\n// Lists and maps\ndef flows = [browse: 60, search: 25, cart: 10, checkout: 5]\nflows.each { name, pct -> println \"${name} -> ${pct}%\" }\nassert flows.values().sum() == 100"
       },
       {
         "heading": "Hands-on lab: write a test strategy for a sample shop",
@@ -132,7 +132,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Recording with the HTTP(S) Test Script Recorder",
-        "content": "The recorder acts as a proxy, on port 8888 by default. Point the browser or system proxy at it, install JMeter's root certificate (bin/ApacheJMeterTemporaryRootCA.crt) for HTTPS, and record into a Recording Controller. Exclude static files (images, CSS, JS, fonts) with URL patterns, or untick \"Retrieve all embedded resources\" and handle caching with the Cache Manager.",
+        "content": "The recorder acts as a proxy, on port 8888 by default. Point the browser or system proxy at it, install JMeter's root certificate (bin/ApacheJMeterTemporaryRootCA.crt) for HTTPS, and record into a Recording Controller. Exclude static files (images, CSS, JS, fonts) with URL patterns, because they bloat the script and real browsers mostly serve them from cache, so replaying every one overstates the load. Or untick \"Retrieve all embedded resources\" and handle caching with the Cache Manager.",
         "code": ".*\\.(png|jpg|gif|css|js|woff2?|ico)"
       },
       {
@@ -142,12 +142,12 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "JMeter heap",
-        "content": "For bigger tests, raise JMeter's own memory in bin/jmeter (or jmeter.bat on Windows). A load generator that runs out of heap or spends its time in GC produces misleading results.",
+        "content": "For bigger tests, raise JMeter's own memory in bin/jmeter (or jmeter.bat on Windows). A load generator that runs out of heap or spends its time in GC produces misleading results: its own pauses delay requests and get added to the measured response times, so the server looks slower than it is.",
         "code": "HEAP=\"-Xms1g -Xmx4g\""
       },
       {
         "heading": "Which listeners to use during a load test",
-        "content": "None heavy. Write a JTL file in CLI mode and build the HTML dashboard afterwards, or stream results live to InfluxDB with a Backend Listener (covered in the monitoring week)."
+        "content": "None heavy. Listeners such as View Results Tree keep every request and response in JMeter's memory, so in a long run they slow the generator or crash it with an out-of-memory error. Write a JTL file in CLI mode and build the HTML dashboard afterwards, or stream results live to InfluxDB with a Backend Listener (covered in the monitoring week)."
       },
       {
         "heading": "Hands-on lab: record, clean up and run your first test",
@@ -177,7 +177,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Regex essentials for JMeter",
-        "content": "(.+?) is a lazy capture group and the most used pattern: lazy stops at the first match of what follows, while greedy (.+) grabs as much as possible. \\d+ matches digits, \\w+ word characters and [^\"]+ anything except a quote. Escape special characters such as \\. \\? and \\(. In the extractor, the template $1$ means the first group. Match No. 1 is the first match, 0 is a random match and -1 is all matches, which creates var_1, var_2 and var_matchNr. Always set a default value such as TOKEN_NOT_FOUND so failures are obvious, and test patterns in View Results Tree with the RegExp Tester view."
+        "content": "(.+?) is a lazy capture group and the most used pattern: lazy stops at the first match of what follows, while greedy (.+) grabs as much as possible. \\d+ matches digits, \\w+ word characters and [^\"]+ anything except a quote. Escape special characters such as \\. \\? and \\(, because unescaped they have regex meanings: . matches any character and ? makes the previous character optional, so the pattern matches text you didn't intend. In the extractor, the template $1$ means the first group. Match No. 1 is the first match, 0 is a random match and -1 is all matches, which creates var_1, var_2 and var_matchNr. Always set a default value such as TOKEN_NOT_FOUND so failures are obvious: without one, a failed match can leave the variable unset, so the request sends the literal text ${token} (or an old value) and fails with a confusing server error. Test patterns in View Results Tree with the RegExp Tester view."
       },
       {
         "heading": "Groovy: extract in code with clear failures",
@@ -210,7 +210,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Think time and pacing",
-        "content": "Think time is the pause between steps, added with timers. Pacing controls how often each iteration starts, so throughput stays steady. To hit an exact rate, use the Constant Throughput Timer or the Throughput Shaping Timer plugin."
+        "content": "Think time is the pause between steps, added with timers. Pacing controls how often each iteration starts, so throughput stays steady. To hit an exact rate, use the Constant Throughput Timer or the Throughput Shaping Timer plugin. These timers can only add delay, never speed users up, so you still need enough threads to reach the target rate."
       },
       {
         "heading": "Test design in JMeter",
@@ -237,7 +237,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Groovy vs BeanShell",
-        "content": "BeanShell is the old scripting option. It is interpreted on every call and becomes a bottleneck under load. Use JSR223 elements with Groovy and tick \"Cache compiled script\". Never paste ${var} inside the script body: it defeats caching and can inject unexpected code. Read values with vars.get(\"var\") instead, or pass them in the Parameters field."
+        "content": "BeanShell is the old scripting option. It is interpreted on every call and becomes a bottleneck under load. Use JSR223 elements with Groovy and tick \"Cache compiled script\". Never paste ${var} inside the script body. JMeter swaps the value into the script text before Groovy compiles it, so every new value is a new script to compile (caching stops helping and CPU climbs under load), and a value containing quotes or code becomes part of the script itself. Read values with vars.get(\"var\") instead, or pass them in the Parameters field."
       },
       {
         "heading": "Objects available in JSR223",
@@ -348,8 +348,8 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "GitHub Actions example",
-        "content": "This workflow installs JMeter, runs a 2-minute test with 10 users, gates on the NFRs and uploads the report. The upload step has if: always() so the report is still saved when the gate fails — that's exactly when you need it.",
-        "code": "name: perf-smoke\non: [push]\njobs:\n  jmeter:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: temurin, java-version: '17' }\n      - name: Install JMeter\n        run: |\n          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz\n          tar xzf apache-jmeter-5.6.3.tgz\n      - name: Run test\n        run: apache-jmeter-5.6.3/bin/jmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report\n      - name: Gate on NFRs\n        run: groovy gate.groovy report/statistics.json\n      - uses: actions/upload-artifact@v4\n        if: always()   # upload the report even when the gate fails\n        with: { name: jmeter-report, path: report }"
+        "content": "This workflow installs JMeter, runs a 2-minute test with 10 users, gates on the NFRs and uploads the report. The gate runs gate.groovy with the Groovy jars that ship in JMeter's lib folder, so the runner needs no separate Groovy install. The upload step has if: always() so the report is still saved when the gate fails — that's exactly when you need it.",
+        "code": "name: perf-smoke\non: [push]\njobs:\n  jmeter:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: temurin, java-version: '17' }\n      - name: Install JMeter\n        run: |\n          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz\n          tar xzf apache-jmeter-5.6.3.tgz\n      - name: Run test\n        run: apache-jmeter-5.6.3/bin/jmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report\n      - name: Gate on NFRs\n        run: java -cp \"apache-jmeter-5.6.3/lib/*\" groovy.ui.GroovyMain gate.groovy report/statistics.json\n      - uses: actions/upload-artifact@v4\n        if: always()   # upload the report even when the gate fails\n        with: { name: jmeter-report, path: report }"
       },
       {
         "heading": "The NFR gate script",
@@ -380,7 +380,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Monitoring tools",
-        "content": "OS tools: top, vmstat 5, iostat -x 5, sar, netstat and ss. JDK tools: jstat -gcutil <pid> 5000 and jcmd. APM tools: Dynatrace, AppDynamics, New Relic, Datadog and Elastic APM. The open stack: Prometheus, node_exporter and Grafana. JMeter's PerfMon plugin with ServerAgent is simple but dated.",
+        "content": "OS tools: top, vmstat 5, iostat -x 5, sar, netstat and ss. JDK tools: jstat -gcutil <pid> 5000 and jcmd. APM tools: Dynatrace, AppDynamics, New Relic, Datadog and Elastic APM. The open stack: Prometheus, node_exporter and Grafana. JMeter's PerfMon plugin with ServerAgent is simple but dated: it is no longer actively developed, so prefer the stacks above for anything long-lived.",
         "code": "vmstat 5\niostat -x 5\njstat -gcutil <pid> 5000"
       },
       {
@@ -393,7 +393,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "The classic bottleneck pattern",
-        "content": "As users rise, throughput rises then flattens, while response time stays flat then climbs sharply. The knee is where a resource saturates, which is Little's Law in action. Match the time of the knee to the server graphs to find which resource hit its limit first."
+        "content": "As users rise, throughput rises then flattens, while response time stays flat then climbs sharply. The knee is where a resource saturates, which is Little's Law in action: once throughput X can't grow, R = N ÷ X − Z, so every extra user only adds waiting time. Match the time of the knee to the server graphs to find which resource hit its limit first."
       },
       {
         "heading": "Analysis method",
@@ -482,12 +482,12 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Hands-on lab: 1 controller plus 2 workers on EC2",
-        "content": "1. Set a billing alarm, then launch one t3.medium (controller) and two c6i.large (workers) running Amazon Linux in one VPC. 2. In the security group, allow SSH from your IP only, and TCP 1099 and 50000 to 50001 between the group's own members. 3. On each machine, install Java 17, download and unzip JMeter 5.6.3 and install the same plugins. 4. In user.properties set server.rmi.localport=50000 on the workers and client.rmi.localport=50001 on the controller. 5. Generate the RMI keystore on the controller and copy it to the workers, or disable SSL for this private lab. 6. Copy shop.jmx and split CSVs (users_w1.csv, users_w2.csv) to the same path on each worker, using a property for the CSV file name. 7. Start bin/jmeter-server with your private IP on each worker. 8. From the controller run the test with -R and both worker IPs, -Gusers=100 and -Gduration=600. 9. Confirm 200 total users in the report and watch worker CPU in CloudWatch. 10. Terminate all instances and write down the cost and the time spent.",
+        "content": "1. Set a billing alarm, then launch one t3.medium (controller) and two c6i.large (workers) running Amazon Linux in one VPC. 2. In the security group, allow SSH from your IP only, and TCP 1099 and 50000 to 50003 between the group's own members (the controller opens up to three ports starting at its client.rmi.localport, so 50001 to 50003). 3. On each machine, install Java 17, download and unzip JMeter 5.6.3 and install the same plugins. 4. In user.properties set server.rmi.localport=50000 on the workers and client.rmi.localport=50001 on the controller. 5. Generate the RMI keystore on the controller and copy it to the workers, or disable SSL for this private lab. 6. Copy shop.jmx and split CSVs (users_w1.csv, users_w2.csv) to the same path on each worker, using a property for the CSV file name. 7. Start bin/jmeter-server with your private IP on each worker. 8. From the controller run the test with -R and both worker IPs, -Gusers=100 and -Gduration=600. 9. Confirm 200 total users in the report and watch worker CPU in CloudWatch. 10. Terminate all instances and write down the cost and the time spent.",
         "code": "jmeter -n -t shop.jmx -R 10.0.1.11,10.0.1.12 -Gusers=100 -Gduration=600 -l dist.jtl -e -o report"
       },
       {
         "heading": "Interview questions",
-        "content": "1. How do you run 5,000 users with JMeter? Tune the script and run in CLI, then distribute across several workers (for example 5 × 1,000) in the cloud, near the target, with split data and generator monitoring. 2. What problems happen in distributed mode? RMI hostname and firewall issues, version mismatches, missing CSV files on workers, duplicate test data and an overloaded controller; fix them with fixed ports, identical images and CSV result format. 3. How do you keep cloud tests cheap? A prebuilt AMI or containers, spot instances where safe, starting only for the test window, terminating right after, and billing alarms."
+        "content": "1. How do you run 5,000 users with JMeter? Tune the script and run in CLI, then distribute across several workers (for example 5 × 1,000) in the cloud, near the target, with split data and generator monitoring. 2. What problems happen in distributed mode? RMI hostname and firewall issues, version mismatches, missing CSV files on workers, duplicate test data and an overloaded controller; fix them with fixed ports, identical images, split data and the compact CSV result format, which keeps the stream of results back to the controller small. 3. How do you keep cloud tests cheap? A prebuilt AMI or containers, spot instances where safe, starting only for the test window, terminating right after, and billing alarms."
       }
     ]
   },
@@ -501,8 +501,8 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "JVM basics",
-        "content": "The heap is where objects live: the young generation (Eden and Survivor) for new objects and the old generation for long-lived ones. Metaspace holds class metadata outside the heap. Garbage collection: minor GC cleans the young generation quickly, while major or full GC cleans the old generation more slowly and may pause the app. The modern default is G1; ZGC and Shenandoah give very short pauses. In a typical web server each request runs on a thread from a pool (for example Tomcat maxThreads=200). When all threads are busy, new requests queue.",
-        "code": "-Xms512m -Xmx512m                 # heap size, often set equal\n-XX:+UseG1GC -XX:MaxGCPauseMillis=200\n-Xlog:gc*:file=gc.log             # GC logging (Java 11+)\n-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp"
+        "content": "The heap is where objects live: the young generation (Eden and Survivor) for new objects and the old generation for long-lived ones. Metaspace holds class metadata outside the heap. Garbage collection: minor GC cleans the young generation quickly, while major or full GC cleans the old generation more slowly and may pause the app. G1 has been the default collector since Java 9; ZGC and Shenandoah give very short pauses. In a typical web server each request runs on a thread from a pool (for example Tomcat maxThreads=200). When all threads are busy, new requests queue.",
+        "code": "-Xms512m -Xmx512m                 # heap size, often set equal\n-XX:+UseG1GC -XX:MaxGCPauseMillis=200\n-Xlog:gc*:file=gc.log             # GC logging (Java 9+)\n-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp"
       },
       {
         "heading": "Taking thread dumps",
@@ -543,7 +543,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Taking a heap dump",
-        "content": "A heap dump is a full copy of every object in memory. Take one with jcmd or jmap, or automatically on OutOfMemoryError with -XX:+HeapDumpOnOutOfMemoryError. A dump pauses the app, the file is about the size of the heap, and it may contain sensitive data such as passwords or personal data, so handle it securely.",
+        "content": "A heap dump is a full copy of every object in memory. Take one with jcmd or jmap, or automatically on OutOfMemoryError with -XX:+HeapDumpOnOutOfMemoryError. A dump pauses the app while it is written (seconds or more on a big heap, so every request in flight waits), the file is about the size of the heap, and it may contain sensitive data such as passwords or personal data, so handle it securely.",
         "code": "jcmd <pid> GC.heap_dump /tmp/app.hprof\njmap -dump:live,format=b,file=app.hprof <pid>"
       },
       {

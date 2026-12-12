@@ -26,9 +26,20 @@ interface Named {
 
 class Circle implements Shape, Named {   // many interfaces allowed
     private final double r;
-    Circle(double r) { this.r = r; }
-    public double area() { return PI * r * r; }   // must be public
-    public String name() { return "circle"; }
+
+    Circle(double r) {
+        this.r = r;
+    }
+
+    @Override
+    public double area() {                // must be public
+        return PI * r * r;
+    }
+
+    @Override
+    public String name() {
+        return "circle";
+    }
 }`,
       },
       {
@@ -43,12 +54,22 @@ class Circle implements Shape, Named {   // many interfaces allowed
 }
 
 class English implements Greeter {
-    public String name() { return "Ana"; }
+    @Override
+    public String name() {
+        return "Ana";
+    }
 }
 
 class Formal implements Greeter {
-    public String name() { return "Dr. Smith"; }
-    @Override public String greet() { return "Good day, " + name(); }
+    @Override
+    public String name() {
+        return "Dr. Smith";
+    }
+
+    @Override
+    public String greet() {
+        return "Good day, " + name();
+    }
 }
 
 System.out.println(new English().greet());  // Hello, Ana
@@ -57,7 +78,7 @@ System.out.println(new Formal().greet());   // Good day, Dr. Smith`,
       {
         heading: "Static and Private Interface Methods",
         content:
-          "Static methods in an interface belong to the interface itself and are called as InterfaceName.method() — they are not inherited by implementing classes, so you cannot call them on an instance or through the class name. Since Java 9, interfaces can also have private methods, which let several default methods share helper code without exposing it.",
+          "Static methods in an interface belong to the interface itself and are called as InterfaceName.method() — they are not inherited by implementing classes, so you cannot call them on an instance or through the implementing class's name. Java designed it that way so a class implementing two interfaces with the same static method never faces an ambiguous call. Since Java 9, interfaces can also have private methods, which let several default methods share helper code without exposing it — anything non-private in an interface becomes part of the public contract that every caller can use.",
         code: `interface Validator {
     boolean isValid(String s);
 
@@ -80,9 +101,18 @@ System.out.println(v.isValid(""));           // false`,
       {
         heading: "The Diamond Problem: Conflicting Defaults",
         content:
-          "If a class implements two interfaces that both provide a default method with the same signature, the code will not compile until the class overrides that method itself. Inside the override, InterfaceName.super.method() calls a specific interface's version. Rule of precedence: a method from a class (including a superclass) always wins over an interface default, and a more specific interface wins over the interface it extends.",
-        code: `interface A { default String hello() { return "A"; } }
-interface B { default String hello() { return "B"; } }
+          "If a class implements two interfaces that both provide a default method with the same signature, the code will not compile until the class overrides that method itself — Java refuses to guess which version you meant, because silently picking one could run the wrong logic. Inside the override, InterfaceName.super.method() calls a specific interface's version. Rule of precedence: a method from a class (including a superclass) always wins over an interface default, and a more specific interface wins over the interface it extends.",
+        code: `interface A {
+    default String hello() {
+        return "A";
+    }
+}
+
+interface B {
+    default String hello() {
+        return "B";
+    }
+}
 
 class C implements A, B {
     @Override
@@ -96,7 +126,7 @@ System.out.println(new C().hello());   // AB`,
       {
         heading: "Functional Interfaces and Lambdas",
         content:
-          "A functional interface has exactly one abstract method (default and static methods don't count). Any functional interface can be implemented with a lambda or a method reference. @FunctionalInterface makes the compiler enforce the single-abstract-method rule. java.util.function provides the common ones: Function<T,R>, Predicate<T>, Consumer<T>, Supplier<T> and BiFunction<T,U,R>.",
+          "A functional interface has exactly one abstract method (default and static methods don't count). Any functional interface can be implemented with a lambda or a method reference: a lambda is just one body with no method name, so the compiler needs exactly one abstract method to attach it to. @FunctionalInterface makes the compiler enforce the single-abstract-method rule, so if someone later adds a second abstract method, the error points straight at the interface instead of at lambdas scattered across the codebase. java.util.function provides the common ones: Function<T,R>, Predicate<T>, Consumer<T>, Supplier<T> and BiFunction<T,U,R>.",
         code: `@FunctionalInterface
 interface Calculator {
     int apply(int a, int b);
@@ -118,12 +148,18 @@ System.out.println(isLong.test("interface"));  // true`,
       {
         heading: "Common Traps",
         content:
-          "Implementing an interface method with a weaker access modifier (default/package-private instead of public) is a compile error, because interface methods are public. Interface constants are static final, so trying to reassign one fails. Static interface methods can't be called through an implementing class. Two conflicting defaults force an override — the GQ often asks whether such a class compiles.",
-        code: `interface Speaker { void speak(); }
+          "Implementing an interface method with a weaker access modifier (default/package-private instead of public) is a compile error, because interface methods are public. Interface constants are static final, so trying to reassign one is a compile error. Static interface methods can't be called through an implementing class. Two conflicting defaults force an override — the GQ often asks whether such a class compiles.",
+        code: `interface Speaker {
+    void speak();
+}
 
 class Quiet implements Speaker {
-    // void speak() { }          // compile error: weaker access than public
-    public void speak() { }      // correct
+    // void speak() {
+    // }                         // compile error: weaker access than public
+
+    @Override
+    public void speak() {        // correct
+    }
 }`,
       },
     ],
@@ -141,11 +177,17 @@ class Quiet implements Speaker {
       {
         heading: "Generic Classes",
         content:
-          "A type parameter in angle brackets (conventionally T, E, K, V) is a placeholder for a real type that the caller supplies. The diamond operator <> lets the compiler infer the type on the right-hand side. Type arguments must be reference types, so use Integer instead of int (autoboxing handles the conversion).",
+          "A type parameter in angle brackets (conventionally T, E, K, V) is a placeholder for a real type that the caller supplies. The diamond operator <> lets the compiler infer the type on the right-hand side. Type arguments must be reference types (classes), not primitives, because the compiler treats T as an object under the hood — so use Integer instead of int (autoboxing handles the conversion).",
         code: `class Box<T> {
     private T value;
-    void set(T value) { this.value = value; }
-    T get() { return value; }
+
+    void set(T value) {
+        this.value = value;
+    }
+
+    T get() {
+        return value;
+    }
 }
 
 Box<String> b = new Box<>();     // diamond: type inferred
@@ -173,7 +215,9 @@ Integer num = firstOrDefault(List.of(), 0);                     // T = Integer`,
         code: `static <T extends Comparable<T>> T max(List<T> items) {
     T best = items.get(0);
     for (T item : items) {
-        if (item.compareTo(best) > 0) best = item;   // allowed: T is Comparable
+        if (item.compareTo(best) > 0) {   // allowed: T is Comparable
+            best = item;
+        }
     }
     return best;
 }
@@ -188,10 +232,12 @@ static <T extends Number> double sum(List<T> nums) {
       {
         heading: "Wildcards and PECS",
         content:
-          "? means \"some unknown type\". ? extends T accepts T or any subtype — you can read items as T, but you can't add to it (the compiler doesn't know the exact type). ? super T accepts T or any supertype — you can add T values, but reading only gives Object. The rule of thumb is PECS: Producer Extends, Consumer Super. Important: List<Integer> is NOT a List<Number>, even though Integer is a Number — generics are invariant.",
+          "? means \"some unknown type\". ? extends T accepts T or any subtype — you can read items as T, but you can't add to it (the compiler doesn't know the exact type). ? super T accepts T or any supertype — you can add T values, but reading only gives Object. The rule of thumb is PECS: Producer Extends, Consumer Super. Important: List<Integer> is NOT a List<Number>, even though Integer is a Number — generics are invariant. If it were allowed, code holding it as a List<Number> could add a Double to a list meant only for Integers, and a later read would crash with ClassCastException.",
         code: `static double total(List<? extends Number> nums) {   // producer: read only
     double t = 0;
-    for (Number n : nums) t += n.doubleValue();
+    for (Number n : nums) {
+        t += n.doubleValue();
+    }
     return t;
 }
 total(List.of(1, 2, 3));        // List<Integer> works
@@ -209,20 +255,22 @@ List<Integer> ints = new ArrayList<>();
       {
         heading: "Type Erasure",
         content:
-          "Generics are a compile-time feature. After compiling, type parameters are erased (replaced by their bound, or Object), so at runtime a List<String> and a List<Integer> are the same class. That's why you can't do new T(), can't use instanceof with a parameterized type, can't create a generic array like new T[10], and can't overload methods that differ only by type argument.",
+          "Generics are a compile-time feature. After compiling, type parameters are erased (replaced by their bound, or Object), so at runtime a List<String> and a List<Integer> are the same class. That's why you can't do new T() (the runtime doesn't know which class T is), can't check an unknown object with instanceof List<String> (the runtime can only see that it's a List), can't create a generic array like new T[10], and can't overload methods that differ only by type argument. Since Java 16, instanceof List<String> is allowed when the compiler already knows the value is a List<String> — the check is then about the List part only — but on a plain Object it's still a compile error; use instanceof List<?>.",
         code: `List<String> a = new ArrayList<>();
 List<Integer> b = new ArrayList<>();
 System.out.println(a.getClass() == b.getClass());   // true — both ArrayList
 
-// if (a instanceof List<String>) { }  // compile error
-// T obj = new T();                     // compile error
+Object obj = a;
+// if (obj instanceof List<String>) { } // compile error: Object cannot be safely cast
+System.out.println(obj instanceof List<?>);         // true — the wildcard is fine
+// T item = new T();                    // compile error
 // void print(List<String> x) {}        // these two can't both exist:
 // void print(List<Integer> x) {}       // same erasure`,
       },
       {
         heading: "Common Traps",
         content:
-          "Raw types (List instead of List<String>) switch off type checking and only produce a warning, so a wrong type sneaks in and fails later with ClassCastException. Remember that List<Object> does not accept a List<String> — use List<?> to mean \"a list of anything\". Static fields can't use the class's type parameter, because there's only one static field shared by every Box<T>.",
+          "Raw types (List instead of List<String>) switch off type checking and only produce a warning — Java still allows them so pre-generics code (before Java 5) keeps compiling — so a wrong type sneaks in and fails later with ClassCastException, often far from the line that caused it. Remember that List<Object> does not accept a List<String> — use List<?> to mean \"a list of anything\". Static fields can't use the class's type parameter, because there's only one static field shared by every Box<T>.",
         code: `List raw = new ArrayList();      // raw type — warning only
 raw.add("text");
 raw.add(42);                     // nothing stops this
@@ -260,7 +308,7 @@ System.out.println(stock.getOrDefault("pear", 0)); // 0`,
       {
         heading: "Immutable Collections and Common Operations",
         content:
-          "List.of(), Set.of() and Map.of() create unmodifiable collections — calling add() or remove() on them throws UnsupportedOperationException, and they don't allow null elements. Arrays.asList() returns a fixed-size list: you can set() elements but not add() or remove(). Use computeIfAbsent and merge to update maps without manual null checks.",
+          "List.of(), Set.of() and Map.of() create unmodifiable collections — calling add() or remove() on them throws UnsupportedOperationException, and they don't allow null elements (List.of(\"a\", null) throws NullPointerException). Both failures happen at runtime, not at compile time. Arrays.asList() returns a fixed-size list backed by the original array, and an array can't grow: you can set() elements but not add() or remove(). Use computeIfAbsent and merge to update maps without manual null checks — get() returns null for a missing key, so a hand-written count++ on it would throw NullPointerException.",
         code: `List<String> fixed = List.of("a", "b");
 // fixed.add("c");        // UnsupportedOperationException
 
@@ -276,7 +324,7 @@ groups.computeIfAbsent("team-a", k -> new ArrayList<>()).add("Ana");`,
       {
         heading: "Stream Basics: Lazy Pipelines",
         content:
-          "A stream is a pipeline: a source, zero or more intermediate operations (filter, map, sorted, distinct, limit) and one terminal operation (collect, forEach, count, reduce, findFirst). Intermediate operations are lazy — nothing runs until a terminal operation is called. A stream can be consumed only once; reusing it throws IllegalStateException. Streams don't modify the source collection.",
+          "A stream is a pipeline: a source, zero or more intermediate operations (filter, map, sorted, distinct, limit) and one terminal operation (collect, forEach, count, reduce, findFirst). Intermediate operations are lazy — nothing runs until a terminal operation is called, which lets the stream skip work it doesn't need (findFirst stops at the first match instead of filtering the whole list). A stream can be consumed only once; reusing it throws IllegalStateException. Streams don't modify the source collection.",
         code: `List<Integer> nums = List.of(5, 2, 8, 1, 9);
 
 List<Integer> result = nums.stream()
@@ -296,7 +344,9 @@ s.count();
         code: `int total = List.of(1, 2, 3, 4).stream()
     .reduce(0, Integer::sum);                 // 10
 
-record Order(String region, int amount) {}
+record Order(String region, int amount) {
+}
+
 List<Order> orders = List.of(
     new Order("EU", 100), new Order("US", 50), new Order("EU", 25));
 
@@ -310,7 +360,7 @@ String csv = Stream.of("a", "b", "c").collect(Collectors.joining(","));  // a,b,
       {
         heading: "Optional and Short-Circuiting",
         content:
-          "findFirst(), findAny(), min() and max() return an Optional because the stream might be empty. Use orElse, orElseGet, orElseThrow or ifPresent instead of calling get() blindly. anyMatch, allMatch, noneMatch, findFirst and limit are short-circuiting — they stop processing as soon as they know the answer.",
+          "findFirst(), findAny(), min() and max() return an Optional because the stream might be empty. Use orElse, orElseGet, orElseThrow or ifPresent instead of calling get() blindly — get() on an empty Optional throws NoSuchElementException, which is the same crash Optional was meant to prevent. anyMatch, allMatch, noneMatch, findFirst and limit are short-circuiting — they stop processing as soon as they know the answer.",
         code: `Optional<String> first = Stream.of("kiwi", "apple", "fig")
     .filter(s -> s.startsWith("a"))
     .findFirst();
@@ -324,7 +374,7 @@ Optional<String> none = Stream.<String>empty().findFirst();
       {
         heading: "Common Traps",
         content:
-          "Removing items from a collection while looping over it with for-each throws ConcurrentModificationException — use removeIf() or an Iterator. HashMap allows one null key; TreeMap and the Map.of() family don't. Collectors.toMap throws IllegalStateException on duplicate keys unless you pass a merge function. Because streams are lazy, a peek() or map() with a side effect never runs if there's no terminal operation.",
+          "Removing items from a collection while looping over it with for-each throws ConcurrentModificationException — the loop's hidden iterator notices the list changed under it and stops rather than skip elements, leaving the list half-edited. Use removeIf() or an Iterator's own remove(). HashMap allows one null key; TreeMap (it must compare keys) and the Map.of() family throw NullPointerException on one. Collectors.toMap throws IllegalStateException on duplicate keys unless you pass a merge function. Because streams are lazy, a peek() or map() with a side effect never runs if there's no terminal operation.",
         code: `List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4));
 // for (Integer n : list) if (n % 2 == 0) list.remove(n); // ConcurrentModificationException
 list.removeIf(n -> n % 2 == 0);       // safe: [1, 3]
@@ -365,11 +415,17 @@ t2.run();        // runs on the CURRENT thread — not concurrent
         code: `class Counter {
     private int count = 0;
 
-    public void unsafeIncrement() { count++; }            // race condition
+    public void unsafeIncrement() {          // race condition
+        count++;
+    }
 
-    public synchronized void increment() { count++; }     // one thread at a time
+    public synchronized void increment() {   // one thread at a time
+        count++;
+    }
 
-    public int get() { return count; }
+    public int get() {
+        return count;
+    }
 }
 
 // Two threads each calling unsafeIncrement() 10,000 times
@@ -378,12 +434,19 @@ t2.run();        // runs on the CURRENT thread — not concurrent
       {
         heading: "volatile and Atomic Variables",
         content:
-          "volatile guarantees visibility: every read sees the latest write from any thread. It does NOT make compound actions like count++ atomic. It's ideal for a simple flag such as a stop signal. For counters, use the atomic classes (AtomicInteger, AtomicLong), which perform read-modify-write operations atomically without locks.",
+          "volatile guarantees visibility: every read sees the latest write from any thread. It does NOT make compound actions like count++ atomic — two threads can still both read 5 and both write 6. It's ideal for a simple flag such as a stop signal: without volatile, a worker thread may keep reading its cached running = true and never stop. For counters, use the atomic classes (AtomicInteger, AtomicLong), which perform read-modify-write operations atomically without locks.",
         code: `class Worker implements Runnable {
     private volatile boolean running = true;    // visible to all threads
-    public void stop() { running = false; }
+
+    public void stop() {
+        running = false;
+    }
+
+    @Override
     public void run() {
-        while (running) { /* do work */ }
+        while (running) {
+            // do work
+        }
     }
 }
 
@@ -395,7 +458,7 @@ System.out.println(hits.get());  // 6`,
       {
         heading: "ExecutorService and Futures",
         content:
-          "Creating a raw Thread per task is expensive. An ExecutorService manages a pool of reusable threads: submit a Runnable or a Callable (which returns a value and can throw checked exceptions) and get back a Future. future.get() blocks until the result is ready. Always shut the executor down, or its threads keep the JVM alive.",
+          "Creating a raw Thread per task is expensive: each one is a real operating-system thread with its own memory (typically about 1 MB of stack), so thousands of them slow the server down or run it out of memory. An ExecutorService manages a pool of reusable threads: submit a Runnable or a Callable (which returns a value and can throw checked exceptions) and get back a Future. future.get() blocks until the result is ready. Always shut the executor down, or its threads keep the JVM alive and the program never exits. Since Java 19 you can instead write try (ExecutorService pool = ...) { ... } (try-with-resources): when the block ends, the pool is shut down and its tasks are waited for automatically. Java 21 also added virtual threads (Executors.newVirtualThreadPerTaskExecutor()) — lightweight threads managed by the JVM, cheap enough to create one per task.",
         code: `ExecutorService pool = Executors.newFixedThreadPool(4);
 
 Future<Integer> f = pool.submit(() -> {   // Callable — returns a value
@@ -409,7 +472,7 @@ pool.shutdown();               // stop accepting tasks, let running ones finish`
       {
         heading: "Locks, Concurrent Collections and CompletableFuture",
         content:
-          "ReentrantLock gives more control than synchronized (tryLock with a timeout, fairness) but you must unlock in a finally block. ConcurrentHashMap allows safe concurrent reads and writes without locking the whole map; CopyOnWriteArrayList suits lists read far more than written. CompletableFuture chains asynchronous steps without blocking, and allOf waits for several tasks.",
+          "ReentrantLock gives more control than synchronized (tryLock with a timeout, fairness) but you must unlock in a finally block — if an exception skips the unlock, the lock stays held and every other thread waits for it forever. ConcurrentHashMap allows safe concurrent reads and writes without locking the whole map; CopyOnWriteArrayList suits lists read far more than written, because every write copies the whole underlying array — cheap reads, expensive writes. CompletableFuture chains asynchronous steps without blocking, and allOf waits for several tasks.",
         code: `Lock lock = new ReentrantLock();
 lock.lock();
 try {
@@ -428,7 +491,7 @@ System.out.println(greeting.join());     // Hi Ana`,
       {
         heading: "Deadlock and Common Traps",
         content:
-          "A deadlock happens when two threads each hold a lock the other needs, so both wait forever. The usual fix is to always acquire locks in the same order. Other traps: wrapping a HashMap in Collections.synchronizedMap still needs manual locking while iterating; using a plain HashMap from many threads can corrupt it; Thread.sleep does not release locks, while wait() does (and must be called inside synchronized).",
+          "A deadlock happens when two threads each hold a lock the other needs, so both wait forever. The usual fix is to always acquire locks in the same order. Other traps: wrapping a HashMap in Collections.synchronizedMap still needs manual locking while iterating, or another thread's put() mid-loop throws ConcurrentModificationException; using a plain HashMap from many threads can corrupt it, so entries silently go missing; Thread.sleep does not release locks, so other threads stay blocked for the whole sleep, while wait() does (and must be called inside synchronized, or it throws IllegalMonitorStateException).",
         code: `// Thread 1                      // Thread 2
 synchronized (accountA) {         synchronized (accountB) {
     synchronized (accountB) {         synchronized (accountA) {

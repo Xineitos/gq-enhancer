@@ -9,7 +9,7 @@ export const fintechLessons: Lesson[] = [
     "sections": [
       {
         "heading": "Why should you know this?",
-        "content": "Every fintech feature you build sits inside a system of banks, regulators and payment networks. If you don't know who does what, you'll build software that breaks the rules it must respect. Use case 1: You're adding bank transfers to an app and need to know which institution actually holds the customer's money. Use case 2: A product manager asks whether a neobank can do everything a commercial bank does, and you can explain the difference. Use case 3: You map a country's financial ecosystem before designing a payments product, so you know which parties you must integrate with. This course assumes no financial knowledge and starts here."
+        "content": "Every fintech feature you build sits inside a system of banks, regulators and payment networks. If you don't know who does what, you'll build software that breaks the rules it must respect, and a broken rule can mean fines or a regulator shutting the product down. Use case 1: You're adding bank transfers to an app and need to know which institution actually holds the customer's money. Use case 2: A product manager asks whether a neobank can do everything a commercial bank does, and you can explain the difference. Use case 3: You map a country's financial ecosystem before designing a payments product, so you know which parties you must integrate with. This course assumes no financial knowledge and starts here."
       },
       {
         "heading": "Money and its functions",
@@ -21,11 +21,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Other financial institutions",
-        "content": "Many organisations provide financial services without being traditional banks: 1. Credit unions — member-owned cooperatives that take deposits and lend to their members. 2. Non-bank financial institutions — firms such as lenders, insurers and money transfer companies that offer some financial services but don't hold a full banking licence. 3. Digital banks — licensed banks that operate mainly through apps and online channels. 4. Neobanks — app-first providers that often partner with a licensed bank, which holds the deposits. 5. Fintechs — technology companies building financial products, often on top of banks and payment infrastructure."
+        "content": "Many organisations provide financial services without being traditional banks: 1. Credit unions — member-owned cooperatives that take deposits and lend to their members. 2. Non-bank financial institutions — firms such as lenders, insurers and money transfer companies that offer some financial services but don't hold a full banking licence. 3. Digital banks — licensed banks that operate mainly through apps and online channels. 4. Neobanks — app-first providers that often partner with a licensed bank, which holds the deposits, so the customer's money is protected by that bank's licence and safeguards, not the app's. 5. Fintechs — technology companies building financial products, often on top of banks and payment infrastructure."
       },
       {
         "heading": "Financial intermediaries and regulation",
-        "content": "A financial intermediary sits between people who have money (savers) and people who need it (borrowers). Banks are the classic example: they take deposits and lend them out, managing the risk in between. Because they hold other people's money, financial institutions are regulated. Regulators set rules for capital, liquidity, customer protection, financial crime prevention and reporting. Institutional arrangements and regulators vary by country; this course uses global concepts with Jamaican and US examples."
+        "content": "A financial intermediary sits between people who have money (savers) and people who need it (borrowers). Banks are the classic example: they take deposits and lend them out, managing the risk in between. Because they hold other people's money, financial institutions are regulated: if one fails or is misused, depositors can lose their savings and the damage can spread to other banks. Regulators set rules for capital, liquidity, customer protection, financial crime prevention and reporting. Institutional arrangements and regulators vary by country; this course uses global concepts with Jamaican and US examples."
       },
       {
         "heading": "The financial ecosystem",
@@ -55,15 +55,15 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "The bank balance sheet",
-        "content": "A balance sheet has three parts, and assets always equal liabilities plus equity: 1. Assets — what the bank owns or is owed, such as loans to customers, cash and reserves at the central bank. 2. Liabilities — what the bank owes, including customer deposits. A deposit is money the bank must give back, so it's a liability for the bank. 3. Equity — the owners' stake, which absorbs losses. When a customer deposits cash, the bank's cash (an asset) and deposits (a liability) both increase. When the bank makes a loan, it records a loan (an asset) and usually credits the borrower's deposit account (a liability)."
+        "content": "A balance sheet has three parts, and assets always equal liabilities plus equity: 1. Assets — what the bank owns or is owed, such as loans to customers, cash and reserves at the central bank. 2. Liabilities — what the bank owes, including customer deposits. A deposit is money the bank must give back, so it's a liability for the bank. 3. Equity — the owners' stake, which absorbs losses: when loans go bad, equity shrinks first, before depositors lose anything. When a customer deposits cash, the bank's cash (an asset) and deposits (a liability) both increase. When the bank makes a loan, it records a loan (an asset) and usually credits the borrower's deposit account (a liability)."
       },
       {
         "heading": "Liquidity, capital and reserves",
-        "content": "Liquidity is the bank's ability to meet cash demands, such as withdrawals, when they arrive. Capital is the equity cushion that absorbs losses; regulators require minimum levels. Banks hold reserves at the central bank, which they use to settle payments with other banks. Credit allocation is the bank deciding who gets loans and on what terms, balancing income against the risk of not being repaid."
+        "content": "Liquidity is the bank's ability to meet cash demands, such as withdrawals, when they arrive. Capital is the equity cushion that absorbs losses; regulators require minimum levels so a bank can take losses without failing and leaving depositors unpaid. Banks hold reserves at the central bank, which they use to settle payments with other banks. Credit allocation is the bank deciding who gets loans and on what terms, balancing income against the risk of not being repaid."
       },
       {
         "heading": "Front, middle and back office",
-        "content": "Banks split work by stage: 1. Front office — deals with customers and markets, such as relationship managers and traders. 2. Middle office — risk management, compliance and controls that check the front office. 3. Back office — operations that process, settle, reconcile and record transactions. 4. Treasury — manages the bank's liquidity, funding, investments and foreign exchange."
+        "content": "Banks split work by stage: 1. Front office — deals with customers and markets, such as relationship managers and traders. 2. Middle office — risk management, compliance and controls that check the front office, which is rewarded for winning business and could otherwise take on too much risk. 3. Back office — operations that process, settle, reconcile and record transactions. 4. Treasury — manages the bank's liquidity, funding, investments and foreign exchange."
       },
       {
         "heading": "Banking departments",
@@ -71,7 +71,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Correspondent banking and core banking systems",
-        "content": "Correspondent banking is when one bank holds an account with another, often in another country, so it can make and receive payments there. It's how many international payments reach banks with no direct relationship. The core banking system is the central software that holds customer accounts, balances and the ledger, and processes deposits, withdrawals and transfers. Most other bank systems connect to it."
+        "content": "Correspondent banking is when one bank holds an account with another, often in another country, so it can make and receive payments there. It's how many international payments reach banks with no direct relationship. The core banking system is the central software that holds customer accounts, balances and the ledger, and processes deposits, withdrawals and transfers. Most other bank systems connect to it, so if it's down, cards, transfers and balances can all stop working."
       },
       {
         "heading": "Practical: build a bank balance sheet",
@@ -89,7 +89,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Deposit accounts",
-        "content": "1. Savings account — holds money and usually earns interest, with limits on transactions in some products. 2. Current or checking account — the everyday account for payments, cards and transfers, usually with little or no interest. 3. Fixed deposit (term deposit) — money locked away for a fixed period at a fixed rate, with penalties for early withdrawal."
+        "content": "1. Savings account — holds money and usually earns interest, with limits on transactions in some products. 2. Current or checking account — the everyday account for payments, cards and transfers, usually with little or no interest. 3. Fixed deposit (term deposit) — money locked away for a fixed period at a fixed rate, with penalties for early withdrawal, because the bank plans its lending around keeping that money for the full term."
       },
       {
         "heading": "Loans and cards",
@@ -101,11 +101,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Ownership, permissions and restrictions",
-        "content": "Ownership defines who the account belongs to: one person, joint owners or a business. Permissions define who can do what, such as view, pay or approve. Restrictions limit specific actions, such as daily withdrawal limits. A freeze is stronger: it stops money leaving the account until it's lifted. Software must enforce these rules on every transaction, not just in the user interface."
+        "content": "Ownership defines who the account belongs to: one person, joint owners or a business. Permissions define who can do what, such as view, pay or approve. Restrictions limit specific actions, such as daily withdrawal limits. A freeze is stronger: it stops money leaving the account until it's lifted. Software must enforce these rules on every transaction, not just in the user interface, because payments can also arrive through channels that never see the app's screens, such as an API, a branch or a batch file."
       },
       {
         "heading": "Interest, fees and balances",
-        "content": "Interest is calculated on balances and either earned by the customer (deposits) or charged to them (loans and credit). Fees are charges for services, such as monthly maintenance or transfers. The ledger balance is the total of posted transactions. The available balance is what the customer can actually spend now: usually the ledger balance minus holds and pending debits. They differ whenever money is reserved but not yet posted."
+        "content": "Interest is calculated on balances and either earned by the customer (deposits) or charged to them (loans and credit). Fees are charges for services, such as monthly maintenance or transfers. The ledger balance is the total of posted transactions. The available balance is what the customer can actually spend now: usually the ledger balance minus holds and pending debits. They differ whenever money is reserved but not yet posted. Approving spending against the ledger balance would let a customer spend money that's already reserved and go overdrawn."
       },
       {
         "heading": "Practical: design a digital account lifecycle",
@@ -139,7 +139,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Refunds versus reversals",
-        "content": "A refund returns money the merchant already received, usually as a new transaction linked to the original. A reversal offsets an earlier transaction, often because it was an error or didn't complete. Recurring payments repeat on a schedule, such as a monthly subscription. Scheduled payments run once at a set future date. Domestic transactions stay in one country; international ones cross borders and often currencies."
+        "content": "A refund returns money the merchant already received, usually as a new transaction linked to the original. A reversal offsets an earlier transaction, often because it was an error or didn't complete. The customer sees the difference: a refund appears as a separate credit, often days later, while a reversed card authorization usually just disappears from their pending list. Recurring payments repeat on a schedule, such as a monthly subscription. Scheduled payments run once at a set future date. Domestic transactions stay in one country; international ones cross borders and often currencies."
       },
       {
         "heading": "Identifiers, timestamps, references and statuses",
@@ -177,7 +177,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Completion, failure, decline and pending",
-        "content": "A transaction ends in one of several outcomes: completed (all required stages are done), declined (authorization was refused), failed (processing couldn't finish), or pending (waiting for processing or confirmation). Customers and support staff need accurate statuses, so a payment that's pending isn't shown as failed or completed."
+        "content": "A transaction ends in one of several outcomes: completed (all required stages are done), declined (authorization was refused), failed (processing couldn't finish), or pending (waiting for processing or confirmation). Customers and support staff need accurate statuses, so a pending payment must not be shown as failed (the customer may pay again and be charged twice) or completed (the recipient may hand over goods for money that never arrives)."
       },
       {
         "heading": "Example: a $100 card payment",
@@ -195,11 +195,11 @@ export const fintechLessons: Lesson[] = [
     "sections": [
       {
         "heading": "Why should you know this?",
-        "content": "The ledger is the source of truth for money. If it doesn't balance, something has gone wrong, and in a bank that's serious. Use case 1: You implement a transfer and must post two entries that always balance. Use case 2: A reconciliation fails and you trace it to a reversal posted on one side only. Use case 3: A customer's available balance is lower than their ledger balance, and you explain the hold."
+        "content": "The ledger is the source of truth for money. If it doesn't balance, money has been lost or created somewhere, so customer balances or the bank's reports to regulators may be wrong. Use case 1: You implement a transfer and must post two entries that always balance. Use case 2: A reconciliation fails and you trace it to a reversal posted on one side only. Use case 3: A customer's available balance is lower than their ledger balance, and you explain the hold."
       },
       {
         "heading": "Double-entry bookkeeping",
-        "content": "In double-entry bookkeeping every transaction is recorded in at least two accounts, and total debits always equal total credits. For a bank, customer deposits are liabilities. A liability account increases with a credit and decreases with a debit. So when a customer deposits money, the bank debits cash (an asset increases) and credits the customer's deposit account (a liability increases)."
+        "content": "In double-entry bookkeeping every transaction is recorded in at least two accounts, and total debits always equal total credits. Because every amount has a matching opposite entry, a missing or mistyped line makes the totals disagree, so errors show up instead of hiding. For a bank, customer deposits are liabilities. A liability account increases with a credit and decreases with a debit. So when a customer deposits money, the bank debits cash (an asset increases) and credits the customer's deposit account (a liability increases)."
       },
       {
         "heading": "Chart of accounts and ledgers",
@@ -207,7 +207,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Pending and posted, value and posting dates",
-        "content": "A pending transaction is known but not yet recorded in the ledger. A posted transaction has its entries recorded. The posting date is when the entry is recorded. The value date is when the money is considered to move for interest and balance purposes; the two can differ. Holds reduce the available balance without changing the ledger balance."
+        "content": "A pending transaction is known but not yet recorded in the ledger. A posted transaction has its entries recorded. The posting date is when the entry is recorded. The value date is when the money is considered to move for interest and balance purposes; the two can differ, and using the wrong one pays or charges the wrong amount of interest. Holds reduce the available balance without changing the ledger balance."
       },
       {
         "heading": "Example: an internal transfer",
@@ -249,11 +249,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Gross versus net settlement",
-        "content": "Gross settlement settles each payment individually and in full. It's safer because each payment is final on its own, but it needs more liquidity. Net settlement adds up what each bank owes the others over a period and settles only the difference. It needs less liquidity but settles later, so there's more risk in between."
+        "content": "Gross settlement settles each payment individually and in full. It's safer because each payment is final on its own, but it needs more liquidity, because the bank must have the full amount of every payment available when it's sent. Net settlement adds up what each bank owes the others over a period and settles only the difference. It needs less liquidity but settles later, so there's more risk in between: a bank could fail before settling, leaving the others unpaid for money they've already credited to their customers."
       },
       {
         "heading": "Cut-off times and business days",
-        "content": "Many rails only process during set hours. A payment submitted after the cut-off time is processed the next business day. Weekends and public holidays are usually not business days. Products must show customers realistic delivery dates and handle payments that cross a cut-off or holiday."
+        "content": "Many rails only process during set hours. A payment submitted after the cut-off time is processed the next business day. Weekends and public holidays are usually not business days. Products must show customers realistic delivery dates and handle payments that cross a cut-off or holiday: a customer told their rent arrives today when it really lands on Tuesday can miss the deadline and pay a late fee."
       },
       {
         "heading": "Practical: choose the right rail",
@@ -271,7 +271,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Card types and channels",
-        "content": "Debit cards spend from a bank account, credit cards spend against a credit limit and prepaid cards spend a preloaded balance. Card-present payments happen in person at a terminal, often using the chip (EMV). Card-not-present payments happen online or by phone, where fraud risk is higher, so extra checks like 3-D Secure are used."
+        "content": "Debit cards spend from a bank account, credit cards spend against a credit limit and prepaid cards spend a preloaded balance. Card-present payments happen in person at a terminal, often using the chip (EMV). Card-not-present payments happen online or by phone, where fraud risk is higher because nobody sees the card and stolen card details alone can be enough, so extra checks like 3-D Secure are used."
       },
       {
         "heading": "The participants",
@@ -283,15 +283,15 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Fees and interchange",
-        "content": "Interchange is a fee paid by the acquirer to the issuer on each transaction, set by the card network. The merchant also pays fees to its acquirer and processor. Together these mean the merchant receives less than the full sale amount."
+        "content": "Interchange is a fee paid by the acquirer to the issuer on each transaction, set by the card network; it pays the issuer for its costs and risks, such as fraud losses and the credit it extends. The merchant also pays fees to its acquirer and processor. Together these mean the merchant receives less than the full sale amount."
       },
       {
         "heading": "Security: tokenization, EMV and 3-D Secure",
-        "content": "Tokenization replaces the real card number with a token that's useless if stolen. EMV chips create a unique code for each card-present payment, making cloned cards much harder to use. 3-D Secure adds an extra check with the issuer for online payments, such as a one-time code or an app approval."
+        "content": "Tokenization replaces the real card number with a token that's useless if stolen, because it only works for that merchant or device. EMV chips create a unique code for each card-present payment, making cloned cards much harder to use. 3-D Secure adds an extra check with the issuer for online payments, such as a one-time code or an app approval. It proves the real cardholder is paying, and usually shifts fraud losses from the merchant to the issuer."
       },
       {
         "heading": "Refunds, disputes and chargebacks",
-        "content": "A refund is initiated by the merchant to return money. A dispute is raised by the cardholder with their issuer. If the dispute is upheld, the issuer reverses the payment through the network as a chargeback, and the merchant can respond with evidence under the network's rules."
+        "content": "A refund is initiated by the merchant to return money. A dispute is raised by the cardholder with their issuer. If the dispute is upheld, the issuer reverses the payment through the network as a chargeback, and the merchant can respond with evidence under the network's rules; a merchant that doesn't respond in time loses the money and usually pays a chargeback fee too."
       },
       {
         "heading": "Practical: simulate a card payment",
@@ -313,11 +313,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "International wires and SWIFT",
-        "content": "SWIFT is a global network that carries payment messages between banks. SWIFT provides messaging, not settlement: it tells banks what to pay, while the money moves through accounts the banks hold with each other. ISO 20022 is the modern standard for structured payment messages, with richer data than older formats."
+        "content": "SWIFT is a global network that carries payment messages between banks. SWIFT provides messaging, not settlement: it tells banks what to pay, while the money moves through accounts the banks hold with each other. So a delivered SWIFT message doesn't mean the money has arrived. ISO 20022 is the modern standard for structured payment messages, with richer data than older formats: names, addresses and references sit in their own fields, so screening and matching can be automated reliably."
       },
       {
         "heading": "Correspondent banks, Nostro and Vostro",
-        "content": "When the sending and receiving banks have no direct relationship, the payment goes through correspondent or intermediary banks. A Nostro account is 'our account with you': an account a bank holds at a foreign bank, usually in that country's currency. A Vostro account is 'your account with us': the same account seen from the foreign bank's side."
+        "content": "When the sending and receiving banks have no direct relationship, the payment goes through correspondent or intermediary banks. A Nostro account is 'our account with you': an account a bank holds at a foreign bank, usually in that country's currency. A Vostro account is 'your account with us': the same account seen from the foreign bank's side. The sending bank must keep enough money in its Nostro, or it can't pay out in that currency."
       },
       {
         "heading": "FX, spreads and fees",
@@ -325,7 +325,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Compliance, tracking and investigations",
-        "content": "Cross-border payments are checked against sanctions lists and screened for financial crime before they're sent. Payments can be tracked through the chain of banks, and when one goes missing or arrives short, banks open an investigation to find where it stopped."
+        "content": "Cross-border payments are checked against sanctions lists and screened for financial crime before they're sent: paying a sanctioned person or country is illegal and can bring the bank heavy fines, so a possible match is held until it's checked. Payments can be tracked through the chain of banks, and when one goes missing or arrives short, banks open an investigation to find where it stopped."
       },
       {
         "heading": "Example: an international transfer",
@@ -351,7 +351,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Settlement concepts",
-        "content": "1. Gross settlement — each payment settled individually. 2. Net settlement — obligations offset and only the difference settled. 3. Finality — the point after which a settled payment can't be reversed by the system. 4. Settlement cycles — the schedule of settlement runs. 5. Intraday processing — settlement during the day. 6. End-of-day processing — batch jobs that close the day, post interest and fees and produce reports."
+        "content": "1. Gross settlement — each payment settled individually. 2. Net settlement — obligations offset and only the difference settled. 3. Finality — the point after which a settled payment can't be reversed by the system, so the receiver can safely treat the money as theirs; any later correction needs a new payment. 4. Settlement cycles — the schedule of settlement runs. 5. Intraday processing — settlement during the day. 6. End-of-day processing — batch jobs that close the day, post interest and fees and produce reports."
       },
       {
         "heading": "What reconciliation compares",
@@ -359,7 +359,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Suspense accounts",
-        "content": "A suspense account temporarily holds amounts that can't yet be matched or allocated, so the books still balance while the item is investigated. Items in suspense must be resolved and cleared, not left there."
+        "content": "A suspense account temporarily holds amounts that can't yet be matched or allocated, so the books still balance while the item is investigated. Items in suspense must be resolved and cleared, not left there: the money belongs to someone who is still missing it, and old items can hide errors or fraud."
       },
       {
         "heading": "Common discrepancies",
@@ -367,7 +367,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Exception resolution",
-        "content": "Each discrepancy becomes an exception: identify it, investigate the source records, find the cause, correct the right record with proper entries, and document the resolution."
+        "content": "Each discrepancy becomes an exception: identify it, investigate the source records, find the cause, correct the right record with new correcting entries (never by editing or deleting, so the audit trail stays complete), and document the resolution."
       },
       {
         "heading": "Practical: reconcile three reports",
@@ -397,11 +397,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Disputes and chargebacks",
-        "content": "A dispute is a customer challenging a transaction. For cards, an upheld dispute leads to a chargeback under network rules. Both sides provide evidence, such as receipts, delivery proof or communications, within set time limits."
+        "content": "A dispute is a customer challenging a transaction. For cards, an upheld dispute leads to a chargeback under network rules. Both sides provide evidence, such as receipts, delivery proof or communications, within set time limits; missing one usually loses the case, whoever was right."
       },
       {
         "heading": "Exception queues and manual intervention",
-        "content": "Transactions the system can't resolve automatically go into exception queues for operations staff. Each item needs enough context to investigate, a clear owner, and an audit trail of what was done. Customers should be kept informed with accurate, honest status updates."
+        "content": "Transactions the system can't resolve automatically go into exception queues for operations staff. Each item needs enough context to investigate, a clear owner so it doesn't sit unresolved while a customer's money is missing, and an audit trail of what was done. Customers should be kept informed with accurate, honest status updates, because a wrong 'failed' message can make them pay twice, and silence turns a delay into a complaint."
       },
       {
         "heading": "Practical: the missing transfer",
@@ -427,15 +427,15 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Know your customer and anti-money laundering",
-        "content": "1. KYC (know your customer) — verify who an individual customer is. 2. KYB (know your business) — verify a business and its owners. 3. Due diligence — assess the risk a customer poses; enhanced due diligence applies to higher-risk customers. 4. AML (anti-money laundering) — detect and prevent disguising the source of illegal money. 5. CTF (counter-terrorist financing) — prevent funds reaching terrorism. 6. PEPs (politically exposed persons) — public officials and their associates, who need extra scrutiny. 7. Sanctions screening — checking customers and payments against government sanctions lists."
+        "content": "1. KYC (know your customer) — verify who an individual customer is, so criminals can't open accounts under false or stolen names. 2. KYB (know your business) — verify a business and its owners. 3. Due diligence — assess the risk a customer poses; enhanced due diligence applies to higher-risk customers. 4. AML (anti-money laundering) — detect and prevent disguising the source of illegal money. 5. CTF (counter-terrorist financing) — prevent funds reaching terrorism. 6. PEPs (politically exposed persons) — public officials and their associates, who need extra scrutiny because their position makes them more exposed to bribery and corruption. 7. Sanctions screening — checking customers and payments against government sanctions lists; dealing with a listed party is illegal and can bring heavy fines."
       },
       {
         "heading": "Monitoring and reporting",
-        "content": "Transaction monitoring rules flag unusual activity, such as large or rapid transfers. When activity looks suspicious, the bank files a suspicious activity report with the relevant authority. Banks must also produce regular regulatory reports."
+        "content": "Transaction monitoring rules flag unusual activity, such as large or rapid transfers. When activity looks suspicious, the bank files a suspicious activity report with the relevant authority. Banks must also produce regular regulatory reports; regulators use them to check the bank is safe, and late or wrong reports can bring fines."
       },
       {
         "heading": "Data protection and audit",
-        "content": "PCI DSS is the security standard for anyone handling card data. Data privacy laws govern how customer information is collected, used and kept. Audit trails record who did what and when, so actions can be reviewed and proven."
+        "content": "PCI DSS is the security standard for anyone handling card data; breaking it can mean fines and losing the ability to accept cards. Data privacy laws govern how customer information is collected, used and kept. Audit trails record who did what and when, so actions can be reviewed and proven."
       },
       {
         "heading": "Practical: review synthetic transactions",
@@ -465,11 +465,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Legacy infrastructure",
-        "content": "Many banks still run core systems on mainframes, with important processing done in overnight batch jobs. These systems are reliable but slow to change, so new products are often built around them rather than replacing them in one go."
+        "content": "Many banks still run core systems on mainframes, with important processing done in overnight batch jobs. These systems are reliable but slow to change, because their code is old, few people know it well and a mistake can stop every account at once, so new products are often built around them rather than replacing them in one go."
       },
       {
         "heading": "Modern architecture",
-        "content": "1. API banking — the bank exposes its capabilities through APIs. 2. BaaS (banking as a service) — a licensed bank lets other companies offer banking products on its infrastructure. 3. Open banking — customers can securely share their bank data with, or let third parties initiate payments from, their accounts. 4. Event-driven architecture — systems publish events, such as 'payment posted', that other systems react to."
+        "content": "1. API banking — the bank exposes its capabilities through APIs. 2. BaaS (banking as a service) — a licensed bank lets other companies offer banking products on its infrastructure. 3. Open banking — customers can securely share their bank data with, or let third parties initiate payments from, their accounts. 4. Event-driven architecture — systems publish events, such as 'payment posted', that other systems react to, so a slow reporting system doesn't hold up the payment itself."
       },
       {
         "heading": "Practical: design a digital bank",
@@ -491,7 +491,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Concurrency and race conditions",
-        "content": "A race condition happens when two operations read and update the same data at the same time and the result depends on timing. For example, two $80 withdrawals both read a $100 balance and both succeed. Isolation levels, row locks and optimistic concurrency checks prevent this, so the second withdrawal sees the updated balance or is rejected."
+        "content": "A race condition happens when two operations read and update the same data at the same time and the result depends on timing. For example, two $80 withdrawals both read a $100 balance and both succeed, leaving the account at −$60. Isolation levels, row locks and optimistic concurrency checks prevent this, so the second withdrawal sees the updated balance or is rejected."
       },
       {
         "heading": "Double spending and idempotency",
@@ -511,11 +511,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Retries, timeouts and ordering",
-        "content": "Retries must be safe, so they rely on idempotency. Timeouts must be followed by a status check before deciding what happened. Some operations must be processed in order, such as a debit before its reversal. Many systems are eventually consistent: different services agree after a short delay rather than instantly."
+        "content": "Retries must be safe, so they rely on idempotency. Timeouts must be followed by a status check before deciding what happened. Some operations must be processed in order, such as a debit before its reversal. Many systems are eventually consistent: different services agree after a short delay rather than instantly, so a balance read just after a payment can briefly be out of date."
       },
       {
         "heading": "Precision, rounding and currencies",
-        "content": "Never store money in floating-point numbers, because they can't represent many decimal values exactly. Use integer minor units (cents) or decimal types such as Python's Decimal or Java's BigDecimal. Define rounding rules explicitly, and always store the currency with the amount, because different currencies have different decimal places."
+        "content": "Never store money in floating-point numbers, because they can't represent many decimal values exactly: in JavaScript `0.1 + 0.2` is `0.30000000000000004`, so totals drift by fractions of a cent and ledgers stop balancing. Use integer minor units (cents) or decimal types such as Python's Decimal or Java's BigDecimal. Define rounding rules explicitly, because different rules give different cents at the halfway point, and always store the currency with the amount, because different currencies have different decimal places: `1234` minor units is US$12.34 but ¥1,234."
       },
       {
         "heading": "Practical: a safe transfer service",
@@ -537,11 +537,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Contracts, validation and mapping",
-        "content": "Every message or API call follows a contract that defines its fields, formats and rules. Incoming messages must be validated against that contract before processing. Transformation and mapping convert one format into another, such as from an ISO 20022 message into your internal payment model, without losing or misreading data."
+        "content": "Every message or API call follows a contract that defines its fields, formats and rules. Incoming messages must be validated against that contract before processing, so a malformed message is rejected with a clear error instead of posting a wrong amount or crashing a later step. Transformation and mapping convert one format into another, such as from an ISO 20022 message into your internal payment model, without losing or misreading data."
       },
       {
         "heading": "Asynchronous integration",
-        "content": "Many payment providers respond later rather than immediately. Webhooks and asynchronous callbacks notify your system when something happens, such as a payment settling. Handlers must be idempotent because the same notification can arrive more than once, and they should verify that the notification really came from the provider."
+        "content": "Many payment providers respond later rather than immediately. Webhooks and asynchronous callbacks notify your system when something happens, such as a payment settling. Handlers must be idempotent because the same notification can arrive more than once, and they should verify that the notification really came from the provider; otherwise an attacker could send a fake 'paid' message and get goods for free."
       },
       {
         "heading": "Correlation and traceability",
@@ -575,11 +575,11 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Keys, HSMs and tokenization",
-        "content": "An HSM (hardware security module) is tamper-resistant hardware that stores and uses cryptographic keys, such as those for PINs and card data. Key management covers creating, rotating and retiring keys safely. Tokenization replaces sensitive data, such as card numbers, with tokens."
+        "content": "An HSM (hardware security module) is tamper-resistant hardware that stores and uses cryptographic keys, such as those for PINs and card data. Key management covers creating, rotating and retiring keys safely. Tokenization replaces sensitive data, such as card numbers, with tokens, so a breach exposes nothing an attacker can use."
       },
       {
         "heading": "Fraud detection",
-        "content": "1. Rule-based detection — explicit rules, such as 'flag transfers over a limit to a new payee'. 2. Machine-learning detection — models score transactions on patterns learned from history. 3. Real-time risk scoring — a score is calculated during the transaction so risky ones can be blocked or challenged. 4. False positives — legitimate transactions wrongly flagged, which annoy customers. 5. False negatives — fraud that isn't caught, which costs money."
+        "content": "1. Rule-based detection — explicit rules, such as 'flag transfers over a limit to a new payee'. 2. Machine-learning detection — models score transactions on patterns learned from history. 3. Real-time risk scoring — a score is calculated during the transaction so risky ones can be blocked or challenged. 4. False positives — legitimate transactions wrongly flagged, which block genuine customers and can drive them away. 5. False negatives — fraud that isn't caught, which costs money."
       },
       {
         "heading": "Audit and API security",
@@ -601,7 +601,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Functional testing",
-        "content": "1. Positive tests — valid inputs produce the right result. 2. Negative tests — invalid inputs are rejected safely. 3. Boundary tests — values at the edges, such as exactly the daily limit. 4. Ledger integrity tests — every transaction keeps debits equal to credits. 5. Payment integration tests — the system works correctly with payment rails and providers."
+        "content": "1. Positive tests — valid inputs produce the right result. 2. Negative tests — invalid inputs are rejected safely. 3. Boundary tests — values at the edges, such as exactly the daily limit, where off-by-one mistakes like `<` instead of `<=` hide. 4. Ledger integrity tests — every transaction keeps debits equal to credits. 5. Payment integration tests — the system works correctly with payment rails and providers."
       },
       {
         "heading": "Failure and recovery testing",
@@ -613,7 +613,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Production readiness",
-        "content": "Before release, confirm end-of-day validation, disaster recovery and business continuity plans, observability (logs, metrics, traces and alerts) and release controls such as approvals and rollback plans."
+        "content": "Before release, confirm end-of-day validation, disaster recovery and business continuity plans, observability (logs, metrics, traces and alerts) and release controls such as approvals and rollback plans, so a bad release or an outage can be fixed in minutes instead of leaving payments down."
       },
       {
         "heading": "Practical: a financial test suite",
@@ -635,7 +635,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "AI in banking",
-        "content": "1. Intelligent document processing — extracting data from documents such as statements and IDs. 2. AI fraud detection — models that spot unusual patterns. 3. RegTech — technology that automates regulatory compliance, such as monitoring and reporting. 4. Responsible AI — explainability, fairness, human review and accountability for automated decisions."
+        "content": "1. Intelligent document processing — extracting data from documents such as statements and IDs. 2. AI fraud detection — models that spot unusual patterns. 3. RegTech — technology that automates regulatory compliance, such as monitoring and reporting. 4. Responsible AI — explainability, fairness, human review and accountability for automated decisions, because a biased or unexplainable model can unfairly refuse customers and break lending laws."
       },
       {
         "heading": "Blockchain and digital assets",
