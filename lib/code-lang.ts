@@ -15,14 +15,14 @@ const NOT_JS = [
   /\b(List|Dictionary|Map|Task|IEnumerable|Optional|ArrayList|HashMap)<\w/,
   /\[(HttpGet|HttpPost|ApiController|Fact|Theory|Route)/,
   /:\s*(string|number|boolean|any|unknown|void)\b|\binterface\s+\w+\s*\{|\btype\s+\w+\s*=/, // TypeScript
-  /catch\s*\(\s*[A-Z]\w*\s+\w+\s*\)|^\s*(try|catch.*|finally)\s*$|^\s*\{\s*$/m, // Allman braces / typed catch (C#, Java)
+  /catch\s*\(\s*[A-Z]\w*\s+\w+\s*\)|^\s*(try|catch(\s*\([^)]*\))?|finally)\s*$/m, // Allman try/catch lines / typed catch (C#, Java)
   /\b\w+Async\(|\busing\s+(var\b|\()|\bbuilder\.(Services|Build)|\bapp\.(Use|Map)\w*\(|\b\d+m\b/, // C#
   /^\s*@(model|inject|if|foreach|using|page)\b|\basp-\w+=/m, // Razor
   /\beach \[|\bTable\.\w+\(|^\s*let\s*$/m, // Power Query M
   /^\s*-- |^-+\+-+/m, // SQL comments, text tables
   /\b(protected|private|public)\s+(final\s+)?[A-Z]\w*\s+\w+\s*;|\b[A-Z]\w+\s+\w+\s*=\s*new\b/, // typed fields / declarations
   /^\s*import\s+[a-z]+\.[\w.]+\s*;?\s*$/m, // Java/Groovy imports
-  /\b(prev|vars|props|sampler|ctx|log)\.\w+\(|\bnew File\(/, // JMeter Groovy
+  /\b(prev|vars|props|sampler|ctx)\.\w+\(|\blog\.(info|warn|error|debug|trace)\(|\bnew File\(/, // JMeter Groovy
 ];
 
 export function detectLang(code: string): RunnableLang | null {
@@ -62,6 +62,8 @@ function detectScriptLang(code: string): RunnableLang | null {
 
   const noComments = c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
   if (NOT_JS.some((re) => re.test(noComments))) return null;
+  // A brace on its own line is C#/Java (Allman) style, unless it's a JS function (e.g. the ASI return trap).
+  if (/^\s*\{\s*$/m.test(noComments) && !/\bfunction\b/.test(noComments)) return null;
   // SQL, shell, YAML, JSON, CSS-only
   if (/^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|DECLARE|DROP|MERGE)\b/im.test(c) && !/\b(const|let|function)\b/.test(c)) return null;
   if (/^\s*(\$ |#!|sudo |ls |grep |cd |chmod |aws |az |kubectl |docker |git |npm |npx |mvn |dotnet |curl |pip )/m.test(c)) return null;
