@@ -44,6 +44,9 @@ function detectScriptLang(code: string): RunnableLang | null {
   const c = code.trim();
   if (!c) return null;
 
+  // Power Query M (let … in with Table./Csv./#"step" names) and DAX measures are plain text, not JavaScript or SQL.
+  if (isPowerBiFormula(c)) return null;
+
   const hashComments = /(^|\s)# /m.test(c) && !/\/\//.test(c);
   const jsWords = /\b(const|let|function)\b|=>|;\s*$/m.test(c);
 
@@ -116,6 +119,7 @@ export function detectDisplayLang(code: string): DisplayLang | null {
 
 function guessOther(c: string, noComments: string): DisplayLang | null {
   if (!c) return null;
+  if (isPowerBiFormula(c)) return null;
 
   // JSX fragment that starts with a tag: <div onClick={...}>
   if (/^\s*<[A-Za-z][\w.]*[\s>]/.test(c) && /\s[a-zA-Z]+=\{/.test(c) && !/^\s*@(model|inject|page)\b/m.test(c)) return "jsx";
@@ -162,4 +166,11 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   // Generic JavaScript that couldn't run (fragments)
   if (/\b(const|let|function|throw|=>|console\.)|===|^\s*["'\w+.()\[\]-][^\n]*;\s*\/\/ /m.test(c) && !/\b(def|fn|func)\b/.test(c)) return "javascript";
   return null;
+}
+
+/** Power Query M (a let … in block using Table./Csv./#"…" steps) or a DAX formula. */
+function isPowerBiFormula(c: string): boolean {
+  const m = /^\s*let\b/m.test(c) && /^\s*in\b/m.test(c) && /\b(Table|Csv|Sql|Excel|Json|Web|File|Text|Number|Date|DateTime|List|Record|Value|Folder|Lakehouse|PowerPlatform)\.[A-Z]\w*|#"[^"]+"/.test(c);
+  const dax = /\b(CALCULATE|SUMX|AVERAGEX|COUNTROWS|DISTINCTCOUNT|RELATED|RELATEDTABLE|USERELATIONSHIP|CROSSFILTER|REMOVEFILTERS|TOTALYTD|SAMEPERIODLASTYEAR|DATEADD|PARALLELPERIOD|DIVIDE|SELECTEDVALUE|ALLEXCEPT|FILTER)\s*\(/.test(c) && /^\s*[\w ]+(\[[^\]]+\])?\s*:?=\s*$|^\s*[\w ]+(\[[^\]]+\])?\s*:?=\s*\S/m.test(c) && !/\bSELECT\b[\s\S]*\bFROM\b/i.test(c);
+  return m || dax;
 }
