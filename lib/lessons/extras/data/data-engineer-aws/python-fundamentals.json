@@ -2,8 +2,8 @@
   {
     "takeaways": [
       "Python is the everyday language of data pipelines: Glue, Lambda, Airflow and PySpark.",
-      "Good fundamentals keep pipelines readable and stop small bugs corrupting data.",
-      "The GQ covers control flow, exceptions, file I/O and basic OOP."
+      "Solid basics keep pipelines readable and stop small bugs from corrupting data.",
+      "The GQ covers control flow, exceptions, reading and writing files, and basic classes."
     ],
     "check": {
       "q": "One malformed row arrives in a batch of 10,000. Which Python feature stops it crashing the whole job?",
@@ -12,196 +12,236 @@
     "context": [
       {
         "term": "Data pipeline",
-        "explain": "A chain of steps that moves data from where it starts (an app, a file, an API) to where it's used (a warehouse, a report), cleaning and reshaping it on the way. Each step's output is the next step's input.",
+        "explain": "A **data pipeline** is a chain of steps that moves data from where it starts (an app, a file, an API) to where it's used (a data warehouse, a report).\n\nOn the way, each step cleans or reshapes the data, and hands its output to the next step. The classic three steps are **extract** (grab it), **transform** (clean it) and **load** (store it).",
+        "analogy": "A water treatment plant: water comes in from the river, gets filtered and cleaned stage by stage, and comes out of your tap. Each stage only works with what the stage before it passed along.",
         "code": "raw = [\" 10 \", \"abc\", \"25\"]                       # extract\nclean = [int(x) for x in raw if x.strip().isdigit()]  # transform\nprint(clean)                                        # [10, 25]\nprint(sum(clean))                                   # 35 — load / report"
       },
       {
-        "term": "AWS Lambda and AWS Glue",
-        "explain": "Two Amazon Web Services that run your Python code without you managing a server. Lambda runs a short function when something happens (like a file landing in storage). Glue runs bigger data-processing jobs, often on a schedule.",
+        "term": "AWS Lambda, Glue and S3",
+        "explain": "Three Amazon Web Services (AWS) you'll meet constantly:\n\n- **S3** — online file storage. You put files (\"objects\") into folders called buckets.\n- **Lambda** — runs a short piece of your code when something happens, like a file landing in S3. No server to look after.\n- **Glue** — runs bigger data-processing jobs, often on a schedule.\n\nAll three can run Python.",
         "example": "A shop uploads `orders.csv` to S3 at 2am. That upload triggers a Lambda function that checks every row in a few seconds. At 3am a scheduled Glue job reads all of the day's files and loads them into the warehouse."
       },
       {
         "term": "Airflow DAG",
-        "explain": "Apache Airflow is a tool that schedules and runs pipeline steps in the right order. A DAG (Directed Acyclic Graph) is the list of those steps and which one must finish before the next starts — with no loops back.",
+        "explain": "**Apache Airflow** is a tool that runs pipeline steps on a schedule and in the right order.\n\nThe plan it follows is called a **DAG** (Directed Acyclic Graph). In plain words: a list of steps, with arrows saying which step must finish before the next starts — and no arrows that loop back round.",
+        "analogy": "A recipe's order of steps: you can chop vegetables and boil water at the same time, but you can't serve before cooking, and you never go back from \"serve\" to \"chop\".",
         "example": "A nightly DAG has three tasks: `extract_orders` → `clean_orders` → `load_warehouse`. If `clean_orders` fails, Airflow doesn't run `load_warehouse`, so half-cleaned data never reaches the reports."
+      },
+      {
+        "term": "PySpark",
+        "explain": "**Spark** is a tool for processing data that's too big for one computer: it splits the work across many machines that run at the same time.\n\n**PySpark** is how you control Spark using Python. The code looks like normal Python, but each step runs on many machines at once.",
+        "example": "A year of website clicks is 2 billion rows — far too much for a laptop. A PySpark job splits it across 50 machines, each counting clicks for its share, then adds the 50 totals together."
       }
     ]
   },
   {
     "takeaways": [
-      "A variable is just a name; the object it points to carries the type.",
-      "`0`, `\"\"`, `None` and empty collections are all falsy.",
-      "`/` always gives a float; `//` floors, even for negatives."
+      "A variable is just a name; the value it points to has the type.",
+      "`0`, `\"\"`, `None` and empty lists, dicts and sets all count as false.",
+      "`/` always gives a decimal; `//` rounds down to a whole number, even for negatives."
     ],
     "check": {
       "q": "What does `-7 // 2` print?",
-      "a": "`-4` — `//` floors toward negative infinity, so -3.5 rounds down to -4, not up to -3."
+      "a": "`-4` — `//` always rounds down, so -3.5 goes down to -4, not up to -3."
     },
-    "watchOut": "`if not value:` treats `0` and `None` the same. Use `value is None` to check specifically for missing.",
+    "watchOut": "`if not value:` treats `0` and `None` the same, so a real quantity of 0 looks \"missing\". Use `value is None` to check for missing.",
     "context": [
       {
         "term": "Dynamically typed",
-        "explain": "You never declare a variable's type. Python works it out from the value, and the same name can later point to a value of a different type.",
+        "explain": "In some languages you must say up front what type a variable holds (\"this is a whole number\"). In Python you don't — Python looks at the value and works it out.\n\nThe same name can later point to a value of a different type. The variable is just a label; the **value** is what has a type.",
+        "analogy": "A sticky label you can move between jars. The label says \"x\"; whether the jar holds sugar or rice depends on which jar you stuck it on.",
         "code": "x = 10\nprint(type(x))   # <class 'int'>\nx = \"ten\"\nprint(type(x))   # <class 'str'> — same name, new type"
       },
       {
+        "term": "Core types",
+        "explain": "The basic kinds of value in Python:\n\n- `int` — whole numbers: `10`\n- `float` — numbers with a decimal point: `9.99`\n- `str` — text: `\"orders\"`\n- `bool` — `True` or `False`\n- `None` — \"nothing here\"",
+        "code": "for v in [10, 9.99, \"orders\", True, None]:\n    print(type(v).__name__)\n# int\n# float\n# str\n# bool\n# NoneType"
+      },
+      {
         "term": "`None`",
-        "explain": "Python's value for \"nothing here\" — like an empty field. It's what a function returns when it doesn't return anything, and it's the usual marker for a missing value in data.",
+        "explain": "`None` is Python's way of saying \"there's nothing here\" — like an empty box on a form.\n\nIt's what a function gives back when it has no `return`, and it's the usual marker for a missing value in data. Check for it with `is None`.",
         "code": "def log(msg):\n    print(msg)        # no return statement\n\nresult = log(\"hi\")  # hi\nprint(result)       # None\nprint(result is None)  # True"
       },
       {
-        "term": "Floor division",
-        "explain": "Division that rounds the answer down to the whole number below it. \"Down\" means toward negative infinity, which is why negative results look one bigger than you'd expect.",
+        "term": "Floor division (`//`)",
+        "explain": "`//` divides and then rounds the answer **down** to the whole number below.\n\n\"Down\" means towards the more negative side. For positive numbers that just chops off the decimals. For negative numbers it can surprise you: -3.5 goes down to -4, not to -3.",
         "code": "print(7 / 2)    # 3.5\nprint(7 // 2)   # 3\nprint(-7 // 2)  # -4 — rounds down, not toward zero\nprint(int(-7 / 2))  # -3 — int() cuts toward zero instead"
       }
     ]
   },
   {
     "takeaways": [
-      "Indentation, not braces, marks where a block starts and ends.",
-      "`continue` skips to the next item; `break` leaves the loop.",
-      "A loop's `else` runs only if the loop finished without `break`."
+      "Indentation (spaces at the start of a line), not braces, marks where a block starts and ends.",
+      "`continue` skips to the next item; `break` leaves the loop completely.",
+      "A loop's `else` runs only if the loop finished without hitting `break`."
     ],
     "check": {
       "q": "A `for` loop hits `break` on its third row. Does its `else` block run?",
-      "a": "No — `else` on a loop only runs when the loop ends naturally, without `break`."
+      "a": "No — a loop's `else` only runs when the loop gets to the end on its own, without `break`."
     },
     "watchOut": "Loop `else` doesn't mean \"if the loop didn't run\" — it means \"if no `break` happened\".",
     "context": [
       {
+        "term": "Indentation as blocks",
+        "explain": "Many languages use curly braces `{ }` to group lines together. Python uses **indentation** instead — the spaces at the start of each line.\n\nEvery line indented under an `if` or `for` belongs to it. The block ends at the first line that goes back to the outer level. Usually 4 spaces per level; mixing up the spacing causes an `IndentationError`.",
+        "code": "for n in [1, 2]:\n    print(\"inside\", n)   # part of the loop\nprint(\"after the loop\")  # back at the outer level\n# inside 1\n# inside 2\n# after the loop"
+      },
+      {
         "term": "Iterable",
-        "explain": "Anything a `for` loop can walk through one item at a time: a list, a string, a dict (its keys), a file (its lines) or `range()`.",
+        "explain": "An **iterable** is anything a `for` loop can walk through one item at a time:\n\n- a list — its items\n- a string — its characters\n- a dict — its keys\n- a file — its lines\n- `range(n)` — the numbers 0 up to n-1",
         "code": "for ch in \"abc\":\n    print(ch)            # a, b, c\nfor key in {\"id\": 1, \"qty\": 2}:\n    print(key)           # id, qty\nprint(list(range(3)))    # [0, 1, 2]"
       },
       {
         "term": "`enumerate()`",
-        "explain": "Wraps an iterable so each step gives you a counter as well as the item. Saves you keeping a separate `i = i + 1` variable.",
+        "explain": "Sometimes you need the position number as well as the item — for example, to report \"row 3 is bad\".\n\n`enumerate()` gives you both at each step, so you don't have to keep your own counter going with `i = i + 1`. Counting starts at 0.",
         "code": "for i, fruit in enumerate([\"apple\", \"pear\"]):\n    print(i, fruit)\n# 0 apple\n# 1 pear"
+      },
+      {
+        "term": "Loop `else`",
+        "explain": "A `for` or `while` loop can have an `else:` block underneath it. That block runs only if the loop went all the way to the end **without** a `break`.\n\nIt's handy for \"I searched everything and found nothing\" or \"every row was processed\" messages.",
+        "analogy": "Checking every pocket for your keys. If you find them, you stop looking (`break`). The `else` is what you say only after checking every pocket: \"they're not here\".",
+        "code": "for n in [1, 3, 5]:\n    if n % 2 == 0:\n        print(\"found an even number\")\n        break\nelse:\n    print(\"no even numbers\")   # runs — no break happened"
       }
     ]
   },
   {
     "takeaways": [
-      "Wrap risky code in `try` / `except` so one bad record doesn't stop everything.",
-      "Catch specific exceptions; `else` runs on success, `finally` always runs.",
-      "Custom exceptions are classes that subclass `Exception`."
+      "Wrap risky code in `try` / `except` so one bad record doesn't stop the whole job.",
+      "Catch specific errors; `else` runs if nothing went wrong, `finally` always runs.",
+      "Your own error types are classes built on `Exception`."
     ],
     "check": {
       "q": "In the example, why do `\"abc\"` and `\"-3\"` end up in `bad` instead of crashing the loop?",
       "a": "Both make `parse_amount` raise `InvalidRecord`, which the loop's `except` catches and records."
     },
-    "watchOut": "A bare `except:` catches everything — including real bugs you wanted to see. Name the exception you expect.",
+    "watchOut": "A bare `except:` catches everything — including typos and real bugs you'd want to see. Name the error you expect.",
     "context": [
       {
         "term": "Exception",
-        "explain": "An error raised while the program runs, like `ValueError` for `float(\"abc\")`. If nothing catches it, the program stops and prints it.",
+        "explain": "An **exception** is an error that happens while the program is running — for example `ValueError` when you try `float(\"abc\")`.\n\nWhen one is **raised** (Python's word for \"thrown\"), Python stops what it's doing. If no `except` catches it, the whole program stops and prints the error.",
         "code": "try:\n    float(\"abc\")\nexcept ValueError as e:\n    print(\"caught:\", e)   # caught: could not convert string to float: 'abc'\n\nfloat(\"abc\")  # ValueError — uncaught, so the program stops here"
       },
       {
-        "term": "Subclass",
-        "explain": "A class built on top of another one, inheriting everything it does. `class InvalidRecord(Exception)` makes a new error type that behaves like any other exception but can be caught by its own name.",
+        "term": "Quarantining bad records",
+        "explain": "In a pipeline, crashing on the first bad row is usually the worst option — 9,999 good rows would be lost because of one.\n\nInstead, catch the error for that row, put the row aside in a \"bad\" list (with the reason), and keep going. Someone can look at the bad rows later.",
+        "analogy": "A fruit packer who finds a bruised apple puts it in a reject crate and keeps packing — they don't shut the whole factory down.",
+        "code": "rows = [\"5\", \"x\", \"7\"]\ngood, bad = [], []\nfor r in rows:\n    try:\n        good.append(int(r))\n    except ValueError:\n        bad.append(r)\nprint(good, bad)  # [5, 7] ['x']"
+      },
+      {
+        "term": "Subclass (custom exceptions)",
+        "explain": "A **subclass** is a new class built on top of an existing one — it gets everything the original does, and you can add to it.\n\n`class InvalidRecord(Exception)` makes your own error type. It behaves like any other exception, but you can catch it **by name**, so you only catch the errors you meant to.",
         "code": "class InvalidRecord(Exception):\n    pass\n\ntry:\n    raise InvalidRecord(\"missing id\")\nexcept InvalidRecord as e:\n    print(\"bad row:\", e)              # bad row: missing id\nprint(issubclass(InvalidRecord, Exception))  # True"
       },
       {
-        "term": "`finally`",
-        "explain": "A block that runs whether the `try` succeeded or failed. Used for cleanup that must always happen, like closing a connection.",
-        "code": "def risky(n):\n    try:\n        return 10 / n\n    finally:\n        print(\"cleanup done\")\n\nprint(risky(2))  # cleanup done, then 5.0\nrisky(0)         # cleanup done, then ZeroDivisionError"
+        "term": "`else` and `finally`",
+        "explain": "Two optional extra blocks after `try` / `except`:\n\n- `else:` runs only if the `try` finished **without** an error.\n- `finally:` runs **no matter what** — error or not.\n\n`finally` is for clean-up that must always happen, like closing a connection.",
+        "code": "def risky(n):\n    try:\n        result = 10 / n\n    except ZeroDivisionError:\n        print(\"can't divide by zero\")\n    else:\n        print(\"result\", result)\n    finally:\n        print(\"cleanup done\")\n\nrisky(2)  # result 5.0, then cleanup done\nrisky(0)  # can't divide by zero, then cleanup done"
       }
     ]
   },
   {
     "takeaways": [
-      "Always open files in a `with` block so they close even on errors.",
-      "`\"r\"` reads, `\"w\"` overwrites, `\"a\"` appends, `\"b\"` means binary.",
-      "Looping over a file streams it; use `csv` and `json` modules, not manual splitting."
+      "Always open files in a `with` block, so they close even if an error happens.",
+      "`\"r\"` reads, `\"w\"` overwrites, `\"a\"` adds to the end, `\"b\"` means raw bytes.",
+      "Looping over a file reads one line at a time; use the `csv` and `json` modules."
     ],
     "check": {
       "q": "You open an existing report with mode `\"w\"` to add one line. What happens to the old contents?",
-      "a": "They're wiped — `\"w\"` overwrites the file. Use `\"a\"` to append."
+      "a": "They're wiped — `\"w\"` starts the file fresh. Use `\"a\"` to add to the end."
     },
-    "watchOut": "`line.split(\",\")` breaks on quoted values like `\"Smith, John\"`. Let the `csv` module parse it.",
+    "watchOut": "`line.split(\",\")` breaks on quoted values like `\"Smith, John\"` and splits one name into two columns. Let the `csv` module do it.",
     "context": [
       {
         "term": "Context manager (`with`)",
-        "explain": "An object that sets something up at the start of a `with` block and tidies it up at the end — automatically, even if an error happens inside. For files, the tidy-up is closing the file.",
+        "explain": "A `with` block sets something up at the start and **automatically** tidies it up at the end — even if an error happens in the middle.\n\nFor files, the tidy-up is closing the file. Forgetting to close files can leave data half-written or lock the file for other programs.",
+        "analogy": "A self-closing door: you walk through, do what you need, and it shuts behind you on its own — even if you leave in a hurry.",
         "code": "class Step:\n    def __enter__(self):\n        print(\"open\")\n        return self\n    def __exit__(self, *exc):\n        print(\"close\")\n\nwith Step():\n    print(\"working\")\n# open, working, close"
       },
       {
+        "term": "Streaming a file line by line",
+        "explain": "`for line in f:` reads the file **one line at a time**, rather than loading the whole thing into memory at once.\n\nThat means you can process a 50 GB log file on a laptop with 8 GB of memory — at any moment, only one line is held.",
+        "analogy": "Reading a book page by page instead of trying to hold every page in your hands at once.",
+        "code": "import io\nf = io.StringIO(\"ok\\nERROR disk\\nok\\nERROR net\\n\")  # stands in for a file\nerrors = sum(1 for line in f if \"ERROR\" in line)\nprint(errors)  # 2"
+      },
+      {
         "term": "CSV quoting",
-        "explain": "In CSV, a value that contains a comma is wrapped in double quotes so the comma isn't read as a column break. The `csv` module understands this; splitting on commas yourself doesn't.",
+        "explain": "**CSV** (comma-separated values) stores a table as text: one row per line, columns separated by commas.\n\nBut what if a value itself contains a comma, like `Smith, John`? CSV wraps that value in double quotes. The `csv` module understands those quotes; splitting on commas yourself doesn't.",
         "code": "import csv, io\n\nline = 'A1,\"Smith, John\",50'\nprint(line.split(\",\"))                   # ['A1', '\"Smith', ' John\"', '50'] — wrong\nprint(next(csv.reader(io.StringIO(line))))  # ['A1', 'Smith, John', '50']"
       },
       {
-        "term": "JSON",
-        "explain": "JavaScript Object Notation — a text format for structured data that looks like Python dicts and lists. `json.dumps` turns Python data into JSON text; `json.loads` turns it back.",
-        "code": "import json\n\nrow = {\"id\": 1, \"paid\": True, \"tags\": [\"vip\"]}\ntext = json.dumps(row)\nprint(text)                    # {\"id\": 1, \"paid\": true, \"tags\": [\"vip\"]}\nprint(json.loads(text)[\"tags\"])  # ['vip']"
-      },
-      {
-        "term": "Binary mode",
-        "explain": "Opening a file with `\"b\"` reads raw bytes instead of text. Use it for images, zip or Parquet files — anything that isn't plain text.",
-        "code": "data = \"café\".encode(\"utf-8\")  # what a file opened with \"rb\" gives you\nprint(data)        # b'caf\\xc3\\xa9' — raw bytes\nprint(len(data))   # 5 — é takes two bytes\nprint(data.decode(\"utf-8\"))  # café"
+        "term": "JSON and binary mode",
+        "explain": "**JSON** is a text format for structured data that looks a lot like Python dicts and lists. `json.dumps` turns Python data into JSON text; `json.loads` turns it back.\n\n**Binary mode** (`\"rb\"`, `\"wb\"`) reads raw bytes instead of text. Use it for anything that isn't plain text: images, zip files, Parquet files.",
+        "code": "import json\n\nrow = {\"id\": 1, \"paid\": True, \"tags\": [\"vip\"]}\ntext = json.dumps(row)\nprint(text)                    # {\"id\": 1, \"paid\": true, \"tags\": [\"vip\"]}\nprint(json.loads(text)[\"tags\"])  # ['vip']\nprint(\"café\".encode(\"utf-8\"))   # b'caf\\xc3\\xa9' — raw bytes"
       }
     ]
   },
   {
     "takeaways": [
-      "A class bundles data and behaviour; `self` is the current object.",
-      "Subclasses reuse a parent's behaviour; `super()` calls the parent's version.",
+      "A class bundles data with the functions that work on it; `self` is the current object.",
+      "A subclass reuses its parent's behaviour; `super()` calls the parent's version.",
       "`@dataclass` writes `__init__`, `__repr__` and `__eq__` for you."
     ],
     "check": {
       "q": "What does `Extractor(\"x\").extract()` do in the example, and why?",
-      "a": "Raises `NotImplementedError` — the base class only defines the shape; subclasses like `S3Extractor` supply the real code."
+      "a": "Raises `NotImplementedError` — the base class only sets out the shape; subclasses like `S3Extractor` supply the real code."
     },
     "context": [
       {
-        "term": "Instance and `self`",
-        "explain": "A class is the blueprint; an instance is one object made from it. Inside a method, `self` is the particular instance the method was called on.",
+        "term": "Class, instance and `self`",
+        "explain": "A **class** is a blueprint. An **instance** (or object) is one actual thing built from it. You can build many instances from one class, each with its own data.\n\nInside a method, `self` means \"the particular instance this was called on\". So `self.name` is this object's name, not some other object's.",
+        "analogy": "A cookie cutter (the class) and the cookies (instances). Same shape, but each cookie can have different icing. `self` is \"this cookie\".",
         "code": "class Table:\n    def __init__(self, name):\n        self.name = name\n    def describe(self):\n        return \"table \" + self.name\n\norders = Table(\"orders\")\nusers = Table(\"users\")\nprint(orders.describe())  # table orders\nprint(users.describe())   # table users"
       },
       {
+        "term": "Inheritance and `super()`",
+        "explain": "**Inheritance** lets a new class start from an existing one. `class S3Extractor(Extractor)` gets everything `Extractor` has, then adds or replaces parts.\n\n`super()` lets the new class call the parent's version of a method — useful when you want to add to it rather than replace it completely.",
+        "code": "class Extractor:\n    def __init__(self, source):\n        self.source = source\n\nclass S3Extractor(Extractor):\n    def __init__(self, source, bucket):\n        super().__init__(source)   # parent sets self.source\n        self.bucket = bucket\n\ne = S3Extractor(\"orders\", \"raw\")\nprint(e.source, e.bucket)  # orders raw"
+      },
+      {
         "term": "Dunder methods",
-        "explain": "\"Double underscore\" methods like `__init__` and `__repr__`. You don't call them directly — Python calls them for you: `__init__` when an object is created, `__repr__` when it's printed, `__eq__` when you use `==`.",
+        "explain": "Methods with **d**ouble **under**scores on both sides, like `__init__`. You don't usually call them yourself — Python calls them for you at the right moment:\n\n- `__init__` — when a new object is created\n- `__repr__` — when the object is printed\n- `__eq__` — when you compare with `==`",
         "code": "class Money:\n    def __init__(self, amount):\n        self.amount = amount\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n\nprint(Money(5))   # Money(5) — Python called __repr__"
       },
       {
         "term": "Decorator (`@`)",
-        "explain": "A line starting with `@` above a function or class. It hands that function or class to another piece of code that adds behaviour to it. `@dataclass` adds the boilerplate methods.",
+        "explain": "A line starting with `@` just above a function or class is a **decorator**. It passes that function or class through some other code that adds extra behaviour.\n\n`@dataclass` looks at the fields you listed and writes the repetitive `__init__`, `__repr__` and `__eq__` methods for you.",
         "code": "from dataclasses import dataclass\n\n@dataclass\nclass Order:\n    order_id: str\n    amount: float\n\nprint(Order(\"A1\", 25.0))                         # Order(order_id='A1', amount=25.0)\nprint(Order(\"A1\", 25.0) == Order(\"A1\", 25.0))  # True — __eq__ was generated"
       }
     ]
   },
   {
     "takeaways": [
-      "A default like `items=[]` is created once and shared by every call.",
-      "Use `==` for values and `is` only for `None`.",
+      "A default like `items=[]` is made once and shared by every call.",
+      "Use `==` to compare values, and `is` only for `None`.",
       "Floats are approximate — use `Decimal` for money; always pass `encoding=\"utf-8\"`."
     ],
     "check": {
       "q": "Why does the second call `add_item(\"b\")` return `['a', 'b']`?",
-      "a": "The default list was created once when the function was defined, so both calls append to the same list."
+      "a": "The default list was made once, when the function was defined, so both calls add to the same list."
     },
-    "watchOut": "The fix is `items=None`, then create a new list inside the function.",
+    "watchOut": "The fix is `items=None`, then make a fresh list inside the function when `items is None`.",
     "context": [
       {
-        "term": "Mutable",
-        "explain": "Able to be changed in place after it's created. Lists, dicts and sets are mutable; numbers, strings and tuples aren't. Mutable defaults are dangerous because every call sees the same changed object.",
-        "code": "nums = [1, 2]\nnums.append(3)      # changes the same list\nprint(nums)         # [1, 2, 3]\n\nword = \"hi\"\nloud = word.upper() # makes a NEW string\nprint(word, loud)   # hi HI — the original is untouched"
+        "term": "Mutable defaults",
+        "explain": "**Mutable** means \"can be changed in place\". Lists, dicts and sets are mutable; numbers, strings and tuples aren't.\n\nPython creates a default value **once**, when the function is defined — not each time it's called. So a default list is the same list every time, and whatever one call adds is still there for the next call.",
+        "analogy": "A shared notepad left on a hotel desk instead of a fresh sheet for each guest — every new guest sees what the last one wrote.",
+        "code": "def add_item(item, items=[]):\n    items.append(item)\n    return items\n\nprint(add_item(\"a\"))  # ['a']\nprint(add_item(\"b\"))  # ['a', 'b'] — same list as last time"
       },
       {
         "term": "Identity vs equality",
-        "explain": "`==` asks \"do these have the same value?\". `is` asks \"are these the very same object in memory?\". Two separate lists can be equal without being the same object.",
+        "explain": "`==` asks \"do these have the **same value**?\"\n\n`is` asks \"are these the **very same object** in memory?\"\n\nTwo separate lists can hold the same items (`==` is `True`) without being the same list (`is` is `False`). There's only ever one `None`, which is why `is None` is the right check.",
+        "analogy": "Two identical copies of a book are equal (`==`), but they're not the same physical book (`is`).",
         "code": "a = [1, 2]\nb = [1, 2]\nprint(a == b)  # True  — same values\nprint(a is b)  # False — two different lists\nprint(None is None)  # True — there's only one None"
       },
       {
-        "term": "`decimal.Decimal`",
-        "explain": "A number type that stores decimals exactly, the way you'd write them on paper. Floats store binary approximations, so tiny errors creep into sums of money.",
-        "code": "from decimal import Decimal\n\nprint(0.1 + 0.2)                        # 0.30000000000000004\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3"
+        "term": "Bare `except` and `KeyboardInterrupt`",
+        "explain": "`except:` with no error name catches **everything**. That includes:\n\n- `KeyboardInterrupt` — what happens when you press Ctrl+C to stop a job, so the job refuses to stop;\n- real bugs, like a misspelled variable (`NameError`), which then look like \"bad records\" instead of being fixed.\n\nAlways name the error you expect, e.g. `except ValueError:`.",
+        "code": "rows = [\"5\", \"7\"]\nfor r in rows:\n    try:\n        total = int(rwo)   # typo! should be r\n    except:\n        print(\"bad record:\", r)  # the bug is hidden\n# bad record: 5\n# bad record: 7"
       },
       {
-        "term": "Encoding (UTF-8)",
-        "explain": "The rule for turning text into bytes on disk. If you don't say which one, Python uses the machine's default, so a file with `é` or `£` can read fine on one computer and garble on another.",
-        "code": "text = \"£5\"\nprint(text.encode(\"utf-8\"))    # b'\\xc2\\xa35'\nprint(text.encode(\"cp1252\"))   # b'\\xa35' — different bytes for the same text\nprint(b'\\xc2\\xa35'.decode(\"cp1252\"))  # Â£5 — read with the wrong encoding"
+        "term": "Floats, `Decimal` and encoding",
+        "explain": "**Floats** store decimals as close binary guesses, so tiny errors creep in: `0.1 + 0.2` isn't exactly `0.3`. For money, use `Decimal`, which stores the digits exactly as written.\n\n**Encoding** is the rule for turning text into bytes on disk. If you don't pass `encoding=\"utf-8\"`, Python uses the computer's default — so a file with `£` or `é` can read fine on one machine and come out garbled on another.",
+        "code": "from decimal import Decimal\n\nprint(0.1 + 0.2)                        # 0.30000000000000004\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3\nprint(\"£5\".encode(\"utf-8\").decode(\"cp1252\"))  # Â£5 — wrong encoding"
       }
     ]
   }

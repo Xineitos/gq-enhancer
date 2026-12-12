@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "`grep`, `sort` and `uniq` answer most server questions in one line.",
-      "Count errors, rank top IPs, or find files mentioning a setting.",
-      "Know `grep` flags and the `sort | uniq -c | sort -rn` pipeline."
+      "`grep`, `sort` and `uniq` answer most \"what's happening on this server?\" questions in one line.",
+      "Count errors, rank the busiest IP addresses, or find files that mention a setting.",
+      "Learn the `grep` flags and the `sort | uniq -c | sort -rn` pipeline."
     ],
     "check": {
       "q": "Which pipeline ranks the most frequent lines in a file, most common first?",
@@ -11,40 +11,56 @@
     },
     "context": [
       {
-        "term": "Pipeline",
-        "explain": "A chain of commands joined by `|`, where each command's output becomes the next one's input. Small single-purpose tools combine into a powerful one-liner.",
+        "term": "Pipeline (`|`)",
+        "explain": "The `|` symbol (called a **pipe**) joins commands: the output of the command on the left is fed straight into the command on the right, as if it were a file.\n\nEach tool does one small job — search, sort, count — and a **pipeline** chains them into one powerful line.",
+        "analogy": "Like a factory assembly line. One station cuts, the next paints, the next packs; each passes its work along the belt. `|` is the belt between the stations.",
         "code": "printf \"b\\na\\nb\\n\" > ips.txt\nsort ips.txt | uniq -c | sort -rn\n#       2 b\n#       1 a"
+      },
+      {
+        "term": "IP address",
+        "explain": "An **IP address** is the number that identifies a computer on a network, like `203.0.113.7`. Web servers write the visitor's IP at the start of each line in their **access log**.\n\nCounting which IPs appear most often shows who is hitting your API hardest — a quick way to spot a misbehaving client or an attack.",
+        "example": "`access.log` has 10,000 lines. 6,000 of them start with `203.0.113.7`. Ranking the first column with `sort | uniq -c | sort -rn` puts that address at the top, so you know where most of the traffic comes from."
+      },
+      {
+        "term": "Deprecated setting",
+        "explain": "**Deprecated** means \"still works for now, but due to be removed — stop using it\".\n\nBefore upgrading, you need to find every config file that still uses the old setting. `grep -r` searches a whole folder tree for it in one go.",
+        "example": "A new version of the app drops `db.pool.size` in favour of `db.pool.max`. `grep -rl \"db.pool.size\" /etc/myapp/` lists the three config files you still need to update."
       }
     ]
   },
   {
     "takeaways": [
-      "`grep` prints the lines that match a pattern.",
-      "`-i` ignores case, `-v` inverts, `-c` counts lines, `-n` adds line numbers.",
-      "`-r` searches directories, `-E` allows `|` alternation, `-o` prints only the match."
+      "`grep` prints only the lines that match a pattern.",
+      "`-i` ignores case, `-v` flips to non-matching lines, `-c` counts, `-n` adds line numbers.",
+      "`-r` searches folders, `-E` allows `|` for \"either\", `-o` prints only the matched part."
     ],
     "check": {
       "q": "A log has 3 ERROR lines and 7 other lines. What does `grep -vc ERROR app.log` print?",
-      "a": "`7` — `-v` selects non-matching lines and `-c` counts them."
+      "a": "`7` — `-v` picks the lines that don't match and `-c` counts them."
     },
     "context": [
       {
         "term": "Pattern (regex)",
-        "explain": "The text `grep` searches for. Plain words match literally, but some characters are special: `.` matches any character, `[0-9]` any digit, `^` the start of a line.",
+        "explain": "The **pattern** is the text `grep` looks for. It's a **regular expression** (regex): plain letters match themselves, but some characters have special meanings:\n\n- `.` — any single character\n- `[0-9]` — any one digit\n- `^` — the start of a line; `$` — the end of a line\n\nSo `^ERROR` only matches lines that **begin** with ERROR.",
         "code": "printf \"ERROR db\\nINFO ok\\nlog ERROR\\n\" > app.log\ngrep \"^ERROR\" app.log     # ERROR db   (only lines STARTING with ERROR)\ngrep -c \"ERROR\" app.log   # 2"
       },
       {
+        "term": "Extended regex (`-E`)",
+        "explain": "Plain `grep` treats `|`, `+` and `?` as ordinary characters. With `-E` they become special:\n\n- `A|B` — either A or B\n- `x+` — one or more x\n- `x?` — x is optional\n\nThe most common use: `grep -E \"ERROR|WARN\"` to see both kinds of line at once.",
+        "code": "printf \"ERROR a\\nINFO b\\nWARN c\\n\" > app.log\ngrep -E \"ERROR|WARN\" app.log\n# ERROR a\n# WARN c"
+      },
+      {
         "term": "Recursive search",
-        "explain": "Searching a folder and every folder inside it, all the way down. `grep -r` does this, so you don't have to list each file.",
+        "explain": "Searching a folder **and every folder inside it**, all the way down.\n\n`grep -r` does this, so you don't have to list each file. Add `-l` to print just the names of files that match, instead of every matching line.",
         "code": "mkdir -p conf/old\necho \"db.host=a\" > conf/app.ini\necho \"db.host=b\" > conf/old/app.ini\ngrep -rl \"db.host\" conf\n# conf/app.ini\n# conf/old/app.ini"
       }
     ]
   },
   {
     "takeaways": [
-      "Plain `sort` is alphabetical; `-n` sorts numerically.",
-      "`-r` reverses; `-k` and `-t` sort by a chosen field.",
-      "`-u` removes duplicates; `-h` understands sizes like `2K` and `1G`."
+      "Plain `sort` is alphabetical; `-n` sorts by number value.",
+      "`-r` reverses the order; `-k` and `-t` sort by a chosen column.",
+      "`-u` drops duplicates; `-h` understands sizes like `2K` and `1G`."
     ],
     "check": {
       "q": "What order does plain `sort` put `10`, `9` and `2` in?",
@@ -53,44 +69,60 @@
     "context": [
       {
         "term": "Alphabetical vs numeric order",
-        "explain": "Alphabetical sorting compares character by character, so `\"10\"` comes before `\"9\"` because `1` is before `9`. Numeric sorting compares the values as numbers.",
+        "explain": "Plain `sort` treats every line as text and compares it one character at a time, like a dictionary. `\"10\"` starts with `1`, which comes before `9`, so `10` lands before `9`.\n\n`-n` reads each line as a number and compares the values, so `9` comes before `10` as you'd expect.",
+        "analogy": "In a dictionary, \"aardvark\" comes before \"bat\" even though it's longer — only the first different letter matters. Plain `sort` treats numbers the same way.",
         "code": "printf \"10\\n9\\n2\\n\" > n.txt\nsort n.txt       # 10, 2, 9  (one per line)\nsort -n n.txt    # 2, 9, 10"
       },
       {
-        "term": "Sort key (`-k`)",
-        "explain": "The field `sort` uses to decide the order. `-k3` means \"sort by field 3\"; `-t','` says fields are separated by commas.",
+        "term": "Field and separator (`-k`, `-t`)",
+        "explain": "A **field** is one column in a line. By default `sort` splits columns on spaces; `-t','` says \"the columns are split by commas\" (as in a CSV file).\n\n`-k3` then means \"sort by the 3rd column\". Add `-n` if that column holds numbers.",
         "code": "printf \"ana,dev,30\\nbo,qa,25\\ncy,dev,41\\n\" > u.csv\nsort -t',' -k3 -n u.csv\n# bo,qa,25\n# ana,dev,30\n# cy,dev,41"
+      },
+      {
+        "term": "Human-readable sizes (`-h`)",
+        "explain": "Commands like `du -h` print sizes as `512K`, `20M`, `1G`. Plain or numeric sorting gets these wrong, because `512` looks bigger than `1`.\n\n`sort -h` understands the K/M/G letters, so the sizes come out in true order.",
+        "code": "printf \"1G\\n512K\\n20M\\n\" > s.txt\nsort -h s.txt\n# 512K\n# 20M\n# 1G"
       }
     ]
   },
   {
     "takeaways": [
-      "`uniq` only collapses duplicates that are next to each other — sort first.",
-      "`-c` counts each line; `-d` shows only repeated lines; `-u` only single ones.",
+      "`uniq` only merges duplicates that sit next to each other — so sort first.",
+      "`-c` counts each line; `-d` shows only repeated lines; `-u` only one-off lines.",
       "`awk | sort | uniq -c | sort -rn | head` finds the top values."
     ],
     "check": {
       "q": "Input lines are `a`, `a`, `b`. What does `uniq -u` print?",
-      "a": "`b` — `-u` shows only lines that appear once; `a` is duplicated."
+      "a": "`b` — `-u` shows only lines that appear once; `a` is repeated."
     },
     "context": [
       {
         "term": "Adjacent",
-        "explain": "Next to each other. `uniq` compares each line only with the line directly before it, so identical lines with other lines between them aren't seen as duplicates.",
+        "explain": "**Adjacent** means \"right next to each other\".\n\n`uniq` only compares each line with the line directly above it. So two identical lines with something else in between aren't treated as duplicates. Sorting first puts all identical lines together, so `uniq` catches them all.",
         "code": "printf \"x\\nx\\ny\\nx\\n\" > v.txt\nuniq v.txt           # x, y, x  (the last x isn't adjacent)\nsort v.txt | uniq    # x, y"
       },
       {
+        "term": "The top-N pipeline, step by step",
+        "explain": "`awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5`\n\n1. `awk '{print $1}'` — keep only the first column (the IP address).\n2. `sort` — put identical IPs next to each other.\n3. `uniq -c` — collapse each group into one line with its count in front.\n4. `sort -rn` — order by that count, biggest first.\n5. `head -5` — keep the top five.",
+        "code": "printf \"1.1.1.1 GET\\n2.2.2.2 GET\\n1.1.1.1 POST\\n\" > access.log\nawk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5\n#       2 1.1.1.1\n#       1 2.2.2.2"
+      },
+      {
+        "term": "`awk '{print $1}'`",
+        "explain": "`awk` is a small tool for working with columns of text. `'{print $1}'` means \"for every line, print only the first column\".\n\n`$2` would be the second column, and so on. Columns are split on spaces unless you say otherwise.",
+        "code": "echo \"10.0.0.5 GET /orders 200\" | awk '{print $1}'   # 10.0.0.5\necho \"10.0.0.5 GET /orders 200\" | awk '{print $3}'   # /orders"
+      },
+      {
         "term": "`head`",
-        "explain": "Prints only the first lines of its input — 10 by default, or as many as `-5`, `-n 3` etc. ask for. At the end of a ranking pipeline it gives the \"top N\".",
+        "explain": "`head` prints only the first lines of its input — 10 by default, or as many as you ask for with `-5` or `-n 3`.\n\nAt the end of a ranking pipeline, it gives you the \"top N\".",
         "code": "printf \"5\\n4\\n3\\n2\\n1\\n\" > r.txt\nhead -2 r.txt\n# 5\n# 4"
       }
     ]
   },
   {
     "takeaways": [
-      "`uniq` without `sort` misses non-adjacent duplicates.",
+      "`uniq` without `sort` misses duplicates that aren't next to each other.",
       "Plain `sort` on numbers gives 1, 10, 2 — use `-n`.",
-      "`grep -c` counts matching lines, not total matches; quote patterns."
+      "`grep -c` counts matching lines, not matches; quote patterns that have spaces."
     ],
     "check": {
       "q": "One line contains ERROR three times. What does `grep -c ERROR` report for it?",
@@ -99,12 +131,12 @@
     "context": [
       {
         "term": "Quoting",
-        "explain": "Wrapping a pattern in quotes so the shell passes it to `grep` as one piece. Without quotes, spaces split it into separate arguments and characters like `*` may be expanded.",
+        "explain": "The shell splits a command into separate words at every space before running it. So `grep disk full app.log` gives `grep` three words: search for `disk`, in files `full` and `app.log`.\n\nWrapping the pattern in quotes — `\"disk full\"` — keeps it as one word. Quotes also stop the shell from expanding characters like `*`.",
         "code": "echo \"disk full now\" > a.log\ngrep \"disk full\" a.log    # disk full now\ngrep disk full a.log      # grep: full: No such file or directory\n                          # a.log:disk full now"
       },
       {
         "term": "`wc -l`",
-        "explain": "`wc` (word count) with `-l` counts lines. Combined with `grep -o`, which prints each match on its own line, it counts every match.",
+        "explain": "`wc` (\"word count\") with `-l` counts lines.\n\n`grep -o` prints each match on its own line, even when one line has several. Piping that into `wc -l` therefore counts every single match, not just matching lines.",
         "code": "echo \"ERROR ERROR ERROR\" > e.log\ngrep -c ERROR e.log          # 1\ngrep -o ERROR e.log | wc -l  # 3"
       }
     ]

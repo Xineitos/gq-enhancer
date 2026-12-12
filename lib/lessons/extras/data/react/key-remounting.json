@@ -3,75 +3,95 @@
     "takeaways": [
       "Changing a component's `key` is the standard way to reset its state from outside.",
       "Use it when switching records, restarting a player, or moving to the next question.",
-      "It replaces messy \"reset everything\" logic inside the child."
+      "It replaces messy \"reset everything\" code inside the child."
     ],
     "check": {
       "q": "A quiz shows one `<Question>` at a time and the chosen answer carries over to the next question. What's the fix?",
-      "a": "Give it `key={questionIndex}` — a new key remounts `Question` with fresh state."
+      "a": "Give it `key={questionIndex}`. Each new question gets a new key, so React builds a fresh `Question` with no answer chosen."
     },
     "context": [
       {
         "term": "Idiomatic",
-        "explain": "The natural, expected way to do something in a particular language or library — what experienced developers would recognise straight away. Other approaches may work, but the idiomatic one is clearer to everyone reading it.",
+        "explain": "**Idiomatic** means the natural, expected way to do something in a particular language or library — the way experienced developers would recognise straight away.\n\nOther approaches may work too, but the idiomatic one is easier for everyone to read. In React, resetting a component with a new `key` is the idiomatic way.",
         "code": "// Works, but not idiomatic: the child has to watch for changes and reset itself\n// <Form userId={userId} />  +  reset logic inside Form\n\n// Idiomatic React: let the key do the reset\nfunction App() {\n  const userId = 7;\n  return <Form key={userId} userId={userId} />;\n}\nfunction Form({ userId }) {\n  return <p>Editing user {userId}</p>;\n}"
       },
       {
         "term": "CRM",
-        "explain": "Customer Relationship Management: software a business uses to keep track of its customers — contact details, notes, calls, sales. Each customer is a record you can open and edit.",
+        "explain": "A **CRM** (Customer Relationship Management) system is software a business uses to keep track of its customers: contact details, notes, calls, sales.\n\nEach customer is a **record** you open and edit — usually in the same form component, just with different data.",
         "example": "A salesperson opens customer #12 in the CRM and starts typing a note, then clicks customer #47. With `key={customerId}` on the form, the half-typed note for #12 disappears and #47's form starts empty, instead of the note wrongly showing on #47."
       },
       {
         "term": "Remount",
-        "explain": "React throws the component away and builds a brand-new one, so every piece of state goes back to its starting value. Changing the `key` is one way to trigger it.",
+        "explain": "To **remount** a component, React throws the old one away completely and builds a brand-new one in its place.\n\nEvery piece of state goes back to its starting value, effects start over, and anything typed is gone. Changing the `key` is one way to make this happen on purpose.",
+        "analogy": "Getting a fresh, blank form from the counter instead of rubbing out the old one. You don't have to find and erase every field — you just start over with a clean sheet.",
         "code": "function Form() {\n  const [text, setText] = useState(\"\");\n  return <input value={text} placeholder=\"Type, then switch user\" onChange={e => setText(e.target.value)} />;\n}\n\nfunction App() {\n  const [userId, setUserId] = useState(1);\n  return (\n    <div>\n      <button onClick={() => setUserId(userId === 1 ? 2 : 1)}>Switch to user {userId === 1 ? 2 : 1}</button>\n      <Form key={userId} />  {/* new key → brand-new Form, text cleared */}\n    </div>\n  );\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "`key` tells React which component is which across renders.",
-      "A new key means a different component to React.",
-      "The old one unmounts and a fresh one mounts, with all state reset."
+      "`key` tells React which component is which from one render to the next.",
+      "A new key means \"this is a different component\" to React.",
+      "The old one is removed and a fresh one is built, with all state reset."
     ],
     "check": {
       "q": "`<Profile key={userId} userId={userId} />` — `userId` goes from 1 to 2. Is `Profile` updated or replaced?",
-      "a": "Replaced — the key changed, so React unmounts the old `Profile` and mounts a new one."
+      "a": "Replaced. The key changed, so React removes the old `Profile` and builds a new one from scratch."
     },
-    "context": []
+    "context": [
+      {
+        "term": "What `key` really is",
+        "explain": "`key` is a special prop that React keeps for itself — your component can't read it.\n\nReact uses it like a **name tag**. On each render it asks, \"is this the same component as last time?\" It checks the type and the spot in the tree, and also the `key`:\n\n- Same key → same component; React updates it and keeps its state.\n- Different key → a different component; React removes the old one and builds a new one.",
+        "analogy": "A name tag at a conference desk. If someone sits in the same chair but wears a different name tag, staff treat them as a new person and give them a fresh welcome pack. A new `key` tells React \"new person\", so the component starts fresh.",
+        "code": "// userId 1 → 2:\n<Profile key={userId} userId={userId} />\n// key was 1, now 2 → old Profile removed, new one built\n\n// Without a key:\n<Profile userId={userId} />\n// same type, same spot → Profile is kept, only props change"
+      }
+    ]
   },
   {
     "takeaways": [
       "A changed key is the standard way to reset a child's state from outside.",
-      "It's cleaner than writing reset logic inside the child.",
+      "It's simpler than writing reset code inside the child.",
       "Classic case: a form that must clear when you switch records."
     ],
     "check": {
       "q": "Without `key={selectedId}`, the user types into the form and then clicks \"User 2\". What does the form show?",
-      "a": "The text typed for user 1 — same type, same position, so its state is kept."
+      "a": "The text typed for user 1. It's the same component type in the same spot, so React keeps its state."
     },
-    "context": []
+    "context": [
+      {
+        "term": "The alternative: reset code in the child",
+        "explain": "Without `key`, the child would have to notice that the record changed and reset every piece of state itself — usually with an effect that watches the ID.\n\nThat's easy to get wrong: add a new piece of state later and forget to reset it, and old data leaks through. A `key` change resets **everything** automatically, including state you add in future.",
+        "code": "// Without key: the child resets itself (fragile)\nfunction Form({ userId }) {\n  const [text, setText] = useState(\"\");\n  const [agreed, setAgreed] = useState(false);\n  useEffect(() => {\n    setText(\"\");\n    setAgreed(false); // must remember every piece of state\n  }, [userId]);\n  // ...\n}\n\n// With key: nothing to remember\n// <Form key={userId} userId={userId} />"
+      }
+    ]
   },
   {
     "takeaways": [
-      "List keys let React tell which items changed, were added or were removed.",
-      "Keys must be stable and unique among siblings.",
-      "Don't use the array index as a key if the list can reorder."
+      "In lists, keys tell React which items changed, were added or were removed.",
+      "Keys must stay the same over time and be unique among the list's items.",
+      "Don't use the array position (index) as a key if the list can change order."
     ],
     "check": {
       "q": "A reorderable list uses `key={i}`. You tick item A, then move it to the bottom. Which row shows the tick?",
-      "a": "Whichever item is now at A's old position — state follows the index, not the item."
+      "a": "Whichever item now sits where A used to be. With index keys, state follows the position, not the item."
     },
-    "watchOut": "Index keys work fine only if the list never reorders, inserts or deletes items.",
+    "watchOut": "Index keys are only safe if the list never changes order and items are never inserted or deleted.",
     "context": [
       {
         "term": "`.map()`",
-        "explain": "An array method that runs a function on every item and returns a new array of the results. In React it's how you turn an array of data into a list of elements — each one needing a `key`.",
+        "explain": "`.map()` is an array method. It runs a function on every item and gives you a **new array** with the results.\n\nIn React it's how you turn a list of data into a list of elements on screen. Each element it produces needs a `key`, so React can tell the items apart.",
         "code": "const items = [{ id: 7, name: \"Tea\" }, { id: 9, name: \"Cake\" }];\n\nconst labels = items.map(item => item.id + \": \" + item.name);\nconsole.log(labels); // [ '7: Tea', '9: Cake' ]"
       },
       {
-        "term": "Why index keys break on reorder",
-        "explain": "With `key={i}`, a key belongs to a position, not to an item. After reordering, React matches the same keys and keeps each position's state — so state ends up on the wrong items.",
+        "term": "Why position keys break on reorder",
+        "explain": "The **index** is an item's position in the array: 0, 1, 2…\n\nWith `key={i}`, a key belongs to a **position**, not to an item. After the list is reordered, React sees the same keys (0, 1, 2…) and keeps each position's state where it was — so a ticked box or typed text ends up on a different item.\n\nA stable ID like `item.id` moves with the item, so its state moves too.",
+        "analogy": "Coats on numbered hooks. If you label each coat by its hook number (\"coat 1, coat 2\") and someone rearranges the coats, \"coat 1\" is now somebody else's coat. Label each coat with its owner's name (a stable ID) and it doesn't matter where it hangs.",
         "code": "function Row({ name }) {\n  const [done, setDone] = useState(false); // each Row's own state\n  return <li><button onClick={() => setDone(!done)}>{name}: {done ? \"done\" : \"todo\"}</button></li>;\n}\n\nfunction App() {\n  const [names, setNames] = useState([\"Ana\", \"Bo\"]);\n  return (\n    <div>\n      <button onClick={() => setNames([...names].reverse())}>Reverse</button>\n      <ul>{names.map((n, i) => <Row key={i} name={n} />)}</ul>  {/* index keys */}\n      <ul>{names.map(n => <Row key={n} name={n} />)}</ul>       {/* stable keys */}\n    </div>\n  );\n}\n// Mark \"Ana\" done in both lists, then Reverse:\n// the index list now says \"Bo: done\"; the stable list keeps \"Ana: done\""
+      },
+      {
+        "term": "Stable and unique keys",
+        "explain": "A good key is:\n\n- **Stable** — the same item gets the same key on every render. Don't use `Math.random()`; it changes every time.\n- **Unique among siblings** — no two items in the same list share a key. Different lists can reuse the same keys.\n\nDatabase IDs are usually perfect: `key={item.id}`.",
+        "code": "// Good: stable and unique\ntodos.map(t => <Todo key={t.id} {...t} />)\n\n// Bad: new key every render → every item rebuilt each time\ntodos.map(t => <Todo key={Math.random()} {...t} />)"
       }
     ]
   }

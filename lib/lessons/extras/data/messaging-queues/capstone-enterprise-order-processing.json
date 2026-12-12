@@ -1,8 +1,8 @@
 [
   {
     "takeaways": [
-      "The capstone joins the whole course into one design you can explain.",
-      "Back up delivery with real evidence: a message sent and consumed.",
+      "The capstone pulls the whole course into one design you can explain.",
+      "Back up your claims with real evidence: a message sent and a message read.",
       "Be ready to handle offline consumers, bad messages and duplicates."
     ],
     "check": {
@@ -11,8 +11,13 @@
     },
     "context": [
       {
+        "term": "Capstone",
+        "explain": "A final project at the end of a course that uses everything you've learned together, rather than one topic at a time. It's assessed on what you build and how well you can explain it.",
+        "example": "Instead of separate questions on queues, retries and idempotency, the capstone asks you to design one order system that uses all three — and to show it working."
+      },
+      {
         "term": "Design review",
-        "explain": "A meeting where engineers present a proposed system design and colleagues question it — why this technology, what happens when something fails — before it's built.",
+        "explain": "A meeting where engineers present a planned system and colleagues question it — why this technology, what happens when something fails — **before** it's built, when changes are still cheap.",
         "example": "You present the order system: Kafka topic `orders`, three consumers. A reviewer asks, \"What if payment receives the same event twice?\" You answer: the payment consumer records each `orderId` and skips repeats."
       }
     ]
@@ -20,32 +25,49 @@
   {
     "takeaways": [
       "Three systems: online orders, payment processing, inventory management.",
-      "They must communicate through messaging.",
+      "They must talk to each other through messaging.",
       "They must not all need to be online at the same time."
     ],
     "check": {
       "q": "Which requirement in the scenario rules out direct synchronous calls between the three systems?",
       "a": "They must work without all being online at once — synchronous calls fail if the other side is down."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Why \"not all online at once\" matters",
+        "explain": "With direct calls, every system in the chain must be up for an order to succeed. Three systems that are each up 99% of the time are all up together only about 97% of the time.\n\nWith messaging in between, each system only needs itself to be up. The others catch up from the queue later.",
+        "example": "Inventory is down for an hour of maintenance. With direct calls, no orders can be taken for that hour. With a queue, orders are taken as normal and inventory processes them when it's back."
+      }
+    ]
   },
   {
     "takeaways": [
       "Accept an order, publish it, and let payment and inventory each process it.",
-      "Handle outages with retries and a way to find failed messages.",
-      "Support operational monitoring."
+      "Survive outages with retries and a way to find failed messages.",
+      "Support monitoring so problems are spotted early."
     ],
     "check": {
-      "q": "Which course concept satisfies \"provide a way to identify failed messages\"?",
+      "q": "Which course idea meets \"provide a way to identify failed messages\"?",
       "a": "A dead-letter queue, where messages that keep failing are moved for investigation."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Operational monitoring",
+        "explain": "Watching a live system's health with numbers and alerts, so support finds problems before customers do.\n\nFor messaging, that means queue depth or consumer lag, dead-letter queue depth, and whether each consumer is running.",
+        "example": "Your design includes: an alert if `orders` lag is over 1,000 for 5 minutes, an alert if the dead-letter queue has any messages, and a dashboard graph of orders processed per minute."
+      },
+      {
+        "term": "Temporary outage",
+        "explain": "A short period when a system is unavailable — a crash, a restart, planned maintenance — after which it comes back on its own or is restarted.\n\nYour design should keep accepting orders during it, and catch up afterwards without losing or repeating any.",
+        "example": "Payment restarts for 5 minutes after an update. Orders keep arriving and wait as persistent messages. When payment is back, it works through the 300 waiting orders."
+      }
+    ]
   },
   {
     "takeaways": [
       "Name the producer, the technology and the queue or topic.",
       "Name the consumers and the message format.",
-      "Decide the error-handling approach up front."
+      "Decide how errors are handled before you build."
     ],
     "check": {
       "q": "Payment and inventory both need every order. Queue or topic — and why?",
@@ -54,57 +76,80 @@
     "context": [
       {
         "term": "Architecture diagram",
-        "explain": "A drawing of the system's parts and how data flows between them — boxes for applications, arrows for messages. It lets others check the design at a glance.",
+        "explain": "A drawing of the system's parts and how data moves between them: boxes for applications and queues or topics, arrows for messages.\n\nIt lets others check the whole design at a glance, and spot gaps such as a consumer with no error path.",
         "example": "Box \"Order app\" → arrow → \"orders topic\". From the topic, one arrow to \"Payment service\" and one to \"Inventory service\". A dashed arrow from each consumer to \"orders.DLQ\" for failures."
+      },
+      {
+        "term": "Error-handling approach",
+        "explain": "Your plan for what happens when processing fails. A complete answer covers:\n\n- how many retries, and how long to wait between them;\n- where messages go after the last retry (dead-letter queue);\n- how duplicates are made harmless (idempotency);\n- who gets alerted.",
+        "example": "\"Payment retries 3 times at 1 s, 2 s and 4 s, then sends the message to `orders.DLQ` and alerts support. It records each processed `orderId` so a repeat is skipped.\""
       }
     ]
   },
   {
     "takeaways": [
       "Pick one of IBM MQ, MSMQ or Kafka.",
-      "Each option: create the destination, send a message, receive it.",
-      "Finish by inspecting depth, processing or partitions and offsets."
+      "For each option: create the destination, send a message, read it back.",
+      "Finish by checking depth, processing, or partitions and offsets."
     ],
     "check": {
       "q": "With the Kafka option, what proves your event was consumed rather than just published?",
-      "a": "The consumer receiving it, and the group's offset moving past it when you inspect offsets."
-    },
-    "context": []
-  },
-  {
-    "takeaways": [
-      "Offline receiver: persistence, plus watching depth or lag.",
-      "Invalid message: validation, limited retries and a dead-letter queue.",
-      "Duplicate processing: idempotency controls."
-    ],
-    "check": {
-      "q": "Why do retries alone not fix a message with invalid information?",
-      "a": "Bad data fails every time; retries just repeat the failure. Validate, cap retries, then dead-letter it."
+      "a": "The consumer receiving it, and the group's offset moving past it when you check offsets."
     },
     "context": [
       {
-        "term": "Validation",
-        "explain": "Checking a message's data is complete and sensible before processing it, so bad data is rejected clearly instead of causing errors deeper in the system.",
-        "code": "function validate(order) {\n  const errors = [];\n  if (!order.orderId) errors.push(\"missing orderId\");\n  if (!(order.amount > 0)) errors.push(\"amount must be positive\");\n  return errors;\n}\nconsole.log(validate({ orderId: \"ORD1\", amount: 25 })); // []\nconsole.log(validate({ amount: -5 }));\n// [ 'missing orderId', 'amount must be positive' ]"
+        "term": "Evidence of delivery",
+        "explain": "Proof that a message really went in and really came out, not just that commands ran. Show the before and after:\n\n- IBM MQ — `CURDEPTH` goes 0 → 1 → 0.\n- MSMQ — the message count goes 0 → 1 → 0.\n- Kafka — the consumer prints the event, and the group's `LAG` is 0.",
+        "example": "A screenshot of `amqsput` sending \"Order 1001\", `DISPLAY QLOCAL` showing `CURDEPTH(1)`, `amqsget` printing the message, then `CURDEPTH(0)`."
       }
     ]
   },
   {
     "takeaways": [
-      "Submit a diagram and a justified technology choice.",
-      "Include the destination configuration and an example payload.",
+      "Offline receiver: persistence, plus watching depth or lag.",
+      "Invalid message: validation, a few retries, then a dead-letter queue.",
+      "Processed twice: idempotency checks."
+    ],
+    "check": {
+      "q": "Why do retries alone not fix a message with invalid information?",
+      "a": "Bad data fails every time; retries just repeat the failure. Validate it, limit the retries, then dead-letter it."
+    },
+    "context": [
+      {
+        "term": "Validation",
+        "explain": "Checking a message's data is complete and sensible **before** processing it.\n\nBad data is then rejected straight away with a clear reason, instead of causing confusing errors deeper in the system — or, worse, being saved as if it were fine.",
+        "code": "function validate(order) {\n  const errors = [];\n  if (!order.orderId) errors.push(\"missing orderId\");\n  if (!(order.amount > 0)) errors.push(\"amount must be positive\");\n  return errors;\n}\nconsole.log(validate({ orderId: \"ORD1\", amount: 25 })); // []\nconsole.log(validate({ amount: -5 }));\n// [ 'missing orderId', 'amount must be positive' ]"
+      },
+      {
+        "term": "Idempotency check",
+        "explain": "A check that makes handling the same message twice harmless. The consumer saves each processed ID in a database and skips any ID it has seen before.\n\nIt's needed because at-least-once delivery means duplicates will sometimes arrive.",
+        "analogy": "A cinema scanning tickets at the door. A ticket scanned once lets you in; the same ticket scanned again is refused, because the system remembers it.",
+        "example": "`OrderCreated ORD77` arrives twice after a consumer restart. The first time, payment charges £30 and saves `ORD77`. The second time, it finds `ORD77` already saved and does nothing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Submit a diagram and a reasoned technology choice.",
+      "Include the queue or topic settings and an example payload.",
       "Add delivery evidence and a troubleshooting report."
     ],
     "check": {
       "q": "What counts as evidence of successful message delivery?",
       "a": "Something showing the message was sent and then consumed — e.g. command output or screenshots of the put and the get."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Troubleshooting report",
+        "explain": "A short write-up of a problem and how you handled it. A clear one follows the same order each time:\n\n1. What went wrong (the symptom).\n2. How you investigated it.\n3. The cause.\n4. The fix.\n5. How you confirmed it was fixed.",
+        "example": "Symptom: orders not reaching inventory. Checked: queue depth 120, `IPPROCS(0)`. Cause: inventory consumer stopped. Fix: restarted it. Confirmed: depth fell to 0 in 2 minutes."
+      }
+    ]
   },
   {
     "takeaways": [
-      "Working implementation is the single biggest capstone mark: 25.",
-      "Architecture diagram is worth 20; documentation 10.",
+      "A working implementation is the biggest single capstone mark: 25.",
+      "The architecture diagram is worth 20; documentation 10.",
       "The pass mark is 70% for each assessment."
     ],
     "check": {
@@ -117,7 +162,7 @@
     "takeaways": [
       "Complete all topics and the three labs (or equivalents).",
       "Score at least 70% on the knowledge assessment.",
-      "Submit the capstone and show basic troubleshooting understanding."
+      "Submit the capstone and show you can do basic troubleshooting."
     ],
     "check": {
       "q": "You've done every lab and the capstone but scored 65% on the knowledge assessment. Complete?",

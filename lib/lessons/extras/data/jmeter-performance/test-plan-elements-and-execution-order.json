@@ -9,7 +9,19 @@
       "q": "A timer meant for one request is placed under the Thread Group instead. What happens to the test?",
       "a": "It delays every request in the group, not just one, so throughput can drop sharply (the lesson's example: it halves)."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Element (in JMeter)",
+        "explain": "Everything you add to a JMeter test is an **element**: a request, a timer, a check, a results table. You add them by right-clicking in the tree on the left of the window.\n\nElements sit inside each other like folders. Where you drop one decides which requests it affects, which is why the same timer can do very different things in two places.",
+        "analogy": "Think of folders on your computer. A rule set on a folder (say, \"read-only\") applies to every file inside it, including files in its sub-folders. A JMeter element works the same way on the requests nested under its parent.",
+        "example": "Test Plan → Thread Group → HTTP Request \"Login\" → Response Assertion. The assertion sits under Login, so it checks only the Login response."
+      },
+      {
+        "term": "Throughput halving, explained",
+        "explain": "Throughput is how many requests finish per second. Every extra pause a virtual user takes means fewer requests from that user in the same time.\n\nSo a timer that accidentally runs before every request, instead of before one, can cut throughput sharply.",
+        "example": "A user's journey has 4 requests of 1 s each, plus one 4 s think time: 8 s per loop, 4 requests. Put that 4 s timer at Thread Group level and it runs before all 4 requests: 20 s per loop. The user now sends 4 requests every 20 s instead of every 8 s."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -24,12 +36,13 @@
     "context": [
       {
         "term": "Thread",
-        "explain": "A thread is one independent line of work inside a running program. A program can run many threads at once. JMeter gives each virtual user its own thread, so 100 users means 100 threads in one Java process.",
-        "example": "With 3 threads, user 1 can be waiting for the login page while user 2 is searching and user 3 is paying. All three run at the same time inside the same JMeter program."
+        "explain": "A **thread** is one independent line of work inside a running program. A program can run many threads side by side.\n\nJMeter gives each virtual user its own thread, so 100 users means 100 threads inside one JMeter program, each working through the script at its own pace.",
+        "example": "With 3 threads, user 1 can be waiting for the login page while user 2 is searching and user 3 is paying. All three run at the same time inside the same JMeter program.",
+        "analogy": "A supermarket with many tills open. Each cashier (thread) serves their own customer at their own speed, but they all work in the same shop (the JMeter program)."
       },
       {
         "term": "JDBC, JMS, FTP",
-        "explain": "Other ways systems talk, besides web pages. JDBC is how Java programs query a database. JMS sends messages through a message queue. FTP transfers files. JMeter can load-test all of them directly.",
+        "explain": "Other ways systems talk to each other, besides web pages:\n\n- **JDBC**: how Java programs send queries to a database.\n- **JMS**: how Java programs send messages through a message queue (a waiting line for messages between systems).\n- **FTP**: an old, common way to transfer files.\n\nJMeter can load-test all of them directly, without going through a website.",
         "example": "A JDBC Request sampler runs `SELECT * FROM orders WHERE id = 42` straight against the database, so you can load the database without going through the website at all."
       }
     ]
@@ -47,13 +60,19 @@
     "context": [
       {
         "term": "Cookie",
-        "explain": "A small piece of data a website asks the browser to store and send back on every later request. It's how a site remembers you're logged in. JMeter's Cookie Manager does this job for each virtual user.",
-        "example": "After login the server replies with `Set-Cookie: session=abc123`. Every later request sends `Cookie: session=abc123`, so the server knows it's still you. Without a Cookie Manager, the next request arrives without it and you're logged out."
+        "explain": "A small piece of data a website asks the browser to keep and send back with every later request. It's how a site remembers that you're logged in.\n\nJMeter has no browser, so the **HTTP Cookie Manager** does this job: it stores each virtual user's cookies and sends them back automatically.",
+        "example": "After login the server replies with `Set-Cookie: session=abc123`. Every later request sends `Cookie: session=abc123`, so the server knows it's still you. Without a Cookie Manager, the next request arrives without it and you're logged out.",
+        "analogy": "A cloakroom ticket. You hand over your coat and get ticket 47. Every time you come back you show 47, and staff know which coat is yours. Lose the ticket (no Cookie Manager) and you're a stranger again."
       },
       {
         "term": "CSV file",
-        "explain": "Comma-separated values: a plain-text table where each line is a row and commas separate the columns. JMeter's CSV Data Set Config reads one row at a time to give users different data.",
+        "explain": "CSV means comma-separated values: a plain-text table. Each line is a row and commas separate the columns. The first line usually holds the column names.\n\nJMeter's **CSV Data Set Config** reads one row at a time, so each virtual user can get different data (such as its own username).",
         "code": "username,password\nana@test.com,Secret1\nbo@test.com,Secret2\ncy@test.com,Secret3"
+      },
+      {
+        "term": "Listener",
+        "explain": "An element that collects the results of requests and shows them: a table, a graph, or the full request and response.\n\nListeners are for looking at results while you build and debug. They use a lot of memory, so in a real load run you turn the GUI ones off and save the results to a file instead.",
+        "example": "While scripting, View Results Tree shows each request in green (passed) or red (failed) with the full response. In a 500-user run, you'd disable it and run from the command line with results saved to `results.jtl`."
       }
     ]
   },
@@ -67,12 +86,13 @@
       "q": "A Constant Timer sits directly under a Thread Group that has 3 samplers. How many delays per iteration?",
       "a": "3. A timer applies before every sampler in its scope, and all 3 samplers are in it."
     },
-    "watchOut": "Timers run before the sampler, not after it, wherever they appear in the tree.",
+    "watchOut": "Timers always run before the sampler, never after it, wherever they sit in the tree.",
     "context": [
       {
         "term": "Parent and child (in the tree)",
-        "explain": "In JMeter's tree, an element nested under another is its child; the one above is the parent. Scope follows this nesting, so an element reaches everything below its parent.",
-        "code": "Thread Group                  <- parent of everything below\n├── Constant Timer            <- delays BOTH requests\n├── HTTP Request: Home\n└── HTTP Request: Login\n    └── Response Assertion    <- child of Login: checks Login only"
+        "explain": "In JMeter's tree, an element nested under another one is its **child**; the one it sits under is its **parent**.\n\nAn element's **scope** (the requests it affects) is its parent and everything under that parent. So a timer reaches every request beside it and below it, but nothing outside its parent.",
+        "code": "Thread Group                  <- parent of everything below\n├── Constant Timer            <- delays BOTH requests\n├── HTTP Request: Home\n└── HTTP Request: Login\n    └── Response Assertion    <- child of Login: checks Login only",
+        "analogy": "House rules vs bedroom rules. \"Shoes off\" posted at the front door applies to every room. \"Quiet after 9\" on one bedroom door applies to that room only. Placement decides reach."
       }
     ]
   },
@@ -89,8 +109,13 @@
     "context": [
       {
         "term": "Loop count vs duration",
-        "explain": "Two ways to decide when a user stops. Loop count: run the script a fixed number of times. Duration: keep repeating it until a set time has passed. Load tests usually use duration so the test length is predictable.",
+        "explain": "Two ways to decide when a virtual user stops:\n\n- **Loop count**: run the script a fixed number of times, however long that takes.\n- **Duration**: keep repeating the script until a set time has passed.\n\nLoad tests usually use duration, so you know exactly how long the test will last.",
         "example": "Loop count 10: each user runs the journey 10 times, however long that takes. Duration 600 s: each user keeps repeating the journey until 10 minutes are up, whether that's 8 or 80 times."
+      },
+      {
+        "term": "Startup delay",
+        "explain": "Seconds the Thread Group waits before it starts its first user.\n\nIt's useful when a test has several Thread Groups and you want one to begin after another, for example letting browsing users settle in before the checkout users start.",
+        "example": "Thread Group A (browse) has no delay. Thread Group B (checkout) has a 120 s startup delay. For the first 2 minutes only browsing load runs; then checkout users join on top."
       }
     ]
   },
@@ -104,7 +129,14 @@
       "q": "A checkout step makes 3 requests taking 200, 300 and 500 ms. What time does its Transaction Controller report?",
       "a": "1,000 ms. It reports the combined time of its samplers as one business step."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Transaction Controller",
+        "explain": "A container that groups several requests into one named business step, such as \"03_Checkout\". JMeter adds up the time of the requests inside and reports it as one line.\n\nIt exists because people care about steps (\"checkout took 1.2 s\"), not about the five behind-the-scenes requests that make up a step.",
+        "analogy": "A supermarket receipt shows the total at the bottom. The individual items are listed above, but the total is what you actually look at. A Transaction Controller is that total line for a business step.",
+        "example": "\"03_Checkout\" contains: get basket (200 ms), save address (300 ms), pay (500 ms). The report shows each request and one extra line, \"03_Checkout: 1,000 ms\"."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -116,16 +148,16 @@
       "q": "A page returns HTTP 200 with 650,000 bytes. Does the sample pass with this script attached?",
       "a": "No. It's over 500,000 bytes, so the script fails it with \"Page too large: 650000 bytes\"."
     },
-    "watchOut": "Without a check like this, a 200 response counts as a pass even when the page is wrong.",
+    "watchOut": "Without a check like this, any 200 response counts as a pass, even when the page is wrong.",
     "context": [
       {
         "term": "SampleResult",
-        "explain": "The object JMeter creates for each request it sends, holding the label, time taken, response code, size and whether it passed. In a PostProcessor, `prev` points to it.",
+        "explain": "Every time JMeter sends a request, it creates a **SampleResult** object: a record holding the label, time taken, response code, size and whether it passed.\n\nIn a PostProcessor, the variable `prev` points to the SampleResult of the request that just finished, so your script can read it or even change it (for example, mark it failed).",
         "code": "// JSR223 PostProcessor (Groovy)\nlog.info(\"label: \" + prev.getSampleLabel())      // 01_Home\nlog.info(\"time: \" + prev.getTime())             // 245 (ms)\nlog.info(\"code: \" + prev.getResponseCode())     // 200\nlog.info(\"passed: \" + prev.isSuccessful())      // true"
       },
       {
         "term": "`log.info` and jmeter.log",
-        "explain": "`log` writes messages to JMeter's log file, jmeter.log, in the folder you started JMeter from. In the GUI you can also see them in the Log Viewer panel.",
+        "explain": "`log` writes messages to JMeter's log file, `jmeter.log`, in the folder you started JMeter from. In the GUI you can also see them in the Log Viewer panel (the warning triangle at the top right).\n\nIt's the simplest way to see what your script is doing while it runs.",
         "code": "log.info(\"Login done\")     // normal message\nlog.warn(\"Slow response\")  // warning\nlog.error(\"Token missing\") // error\n// each line lands in jmeter.log with a time and its level (INFO, WARN, ERROR)"
       },
       {

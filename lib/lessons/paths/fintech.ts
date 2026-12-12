@@ -533,7 +533,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Message standards",
-        "content": "1. ISO 8583 — the long-standing standard for card transaction messages, such as authorizations and reversals. 2. ISO 20022 — a modern, data-rich XML-based standard for payments and other financial messages. 3. SWIFT MT — SWIFT's older message types for international payments. 4. SWIFT MX — SWIFT's ISO 20022-based messages, which are replacing MT."
+        "content": "1. ISO 8583 — the long-standing standard for card transaction messages, such as authorizations and reversals. 2. ISO 20022 — a modern, data-rich XML-based standard for payments and other financial messages. 3. SWIFT MT — SWIFT's older message types for international payments. 4. SWIFT MX — SWIFT's ISO 20022-based messages. For cross-border payments they replaced MT when the MT/MX overlap period ended in November 2025, though older systems and some other message types still use MT."
       },
       {
         "heading": "Contracts, validation and mapping",
@@ -659,7 +659,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Recommended resources",
-        "content": "Useful free sources, to verify during authoring: the Bank of England explainers and Federal Reserve Education for banking basics; the IMF, World Bank, BIS and its payments committee (CPMI) for financial systems; ISO 20022, SWIFT and Nacha for messaging and payments; PCI SSC for payment security; FATF for financial crime; Open Banking UK; the Bank of Jamaica and Jamaica's Financial Services Commission for local rules; OWASP for application security; and TigerBeetle's documentation for ledger engineering."
+        "content": "Useful free sources for further reading: the Bank of England explainers and Federal Reserve Education for banking basics; the IMF, World Bank, BIS and its payments committee (CPMI) for financial systems; ISO 20022, SWIFT and Nacha for messaging and payments; PCI SSC for payment security; FATF for financial crime; Open Banking UK; the Bank of Jamaica and Jamaica's Financial Services Commission for local rules; OWASP for application security; and TigerBeetle's documentation for ledger engineering."
       }
     ]
   }

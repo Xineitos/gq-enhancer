@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "Servers and batch jobs run many threads that touch shared data.",
-      "Concurrency bugs depend on timing, so they often only appear under real load.",
-      "Running slow calls in parallel cuts the wait to the slowest call."
+      "Servers and batch jobs run many threads that all touch the same data.",
+      "Threading bugs depend on timing, so they often only show up under real load.",
+      "Running slow calls side by side cuts the wait down to the slowest call."
     ],
     "check": {
       "q": "Three APIs take 1s, 2s and 3s. Roughly how long do they take in parallel, versus one after another?",
@@ -12,24 +12,31 @@
     "context": [
       {
         "term": "Thread",
-        "explain": "A separate line of execution inside a program. Several threads can run at the same time, each working through its own code — like several cashiers serving customers in one shop.",
+        "explain": "A **thread** is one line of work running inside your program. A program can run several threads at the same time, each working through its own code.\n\nA web server, for example, gives each incoming request its own thread, so one slow request doesn't hold up everyone else.",
+        "analogy": "A shop with several cashiers. Each cashier (thread) serves their own queue at the same time. They all share the same stockroom and till drawer, though — and that's where trouble starts if two grab the same thing at once.",
         "code": "Thread worker = new Thread(() -> System.out.println(\"hello from the worker\"));\nworker.start();\nworker.join();\nSystem.out.println(\"main thread done\");\n// hello from the worker\n// main thread done"
       },
       {
         "term": "Shared data",
-        "explain": "Data that more than one thread can reach, such as a field on an object both threads use. Reading it is usually fine; changing it from two threads at once is where bugs start.",
+        "explain": "**Shared data** is anything more than one thread can reach — for example a field on an object that several threads use.\n\nSeveral threads **reading** it is usually fine. Two threads **changing** it at the same moment is where bugs start, because one change can wipe out the other.",
         "example": "Two requests read Ana's balance of £100 at the same moment. One adds £20 and saves £120; the other takes off £30 and saves £70. The last write wins, so the balance ends at £70 instead of the correct £90 — the £20 deposit is lost without any error."
       },
       {
-        "term": "Downstream API",
-        "explain": "Another service your code calls to get part of its job done, like a payment or shipping service. It's \"downstream\" because your request flows on to it.",
+        "term": "Parallel vs one after another",
+        "explain": "**One after another** (sequential): start a task, wait for it to finish, then start the next. The total time is all the waits added up.\n\n**In parallel**: start all the tasks at once, then wait for them all. The total time is roughly the **longest** single task.",
+        "analogy": "Making breakfast: you can boil the kettle, then make toast, then fry an egg — or start all three at once. Done together, breakfast is ready when the slowest item is.",
         "example": "A \"place order\" request calls three downstream APIs: stock (1s), payment (2s) and shipping quote (3s). One after another, the customer waits 6s. Started in parallel, the order only waits for the slowest — about 3s."
+      },
+      {
+        "term": "Downstream API",
+        "explain": "A **downstream API** is another service your code calls to get part of its job done, like a payment or shipping service.\n\nIt's called \"downstream\" because your request flows on to it, the way water flows down a river.",
+        "example": "Your shop's checkout calls the bank's payment API. From the checkout's point of view, the bank is downstream: if the bank is slow, checkout is slow too."
       }
     ]
   },
   {
     "takeaways": [
-      "A thread runs a `Runnable` — a task with no return value.",
+      "A thread runs a `Runnable` — a task that doesn't return a value.",
       "`start()` runs it on a new thread; `run()` just runs it on the current one.",
       "`join()` waits for the thread to finish; a thread can only be started once."
     ],
@@ -40,75 +47,94 @@
     "watchOut": "Calling `start()` twice on one `Thread` throws `IllegalThreadStateException` — create a new `Thread` instead.",
     "context": [
       {
+        "term": "`start()` vs `run()`",
+        "explain": "`start()` asks Java to create a **new** thread, and that new thread then calls `run()`. Your code carries on straight away.\n\nCalling `run()` yourself is just a normal method call. It runs on the thread you're already on, and your code waits for it to finish — nothing runs in parallel.",
+        "analogy": "`start()` is handing a task to a colleague and getting on with your own work. `run()` is doing the task yourself — you said you'd delegate, but you didn't.",
+        "code": "System.out.println(Thread.currentThread().getName()); // main\nThread t = new Thread(() -> System.out.println(Thread.currentThread().getName()));\nt.start(); // Thread-0\nt.join();"
+      },
+      {
+        "term": "`join()`",
+        "explain": "`t.join()` makes the current thread stop and wait until thread `t` has finished.\n\nUse it when you need the other thread's work to be done before you continue — for example, before printing a total that it calculated.",
+        "code": "Thread t = new Thread(() -> System.out.println(\"worker done\"));\nt.start();\nt.join();                          // wait here until t finishes\nSystem.out.println(\"main continues\");\n// worker done\n// main continues"
+      },
+      {
         "term": "Concurrent",
-        "explain": "Happening at overlapping times. Two started threads run concurrently, so you can't rely on which one prints first.",
+        "explain": "**Concurrent** means \"happening at overlapping times\".\n\nOnce two threads are started, they run concurrently, and the operating system decides who runs when. So you can't rely on which one prints first — it can change from one run to the next.",
         "code": "Thread a = new Thread(() -> System.out.println(\"A\"));\nThread b = new Thread(() -> System.out.println(\"B\"));\na.start();\nb.start();\na.join();\nb.join();\n// A then B, or B then A — the order can change between runs"
       },
       {
         "term": "Main thread",
-        "explain": "The thread Java creates to run your `main` method. Every other thread is started from it, directly or indirectly. \"The current thread\" is whichever thread is running that line of code.",
-        "code": "System.out.println(Thread.currentThread().getName()); // main\nThread t = new Thread(() -> System.out.println(Thread.currentThread().getName()));\nt.start(); // Thread-0\nt.join();"
+        "explain": "The **main thread** is the one Java creates to run your `main` method. Every other thread is started from it, directly or indirectly.\n\n\"The current thread\" simply means whichever thread is running that line of code right now.",
+        "code": "System.out.println(Thread.currentThread().getName()); // main"
       }
     ]
   },
   {
     "takeaways": [
-      "`count++` is three steps — read, add, write — so threads can lose updates.",
+      "`count++` is really three steps — read, add, write — so threads can lose updates.",
       "`synchronized` lets only one thread at a time into code guarded by the same lock.",
-      "Instance methods lock on `this`, static ones on the `Class`; locks also ensure visibility."
+      "Instance methods lock on `this`, static ones on the `Class`; locks also make changes visible."
     ],
     "check": {
       "q": "Two threads each call `increment()` 10,000 times on one `Counter`. What's the final count?",
-      "a": "Always `20000` — `synchronized` stops the threads interleaving inside `count++`."
+      "a": "Always `20000` — `synchronized` stops the threads from overlapping inside `count++`."
     },
     "watchOut": "Both threads must use the same lock — synchronizing on two different objects protects nothing.",
     "context": [
       {
         "term": "Race condition",
-        "explain": "A bug where the result depends on the timing of threads — who gets there first. Code with one can pass a thousand tests and still fail under real load.",
+        "explain": "A **race condition** is a bug where the result depends on the timing of threads — who gets there first.\n\n`count++` looks like one step but is three: read the number, add 1, write it back. If two threads both read 5 before either writes, both write 6, and one increment is lost.\n\nCode like this can pass a thousand tests and still fail under real load.",
+        "analogy": "Two people share a whiteboard tally. Both glance at \"5\", both walk off to tell their boss, and both come back and write \"6\". Two visitors came in, but the tally only went up by one.",
         "code": "class Counter {\n    int count = 0;\n}\n\nCounter c = new Counter();\nRunnable task = () -> {\n    for (int i = 0; i < 100_000; i++) {\n        c.count++;              // not synchronized\n    }\n};\nThread t1 = new Thread(task);\nThread t2 = new Thread(task);\nt1.start();\nt2.start();\nt1.join();\nt2.join();\nSystem.out.println(c.count);   // usually less than 200000"
       },
       {
         "term": "Lock (monitor)",
-        "explain": "Every Java object has a built-in lock, also called its monitor. A thread must hold it to enter a `synchronized` block on that object; other threads wait until it's released.",
+        "explain": "Every Java object has a built-in **lock** (also called its **monitor**).\n\nA thread has to hold an object's lock to enter a `synchronized` block on that object. Any other thread that wants the same lock waits outside until it's released. That way only one thread at a time runs the guarded code.",
+        "analogy": "A single-person changing room with one key on a hook. Take the key, go in; anyone else has to wait until you come out and hang it back up. `synchronized` is \"you need the key to enter\".",
         "code": "class Counter {\n    int count = 0;\n}\nCounter c = new Counter();\nRunnable task = () -> {\n    for (int i = 0; i < 100_000; i++) {\n        synchronized (c) {      // take c's lock\n            c.count++;\n        }\n    }\n};\nThread t1 = new Thread(task);\nThread t2 = new Thread(task);\nt1.start();\nt2.start();\nt1.join();\nt2.join();\nSystem.out.println(c.count);   // 200000 every time"
       },
       {
         "term": "Visibility",
-        "explain": "Whether one thread can see a change another thread made. Without a lock or `volatile`, a thread may keep using an old copy of a value it read earlier.",
+        "explain": "**Visibility** is about whether one thread can see a change another thread made.\n\nTo run faster, threads may keep their own copy of a value they read earlier. Without a lock or `volatile`, a thread can keep using that old copy and never notice the change.",
         "example": "Thread A sets `ready = true`. Thread B is looping `while (!ready)`. With no synchronization, B may keep reading its cached `false` and loop forever, even though A changed it long ago. Taking the same lock — or marking `ready` as `volatile` — makes B see A's write."
       }
     ]
   },
   {
     "takeaways": [
-      "`volatile` guarantees every read sees the latest write from any thread.",
-      "`volatile` does not make `count++` atomic.",
-      "Use `volatile` for simple flags; `AtomicInteger` or `AtomicLong` for counters."
+      "`volatile` makes every read see the latest write from any thread.",
+      "`volatile` does not make `count++` safe — it's still three separate steps.",
+      "Use `volatile` for simple on/off flags; `AtomicInteger` or `AtomicLong` for counters."
     ],
     "check": {
       "q": "Does marking `count` as `volatile` fix two threads doing `count++`?",
-      "a": "No — it only fixes visibility; the read, add and write can still interleave. Use `AtomicInteger`."
+      "a": "No — it only fixes visibility; the read, add and write can still overlap. Use `AtomicInteger`."
     },
     "watchOut": "`volatile` suits one thread setting a flag that others read — not values several threads update.",
     "context": [
       {
+        "term": "`volatile`",
+        "explain": "Marking a field `volatile` tells Java: \"never use a stale copy of this — always read the latest value, and make every write visible to all threads straight away\".\n\nIt's perfect for a simple flag like a stop signal, where one thread writes and others just read. It does **not** stop two threads from overlapping in a read-change-write.",
+        "analogy": "A shared online calendar instead of everyone's printed copy. Change it and everyone sees the update at once. But if two people edit the same slot at the same moment, one edit can still overwrite the other.",
+        "code": "class Worker implements Runnable {\n    private volatile boolean running = true;\n    public void stop() { running = false; }   // another thread calls this\n    public void run() {\n        while (running) { }                   // always sees the latest value\n        System.out.println(\"stopped\");\n    }\n}"
+      },
+      {
         "term": "Read-modify-write",
-        "explain": "An action that reads a value, changes it and writes it back — like `count++`. Another thread can sneak in between the read and the write, so the action needs to be atomic.",
+        "explain": "A **read-modify-write** action reads a value, changes it and writes it back — like `count++`.\n\nAnother thread can sneak in between the read and the write. So these actions need to be **atomic**, or wrapped in a lock.",
         "example": "The counter is 5. Thread A reads 5. Thread B reads 5. A adds 1 and writes 6. B adds 1 and writes 6. Two increments happened, but the counter shows 6, not 7 — one update was lost."
       },
       {
         "term": "Atomic",
-        "explain": "Done as one indivisible step: no other thread can see it half-finished or squeeze in between. `incrementAndGet()` is atomic; `count++` is not.",
+        "explain": "**Atomic** means done as one indivisible step: no other thread can see it half-finished or squeeze in between.\n\n`AtomicInteger.incrementAndGet()` is atomic; `count++` is not. Atomic classes do this without locks, so they're fast for counters.",
         "code": "AtomicInteger count = new AtomicInteger();\nRunnable task = () -> {\n    for (int i = 0; i < 100_000; i++) {\n        count.incrementAndGet();   // atomic count++\n    }\n};\nThread t1 = new Thread(task);\nThread t2 = new Thread(task);\nt1.start();\nt2.start();\nt1.join();\nt2.join();\nSystem.out.println(count.get()); // 200000 every time"
       }
     ]
   },
   {
     "takeaways": [
-      "An `ExecutorService` reuses a pool of threads instead of one new thread per task.",
-      "A `Callable` returns a value and can throw checked exceptions; `submit` gives back a `Future`.",
-      "`future.get()` blocks until done; always `shutdown()` the executor."
+      "An `ExecutorService` reuses a pool of threads instead of making a new thread per task.",
+      "A `Callable` returns a value and may throw checked exceptions; `submit` gives back a `Future`.",
+      "`future.get()` waits until the result is ready; always `shutdown()` the executor."
     ],
     "check": {
       "q": "What happens if you never call `pool.shutdown()`?",
@@ -118,31 +144,33 @@
     "context": [
       {
         "term": "Thread pool",
-        "explain": "A fixed set of threads kept ready and reused for many tasks. Creating a thread is slow, so reusing a few is much cheaper than starting one per task.",
+        "explain": "A **thread pool** is a fixed set of threads kept ready and reused for many tasks.\n\nEach new thread costs time and memory (about 1 MB each), so starting thousands would slow the server down or run it out of memory. A pool of a few threads works through a queue of tasks instead.",
+        "analogy": "A taxi rank. Instead of buying a new car for every passenger, a handful of taxis wait at the rank; each takes a passenger, drops them off, and comes back for the next one.",
         "code": "ExecutorService pool = Executors.newFixedThreadPool(2);\nfor (int i = 1; i <= 4; i++) {\n    int id = i;\n    pool.submit(() -> System.out.println(\"task \" + id + \" on \" + Thread.currentThread().getName()));\n}\npool.shutdown();\n// 4 tasks share 2 threads: pool-1-thread-1 and pool-1-thread-2"
       },
       {
-        "term": "Blocking",
-        "explain": "Stopping and waiting. A thread that calls `get()` does nothing else until the result arrives.",
+        "term": "`Future`",
+        "explain": "A `Future` is a receipt for work that's still being done. `submit` hands it back immediately, while the task runs in the background.\n\nLater you call `get()` on it to collect the result. If the task isn't finished yet, `get()` waits.",
+        "analogy": "Like the buzzer a café gives you when you order. You can sit down and do other things; when you need your coffee, you go to the counter — and if it isn't ready, you wait there.",
         "code": "ExecutorService pool = Executors.newFixedThreadPool(1);\nFuture<String> f = pool.submit(() -> {\n    Thread.sleep(500);\n    return \"done\";\n});\nSystem.out.println(\"submitted\"); // prints straight away\nSystem.out.println(f.get());     // waits about 0.5s, then: done\npool.shutdown();"
       },
       {
         "term": "Checked exception",
-        "explain": "An exception the compiler forces you to handle or declare, like `InterruptedException` from `Thread.sleep`. A `Runnable` can't throw one; a `Callable` can.",
+        "explain": "A **checked exception** is one the compiler forces you to deal with — catch it, or declare that your method throws it. `Thread.sleep` throws the checked `InterruptedException`.\n\nA `Runnable` isn't allowed to throw one. A `Callable` is, which is one reason to use it.",
         "code": "Callable<String> ok = () -> {\n    Thread.sleep(100);   // allowed: a Callable may throw checked exceptions\n    return \"ok\";\n};\n// Runnable bad = () -> Thread.sleep(100); // compile error: unreported exception InterruptedException\nSystem.out.println(ok.call()); // ok"
       },
       {
         "term": "JVM",
-        "explain": "The Java Virtual Machine — the program that runs your compiled Java code. It keeps running as long as any ordinary thread is still alive.",
+        "explain": "The **JVM** (Java Virtual Machine) is the program that runs your compiled Java code.\n\nIt keeps running as long as **any** ordinary thread is still alive — not just until `main` ends. A thread pool's idle threads count, so a pool you never shut down keeps the program running forever.",
         "example": "Your `main` method finishes, but an executor's four threads are still waiting for work. The JVM sees live threads and keeps the process running, so the program never exits — until you call `shutdown()` and those threads end."
       }
     ]
   },
   {
     "takeaways": [
-      "`ReentrantLock` adds `tryLock` with a timeout and fairness; always `unlock()` in `finally`.",
-      "`ConcurrentHashMap` is safe without locking the whole map; `CopyOnWriteArrayList` suits read-heavy lists.",
-      "`CompletableFuture` chains async steps without blocking; `allOf` waits for several."
+      "`ReentrantLock` adds `tryLock` with a time limit and fairness; always `unlock()` in `finally`.",
+      "`ConcurrentHashMap` is safe without locking the whole map; `CopyOnWriteArrayList` suits lists mostly read.",
+      "`CompletableFuture` chains background steps without waiting; `allOf` waits for several."
     ],
     "check": {
       "q": "Why must `lock.unlock()` go in a `finally` block?",
@@ -151,23 +179,24 @@
     "context": [
       {
         "term": "`try` / `finally`",
-        "explain": "`finally` holds code that always runs after the `try` block — whether it finished normally or threw an exception. Clean-up like unlocking belongs there.",
+        "explain": "A `finally` block holds code that **always** runs after the `try` block — whether it finished normally or threw an exception.\n\nClean-up like unlocking belongs there. If `unlock()` were after the `try` instead, an exception would skip it and the lock would stay held forever.",
         "code": "try {\n    System.out.println(\"working\");\n    throw new RuntimeException(\"boom\");\n} finally {\n    System.out.println(\"cleanup runs anyway\");\n}\n// working\n// cleanup runs anyway\n// then the RuntimeException: boom"
       },
       {
         "term": "Critical section",
-        "explain": "The piece of code that touches shared data and so must be run by only one thread at a time. A lock guards it.",
+        "explain": "The **critical section** is the piece of code that touches shared data, so only one thread at a time may run it.\n\nKeep it as short as possible: every other thread that needs the lock is waiting while you're in there.",
         "code": "Lock lock = new ReentrantLock();\nList<String> log = new ArrayList<>();   // shared, not thread-safe\nlock.lock();\ntry {\n    log.add(\"entry\");                   // critical section\n} finally {\n    lock.unlock();\n}\nSystem.out.println(log);                // [entry]"
       },
       {
-        "term": "Asynchronous",
-        "explain": "Started now and finished later, without the caller standing still waiting. `supplyAsync` runs work on another thread and immediately hands back a `CompletableFuture` that will hold the result.",
-        "code": "CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> \"data\");\nCompletableFuture<Integer> len = f.thenApply(String::length); // runs once f is ready\nSystem.out.println(\"not waiting yet\");\nSystem.out.println(len.join()); // 4"
+        "term": "`ConcurrentHashMap` vs `CopyOnWriteArrayList`",
+        "explain": "Both are safe to share between threads, but tuned for different jobs:\n\n- `ConcurrentHashMap` only locks the small part of the map being changed, so many threads can read and write at once. Good for shared caches and counters.\n- `CopyOnWriteArrayList` copies the **whole** list on every change. Reads are very cheap, writes are expensive — so use it for lists that are read constantly and changed rarely, like a list of listeners.",
+        "code": "Map<String, Integer> visits = new ConcurrentHashMap<>();\nvisits.merge(\"home\", 1, Integer::sum);     // safe from many threads\nvisits.merge(\"home\", 1, Integer::sum);\nSystem.out.println(visits);               // {home=2}\n\nList<String> listeners = new CopyOnWriteArrayList<>();\nlisteners.add(\"audit\");                   // rare write: copies the list\nfor (String l : listeners) System.out.println(l); // cheap read: audit"
       },
       {
-        "term": "Fairness",
-        "explain": "A fair lock goes to waiting threads in the order they arrived, so none waits forever. The default, unfair lock is faster but makes no such promise.",
-        "code": "Lock fair = new ReentrantLock(true);       // longest-waiting thread goes next\nif (fair.tryLock(1, TimeUnit.SECONDS)) {   // wait up to 1s, then give up\n    try {\n        System.out.println(\"got the lock\");\n    } finally {\n        fair.unlock();\n    }\n}"
+        "term": "Asynchronous",
+        "explain": "**Asynchronous** means started now and finished later, without the caller standing still waiting.\n\n`supplyAsync` runs work on another thread and immediately hands back a `CompletableFuture`. `thenApply` adds the next step, which runs by itself once the first is done.",
+        "analogy": "Ordering a pizza online: you place the order and get on with your evening. When it's baked, the next step (delivery) starts automatically — you never stood in the kitchen waiting.",
+        "code": "CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> \"data\");\nCompletableFuture<Integer> len = f.thenApply(String::length); // runs once f is ready\nSystem.out.println(\"not waiting yet\");\nSystem.out.println(len.join()); // 4"
       }
     ]
   },
@@ -175,7 +204,7 @@
     "takeaways": [
       "Deadlock: two threads each hold a lock the other needs, so both wait forever.",
       "The usual fix is to always take locks in the same order.",
-      "`Thread.sleep` keeps its locks; `wait()` releases them and must be inside `synchronized`."
+      "`Thread.sleep` keeps its locks; `wait()` gives them up and must be inside `synchronized`."
     ],
     "check": {
       "q": "Thread 1 locks A then B; Thread 2 locks B then A. What's the simplest fix?",
@@ -184,13 +213,19 @@
     "watchOut": "A plain `HashMap` shared between threads can be corrupted — use `ConcurrentHashMap` instead.",
     "context": [
       {
-        "term": "`wait()` and `notify()`",
-        "explain": "`wait()` pauses a thread and gives up the object's lock until another thread calls `notify()` on the same object. Because it gives the lock up, it must be called while holding it, inside `synchronized`.",
+        "term": "Deadlock",
+        "explain": "A **deadlock** is when two threads each hold a lock and each wait for the lock the other one has. Neither can continue, so both wait forever — no error, the program just freezes.\n\nThe fix is a simple rule: every thread takes the locks in the **same order** (always A, then B). Then it can't happen that each is holding the one the other needs.",
+        "analogy": "Two cars meet on a single-lane bridge from opposite ends. Each waits for the other to reverse, and neither does. If the rule were \"always cross from the north side first\", they'd never meet in the middle.",
+        "example": "Ana transfers money to Bo while Bo transfers to Ana. Thread 1 locks Ana's account, Thread 2 locks Bo's. Now Thread 1 waits for Bo's lock and Thread 2 waits for Ana's — forever. If both threads always lock the account with the lower ID first, one simply waits its turn."
+      },
+      {
+        "term": "`sleep()` vs `wait()`",
+        "explain": "- `Thread.sleep(ms)` pauses the thread but **keeps** any locks it holds. Other threads needing those locks stay stuck for the whole sleep.\n- `lock.wait()` pauses the thread and **gives up** that object's lock until another thread calls `notify()`.\n\nBecause `wait()` gives up the lock, you must be holding it first — call it inside `synchronized`, or it throws `IllegalMonitorStateException`.",
         "code": "Object lock = new Object();\nThread waiter = new Thread(() -> {\n    synchronized (lock) {\n        try {\n            lock.wait();                    // releases the lock and pauses\n            System.out.println(\"woken up\");\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n});\nwaiter.start();\nThread.sleep(100);                          // let it start waiting\nsynchronized (lock) {\n    lock.notify();                          // possible because wait() let go\n}\nwaiter.join();                              // prints: woken up"
       },
       {
         "term": "`Collections.synchronizedMap`",
-        "explain": "Wraps a normal map so each single call, like `get` or `put`, is synchronized. A loop over it is many calls, so you must hold the map's lock yourself for the whole loop.",
+        "explain": "It wraps a normal map so each single call, like `get` or `put`, is synchronized.\n\nBut a loop over the map is **many** calls. Another thread could `put` in between them, which throws `ConcurrentModificationException`. So for the whole loop you must hold the map's lock yourself.",
         "code": "Map<String, Integer> map = Collections.synchronizedMap(new HashMap<>());\nmap.put(\"a\", 1);                 // each call is safe on its own\nsynchronized (map) {             // a loop needs the map's lock\n    for (String key : map.keySet()) {\n        System.out.println(key); // a\n    }\n}"
       }
     ]

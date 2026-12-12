@@ -1,19 +1,24 @@
 [
   {
     "takeaways": [
-      "Datadog brings several clouds into one place, e.g. GCP data jobs and an AWS web app.",
+      "Datadog puts several clouds in one place, e.g. GCP data jobs and an AWS web app.",
       "The GCP integration gets read-only access to Cloud Monitoring without key files.",
       "This module is optional if you only use AWS."
     ],
     "check": {
       "q": "Security forbids downloading service account key files. Can you still connect GCP?",
-      "a": "Yes — the integration is keyless; it uses read-only access without handing over a key."
+      "a": "Yes — the integration is keyless. Datadog gets read-only access without you handing over a key."
     },
     "context": [
       {
         "term": "GCP",
-        "explain": "Google Cloud Platform — Google's equivalent of AWS, renting VMs, databases and storage. Cloud Monitoring is its version of CloudWatch.",
-        "example": "A company runs its website on AWS EC2 but its nightly data jobs on GCP. Without Datadog, engineers check CloudWatch and Cloud Monitoring separately; with it, both appear on one dashboard."
+        "explain": "Google Cloud Platform — Google's version of AWS. It rents out virtual machines, databases, storage and more.\n\n**Cloud Monitoring** is GCP's built-in tool for metrics, the same idea as AWS's CloudWatch. Datadog reads from it, so you don't have to check two separate tools.",
+        "example": "A company runs its website on AWS but its nightly data jobs on GCP. Without Datadog, engineers check CloudWatch and Cloud Monitoring separately. With it, both appear on one dashboard."
+      },
+      {
+        "term": "Service account key file",
+        "explain": "A downloadable JSON file holding a long-lived password for a GCP service account (a program's identity, explained in the next section).\n\nWhoever has the file can act as that account until someone deletes the key. Files like this get copied, emailed and pushed to code sites by accident — which is why many security teams ban them.",
+        "example": "A developer downloads `dd-key.json` and commits it to a public repository. Within hours a stranger uses it to read the company's cloud data. With a keyless setup, there is no such file to leak."
       }
     ]
   },
@@ -21,33 +26,35 @@
     "takeaways": [
       "Datadog impersonates a read-only service account you create — no JSON key leaves your project.",
       "Minimum roles: Compute Viewer, Monitoring Viewer and Cloud Asset Viewer.",
-      "Logs go out through a Pub/Sub topic (or Dataflow) that Datadog subscribes to."
+      "Logs leave GCP through a Pub/Sub topic (or Dataflow) that Datadog subscribes to."
     ],
     "check": {
       "q": "Why is there nothing to rotate with impersonation?",
-      "a": "No key file is ever created or shared, so there's no secret that could leak or expire."
+      "a": "No key file is ever created or shared, so there's no long-lived secret that could leak or need replacing."
     },
-    "watchOut": "Same cost rule as AWS: collecting every project, service and label adds billable hosts and metrics — limit them.",
+    "watchOut": "Same cost rule as AWS: collecting every project, service and label adds hosts and metrics you pay for — limit them.",
     "context": [
       {
-        "term": "Service account",
-        "explain": "An identity for a program rather than a person. You grant it permissions (roles), and software acting as it gets exactly those permissions.",
-        "example": "You create `datadog-integration@dd-lab.iam.gserviceaccount.com` with Monitoring Viewer. Anything acting as it can read metrics but can't stop a VM."
+        "term": "Service account and roles",
+        "explain": "A **service account** is an identity for a program rather than a person. A **role** is a named bundle of permissions, such as Monitoring Viewer (\"may read metrics\").\n\nYou give the service account only the roles it needs. Any software acting as it can do exactly those things and nothing more.",
+        "example": "You create `datadog-integration@dd-lab.iam.gserviceaccount.com` with Monitoring Viewer. Anything acting as it can read your metrics, but it can't stop or delete a VM."
       },
       {
         "term": "Impersonation",
-        "explain": "Letting one identity act as another temporarily. Datadog's own Google identity is allowed to \"become\" your service account and gets short-lived tokens, like assuming a role in AWS.",
-        "example": "Datadog asks Google for a token for your service account; Google checks Datadog holds Service Account Token Creator on it, then issues a token valid for about an hour."
+        "explain": "Letting one identity temporarily act as another. Here, Datadog's own Google identity is allowed to \"become\" your service account.\n\nEach time, Google hands Datadog a short-lived token (a temporary pass, valid about an hour). It's the same idea as \"assuming a role\" in AWS.",
+        "analogy": "Think of a visitor badge at an office. Instead of giving a contractor a permanent key, reception checks their name on the approved list and hands them a badge that stops working at 6 pm. Nothing permanent ever leaves the building.",
+        "example": "Datadog asks Google for a token for your service account. Google checks that Datadog holds Service Account Token Creator on it, then issues a token valid for about an hour."
       },
       {
         "term": "Rotate (a key)",
-        "explain": "Replacing a secret key with a new one on a schedule, so a leaked old key stops working. Keyless setups avoid this chore entirely.",
-        "example": "A policy says keys are rotated every 90 days: on day 90 you create a new key, update every system that uses it, then delete the old one."
+        "explain": "Replacing a secret key with a new one on a schedule, so that if the old key leaked, it soon stops working.\n\nIt's a chore: every system that uses the key must be updated. Keyless setups skip it entirely.",
+        "example": "A policy says keys are rotated every 90 days. On day 90 you create a new key, update every system that uses it, then delete the old one."
       },
       {
         "term": "Pub/Sub",
-        "explain": "Google's messaging service: publishers send messages to a topic, and subscribers receive them. GCP logs are published to a topic; Datadog subscribes and receives them.",
-        "example": "A log router sends every ERROR log from project `dd-lab` to topic `export-logs-to-datadog`. Datadog's subscription pulls those messages and they appear in Log Explorer."
+        "explain": "Google's messaging service (short for publish/subscribe). **Publishers** post messages to a **topic**; **subscribers** to that topic receive them.\n\nFor logs: GCP publishes your logs to a topic, and Datadog subscribes to it, so the logs flow into Datadog.",
+        "analogy": "It works like a newsletter. The writer sends each issue to the mailing list (the topic), and everyone who signed up (the subscribers) gets a copy. The writer doesn't need to know who the readers are.",
+        "example": "A log router sends every ERROR log from project `dd-lab` to the topic `export-logs-to-datadog`. Datadog's subscription pulls those messages, and they appear in Log Explorer."
       }
     ]
   },
@@ -61,17 +68,22 @@
       "q": "Which permission lets Datadog act as your `datadog-integration` service account?",
       "a": "Service Account Token Creator, granted to Datadog's principal on that service account."
     },
-    "watchOut": "Forgetting to stop or delete the lab VM keeps it billing.",
+    "watchOut": "Forgetting to stop or delete the lab VM means it keeps running — and billing — after you've finished.",
     "context": [
       {
         "term": "Principal",
-        "explain": "Any identity that can be given permissions — a user, a group or a service account. Datadog shows you the principal that represents Datadog itself.",
+        "explain": "Any identity that can be given permissions — a user, a group or a service account.\n\nDatadog shows you the principal that stands for Datadog itself. You give that principal permission on your service account.",
         "example": "The Datadog page shows something like `ddgci-abc123@datadog-gci-sts-us5-prod.iam.gserviceaccount.com`. You paste that as the principal when granting the role."
       },
       {
         "term": "Enabling an API",
-        "explain": "In GCP each service's API is off by default in a new project. It must be switched on before anything — including Datadog — can read from it.",
+        "explain": "In a new GCP project, each service's API (the doorway programs use to talk to it) is switched off.\n\nIt must be switched on before anything — including Datadog — can read from it. If you skip this, the integration connects but shows no data.",
         "code": "gcloud services enable monitoring.googleapis.com \\\n  compute.googleapis.com cloudresourcemanager.googleapis.com \\\n  --project dd-lab"
+      },
+      {
+        "term": "Host Map",
+        "explain": "A Datadog page that shows every host as a coloured tile. The colour shows a chosen number, such as CPU use.\n\nYou can filter it by tags, which makes it a quick way to check that new machines have arrived.",
+        "example": "You type `cloud_provider:gcp` in the Host Map filter. One tile appears — your `e2-small` VM — so the integration is working."
       }
     ]
   }

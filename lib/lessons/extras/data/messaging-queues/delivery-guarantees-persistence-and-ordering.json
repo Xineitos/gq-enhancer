@@ -1,98 +1,133 @@
 [
   {
     "takeaways": [
-      "Delivery guarantees decide whether a message can be lost or duplicated.",
+      "Delivery guarantees decide whether a message can be lost or handled twice.",
       "Persistent messages wait for an application that is offline.",
-      "Processing events out of order can break the business flow."
+      "Handling events in the wrong order can break the business process."
     ],
     "check": {
       "q": "A payment message arrives twice. What stops the customer being charged twice?",
-      "a": "An idempotency check — the consumer spots it has already processed that payment and ignores the repeat."
+      "a": "An idempotency check — the consumer sees it has already handled that payment and ignores the repeat."
     },
     "context": [
       {
+        "term": "Delivery guarantee",
+        "explain": "A promise from the messaging system about how many times each message will reach the consumer: at most once, at least once, or exactly once.\n\nIt matters because every choice has a risk. Either a message can occasionally be lost, or it can occasionally arrive twice — and your application has to be ready for whichever one you picked.",
+        "example": "A bank picks at-least-once for payments: losing a payment is unacceptable, so it accepts the odd duplicate and makes the payment consumer skip repeats."
+      },
+      {
         "term": "Idempotency",
-        "explain": "An operation is idempotent if doing it twice has the same effect as doing it once. In messaging, it means a duplicate message can't cause a duplicate charge, shipment or email.",
+        "explain": "An action is **idempotent** if doing it twice has the same effect as doing it once.\n\nIn messaging, it means a duplicate message can't cause a duplicate charge, parcel or email. Since duplicates do happen, money-related consumers are built to be idempotent.",
+        "analogy": "The call button for a lift. Press it once or five times — one lift comes. Pressing again doesn't order a second lift.",
         "example": "Setting a balance to £100 is idempotent — run it twice, still £100. Adding £100 is not — run it twice and the balance is £200 higher. A duplicate message is only harmless if its handler is idempotent."
       }
     ]
   },
   {
     "takeaways": [
-      "At-most-once: zero or one delivery — messages can be lost.",
-      "At-least-once: one or more deliveries — duplicates can happen.",
-      "Exactly-once needs correct configuration and application design."
+      "At-most-once: delivered zero or one time — messages can be lost.",
+      "At-least-once: delivered one or more times — duplicates can happen.",
+      "Exactly-once needs the right settings and careful application design."
     ],
     "check": {
-      "q": "A consumer crashes after processing but before acknowledging. Under at-least-once, what happens next?",
-      "a": "The broker never got the acknowledgement, so it redelivers the message — the consumer processes it a second time."
+      "q": "A consumer crashes after doing the work but before acknowledging. Under at-least-once, what happens next?",
+      "a": "The broker never got the acknowledgement, so it delivers the message again — and the consumer handles it a second time."
     },
-    "watchOut": "Choosing at-most-once to avoid duplicates swaps one problem for another: silently lost messages.",
+    "watchOut": "Choosing at-most-once to avoid duplicates just swaps one problem for another: messages that are quietly lost.",
     "context": [
       {
+        "term": "The three delivery models",
+        "explain": "The difference comes down to **when** the consumer says \"done\" (acknowledges):\n\n- **At-most-once** — acknowledge first, then do the work. A crash part-way loses the message.\n- **At-least-once** — do the work, then acknowledge. A crash before the acknowledgement means the message comes again.\n- **Exactly-once** — extra machinery makes sure repeats have no extra effect, but only within set limits.",
+        "analogy": "Ordinary post may get lost (at most once). Signed-for post is redelivered until someone signs, so you might get two attempts (at least once).",
+        "example": "A consumer is charging a card when the server loses power. At-most-once: the message was already acknowledged, so the charge is never retried. At-least-once: no acknowledgement was sent, so the message is delivered again after restart."
+      },
+      {
         "term": "Why duplicates happen",
-        "explain": "Under at-least-once, the broker keeps a message until the consumer acknowledges it. If the acknowledgement is lost, the broker can't tell \"not processed\" from \"processed, ack lost\" — so it delivers again to be safe.",
-        "code": "const queue = [\"pay-42\"];\nconst processed = [];\n\n// consumer processes the message, then crashes before acking\nprocessed.push(queue[0]);\n// broker saw no ack, so the message is still there — redeliver\nprocessed.push(queue[0]);\n\nconsole.log(processed); // [ 'pay-42', 'pay-42' ] — processed twice"
+        "explain": "Under at-least-once, the broker keeps a message until the consumer acknowledges it.\n\nIf the acknowledgement is lost, the broker can't tell \"never processed\" apart from \"processed, but the acknowledgement went missing\". To be safe, it delivers the message again.",
+        "code": "const queue = [\"pay-42\"];\nconst processed = [];\n\n// consumer processes the message, then crashes before acknowledging\nprocessed.push(queue[0]);\n// broker saw no acknowledgement, so the message is still there — deliver again\nprocessed.push(queue[0]);\n\nconsole.log(processed); // [ 'pay-42', 'pay-42' ] — processed twice"
+      },
+      {
+        "term": "Kafka transactions",
+        "explain": "A Kafka feature that makes \"read some records, write some records, save my position\" happen all together or not at all. This is how Kafka offers exactly-once.\n\nBut it only covers data **inside Kafka**. If your consumer also sends an email or charges a card, Kafka can't undo that. A retry could still send the email twice — so you still need idempotency.",
+        "example": "A consumer reads `OrderPaid`, writes `ShipOrder` to another topic, and emails the customer. If it crashes and retries, the Kafka transaction makes sure only one `ShipOrder` is written — but the customer may still get two emails."
       }
     ]
   },
   {
     "takeaways": [
       "Exactly-once delivery is not the same as exactly-once business processing.",
-      "Use idempotency controls wherever duplicates could cost money.",
-      "Record processed IDs and ignore repeats."
+      "Use idempotency checks wherever duplicates could cost money.",
+      "Save processed IDs somewhere lasting and ignore repeats."
     ],
     "check": {
       "q": "A consumer stores every processed `orderId`. `ORD5001` arrives again. What should it do?",
-      "a": "Ignore it (and acknowledge it) — `ORD5001` is already recorded as processed, so repeating it would duplicate the effect."
+      "a": "Ignore it (and acknowledge it) — `ORD5001` is already recorded as done, so repeating it would duplicate the effect."
     },
     "context": [
       {
         "term": "Idempotent consumer",
-        "explain": "A consumer that remembers which messages it has handled, so a repeat delivery changes nothing. In real systems the processed IDs live in a database, not in memory.",
+        "explain": "A consumer that remembers which messages it has already handled, so a repeat delivery changes nothing.\n\nThe example below keeps the IDs in memory to stay short. Real systems keep them in a database (see the next item).",
+        "analogy": "A shop till that stamps each receipt \"REFUNDED\". If the same receipt is handed over again, the stamp shows it's been done, and no second refund is given.",
         "code": "const seen = new Set();\nlet charged = 0;\n\nfunction handle(msg) {\n  if (seen.has(msg.messageId)) return console.log(\"duplicate, skipped\", msg.messageId);\n  seen.add(msg.messageId);\n  charged += msg.amount;\n}\n\nhandle({ messageId: \"M1\", amount: 50 });\nhandle({ messageId: \"M1\", amount: 50 }); // duplicate, skipped M1\nconsole.log(charged); // 50 — charged once"
+      },
+      {
+        "term": "Durable record of processed IDs",
+        "explain": "**Durable** means it survives a restart — stored in a database table, not just in the program's memory.\n\nThis matters because duplicates usually arrive **right after** a consumer restarts. An in-memory list is wiped at exactly that moment.\n\nBest of all, save the ID in the same database transaction as the business change, so you never record one without the other.",
+        "example": "The payment consumer inserts `M1` into a `processed_messages` table and the charge into `payments` in one transaction. It crashes and restarts; `M1` is redelivered; the table still says `M1` is done, so it's skipped."
       }
     ]
   },
   {
     "takeaways": [
-      "Persistent messages survive certain system or application interruptions.",
+      "Persistent messages survive many system or application interruptions.",
       "The broker keeps them until the consumer can process them.",
-      "How long they're kept depends on persistence and retention settings."
+      "How long they're kept depends on the persistence and retention settings."
     ],
     "check": {
       "q": "The processing app is offline overnight and the messages are non-persistent. What risk is there?",
-      "a": "If the broker restarts overnight, the messages can be lost — only persistent messages are kept safe on disk."
+      "a": "If the broker restarts overnight, the messages are lost — only persistent messages are kept on disk."
     },
     "context": [
       {
         "term": "Persistent vs non-persistent",
-        "explain": "A persistent message is written to disk by the broker, so it survives a broker restart. A non-persistent message is held only in memory — faster, but lost if the broker goes down.",
-        "example": "A bank sends 1,000 transaction messages at 11pm, marked persistent. The broker restarts at 2am for patching. At 7am the processing app starts and all 1,000 are still there. Had they been non-persistent, the restart would have wiped them."
+        "explain": "A **persistent** message is written to disk by the broker, so it is still there after a broker restart.\n\nA **non-persistent** message is kept only in memory. That is faster, but the message is gone if the broker goes down.",
+        "analogy": "Writing a phone number in your notebook versus on a whiteboard that gets wiped every night. The notebook is slower to write in, but the number is still there in the morning.",
+        "example": "A bank sends 1,000 transaction messages at 11pm, marked persistent. The broker restarts at 2am for updates. At 7am the processing app starts and all 1,000 are still there. Had they been non-persistent, the restart would have wiped them."
       },
       {
         "term": "Retention",
-        "explain": "How long the messaging system keeps messages before deleting them. Some systems keep a message until it's consumed; others (like Kafka) keep it for a set time whether or not anyone read it.",
+        "explain": "How long the messaging system keeps messages before deleting them.\n\n- Traditional queues keep a message until someone consumes it (or it expires).\n- Kafka keeps messages for a set time, whether anyone has read them or not.",
         "example": "A topic has 7-day retention. A message published on Monday can still be read on Sunday, but by the following Tuesday it has been deleted, read or not."
+      },
+      {
+        "term": "Backup and replica",
+        "explain": "Persistence protects against a restart, not against losing the disk itself.\n\n- A **backup** is a saved copy you can restore from later.\n- A **replica** is a live copy kept on another server, ready to take over at once.\n\nWithout one of them, a dead disk means lost messages.",
+        "example": "A broker's only disk fails. With no replica, the 2,000 persistent messages on it are gone. With a replica on a second server, that server takes over and nothing is lost."
       }
     ]
   },
   {
     "takeaways": [
       "Ordering is the sequence messages are delivered or processed in.",
-      "Kafka guarantees order within a partition, not across a whole topic.",
-      "Processing payment before the order exists breaks the business process."
+      "Kafka keeps order within one partition, not across a whole topic.",
+      "Handling payment before the order exists breaks the business process."
     ],
     "check": {
       "q": "A Kafka topic has 3 partitions. Two events for the same order land in different partitions. Is their order guaranteed?",
-      "a": "No — Kafka only guarantees ordering within one partition, so they could be processed in either order."
+      "a": "No — Kafka only guarantees order within one partition, so they could be processed either way round."
     },
-    "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually guarantees.",
+    "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually promises.",
     "context": [
       {
         "term": "Partition",
-        "explain": "Kafka splits a topic into several partitions so many consumers can work in parallel. Each partition is an ordered list; there's no single order across all of them. A later lesson covers partitions in detail.",
+        "explain": "Kafka splits a topic into several **partitions** — separate lists of messages — so several consumers can work at the same time.\n\nEach partition keeps its own order, but there's no single order across all of them. Messages with the same key (for example the same order ID) go to the same partition, so they stay in order. A later lesson covers partitions in detail.",
+        "analogy": "A supermarket with three checkouts. Within one checkout, people are served in the order they joined. But someone in lane 3 may finish before someone who joined lane 1 earlier.",
         "code": "// same key → same partition, so one order's events stay in sequence\nconst partitions = [[], [], []];\nconst send = (key, ev) => partitions[key.length % 3].push(ev);\n\nsend(\"ORD-1\", \"created\");\nsend(\"ORD-1\", \"paid\");\nsend(\"ORD-22\", \"created\");\nconsole.log(partitions); // [ [ 'created' ], [], [ 'created', 'paid' ] ]"
+      },
+      {
+        "term": "Out-of-order processing on one queue",
+        "explain": "Even a single queue hands messages out in order, but they can **finish** in a different order:\n\n- with several consumers, a quick one can finish message 2 before a slow one finishes message 1;\n- a message that fails and is retried gets handled after later ones.",
+        "code": "const queue = [\"1 order created\", \"2 payment taken\"];\n// consumer A takes message 1 but is slow; consumer B takes message 2 and is quick\nsetTimeout(() => console.log(\"A finished:\", queue[0]), 50);\nsetTimeout(() => console.log(\"B finished:\", queue[1]), 10);\n// B finished: 2 payment taken | A finished: 1 order created"
       }
     ]
   },
@@ -109,25 +144,26 @@
     "context": [
       {
         "term": "Backlog",
-        "explain": "Messages that have built up in a queue waiting to be processed. A backlog during an outage is normal; it should shrink once the consumer is back.",
-        "example": "Orders arrive at 10 a minute. Inventory is down for 10 minutes, so 100 order messages build up. When it returns and processes 50 a minute, it clears the backlog in about 2.5 minutes, because 10 new orders still arrive each minute."
+        "explain": "Messages that have built up in a queue, waiting to be processed.\n\nA backlog during an outage is normal and expected. What matters is that it shrinks once the consumer is back.",
+        "analogy": "The queue at a shop after one till has been closed for ten minutes. When it reopens there's a line, but it shortens as long as customers are served faster than new ones arrive.",
+        "example": "Orders arrive at 10 a minute. Inventory is down for 10 minutes, so 100 order messages build up. When it comes back and handles 50 a minute, it clears the backlog in about 2.5 minutes, because 10 new orders still arrive each minute."
       }
     ]
   },
   {
     "takeaways": [
       "Synchronous: orders fail or wait the full 10 minutes.",
-      "With a queue: orders are stored persistently and the order app keeps working.",
-      "Repeated failures: limited retries, then the dead-letter queue."
+      "With a queue: orders are stored safely and the order app keeps working.",
+      "Repeated failures: a few retries, then the dead-letter queue."
     ],
     "check": {
       "q": "Why not retry a failing order message forever?",
-      "a": "A message that always fails would block or waste processing indefinitely; after a limited number of retries it goes to the dead-letter queue for investigation."
+      "a": "A message that always fails would waste processing or block the queue forever; after a set number of retries it goes to the dead-letter queue."
     },
     "context": [
       {
         "term": "Poison message",
-        "explain": "A message that fails every time it's processed — for example, bad data. Retrying it endlessly wastes effort and can block the queue, which is why it's moved to a dead-letter queue.",
+        "explain": "A message that fails **every** time it's processed — usually because its data is bad, such as a missing customer ID.\n\nRetrying can't fix bad data, so endless retries just waste effort and can block the messages behind it. That's why it's moved to a dead-letter queue after a few tries.",
         "code": "const MAX_RETRIES = 3;\nconst dlq = [];\nconst process = (m) => { throw new Error(\"bad customer id\"); };\n\nconst msg = { id: \"ORD9\", attempts: 0 };\nwhile (msg.attempts < MAX_RETRIES) {\n  try { process(msg); break; } catch { msg.attempts++; }\n}\nif (msg.attempts === MAX_RETRIES) dlq.push(msg);\nconsole.log(dlq); // [ { id: 'ORD9', attempts: 3 } ]"
       }
     ]

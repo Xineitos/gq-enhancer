@@ -284,6 +284,53 @@ function TipsToggle({ on }: { on: boolean }) {
 }
 
 /** Panel text: anything in backticks is shown as a code chip so it stands out from the words. */
+/**
+ * A short formatted passage for the tips: a blank line starts a new paragraph, "- " lines make a
+ * bullet list, "1. " lines a numbered list. Inside, `code` and **bold** work as usual.
+ */
+function Rich({ text }: { text: string }) {
+  // Blank lines split paragraphs; inside a block, runs of "- " / "1. " lines become lists and other runs become
+  // paragraphs, so "Intro:" followed straight by bullet lines still renders as a lead-in plus a list.
+  type Piece = { kind: "p" | "ul" | "ol"; lines: string[] };
+  const pieces: Piece[] = [];
+  for (const block of text.trim().split(/\n\s*\n/)) {
+    let cur: Piece | null = null;
+    for (const raw of block.split("\n")) {
+      const l = raw.trim();
+      if (!l) continue;
+      const kind: Piece["kind"] = /^[-•]\s+/.test(l) ? "ul" : /^\d+[.)]\s+/.test(l) ? "ol" : "p";
+      if (!cur || cur.kind !== kind) {
+        cur = { kind, lines: [] };
+        pieces.push(cur);
+      }
+      cur.lines.push(kind === "ul" ? l.replace(/^[-•]\s+/, "") : kind === "ol" ? l.replace(/^\d+[.)]\s+/, "") : l);
+    }
+  }
+  return (
+    <div className="space-y-2 text-[14px] leading-relaxed text-ink">
+      {pieces.map((piece, i) =>
+        piece.kind === "p" ? (
+          <p key={i}>
+            <Inline text={piece.lines.join(" ")} />
+          </p>
+        ) : piece.kind === "ul" ? (
+          <ul key={i} className="list-disc pl-5 space-y-1 marker:text-ink-soft">
+            {piece.lines.map((l, j) => (
+              <li key={j}><Inline text={l} /></li>
+            ))}
+          </ul>
+        ) : (
+          <ol key={i} className="list-decimal pl-5 space-y-1 marker:text-ink-soft">
+            {piece.lines.map((l, j) => (
+              <li key={j}><Inline text={l} /></li>
+            ))}
+          </ol>
+        )
+      )}
+    </div>
+  );
+}
+
 function Inline({ text }: { text: string }) {
   return (
     <>
@@ -300,7 +347,16 @@ function Inline({ text }: { text: string }) {
             </code>
           )
         ) : (
-          <span key={i}>{part}</span>
+          <span key={i}>
+            {/* **bold** for key words */}
+            {part.split(/(\*\*[^*]+\*\*)/).map((s, j) =>
+              s.startsWith("**") && s.endsWith("**") && s.length > 4 ? (
+                <strong key={j} className="font-semibold text-ink">{s.slice(2, -2)}</strong>
+              ) : (
+                s
+              )
+            )}
+          </span>
         )
       )}
     </>
@@ -339,15 +395,17 @@ function MoreContext({ items }: { items: NonNullable<ConceptExtra["context"]> })
               <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} inert={!on}>
                 <div className="overflow-hidden">
                   <div className="px-4 pb-4 pl-[42px] space-y-3">
-                    <p className="text-[14px] leading-relaxed text-ink">
-                      <Inline text={item.explain} />
-                    </p>
+                    <Rich text={item.explain} />
+                    {item.analogy && (
+                      <div className="rounded-control border border-warning/25 bg-warning-tint px-3.5 py-2.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-warning mb-1">In real life</p>
+                        <Rich text={item.analogy} />
+                      </div>
+                    )}
                     {item.example && (
                       <div className="rounded-control border border-line bg-subtle px-3.5 py-2.5">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">Example</p>
-                        <p className="text-[14px] leading-relaxed text-ink">
-                          <Inline text={item.example} />
-                        </p>
+                        <Rich text={item.example} />
                       </div>
                     )}
                     {item.code && <ContextCode code={item.code} />}

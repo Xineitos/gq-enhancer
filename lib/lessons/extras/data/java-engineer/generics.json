@@ -2,50 +2,77 @@
   {
     "takeaways": [
       "Write a class or method once and use it safely with many types.",
-      "The compiler catches type mistakes before the code ships.",
-      "Without generics you cast, and wrong types fail at runtime with `ClassCastException`."
+      "The compiler catches type mistakes before the code ever runs.",
+      "Without generics you cast, and a wrong type crashes at runtime with `ClassCastException`."
     ],
     "check": {
       "q": "Why is `ApiResponse<User>` better than a response whose payload is an `Object`?",
-      "a": "Callers get a `User` directly — no cast — and a wrong type is a compile error, not a runtime crash."
+      "a": "Callers get a `User` directly — no cast — and a wrong type is a compile error, not a crash in production."
     },
     "context": [
       {
+        "term": "Generics",
+        "explain": "**Generics** let you write a class with a gap for the type, filled in when you use it. `List<String>` is a list of strings; `List<Order>` is a list of orders — same `List` code, different contents.\n\nThe compiler then remembers what's inside. It stops you putting the wrong thing in, and hands things back as the right type, with no casting.",
+        "analogy": "Think of a lunchbox with a label slot. Write \"sandwiches\" on it and it's still the same box, but now everyone knows what goes in — and anyone trying to put a shoe in gets stopped at the door. The `<String>` is the label.",
+        "code": "List<String> names = new ArrayList<>();\nnames.add(\"Ana\");\n// names.add(42);          // compile error: 42 is not a String\nString first = names.get(0); // no cast needed\nSystem.out.println(first);   // Ana"
+      },
+      {
+        "term": "Compile time vs runtime",
+        "explain": "- **Compile time** is when `javac` turns your code into a program, before anything runs. Errors here stop the build, so they never reach users.\n- **Runtime** is when the program is actually running. Errors here are crashes, often in front of users.\n\nGenerics move type mistakes from runtime to compile time.",
+        "example": "Putting a number into a `List<String>` is caught at compile time — the build fails and you fix it in seconds. With a plain `List`, the same mistake builds fine and crashes days later when someone reads that item as a `String`."
+      },
+      {
         "term": "Casting an object / `ClassCastException`",
-        "explain": "Casting an object, like `(String) obj`, tells the compiler \"trust me, this is a String\". If it's really something else, Java throws `ClassCastException` when that line runs — the kind of bug generics prevent.",
+        "explain": "**Casting**, like `(String) obj`, tells the compiler \"trust me, this is a `String`\".\n\nIf it's really something else, Java throws `ClassCastException` when that line runs. That's exactly the kind of bug generics prevent, because with them you rarely need to cast.",
         "code": "Object obj = 42;              // really an Integer\nString s = (String) obj;      // ClassCastException: Integer cannot be cast to String"
       },
       {
         "term": "Repository",
-        "explain": "A class that saves and loads one kind of data, hiding where it's stored. With generics, `Repository<User>` and `Repository<Order>` share exactly the same code.",
+        "explain": "A **repository** is a class that saves and loads one kind of data, and hides where it's stored (database, file, memory).\n\nWith generics, `Repository<User>` and `Repository<Order>` share exactly the same code.",
         "code": "class Repository<T> {\n    private final List<T> items = new ArrayList<>();\n\n    void save(T item) {\n        items.add(item);\n    }\n\n    List<T> findAll() {\n        return items;\n    }\n}\n\nRepository<String> users = new Repository<>();\nusers.save(\"Ana\");\nSystem.out.println(users.findAll()); // [Ana]"
       }
     ]
   },
   {
     "takeaways": [
-      "A type parameter like `T` is a placeholder the caller fills with a real type.",
-      "The diamond `<>` lets the compiler infer the type on the right-hand side.",
-      "Type arguments must be reference types: `Box<Integer>`, not `Box<int>`."
+      "A type parameter like `T` is a placeholder the caller fills in with a real type.",
+      "The diamond `<>` lets the compiler work out the type on the right-hand side.",
+      "Type arguments must be classes: `Box<Integer>`, not `Box<int>`."
     ],
     "check": {
       "q": "`Box<Integer> b = new Box<>(); b.set(5);` — why is `5` accepted when `int` can't be a type argument?",
-      "a": "Autoboxing converts the `int` `5` into an `Integer` automatically."
+      "a": "Autoboxing turns the `int` `5` into an `Integer` automatically."
     },
     "watchOut": "`Box<int>` won't compile — use the wrapper type, `Box<Integer>`.",
     "context": [
       {
+        "term": "Type parameter (`T`)",
+        "explain": "In `class Box<T>`, `T` is a **type parameter**: a stand-in name for \"whatever type the user picks\".\n\nEverywhere `T` appears inside the class, it means that chosen type. Write `Box<String>` and every `T` behaves as `String`.\n\nThe usual letters: `T` (type), `E` (element), `K` and `V` (key and value in a map).",
+        "analogy": "Like a form letter: \"Dear ____, your order has shipped.\" The blank is the type parameter. Each copy fills it with a real name, but the letter is written once.",
+        "code": "Box<String> b = new Box<>();\nb.set(\"hello\");      // T is String here\nString s = b.get();  // comes back as a String\nSystem.out.println(s); // hello"
+      },
+      {
+        "term": "Diamond operator `<>`",
+        "explain": "In `Box<String> b = new Box<>();` the empty `<>` on the right means \"same type as on the left — work it out\".\n\nIt saves typing the type twice. `new Box<String>()` would mean exactly the same.",
+        "code": "Map<String, List<Integer>> scores = new HashMap<>();   // instead of repeating\n// new HashMap<String, List<Integer>>()\nscores.put(\"Ana\", List.of(90, 85));\nSystem.out.println(scores); // {Ana=[90, 85]}"
+      },
+      {
         "term": "Reference type",
-        "explain": "Any type whose variables hold a reference to an object — classes like `String`, `Integer` or `List`. The eight primitives (`int`, `double` and so on) aren't reference types, so generics can't use them.",
+        "explain": "A **reference type** is any class type: `String`, `Integer`, `List`… A variable of that type holds a *reference* (a pointer) to an object.\n\nJava's eight **primitives** — `int`, `double`, `boolean` and so on — are plain values, not objects. Generics only work with objects, so they can't use primitives.",
         "code": "List<Integer> nums = new ArrayList<>();   // Integer is a reference type\n// List<int> bad;                         // compile error: unexpected type\nnums.add(7);                              // int 7 is autoboxed to Integer\nSystem.out.println(nums);                 // [7]"
+      },
+      {
+        "term": "Autoboxing",
+        "explain": "Each primitive has a matching **wrapper** class: `int` ↔ `Integer`, `double` ↔ `Double`, `boolean` ↔ `Boolean`.\n\n**Autoboxing** is Java converting between them for you. Add an `int` to a `List<Integer>` and it's wrapped into an `Integer`; read it into an `int` and it's unwrapped again.",
+        "code": "List<Integer> nums = new ArrayList<>();\nnums.add(5);           // int 5 is boxed into an Integer\nint x = nums.get(0);   // and unboxed back to int\nSystem.out.println(x + 1); // 6"
       }
     ]
   },
   {
     "takeaways": [
-      "A method can declare its own type parameters.",
+      "A method can declare its own type parameters, separate from any class.",
       "They're written before the return type: `static <T> T firstOrDefault(...)`.",
-      "The compiler usually infers `T` from the arguments."
+      "The compiler usually works out `T` from the arguments you pass."
     ],
     "check": {
       "q": "In `static <T> T firstOrDefault(List<T> list, T fallback)`, what does the first `<T>` do?",
@@ -53,17 +80,27 @@
     },
     "context": [
       {
+        "term": "Reading a generic method header",
+        "explain": "`static <T> T firstOrDefault(List<T> list, T fallback)` reads left to right:\n\n1. `<T>` — \"this method uses a type called `T`\".\n2. `T` — it returns a `T`.\n3. `List<T> list` — it takes a list of `T`s…\n4. `T fallback` — …and one extra `T`.\n\nSo whatever type the list holds, the method returns that same type.",
+        "example": "`firstOrDefault(List.of(\"Ana\", \"Ben\"), \"none\")` — the list holds `String`s, so `T` is `String` and the result is the `String` `\"Ana\"`. Pass a `List<Integer>` and a number fallback instead, and `T` becomes `Integer`."
+      },
+      {
+        "term": "Type inference",
+        "explain": "**Inference** means the compiler works out `T` by itself from the arguments, so you don't have to write it.\n\nYou *can* spell it out — `Util.<String>firstOrDefault(...)` — but you almost never need to.",
+        "code": "static <T> T firstOrDefault(List<T> list, T fallback) {\n    return list.isEmpty() ? fallback : list.get(0);\n}\n\nString name = firstOrDefault(List.of(\"Ana\", \"Ben\"), \"none\"); // T = String\nSystem.out.println(name); // Ana"
+      },
+      {
         "term": "`List.of(...)`",
-        "explain": "Creates a small, fixed list in one line. The list can't be changed afterwards — trying to add to it throws an exception.",
+        "explain": "`List.of(...)` creates a small list in one line.\n\nThe list can't be changed afterwards — trying to add to it throws an exception when that line runs.",
         "code": "List<String> names = List.of(\"Ana\", \"Ben\");\nSystem.out.println(names.get(0)); // Ana\nSystem.out.println(names.size()); // 2\nnames.add(\"Cy\");                  // UnsupportedOperationException"
       }
     ]
   },
   {
     "takeaways": [
-      "`<T extends X>` limits `T` to `X` or its subtypes.",
-      "The bound lets you call `X`'s methods, like `compareTo`, on a `T`.",
-      "`extends` covers classes and interfaces; join several bounds with `&`, class first."
+      "`<T extends X>` limits `T` to `X` or something more specific than `X`.",
+      "The limit lets you call `X`'s methods, like `compareTo`, on a `T`.",
+      "`extends` works for classes and interfaces; join several limits with `&`, class first."
     ],
     "check": {
       "q": "Does `sum(List.of(\"a\", \"b\"))` compile, given `<T extends Number>`?",
@@ -72,21 +109,27 @@
     "watchOut": "Without the bound, `item.compareTo(best)` won't compile — a plain `T` only has `Object`'s methods.",
     "context": [
       {
+        "term": "Bound (`extends`)",
+        "explain": "A plain `T` could be **anything**, so the compiler only lets you use the few methods every object has (like `toString`).\n\n`<T extends Comparable<T>>` adds a promise: \"`T` will always be something that can be compared\". In return, you're allowed to call `compareTo` on it. The compiler rejects any type that doesn't keep the promise.",
+        "analogy": "A job advert that says \"must have a driving licence\". It limits who can apply — but it means you can hand any hire the van keys without checking.",
+        "example": "`max(List.of(3, 9, 4))` works: `Integer` can be compared. `max(List.of(new Object()))` doesn't compile: a plain `Object` has no `compareTo`."
+      },
+      {
         "term": "Subtype",
-        "explain": "A more specific kind of another type: `Integer` is a subtype of `Number`, and `String` is a subtype of `Comparable<String>`. Wherever the general type is expected, a subtype can be used instead.",
+        "explain": "A **subtype** is a more specific kind of another type. `Integer` is a subtype of `Number`; `String` is a subtype of `Comparable<String>`.\n\nWherever the general type is expected, a subtype can be used instead.",
         "code": "Number n = 42;                     // Integer is a subtype of Number\nComparable<String> c = \"apple\";    // String implements Comparable<String>\nSystem.out.println(n.doubleValue());       // 42.0\nSystem.out.println(c.compareTo(\"banana\")); // -1"
       },
       {
-        "term": "`compareTo`",
-        "explain": "The one method of `Comparable`. `a.compareTo(b)` returns a negative number if `a` comes first, zero if they're equal, and a positive number if `a` comes after.",
+        "term": "`Comparable` and `compareTo`",
+        "explain": "`Comparable` is an interface for things that have a natural order — numbers, text, dates. Its one method:\n\n`a.compareTo(b)` returns\n- a **negative** number if `a` comes first,\n- **zero** if they're equal,\n- a **positive** number if `a` comes after.\n\nOnly the sign matters, not the exact number.",
         "code": "System.out.println(Integer.valueOf(3).compareTo(9)); // -1 — 3 comes first\nSystem.out.println(\"z\".compareTo(\"b\"));              // 24 — \"z\" comes after\nSystem.out.println(\"a\".compareTo(\"a\"));              // 0  — equal"
       }
     ]
   },
   {
     "takeaways": [
-      "`? extends T`: read items as `T`, but you can't add to the list.",
-      "`? super T`: add `T` values, but reading only gives `Object`.",
+      "`? extends T`: you can read items as `T`, but you can't add to the list.",
+      "`? super T`: you can add `T` values, but reading only gives you `Object`.",
       "PECS — Producer Extends, Consumer Super. `List<Integer>` is not a `List<Number>`."
     ],
     "check": {
@@ -96,33 +139,55 @@
     "watchOut": "`Integer` is a `Number`, but `List<Integer>` is not a `List<Number>` — generics are invariant.",
     "context": [
       {
-        "term": "Producer and consumer",
-        "explain": "A producer is a collection you only read from — it produces values for you. A consumer is one you only write into — it consumes the values you give it.",
+        "term": "Wildcard `?`",
+        "explain": "`?` means \"some type — I don't know or care which\". It's used in parameter types so a method can accept lists of several types.\n\n- `List<?>` — a list of anything.\n- `List<? extends Number>` — a list of `Number` or something more specific (`Integer`, `Double`…).\n- `List<? super Integer>` — a list of `Integer` or something more general (`Number`, `Object`).",
+        "code": "static double total(List<? extends Number> nums) {\n    double t = 0;\n    for (Number n : nums) t += n.doubleValue();\n    return t;\n}\n\nSystem.out.println(total(List.of(1, 2, 3)));   // 6.0 — List<Integer>\nSystem.out.println(total(List.of(1.5, 2.5)));  // 4.0 — List<Double>"
+      },
+      {
+        "term": "Producer and consumer (PECS)",
+        "explain": "Ask what the method does with the collection:\n\n- It only **reads** from it → the collection is a **producer** (it produces values for you) → use `? extends T`.\n- It only **writes** into it → the collection is a **consumer** (it takes in your values) → use `? super T`.\n\nPECS: **P**roducer **E**xtends, **C**onsumer **S**uper.",
+        "analogy": "A fruit basket you take apples from (producer) only has to contain *some kind* of apple. A box you're filling with apples (consumer) can be an \"apples\" box, a \"fruit\" box or a \"stuff\" box — anything big enough to accept an apple.",
         "code": "static void copy(List<? extends Number> from, List<? super Number> to) {\n    for (Number n : from) {   // read from the producer\n        to.add(n);            // write into the consumer\n    }\n}\n\nList<Object> out = new ArrayList<>();\ncopy(List.of(1, 2.5), out);\nSystem.out.println(out); // [1, 2.5]"
       },
       {
         "term": "Invariant",
-        "explain": "Two generic types stay unrelated even when their type arguments are related. If a `List<Integer>` counted as a `List<Number>`, you could add a `Double` to a list meant only for integers — so Java forbids it.",
+        "explain": "**Invariant** means two generic types stay unrelated, even when the types inside them are related.\n\nWhy? If a `List<Integer>` counted as a `List<Number>`, code could add a `Double` to it (a `Double` is a `Number`). Later, someone reading that list as integers would crash. Java forbids it to keep the list honest.",
         "code": "List<Integer> ints = new ArrayList<>();\n// List<Number> nums = ints;       // compile error: incompatible types\n// nums.add(2.5);                  // ...because this would sneak a Double in\nList<? extends Number> ok = ints;  // a wildcard is allowed\nSystem.out.println(ok.size());     // 0"
       }
     ]
   },
   {
     "takeaways": [
-      "Generics are compile-time only; type parameters are erased afterwards.",
-      "At runtime, `List<String>` and `List<Integer>` are the same class.",
-      "So no `new T()`, no `new T[10]`, and no overloads differing only by type argument."
+      "Generics only exist while compiling; the type arguments are erased afterwards.",
+      "While running, `List<String>` and `List<Integer>` are the very same class.",
+      "So no `new T()`, no `new T[10]`, and no overloads that differ only by type argument."
     ],
     "check": {
       "q": "Why can't one class have both `print(List<String>)` and `print(List<Integer>)`?",
       "a": "After erasure both become `print(List)` — the same signature twice."
     },
-    "watchOut": "`obj instanceof List<String>` on an `Object` won't compile — the runtime can't see `<String>`. Check `List<?>` instead.",
+    "watchOut": "`obj instanceof List<String>` on an `Object` won't compile — the running program can't see `<String>`. Check `List<?>` instead.",
     "context": [
       {
-        "term": "`getClass()`",
-        "explain": "Returns the actual class of an object while the program runs. For a generic collection it shows only the plain class, like `ArrayList` — the type argument has been erased.",
+        "term": "Type erasure",
+        "explain": "The compiler uses `<String>` to check your code, and then **removes it**. In the finished program, a `List<String>` is just a `List`.\n\nIt was done this way so code written before generics existed (Java 5) still works with new code. The cost: the running program can't tell what's inside the `< >`.",
+        "analogy": "Like a building inspector who checks every room is wired correctly, signs off, and leaves. Once people move in, there's nobody left to ask \"was this room meant for cables?\" — the check happened earlier, and only the result remains.",
         "code": "List<String> a = new ArrayList<>();\nSystem.out.println(a.getClass().getName()); // java.util.ArrayList — no <String>"
+      },
+      {
+        "term": "Why `new T()` can't work",
+        "explain": "`new` needs to know exactly which class to build while the program runs. But by then, `T` has been erased — there's no record of what it was.\n\nThe usual workaround is to pass in something that knows how to build one, such as a `Supplier<T>` (like `ArrayList::new`).",
+        "code": "static <T> T make(Supplier<T> factory) {\n    return factory.get();        // instead of new T()\n}\n\nList<String> list = make(ArrayList::new);\nSystem.out.println(list);        // []"
+      },
+      {
+        "term": "`instanceof`",
+        "explain": "`x instanceof Type` checks, while the program runs, whether `x` is that kind of object, and returns `true` or `false`.\n\nBecause of erasure, it can check `List` but not `List<String>`. Use `instanceof List<?>` — \"is it some kind of list?\".",
+        "code": "Object obj = new ArrayList<String>();\nSystem.out.println(obj instanceof List<?>);  // true\nSystem.out.println(obj instanceof String);   // false"
+      },
+      {
+        "term": "Overloading and erasure",
+        "explain": "**Overloading** means two methods with the same name but different parameter types, like `print(String)` and `print(int)`.\n\n`print(List<String>)` and `print(List<Integer>)` look different to you, but after erasure both are `print(List)` — identical. Java won't compile two methods it can't tell apart.",
+        "example": "Rename one of them, e.g. `printNames(List<String>)` and `printScores(List<Integer>)`, and both compile happily."
       }
     ]
   },
@@ -139,14 +204,25 @@
     "watchOut": "With raw types the crash happens far from the bug: the bad `add` succeeds, and the failure comes later.",
     "context": [
       {
+        "term": "Raw type",
+        "explain": "A **raw type** is a generic class used without the `< >` — `List` instead of `List<String>`.\n\nJava still allows it so very old code keeps compiling, but it switches the type checks off. Anything can go in, and the compiler only gives a warning.",
+        "analogy": "Like a recycling bin with the \"paper only\" label torn off. People throw in bottles, food, batteries — nobody stops them — and the problem only shows up at the sorting plant.",
+        "code": "List raw = new ArrayList();\nraw.add(\"text\");\nraw.add(42);              // no complaint\nSystem.out.println(raw);  // [text, 42]"
+      },
+      {
         "term": "Compiler warning",
-        "explain": "A message from the compiler that something looks risky — but the code still builds and runs. Unlike an error, it's easy to ignore, which is why raw types are dangerous.",
+        "explain": "A **warning** is the compiler saying \"this looks risky\" — but the code still builds and runs.\n\nUnlike an error, a warning is easy to scroll past and ignore. That's what makes raw types dangerous.",
         "code": "List raw = new ArrayList();\nraw.add(\"text\");\n// javac: Note: Main.java uses unchecked or unsafe operations.\n// It still compiles and runs.\nSystem.out.println(raw); // [text]"
       },
       {
         "term": "`List<?>`",
-        "explain": "Means \"a list of some type I don't know\". It accepts any list; you can read its items as `Object`, but you can't add to it (except `null`).",
+        "explain": "`List<?>` means \"a list of some type I don't know\". It accepts any list.\n\nYou can read its items (as `Object`), but you can't add to it, except `null` — the compiler can't check that what you add would fit.",
         "code": "static void printAll(List<?> list) {\n    for (Object o : list) {\n        System.out.print(o + \" \");\n    }\n}\n\nprintAll(List.of(\"a\", \"b\"));   // a b\nprintAll(List.of(1, 2));       // 1 2"
+      },
+      {
+        "term": "Why static fields can't use `T`",
+        "explain": "A **static** field belongs to the class itself, not to any one object — there's only **one** copy, shared by everything.\n\n`Box<String>` and `Box<Integer>` are the same class underneath, so they'd share that one field. It can't be a `String` for one and an `Integer` for the other, so Java doesn't allow `static T`.",
+        "code": "class Box<T> {\n    // static T last;           // compile error: T can't be used in a static context\n    static int created = 0;     // fine: same for every Box\n    T value;                    // fine: each Box has its own\n}"
       }
     ]
   }

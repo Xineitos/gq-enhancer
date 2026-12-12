@@ -2,166 +2,191 @@
   {
     "takeaways": [
       "Routing decides which controller action handles each URL.",
-      "Model binding turns route values, query string, form fields and JSON into typed parameters.",
-      "Together they get a request's data into your C# method, ready to use."
+      "Model binding turns URL parts, the query string, form fields and JSON into ready-to-use C# parameters.",
+      "Together they deliver a request's data into your C# method."
     ],
     "check": {
       "q": "`/products/42` reaches `ProductsController.Details(42)`. Which part matched the URL, and which filled in `42`?",
-      "a": "Routing picked the `Details` action; model binding turned the `42` segment into the `int id` parameter."
+      "a": "Routing picked the `Details` action; model binding turned the `42` in the URL into the `int id` parameter."
     },
     "context": [
       {
         "term": "Controller and action",
-        "explain": "In ASP.NET Core MVC, a controller is a class that groups related request handlers, and each public method on it is an action. A request is routed to exactly one action, which returns the response.",
+        "explain": "In ASP.NET Core MVC, a **controller** is a class that groups related request handlers — for example everything about products.\n\nEach public method on it is an **action**. Every request is sent to exactly one action, and that action builds the response.",
         "code": "public class ProductsController : Controller   // a controller\n{\n    public IActionResult Details(int id)       // an action\n    {\n        return Content($\"Product {id}\");\n    }\n}\n// GET /Products/Details/42  →  \"Product 42\""
       },
       {
+        "term": "Routing and model binding",
+        "explain": "Two steps happen before your action runs:\n\n1. **Routing** reads the URL and decides which action should handle it.\n2. **Model binding** pulls the values out of the request (the URL, query string, form or JSON) and converts them into the action's parameters, such as turning the text `\"42\"` into the number `42`.",
+        "analogy": "A hotel receptionist. Routing is them reading your booking and sending you to the right room. Model binding is them handing over the things you need — key card, breakfast voucher — already sorted, so the room is ready when you arrive.",
+        "example": "Request: `GET /products/42?currency=EUR`\n\n- Routing: the pattern `products/{id}` matches, so `ProductsController.Details` is chosen.\n- Model binding: `id` gets `42` (from the URL) and `currency` gets `\"EUR\"` (from the query string).\n- Your action runs with both values filled in."
+      },
+      {
         "term": "Query string",
-        "explain": "The part of a URL after `?`: `name=value` pairs joined by `&`. It's how a link passes optional settings like a search category or page number.",
+        "explain": "The part of a URL after the `?`. It's a list of `name=value` pairs joined by `&`.\n\nLinks use it to pass optional settings, like a search category or which page of results to show.",
         "code": "using System.Web;\n\nvar url = new Uri(\"https://shop.test/products?category=books&page=2\");\nConsole.WriteLine(url.Query);   // ?category=books&page=2\n\nvar values = HttpUtility.ParseQueryString(url.Query);\nConsole.WriteLine(values[\"category\"]);   // books\nConsole.WriteLine(values[\"page\"]);       // 2"
       },
       {
         "term": "Form fields",
-        "explain": "The inputs on an HTML form. When the user submits it, the browser sends each field's `name` and value in the request body — model binding then matches those names to your C# parameters or properties.",
+        "explain": "The inputs on an HTML form — text boxes, drop-downs, tick boxes.\n\nWhen the user submits the form, the browser sends each field's `name` and value inside the request. Model binding then matches those names to your C# parameters or properties.",
         "code": "<form method=\"post\" action=\"/products/create\">\n    <input name=\"Name\" value=\"Lamp\" />\n    <input name=\"Price\" value=\"25\" />\n    <button>Save</button>\n</form>\n<!-- body sent: Name=Lamp&Price=25 -->"
       }
     ]
   },
   {
     "takeaways": [
-      "Conventional routes are URL patterns defined centrally in `Program.cs`.",
-      "In `{controller=Home}/{action=Index}/{id?}`, `=` sets a default and `?` makes a segment optional.",
-      "Routes match in the order added — specific before general."
+      "Conventional routes are URL patterns written in one place, `Program.cs`.",
+      "In `{controller=Home}/{action=Index}/{id?}`, `=` sets a default and `?` makes a part optional.",
+      "Routes are checked in the order added — put specific ones before general ones."
     ],
     "check": {
       "q": "With the default route, which action handles `/Products`?",
-      "a": "`ProductsController.Index()` — `action` falls back to its default `Index`, and `id` is optional."
+      "a": "`ProductsController.Index()` — `action` isn't in the URL, so it uses its default `Index`, and `id` is optional."
     },
-    "watchOut": "Adding a general route before a specific one means the specific route never gets a chance.",
+    "watchOut": "If a general route is added before a specific one, the general one grabs the URL first and the specific route never gets used.",
     "context": [
       {
         "term": "Route template",
-        "explain": "A URL pattern with placeholders in `{ }`. Each placeholder captures that part of the URL under a name, like `controller`, `action` or `id`, which the framework then uses.",
+        "explain": "A **route template** is a URL pattern with blanks in curly braces `{ }`.\n\nEach blank captures that part of the URL under a name — like `controller`, `action` or `id` — and the framework uses those names to find the right action.",
+        "analogy": "Like a fill-in-the-blanks address: \"Building ___, Floor ___, Room ___ (optional)\". Any address that fits the shape is accepted, and the blanks tell the post room where to deliver.",
         "code": "// template: {controller=Home}/{action=Index}/{id?}\n\n// /Products/Details/5\n//   controller = \"Products\"\n//   action     = \"Details\"\n//   id         = \"5\""
       },
       {
         "term": "Segment",
-        "explain": "One piece of a URL path between slashes. `/Products/Details/5` has three segments: `Products`, `Details` and `5`.",
+        "explain": "A **segment** is one piece of a URL path between slashes.\n\n`/Products/Details/5` has three segments: `Products`, `Details` and `5`.",
         "code": "var path = \"/Products/Details/5\";\nvar segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);\n\nConsole.WriteLine(segments.Length);   // 3\nConsole.WriteLine(segments[2]);       // 5"
       },
       {
         "term": "`Program.cs`",
-        "explain": "The file where an ASP.NET Core app starts. It creates the app, registers services, sets up the request pipeline and routes, then calls `app.Run()`.",
+        "explain": "The file where an ASP.NET Core app starts up. In order, it:\n\n1. creates a builder and registers **services** (shared helpers the app will use, like controllers),\n2. builds the app,\n3. sets up the routes and other steps each request goes through,\n4. calls `app.Run()` to start listening for requests.",
         "code": "var builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddControllersWithViews();\n\nvar app = builder.Build();\napp.MapControllerRoute(\n    name: \"default\",\n    pattern: \"{controller=Home}/{action=Index}/{id?}\");\n\napp.Run();"
       }
     ]
   },
   {
     "takeaways": [
-      "Attribute routing puts routes on controllers and actions with `[Route]`, `[HttpGet]`, `[HttpPost]`.",
-      "Constraints like `{id:int}` restrict what a segment matches.",
-      "`[controller]` and `[action]` tokens are replaced with the real names."
+      "Attribute routing writes the route right on the controller and actions, with `[Route]`, `[HttpGet]`, `[HttpPost]`.",
+      "Constraints like `{id:int}` limit what a URL part is allowed to be.",
+      "`[controller]` and `[action]` in a route are swapped for the real names."
     ],
     "check": {
       "q": "With `[HttpGet(\"{id:int}\")]` on `Details`, what happens to `GET /products/abc`?",
-      "a": "It doesn't match `Details`, so it falls through to other routes or returns 404."
+      "a": "`abc` isn't a whole number, so `Details` doesn't match; other routes get a try, or it ends in a 404."
     },
     "context": [
       {
         "term": "Attribute",
-        "explain": "A tag in square brackets placed above a class, method or property, like `[HttpGet]`. It adds information that the framework reads — here, which URL and HTTP method reach the action.",
+        "explain": "An **attribute** is a label in square brackets placed just above a class, method or property, like `[HttpGet]`.\n\nIt doesn't run anything itself. It adds information that the framework reads — here, which URL and which kind of request should reach the action.",
         "code": "[Route(\"orders\")]\npublic class OrdersController : Controller\n{\n    [HttpGet(\"{id:int}\")]   // attribute: GET /orders/7\n    public IActionResult Get(int id) => Content($\"Order {id}\");\n}"
       },
       {
-        "term": "HTTP method (GET, POST)",
-        "explain": "Every request says what it wants to do. GET reads something (opening a page); POST sends data to create or change something (submitting a form). `[HttpGet]` and `[HttpPost]` make an action answer only that method.",
-        "example": "Opening `/products/42` in the browser sends `GET /products/42` — it just reads the page. Clicking \"Save\" on a new-product form sends `POST /products` with the form data in the body. The same URL can map to two different actions depending on the method."
+        "term": "Route constraint",
+        "explain": "A **constraint** is a rule added to a blank after a colon, saying what that part of the URL must look like:\n\n- `{id:int}` — a whole number\n- `{slug:alpha}` — letters only\n- `{id:guid}` — a GUID (a long unique ID)\n- `{page:min(1)}` — a number of at least 1\n\nIf the URL doesn't fit, this route is skipped. If no other route fits either, the server answers **404 Not Found** — the status code for \"nothing exists at this address\".",
+        "example": "Route: `products/{id:int}`\n\n- `/products/42` → matches, `id` = 42\n- `/products/abc` → skipped, because `abc` isn't a number\n- `/products/-1` → matches, because -1 is still an int (add `:min(1)` to block it)"
       },
       {
-        "term": "404 Not Found",
-        "explain": "The HTTP status code a server returns when nothing exists at the requested URL. In routing, it's what happens when no route matches the request.",
-        "example": "Routes exist for `/products` and `/products/{id:int}`. A request for `/products/abc` fails the `int` constraint, and `/prodcts/42` (a typo) matches nothing at all — both come back as 404 Not Found instead of reaching any action."
+        "term": "HTTP method (GET, POST)",
+        "explain": "Every request says what kind of thing it wants to do:\n\n- **GET** reads something — like opening a page.\n- **POST** sends data to create or change something — like submitting a form.\n\n`[HttpGet]` and `[HttpPost]` make an action respond only to that kind.",
+        "example": "Opening `/products/42` in the browser sends `GET /products/42` — it just reads the page. Clicking \"Save\" on a new-product form sends `POST /products` with the form data inside. The same URL can lead to two different actions depending on the method."
       },
       {
         "term": "SEO-friendly URL",
-        "explain": "SEO is search engine optimisation. A readable URL that describes the page, like `/products/category/books`, is easier for people and search engines to understand than `/Products/List?cat=7`.",
-        "example": "`/blog/2026/async-tips` tells a reader and Google the page is a 2026 post about async tips. `/Blog/Post?id=5513` says nothing. Attribute routing lets each action declare the readable URL it should live at."
+        "explain": "**SEO** (search engine optimisation) means making pages easy for search engines like Google to understand and rank.\n\nA readable URL that describes the page, like `/products/category/books`, helps both people and search engines more than `/Products/List?cat=7`.",
+        "example": "`/blog/2026/async-tips` tells a reader and Google the page is a 2026 post about async tips. `/Blog/Post?id=5513` says nothing. Attribute routing lets each action choose the readable URL it lives at."
       }
     ]
   },
   {
     "takeaways": [
-      "Binding looks for values by parameter name in route data, query string and form fields.",
-      "`[FromRoute]`, `[FromQuery]`, `[FromForm]`, `[FromBody]`, `[FromHeader]`, `[FromServices]` make the source explicit.",
-      "Complex types bind property by property, collecting several values into one object."
+      "Binding looks up values by parameter name in the URL, the query string and form fields.",
+      "Attributes like `[FromQuery]`, `[FromBody]` or `[FromHeader]` say exactly where a value comes from.",
+      "A class parameter is filled property by property, gathering several values into one object."
     ],
     "check": {
       "q": "`GET /products/search?category=books&page=2` hits `Search([FromQuery] SearchFilter filter)`. What is `filter.MaxPrice`?",
-      "a": "`null` — `maxPrice` isn't in the query string, so the nullable property stays unset."
+      "a": "`null` — `maxPrice` isn't in the query string, so that property is simply left empty."
     },
-    "watchOut": "Only one `[FromBody]` parameter is allowed per action — the body can only be read once.",
+    "watchOut": "Only one `[FromBody]` parameter is allowed per action — the request body can only be read once.",
     "context": [
       {
+        "term": "Binding sources",
+        "explain": "Each attribute points at one part of the request:\n\n- `[FromRoute]` — the URL path, like the `42` in `/products/42`\n- `[FromQuery]` — after the `?` in the URL\n- `[FromForm]` — submitted HTML form fields\n- `[FromBody]` — JSON sent inside the request\n- `[FromHeader]` — a request header\n- `[FromServices]` — not from the request at all: a shared service the app provides",
+        "example": "`AddReview(int id, [FromForm] ReviewModel review, [FromHeader(Name = \"X-Request-Id\")] string requestId)` for `POST /products/7/reviews`:\n\n- `id` = 7, from the URL\n- `review` = the posted form fields\n- `requestId` = the `X-Request-Id` header's value"
+      },
+      {
         "term": "JSON request body",
-        "explain": "Data an API client sends inside the request itself, written as JSON text. `[FromBody]` tells ASP.NET Core to convert that JSON into your C# object.",
+        "explain": "**JSON** is a simple text format for data, like `{ \"name\": \"Lamp\" }`. API clients often send their data as JSON inside the request.\n\n`[FromBody]` tells ASP.NET Core to convert that JSON text into your C# object.",
         "code": "using System.Text.Json;\n\n// what the client sends in the body:\nvar json = \"\"\"{ \"name\": \"Lamp\", \"price\": 25 }\"\"\";\n\nvar opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };\nvar p = JsonSerializer.Deserialize<Product>(json, opts)!;\nConsole.WriteLine($\"{p.Name} {p.Price}\");   // Lamp 25\n\nclass Product\n{\n    public string Name { get; set; } = \"\";\n    public decimal Price { get; set; }\n}"
       },
       {
         "term": "HTTP header",
-        "explain": "Extra name/value information sent with every request, separate from the URL and body — like `Content-Type`, `Authorization` or a custom `X-Request-Id` used to trace a request.",
-        "example": "A request might arrive with the header `X-Request-Id: 7f3a`. Binding `[FromHeader(Name = \"X-Request-Id\")] string requestId` gives the action the value `\"7f3a\"`, which it can write into its logs so this one request can be traced across services."
+        "explain": "**Headers** are extra name/value notes sent with every request, separate from the URL and the body — like `Content-Type` (what format the body is in) or `Authorization` (who is asking).\n\nApps also add their own, such as `X-Request-Id`, to trace one request through the logs.",
+        "analogy": "The details written on the outside of a parcel — sender, \"fragile\", tracking number. They're not the contents, but they tell the people handling it how to deal with it.",
+        "example": "A request arrives with the header `X-Request-Id: 7f3a`. Binding `[FromHeader(Name = \"X-Request-Id\")] string requestId` gives the action the value `\"7f3a\"`, which it can write into its logs."
       },
       {
         "term": "Complex type",
-        "explain": "A class with several properties, as opposed to a single value like `int` or `string`. ASP.NET Core binds each property separately by name, so `?category=books&page=2` fills `Category` and `Page`.",
-        "code": "public class SearchFilter   // a complex type\n{\n    public string? Category { get; set; }   // ← category=books\n    public decimal? MaxPrice { get; set; }  // ← maxPrice=20\n    public int Page { get; set; } = 1;      // ← page=2\n}"
+        "explain": "A **complex type** is a class with several properties, as opposed to a single value like `int` or `string`.\n\nASP.NET Core fills each property separately by matching names, so `?category=books&page=2` fills `Category` and `Page`. Properties with no matching value keep their starting value.",
+        "code": "public class SearchFilter   // a complex type\n{\n    public string? Category { get; set; }   // ← category=books\n    public decimal? MaxPrice { get; set; }  // ← not sent: stays null\n    public int Page { get; set; } = 1;      // ← page=2\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Binding straight into an entity lets users post extra fields like `IsAdmin=true`.",
-      "Bind into a view model or DTO holding only the fields the form may change.",
-      "For formats built-in binders can't parse, write an `IModelBinder` and apply `[ModelBinder]`."
+      "Binding straight into a database class lets users sneak in extra fields like `IsAdmin=true`.",
+      "Bind into a view model or DTO that only has the fields the form may change.",
+      "For formats the built-in binding can't read, write an `IModelBinder` and apply `[ModelBinder]`."
     ],
     "check": {
       "q": "A profile form binds into the `User` entity, which has an `IsAdmin` property. What's the risk?",
-      "a": "A user can add `IsAdmin=true` to the posted data and it gets bound — over-posting."
+      "a": "A user can add `IsAdmin=true` to the data they send and it gets filled in and saved — this is over-posting."
     },
-    "watchOut": "Hiding a field in the HTML doesn't stop over-posting — attackers craft their own requests.",
+    "watchOut": "Leaving a field off the HTML form doesn't stop over-posting — attackers can build and send their own requests.",
     "context": [
       {
         "term": "Over-posting",
-        "explain": "Sending more fields than the form shows, hoping the server binds them. Model binding fills any property whose name matches, so extra fields work unless the target class doesn't have them.",
-        "example": "The edit-profile form only has `Name` and `Email`. An attacker sends `Name=Bo&Email=bo@test.com&IsAdmin=true` with a tool like curl. If the action binds into the `User` entity, `IsAdmin` becomes `true` and is saved — Bo is now an admin."
+        "explain": "**Over-posting** is sending more fields than the form shows, hoping the server accepts them.\n\nModel binding fills **any** property whose name matches. So extra fields work — unless the class you bind into simply doesn't have them.",
+        "example": "The edit-profile form only has `Name` and `Email`. An attacker sends `Name=Bo&Email=bo@test.com&IsAdmin=true` using a tool like curl.\n\nIf the action binds into the `User` entity, `IsAdmin` becomes `true` and is saved — Bo is now an admin."
       },
       {
         "term": "View model",
-        "explain": "A class shaped for one specific page or form, containing only the fields it needs. Binding into it, then copying values onto the entity, means extra posted fields have nowhere to land.",
+        "explain": "A **view model** is a small class made for one specific page or form, holding only the fields that form needs.\n\nYou bind into it, then copy the allowed values onto the real database object yourself. Any extra fields an attacker sends have nowhere to land.",
+        "analogy": "A bank paying-in slip only has boxes for account number and amount. However much you scribble in the margin, the teller only reads the boxes — there's no box for \"make me the manager\".",
         "code": "public class EditProfileModel   // only what the form may change\n{\n    public string Name { get; set; } = \"\";\n    public string Email { get; set; } = \"\";\n}\n\n// in the action: copy across deliberately\n// user.Name = model.Name;\n// user.Email = model.Email;   // IsAdmin can't be touched"
+      },
+      {
+        "term": "Custom model binder",
+        "explain": "Built-in binding understands normal values — numbers, dates, repeated `?ids=4&ids=8`. It doesn't understand your own made-up formats, such as `?ids=4,8,15`.\n\nA **custom model binder** is a class (implementing `IModelBinder`) with your own code to read the raw text and turn it into the value you want. `[ModelBinder(typeof(...))]` on a parameter tells ASP.NET Core to use it.",
+        "example": "Request: `/products/compare?ids=4,8,15`\n\n1. The binder reads the raw text `\"4,8,15\"`.\n2. It splits it on commas and converts each piece to a number.\n3. The `List<int> ids` parameter arrives as `[4, 8, 15]`."
       }
     ]
   },
   {
     "takeaways": [
-      "Two actions matching one URL throw `AmbiguousMatchException` at runtime.",
-      "Parameter names must match placeholders; missing or unparsable values fall back to `0` or `null`.",
-      "Check `ModelState.IsValid`, use one `[FromBody]`, and don't bind into EF entities."
+      "Two actions matching the same URL cause an `AmbiguousMatchException` while running.",
+      "Parameter names must match the route's blanks; missing or bad values quietly become `0` or `null`.",
+      "Check `ModelState.IsValid`, use one `[FromBody]`, and don't bind into database classes."
     ],
     "check": {
       "q": "Route `orders/{id}` targets `Get(int orderId)`. What value does `orderId` get?",
-      "a": "`0` — the names don't match, so nothing binds and it silently gets the default."
+      "a": "`0` — the names don't match, so nothing is filled in and it quietly gets the default."
     },
-    "watchOut": "A bad value binds to `0` or `null` without an exception — only `ModelState` tells you.",
+    "watchOut": "A bad value doesn't cause an error — it quietly becomes `0` or `null`. Only `ModelState` tells you something went wrong.",
     "context": [
       {
+        "term": "Default value",
+        "explain": "Every C# type has a **default**: `0` for numbers, `false` for `bool`, `null` for strings and objects.\n\nWhen binding finds nothing to use — or finds text it can't convert, like `abc` for an `int` — the parameter just gets this default. No exception is thrown, so your code can carry on with a wrong `0` without noticing.",
+        "example": "Action: `List(int page)`\n\n- `/orders?page=3` → `page` = 3\n- `/orders` → `page` = 0 (nothing sent)\n- `/orders?page=abc` → `page` = 0 (couldn't convert), and an error is noted in `ModelState`"
+      },
+      {
         "term": "`ModelState`",
-        "explain": "A record ASP.NET Core keeps of what happened during model binding and validation for the current request. If any value failed to convert or broke a rule, `ModelState.IsValid` is `false` and the errors are listed.",
+        "explain": "`ModelState` is a report ASP.NET Core fills in during binding and validation for the current request.\n\nIf any value failed to convert or broke a rule, `ModelState.IsValid` is `false`, and the report lists each problem. Checking it is how you catch bad input that would otherwise slip through as a `0` or `null`.",
+        "analogy": "Like a marked exam paper handed back with the score. The answers are all there, but the teacher's notes tell you which ones are wrong — you should read those before trusting the answers.",
         "code": "// GET /orders?page=abc\npublic IActionResult List(int page)\n{\n    if (!ModelState.IsValid)   // \"abc\" couldn't become an int\n    {\n        return BadRequest(ModelState);   // 400 with the error details\n    }\n    return View(page);\n}"
       },
       {
         "term": "Ambiguous match",
-        "explain": "When two or more actions match the same request equally well, ASP.NET Core can't choose, so it throws instead of guessing.",
+        "explain": "**Ambiguous** means \"could mean more than one thing\". When two actions fit the same request equally well, ASP.NET Core refuses to guess and throws an `AmbiguousMatchException` instead.\n\nThe fix is to make the routes different — for example with a constraint like `{id:int}`.",
         "code": "[Route(\"orders\")]\npublic class OrdersController : Controller\n{\n    [HttpGet(\"{id}\")]\n    public IActionResult ById(int id) => Ok();\n\n    [HttpGet(\"{name}\")]   // same shape as {id}\n    public IActionResult ByName(string name) => Ok();\n}\n// GET /orders/5 → AmbiguousMatchException"
       }
     ]

@@ -1,8 +1,8 @@
 [
   {
     "takeaways": [
-      "Data is split across tables; joins put it back together.",
-      "The wrong join silently drops or duplicates rows.",
+      "Real data is split across tables; joins put it back together.",
+      "The wrong join quietly drops or duplicates rows — no error appears.",
       "On big data, a careless join can be a pipeline's most expensive step."
     ],
     "check": {
@@ -11,137 +11,168 @@
     },
     "context": [
       {
+        "term": "Join",
+        "explain": "Data is usually split into separate tables so nothing is stored twice: `orders` holds the order details, `customers` holds names and addresses.\n\nA **join** lines the two tables up and glues matching rows together side by side, so you can see each order **with** its customer's name in one result.",
+        "analogy": "A paper order slip says \"customer #C6\". To find out who that is, you look C6 up in the address book and write the name next to the order. A join does that for every row at once.",
+        "code": "SELECT o.order_id, o.amount, c.name\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id;\n-- each order row now carries its customer's name"
+      },
+      {
         "term": "Join key",
-        "explain": "The column two tables share, used to match their rows — like `customer_id`, which appears in both `orders` and `customers`. A join pairs up rows where the key values are equal.",
+        "explain": "The **join key** is the column both tables share, used to match rows up — like `customer_id`, which appears in both `orders` and `customers`.\n\nThe `ON` part of a join says which columns must be equal for two rows to be paired.",
         "code": "SELECT o.order_id, o.customer_id, c.name\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id   -- the join key\nWHERE o.order_id = 1001;\n-- 1001, C6, Femi Ade"
       },
       {
         "term": "Snapshot",
-        "explain": "A full copy of a table as it looked at one moment. Comparing two snapshots shows what was added, removed or changed in between.",
+        "explain": "A **snapshot** is a full copy of a table exactly as it looked at one moment — say, every night at midnight.\n\nComparing two snapshots shows what was added, removed or changed in between.",
         "example": "Yesterday's snapshot of a product list has IDs 3, 4, 5, 6 and 7. Today's has 1, 2, 3, 4 and 5. Comparing them: 1 and 2 were added, 6 and 7 were removed, and 3, 4 and 5 are in both."
       }
     ]
   },
   {
     "takeaways": [
-      "`INNER JOIN` returns only rows with a match on both sides.",
-      "Unmatched rows simply disappear from the result.",
+      "`INNER JOIN` only returns rows that have a match in both tables.",
+      "Rows with no match simply vanish from the result.",
       "That can hide data problems, like orders whose customer is missing."
     ],
     "check": {
       "q": "Three orders have a `NULL` `customer_id`. Do they appear in an `INNER JOIN` to `customers`?",
-      "a": "No — they have no matching customer, so `INNER JOIN` drops them without warning."
+      "a": "No — they have no matching customer, so `INNER JOIN` drops them without any warning."
     },
-    "watchOut": "A smaller row count after an `INNER JOIN` isn't an error message — compare counts or you'll never notice.",
+    "watchOut": "Fewer rows after an `INNER JOIN` doesn't raise an error — compare row counts before and after, or you'll never notice.",
     "context": [
       {
+        "term": "`INNER JOIN`",
+        "explain": "An **inner join** keeps a row only if it found a partner in **both** tables. Anything without a match on either side is left out.\n\nThat's right when you only want \"orders with a known customer\". It's dangerous when you expected every order to be there, because the missing ones disappear silently.",
+        "analogy": "A school dance where only pairs get in. Anyone who arrives without a partner is turned away at the door — and nobody tells you how many were turned away.",
+        "example": "`orders` has 68 rows; 3 have no customer. An `INNER JOIN` to `customers` returns 65 rows. The total revenue in the report is now quietly 3 orders short."
+      },
+      {
         "term": "Table alias",
-        "explain": "A short nickname for a table, written right after its name (`orders o`). You then write `o.amount` instead of `orders.amount`, and it makes clear which table each column comes from.",
+        "explain": "A **table alias** is a short nickname for a table, written straight after its name: `orders o`.\n\nYou can then write `o.amount` instead of `orders.amount`. It's shorter, and it makes clear which table each column comes from when both tables have a column with the same name.",
         "code": "SELECT o.order_id, c.name      -- o = orders, c = customers\nFROM orders o\nINNER JOIN customers c ON c.customer_id = o.customer_id\nLIMIT 3;"
       }
     ]
   },
   {
     "takeaways": [
-      "`LEFT JOIN` keeps every left row, with `NULL`s where nothing matched.",
-      "`RIGHT JOIN` is the mirror image; `FULL OUTER JOIN` keeps unmatched rows from both.",
-      "`LEFT JOIN` + `WHERE right.key IS NULL` finds rows with no match (an anti-join)."
+      "`LEFT JOIN` keeps every row of the first table, with `NULL`s where nothing matched.",
+      "`RIGHT JOIN` is the mirror image; `FULL OUTER JOIN` keeps unmatched rows from both sides.",
+      "`LEFT JOIN` plus `WHERE right.key IS NULL` finds rows with no match."
     ],
     "check": {
       "q": "In the snapshot query, which rows are labelled `'removed'`?",
-      "a": "Rows only in `yesterday` — they have no `today` match, so `t.id` is `NULL`."
+      "a": "Rows that are only in `yesterday` — they have no match in `today`, so `t.id` is `NULL`."
     },
     "context": [
       {
         "term": "Left and right table",
-        "explain": "In `FROM a LEFT JOIN b`, `a` is the left table (written first) and `b` the right. A `LEFT JOIN` keeps every row of `a`; swap the order and you keep every row of `b` instead.",
+        "explain": "In `FROM a LEFT JOIN b`, `a` is the **left** table (written first) and `b` is the **right** table.\n\nA `LEFT JOIN` keeps **every** row of the left table. Where the right table has no match, its columns are filled with `NULL`. Swap the order and you'd keep every row of `b` instead.",
+        "analogy": "A class register with a \"homework handed in\" column. Every pupil stays on the register (left table); pupils who handed nothing in just have a blank in that column.",
         "code": "-- customers is the left table: every customer is kept\nSELECT c.name, o.order_id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.order_id IS NULL;\n-- Anabel Ruiz | NULL — the only customer with no orders"
       },
       {
-        "term": "`COALESCE`",
-        "explain": "Returns the first value in its list that isn't `NULL`. In a `FULL OUTER JOIN` one side's `id` is `NULL` for unmatched rows, so `COALESCE(t.id, y.id)` picks whichever side has it.",
+        "term": "Anti-join",
+        "explain": "An **anti-join** finds rows in one table that have **no** match in another — like customers who've never ordered.\n\nThe usual way: `LEFT JOIN`, then keep only rows where the right side came back `NULL`. Those `NULL`s are exactly the rows that found no partner.",
+        "example": "100 customers `LEFT JOIN` orders. 97 have at least one order, so their order columns are filled in. 3 have none, so their `order_id` is `NULL`. `WHERE o.order_id IS NULL` leaves just those 3."
+      },
+      {
+        "term": "`FULL OUTER JOIN` and `COALESCE`",
+        "explain": "A `FULL OUTER JOIN` keeps **all** rows from both tables — matched ones side by side, unmatched ones with `NULL`s on the missing side.\n\nSo for an unmatched row, one table's `id` is `NULL`. `COALESCE(t.id, y.id)` gives back the first value that isn't `NULL`, picking whichever side has the id.",
         "code": "SELECT COALESCE(t.id, y.id) AS id,\n       CASE WHEN y.id IS NULL THEN 'added'\n            WHEN t.id IS NULL THEN 'removed'\n            ELSE 'both' END AS change\nFROM today t\nFULL OUTER JOIN yesterday y ON y.id = t.id\nORDER BY id;\n-- 1 added, 2 added, 3-5 both, 6 removed, 7 removed"
       }
     ]
   },
   {
     "takeaways": [
-      "`CROSS JOIN` pairs every row with every row: 1,000 × 1,000 = 1,000,000.",
-      "Useful on purpose — every store × every date — disastrous by accident.",
-      "A self-join joins a table to itself under two aliases."
+      "`CROSS JOIN` pairs every row with every other row: 1,000 × 1,000 = 1,000,000.",
+      "Useful on purpose (every store × every date), a disaster by accident.",
+      "A self-join joins a table to itself, using two different aliases."
     ],
     "check": {
       "q": "3 stores `CROSS JOIN` 7 dates — how many rows?",
       "a": "21 — every store paired with every date (3 × 7)."
     },
-    "watchOut": "In the self-join, `LEFT JOIN` keeps the top boss (no manager); an `INNER JOIN` would drop them.",
+    "watchOut": "In the self-join, `LEFT JOIN` keeps the top boss (who has no manager); an `INNER JOIN` would drop them.",
     "context": [
       {
         "term": "Cartesian product",
-        "explain": "Every possible pairing of rows from two tables. The row count is the two sizes multiplied, which is why it explodes quickly.",
+        "explain": "A **Cartesian product** is every possible pairing of rows from two tables. There's no `ON` condition — everything pairs with everything.\n\nThe number of rows is the two table sizes **multiplied**, which is why it grows so fast: two tables of a million rows make a trillion.",
+        "analogy": "A menu with 3 starters and 4 mains has 12 possible two-course meals. Add 5 desserts and it's 60. Every extra option multiplies.",
         "code": "SELECT s.store_id, d.date\nFROM stores s\nCROSS JOIN dim_date d\nWHERE d.date BETWEEN DATE '2026-12-01' AND DATE '2026-12-07';\n-- 21 rows: 3 stores × 7 days"
       },
       {
-        "term": "Self-join",
-        "explain": "Joining a table to itself, using two aliases so SQL can tell the two copies apart. Typical when a row points to another row in the same table, like an employee's `manager_id`.",
-        "code": "SELECT e.name AS employee, m.name AS manager\nFROM employees e\nLEFT JOIN employees m ON m.employee_id = e.manager_id;\n-- Maya | NULL   (no manager)\n-- Omar | Maya\n-- Theo | Omar  ..."
+        "term": "Filling gaps with zero",
+        "explain": "If a store sold nothing on a day, there's simply **no row** for it — so charts skip that day.\n\nThe fix:\n\n1. `CROSS JOIN` stores with dates, giving one row per store per day.\n2. `LEFT JOIN` the sales onto that.\n3. Use `COALESCE(sales, 0)` to turn the missing days into zero.",
+        "example": "Store S1 sold £200 on Monday, nothing on Tuesday, £150 on Wednesday. The sales table has only two rows, so a chart jumps from Monday to Wednesday. With store × date first, Tuesday appears as £0."
       },
       {
-        "term": "Filling gaps with zero",
-        "explain": "A store with no sales on a day has no row at all, so reports skip that day. Cross-joining stores with dates first gives one row per store per day; joining sales onto that and using `COALESCE(..., 0)` turns the gaps into zeros.",
-        "example": "Store S1 sold £200 on Monday, nothing on Tuesday, £150 on Wednesday. The sales table has only two rows, so a chart jumps from Monday to Wednesday. With store × date first, Tuesday appears as £0."
+        "term": "Self-join",
+        "explain": "A **self-join** joins a table to itself. You give it two different aliases so SQL can tell the two copies apart.\n\nIt's used when a row points to another row in the **same** table — like an employee's `manager_id`, which is just another employee's ID.",
+        "code": "SELECT e.name AS employee, m.name AS manager\nFROM employees e\nLEFT JOIN employees m ON m.employee_id = e.manager_id;\n-- Maya | NULL   (no manager)\n-- Omar | Maya\n-- Theo | Omar  ..."
       }
     ]
   },
   {
     "takeaways": [
-      "A non-unique join key multiplies rows and inflates `SUM`s.",
+      "If the join key repeats on one side, rows multiply and `SUM`s come out too big.",
       "A `WHERE` filter on the right table turns a `LEFT JOIN` into an `INNER JOIN`.",
-      "On big tables: matching types, filter early, Redshift distribution keys."
+      "On big tables: match data types, filter early, and use Redshift distribution keys."
     ],
     "check": {
       "q": "An order for £100 joins to a table with 3 rows for its customer. What does `SUM(amount)` show for it?",
       "a": "£300 — the order appears three times, so it's counted three times."
     },
-    "watchOut": "To filter the right table and keep unmatched left rows, put the condition in `ON`, not `WHERE`.",
+    "watchOut": "To filter the right table but keep left rows that had no match, put the condition in `ON`, not `WHERE`.",
     "context": [
       {
-        "term": "Unique key",
-        "explain": "A column where no value appears twice, like `customer_id` in a customers table. Check it before joining: any value with a count above 1 will multiply rows.",
+        "term": "Unique key and row multiplication",
+        "explain": "A column is a **unique key** if no value appears in it twice, like `customer_id` in a customers table.\n\nIf the key is **not** unique — say customer C7 has three address rows — each C7 order is paired with all three, so it appears three times. Any `SUM` then counts it three times. Check for repeats before joining.",
         "code": "SELECT customer_id, COUNT(*) AS n\nFROM customers\nGROUP BY customer_id\nHAVING COUNT(*) > 1;\n-- no rows: customer_id is unique, safe to join on"
       },
       {
+        "term": "`ON` vs `WHERE` in a `LEFT JOIN`",
+        "explain": "The two run at different moments:\n\n- A condition in `ON` is used **while matching**. Customers with no paid order are still kept, just with `NULL`s.\n- A condition in `WHERE` runs **after** the join. Those `NULL` rows fail `o.status = 'PAID'` (NULL isn't 'PAID'), so they're thrown away — and you've got an inner join again.",
+        "analogy": "Inviting everyone to a party, then telling the bouncer \"only let in people carrying a gift\". The guest list said everyone; the door rule quietly turned away the rest.",
+        "example": "10 customers, 6 with a paid order. `ON ... AND o.status = 'PAID'` returns all 10 (4 with `NULL` orders). Moving the status check to `WHERE` returns only the 6."
+      },
+      {
         "term": "Node and cluster",
-        "explain": "Redshift spreads a table across several computers working together. Each computer is a node; the group is the cluster. A join is fastest when the matching rows already sit on the same node.",
+        "explain": "Redshift spreads a big table across several computers working together. Each computer is a **node**; the whole group is a **cluster**.\n\nEach node works on its own share of the rows at the same time, which is what makes it fast. A join is quickest when the matching rows already sit on the same node.",
         "example": "A 4-node cluster holds 40 million orders — about 10 million per node. If orders and customers are both spread by `customer_id`, customer C7's rows sit on the same node in both tables, so that node can join them alone."
       },
       {
         "term": "Distribution key and shuffling",
-        "explain": "The distribution key is the column Redshift uses to decide which node a row lives on. If two tables use the join key as their distribution key, matching rows are together. Otherwise rows must be sent across the network between nodes — a shuffle — which is slow.",
-        "example": "`orders` is distributed by `customer_id` but `customers` by `email`. To join on `customer_id`, Redshift must move customer rows to the nodes holding their orders before it can match them — copying data across the network on every run."
+        "explain": "The **distribution key** is the column Redshift uses to decide which node each row goes to.\n\nIf both tables use the join key as their distribution key, matching rows end up together. If not, rows must be copied across the network between nodes before they can be matched — this is called a **shuffle**, and it's slow.",
+        "analogy": "Sorting post by street before handing it to postmen. If parcels and letters are both sorted by street, each postman has everything for their streets. If not, they spend the morning swapping bags.",
+        "example": "`orders` is distributed by `customer_id` but `customers` by `email`. To join on `customer_id`, Redshift must move customer rows to the nodes holding their orders — copying data across the network on every run."
       }
     ]
   },
   {
     "takeaways": [
-      "`NULL` never equals `NULL`, so `NULL` join keys never match.",
-      "A missing join condition becomes an accidental cross join.",
-      "Join on matching types and check row counts before and after."
+      "`NULL` never equals `NULL`, so rows with a `NULL` join key never match.",
+      "Forgetting the join condition gives you an accidental cross join.",
+      "Join on columns of the same type, and check row counts before and after."
     ],
     "check": {
       "q": "Both tables have a row with a `NULL` key. Does an `INNER JOIN` on that key match them?",
       "a": "No — `NULL = NULL` is unknown, not true, so those rows never join."
     },
-    "watchOut": "Joining on a non-unique key and then summing double-counts — check the key is unique first.",
+    "watchOut": "Joining on a key that repeats and then summing counts things twice — check the key is unique first.",
     "context": [
       {
         "term": "Sanity check",
-        "explain": "A quick test that results are roughly what you expect before trusting them. For joins: count rows before and after and explain any difference.",
+        "explain": "A **sanity check** is a quick test that a result is roughly what you expect before you trust it.\n\nFor joins: count the rows before and after. If the number went down, find out which rows were lost; if it went up, find out which key repeats.",
         "code": "SELECT COUNT(*) FROM orders;   -- 68\n\nSELECT COUNT(*)\nFROM orders o\nINNER JOIN customers c ON c.customer_id = o.customer_id;   -- 65\n-- 3 fewer: the orders with a NULL customer_id"
       },
       {
+        "term": "Accidental cross join",
+        "explain": "If you list two tables but forget (or mistype) the `ON` condition, SQL has nothing to match on — so it pairs **every** row with **every** row.\n\nThe query may run for hours, and every total in the result is multiplied by the size of the other table.",
+        "example": "`SELECT SUM(o.amount) FROM orders o, customers c` with no join condition. With 68 orders and 50 customers, each order is counted 50 times, so revenue comes out 50 times too high."
+      },
+      {
         "term": "Type conversion in joins",
-        "explain": "If one table stores an ID as text (`'007'`) and the other as a number (`7`), the database must convert one side to compare them. That's slow on big tables, and text like `'007'` vs `'7'` may not match the way you'd expect.",
+        "explain": "If one table stores an ID as text (`'007'`) and the other as a number (`7`), the database has to convert one side before it can compare them.\n\nOn big tables that's slow. Worse, text comparison can give wrong answers: as text, `'007'` and `'7'` are different.",
         "example": "`crm.customer_id` holds the text `'007'`; `orders.customer_id` holds the number `7`. Comparing as text, `'007'` ≠ `'7'`, so the customer silently drops out of an `INNER JOIN`. Comparing as numbers, both are 7 and they match."
       }
     ]

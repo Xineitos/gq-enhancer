@@ -1,27 +1,39 @@
 [
   {
     "takeaways": [
-      "IBM MQ is the messaging backbone of many banks, insurers and payment processors.",
-      "Queue managers on different servers are connected by channels.",
-      "Transmission queues and channels are where to look when remote messages vanish."
+      "IBM MQ carries the messages in many banks, insurers and payment firms.",
+      "Queue managers on different servers are linked by channels.",
+      "When remote messages vanish, look at the transmission queue and the channel."
     ],
     "check": {
       "q": "A message never reaches the settlement system on another server. Which two IBM MQ pieces should you check first?",
-      "a": "The transmission queue and the channel — they carry messages between queue managers."
+      "a": "The transmission queue and the channel — together they carry messages between queue managers."
     },
     "context": [
       {
+        "term": "Queue manager",
+        "explain": "The IBM MQ program that owns and runs a set of queues on a server. Every queue belongs to exactly one queue manager, and applications connect to it to send or receive.\n\nA company usually has many queue managers, often one or more per server, each with its own name such as `QM1`.",
+        "analogy": "A local post office branch. It holds the post boxes for its area, accepts letters, and hands them to the right van when they're going somewhere else.",
+        "example": "The payment server runs queue manager `QM_PAY`, which owns the queue `PAYMENTS.OUT`. The settlement server runs `QM_SETTLE`, which owns `SETTLE.IN`."
+      },
+      {
+        "term": "Channel",
+        "explain": "The link that carries messages from one queue manager to another over the network.\n\nEach channel carries messages **one way** only. If replies need to come back, a second channel is set up going the other direction.",
+        "analogy": "A delivery van route from one post office to another. The van only drives one way; letters going back need a van on the return route.",
+        "example": "Channel `QM_PAY.TO.QM_SETTLE` carries payments from the payment server to settlement. Settlement's confirmations come back on a separate channel, `QM_SETTLE.TO.QM_PAY`."
+      },
+      {
         "term": "Settlement",
-        "explain": "The step where money actually moves between banks to complete a payment. It often happens later than the payment itself, in a separate system — which is why the two systems exchange messages.",
+        "explain": "The step where money actually moves between banks to complete a payment.\n\nIt often happens later than the payment itself, in a separate system — which is why the payment system and the settlement system exchange messages.",
         "example": "A customer pays a shop £50 by card at 2pm. The payment system approves it instantly, then sends a message to the settlement system, which moves the £50 from the customer's bank to the shop's bank overnight."
       }
     ]
   },
   {
     "takeaways": [
-      "IBM MQ is an enterprise platform for reliable message exchange.",
-      "Common in banking, insurance, payments, government and legacy integration.",
-      "It separates sending applications from receiving applications."
+      "IBM MQ is a business-grade platform for passing messages reliably.",
+      "Common in banking, insurance, payments, government and linking older systems.",
+      "It separates the applications that send from the ones that receive."
     ],
     "check": {
       "q": "Why is IBM MQ a good fit for linking a new web app to a 30-year-old mainframe system?",
@@ -30,38 +42,64 @@
     "context": [
       {
         "term": "Legacy application",
-        "explain": "An older system that is still in use, often because it's business-critical and costly to replace. It may run on old technology that newer applications can't call directly.",
+        "explain": "An older system that is still in use, usually because the business depends on it and replacing it would be costly and risky.\n\nIt often runs on old technology that newer applications can't call directly, so something like a message queue is used as the go-between.",
         "example": "A bank's account system was written in COBOL on a mainframe in the 1990s. Its new mobile app is written in Kotlin. Rather than connect them directly, the app puts a message on an MQ queue that the mainframe reads."
       },
       {
+        "term": "Mainframe and z/OS",
+        "explain": "A **mainframe** is a large, very reliable central computer used by banks, insurers and governments for their core systems. **z/OS** is the operating system IBM mainframes run, the way a laptop runs Windows.\n\nIBM MQ runs on z/OS and also on Linux and Windows, so one MQ network can link the mainframe to modern servers.",
+        "example": "A queue manager on the mainframe (z/OS) and one on a Linux server are joined by channels. A Java app on Linux puts a message; the mainframe program gets it — neither knows what the other runs on."
+      },
+      {
         "term": "Enterprise application integration",
-        "explain": "Connecting an organisation's separate applications so they share data and work together, instead of each living in its own silo.",
-        "example": "When HR adds a new employee, messages tell payroll to set up salary, IT to create a login, and security to issue a badge — three systems updated from one event."
+        "explain": "Connecting an organisation's separate applications so they share data and work together, instead of each living in its own bubble with its own copy of the data.",
+        "example": "When HR adds a new employee, messages tell payroll to set up a salary, IT to create a login, and security to issue a badge — three systems updated from one event."
+      },
+      {
+        "term": "Put succeeds while the receiver is down",
+        "explain": "In MQ, sending is called a **put**. The put is finished as soon as the message is safely on a queue — not when the receiver has read it.\n\nSo the sender carries on working even if the receiving application is stopped. The message simply waits.",
+        "example": "The claims system is stopped for an upgrade from 1am to 3am. The web app keeps putting new claims on `CLAIMS.IN` and every put succeeds. At 3am the claims system starts and works through the waiting messages."
       }
     ]
   },
   {
     "takeaways": [
       "The queue manager is the centre: it owns the queues.",
-      "Applications connect to a queue manager before using any queue.",
-      "A remote queue definition routes messages; it doesn't store them."
+      "An application connects to a queue manager before it can use any queue.",
+      "A remote queue definition points to a queue elsewhere; it holds no messages."
     ],
     "check": {
       "q": "Messages sent to a remote queue definition — are they stored on it?",
-      "a": "No. It only holds routing information; messages wait on the transmission queue, then arrive on the real local queue elsewhere."
+      "a": "No. It only holds directions; messages wait on the transmission queue, then arrive on the real local queue elsewhere."
     },
-    "watchOut": "Looking for messages on a remote queue definition: it's never where they're stored.",
+    "watchOut": "Looking for messages on a remote queue definition: it's only a pointer, so messages are never stored there.",
     "context": [
       {
-        "term": "Network connection / listener",
-        "explain": "Programs on different servers talk over the network by connecting to an agreed port number. A listener is a process that waits on that port and accepts incoming connections — no listener, no connection.",
+        "term": "Port and listener",
+        "explain": "Programs on different servers find each other by a server address plus a **port** number — like a building address plus a flat number. IBM MQ uses port 1414 by default.\n\nA **listener** is the program that waits on that port and accepts incoming connections. If no listener is running, nothing can connect in.",
+        "analogy": "A receptionist at a front desk. Visitors can only get in if someone is at the desk to open the door. No receptionist, no visitors — however correct the address is.",
         "code": "* MQSC: define and start a listener on port 1414\nDEFINE LISTENER(TCP.LISTENER) TRPTYPE(TCP) PORT(1414) CONTROL(QMGR)\nSTART LISTENER(TCP.LISTENER)"
+      },
+      {
+        "term": "Message Channel Agent (MCA)",
+        "explain": "The small program at each end of a channel that does the actual moving.\n\nThe sending MCA takes messages off the transmission queue and sends them across the network. The receiving MCA accepts them and puts them on the right queue. You don't usually start MCAs yourself — starting the channel starts them.",
+        "example": "When channel `QM_A.TO.QM_B` starts, an MCA runs on `QM_A` and another on `QM_B`. Together they move 200 waiting messages across, then wait for more."
+      },
+      {
+        "term": "Client vs local connection",
+        "explain": "An application can reach its queue manager in two ways:\n\n- **Local** (bindings) — the application runs on the same server as the queue manager.\n- **Client** — the application runs on another machine and connects over the network, through a special **server-connection channel** and the listener.",
+        "example": "A batch job on the MQ server connects locally. A web app on a separate server connects as a client to `mqserver01(1414)` using server-connection channel `APP.SVRCONN`."
+      },
+      {
+        "term": "DEADQ (choosing the dead-letter queue)",
+        "explain": "A queue manager doesn't automatically know which queue to use for undeliverable messages. You tell it with its `DEADQ` setting.\n\nIf it isn't set, a message arriving over a channel that can't be delivered usually makes the channel stop — holding up every message behind it.",
+        "code": "* tell queue manager QM1 which queue is its dead-letter queue\nALTER QMGR DEADQ(SYSTEM.DEAD.LETTER.QUEUE)\nDISPLAY QMGR DEADQ"
       }
     ]
   },
   {
     "takeaways": [
-      "Local queue: actually stores messages; apps put and get from it.",
+      "Local queue: actually stores messages; apps put to it and get from it.",
       "Transmission queue: a local queue holding messages bound for another queue manager.",
       "Dead-letter queue: holds messages that couldn't reach their destination."
     ],
@@ -72,39 +110,55 @@
     "context": [
       {
         "term": "Put and get",
-        "explain": "IBM MQ's words for sending and receiving: an application puts a message onto a queue and gets a message from a queue. Permissions control who may do each.",
-        "code": "* MQSC: create a local queue, then check how many messages it holds\nDEFINE QLOCAL(ORDERS.IN) MAXDEPTH(5000)\nDISPLAY QLOCAL(ORDERS.IN) CURDEPTH\n* CURDEPTH(3) means 3 messages put, not yet got"
+        "explain": "IBM MQ's words for send and receive: an application **puts** a message onto a queue and **gets** a message from a queue.\n\nA get removes the message from the queue. Permissions control who may do each one.",
+        "code": "* MQSC: create a local queue, then check how many messages it holds\nDEFINE QLOCAL(ORDERS.IN) MAXDEPTH(5000)\nDISPLAY QLOCAL(ORDERS.IN) CURDEPTH\n* CURDEPTH(3) means 3 messages have been put and not yet got"
+      },
+      {
+        "term": "Transmission queue",
+        "explain": "A local queue with one special job: holding messages that are waiting to travel to another queue manager.\n\nThe application's put finishes as soon as the message lands here. The channel then sends it on when it can. If the network is down, messages simply wait here.",
+        "analogy": "The \"outgoing post\" tray in an office. You drop your letter in and get on with your day; the post room collects the tray when the van comes.",
+        "example": "The link to the settlement server is down for 20 minutes. Payments keep being put; they collect on transmission queue `QM_SETTLE` (depth goes 0 → 340). When the link returns, the depth drops back to 0 as they're sent."
+      },
+      {
+        "term": "Dead-letter header",
+        "explain": "When MQ moves a message to the dead-letter queue, it adds a small block of information to the front of it, called the dead-letter header.\n\nIt records **why** the message failed (a reason code) and where it was meant to go, so support can fix the cause.",
+        "example": "A message in the dead-letter queue has a header saying reason `2085` and destination `ORDERS.NEW`. 2085 means \"queue not found\" — someone deleted or misspelt `ORDERS.NEW` on the receiving side."
       },
       {
         "term": "Permissions",
-        "explain": "Rules saying which users or applications may do what to a queue — for example, the order app may put to a queue but not get from it.",
+        "explain": "Rules saying which users or applications may do what to a queue — for example, the order app may put to a queue but not get from it.\n\nThey stop one application reading or faking another's messages by mistake or on purpose.",
         "example": "The payment app is allowed to get from `PAYMENTS.IN` but not put to it. If a misconfigured test script tries to put a fake payment there, MQ rejects it with a not-authorised error."
       }
     ]
   },
   {
     "takeaways": [
-      "Channels move messages between queue managers.",
+      "Channels move messages between queue managers, one way each.",
       "A sender channel sends; a receiver channel receives.",
-      "MCAs do the transfer; the listener accepts the connection."
+      "MCAs do the moving; the listener accepts the connection."
     ],
     "check": {
-      "q": "The sender channel is running but the remote side has no listener. Can messages arrive?",
+      "q": "The sender channel is defined but the remote side has no listener. Can messages arrive?",
       "a": "No. Without a listener the receiving queue manager can't accept the network connection, so the channel can't start."
     },
     "context": [
       {
         "term": "Sender/receiver pair",
-        "explain": "A channel is defined twice — once on each queue manager — with the same name. The sender end pushes messages; the receiver end accepts them. Both definitions must match for the channel to start.",
+        "explain": "A channel is defined twice — once on each queue manager — with the **same name**.\n\n- The **sender** end (type `SDR`) knows the other server's address and which transmission queue to empty.\n- The **receiver** end (type `RCVR`) accepts what arrives.\n\nIf the names don't match, the channel won't start.",
         "code": "* On QM_A (sending side)\nDEFINE CHANNEL(QM_A.TO.QM_B) CHLTYPE(SDR) +\n       CONNAME('server-b(1414)') XMITQ(QM_B)\n\n* On QM_B (receiving side) — same channel name\nDEFINE CHANNEL(QM_A.TO.QM_B) CHLTYPE(RCVR)"
+      },
+      {
+        "term": "Retrying channel",
+        "explain": "When a sender channel can't connect — no listener, network down, other server off — it doesn't give up. Its status shows `RETRYING` and it tries again on a timer.\n\nWhile it retries, nothing is lost, but messages build up on the transmission queue. That rising depth is the clue that something is wrong.",
+        "example": "At 9:00 the listener on server B is stopped. Channel `QM_A.TO.QM_B` shows `RETRYING` and the transmission queue climbs to 500. At 9:15 the listener is started, the next retry connects, and the 500 messages flow across."
       }
     ]
   },
   {
     "takeaways": [
-      "App puts to remote queue definition → transmission queue.",
-      "Sender channel's MCA carries it to the remote listener and receiver channel.",
-      "It lands on the real local queue on the other queue manager."
+      "App puts to a remote queue definition → message lands on the transmission queue.",
+      "The sender channel carries it to the remote listener and receiver channel.",
+      "It arrives on the real local queue on the other queue manager."
     ],
     "check": {
       "q": "Messages are piling up on the transmission queue. Which step has failed?",
@@ -113,8 +167,14 @@
     "context": [
       {
         "term": "Remote queue definition (in practice)",
-        "explain": "It names the real queue, the queue manager it lives on, and which transmission queue to use. The application just puts to the local name and never needs to know where the queue really is.",
+        "explain": "A local nickname that points to a real queue on another queue manager. It records three things:\n\n- the real queue's name,\n- the queue manager it lives on,\n- which transmission queue to use to get there.\n\nThe application just puts to the nickname and never needs to know where the queue really is.",
+        "analogy": "A mail-forwarding address. You write to \"PO Box 12\"; the post office knows that box forwards to a house in another town, and sends it on.",
         "code": "* On QM_A: PAYMENTS points to SETTLE.IN on QM_B, via transmission queue QM_B\nDEFINE QREMOTE(PAYMENTS) RNAME(SETTLE.IN) RQMNAME(QM_B) XMITQ(QM_B)\nDEFINE QLOCAL(QM_B) USAGE(XMITQ)"
+      },
+      {
+        "term": "Why the application sees no error",
+        "explain": "The put only has to reach the local transmission queue to succeed. Everything after that — the channel, the network, the other server — happens without the application.\n\nSo a broken link never shows up as an application error. You only see it by watching the transmission queue depth and the channel status.",
+        "example": "The app logs \"payment sent\" 300 times in an hour, but settlement received none. The application is fine; `DISPLAY CHSTATUS` shows the channel stopped, and the transmission queue holds all 300."
       }
     ]
   }

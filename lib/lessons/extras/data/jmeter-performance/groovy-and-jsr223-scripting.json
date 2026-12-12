@@ -12,7 +12,7 @@
     "context": [
       {
         "term": "JSR223",
-        "explain": "The name of a Java standard that lets Java programs run scripts in other languages. In JMeter, \"JSR223\" elements (Sampler, PreProcessor, PostProcessor, Assertion, Listener) run a script you write, usually in Groovy.",
+        "explain": "The name of a Java standard that lets Java programs run scripts written in other languages.\n\nIn JMeter, every element with JSR223 in its name (Sampler, PreProcessor, PostProcessor, Assertion, Listener) runs a script you type into it, usually in Groovy. It's how you add logic the normal elements can't do.",
         "example": "You add a JSR223 PreProcessor under the Create Order request, choose Groovy as the language, and type 5 lines that build the JSON body. JMeter runs those lines just before every Create Order request is sent."
       }
     ]
@@ -27,17 +27,23 @@
       "q": "Why does `def user = \"${username}\"` inside a cached Groovy script cause trouble?",
       "a": "JMeter pastes the value in before compiling, so each value creates a new script text. Caching stops working, and odd values can inject code."
     },
-    "watchOut": "`${var}` in the script body looks harmless and works for 1 user; the cost only shows under load.",
+    "watchOut": "`${var}` inside a script looks harmless and works fine for 1 user. The cost only shows up under load.",
     "context": [
       {
         "term": "Interpreted vs compiled and cached",
-        "explain": "Interpreted means the script text is read and worked out again every time it runs. Compiled means it's turned into fast machine-ready code once; caching keeps that result to reuse on every later run.",
-        "example": "100 users each run a script 5 times a second: 500 runs a second. BeanShell re-reads the text 500 times a second. Cached Groovy compiles it once, then runs the ready version 500 times, using far less CPU."
+        "explain": "- **Interpreted**: the script text is read and worked out from scratch every single time it runs.\n- **Compiled**: the text is turned into ready-to-run code once.\n- **Cached**: that ready code is kept and reused on every later run.\n\nUnder load, a script can run hundreds of times a second, so doing the hard work once instead of every time saves a lot of CPU.",
+        "example": "100 users each run a script 5 times a second: 500 runs a second. BeanShell re-reads the text 500 times a second. Cached Groovy compiles it once, then runs the ready version 500 times, using far less CPU.",
+        "analogy": "An interpreter translating the same speech live, word by word, every time it's given, versus printing the translation once and handing out copies. The printed copy is the cached compiled script."
       },
       {
         "term": "Why `${var}` breaks caching",
-        "explain": "JMeter replaces `${...}` in the script text before Groovy sees it. Different users have different values, so Groovy receives a different script each time and must compile it again.",
+        "explain": "JMeter swaps `${...}` for its value in the script **text**, before Groovy ever sees it.\n\nDifferent users have different values, so Groovy receives a slightly different script each time and has to compile it again. The cache never gets a repeat, and CPU climbs with the load.",
         "code": "// BAD: the value is pasted into the script text\ndef user = \"${username}\"\n// user 1's script: def user = \"ana\"\n// user 2's script: def user = \"bo\"   -> a different script, compiled again\n\n// GOOD: one script text, compiled once\ndef user = vars.get(\"username\")"
+      },
+      {
+        "term": "Code injection",
+        "explain": "When outside data ends up being run as code, instead of being treated as plain data.\n\nWith `${var}` pasted into a script, a value that contains quotes or Groovy code becomes part of the script itself. At best the script breaks; at worst it runs something you never wrote. `vars.get(...)` always treats the value as plain text.",
+        "code": "// username in the CSV is:  ana\"; println(\"surprise\"); \"\n// BAD script line:  def user = \"${username}\"\n// what Groovy actually receives:\ndef user = \"ana\"; println(\"surprise\"); \"\"\n// the extra println really runs"
       }
     ]
   },
@@ -51,8 +57,25 @@
       "q": "A setUp Thread Group saves a token with `vars.put`. Can the main Thread Group read it with `vars.get`?",
       "a": "No. Variables belong to one thread. Share it with `props.put` and read it with `props.get`."
     },
-    "watchOut": "`props` is shared by everyone, so a per-user value stored there gets overwritten by other users.",
-    "context": []
+    "watchOut": "`props` is shared by everyone. Store a per-user value there and other users overwrite it mid-test.",
+    "context": [
+      {
+        "term": "Per-user `vars` vs shared `props`",
+        "explain": "- `vars` belong to **one** thread (one virtual user). Nobody else can see or change them.\n- `props` belong to the **whole** JMeter run. Every thread, in every thread group, sees the same ones.\n\nUse `vars` for anything about one user (their token, their basket). Use `props` only for values that really are shared, such as an admin token made once in setUp.",
+        "analogy": "`vars` are each student's own exercise book; `props` are the classroom noticeboard. Anything pinned on the noticeboard can be read, and replaced, by anyone.",
+        "code": "vars.put(\"basketId\", \"118\")     // only this user sees 118\nprops.put(\"adminToken\", \"xyz\")   // every user, every group sees xyz\nlog.info(props.get(\"adminToken\"))  // xyz"
+      },
+      {
+        "term": "`ctx` and `sampler`",
+        "explain": "- `ctx` is the **JMeter context**: facts about where the script is running, such as the thread number (`ctx.getThreadNum()`) and the current sampler.\n- `sampler` is the request **about to be sent**. In a PreProcessor you can change its path, headers or body before it leaves.",
+        "code": "log.info(\"I am user \" + ctx.getThreadNum())   // I am user 3\nlog.info(\"Next request: \" + sampler.getName())  // Next request: 02_Search\nsampler.setPath(\"/api/search\")                // change where it goes"
+      },
+      {
+        "term": "`AssertionResult`",
+        "explain": "Inside a JSR223 Assertion, this object is how your script says \"this response failed\".\n\n`setFailure(true)` marks the request as failed, and `setFailureMessage(...)` explains why. The message shows up in View Results Tree and in the report, so make it specific.",
+        "code": "if (prev.getResponseCode() != \"200\") {\n    AssertionResult.setFailure(true)\n    AssertionResult.setFailureMessage(\"Expected 200, got \" + prev.getResponseCode())\n}"
+      }
+    ]
   },
   {
     "takeaways": [
@@ -67,12 +90,12 @@
     "context": [
       {
         "term": "`JsonOutput.toJson`",
-        "explain": "A Groovy helper that turns a map or list into JSON text, adding the quotes, colons and commas for you. Building JSON by hand with string joining is easy to get wrong.",
+        "explain": "A Groovy helper that turns a map or list into JSON text, adding all the quotes, colons and commas for you.\n\nBuilding JSON by joining strings yourself is easy to get wrong (one missing quote and the server rejects the body), so let the helper do it.",
         "code": "import groovy.json.JsonOutput\n\ndef body = [orderId: \"a1\", qty: 3, user: \"ana\"]\nprintln JsonOutput.toJson(body)\n// {\"orderId\":\"a1\",\"qty\":3,\"user\":\"ana\"}"
       },
       {
         "term": "Date pattern `yyyy-MM-dd`",
-        "explain": "Letters in the pattern stand for parts of the date: `yyyy` the year, `MM` the month, `dd` the day. Case matters: `mm` means minutes, not months.",
+        "explain": "Each letter group in the pattern stands for part of the date: `yyyy` is the year, `MM` the month, `dd` the day.\n\nCapitals matter: lower-case `mm` means **minutes**, not months. It's one of the most common date bugs.",
         "code": "Date d = new Date()\nprintln d.format(\"yyyy-MM-dd\")   // 2026-12-12\nprintln d.format(\"yyyy-mm-dd\")   // 2026-37-12  (37 = minutes!)"
       }
     ]
@@ -90,7 +113,7 @@
     "context": [
       {
         "term": "`JsonSlurper`",
-        "explain": "A Groovy class that reads JSON text and turns it into maps and lists, so you can reach a field with a dot, such as `json.status`.",
+        "explain": "A Groovy class that reads JSON text and **parses** it: turns it into maps and lists your script can use.\n\nAfter that you reach a field with a dot, such as `json.status`, or a list item with square brackets, such as `json.items[0]`.",
         "code": "import groovy.json.JsonSlurper\n\ndef json = new JsonSlurper().parseText('{\"status\":\"OK\",\"items\":[{\"id\":7}]}')\nprintln json.status        // OK\nprintln json.items[0].id   // 7"
       }
     ]
@@ -108,13 +131,15 @@
     "context": [
       {
         "term": "HTTP header",
-        "explain": "A labelled line of extra information sent with a request or response, separate from the body. Headers carry things like the content type, cookies and login credentials.",
-        "code": "GET /api/orders/p11 HTTP/1.1\nHost: localhost:3000\nAccept: application/json\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
+        "explain": "A labelled line of extra information sent with a request or a response, separate from the main content (the body).\n\nHeaders carry things like the content type (`Accept: application/json`), cookies and login details (`Authorization`).",
+        "code": "GET /api/orders/p11 HTTP/1.1\nHost: localhost:3000\nAccept: application/json\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9...",
+        "analogy": "Think of a parcel. The body is what's inside the box. The headers are the labels on the outside: address, \"fragile\", \"signature required\". The courier reads the labels without opening the box."
       },
       {
         "term": "Bearer token",
-        "explain": "A login pass the server gives you after you sign in. You send it in the `Authorization` header as `Bearer <token>` on every later request, and whoever bears it is treated as logged in.",
-        "example": "POST /login returns token eyJhbGci.... Every later call sends `Authorization: Bearer eyJhbGci...`. Without the header, the API replies 401 Unauthorized."
+        "explain": "A pass the server gives you after you log in. On every later request you send it in the `Authorization` header as `Bearer <token>`.\n\n\"Bearer\" means whoever carries (bears) the token is treated as logged in. No token, or an expired one, and the API answers `401 Unauthorized`.",
+        "example": "POST /login returns token eyJhbGci.... Every later call sends `Authorization: Bearer eyJhbGci...`. Without the header, the API replies 401 Unauthorized.",
+        "analogy": "Like a cinema ticket. The usher doesn't ask who you are; they just check you hold a valid ticket for this screen."
       }
     ]
   },
@@ -131,12 +156,12 @@
     "context": [
       {
         "term": "`<<` on a File",
-        "explain": "In Groovy, `file << text` appends text to the end of a file, creating it if needed. Earlier content stays.",
+        "explain": "In Groovy, `file << text` adds text to the end of a file, creating the file if it doesn't exist yet.\n\nAnything already in the file stays, so each failure is added below the last one.",
         "code": "File f = new File(\"errors_3.log\")\nf << \"first line\\n\"\nf << \"second line\\n\"\nprintln f.text\n// first line\n// second line"
       },
       {
         "term": "`take(500)`",
-        "explain": "Returns only the first 500 characters of a string (or the whole string if it's shorter). It stops a huge error page from filling the disk.",
+        "explain": "Returns only the first 500 characters of a string, or the whole string if it's shorter.\n\nError pages can be huge. Keeping just the start shows you what went wrong without filling the disk during a long test.",
         "code": "def body = \"x\" * 2000\nprintln body.take(500).length()   // 500\nprintln \"short\".take(500)          // short"
       }
     ]

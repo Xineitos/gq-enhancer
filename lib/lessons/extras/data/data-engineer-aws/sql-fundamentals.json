@@ -1,158 +1,200 @@
 [
   {
     "takeaways": [
-      "SQL is how data engineers explore sources, transform data and validate results.",
-      "It works across Redshift, Athena, RDS and almost every other data system.",
-      "The GQ covers filtering, sorting, `NULL` handling, subqueries and execution order."
+      "SQL is how data engineers explore data, transform it and check the results.",
+      "It works in Redshift, Athena, RDS and almost every other data system.",
+      "The GQ covers filtering, sorting, `NULL`, subqueries and the order a query runs in."
     ],
     "check": {
       "q": "You need to find records with missing customer IDs in files stored in S3. Which AWS service from this section would you query with?",
-      "a": "Athena — it runs SQL directly over a data lake in S3."
+      "a": "Athena — it runs SQL directly over files in S3, without loading them into a database first."
     },
     "context": [
       {
+        "term": "SQL and queries",
+        "explain": "**SQL** (often said \"sequel\") is the language for asking questions of data stored in tables — rows and columns, like a spreadsheet.\n\nEach question is called a **query**. You describe **what** you want (\"paid orders from yesterday, biggest first\") and the database works out **how** to find it.",
+        "code": "SELECT order_id, amount     -- which columns\nFROM orders                 -- which table\nWHERE status = 'PAID'       -- which rows\nORDER BY amount DESC;       -- in what order"
+      },
+      {
         "term": "Redshift, Athena and RDS",
-        "explain": "Three AWS services you talk to with SQL. RDS runs ordinary databases (like PostgreSQL) for apps. Redshift is a data warehouse built for big analytical queries. Athena runs SQL straight over files sitting in S3, with no database to manage.",
+        "explain": "Three AWS services you talk to using SQL:\n\n- **RDS** runs ordinary databases (like PostgreSQL or MySQL) that apps save their data into.\n- **Redshift** is a **data warehouse** — a database built for big report-style queries over huge amounts of data.\n- **Athena** runs SQL straight over files sitting in S3, with no database to set up.",
         "example": "A shop's website saves each order into an RDS database. Every night a pipeline copies the orders into Redshift, where finance runs revenue reports. The raw daily files are also kept in S3, and an engineer uses Athena to query them when checking what arrived."
       },
       {
         "term": "Data lake",
-        "explain": "A big store of raw files — CSV, JSON, Parquet — kept as-is in cheap storage like S3, rather than loaded into database tables. You decide how to read the data when you query it.",
+        "explain": "A **data lake** is a big store of raw files — CSV, JSON, Parquet — kept just as they arrived, in cheap storage like S3.\n\nNothing is loaded into tables up front. Instead, you decide how to read the files at the moment you query them.",
+        "analogy": "A real lake collects water from many streams as it comes. A warehouse is the bottling plant — cleaned, labelled and stacked on shelves. The lake is cheap and holds everything; the warehouse is tidy and fast to use.",
         "example": "Every hour, an app drops a file like `s3://lake/orders/2026-12-01/hour=14.json` into S3. After a month there are about 720 files. Athena can query all of them as if they were one `orders` table."
       },
       {
         "term": "Staging table",
-        "explain": "An in-between table where data is cleaned and checked before it's loaded into the final tables that reports use. The `SELECT` that fills it is where the cleaning rules live.",
+        "explain": "A **staging table** is an in-between table where data is cleaned and checked before it goes into the final tables that reports use.\n\nThe `SELECT` that fills it is where the cleaning rules live — trimming spaces, fixing types, dropping rows with missing keys.",
+        "analogy": "The prep counter in a restaurant kitchen: vegetables get washed and chopped there before they go anywhere near a customer's plate.",
         "code": "CREATE TABLE stg_orders AS\nSELECT order_id,\n       TRIM(customer_id) AS customer_id,\n       CAST(amount AS DECIMAL(10, 2)) AS amount\nFROM orders\nWHERE customer_id IS NOT NULL;   -- cleaning rule: drop orders with no customer\n\nSELECT COUNT(*) FROM orders;       -- 68\nSELECT COUNT(*) FROM stg_orders;   -- 65"
       }
     ]
   },
   {
     "takeaways": [
-      "`SELECT` picks columns, `WHERE` filters rows, `ORDER BY` sorts (ascending by default).",
-      "`LIMIT` returns the first N rows; `DISTINCT` removes duplicate rows.",
-      "`AND` binds tighter than `OR` — use parentheses."
+      "`SELECT` picks columns, `WHERE` picks rows, `ORDER BY` sorts (smallest first by default).",
+      "`LIMIT` keeps only the first N rows; `DISTINCT` removes repeated rows.",
+      "`AND` is worked out before `OR` — use brackets to make your meaning clear."
     ],
     "check": {
       "q": "Why is `SELECT *` a bad idea in a production Athena or Redshift query?",
-      "a": "It scans every column, and those engines charge or slow down by data scanned. Name only the columns you need."
+      "a": "It reads every column, and those engines cost more or run slower the more data they read. Name only the columns you need."
     },
-    "watchOut": "`status = 'PAID' AND region = 'EU' OR region = 'UK'` also returns unpaid UK orders. Bracket the `OR`.",
+    "watchOut": "`status = 'PAID' AND region = 'EU' OR region = 'UK'` also returns unpaid UK orders. Put brackets round the `OR`.",
     "context": [
       {
         "term": "Operator precedence",
-        "explain": "The rule for which operator is applied first when there are no brackets. `AND` goes before `OR`, just as × goes before + in maths.",
+        "explain": "**Precedence** is the rule for which operator is worked out first when there are no brackets.\n\n`AND` always goes before `OR` — just like × goes before + in maths (2 + 3 × 4 is 14, not 20). So without brackets, `A AND B OR C` means `(A AND B) OR C`.",
         "code": "-- Read as: (status = 'PAID' AND region = 'EU') OR region = 'UK'\nSELECT * FROM orders\nWHERE status = 'PAID' AND region = 'EU' OR region = 'UK';\n\n-- Meant: paid orders from EU or UK\nSELECT * FROM orders\nWHERE status = 'PAID' AND (region = 'EU' OR region = 'UK');"
       },
       {
         "term": "Scanning columns",
-        "explain": "Analytics engines like Athena and Redshift store each column separately, so a query only reads the columns it names. Athena bills by data read, so fewer columns means a cheaper, faster query.",
+        "explain": "Analytics engines like Athena and Redshift store each **column** separately on disk. So a query only has to read the columns it names.\n\nAthena charges by the amount of data read, so `SELECT *` costs more and runs slower. Naming just the columns you need is cheaper and faster.",
+        "analogy": "A filing cabinet with one drawer per column. If you only need names and amounts, you open two drawers — `SELECT *` pulls out every drawer.",
         "example": "An `orders` table holds 100 GB across 50 similar-sized columns. `SELECT *` reads all 100 GB. `SELECT order_id, customer_id, amount` reads 3 of the 50 columns — about 6 GB — for the same rows."
+      },
+      {
+        "term": "`DISTINCT` and `LIMIT`",
+        "explain": "- `DISTINCT` removes repeated rows from the result, so each different row appears once. `SELECT DISTINCT region` gives each region name once.\n- `LIMIT 10` keeps only the first 10 rows. Pair it with `ORDER BY`, or \"first\" means whatever order the engine happened to use.",
+        "code": "SELECT DISTINCT region FROM orders;   -- EU, UK, US — each once\n\nSELECT order_id, amount\nFROM orders\nORDER BY amount DESC\nLIMIT 3;                              -- the 3 biggest orders"
       }
     ]
   },
   {
     "takeaways": [
-      "`IN` matches any value in a list; `BETWEEN` includes both ends.",
-      "In `LIKE`, `%` means any number of characters and `_` exactly one.",
-      "Many engines compare text case-sensitively — use `LOWER()` or `ILIKE`."
+      "`IN` matches any value in a list; `BETWEEN` includes both end values.",
+      "In `LIKE`, `%` means any number of characters and `_` means exactly one.",
+      "Many engines treat upper and lower case as different — use `LOWER()` or `ILIKE`."
     ],
     "check": {
       "q": "Does `amount BETWEEN 10 AND 100` include an order of exactly 100?",
-      "a": "Yes — `BETWEEN` is inclusive on both ends."
+      "a": "Yes — `BETWEEN` includes both end values."
     },
-    "watchOut": "`name LIKE 'ana%'` misses `'Ana Silva'` in Redshift, PostgreSQL and Athena. Lower-case the column first.",
+    "watchOut": "`name LIKE 'ana%'` misses `'Ana Silva'` in Redshift, PostgreSQL and Athena, because `a` and `A` differ. Lower-case the column first.",
     "context": [
       {
+        "term": "`IN` and `BETWEEN`",
+        "explain": "Two shortcuts that save writing lots of `OR` and `AND`:\n\n- `status IN ('PAID', 'SHIPPED')` means `status = 'PAID' OR status = 'SHIPPED'`.\n- `amount BETWEEN 10 AND 100` means `amount >= 10 AND amount <= 100` — **both** ends included.",
+        "code": "SELECT * FROM orders WHERE status IN ('PAID', 'SHIPPED');\n-- same as: WHERE status = 'PAID' OR status = 'SHIPPED'\n\nSELECT * FROM orders WHERE amount BETWEEN 10 AND 100;\n-- same as: WHERE amount >= 10 AND amount <= 100"
+      },
+      {
         "term": "Wildcard",
-        "explain": "A symbol in a `LIKE` pattern that stands for other characters. `%` matches anything (even nothing); `_` matches exactly one character.",
+        "explain": "A **wildcard** is a symbol in a `LIKE` pattern that stands in for other characters:\n\n- `%` — any number of characters, even none\n- `_` — exactly one character\n\nSo `'%@gmail.com'` matches any Gmail address.",
+        "analogy": "Like a crossword clue with blanks: \"L _ _ _ _\" is a five-letter word starting with L. `_` is one blank square; `%` is \"any number of squares\".",
         "code": "SELECT name FROM customers WHERE name LIKE 'Ana%';\n-- Ana Silva, Anabel Ruiz — % matches any number of characters\n\nSELECT city FROM customers WHERE city LIKE 'L____';\n-- Leeds, Lagos — exactly 4 characters after the L"
       },
       {
         "term": "Case-sensitive",
-        "explain": "Treating upper- and lower-case letters as different, so `'Ana'` and `'ana'` don't match. `ILIKE` is a case-insensitive `LIKE` in engines that support it, such as PostgreSQL and Redshift.",
+        "explain": "**Case-sensitive** means upper- and lower-case letters count as different, so `'Ana'` and `'ana'` don't match.\n\nTwo fixes:\n\n- `LOWER(name)` turns the column to lower case before comparing.\n- `ILIKE` is a case-**in**sensitive `LIKE`, in engines that have it (such as PostgreSQL and Redshift).",
         "code": "SELECT name FROM customers WHERE name LIKE 'ana%';         -- no rows\nSELECT name FROM customers WHERE LOWER(name) LIKE 'ana%';  -- Ana Silva, Anabel Ruiz\nSELECT name FROM customers WHERE name ILIKE 'ana%';        -- Ana Silva, Anabel Ruiz"
       }
     ]
   },
   {
     "takeaways": [
-      "`NULL` means unknown; comparing anything to it gives unknown, so the row is dropped.",
-      "Test with `IS NULL` / `IS NOT NULL`; `COALESCE` picks the first non-`NULL` value.",
+      "`NULL` means \"unknown\"; comparing anything with it gives unknown, so the row is dropped.",
+      "Check with `IS NULL` / `IS NOT NULL`; `COALESCE` picks the first value that isn't `NULL`.",
       "`NOT IN` against a list containing `NULL` returns no rows — use `NOT EXISTS`."
     ],
     "check": {
       "q": "How many rows does `WHERE customer_id = NULL` return?",
       "a": "None — `= NULL` is never true, even for rows where `customer_id` is `NULL`. Use `IS NULL`."
     },
-    "watchOut": "A single `NULL` in a `NOT IN` subquery silently empties the result — no error, just zero rows.",
+    "watchOut": "A single `NULL` in a `NOT IN` subquery quietly empties the result — no error, just zero rows.",
     "context": [
       {
+        "term": "`NULL`",
+        "explain": "`NULL` is SQL's marker for \"we don't know this value\" — an empty cell. It isn't zero and it isn't empty text; it's **unknown**.\n\nBecause it's unknown, SQL can't say whether it equals anything — not even another `NULL`. That's why you need the special checks `IS NULL` and `IS NOT NULL`.",
+        "analogy": "A sealed envelope with an unknown amount inside. Is it equal to £5? You can't say yes. Is it equal to another sealed envelope? You can't say that either.",
+        "code": "SELECT * FROM orders WHERE customer_id = NULL;   -- returns nothing, ever\nSELECT * FROM orders WHERE customer_id IS NULL;  -- the rows with no customer"
+      },
+      {
         "term": "Unknown (three-valued logic)",
-        "explain": "In SQL a condition can be true, false or unknown. Anything compared with `NULL` is unknown, and `WHERE` keeps only rows where the condition is true — so unknown rows vanish.",
+        "explain": "In most languages a condition is either true or false. In SQL there's a third answer: **unknown**.\n\nAnything compared with `NULL` gives unknown. `WHERE` only keeps rows where the condition is **true** — so rows that come out unknown quietly disappear, just like false ones.",
         "code": "-- blocked_customers.customer_id holds two rows: 'C2' and NULL\nSELECT customer_id FROM blocked_customers WHERE customer_id = 'C2';   -- C2\nSELECT customer_id FROM blocked_customers WHERE customer_id <> 'C2';  -- no rows: NULL <> 'C2' is unknown\nSELECT customer_id FROM blocked_customers WHERE customer_id IS NULL;  -- the NULL row"
       },
       {
         "term": "Why `NOT IN` breaks on `NULL`",
-        "explain": "`x NOT IN (1, NULL)` means `x <> 1 AND x <> NULL`. The second part is always unknown, so the whole condition is never true and no row passes.",
-        "code": "-- blocked_customers.customer_id holds 'C2' and NULL\nSELECT * FROM orders\nWHERE customer_id NOT IN (SELECT customer_id FROM blocked_customers);\n-- no rows at all — not even customer C1's orders"
+        "explain": "`x NOT IN ('C2', NULL)` really means \"`x` isn't `'C2'` **and** `x` isn't `NULL`\".\n\nThe second part compares with `NULL`, so it's always unknown. An AND with an unknown part can never be fully true, so **no** row passes — not even orders that have nothing to do with C2.\n\n`NOT EXISTS` only asks \"is there a matching row?\", so a `NULL` in the other table can't spoil it.",
+        "code": "-- blocked_customers.customer_id holds 'C2' and NULL\nSELECT * FROM orders\nWHERE customer_id NOT IN (SELECT customer_id FROM blocked_customers);\n-- no rows at all — not even customer C1's orders\n\nSELECT * FROM orders o\nWHERE NOT EXISTS (SELECT 1 FROM blocked_customers b\n                  WHERE b.customer_id = o.customer_id);\n-- every order except customer C2's"
       },
       {
-        "term": "`EXISTS` / `NOT EXISTS`",
-        "explain": "Checks whether a subquery returns at least one row. It only asks \"is there a match?\", so `NULL`s in the other table can't poison it. `SELECT 1` is a convention — the selected value is never used.",
-        "code": "-- blocked_customers.customer_id holds 'C2' and NULL\nSELECT * FROM orders o\nWHERE NOT EXISTS (\n    SELECT 1 FROM blocked_customers b\n    WHERE b.customer_id = o.customer_id\n);\n-- every order except customer C2's"
+        "term": "`COALESCE`",
+        "explain": "`COALESCE(a, b, c)` goes through its inputs left to right and gives back the **first one that isn't `NULL`**.\n\nIt's the usual way to fill in a default: `COALESCE(discount, 0)` shows `0` wherever the discount is unknown.",
+        "code": "SELECT COALESCE(NULL, 0);         -- 0\nSELECT COALESCE(15, 0);           -- 15\nSELECT COALESCE(NULL, NULL, 'x'); -- x"
       }
     ]
   },
   {
     "takeaways": [
       "A subquery can sit in `WHERE`, in `FROM`, or stand in for a single value.",
-      "A correlated subquery refers to the outer query's current row.",
-      "`CASE` builds conditional columns; a CTE (`WITH ... AS`) names a subquery for readability."
+      "A correlated subquery uses a value from the outer query's current row.",
+      "`CASE` builds if/then columns; a CTE (`WITH ... AS`) gives a subquery a name."
     ],
     "check": {
       "q": "An order of 300 goes through the `CASE` in the example. Which `size_band` does it get?",
-      "a": "`'medium'` — it fails `>= 500`, passes `>= 100`, and `CASE` stops at the first true branch."
+      "a": "`'medium'` — it fails `>= 500`, passes `>= 100`, and `CASE` stops at the first branch that's true."
     },
     "context": [
       {
-        "term": "Derived table",
-        "explain": "A subquery placed in `FROM`, so its result is treated like a temporary table for the outer query. Most engines require you to give it an alias.",
-        "code": "SELECT region, avg_amount\nFROM (\n    SELECT region, AVG(amount) AS avg_amount\n    FROM orders\n    GROUP BY region\n) AS by_region                -- the derived table\nWHERE avg_amount > 100;"
+        "term": "Subquery",
+        "explain": "A **subquery** is a query inside another query, in brackets. The inner one runs first and its answer is used by the outer one.\n\nIn the lesson's example, the inner query works out the average order amount, and the outer query keeps orders bigger than that number.",
+        "code": "SELECT * FROM orders\nWHERE amount > (SELECT AVG(amount) FROM orders);\n--              └── inner query: one number, the average"
       },
       {
-        "term": "Correlated subquery",
-        "explain": "A subquery that uses a column from the outer query, so it's re-evaluated for each outer row. Here it finds each customer's own average, not the overall one.",
+        "term": "Derived table and correlated subquery",
+        "explain": "Two special kinds of subquery:\n\n- A **derived table** is a subquery in `FROM`. Its result is treated like a temporary table, and usually needs a name (alias).\n- A **correlated** subquery uses a column from the **outer** query, so it runs again for every outer row. In the example it finds each customer's own average, not the overall one.",
         "code": "-- Orders bigger than that customer's own average\nSELECT o.order_id, o.customer_id, o.amount\nFROM orders o\nWHERE o.amount > (\n    SELECT AVG(i.amount)\n    FROM orders i\n    WHERE i.customer_id = o.customer_id   -- links to the outer row\n);"
       },
       {
+        "term": "`CASE`",
+        "explain": "`CASE` is SQL's if / else-if / else. It checks each `WHEN` from top to bottom and uses the **first** one that's true. If none match, it uses `ELSE` (or `NULL` if there's no `ELSE`).\n\nIt's the usual way to sort values into labels or bands.",
+        "code": "SELECT amount,\n       CASE WHEN amount >= 500 THEN 'large'\n            WHEN amount >= 100 THEN 'medium'\n            ELSE 'small' END AS size_band\nFROM (SELECT 300 AS amount UNION ALL SELECT 40);\n-- 300 | medium\n-- 40  | small"
+      },
+      {
         "term": "CTE (Common Table Expression)",
-        "explain": "A named subquery written at the top with `WITH name AS (...)`. The main query then uses that name like a table, so multi-step logic reads in order instead of nested inside-out.",
+        "explain": "A **CTE** is a subquery you give a name at the very top, with `WITH name AS (...)`. The main query then uses that name like a table.\n\nIt lets multi-step logic read top to bottom, step by step — instead of subqueries nested inside each other that you have to read from the inside out.",
+        "analogy": "Like doing a long sum on scrap paper: \"step 1 = paid orders; step 2 = the big ones from step 1; answer = count of step 2\".",
         "code": "WITH paid AS (\n    SELECT * FROM orders WHERE status = 'PAID'\n),\nbig_paid AS (\n    SELECT * FROM paid WHERE amount >= 500\n)\nSELECT COUNT(*) FROM big_paid;"
       }
     ]
   },
   {
     "takeaways": [
-      "Evaluation order: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`.",
-      "So a `SELECT` alias isn't visible in `WHERE`, but is in `ORDER BY`.",
-      "Use `>=` and `<` for timestamp ranges; never rely on order without `ORDER BY`."
+      "Run order: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`.",
+      "So a name given in `SELECT` doesn't exist yet in `WHERE`, but does in `ORDER BY`.",
+      "Use `>=` and `<` for date-time ranges; never rely on row order without `ORDER BY`."
     ],
     "check": {
       "q": "`SELECT amount * 1.2 AS gross FROM orders ORDER BY gross` — does this work?",
-      "a": "Yes — `ORDER BY` runs after `SELECT`, so `gross` exists by then. `WHERE gross > 100` is what fails in most engines."
+      "a": "Yes — `ORDER BY` runs after `SELECT`, so `gross` exists by then. It's `WHERE gross > 100` that fails in most engines."
     },
-    "watchOut": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a timestamp stops at midnight on the 7th. Use `< '2026-12-08'`.",
+    "watchOut": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a date-time stops at midnight at the start of the 7th. Use `< '2026-12-08'`.",
     "context": [
       {
+        "term": "Logical order of execution",
+        "explain": "You **write** a query starting with `SELECT`, but the database **works through it** in a different order:\n\n1. `FROM` / `JOIN` — get the tables\n2. `WHERE` — throw away rows you don't want\n3. `GROUP BY` / `HAVING` — group and filter groups\n4. `SELECT` — work out the output columns (and their new names)\n5. `ORDER BY`, then `LIMIT`\n\nA step can only use what earlier steps have made.",
+        "analogy": "Cooking from a recipe card that lists \"Serve with parsley\" at the top. You still have to fetch, chop and cook the ingredients before you can serve anything.",
+        "example": "`WHERE` runs at step 2 and `SELECT` at step 4. So a name like `gross` created in `SELECT` doesn't exist yet when `WHERE` runs — but it does by the time `ORDER BY` runs at step 5."
+      },
+      {
         "term": "Column alias",
-        "explain": "A new name for a column or expression in the result, given with `AS`. It's created in the `SELECT` step, so only steps that run after `SELECT` can use it.",
+        "explain": "An **alias** is a new name for a column or calculation in the result, given with `AS`, like `amount * 1.2 AS gross`.\n\nIt's created in the `SELECT` step, so only steps that run after `SELECT` can use it. In `WHERE`, repeat the calculation instead (or wrap the query in a CTE).",
         "code": "SELECT order_id, amount * 1.2 AS gross\nFROM orders\nWHERE amount * 1.2 > 100   -- repeat the expression here\nORDER BY gross DESC;       -- alias works here"
       },
       {
         "term": "Timestamp",
-        "explain": "A date plus a time of day, like `2026-12-07 15:30:00`. A bare date such as `'2026-12-07'` is read as midnight at the start of that day.",
+        "explain": "A **timestamp** is a date plus a time of day, like `2026-12-07 15:30:00`.\n\nA date written on its own, like `'2026-12-07'`, is read as **midnight at the very start** of that day. So `BETWEEN ... AND '2026-12-07'` misses almost all of the 7th. Use `< '2026-12-08'` to include the whole day.",
         "code": "WITH o AS (SELECT TIMESTAMP '2026-12-07 15:30:00' AS order_time)\nSELECT COUNT(*) FROM o\nWHERE order_time BETWEEN TIMESTAMP '2026-12-01' AND TIMESTAMP '2026-12-07';\n-- 0 — the range ends at 00:00 on the 7th\n\nWITH o AS (SELECT TIMESTAMP '2026-12-07 15:30:00' AS order_time)\nSELECT COUNT(*) FROM o\nWHERE order_time >= TIMESTAMP '2026-12-01' AND order_time < TIMESTAMP '2026-12-08';\n-- 1"
+      },
+      {
+        "term": "Row order without `ORDER BY`",
+        "explain": "A table has no built-in order. Without `ORDER BY`, the engine hands rows back in whatever order is quickest for it at that moment.\n\nThat order can change between runs — after new data arrives, or when the query is spread over more machines. If the order matters, always say `ORDER BY`.",
+        "example": "A report shows \"latest 10 orders\" using `LIMIT 10` with no `ORDER BY`. It looks right in testing, then one day shows ten random old orders after the table grows and the engine reads it differently."
       }
     ]
   }

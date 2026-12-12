@@ -12,13 +12,19 @@
     "context": [
       {
         "term": "End-to-end test",
-        "explain": "A test that runs a complete user journey through the whole real system, from the screen down to the database and back, the way a user would.",
+        "explain": "An **end-to-end test** runs a complete user journey through the whole real system — from the screen, through the backend and database, and back — the way a real user would.\n\nIt's usually done by a program that controls a web browser: clicking buttons, typing into boxes and checking what appears.",
+        "analogy": "A mystery shopper: instead of inspecting the tills, shelves and stockroom one by one, they walk in, buy something and see whether the whole visit works as a customer would experience it.",
         "example": "An automated browser opens the shop, registers a new user, adds a kettle to the basket, pays with a test card and checks the \"Order confirmed\" email arrives."
       },
       {
         "term": "Date format",
-        "explain": "The way a date is written as text. Different systems often use different formats, and a mismatch makes one system misread the other's dates.",
+        "explain": "A **date format** is the way a date is written as text, such as `2026-04-03`, `03/04/2026` or `04/03/2026`.\n\nDifferent countries and systems use different formats. If two systems don't agree, one quietly reads the other's dates wrongly — often with no error at all.",
         "example": "The order service sends `03/04/2026` meaning 3 April. The delivery service reads it as US-style March 4. Each service's own tests pass, but parcels are booked a month early."
+      },
+      {
+        "term": "Regression suite",
+        "explain": "A **regression suite** is the collection of existing tests you re-run after every change, to check that things which used to work still work.\n\nIt catches a bug the day a change causes it, before the release, instead of a customer finding it afterwards.",
+        "example": "A developer speeds up the search page. The regression suite runs 250 tests and one fails: discount codes no longer apply. It's fixed the same afternoon, before any customer sees it."
       }
     ]
   },
@@ -34,8 +40,14 @@
     },
     "context": [
       {
+        "term": "Integration test",
+        "explain": "An **integration test** checks that two or more connected parts work together, such as the API and its database, or the order service and the payment service.\n\nUnit tests check each part alone; integration tests check the connection between them, which is where many real bugs are.",
+        "analogy": "Before a trip abroad you check your travel adapter actually fits the hotel socket and charges your phone. The phone works and the socket works — the question is whether they work together.",
+        "example": "An integration test creates an order through the real API, then reads the database to check the order row was saved with the right total and status."
+      },
+      {
         "term": "Realistic dependency",
-        "explain": "A stand-in close enough to the real thing to catch real problems — for example a test copy of the same database software, rather than a simple fake.",
+        "explain": "A **realistic dependency** is a stand-in close enough to the real thing to catch real problems, such as a temporary copy of the same database software production uses, rather than a simple fake.\n\nA **mock** only behaves the way you programmed it, so it can't tell you that the real database rejects your query or the real service expects a different date format. For integration tests, that's exactly what you need to find out.",
         "example": "Production uses PostgreSQL. The integration tests start a throwaway PostgreSQL database too. A query that only fails on PostgreSQL's stricter date rules is caught in tests, not in production."
       }
     ]
@@ -53,8 +65,19 @@
     "context": [
       {
         "term": "Error case",
-        "explain": "A test where the request is deliberately wrong or the situation is bad, checking the system fails safely and clearly.",
+        "explain": "An **error case** is a test where the request is deliberately wrong, or something around it fails, to check that the system says no safely and clearly.\n\nThese tests matter as much as the success ones: real users and real services send bad data every day.",
         "example": "An API test sends an order with quantity −2. Expected: status `400` and the message \"Quantity must be at least 1\". If it returns `201`, the API accepted a nonsense order."
+      },
+      {
+        "term": "The test pyramid",
+        "explain": "A common rule for how many of each test to write:\n\n- a **wide base** of many small, fast tests (unit and API tests);\n- **fewer** integration tests in the middle;\n- a **narrow top** of a few slow end-to-end tests for the most important journeys.\n\nFast tests give quick, precise answers. Slow ones prove the whole thing works, but cost more to run and fix.",
+        "analogy": "A restaurant checks every ingredient as it arrives (lots of quick checks), tastes each sauce as it's made (fewer), and only occasionally sends someone to eat a full three-course meal as a customer (rare, but proves the whole experience).",
+        "example": "A shop has 400 unit tests, 120 API tests and 8 end-to-end tests: register, search, add to basket, pay, cancel an order, and so on."
+      },
+      {
+        "term": "Brittle test",
+        "explain": "A **brittle** test breaks when something changes that doesn't matter to the user, such as a button moving or its label changing from \"Buy\" to \"Buy now\".\n\nEnd-to-end tests are prone to this because they rely on what's on the screen. Each false failure costs time to investigate and fix.",
+        "example": "The \"Pay\" button moves into a new panel. Nothing is broken for customers, but 6 end-to-end tests that looked for it in the old place now fail."
       }
     ]
   },
@@ -71,8 +94,14 @@
     "watchOut": "Tests that share and change the same data pass or fail depending on run order.",
     "context": [
       {
+        "term": "Test data",
+        "explain": "**Test data** is the information tests use: pretend customers, orders, products and so on.\n\nGood test data is:\n\n- **known**: you know exactly what's in it;\n- **repeatable**: it's the same every run;\n- **independent**: each test sets up its own, so no test depends on another.",
+        "analogy": "A shared office fridge: you leave milk for your morning coffee, and by morning a colleague has used it. If every test brings its own milk — its own data — nobody's breakfast depends on anyone else.",
+        "example": "Each test creates its own customer, such as `test-cust-8121`, uses it, and deletes it at the end. Tests can run in any order and never trip over each other."
+      },
+      {
         "term": "Repeatable",
-        "explain": "Giving the same result every time it runs under the same conditions. Tests that pass sometimes and fail other times (often called \"flaky\") can't be trusted.",
+        "explain": "A **repeatable** test gives the same result every time it runs under the same conditions.\n\nTests that pass sometimes and fail other times for no code reason are called **flaky**. They're dangerous because people learn to ignore failures — and then ignore a real one too.",
         "example": "A test checks \"customer has 2 orders\" against a shared database other testers also use. On Monday it passes; on Tuesday someone added an order and it fails, though no code changed."
       }
     ]
@@ -91,13 +120,18 @@
     "context": [
       {
         "term": "Coverage percentage",
-        "explain": "The share of code lines (or requirements) that tests actually run. It shows what's untested, not whether the tests check the right things.",
+        "explain": "**Coverage** is the share of code lines (or of requirements) that your tests actually run.\n\nIt shows what's untested. It doesn't show whether the tests check the right things: a line counts as covered even if no test looks at its result.",
         "example": "An app has 2,000 lines of code and the tests run 1,700 of them: 1,700 ÷ 2,000 = 85% coverage. The other 300 lines are never run by any test."
       },
       {
-        "term": "Priority",
-        "explain": "How urgently a defect should be fixed, set by business impact and timing — separate from how technically serious it is.",
+        "term": "Severity vs priority",
+        "explain": "- **Severity**: how much damage a defect does when it happens.\n- **Priority**: how soon it must be fixed, given business impact and timing.\n\nThey're judged separately and don't always match. A crash in a report used once a year is severe but can wait; a typo on the home page the day before a launch is harmless but urgent.",
         "example": "The company name is misspelled on the home page the day before a big launch. Severity: low (nothing breaks). Priority: high (everyone will see it tomorrow)."
+      },
+      {
+        "term": "Coverage without checks",
+        "explain": "A test that runs some code but never checks the answer still raises coverage, yet it can never fail.\n\nBelow, both tests \"cover\" the buggy `addVat` function. Only Test B, which compares the result with the expected value, finds the bug.",
+        "code": "function addVat(price) { return price + 1.2; } // bug: should be price * 1.2\n\n// Test A runs the code but checks nothing: it adds coverage and can never fail\naddVat(100);\nconsole.log(\"Test A passed\");\n\n// Test B runs the same code AND checks the answer\nconst result = addVat(100);\nconsole.log(result === 120 ? \"Test B passed\" : \"Test B FAILED: got \" + result);\n// Test A passed\n// Test B FAILED: got 101.2"
       }
     ]
   },
@@ -114,19 +148,20 @@
     "context": [
       {
         "term": "CI/CD pipeline",
-        "explain": "An automated sequence that runs whenever code changes: it builds the software, runs the tests and, if everything passes, can deploy it. CI is continuous integration; CD is continuous delivery or deployment.",
+        "explain": "A **CI/CD pipeline** is an automated series of steps that runs whenever code changes: it builds the software, runs the tests and, if everything passes, can deploy it.\n\n- **CI** (continuous integration): every change is built and tested automatically.\n- **CD** (continuous delivery or deployment): passing changes are prepared for release, or released, automatically.",
+        "analogy": "A factory production line with inspection stations: every item passes each station automatically, and anything faulty is pulled off the line before it's boxed — not found by a customer weeks later.",
         "example": "A developer pushes a change at 10:00. The pipeline builds the app, runs 300 tests, and by 10:08 reports one failure. The change is blocked from merging until it's fixed."
       },
       {
         "term": "Merging",
-        "explain": "Combining a developer's separate line of changes (a branch) into the team's main code. Testing before the merge keeps broken code out of the shared version.",
+        "explain": "Developers usually work on their own copy of the code, called a **branch**. **Merging** combines that branch into the team's main code.\n\nRunning tests before the merge keeps broken code out of the version everyone else works from.",
         "example": "Ana works on \"reschedule booking\" in her own branch. When it's ready she opens a pull request; once tests pass and a colleague approves, it's merged into main."
       }
     ]
   },
   {
     "takeaways": [
-      "Unit, integration, system and end-to-end check increasing amounts of the system.",
+      "Unit, integration, system and end-to-end tests each check a bigger piece of the system.",
       "Regression re-checks old behaviour; smoke checks critical functions after deployment.",
       "Passing technical tests doesn't prove business needs are met — that's UAT."
     ],
@@ -138,13 +173,19 @@
     "context": [
       {
         "term": "Smoke test",
-        "explain": "A quick, shallow check right after deploying that the most critical functions work at all. If it fails, something is badly wrong and the release is stopped.",
+        "explain": "A **smoke test** is a quick, shallow check right after deploying that the most important functions work at all, such as \"can a user log in?\".\n\nIt isn't thorough. Its job is to spot a badly broken release within minutes, while rolling back is still easy.",
+        "analogy": "The name comes from electronics: switch the new device on, and if smoke comes out, stop there. You don't test every feature — you check it isn't on fire.",
         "example": "Two minutes after deployment, a script checks: home page loads, a test user can log in, and search returns results. Login fails, so the team rolls back before most users notice."
       },
       {
         "term": "UAT (user acceptance testing)",
-        "explain": "Testing done by or with business users to confirm the software meets their real needs. It's covered in its own lesson.",
+        "explain": "**UAT** is testing done by or with business users to confirm the software meets their real needs.\n\nTechnical tests check the software against what was written down. UAT catches needs that were never written down at all. It has its own lesson.",
         "example": "Every test passes, but in UAT the clinic manager notices bookings can be made on public holidays when the clinic is closed. The code matches the spec; the spec missed a business need."
+      },
+      {
+        "term": "System test",
+        "explain": "A **system test** checks the complete, assembled application against its requirements, as one whole.\n\nIt sits between integration tests (a few connected parts) and end-to-end tests (one full user journey).",
+        "example": "System testing the booking app covers every requirement in the full app on the test environment: booking, rescheduling, cancelling, reminders and the admin screens."
       }
     ]
   },
@@ -161,8 +202,13 @@
     "context": [
       {
         "term": "Test suite",
-        "explain": "A collection of tests that are run together, usually by one command.",
+        "explain": "A **test suite** is a collection of tests that are run together, usually with one command or by the pipeline.\n\nA good suite covers both what should work and what should be refused.",
         "example": "The integration suite holds 40 tests: 25 successful scenarios (valid orders, payments, emails) and 15 unsuccessful ones (bad input, declined card, database unavailable). One command runs all 40."
+      },
+      {
+        "term": "Happy path and unhappy paths",
+        "explain": "The **happy path** is the journey where everything goes right: valid input, services up, payment approved.\n\nThe **unhappy paths** are everything else: bad input, a declined card, a service down. Most real bugs live there, so a suite that tests only the happy path misses them.",
+        "example": "Happy path: order 2 items, pay, get a confirmation. Unhappy paths: quantity 0, card declined, payment service not responding, database unavailable."
       }
     ]
   }

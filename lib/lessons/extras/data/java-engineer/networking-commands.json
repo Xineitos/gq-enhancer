@@ -1,23 +1,24 @@
 [
   {
     "takeaways": [
-      "Most production issues in distributed systems are really network issues.",
-      "`curl` checks a health endpoint; `ss`/`netstat` show who's listening on a port.",
+      "Many production problems are really network problems between services.",
+      "`curl` checks a health endpoint; `ss`/`netstat` show what's listening on a port.",
       "`ssh` and `scp` log into servers and copy files back."
     ],
     "check": {
-      "q": "Your app won't start because port 8080 is taken. Which command family shows what's using it?",
-      "a": "`ss` or `netstat` (or `lsof -i :8080`) — they list listening ports and their owning processes."
+      "q": "Your app won't start because port 8080 is taken. Which commands show what's using it?",
+      "a": "`ss` or `netstat` (or `lsof -i :8080`) — they list listening ports and which process owns each one."
     },
     "context": [
       {
         "term": "Distributed system",
-        "explain": "An application split across several services and machines that talk over the network — an orders service, a payment service, a database. Each network hop is a place where things can fail.",
+        "explain": "A **distributed system** is an application split into several services running on different machines, which talk to each other over the network — for example an orders service, a payment service and a database.\n\nEach trip a request makes from one machine to the next is called a **hop**. Every hop is a place where things can break or slow down.",
+        "analogy": "Like a relay race: the baton passes from runner to runner. If one hand-off is dropped, the whole team loses — even if every runner is fast. Networking commands let you check each hand-off on its own.",
         "code": "# one checkout request crosses several network hops:\n# browser → load balancer → orders-service:8080\n#         → payments-service:8081 → database:5432\n# if any hop is unreachable or slow, checkout fails"
       },
       {
         "term": "Health endpoint",
-        "explain": "A URL a service exposes just to report whether it's up and working — e.g. `/health` or `/actuator/health` in Spring Boot. Monitoring tools and deploy scripts call it.",
+        "explain": "A **health endpoint** is a URL a service offers only to answer the question \"are you up and working?\" — for example `/health`, or `/actuator/health` in Spring Boot.\n\nMonitoring tools call it every few seconds, and deploy scripts call it to check a new version started properly.",
         "code": "echo \"UP\" > health                                     # stand-in response\npython3 -m http.server 8080 > /dev/null 2>&1 &         # stand-in service\nsleep 1\ncurl -s http://localhost:8080/health                  # UP\nkill %1"
       }
     ]
@@ -25,27 +26,33 @@
   {
     "takeaways": [
       "`curl` sends HTTP requests from the terminal; `-X` sets the method.",
-      "`-H` adds a header, `-d` sends a body (and switches to POST).",
-      "`-i` includes response headers; `-v` shows the full exchange; `-s` silences progress."
+      "`-H` adds a header; `-d` sends a body and switches to POST.",
+      "`-i` adds response headers, `-v` shows everything, `-s` hides the progress bar."
     ],
     "check": {
       "q": "What HTTP method does `curl -d '{\"qty\":2}' https://api.example.com/orders` use?",
-      "a": "POST — `-d` sends a request body and switches the method to POST automatically."
+      "a": "POST — `-d` sends a request body, and `curl` switches to POST automatically."
     },
     "context": [
       {
+        "term": "HTTP method (GET, POST…)",
+        "explain": "Every HTTP request starts with a **method** — a verb saying what you want to do:\n\n- `GET` — read something (the default in `curl`)\n- `POST` — create something new\n- `PUT` — replace something\n- `DELETE` — remove something\n\n`curl -X` lets you choose one.",
+        "code": "curl https://api.example.com/orders/42             # GET order 42\ncurl -X DELETE https://api.example.com/orders/42   # delete order 42"
+      },
+      {
         "term": "HTTP status code",
-        "explain": "A three-digit number at the start of every HTTP response: 2xx means success, 4xx means the request was wrong (404 = not found), 5xx means the server failed.",
+        "explain": "Every HTTP response starts with a three-digit **status code** that says how it went:\n\n- `2xx` — success (200 = OK)\n- `3xx` — it has moved somewhere else (`curl -L` follows the new address)\n- `4xx` — your request was wrong (404 = not found)\n- `5xx` — the server failed (500 = internal error)",
         "code": "echo \"UP\" > health\npython3 -m http.server 8080 > /dev/null 2>&1 &\nsleep 1\ncurl -s -o /dev/null -w \"%{http_code}\\n\" localhost:8080/health   # 200\ncurl -s -o /dev/null -w \"%{http_code}\\n\" localhost:8080/nope     # 404\nkill %1"
       },
       {
         "term": "HTTP header",
-        "explain": "A `Name: value` line sent with a request or response, carrying information about it — the content type, authentication, the server. `curl -i` shows the response's headers above the body.",
+        "explain": "A **header** is a `Name: value` line sent along with a request or response. It carries extra information about the message, such as what format the body is in or who is logged in.\n\n`curl -i` prints the response's headers above the body; `-H` adds a header to your request.",
+        "analogy": "Like the writing on the outside of a parcel — address, weight, \"fragile\". The headers describe the package; the body is what's inside.",
         "code": "echo \"UP\" > health\npython3 -m http.server 8080 > /dev/null 2>&1 &\nsleep 1\ncurl -i -s localhost:8080/health\n# HTTP/1.0 200 OK\n# Server: SimpleHTTP/0.6 Python/3.12.3\n# Content-Length: 3\n# ...\n# UP\nkill %1"
       },
       {
         "term": "JSON",
-        "explain": "JavaScript Object Notation — the usual text format for API data: `{ }` for objects, `\"key\": value` pairs, `[ ]` for lists. The `Content-Type: application/json` header tells the server the body is JSON.",
+        "explain": "**JSON** (JavaScript Object Notation) is the usual text format for data sent to and from APIs. Curly braces `{ }` hold `\"key\": value` pairs and square brackets `[ ]` hold lists.\n\nThe header `Content-Type: application/json` tells the server the body is JSON. Without it, `curl -d` labels the body as form data and many servers reject it.",
         "code": "# a JSON request body for creating an order:\n# {\"item\": \"book\", \"qty\": 2}\ncurl -X POST https://api.example.com/orders \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\"item\":\"book\",\"qty\":2}'"
       }
     ]
@@ -53,68 +60,77 @@
   {
     "takeaways": [
       "`wget` is built for downloading and saves to a file by default.",
-      "`curl` prints to the terminal unless you use `-o`.",
-      "`wget -c` resumes an interrupted download; `-O` picks the filename."
+      "`curl` prints to the screen unless you add `-o`.",
+      "`wget -c` resumes a broken download; `-O` picks the filename."
     ],
     "check": {
       "q": "You run `curl https://repo.example.com/app.jar` with no flags. Where does the JAR go?",
-      "a": "To the terminal as raw bytes — `curl` prints by default. Use `-o app.jar`, or `wget`."
+      "a": "It's dumped on the screen as unreadable bytes — `curl` prints by default. Use `-o app.jar`, or `wget`."
     },
     "context": [
       {
         "term": "Prints vs saves",
-        "explain": "`curl` writes the response to standard output (the screen) unless told otherwise; `wget` writes it to a file named after the URL.",
+        "explain": "`curl` writes what it downloads to standard output — your screen — unless you tell it to save with `-o`.\n\n`wget` does the opposite: it saves to a file named after the last part of the URL, and prints only a progress bar.",
         "code": "echo \"v2\" > app.jar\npython3 -m http.server 8080 > /dev/null 2>&1 &\nsleep 1; mkdir dl; cd dl\ncurl -s localhost:8080/app.jar      # v2   (printed, no file)\nwget -q localhost:8080/app.jar\nls                                  # app.jar  (saved)\nkill %1"
       }
     ]
   },
   {
     "takeaways": [
-      "`ss` (modern) and `netstat` (older) show listening ports and connections.",
-      "`-t` TCP, `-u` UDP, `-l` listening, `-n` numeric, `-p` owning process.",
+      "`ss` (newer) and `netstat` (older) show listening ports and open connections.",
+      "`-t` TCP, `-u` UDP, `-l` listening only, `-n` numbers not names, `-p` the owning process.",
       "`lsof -i :8080` shows which process holds a port."
     ],
     "check": {
       "q": "Your app logs say it started, but `ss -tlnp | grep 8080` prints nothing. What does that tell you?",
-      "a": "Nothing is listening on TCP port 8080 — the app isn't bound to that port, whatever its logs say."
+      "a": "Nothing is listening on TCP port 8080 — whatever the logs say, the app isn't taking connections there."
     },
     "context": [
       {
+        "term": "IP address and port",
+        "explain": "An **IP address** (like `10.0.0.5`) identifies a machine on the network. A **port** (like `8080`) identifies one program on that machine.\n\nYou need both to reach a service, written together as `10.0.0.5:8080`.",
+        "analogy": "The IP address is a block of flats' street address; the port is the flat number. The post reaches the building with the address, but it needs the flat number to reach the right person.",
+        "example": "A server at `10.0.0.5` runs a web app on port 8080 and a database on port 5432. `10.0.0.5:8080` reaches the app; `10.0.0.5:5432` reaches the database."
+      },
+      {
         "term": "Listening",
-        "explain": "A server process \"listens\" on a port when it's waiting for incoming connections there. `ss -l` shows only these, in the `LISTEN` state.",
+        "explain": "A server program is **listening** on a port when it's sitting there waiting for someone to connect.\n\n`ss -l` shows only these ports, marked with the state `LISTEN`. If your app isn't in that list, nobody can connect to it.",
         "code": "python3 -m http.server 8080 > /dev/null 2>&1 &\nsleep 1\nss -tln | grep 8080\n# LISTEN 0  5  0.0.0.0:8080  0.0.0.0:*\nkill %1"
       },
       {
         "term": "TCP vs UDP",
-        "explain": "Two ways of sending data over a network. TCP sets up a connection and guarantees delivery in order — used by HTTP and databases. UDP just sends packets with no guarantee — used by DNS and streaming.",
+        "explain": "Two ways of sending data over a network:\n\n- **TCP** sets up a connection first and makes sure everything arrives, in order. HTTP and databases use it.\n- **UDP** just fires off packets with no check that they arrive. It's faster, and is used for things like DNS and video calls.",
+        "analogy": "TCP is a phone call: you connect, talk, and ask \"sorry, say that again?\" if something gets lost. UDP is shouting across a car park: quick, but if a word gets lost, nobody repeats it.",
         "code": "ss -tln    # TCP listeners: web servers, databases (e.g. :8080, :5432)\nss -uln    # UDP listeners: e.g. DNS on :53"
       },
       {
         "term": "Numeric (`-n`)",
-        "explain": "Shows raw IP addresses and port numbers instead of looking up names. It's faster and shows the real port — `8080` rather than a service name like `http-alt`.",
+        "explain": "Without `-n`, `ss` swaps numbers for friendly names — port 8080 shows up as `http-alt`.\n\n`-n` shows the raw IP addresses and port numbers instead. It's faster and you see the actual port you're looking for.",
         "code": "python3 -m http.server 8080 > /dev/null 2>&1 &\nsleep 1\nss -tl | grep -c http-alt    # 1   (port shown as a name)\nss -tln | grep -c :8080      # 1   (port shown as a number)\nkill %1"
       }
     ]
   },
   {
     "takeaways": [
-      "`ssh` opens a secure shell on a remote machine; `-i` picks a key, `-p` a port.",
-      "`scp` copies over SSH, with `host:path` for the remote side.",
-      "`ping` checks reachability; `nslookup`/`dig` check DNS."
+      "`ssh` opens a terminal on a remote machine; `-i` picks a key file, `-p` a port.",
+      "`scp` copies files over SSH, writing the remote side as `host:path`.",
+      "`ping` checks a machine answers; `nslookup`/`dig` check what IP a name points to."
     ],
     "check": {
       "q": "What does `scp ana@10.0.0.5:/var/log/app.log .` do?",
-      "a": "Copies `app.log` from the remote server into your current directory (`.`)."
+      "a": "Copies `app.log` from the remote server into your current folder (`.`)."
     },
     "context": [
       {
         "term": "SSH key pair",
-        "explain": "A matching private key (kept secret on your machine) and public key (placed on the server). The server lets you in if you prove you hold the private key — no password sent.",
+        "explain": "An **SSH key pair** is two matching files:\n\n- a **private key** that stays secret on your machine\n- a **public key** that you put on the server\n\nWhen you connect, the server checks that you hold the private key that matches. No password is sent over the network.",
+        "analogy": "The public key is a padlock you hand out and fix to the server's door. Only your private key opens it. Anyone can see the padlock — that's fine — but the key never leaves your pocket.",
         "code": "ssh-keygen -t ed25519 -f mykey -N \"\" -q   # create a key pair\nls                                       # mykey  mykey.pub\n# mykey      → private: never share it\n# mykey.pub  → public: goes in ~/.ssh/authorized_keys on the server"
       },
       {
         "term": "DNS",
-        "explain": "Domain Name System — the internet's phone book, turning names like `api.example.com` into IP addresses. If DNS is wrong, a service is unreachable by name even though its IP works.",
+        "explain": "**DNS** (Domain Name System) turns names like `api.example.com` into IP addresses like `203.0.113.10`, because computers connect by number.\n\nIf DNS gives the wrong answer (or none), the service can't be reached by name — even though it works fine by IP.",
+        "analogy": "It's your phone's contacts list. You tap \"Mum\" and the phone dials the number behind the name. If the contact has the wrong number, the call fails even though Mum's phone is fine.",
         "code": "nslookup api.example.com\n# Name:    api.example.com\n# Address: 203.0.113.10\ncurl http://203.0.113.10/    # works by IP even if the name fails to resolve"
       }
     ]
@@ -122,23 +138,29 @@
   {
     "takeaways": [
       "Without `-i` or `-v`, `curl` hides the status code — a 500 can look fine.",
-      "A failed `ping` doesn't prove a service is down; ICMP is often blocked.",
+      "A failed `ping` doesn't prove a service is down; many networks block it.",
       "Bind to `0.0.0.0`, not `127.0.0.1`, to accept outside connections; keys need `chmod 600`."
     ],
     "check": {
       "q": "`ss` shows your app on `127.0.0.1:8080`, but other servers can't reach it. Why?",
-      "a": "It's bound to the loopback address, reachable only from the same machine. Bind to `0.0.0.0`."
+      "a": "`127.0.0.1` only accepts connections from the same machine. Bind to `0.0.0.0` to accept them from anywhere."
     },
     "context": [
       {
         "term": "`127.0.0.1` vs `0.0.0.0`",
-        "explain": "`127.0.0.1` (localhost) is the loopback address — only programs on the same machine can connect. Binding to `0.0.0.0` means \"listen on every network interface\", so other machines can connect too.",
+        "explain": "When a server starts listening, it chooses which addresses to accept connections on (this is called **binding**).\n\n- `127.0.0.1` (also called localhost) means \"only from this same machine\".\n- `0.0.0.0` means \"from any network the machine is on\", so other machines can connect too.",
+        "analogy": "`127.0.0.1` is an internal office phone line — colleagues in the building can ring it, but outside callers can't. `0.0.0.0` is giving out the public number.",
         "code": "python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &\nsleep 1\nss -tln | grep 8080   # LISTEN ... 127.0.0.1:8080  ← this machine only\nkill %1"
       },
       {
         "term": "ICMP",
-        "explain": "The network protocol `ping` uses. Many firewalls block it for security, so `ping` can fail while the service's real port (e.g. HTTP on 443) works fine.",
+        "explain": "**ICMP** is the network protocol `ping` uses. It's separate from the HTTP traffic your app serves.\n\nMany **firewalls** (security filters on the network) block ICMP. So `ping` can fail completely while the service itself works fine on its real port.",
         "code": "ping -c 2 api.example.com\n# 2 packets transmitted, 0 received, 100% packet loss\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://api.example.com/health\n# 200   ← the service is fine; only ping is blocked"
+      },
+      {
+        "term": "`chmod 600` on a key",
+        "explain": "`chmod 600` sets a file so that only you, its owner, can read and write it — nobody else can even read it.\n\n`ssh` checks this on your private key. If other users could read it, the key isn't really secret any more, so `ssh` refuses to use it.",
+        "example": "`ssh -i prod.pem ec2-user@prod-host` fails with `WARNING: UNPROTECTED PRIVATE KEY FILE!` and `Permissions 0644 ... are too open`. Running `chmod 600 prod.pem` fixes it."
       }
     ]
   }

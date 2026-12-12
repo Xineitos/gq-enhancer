@@ -12,8 +12,9 @@
     "context": [
       {
         "term": "Queueing",
-        "explain": "When requests arrive faster than the system can finish them, the extras wait in line. Waiting time adds to response time, and the line can grow quickly once a resource is full.",
-        "example": "A server finishes 10 requests a second. If 12 arrive every second, 2 extra join the queue each second. After 1 minute, 120 are waiting, about 12 seconds of work, so new requests now wait around 12 s before being served."
+        "explain": "When requests arrive faster than the system can finish them, the extra ones wait in line.\n\nThat waiting adds to every response time. And once a resource is full, the line grows fast: a small overload, kept up for a minute, builds a long queue.",
+        "example": "A server finishes 10 requests a second. If 12 arrive every second, 2 extra join the queue each second. After 1 minute, 120 are waiting, about 12 seconds of work, so new requests now wait around 12 s before being served.",
+        "analogy": "A supermarket till serves one customer a minute. If customers arrive slightly faster than that, the line grows steadily, and someone joining at the end waits ages even though the cashier works at the same speed all day."
       }
     ]
   },
@@ -27,16 +28,17 @@
       "q": "Which controller keeps checking an order's status until it's COMPLETE?",
       "a": "A While Controller. It repeats its children until its condition is no longer true."
     },
-    "watchOut": "A While Controller with no try limit loops forever if the status never changes. Cap it, e.g. 10 tries.",
+    "watchOut": "A While Controller with no try limit loops forever if the status never changes. Always cap it, for example at 10 tries.",
     "context": [
       {
         "term": "Polling",
-        "explain": "Asking the same question again and again until the answer changes, such as \"is my order done yet?\". A polling loop needs an exit after a set number of tries so it can't run forever.",
-        "code": "statuses = [\"PENDING\", \"PENDING\", \"PROCESSING\", \"COMPLETE\"]\ntries = 0\nstatus = None\nwhile status != \"COMPLETE\" and tries < 10:   # give up after 10\n    status = statuses[min(tries, 3)]\n    tries += 1\nprint(tries, status)  # 4 COMPLETE"
+        "explain": "Asking the same question again and again until the answer changes, such as \"is my order done yet?\".\n\nA polling loop must have an exit after a set number of tries. Otherwise, if the answer never changes, the virtual user is stuck in the loop for the rest of the test.",
+        "code": "statuses = [\"PENDING\", \"PENDING\", \"PROCESSING\", \"COMPLETE\"]\ntries = 0\nstatus = None\nwhile status != \"COMPLETE\" and tries < 10:   # give up after 10\n    status = statuses[min(tries, 3)]\n    tries += 1\nprint(tries, status)  # 4 COMPLETE",
+        "analogy": "Children in the back of a car asking \"are we there yet?\" every few minutes. Sensible parents set a limit: \"ask more than 10 times and we stop for a break.\""
       },
       {
         "term": "`${__groovy(...)}` as a condition",
-        "explain": "The `__groovy` function runs one line of Groovy and returns its result. In an If Controller with \"Interpret condition as variable expression\" ticked, the children run only when it returns true.",
+        "explain": "The `__groovy` function runs one short Groovy expression and returns its result.\n\nIn an If Controller with \"Interpret condition as variable expression\" ticked, the children run only when that result is `true`. Using Groovy here is faster than the older JavaScript option.",
         "code": "If Controller condition:\n${__groovy(vars.get(\"status\") == \"OK\")}\n\nstatus = OK      -> true  -> children run\nstatus = FAILED  -> false -> children skipped"
       }
     ]
@@ -54,8 +56,14 @@
     "context": [
       {
         "term": "Plugin",
-        "explain": "An add-on that gives JMeter extra elements it doesn't have out of the box. JMeter plugins are installed through the Plugins Manager and appear in the menus after a restart.",
+        "explain": "An add-on that gives JMeter extra elements it doesn't have when you first install it.\n\nJMeter plugins are installed through the Plugins Manager and appear in the right-click menus after a restart.",
         "example": "The Concurrency Thread Group isn't in plain JMeter. You open Options > Plugins Manager, tick Custom Thread Groups, apply and restart. It now appears under Add > Threads, next to the standard Thread Group."
+      },
+      {
+        "term": "setUp and tearDown Thread Groups",
+        "explain": "Special thread groups that run once, outside the measured load:\n\n- **setUp** runs before any normal thread group starts, for example to create test accounts or fetch an admin token.\n- **tearDown** runs after they all finish, for example to delete the test data.\n\nThe test itself stays clean, and the preparation work doesn't spoil your results.",
+        "analogy": "A restaurant sets the tables before opening and clears them after closing. Neither job is part of serving customers, but service goes wrong without them.",
+        "example": "setUp: one thread creates 50 test users through the API. Main group: 50 users log in and shop for 30 minutes. tearDown: one thread deletes the 50 users."
       }
     ]
   },
@@ -71,8 +79,14 @@
     },
     "context": [
       {
+        "term": "Closed vs open model, in plain words",
+        "explain": "- **Closed**: a fixed group of users. Each one only sends its next request after getting a reply. If replies slow down, they send less.\n- **Open**: new users keep arriving at a set rate, whatever is happening. If replies slow down, more and more users pile up inside.\n\nReal websites behave like the open model: shoppers don't wait for other shoppers before arriving.",
+        "analogy": "Closed is a dinner party of 10 guests: nobody orders a new course until the last one arrives, so a slow kitchen just means fewer orders. Open is a busy food court: people keep walking in every minute, so a slow kitchen means a growing queue.",
+        "example": "Closed: 100 users, server slows, load falls from 20 to 12.5 TPS. Open: 20 arrivals per second whatever happens, so the server slowing from 1 s to 4 s grows the queue from 20 to 80 users."
+      },
+      {
         "term": "Why closed load drops",
-        "explain": "In a closed model each user waits for a reply before continuing, so slower replies mean fewer requests sent. In an open model new users keep arriving, so slower replies mean more users in the system instead.",
+        "explain": "In a closed model each user waits for a reply before doing anything else, so slower replies mean fewer requests sent per second.\n\nIn an open model new users keep arriving on schedule, so slower replies mean more users inside the system at once, which is exactly the pile-up you want a test to show.",
         "code": "users, think = 100, 4   # closed model\narrivals = 20           # open model: users per second\nfor r in [1, 4]:        # response time in seconds\n    closed_tps = users / (r + think)\n    open_in_system = arrivals * r\n    print(r, closed_tps, open_in_system)\n# 1 20.0 20   closed sends 20 TPS; open has 20 users in flight\n# 4 12.5 80   closed load fell; open queue grew 4x"
       }
     ]
@@ -90,12 +104,12 @@
     "context": [
       {
         "term": "`__V` (nested variable names)",
-        "explain": "Builds a variable name from other variables, then returns that variable's value. Useful when the name itself has a number in it, such as `productId_2`.",
+        "explain": "Builds a variable's name out of other variables, then returns the value of the variable with that name.\n\nYou need it when the name itself contains a number, such as `productId_2`, where the 2 comes from another variable.",
         "code": "productId_1 = p10\nproductId_2 = p11\ni = 2\n\n${productId_${i}}         -> doesn't work\n${__V(productId_${i})}    -> p11"
       },
       {
         "term": "`__counter` and `__timeShift`",
-        "explain": "`__counter` gives 1, 2, 3... each time it's called; TRUE keeps a separate count per user, FALSE one count shared by all. `__timeShift` gives a date moved by a period, such as one day ahead.",
+        "explain": "- `__counter` gives 1, 2, 3... each time it's used. `TRUE` keeps a separate count for each user; `FALSE` keeps one count shared by all users.\n- `__timeShift` gives a date moved forward or back by a period. `P1D` means \"plus one day\".",
         "code": "${__counter(TRUE,)}   -> 1, 2, 3... per user\n${__counter(FALSE,)}  -> 1, 2, 3... across all users\n${__timeShift(yyyy-MM-dd,,P1D,,)}  -> 2026-12-13 (tomorrow)"
       }
     ]
@@ -110,7 +124,19 @@
       "q": "At 5 arrivals per second, each iteration slows from 10 s to 30 s. How many users are in the system?",
       "a": "50, then 150 (5 × 10, then 5 × 30). Arrivals stay fixed, so concurrency grows as the app slows."
     },
-    "context": []
+    "context": [
+      {
+        "term": "`vars` vs `props`",
+        "explain": "- `vars` are **variables**: each virtual user has its own private set. One user's `vars` are invisible to every other user.\n- `props` are **properties**: one set shared by the whole JMeter run, across all users and thread groups.\n\nSo to pass a value from the setUp group to the main users, you copy it from `vars` into `props`.",
+        "analogy": "`vars` are each employee's own notebook; `props` are the whiteboard in the shared office. Write the Wi-Fi password on the whiteboard and everyone can read it.",
+        "code": "// setUp Thread Group, JSR223 PostProcessor\nprops.put(\"adminToken\", vars.get(\"token\"))\n\n// main Thread Group, JSR223 PreProcessor\nvars.put(\"auth\", props.get(\"adminToken\"))\n// HTTP Header Manager: Authorization = Bearer ${auth}"
+      },
+      {
+        "term": "BeanShell vs JSR223 Groovy",
+        "explain": "BeanShell is JMeter's older scripting option. It reads and interprets the script fresh every time it runs, which is slow and uses a lot of CPU under load.\n\nJSR223 with Groovy turns the script into compiled Java once and reuses it, so it's much faster. That's why the course always uses Groovy.",
+        "example": "A script runs once per request at 200 TPS, so 12,000 times a minute. Interpreting it every time can push the load generator's CPU to 90%; the same logic in JSR223 Groovy might use 30%."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -122,6 +148,12 @@
       "q": "A JSR223 PreProcessor sits under request B, which follows request A. What does `prev` hold?",
       "a": "Request A's result. B's response doesn't exist yet; it's only available from PostProcessors onwards."
     },
-    "context": []
+    "context": [
+      {
+        "term": "`prev` in a PreProcessor",
+        "explain": "`prev` always means \"the result of the last request that finished\".\n\nA PreProcessor runs **before** its own request is sent, so that request has no result yet. `prev` there still points at the request before it. From a PostProcessor onwards, `prev` is the request you're attached to.",
+        "code": "Request A  (finishes: 200 OK)\nRequest B\n  ├── JSR223 PreProcessor   -> prev = A's result\n  └── JSR223 PostProcessor  -> prev = B's result"
+      }
+    ]
   }
 ]

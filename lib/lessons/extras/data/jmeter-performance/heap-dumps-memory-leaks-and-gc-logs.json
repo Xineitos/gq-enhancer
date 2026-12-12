@@ -12,13 +12,14 @@
     "context": [
       {
         "term": "`OutOfMemoryError: Java heap space`",
-        "explain": "The error the JVM throws when it needs room for a new object, has run GC, and still can't find enough free heap. Requests start failing, and the app usually has to be restarted.",
+        "explain": "The error the JVM throws when it needs room for a new object, has already tried a garbage collection, and still can't find enough free heap.\n\nFrom then on, requests start failing. The app usually has to be restarted, and the leak will fill it up again.",
         "example": "An app runs with `-Xmx512m`. Each request leaks 100 KB. After roughly 5,000 requests the heap is full of objects GC can't free, the next request needs memory, and the log shows OutOfMemoryError: Java heap space."
       },
       {
         "term": "`static` field",
-        "explain": "A variable that belongs to the class itself, not to any one object, so it lives as long as the application. Anything put into a static collection stays reachable until code removes it.",
-        "code": "class PriceService {\n    // one shared map for the app's whole lifetime\n    static final Map<String, Price> CACHE = new HashMap<>();\n\n    Price get(String id) {\n        return CACHE.computeIfAbsent(id, this::load);  // added, never removed\n    }\n}"
+        "explain": "A variable that belongs to the class itself, not to any one object. It lives for as long as the application runs.\n\nSo anything you put into a `static` collection stays there, and stays in memory, until some code explicitly removes it. The garbage collector won't touch it.",
+        "code": "class PriceService {\n    // one shared map for the app's whole lifetime\n    static final Map<String, Price> CACHE = new HashMap<>();\n\n    Price get(String id) {\n        return CACHE.computeIfAbsent(id, this::load);  // added, never removed\n    }\n}",
+        "analogy": "Like a noticeboard in a shared office that nobody ever clears. Every notice pinned there stays for good. After a year you can't find space for a new one."
       }
     ]
   },
@@ -34,13 +35,19 @@
     },
     "context": [
       {
+        "term": "Heap dump vs thread dump",
+        "explain": "- A **thread dump** shows what every thread is **doing** right now. It's small, quick, and doesn't stop the app. Use it for slowness, locks and stuck requests.\n- A **heap dump** shows every object in **memory** right now. It's as big as the heap and pauses the app while it's written. Use it for leaks and out-of-memory errors.",
+        "analogy": "A thread dump is a photo of everyone in an office at their desks. A heap dump is a full inventory of every item in every drawer. The photo takes a second; the inventory takes the afternoon.",
+        "example": "CPU at 100% or requests hanging: take thread dumps. Memory climbing over a soak test: take a heap dump."
+      },
+      {
         "term": ".hprof file",
-        "explain": "The standard file format for a Java heap dump. Analysis tools such as Eclipse MAT and VisualVM open it to show every object, its size and what refers to it.",
+        "explain": "The standard file format for a Java heap dump.\n\nAnalysis tools such as Eclipse MAT and VisualVM open it and show every object, its size and what refers to it.",
         "example": "`jcmd 4123 GC.heap_dump /tmp/app.hprof` writes app.hprof, about 2 GB for a 2 GB heap. You copy it to your laptop over a secure channel and open it in MAT."
       },
       {
         "term": "`live` in `jmap -dump:live`",
-        "explain": "`live` makes the JVM run a full GC first and dump only objects that are still reachable. The file is smaller and contains only what's really being held, which is what a leak hunt needs.",
+        "explain": "`live` makes the JVM run a full GC first, then dump only the objects that are still reachable.\n\nThe file is smaller and shows only what's really being held on to, which is exactly what a leak hunt needs.",
         "code": "jmap -dump:live,format=b,file=app.hprof 4123\n# live      -> full GC first, then dump only reachable objects\n# format=b  -> binary .hprof format\n# 4123      -> the process id from jps -l"
       }
     ]
@@ -58,8 +65,9 @@
     "context": [
       {
         "term": "Still referenced (reachable)",
-        "explain": "The GC only frees objects that nothing can reach any more. If a long-lived collection holds a reference, the object stays, even if the code will never use it again.",
-        "code": "cache = []                      # lives as long as the program, like a static field\n\ndef handle_request():\n    data = bytearray(100_000)   # 100 KB per request\n    cache.append(data)          # still referenced, so never freed\n\nfor _ in range(1000):\n    handle_request()\nprint(len(cache))                                # 1000\nprint(sum(len(d) for d in cache) / 1_000_000)    # 100.0 MB kept alive"
+        "explain": "The garbage collector only frees objects that nothing can reach any more.\n\nIf a long-lived collection still holds a reference to an object, the object stays in memory, even if your code will never use it again. That's what a leak in Java is.",
+        "code": "cache = []                      # lives as long as the program, like a static field\n\ndef handle_request():\n    data = bytearray(100_000)   # 100 KB per request\n    cache.append(data)          # still referenced, so never freed\n\nfor _ in range(1000):\n    handle_request()\nprint(len(cache))                                # 1000\nprint(sum(len(d) for d in cache) / 1_000_000)    # 100.0 MB kept alive",
+        "analogy": "Think of helium balloons. A balloon somebody is still holding by its string stays put; one nobody holds floats away. The GC only clears the balloons nobody holds, and a leak is a hand that never lets go."
       }
     ]
   },
@@ -76,18 +84,24 @@
     "context": [
       {
         "term": "GC roots",
-        "explain": "The starting points the garbage collector treats as always alive, such as static fields and variables in running threads. Anything reachable from a root is kept; the chain from a root to your object shows why it can't be freed.",
+        "explain": "The starting points the garbage collector treats as always alive, such as `static` fields and variables in running threads.\n\nAnything reachable from a root is kept. \"Path to GC Roots\" shows the chain from a root down to your object, which tells you exactly what is holding it.",
         "example": "Path to GC Roots for a 100 KB byte array: `byte[]` ← held by `ArrayList` ← held by static field `LeakController.CACHE` ← class `LeakController`. The static field is the root of the problem."
       },
       {
         "term": "Dominator tree",
-        "explain": "A view that lists objects by how much memory they keep alive on their own, biggest first. An object dominates another if every path to it goes through the first one.",
+        "explain": "A view that lists objects by how much memory they keep alive, biggest first.\n\nObject A **dominates** object B if every path to B goes through A. Remove A and B goes too, so A's retained size includes B.",
         "example": "The top row is an ArrayList with retained heap 480 MB out of a 512 MB heap. Expanding it shows 4,800 byte arrays of 100 KB each. That one list is holding almost the entire heap."
       },
       {
         "term": "Weak reference",
-        "explain": "A special reference that doesn't stop the GC freeing an object. MAT lets you exclude these from Path to GC Roots, because they can't be what's holding memory.",
+        "explain": "A special kind of reference that does **not** stop the garbage collector freeing an object.\n\nMAT lets you exclude these from Path to GC Roots, because they can't be what's keeping memory alive. That leaves only the real holders.",
         "example": "An object is reachable through a WeakHashMap and through a static list. Excluding weak references hides the first path and leaves the static list, which is the real holder."
+      },
+      {
+        "term": "Shallow vs retained heap",
+        "explain": "- **Shallow heap** is the size of the object itself, not counting anything it points to. A map object on its own is tiny.\n- **Retained heap** is how much memory would be freed if this object disappeared, including everything only it keeps alive.\n\nFor leaks, retained heap is the number that matters.",
+        "analogy": "A shipping container's shallow size is the steel box. Its retained size is the box plus all the goods inside. Remove the container from the ship and you free the space of everything in it.",
+        "example": "A `HashMap`: shallow 48 bytes, retained 1.9 GB. The map itself is tiny, but it holds 1.9 GB of entries that would be freed with it."
       }
     ]
   },
@@ -104,17 +118,18 @@
     "context": [
       {
         "term": "Eviction",
-        "explain": "Removing entries from a cache, by age or when it's full, so it stays a fixed size. A cache without eviction is just a growing pile of memory.",
-        "example": "A product cache is capped at 10,000 entries. When entry 10,001 arrives, the least recently used one is evicted. Memory stays flat however long the app runs."
+        "explain": "Removing entries from a cache, for example the oldest ones or the least recently used, so the cache stays a fixed size.\n\nA cache without eviction isn't really a cache; it's a pile of memory that grows for as long as the app runs.",
+        "example": "A product cache is capped at 10,000 entries. When entry 10,001 arrives, the least recently used one is evicted. Memory stays flat however long the app runs.",
+        "analogy": "A fridge with limited shelves. When you buy new food, you throw out the oldest leftovers. Without that rule the fridge overflows within a week."
       },
       {
         "term": "ThreadLocal",
-        "explain": "A Java variable where each thread has its own copy. Pool threads are reused for ever, so a value set and never cleared stays attached to that thread for its whole life.",
+        "explain": "A Java variable where each thread gets its own private copy.\n\nPool threads are reused for the app's whole life. So a value set in a ThreadLocal and never cleared with `remove()` stays attached to that thread for ever, holding its memory.",
         "example": "Each request stores a 2 MB report in a ThreadLocal and never calls `remove()`. Tomcat's 200 threads each keep their last report, holding about 400 MB that nothing will ever use again."
       },
       {
         "term": "Unbounded queue",
-        "explain": "A queue with no maximum size. If items are added faster than they're taken off, it grows until memory runs out.",
+        "explain": "A queue with no maximum size.\n\nIf items are added faster than they're taken off, it just keeps growing until memory runs out. A bounded queue would push back on the sender instead.",
         "example": "Orders are added to an in-memory queue at 100 per second, and a worker processes 80 per second. 20 extra items pile up each second: 72,000 after one hour, all held in the heap."
       }
     ]
@@ -132,13 +147,14 @@
     "context": [
       {
         "term": "GC throughput",
-        "explain": "The percentage of run time the app spends doing its own work rather than collecting garbage. 97% means 3% of the time went to GC.",
+        "explain": "The percentage of run time the app spends doing its own work rather than collecting garbage.\n\n97% means 3% of the time went to GC. Aim for over 95%; below that, GC is eating a noticeable share of the server.",
         "code": "run_s = 3600\npauses = [0.05] * 1200 + [1.5] * 12   # 1,200 minor + 12 full GCs\ngc_total = sum(pauses)\nprint(round(gc_total, 2))                          # 78.0 s in GC\nprint(round(100 * (run_s - gc_total) / run_s, 2))  # 97.83 % throughput"
       },
       {
         "term": "GC pause",
-        "explain": "A moment when the JVM stops the app's threads to collect garbage. Requests in flight during a pause take that much longer, so long pauses show up directly in p99.",
-        "example": "Most requests take 120 ms, but a full GC pauses the app for 1.5 s every 5 minutes. Any request caught in that pause takes over 1.6 s, which shows up as slow outliers in p99."
+        "explain": "A moment when the JVM stops the app's threads so it can collect garbage.\n\nAny request in progress during a pause takes that much longer. Rare long pauses don't move the average much, but they show up clearly in p99.",
+        "example": "Most requests take 120 ms, but a full GC pauses the app for 1.5 s every 5 minutes. Any request caught in that pause takes over 1.6 s, which shows up as slow outliers in p99.",
+        "analogy": "Like temporary traffic lights at road works. Most of the time traffic flows; when the light is red, every car caught there waits the full time, whatever its journey."
       }
     ]
   },
@@ -155,7 +171,7 @@
     "context": [
       {
         "term": "VisualVM",
-        "explain": "A free desktop tool that connects to a running Java app and shows live graphs of heap, CPU, threads and GC. It can also take thread and heap dumps with a click.",
+        "explain": "A free desktop tool that connects to a running Java app and shows live graphs of heap, CPU, threads and GC.\n\nIt can also take thread dumps and heap dumps with a single click, which is handy in a lab.",
         "example": "During the /leak test, VisualVM's heap graph shows a sawtooth that climbs: each GC drops usage, but never back to where it was. Within minutes the bottom of the sawtooth touches 512 MB."
       }
     ]

@@ -12,8 +12,14 @@
     "context": [
       {
         "term": ".jmx file",
-        "explain": "The file a JMeter test plan is saved as. It's XML text describing every element in the tree and its settings, so it can be stored in Git and run from the command line.",
+        "explain": "The file a JMeter test plan is saved in. Inside it is XML text that describes every element in the tree and its settings.\n\nBecause it's plain text, it can be stored in Git, compared between versions, and run from the command line on any machine with JMeter.",
         "example": "You build a plan with a Thread Group of 50 users and 3 HTTP Requests, then save it as shop.jmx. Running `jmeter -n -t shop.jmx` on any machine with JMeter replays exactly that plan."
+      },
+      {
+        "term": "Parameterization",
+        "explain": "Replacing fixed values in a script with values that change: each user gets its own login, each search uses a different word, each environment gets its own server name.\n\nIt makes the test look like many different people instead of one person cloned 50 times, and lets one script run anywhere.",
+        "analogy": "Like a mail merge for letters. You write one letter with a gap for the name, then feed in a list of 500 names. Everyone gets their own letter from the same template. The script is the letter; the CSV file is the name list.",
+        "example": "Recorded: `username=ana@test.com`. Parameterized: `username=${username}`, with `username` read from users.csv. User 1 logs in as ana, user 2 as bo, user 3 as cy."
       }
     ]
   },
@@ -27,21 +33,21 @@
       "q": "users.csv has 20 rows, 50 users run, recycle on EOF is on, sharing is \"All threads\". Which row does the 21st read get?",
       "a": "Row 1 again. After the last row, recycling starts back at the top of the file."
     },
-    "watchOut": "Recycling reuses rows: with 20 accounts and 50 users, some users log in with the same account at once.",
+    "watchOut": "Recycling reuses rows. With 20 accounts and 50 users, several users end up logged in with the same account at once.",
     "context": [
       {
         "term": "EOF (recycle on EOF)",
-        "explain": "EOF means \"end of file\": the point where every row has been read. With recycle on, JMeter starts again from the first row; with it off, it hands out `<EOF>` as the value instead.",
+        "explain": "EOF means \"end of file\": the point where every row has been read.\n\n- **Recycle on**: JMeter goes back to the first row and keeps going.\n- **Recycle off**: it hands out the text `<EOF>` as the value (or stops the user, if \"stop thread on EOF\" is on).",
         "example": "A file has rows ana, bo and cy. Five reads with recycle on give ana, bo, cy, ana, bo. With recycle off and stop thread off, the 4th read gets the text <EOF> as the username, and that login fails."
       },
       {
         "term": "JMeter functions `${__name()}`",
-        "explain": "Built-in helpers you can type into any field. JMeter replaces them with a fresh value each time the field is used. They start with two underscores.",
+        "explain": "Built-in helpers you can type into any field. Each time the field is used, JMeter swaps the function for a fresh value.\n\nTheir names always start with two underscores, like `__Random`. They save you writing a script just to get a random number or today's date.",
         "code": "${__Random(1,100)}          -> 57          (whole number 1 to 100)\n${__UUID()}                 -> 3f2b9c1e-8d4a-4e7b-9a61-0c5d2e8f1a37\n${__time(yyyyMMdd)}         -> 20261212    (today's date)\n${__RandomString(8,abcdef)} -> fbadcefa    (8 chars from abcdef)"
       },
       {
         "term": "UUID",
-        "explain": "Universally unique identifier: a 36-character random ID that's practically guaranteed never to repeat. Handy when every request needs a unique reference, such as an order or payment ID.",
+        "explain": "Short for **universally unique identifier**: a 36-character random ID that is, for all practical purposes, never repeated.\n\nUse it when every request needs its own reference that can't clash with another user's, such as an order or payment ID.",
         "code": "import uuid\nid1 = str(uuid.uuid4())\nid2 = str(uuid.uuid4())\nprint(len(id1))     # 36\nprint(id1 == id2)   # False - a new one every time"
       }
     ]
@@ -58,13 +64,19 @@
     },
     "context": [
       {
+        "term": "Think time vs pacing",
+        "explain": "- **Think time** is a pause **between steps** inside one iteration, like a person reading a page.\n- **Pacing** sets how often a **whole iteration starts**, for example every 20 seconds, however long the steps took.\n\nPacing keeps the rate steady: if the server slows down, the user waits less before the next round, so throughput stays where you planned it.",
+        "analogy": "A bus timetable says a bus leaves every 20 minutes. If one trip runs slow, the driver has a shorter break before the next departure. Departures stay every 20 minutes. That's pacing. Think time is the bus stopping at each stop on the way.",
+        "example": "Pacing 20 s. The steps take 6 s, so the user waits 14 s. On a slow run the steps take 15 s, so the user waits only 5 s. Either way, the next iteration starts at 20 s."
+      },
+      {
         "term": "Iteration",
-        "explain": "One full run through the script by one virtual user, from the first step to the last. Users repeat iterations until the loop count or duration is reached.",
+        "explain": "One full run through the script by one virtual user, from the first step to the last.\n\nUsers repeat iterations until the loop count or duration is reached, so \"iterations per second\" is a handy way to describe the load.",
         "code": "users = 200\npacing_s = 20   # each user starts an iteration every 20 s\n\nper_second = users / pacing_s\nprint(per_second)        # 10.0 iterations per second\nprint(per_second * 3600) # 36000.0 iterations per hour"
       },
       {
         "term": "Constant Throughput Timer",
-        "explain": "A timer that slows users down just enough to hold a target rate. Its target is set in samples per minute, not per second, so convert your TPS target first.",
+        "explain": "A timer that slows users down just enough to hold a target rate.\n\nIts target is set in samples **per minute**, not per second, so multiply your TPS target by 60 first. Like every timer, it can only add delay: if you don't have enough threads, it can't reach the target.",
         "example": "The NFR asks for 50 requests per second. 50 × 60 = 3,000, so you set the timer's target throughput to 3000.0 samples per minute. Setting 50 would give less than 1 request per second."
       }
     ]
@@ -79,17 +91,24 @@
       "q": "The plan uses `${__P(users,10)}` and you run it without any `-Jusers`. How many users start?",
       "a": "10. `__P` falls back to the default after the comma when the property isn't set."
     },
-    "watchOut": "A misspelt `-J` name doesn't raise an error; `__P` quietly uses its default.",
+    "watchOut": "A misspelt `-J` name gives no error. `__P` quietly uses its default, so the test runs with the wrong load.",
     "context": [
       {
         "term": "Property (`-J` and `__P`)",
-        "explain": "A setting that comes from outside the plan, such as the command line, and is shared by all users. `-Jname=value` sets it; `${__P(name,default)}` reads it inside the plan.",
-        "code": "jmeter -n -t shop.jmx -Jusers=100 -Jhost=staging.local\n# Thread Group threads:  ${__P(users,10)}        -> 100\n# HTTP Defaults server: ${__P(host,localhost)}  -> staging.local\n# Ramp-up:              ${__P(rampup,30)}       -> 30 (not passed)"
+        "explain": "A setting that comes from outside the plan (usually the command line) and is shared by every user.\n\n- `-Jname=value` on the command line sets it.\n- `${__P(name,default)}` inside the plan reads it, and uses the default after the comma if nothing was passed.\n\nThis is how one plan runs 10 users on your laptop and 500 on staging without being edited.",
+        "code": "jmeter -n -t shop.jmx -Jusers=100 -Jhost=staging.local\n# Thread Group threads:  ${__P(users,10)}        -> 100\n# HTTP Defaults server: ${__P(host,localhost)}  -> staging.local\n# Ramp-up:              ${__P(rampup,30)}       -> 30 (not passed)",
+        "analogy": "Like the settings knobs on an oven. The recipe (the plan) stays the same; you just turn the dial to a different temperature for a different dish."
       },
       {
         "term": "Test Fragment and Module Controller",
-        "explain": "A Test Fragment holds a reusable piece of a script, such as the login steps, that doesn't run by itself. A Module Controller runs that fragment wherever you place it, like calling a function.",
-        "example": "Login is built once in a Test Fragment. The browse, search and buy flows each start with a Module Controller pointing at it. When the login page changes, you fix one fragment instead of three copies."
+        "explain": "- A **Test Fragment** holds a reusable piece of a script, such as the login steps. It never runs on its own.\n- A **Module Controller** runs that fragment wherever you place it, like calling a function.\n\nYou build a step once and reuse it, so a change only needs fixing in one place.",
+        "example": "Login is built once in a Test Fragment. The browse, search and buy flows each start with a Module Controller pointing at it. When the login page changes, you fix one fragment instead of three copies.",
+        "analogy": "A cookbook has one page for \"basic tomato sauce\". The pizza, lasagne and pasta recipes each say \"make the tomato sauce (page 12)\" instead of repeating it. Change page 12 and all three dishes change."
+      },
+      {
+        "term": "Throughput / Weighted Switch Controller",
+        "explain": "Two ways to make the script follow the workload mix:\n\n- **Throughput Controller** in percent mode runs its children in a set share of iterations, such as 25%.\n- **Weighted Switch Controller** (a plugin) picks exactly one of its children each time, using weights you set.\n\nBoth stop every user from doing every flow on every loop.",
+        "example": "Three Throughput Controllers: browse 60%, search 25%, buy 15%. Over 1,000 iterations, browse runs about 600 times, search about 250 and buy about 150."
       }
     ]
   },
@@ -106,13 +125,18 @@
     "context": [
       {
         "term": "Diff (text compare)",
-        "explain": "A tool that puts two files side by side and highlights the lines that differ. Comparing two recordings this way shows exactly which values the server changes between runs.",
+        "explain": "A tool that shows two files side by side and highlights the lines that are different.\n\nComparing two recordings of the same flow this way points straight at the values the server changes between runs, which are the ones to correlate.",
         "example": "Recording 1 has csrf=7f3a9c and basketId=118. Recording 2 has csrf=d41e07 and basketId=119. Everything else is identical, so the diff highlights just those two values, which need correlating."
       },
       {
         "term": "Debug Sampler",
-        "explain": "A sampler that sends nothing to the server. Its \"response\" is a list of all the current user's variables, which you read in View Results Tree to check your extractors worked.",
+        "explain": "A sampler that sends nothing to the server. Its \"response\" is a list of all the current user's variables.\n\nYou read it in View Results Tree to check your extractors and CSV files really filled the variables you expected.",
         "code": "csrf=d41e07\nbasketId=119\nusername=ana@test.com\nproductId_1=p10\nproductId_2=p11\nproductId_matchNr=2"
+      },
+      {
+        "term": "Once Only Controller",
+        "explain": "A controller whose children run only on each user's **first** iteration. On every later loop they're skipped.\n\nIt suits steps a real person does once per visit, like logging in. Without it, every loop logs in again, which loads the login service far more than real traffic does.",
+        "example": "Each user loops 30 times. Login inside a Once Only Controller runs once per user; search outside it runs 30 times per user."
       }
     ]
   },
@@ -126,6 +150,12 @@
       "q": "The same plan must run with 10 users on dev and 500 on staging, without editing it. How?",
       "a": "Use `${__P(users,10)}` in the plan and pass `-Jusers=500` (plus the host) on the staging command line."
     },
-    "context": []
+    "context": [
+      {
+        "term": "CI (continuous integration)",
+        "explain": "A system (such as Jenkins or GitHub Actions) that automatically builds and tests the code every time someone changes it.\n\nA CI job can run JMeter from the command line and pass `-J` values, so the same plan runs with the right host and load for each environment.",
+        "example": "The staging pipeline runs `jmeter -n -t shop.jmx -Jhost=staging.local -Jusers=500 -l out.jtl` after every deployment. Nobody opens the GUI."
+      }
+    ]
   }
 ]

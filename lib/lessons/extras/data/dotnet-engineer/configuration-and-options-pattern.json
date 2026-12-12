@@ -1,70 +1,77 @@
 [
   {
     "takeaways": [
-      "One app runs locally, in staging and in production with different settings.",
-      "ASP.NET Core's configuration merges settings from many sources — no code changes between environments.",
-      "The options pattern turns settings into typed, validated classes."
+      "One app runs locally, in staging and in production, each with different settings.",
+      "ASP.NET Core merges settings from many places, so no code changes between environments.",
+      "The options pattern turns settings into typed, checked C# classes."
     ],
     "check": {
       "q": "A required API key is missing in production. When should the app find out?",
-      "a": "At startup — failing fast beats failing on the first request that needs the key."
+      "a": "At startup. Failing straight away beats failing on the first customer request that needs the key."
     },
     "context": [
       {
         "term": "Environment (Development, Staging, Production)",
-        "explain": "The stage an app is running in. ASP.NET Core reads it from the `ASPNETCORE_ENVIRONMENT` variable and uses it to pick settings, such as which `appsettings.{Environment}.json` to load.",
-        "example": "On a developer's laptop `ASPNETCORE_ENVIRONMENT=Development`, so the app loads `appsettings.Development.json` with a local database. On the live server it's `Production`, so it loads `appsettings.Production.json` instead. The same compiled app behaves correctly in both places."
+        "explain": "The stage an app is running in:\n\n- **Development**: your own machine.\n- **Staging**: a test copy of the live system.\n- **Production**: the real thing that customers use.\n\nASP.NET Core reads the stage from the `ASPNETCORE_ENVIRONMENT` setting and uses it to pick settings, such as which `appsettings.{Environment}.json` file to load.",
+        "example": "On a developer's laptop `ASPNETCORE_ENVIRONMENT=Development`, so the app loads `appsettings.Development.json` with a local database.\n\nOn the live server it's `Production`, so it loads `appsettings.Production.json` instead. The same built app behaves correctly in both places."
       },
       {
         "term": "Connection string",
-        "explain": "A single text value telling the app how to reach a database: which server, which database, and how to log in. It differs per environment and often contains a password, so it's kept out of code.",
+        "explain": "One line of text that tells the app how to reach a database: which server, which database, and how to log in.\n\nIt's different in each environment and often contains a password, so it's kept in configuration, not in the code.",
         "code": "// appsettings.Development.json\n{\n  \"ConnectionStrings\": {\n    \"Shop\": \"Server=localhost;Database=Shop;Trusted_Connection=True\"\n  }\n}"
       },
       {
         "term": "Azure Key Vault",
-        "explain": "A Microsoft Azure service for storing secrets — passwords, API keys, connection strings — securely in the cloud. The app reads them at startup, so secrets never sit in files or source control.",
-        "example": "Locally, the shop's connection string lives in `appsettings.Development.json` and points to `localhost`. In production, a Key Vault secret named `ConnectionStrings--Shop` holds the real one. The app adds Key Vault as a configuration source, and `GetConnectionString(\"Shop\")` returns the production value with no code change."
+        "explain": "A Microsoft Azure cloud service for storing secrets (passwords, API keys, connection strings) safely.\n\nThe app reads them when it starts, so the secrets never sit in files or in the code repository.",
+        "example": "Locally, the shop's connection string lives in `appsettings.Development.json` and points to `localhost`.\n\nIn production, a Key Vault secret named `ConnectionStrings--Shop` holds the real one. The app adds Key Vault as a configuration source, and `GetConnectionString(\"Shop\")` returns the production value with no code change."
       },
       {
         "term": "Fail fast",
         "explain": "Checking for problems as early as possible and stopping with a clear error, instead of carrying on and failing later in a confusing way.",
-        "example": "The `Payments:ApiKey` setting is missing. Without validation, the app starts fine and the first customer to pay at 9:14am gets an error. With validation at startup, the deployment fails at 9:00 with \"ApiKey is required\", before any customer is affected."
+        "analogy": "A pilot runs through a checklist before take-off. Finding a fault on the runway is annoying; finding it mid-flight is far worse.",
+        "example": "The `Payments:ApiKey` setting is missing.\n\n- Without a startup check: the app starts fine, and the first customer to pay at 9:14am gets an error.\n- With a startup check: the deployment fails at 9:00 with \"ApiKey is required\", before any customer is affected."
       }
     ]
   },
   {
     "takeaways": [
-      "Configuration loads from several sources; later ones override earlier ones.",
-      "Order: `appsettings.json`, `appsettings.{Environment}.json`, user secrets, environment variables, command-line arguments.",
-      "Nested keys use `:` in code and `__` in environment variables."
+      "Settings load from several sources; later ones override earlier ones.",
+      "Order: `appsettings.json`, `appsettings.{Environment}.json`, user secrets, environment variables, command line.",
+      "Nested keys use `:` in code and `__` (two underscores) in environment variables."
     ],
     "check": {
       "q": "`appsettings.json` sets `Payments:ApiUrl`, and the environment variable `Payments__ApiUrl` is also set. Which wins?",
-      "a": "The environment variable — it's loaded later, so it overrides the JSON file."
+      "a": "The environment variable. It's loaded later, so it overrides the JSON file."
     },
     "context": [
       {
         "term": "Environment variable",
-        "explain": "A named value set on the machine or container where a program runs, outside its code and files. Hosting platforms use them to give each deployment its own settings.",
+        "explain": "A named value set on the machine or container where a program runs, outside its code and files.\n\nHosting platforms use them to give each deployment its own settings without touching the app's files.",
         "code": "Environment.SetEnvironmentVariable(\"Payments__ApiUrl\", \"https://api.pay.example\");\n\nstring? url = Environment.GetEnvironmentVariable(\"Payments__ApiUrl\");\nConsole.WriteLine(url);   // https://api.pay.example"
       },
       {
         "term": "Hierarchical keys",
-        "explain": "Settings nested inside sections, like `ApiUrl` inside `Payments`. The full key joins the levels: `Payments:ApiUrl` in code. Environment variable names can't always contain `:`, so they use `__` instead.",
+        "explain": "Settings can be nested inside sections, like `ApiUrl` inside `Payments`. In code you join the levels with a colon: `Payments:ApiUrl`.\n\nSome systems don't allow `:` in environment variable names, so there you use a double underscore instead: `Payments__ApiUrl`.",
         "code": "// appsettings.json\n{\n  \"Payments\": {\n    \"ApiUrl\": \"https://sandbox.pay.example\"\n  }\n}\n// code key:              Payments:ApiUrl\n// environment variable:  Payments__ApiUrl"
       },
       {
         "term": "User secrets",
-        "explain": "A development-only store for secrets, kept in a file in your user profile — outside the project folder — so they're never committed to source control.",
+        "explain": "A place for secrets on your own development machine only. They're kept in a file in your user profile, outside the project folder.\n\nBecause the file isn't in the project, it can never be committed to source control by accident.",
         "code": "dotnet user-secrets init\ndotnet user-secrets set \"Payments:ApiKey\" \"sk_test_123\"\n# stored in your user profile, read only when running in Development"
+      },
+      {
+        "term": "Configuration precedence",
+        "explain": "**Precedence** means which source wins when the same setting appears in more than one place. ASP.NET Core reads the sources in order, and each later one overwrites matching keys from the earlier ones.\n\nSo the JSON files hold sensible defaults, and the server can override just the few values it needs.",
+        "analogy": "Like layers of paint: whatever you paint last is what you see. `appsettings.json` is the base coat; an environment variable painted on top covers that one spot.",
+        "example": "1. `appsettings.json`: `TimeoutSeconds = 10`\n2. `appsettings.Production.json`: `TimeoutSeconds = 20`\n3. Environment variable `Payments__TimeoutSeconds=30`\n\nIn production the app sees `30`. Remove the variable and it sees `20`."
       }
     ]
   },
   {
     "takeaways": [
-      "Bind a configuration section to a plain class instead of reading strings everywhere.",
+      "Bind a settings section to a plain class instead of reading strings everywhere.",
       "Register with `Configure<T>(section)` or `AddOptions<T>().Bind(section)`.",
-      "Inject `IOptions<T>` and read `.Value` — typed, grouped and easy to fake."
+      "Inject `IOptions<T>` and read `.Value`: typed, grouped and easy to fake in tests."
     ],
     "check": {
       "q": "How does `PaymentClient` get its settings after `Configure<PaymentOptions>(...)`?",
@@ -73,74 +80,87 @@
     "context": [
       {
         "term": "Binding configuration",
-        "explain": "Copying values from a configuration section into a class's properties, matching keys to property names. `\"TimeoutSeconds\": 10` in JSON becomes `TimeoutSeconds = 10` on the object, converted to the right type.",
+        "explain": "Copying values from a settings section into a class's properties. Keys are matched to property names, and values are converted to the right type.\n\nSo `\"TimeoutSeconds\": 10` in JSON becomes `TimeoutSeconds = 10` (an `int`) on the object.",
         "code": "// \"Payments\": { \"ApiUrl\": \"https://sandbox.pay.example\", \"TimeoutSeconds\": 10 }\n\nvar options = builder.Configuration\n    .GetSection(\"Payments\")\n    .Get<PaymentOptions>()!;\n\nConsole.WriteLine(options.TimeoutSeconds);   // 10 — an int, not a string"
       },
       {
         "term": "Faking options in tests",
-        "explain": "Because the class only needs an `IOptions<T>`, a test can build one directly with `Options.Create` — no JSON files or configuration system involved.",
+        "explain": "The class only needs an `IOptions<T>`, not the whole configuration system.\n\nSo a test can build one directly with `Options.Create(...)` and pass it in. No JSON files needed.",
         "code": "var options = Options.Create(new PaymentOptions\n{\n    ApiUrl = \"https://fake.test\",\n    TimeoutSeconds = 1\n});\n\nvar client = new PaymentClient(options);   // tested with exact settings"
+      },
+      {
+        "term": "Options pattern",
+        "explain": "Instead of reading raw strings like `config[\"Payments:ApiUrl\"]` all over the code, you:\n\n1. Write a small class with one property per setting.\n2. Tell ASP.NET Core which settings section fills it.\n3. Inject it wherever it's needed.\n\nTypos in key names then become compile errors, and all payment settings live in one place.",
+        "analogy": "Raw config strings are like rummaging through a drawer of loose papers each time you need a phone number. The options class is the contact card you filled in once: everything's labelled and in one spot.",
+        "code": "// ✗ Raw strings scattered around, easy to mistype\nvar url = config[\"Payments:ApiUrl\"];\n\n// ✓ One typed class, filled from the \"Payments\" section\npublic class PaymentClient(IOptions<PaymentOptions> options)\n{\n    private readonly string _url = options.Value.ApiUrl;\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "`IOptions<T>` is a singleton read once — later file changes aren't seen.",
-      "`IOptionsSnapshot<T>` is scoped and re-reads per request; it can't go into singletons.",
-      "`IOptionsMonitor<T>` is a singleton with live `CurrentValue` and `OnChange`."
+      "`IOptions<T>` is a singleton read once; later file changes aren't seen.",
+      "`IOptionsSnapshot<T>` is scoped and re-reads per request, so it can't go into singletons.",
+      "`IOptionsMonitor<T>` is a singleton with a live `CurrentValue` and an `OnChange` callback."
     ],
     "check": {
       "q": "A singleton service must react when a feature flag changes in `appsettings.json`. Which interface?",
-      "a": "`IOptionsMonitor<T>` — `IOptionsSnapshot` can't be injected into a singleton, and `IOptions` never updates."
+      "a": "`IOptionsMonitor<T>`. `IOptionsSnapshot` can't go into a singleton, and `IOptions` never updates."
     },
-    "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and storing it loses the live updates.",
+    "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and saving it loses the live updates. Read it each time you need it.",
     "context": [
       {
         "term": "Feature flag",
-        "explain": "A setting that turns a feature on or off without redeploying the app. Changing configuration changes behaviour, so features can be released gradually or switched off quickly.",
+        "explain": "A setting that turns a feature on or off without releasing a new version of the app.\n\nThis lets teams switch a feature on for a few users first, or turn a broken feature off in seconds.",
+        "analogy": "Like a light switch already wired into the wall: the electrician (developer) installs it once, and anyone can flip it later without rewiring.",
         "code": "// appsettings.json\n{\n  \"Features\": {\n    \"Enabled\": [ \"NewCheckout\", \"Reviews\" ]\n  }\n}\n\n// in code:\n// if (features.IsEnabled(\"NewCheckout\")) { show the new checkout }"
       },
       {
         "term": "Reload on change",
-        "explain": "ASP.NET Core watches `appsettings.json` and reloads it when the file is saved. `IOptionsMonitor` and `IOptionsSnapshot` see the new values; `IOptions` keeps the values from startup.",
-        "example": "The app starts with `TimeoutSeconds: 10`. An operator edits `appsettings.json` to `30` on the server. A service using `IOptions` still sees `10` until restart. A service using `IOptionsMonitor` sees `30` on its next `CurrentValue` read, and its `OnChange` callback fires."
+        "explain": "ASP.NET Core watches `appsettings.json` and reloads it when the file is saved.\n\n- `IOptionsMonitor` and `IOptionsSnapshot` see the new values.\n- `IOptions` keeps the values it read at startup.",
+        "example": "The app starts with `TimeoutSeconds: 10`. Someone edits `appsettings.json` on the server to `30`.\n\n- A service using `IOptions` still sees `10` until the app restarts.\n- A service using `IOptionsMonitor` sees `30` the next time it reads `CurrentValue`, and its `OnChange` callback runs."
+      },
+      {
+        "term": "Which options interface?",
+        "explain": "All three give you the same settings class. They differ in when they read it:\n\n- `IOptions<T>`: once, at startup. Fine for settings that never change while running.\n- `IOptionsSnapshot<T>`: fresh at the start of each request, then fixed for that request.\n- `IOptionsMonitor<T>`: always the latest, any time you ask.",
+        "analogy": "`IOptions` is a printed timetable you picked up on day one. `IOptionsSnapshot` is checking the departures board as you enter the station. `IOptionsMonitor` is the live app on your phone that also pings you when something changes.",
+        "example": "A singleton cache needs to know the current \"cache minutes\" setting: use `IOptionsMonitor`, because a singleton can't take the per-request snapshot."
       }
     ]
   },
   {
     "takeaways": [
-      "Put data annotations on the options class and call `ValidateDataAnnotations()`.",
-      "Add custom rules with `Validate()`.",
+      "Put validation attributes on the options class and call `ValidateDataAnnotations()`.",
+      "Add your own rules with `Validate()`.",
       "`ValidateOnStart()` fails at startup instead of on the first request that uses the setting."
     ],
     "check": {
-      "q": "Without `ValidateOnStart()`, when would an invalid `ApiUrl` be detected?",
-      "a": "Only when something first reads the options — possibly mid-request, long after deployment."
+      "q": "Without `ValidateOnStart()`, when would an invalid `ApiUrl` be found?",
+      "a": "Only when something first reads the options, possibly mid-request, long after deployment."
     },
     "context": [
       {
         "term": "Options validation failure",
-        "explain": "When a bound value breaks a rule, reading the options throws `OptionsValidationException` listing every failure. With `ValidateOnStart`, that happens while the app starts, so it never begins serving requests.",
+        "explain": "When a setting breaks a rule, reading the options throws an `OptionsValidationException` that lists every problem.\n\nWith `ValidateOnStart`, that check happens while the app is starting. The app stops with a clear message and never begins taking requests with bad settings.",
         "code": "// appsettings.json: \"Payments\": { \"ApiUrl\": \"\", \"TimeoutSeconds\": 500 }\n\nvar app = builder.Build();\napp.Run();\n// OptionsValidationException at startup:\n//   The ApiUrl field is required.\n//   The field TimeoutSeconds must be between 1 and 120."
       }
     ]
   },
   {
     "takeaways": [
-      "Never commit secrets to `appsettings.json` — use user secrets, Key Vault or environment variables.",
+      "Never commit secrets to `appsettings.json`; use user secrets, Key Vault or environment variables.",
       "Environment variables need `__`, not `_`; `IOptionsSnapshot` doesn't belong in singletons.",
-      "Mismatched property names silently keep defaults — validation catches this."
+      "Property names that don't match the JSON keep their defaults silently; validation catches this."
     ],
     "check": {
       "q": "The class has `ApiUrl` but the JSON key is `ApiURI`. What happens?",
-      "a": "Nothing binds, so `ApiUrl` silently keeps its default `\"\"` — `[Required]` validation would catch it."
+      "a": "Nothing binds, so `ApiUrl` quietly keeps its default `\"\"`. A `[Required]` check would catch it."
     },
-    "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key — it must be `Payments__ApiUrl`.",
+    "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key name, so it's ignored. It must be `Payments__ApiUrl`.",
     "context": [
       {
         "term": "Source control",
-        "explain": "A system like Git that stores every version of the code, shared with the whole team and often other services. Anything committed stays in its history, so a leaked secret must be revoked, not just deleted.",
-        "example": "A developer commits `appsettings.json` with a live payment API key, then deletes it in the next commit. The key is still in the Git history, visible to anyone with repository access. The only safe fix is to revoke that key with the payment provider and issue a new one."
+        "explain": "A system like Git that stores every version of the code and shares it with the whole team (and often with build servers and other tools).\n\nAnything ever committed stays in its history. So deleting a leaked secret in a later commit doesn't hide it: the secret must be cancelled and replaced.",
+        "example": "A developer commits `appsettings.json` with a live payment API key, then deletes it in the next commit.\n\nThe key is still in the Git history, visible to anyone with access to the repository. The only safe fix is to cancel (revoke) that key with the payment provider and get a new one."
       }
     ]
   }

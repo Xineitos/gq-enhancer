@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "Performance tests ask: fast enough, for this many users, for this long?",
-      "Some failures, like slow memory leaks, only show up under load or over time.",
-      "Percentiles expose slow requests that an average hides."
+      "Performance tests ask: is it fast enough, for this many users, for this long?",
+      "Some problems, like slow memory leaks, only show up under load or over time.",
+      "Percentiles show the slow requests that an average hides."
     ],
     "check": {
       "q": "The report says \"average 800 ms\", yet customers complain the site is slow. What should you look at next?",
@@ -12,13 +12,15 @@
     "context": [
       {
         "term": "Percentile",
-        "explain": "Sort all response times from fastest to slowest. The 95th percentile (p95) is the time that 95% of requests beat or match. It shows what the slowest users experience, which an average smooths away.",
-        "code": "import math\ntimes = sorted([300] * 90 + [5000] * 10)  # 100 response times in ms\n\navg = sum(times) / len(times)\np95 = times[math.ceil(0.95 * len(times)) - 1]  # the 95th value\nprint(avg)  # 770.0 - looks acceptable\nprint(p95)  # 5000 - the slow tail the average hid"
+        "explain": "Line up every response time from fastest to slowest. The **95th percentile** (written p95) is the time that 95% of requests matched or beat. Only the slowest 5% took longer.\n\nWhy use it? An average mixes fast and slow requests into one number, so a few very slow ones barely move it. p95 and p99 show what your unluckiest users actually waited.",
+        "code": "import math\ntimes = sorted([300] * 90 + [5000] * 10)  # 100 response times in ms\n\navg = sum(times) / len(times)\np95 = times[math.ceil(0.95 * len(times)) - 1]  # the 95th value\nprint(avg)  # 770.0 - looks acceptable\nprint(p95)  # 5000 - the slow tail the average hid",
+        "analogy": "Think of 100 runners finishing a race. The average finish time might look fine, but the p95 is the time of the 95th runner to cross the line. If that runner took an hour, you know the back of the pack is struggling, even when the average looks healthy."
       },
       {
         "term": "Memory leak",
-        "explain": "When an app keeps holding on to memory it no longer needs, so its memory use creeps up the longer it runs. Eventually it slows down or crashes. Short tests rarely run long enough to see it.",
-        "example": "An app uses 400 MB at start-up and gains about 50 MB every hour it serves traffic. A 30-minute test sees nothing odd. A 12-hour soak test reaches about 1 GB, the app slows sharply and then restarts."
+        "explain": "An app keeps holding on to memory it no longer needs, so its memory use creeps up the longer it runs.\n\nIn the end it slows down (the computer works harder and harder to find free memory) or it crashes and restarts. A short test rarely runs long enough to notice, which is why long soak tests exist.",
+        "example": "An app uses 400 MB at start-up and gains about 50 MB every hour it serves traffic. A 30-minute test sees nothing odd. A 12-hour soak test reaches about 1 GB, the app slows sharply and then restarts.",
+        "analogy": "Picture a desk where you take out a new sheet of paper for every task but never throw any away. For the first hour it's fine. By the end of the week the desk is buried and you can't work. That slow pile-up is a memory leak."
       }
     ]
   },
@@ -50,22 +52,29 @@
       "q": "Can you point a 500-user load test at blazedemo.com for practice?",
       "a": "No. It's for light scripting only. Load only apps you run yourself, like Juice Shop in Docker, or have written permission for."
     },
-    "watchOut": "Load testing a site without permission can look like an attack. Use a local app in Docker for real load.",
+    "watchOut": "Load testing a site without permission can look like an attack on it. For real load, use a local app running in Docker.",
     "context": [
       {
         "term": "JDK (Java Development Kit)",
-        "explain": "The package that installs Java on your machine. JMeter is a Java program, so it cannot start without it. `java -version` confirms which version you have.",
+        "explain": "The package that installs Java on your computer. JMeter is a Java program, so it can't start without it.\n\nRun `java -version` in a terminal to see which version you have. You want 17 or later.",
         "code": "java -version\n# openjdk version \"17.0.10\" 2024-01-16\n# Java 17 or later: you're ready for JMeter"
       },
       {
         "term": "Checksum (SHA-512)",
-        "explain": "A long fingerprint calculated from a file's bytes. The download page publishes the correct one; you calculate it on your copy and compare. If they match, the file wasn't corrupted or tampered with.",
-        "code": "# macOS / Linux\nshasum -a 512 apache-jmeter-5.6.3.zip\n# Windows\ncertutil -hashfile apache-jmeter-5.6.3.zip SHA512\n# compare the output with the .sha512 file on the download page"
+        "explain": "A long code worked out from every byte of a file, like a fingerprint. Change even one byte and the code changes completely.\n\nThe download page publishes the correct code. You work out the code of your copy and compare the two. If they match, your file is complete and nobody has tampered with it.",
+        "code": "# macOS / Linux\nshasum -a 512 apache-jmeter-5.6.3.zip\n# Windows\ncertutil -hashfile apache-jmeter-5.6.3.zip SHA512\n# compare the output with the .sha512 file on the download page",
+        "analogy": "It's like the tamper seal on a jar of food. If the seal is intact, you know nobody opened it on the way to you. A matching checksum is an intact seal."
       },
       {
         "term": "Docker",
-        "explain": "A tool that runs an app in a self-contained box (a container) with everything it needs already installed. One command starts a practice app, a database or Grafana without a manual install.",
-        "code": "docker run -d -p 3000:3000 bkimminich/juice-shop\n# Juice Shop is now running at http://localhost:3000"
+        "explain": "A tool that runs an app inside a sealed box called a **container**. The box already holds everything the app needs (the right language version, libraries and settings).\n\nThat means one command starts a practice app, a database or Grafana, with no manual install and nothing left behind when you delete it.",
+        "code": "docker run -d -p 3000:3000 bkimminich/juice-shop\n# Juice Shop is now running at http://localhost:3000",
+        "analogy": "Think of a meal kit delivered to your door: every ingredient is in the box, measured out. You don't shop for anything, you just cook. A container is the meal kit for an app."
+      },
+      {
+        "term": "JMeter Plugins Manager",
+        "explain": "JMeter has extra features made by the community, called **plugins**: extra thread groups, graphs, server monitoring and more.\n\nThe Plugins Manager is itself a plugin. You copy its `.jar` file (a packaged Java program) into JMeter's `lib/ext` folder and restart JMeter. A new menu item then lets you tick the plugins you want and installs them for you.",
+        "example": "1. Download `jmeter-plugins-manager.jar`.\n2. Copy it into `apache-jmeter-5.6.3/lib/ext`.\n3. Restart JMeter and open Options → Plugins Manager.\n4. On the Available Plugins tab, tick Custom Thread Groups and PerfMon, then click Apply Changes and Restart."
       }
     ]
   },
@@ -82,21 +91,23 @@
     "context": [
       {
         "term": "Connection pool",
-        "explain": "A small set of open database connections an app keeps ready and shares between requests, because opening a new one each time is slow. When all are in use, new requests wait in a queue.",
-        "example": "An app has a pool of 10 connections and each query holds one for 50 ms, so the pool serves at most 200 queries per second. At 300 queries per second, the extra requests queue and response times climb, even though no single query got slower."
+        "explain": "Opening a new connection to a database is slow, so an app opens a small set of connections at start-up and keeps them ready. Each request borrows one, uses it, and hands it back. That set is the **pool**.\n\nWhen every connection is busy, new requests have to wait in a queue. Under heavy load, that waiting can become most of the response time.",
+        "example": "An app has a pool of 10 connections and each query holds one for 50 ms, so the pool serves at most 200 queries per second. At 300 queries per second, the extra requests queue and response times climb, even though no single query got slower.",
+        "analogy": "A taxi rank with 10 taxis. Passengers take a waiting taxi, and it comes back when the trip is done. If 30 people arrive at once, 20 of them stand in the queue, even though every taxi is driving at normal speed."
       },
       {
         "term": "Lock contention",
-        "explain": "A lock lets only one request at a time run a piece of code, to keep shared data safe. Contention is when many requests queue for the same lock, so they wait instead of working.",
-        "example": "Updating a shared cache holds a lock for 200 ms. Only one request can hold it, so at most 5 requests per second get through (1 ÷ 0.2 s). Adding more users just makes the queue longer."
+        "explain": "A **lock** lets only one request at a time run a certain piece of code. It keeps shared data safe from two requests changing it at the same moment.\n\n**Contention** is when many requests are queuing for the same lock. They spend their time waiting instead of working, so adding more users only makes the queue longer.",
+        "example": "Updating a shared cache holds a lock for 200 ms. Only one request can hold it, so at most 5 requests per second get through (1 ÷ 0.2 s). Adding more users just makes the queue longer.",
+        "analogy": "A café with one toilet and one key. Only the person holding the key can go in. At a quiet time that's fine; when 20 customers need it at once, the queue goes out the door. The key is the lock; the queue is contention."
       }
     ]
   },
   {
     "takeaways": [
       "Load: expected peak against targets. Stress: past peak until it breaks.",
-      "Spike: a sudden surge. Soak: normal load for 4 to 24 hours.",
-      "Volume, scalability and baseline tests cover data size, extra servers and today's normal."
+      "Spike: a sudden surge. Soak: normal load held for 4 to 24 hours.",
+      "Volume, scalability and baseline tests cover big data, extra servers and today's normal."
     ],
     "check": {
       "q": "You want to know whether adding a second server roughly doubles capacity. Which test type answers that?",
@@ -106,13 +117,19 @@
     "context": [
       {
         "term": "Ramp (ramp-up)",
-        "explain": "Starting virtual users gradually instead of all at once, so the system warms up the way it would in real life. A spike test deliberately skips the gradual ramp.",
+        "explain": "Starting the virtual users a few at a time instead of all at once. The system warms up the way it does in real life, where users arrive gradually.\n\nA spike test skips the gradual start on purpose, to see what happens when a crowd arrives in seconds.",
         "example": "A load test targets 300 users with a 5-minute ramp. JMeter starts 1 new user every second (300 users ÷ 300 s), reaches 300 users at minute 5, then holds that level for 30 to 60 minutes."
       },
       {
         "term": "Node",
-        "explain": "One server (physical or virtual) in a group that shares the work. Scalability tests add nodes to see whether capacity grows with them.",
+        "explain": "One server (a real machine or a virtual one) in a group of servers that share the work.\n\nScalability tests add nodes to check whether capacity grows with them. If it doesn't, something the nodes all share is the real limit.",
         "example": "One node handles 200 TPS. With 2 nodes behind a load balancer you'd hope for about 400 TPS. If 2 nodes give only 230 TPS, something shared, such as the database, is the real limit."
+      },
+      {
+        "term": "Baseline test",
+        "explain": "A small test you run the same way every time, to record what \"normal\" looks like today.\n\nLater, after a code change or a server upgrade, you run it again and compare. Without a baseline you can't say whether something got faster or slower.",
+        "analogy": "Like weighing yourself before starting a diet. The first number isn't good or bad on its own; it's what you compare every later weigh-in against.",
+        "example": "Before a release, a 50-user baseline shows search p95 at 420 ms. After the release the same test shows 690 ms. The 270 ms jump points straight at the new code."
       }
     ]
   },
@@ -130,13 +147,19 @@
     "context": [
       {
         "term": "Transaction (in TPS)",
-        "explain": "One complete business step, such as \"log in\" or \"check out\". A transaction often makes several HTTP requests, so transactions per second and requests per second can differ.",
+        "explain": "One complete business step a user cares about, such as \"log in\" or \"check out\".\n\nOne transaction often sends several HTTP requests behind the scenes. So transactions per second (TPS) and requests per second can be different numbers; always say which one you mean.",
         "example": "Checkout makes 4 requests: basket, address, payment and confirmation. At 10 checkouts per second, throughput is 10 TPS but 40 requests per second."
       },
       {
         "term": "GC (garbage collection)",
-        "explain": "Java frees memory automatically by finding objects nothing uses any more and clearing them. That work takes CPU time and can briefly pause the app, so GC time is a key server metric.",
-        "example": "Over a 60-second window a server spends 3 seconds in GC, which is 5% of its time. If that rises to 12 seconds (20%), users feel the pauses as slower responses."
+        "explain": "In Java you never free memory by hand. Instead, the **garbage collector** regularly finds objects that nothing uses any more and clears them away.\n\nThat clean-up takes CPU time and can briefly pause the app. If GC runs too often or too long, users feel the pauses as slower responses, so GC time is a key server metric.",
+        "example": "Over a 60-second window a server spends 3 seconds in GC, which is 5% of its time. If that rises to 12 seconds (20%), users feel the pauses as slower responses.",
+        "analogy": "A restaurant kitchen that stops cooking every so often to clear the dirty plates. Short, rare clean-ups go unnoticed. If the kitchen has to stop every few minutes, orders start coming out late."
+      },
+      {
+        "term": "Disk I/O",
+        "explain": "I/O means input/output: reading data from, and writing data to, a disk. Databases and log files do a lot of it.\n\nDisks are much slower than memory. When a server spends most of its time waiting on the disk, requests slow down even though the CPU looks idle.",
+        "example": "During a test, CPU sits at 25% but response times keep climbing. Monitoring shows the disk is busy 100% of the time writing a huge debug log. Turning the log level down fixes it."
       }
     ]
   },
@@ -153,12 +176,13 @@
     "context": [
       {
         "term": "Protocol level",
-        "explain": "The tool sends the raw network requests (such as HTTP) that a browser would send, without opening a browser. That's light enough to simulate thousands of users, but it doesn't measure the page drawing on screen.",
-        "example": "Opening a product page in Chrome takes 2.5 s: 300 ms for the server's HTML and the rest downloading images and running scripts. JMeter sends just the HTML request and reports about 300 ms."
+        "explain": "The tool sends the same network requests (such as HTTP) that a browser sends, but it never opens a browser or draws a page.\n\nThat's light enough to simulate thousands of users from one machine. The catch: it measures how fast the server answers, not how long the page takes to appear on screen.",
+        "example": "Opening a product page in Chrome takes 2.5 s: 300 ms for the server's HTML and the rest downloading images and running scripts. JMeter sends just the HTML request and reports about 300 ms.",
+        "analogy": "Like checking a restaurant by phoning in takeaway orders and timing how fast the food is ready. You learn a lot about the kitchen, but nothing about how nice the dining room looks."
       },
       {
         "term": "Code-first tool",
-        "explain": "A load-testing tool where you write the test as a program in a text editor, instead of building it by clicking in a graphical interface like JMeter's. Tests sit in Git and get reviewed like any other code.",
+        "explain": "A load-testing tool where you write the test as a small program in a text editor, instead of building it by clicking in a window like JMeter's.\n\nBecause the test is just code, it lives in Git and gets reviewed and changed like any other code.",
         "example": "In JMeter you add a Thread Group and an HTTP Request in a GUI and save a .jmx file. In k6 you write a short JavaScript file that makes a GET request in a loop, then run it from the command line."
       }
     ]
@@ -173,6 +197,12 @@
       "q": "The system meets every target at expected peak. You now want to see how it fails at three times that. Load or stress test?",
       "a": "Stress. It pushes beyond peak to find the breaking point and how the system fails and recovers."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Breaking point",
+        "explain": "The load level where the system stops meeting its targets: errors jump, response times shoot up, or a server crashes.\n\nA stress test looks for it, and also watches **recovery**: when the load drops back, does the system return to normal by itself, or does it stay broken until someone restarts it?",
+        "example": "Load rises 100 users at a time. Up to 800 users all is well. At 900, errors reach 15% and p95 hits 12 s. That's the breaking point. Load drops back to 400; if errors return to 0% within a minute, the system recovers well."
+      }
+    ]
   }
 ]

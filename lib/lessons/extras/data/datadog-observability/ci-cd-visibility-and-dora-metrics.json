@@ -7,18 +7,24 @@
     ],
     "check": {
       "q": "A test fails one run in ten with no code change. What should Datadog call it, instead of blaming the last commit?",
-      "a": "Flaky — Test Optimization flags tests that pass and fail unpredictably."
+      "a": "Flaky. Test Optimization flags tests that pass and fail unpredictably."
     },
     "context": [
       {
         "term": "CI/CD pipeline",
-        "explain": "Continuous Integration / Continuous Delivery: an automated sequence that builds, tests and deploys code every time someone pushes a change.",
+        "explain": "**CI/CD** stands for Continuous Integration / Continuous Delivery. A **pipeline** is the automatic sequence that builds, tests and deploys your code every time someone pushes a change.\n\nIt exists so every change is checked the same way, without someone running the steps by hand and forgetting one.",
+        "analogy": "A car factory's assembly line. Each car passes the same stations in the same order (frame, engine, paint, inspection), and a car that fails inspection never leaves the factory.",
         "example": "A developer pushes at 10:00. The pipeline compiles (2 min), runs tests (6 min), builds a JAR (1 min) and deploys to staging (3 min). By 10:12 the change is live in staging."
       },
       {
+        "term": "Commit",
+        "explain": "A saved snapshot of code changes in Git, with a message and an author. Pipelines usually start when new commits are pushed.\n\nWhen a build breaks, people tend to blame the latest commit, which is why flaky tests cause so much wasted time.",
+        "code": "git add PaymentService.java\ngit commit -m \"Retry payment once on timeout\"\ngit push   # this push starts the pipeline"
+      },
+      {
         "term": "Flaky test",
-        "explain": "A test that sometimes passes and sometimes fails with the same code — often due to timing, ordering or network issues. It erodes trust in the test suite.",
-        "code": "import random\n\ndef flaky_test():\n    reply_ms = random.choice([200, 200, 200, 200, 200, 200, 200, 200, 200, 1200])\n    return reply_ms < 1000  # fails when the network is slow\n\nresults = [flaky_test() for _ in range(1000)]\nprint(results.count(False) > 0)  # True — fails ~1 run in 10, same code"
+        "explain": "A test that sometimes passes and sometimes fails with exactly the same code. Common reasons are timing, the order tests run in, or a slow network.\n\nIt's harmful because people stop trusting red builds: they just click \"re-run\", and one day a real failure gets re-run away too.",
+        "code": "import random\n\ndef flaky_test():\n    reply_ms = random.choice([200, 200, 200, 200, 200, 200, 200, 200, 200, 1200])\n    return reply_ms < 1000  # fails when the network is slow\n\nresults = [flaky_test() for _ in range(1000)]\nprint(results.count(False) > 0)  # True: fails ~1 run in 10, same code"
       }
     ]
   },
@@ -30,13 +36,18 @@
     ],
     "check": {
       "q": "Builds take 25 minutes. What does CI Visibility let you find?",
-      "a": "Which step is slow — e.g. one integration step taking 18 of the 25 minutes."
+      "a": "Which step is slow, e.g. one integration step taking 18 of the 25 minutes."
     },
     "context": [
       {
         "term": "Pipeline, job and step",
-        "explain": "A pipeline is the whole run; it's made of jobs (groups of work, often in parallel); each job is made of steps (single commands).",
+        "explain": "Three levels, from biggest to smallest:\n\n- **Pipeline**: the whole run, start to finish (GitHub calls it a workflow).\n- **Job**: a group of work inside it; several jobs can run at the same time.\n- **Step**: one single command inside a job, like `mvn test`.\n\nCI Visibility times each level, so you can drill down from \"the pipeline is slow\" to \"this one step is slow\".",
         "code": "# GitHub Actions: 1 pipeline (workflow) → 1 job → 3 steps\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: mvn test\n      - run: mvn package"
+      },
+      {
+        "term": "Integration test step",
+        "explain": "**Unit tests** check one small piece of code on its own and run in milliseconds. **Integration tests** check several pieces working together, often with a real database or another service started up first.\n\nThat's why integration steps are usually the slowest part of a pipeline, and the first place to look when builds drag.",
+        "example": "A pipeline runs 800 unit tests in 90 seconds, then an integration step that starts Postgres in Docker and runs 40 tests against it in 18 minutes. Speeding up that one step saves the most time."
       }
     ]
   },
@@ -48,28 +59,28 @@
     ],
     "check": {
       "q": "20 deploys this month; 3 caused incidents. What's the change failure rate, and is it in the elite range?",
-      "a": "15% (3 ÷ 20) — right at the top of the roughly 0 to 15% elite range."
+      "a": "15% (3 ÷ 20), right at the top of the roughly 0 to 15% elite range."
     },
     "context": [
       {
         "term": "DORA",
-        "explain": "DevOps Research and Assessment — a research group that identified four metrics that best predict how well software teams deliver. They're now an industry standard.",
-        "example": "A team deploys 3 times a day, changes reach production 6 hours after commit, 5% of deploys cause incidents, and they recover in 40 minutes — elite on all four."
+        "explain": "**DORA** (DevOps Research and Assessment) is a research group that studied thousands of software teams. They found four numbers that best show how well a team delivers:\n\n- two about **speed**: deployment frequency and lead time\n- two about **safety**: change failure rate and time to restore\n\nLooking at both stops a team from going fast by breaking things, or staying safe by barely shipping.",
+        "example": "A team deploys 3 times a day, changes reach production 6 hours after commit, 5% of deploys cause incidents, and they recover in 40 minutes. That's elite on all four."
       },
       {
         "term": "Lead time for changes",
-        "explain": "The time from a code commit until that change is running in production.",
-        "code": "from datetime import datetime\n\ncommitted = datetime(2026, 3, 2, 9, 30)\ndeployed = datetime(2026, 3, 2, 15, 0)\nprint(deployed - committed)  # 5:30:00 — under a day: elite"
+        "explain": "The time from when a code change is committed until it's actually running in production, where users get it.\n\nA long lead time usually means waiting: for reviews, for slow pipelines or for a weekly release day.",
+        "code": "from datetime import datetime\n\ncommitted = datetime(2026, 3, 2, 9, 30)\ndeployed = datetime(2026, 3, 2, 15, 0)\nprint(deployed - committed)  # 5:30:00: under a day, elite"
+      },
+      {
+        "term": "Deployment event",
+        "explain": "A record that says \"version X of service Y reached environment Z at this time\".\n\nDatadog can't guess when you deploy, so the pipeline (or the `datadog-ci` tool) sends this record. Deployment frequency, lead time and change failure rate are all counted from these events.",
+        "example": "At 15:00 the last pipeline step sends: service `order-service`, env `prod`, commit `a1b2c3`. Datadog matches the commit's time (09:30) and records a lead time of 5.5 hours."
       },
       {
         "term": "Incident",
-        "explain": "An unplanned event that disrupts or degrades a service for users, tracked from start to recovery. Incident tools record when it began and ended.",
-        "example": "A deploy at 14:00 breaks login. An incident is opened at 14:05 and closed at 14:45 after a rollback — 40 minutes to restore, and the deploy counts as a change failure."
-      },
-      {
-        "term": "PagerDuty",
-        "explain": "A popular on-call and incident management tool that pages engineers and records incidents. Datadog can read its incidents to calculate DORA metrics.",
-        "example": "PagerDuty logs incident #482 from 03:10 to 03:55. Datadog pulls it in and counts 45 minutes toward time to restore service."
+        "explain": "An unplanned event that breaks or slows a service for users, tracked from start to recovery.\n\nIncident tools such as Datadog Incident Management or **PagerDuty** (a popular on-call tool) record when it began and ended. Datadog uses those times for time to restore, and links them to the deploy that caused them for change failure rate.",
+        "example": "A deploy at 14:00 breaks login. An incident is opened at 14:05 and closed at 14:45 after a rollback. That's 40 minutes to restore, and the deploy counts as a change failure."
       }
     ]
   },
@@ -86,17 +97,23 @@
     "context": [
       {
         "term": "GitHub Actions workflow",
-        "explain": "A YAML file in `.github/workflows/` that tells GitHub what to run automatically — for example, on every push.",
+        "explain": "A YAML file in the `.github/workflows/` folder of your repo. It tells GitHub what to run automatically and when, for example on every push.\n\nGitHub provides the machine (`runs-on`), runs your steps in order and shows the result next to the commit.",
         "code": "# .github/workflows/build.yml\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: mvn test"
       },
       {
         "term": "Repository secrets",
-        "explain": "Encrypted values stored in GitHub's repo settings and made available to workflows at runtime. Logs hide their values, so keys never appear in code.",
+        "explain": "Passwords and keys stored encrypted in the repo's settings on GitHub. Workflows can use them while running, but they never appear in your code.\n\nGitHub also hides their values in build logs, printing `***` instead.",
+        "analogy": "A hotel safe. The key sits locked in the room; staff can use it for you, but it's never left lying on the desk where any guest could read it.",
         "code": "      - run: |\n          datadog-ci dora deployment --service order-service --env lab \\\n            --started-at $DEPLOY_START\n        env:\n          DD_API_KEY: ${{ secrets.DD_API_KEY }}"
       },
       {
+        "term": "`datadog-ci` CLI",
+        "explain": "A command-line tool from Datadog that you run inside a pipeline to send it information, such as test results or \"a deployment just happened\".\n\nThe DORA page needs that deployment signal; without this step it has nothing to count.",
+        "example": "The last step of the workflow runs `datadog-ci dora deployment` for `order-service` in `lab`. A few minutes later, the DORA page shows one more deployment for that service."
+      },
+      {
         "term": "JAR",
-        "explain": "Java ARchive: a single file bundling a Java app's compiled code (and often its libraries). `java -jar app.jar` runs it.",
+        "explain": "A **JAR** (Java ARchive) is a single file that bundles a Java app's compiled code and, often, all its libraries.\n\nIt's what your pipeline produces and what you deploy; `java -jar app.jar` runs it.",
         "code": "mvn package                       # builds target/order-service.jar\njava -jar target/order-service.jar"
       }
     ]

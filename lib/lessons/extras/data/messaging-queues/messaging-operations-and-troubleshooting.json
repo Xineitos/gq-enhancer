@@ -2,27 +2,38 @@
   {
     "takeaways": [
       "Messaging failures are often silent: the producer reports success anyway.",
-      "Retry limits plus a dead-letter queue stop poison messages blocking others.",
+      "A retry limit plus a dead-letter queue stops one bad message blocking the rest.",
       "Sent successfully does not mean processed successfully."
     ],
     "check": {
-      "q": "The order app logs \"message sent\" for every order, yet customers get no confirmations. Why can both be true?",
-      "a": "Sending only means the broker accepted it — the consumer may have crashed or be failing, so nothing gets processed."
+      "q": "The order app logs \"message sent\" for every order, yet customers get no confirmations. How can both be true?",
+      "a": "\"Sent\" only means the broker accepted it — the consumer may have crashed or be failing, so nothing gets processed."
     },
-    "watchOut": "Trusting the producer's \"sent OK\" log as proof the business process worked.",
+    "watchOut": "Trusting the producer's \"sent OK\" log as proof the business process worked — it only proves the broker accepted the message.",
     "context": [
       {
         "term": "Application support engineer",
-        "explain": "The person who keeps live systems running: watches alerts, investigates incidents and gets things working again, usually without changing the code itself.",
+        "explain": "The person who keeps live systems running: they watch alerts, investigate problems (**incidents**) and get things working again — usually without changing the code itself.",
         "example": "At 9am an alert says `ORDERS.IN` depth is 4,000 and rising. The support engineer checks the consumer, finds it crashed at 8am, restarts it, and watches the depth fall back to zero by 9:20."
+      },
+      {
+        "term": "Silent failure",
+        "explain": "A failure that produces no error where people are looking.\n\nWith messaging, the producer's job ends when the broker accepts the message. Anything that goes wrong after that — consumer down, message dead-lettered — happens out of the producer's sight, so its logs still say \"success\".",
+        "analogy": "Posting a letter. The postbox accepting it doesn't mean it arrived, or that anyone read it.",
+        "example": "The website shows \"Order placed!\" to 600 customers between 8:00 and 9:00. Every message was accepted. But the email consumer was down, so none got a confirmation — and no error appeared on the website."
+      },
+      {
+        "term": "Poison message",
+        "explain": "A message that fails every time it's processed, usually because of bad data.\n\nWithout a retry limit it's retried forever, wasting effort — and where messages are handled strictly in order, everything behind it waits too.",
+        "example": "One order has the text `\"abc\"` where a price should be. The consumer crashes on it, restarts, gets the same message, crashes again. 3,000 good orders queue up behind it until it's moved to the dead-letter queue."
       }
     ]
   },
   {
     "takeaways": [
-      "Rising depth or lag: check consumers and processing rate.",
-      "Duplicates: check retry and acknowledgement logic; poison messages: check payload and errors.",
-      "Channel stopped, access denied and serialization errors each have their own first check."
+      "Rising depth or lag: check the consumers and how fast they work.",
+      "Duplicates: check retry and acknowledgement logic. Poison messages: check the data and errors.",
+      "Stopped channels, access denied and format errors each have their own first check."
     ],
     "check": {
       "q": "A consumer logs \"cannot parse message body\" after a producer release. Which issue is it, and what do you investigate?",
@@ -31,26 +42,47 @@
     "context": [
       {
         "term": "Processing rate",
-        "explain": "How many messages a consumer gets through per minute. If messages arrive faster than that, depth rises even though the consumer is running.",
+        "explain": "How many messages a consumer gets through per minute.\n\nIf messages arrive faster than that, the depth keeps rising **even though the consumer is running fine** — it simply can't keep up.",
         "code": "let depth = 0;\nconst arrivals = 50, processed = 40; // per minute\nfor (let min = 1; min <= 3; min++) {\n  depth += arrivals - processed;\n  console.log(\"minute\", min, \"depth\", depth);\n}\n// minute 1 depth 10 | minute 2 depth 20 | minute 3 depth 30"
+      },
+      {
+        "term": "Lost acknowledgement (why duplicates appear)",
+        "explain": "The consumer did the work, but its \"done\" signal never reached the broker — because it crashed just before sending it, or the connection dropped. In Kafka, the equivalent is an offset commit that didn't happen.\n\nThe broker can only assume the work wasn't done, so it delivers the message again.",
+        "example": "A consumer saves order 88 to the database, then its server restarts before acknowledging. The broker redelivers order 88, and without an idempotency check, the order is saved twice."
+      },
+      {
+        "term": "Serialization error",
+        "explain": "The consumer can't turn the message's bytes back into data it understands.\n\nIt nearly always follows a change on the producer side — a renamed field, a new date format, XML instead of JSON. The same bytes fail every time, so retrying never helps; the format has to be fixed.",
+        "example": "A producer release changes `\"amount\": 25.00` to `\"amount\": \"25.00 GBP\"`. From that moment every payment message fails with \"cannot parse amount\" and goes to the dead-letter queue."
       }
     ]
   },
   {
     "takeaways": [
-      "A dead-letter queue holds messages that couldn't go the normal route.",
-      "Read the error or reason code, then fix the underlying cause.",
-      "Only then decide to reprocess or discard — and record the outcome."
+      "A dead-letter queue holds messages that couldn't take the normal route.",
+      "Read the error or reason code, then fix the real cause.",
+      "Only then reprocess or discard — and write down what you did."
     ],
     "check": {
       "q": "You find 20 payments in the dead-letter queue. Why fix the cause before reprocessing them?",
       "a": "Reprocessing before the fix would just send them straight back to the dead-letter queue."
     },
-    "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were partly handled.",
+    "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were already partly handled.",
     "context": [
       {
+        "term": "Dead-letter queue (in practice)",
+        "explain": "A holding area for messages that couldn't be delivered or processed, so they're kept for investigation instead of lost or blocking others.\n\nIt only helps if someone notices. Set an alert for when its depth goes above zero — every message there is business work that hasn't happened.",
+        "analogy": "The returned-mail shelf at a sorting office. Letters with bad addresses are put there instead of being binned — but someone has to check the shelf, or they sit there forever.",
+        "example": "An alert fires: `DEAD.LETTER` depth is 20. Support opens them: all 20 have reason \"queue not found\" for `PAYMENTS.NEW`, which was accidentally deleted in last night's change."
+      },
+      {
+        "term": "Dead-letter topic (Kafka)",
+        "explain": "Kafka has no built-in dead-letter queue. Instead, tools built on Kafka (such as Kafka Connect or the Spring framework) can be set up to copy failing records to a separate topic, usually named like `orders.DLT`.\n\nIt does the same job: get the bad record out of the way so the rest can be read.",
+        "example": "A Spring consumer fails on one `orders` record three times. Its error handler writes that record to `orders.DLT` and moves on to the next one."
+      },
+      {
         "term": "Reprocess",
-        "explain": "Sending a dead-lettered message back to its normal queue so it's processed again — only safe once the cause is fixed and you're sure it won't duplicate work.",
+        "explain": "Sending a dead-lettered message back to its normal queue so it's processed again.\n\nIt's only safe once the cause is fixed **and** you've checked the message wasn't already partly handled — otherwise you could duplicate work, such as a payment.",
         "code": "const dlq = [{ id: \"PAY-1\", to: \"PAYMENTS.IN\" }];\nconst queues = { \"PAYMENTS.IN\": [] };\n\n// after fixing the cause, move it back to where it belongs\nconst msg = dlq.shift();\nqueues[msg.to].push(msg);\nconsole.log(dlq.length, queues[\"PAYMENTS.IN\"]); // 0 [ { id: 'PAY-1', to: 'PAYMENTS.IN' } ]"
       }
     ]
@@ -58,19 +90,25 @@
   {
     "takeaways": [
       "Retries handle temporary failures without losing messages.",
-      "Start with a short delay, then grow it each attempt.",
+      "Start with a short delay, then make it longer each time.",
       "Cap the retries, dead-letter what still fails, and alert support."
     ],
     "check": {
-      "q": "Why increase the delay between retries rather than retrying instantly?",
-      "a": "Temporary problems need time to clear; instant retries hammer the failing system and loop uselessly."
+      "q": "Why make the delay between retries longer each time rather than retrying instantly?",
+      "a": "Temporary problems need time to clear; instant retries hammer the struggling system and just fail again."
     },
-    "watchOut": "Unlimited retries turn one bad message into an endless processing loop.",
+    "watchOut": "Unlimited retries turn one bad message into an endless loop that wastes processing and can block everything behind it.",
     "context": [
       {
         "term": "Backoff",
-        "explain": "Waiting longer after each failed attempt — often doubling the delay — so a struggling system gets breathing room. Combined with a maximum number of tries.",
+        "explain": "Waiting longer after each failed attempt — often doubling the wait: 1 second, 2, 4, 8.\n\nThis gives a struggling system breathing room to recover, instead of being hit again straight away. It always goes with a maximum number of tries.",
+        "analogy": "Phoning a friend whose line is busy. You don't redial every second — you try again in a minute, then in five, then later. And after a few tries you send a text instead.",
         "code": "const MAX = 4;\nlet delay = 1;                         // seconds\nfor (let attempt = 1; attempt <= MAX; attempt++) {\n  console.log(`attempt ${attempt} failed, wait ${delay}s`);\n  delay *= 2;\n}\nconsole.log(\"give up: send to dead-letter queue, alert support\");\n// waits 1s, 2s, 4s, 8s, then dead-letters"
+      },
+      {
+        "term": "Temporary vs permanent failure",
+        "explain": "- A **temporary** failure goes away by itself: a timeout, a database restarting, a brief network drop. Retrying helps.\n- A **permanent** failure never goes away on its own: bad data, a missing field, a deleted account. Retrying can't help.\n\nRetries are for the first kind; the retry limit and dead-letter queue catch the second.",
+        "example": "\"Database connection timed out\" — retry, and it works 4 seconds later. \"Customer ID not found\" — fails on every retry, so after 5 tries it's dead-lettered for a person to look at."
       }
     ]
   },
@@ -82,27 +120,27 @@
     ],
     "check": {
       "q": "MSMQ message count is steady but the oldest message is 6 hours old. What does that suggest?",
-      "a": "Something is stuck — new messages flow, but that one isn't being processed. Message age catches what count alone hides."
+      "a": "Something is stuck — new messages flow, but that one isn't being processed. Message age catches what the count alone hides."
     },
     "context": [
       {
-        "term": "Metric",
-        "explain": "A number measured regularly over time, like queue depth every minute. Monitoring tools graph metrics and raise alerts when one crosses a threshold.",
+        "term": "Metric and alert",
+        "explain": "A **metric** is a number measured again and again over time, like queue depth every minute.\n\nMonitoring tools draw graphs of metrics and raise an **alert** (an email, a text, a page) when one crosses a set limit — so support hears about a problem before customers do.",
         "example": "Queue depth is normally under 50. An alert is set for depth above 1,000 for 5 minutes. At 8:15 it reaches 1,200 and stays there, so support is paged before customers notice."
       },
       {
         "term": "Uncommitted messages",
-        "explain": "Messages put or got inside a transaction that hasn't committed or backed out yet. If they stay uncommitted for long, an application is probably stuck mid-transaction.",
-        "example": "A consumer gets 10 messages in one transaction, then hangs on a database call. Those 10 stay uncommitted — not processed, but not available to other consumers either — until it commits, backs out or is killed."
+        "explain": "Messages put or got inside a transaction that hasn't finished yet — not committed, not backed out.\n\nWhile they're in that state, no other consumer can take them. If they stay uncommitted for a long time, an application is probably stuck half-way through its work.",
+        "example": "A consumer gets 10 messages in one transaction, then hangs on a database call. Those 10 stay uncommitted — not processed, but not available to other consumers either — until it commits, backs out or is stopped."
       },
       {
         "term": "Under-replicated partition",
-        "explain": "A Kafka partition with fewer up-to-date copies than its replication factor asks for — usually because a broker is down or slow. One more failure could lose data.",
+        "explain": "A Kafka partition with fewer up-to-date copies than it's supposed to have — usually because a broker is down or slow to keep up.\n\nIt still works, but it has less protection: one more failure could lose data.",
         "example": "A partition should have 3 copies. Broker 2 goes down, so only 2 copies are current. Kafka reports it as under-replicated until broker 2 returns and catches up."
       },
       {
         "term": "MSMQ journal",
-        "explain": "An optional MSMQ queue that keeps a copy of messages sent or received, for auditing. If left on and never cleared, it fills up storage.",
+        "explain": "An optional MSMQ feature that keeps a copy of every message sent or received, for checking later (auditing).\n\nThe copies pile up. If journaling is left on and the journal is never cleared, it fills the machine's message storage, and new messages can't be accepted.",
         "example": "Journaling is switched on for `OrderQueue` during an investigation and forgotten. Six months later the server's message storage limit is reached and new orders can't be queued."
       }
     ]
@@ -110,31 +148,47 @@
   {
     "takeaways": [
       "The scenario: the consumer is down but orders keep arriving.",
-      "Think about where messages go and how you'd see them build up.",
-      "Plan for capacity limits, recovery checks and repeated failures."
+      "Think about where messages go and how you'd see them building up.",
+      "Plan for the queue filling up, checking recovery, and repeated failures."
     ],
     "check": {
       "q": "How would you tell whether messages are building up?",
-      "a": "Watch queue depth (or consumer lag in Kafka) — a rising number means they're accumulating."
+      "a": "Watch queue depth (or consumer lag in Kafka) — a rising number means they're piling up."
     },
     "context": [
       {
         "term": "Capacity",
-        "explain": "The most a queue can hold — set as a maximum depth or storage size. Hitting it changes behaviour, so it's part of any outage plan.",
-        "example": "A queue's maximum depth is 50,000 and orders arrive at 500 a minute. With the consumer down, it fills in 100 minutes; after that, new orders are rejected unless overflow is configured."
+        "explain": "The most a queue can hold, set as a maximum number of messages or a storage size.\n\nHitting it changes what happens to new messages — they're rejected or sent elsewhere — so it belongs in any outage plan.",
+        "example": "A queue's maximum depth is 50,000 and orders arrive at 500 a minute. With the consumer down, it fills in 100 minutes; after that, new orders are rejected unless overflow is set up."
+      },
+      {
+        "term": "Structured troubleshooting",
+        "explain": "Working through the message's path in order, instead of guessing:\n\n1. Did the producer send it?\n2. Is it on the queue or topic (depth, lag)?\n3. Is a consumer connected and running?\n4. Is the consumer failing (errors, dead-letter queue)?\n\nThe first step that looks wrong is where to dig.",
+        "example": "Producer logs show sends. Queue depth is 3,000 and rising. `IPPROCS(0)` — no consumer connected. Step 3 is the problem: restart the consumer, then watch depth fall."
       }
     ]
   },
   {
     "takeaways": [
       "Persistent messages wait; rising depth or lag shows the build-up.",
-      "At capacity, puts fail or are redirected, depending on configuration.",
+      "When full, new messages fail or are redirected, depending on settings.",
       "Recovery shows as falling depth; repeat failures go to the dead-letter queue."
     ],
     "check": {
       "q": "The consumer restarts. Depth stops rising but doesn't fall. Has processing resumed?",
-      "a": "Not convincingly — recovery means depth falling as the backlog is worked off; flat depth means it's only keeping pace or stuck."
+      "a": "Not convincingly — recovery means depth falling as the backlog is cleared; flat depth means it's only keeping pace, or stuck."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Queue full (reason code 2053)",
+        "explain": "When an IBM MQ queue reaches its maximum depth, every new put is refused with reason code 2053.\n\nThe producer now sees errors, so the outage has spread from the consumer back to the producer. Depending on setup, messages may instead be redirected — for example to the dead-letter queue.",
+        "example": "`ORDERS.IN` hits its `MAXDEPTH` of 5,000 at 10:40. From then on, the website's order puts fail with 2053 and customers see \"try again later\" until the consumer is back."
+      },
+      {
+        "term": "Why Kafka never gets \"full\"",
+        "explain": "A Kafka topic has no maximum depth. Instead, retention deletes the oldest events once they're too old or the partition gets too big — **whether or not they've been read**.\n\nSo producers never get a \"full\" error. The risk is quieter: a consumer that's down too long finds unread events already gone.",
+        "example": "A topic keeps 3 days of events. The consumer is down for 4 days. Producers never noticed a problem — but the first day's events were deleted before the consumer came back."
+      }
+    ]
   }
 ]

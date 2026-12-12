@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "Tracing renders tells you whether a component re-ran and with which values.",
-      "It shows which components re-render needlessly and slow things down.",
-      "It lets you predict a component's output from its props and state."
+      "Tracing renders tells you if a component ran again, and with which values.",
+      "It shows which components re-render for no reason and slow the page down.",
+      "It lets you predict what a component shows from its props and state."
     ],
     "check": {
       "q": "The screen shows old data after you update state. What's the first thing tracing renders tells you?",
@@ -12,7 +12,8 @@
     "context": [
       {
         "term": "Stale data",
-        "explain": "\"Stale\" means out of date: a value that was correct when it was read but has since changed somewhere else. The screen shows stale data when it's still drawn from an old copy.",
+        "explain": "**Stale** means out of date. A value was correct when it was read, but the real value has changed since.\n\nThe screen shows **stale data** when it's still drawn from that old copy — for example, a component that didn't re-render after the data changed, so it still shows the old number.",
+        "analogy": "A printed train timetable on a station wall. It was right when it was printed, but if a train is rescheduled the poster doesn't update itself. Anyone reading it sees stale data until someone prints a new one — like a component that hasn't re-rendered.",
         "code": "const item = { price: 10 };\nconst shownPrice = item.price; // copy read at this moment\n\nitem.price = 20;               // the real value changes later\nconsole.log(shownPrice);       // 10 — stale\nconsole.log(item.price);       // 20 — current"
       }
     ]
@@ -20,74 +21,82 @@
   {
     "takeaways": [
       "A re-render is React calling your component function again, top to bottom.",
-      "It's not a page reload and not necessarily a visible change.",
-      "React diffs the new output and updates only what changed in the DOM."
+      "It's not a page reload, and nothing visible has to change.",
+      "React compares the new result with the old and updates only what changed."
     ],
     "check": {
       "q": "A component re-renders but returns exactly the same JSX as before. What changes on screen?",
-      "a": "Nothing — React's diff finds no differences, so the DOM isn't touched."
+      "a": "Nothing. React compares the new result with the old one, finds no difference, and leaves the page alone."
     },
     "context": [
       {
         "term": "DOM",
-        "explain": "The Document Object Model: the browser's live version of the page, one object per element (`<p>`, `<button>`…). It's what the user actually sees. React keeps it in sync with what your components return.",
+        "explain": "The **DOM** (Document Object Model) is the browser's live version of the page. Each element — a `<p>`, a `<button>` — is an object the browser can change, and it's what the user actually sees.\n\nReact keeps the DOM in step with what your components return, touching only the parts that differ.",
         "code": "function App() {\n  // React turns this JSX into real DOM elements:\n  // one <div> containing one <p> and one <button>\n  return (\n    <div>\n      <p>Hello</p>\n      <button>OK</button>\n    </div>\n  );\n}"
       },
       {
         "term": "Event handler",
-        "explain": "A function that runs when the user does something — a click, a keypress, typing. You pass it to an element as a prop like `onClick`. Because it's written inside the component, a new copy is created on every render.",
+        "explain": "An **event handler** is a function that runs when the user does something: a click, a key press, typing in a box. You give it to an element as a prop such as `onClick`.\n\nBecause it's written inside the component, it is created again on every render — each render gets its own fresh copy.",
         "code": "function App() {\n  function handleClick() {\n    console.log(\"clicked!\"); // runs on each click\n  }\n  return <button onClick={handleClick}>Click me</button>;\n}"
+      },
+      {
+        "term": "Reconciliation (diffing)",
+        "explain": "After a re-render, React has two descriptions of the screen: the old one and the new one. **Reconciliation** (also called **diffing**) is React comparing them to find what's different.\n\nOnly those differences are applied to the real page. If nothing differs, the page isn't touched at all.\n\nThis is why a re-render is usually cheap: running your function is fast, and changing the actual page is kept to a minimum.",
+        "analogy": "\"Spot the difference\" puzzles: you compare two nearly identical pictures and circle only what changed. React does the same with the old and new UI, then repaints just the circled parts instead of the whole picture.",
+        "code": "// Render 1 returns: <p>Count: 1</p><button>Add</button>\n// Render 2 returns: <p>Count: 2</p><button>Add</button>\n// React's diff: only the <p>'s text changed\n// → updates that text; the <button> is left as it is"
       }
     ]
   },
   {
     "takeaways": [
-      "Re-render triggers: own state change, parent re-render, consumed context change, or a hook.",
-      "Children re-render whenever their parent does, by default.",
-      "New props alone don't cause a re-render — the parent re-rendering does."
+      "Re-render causes: own state changes, parent re-renders, a used context changes, or a hook.",
+      "By default, children re-render every time their parent does.",
+      "New props alone don't trigger it — the parent re-rendering does."
     ],
     "check": {
       "q": "`Parent` updates its own `count` state. `Child` only gets `value=\"static\"`. Does `Child` re-render?",
-      "a": "Yes — children re-render whenever their parent re-renders, even if their props didn't change."
+      "a": "Yes. Children re-render whenever their parent does, even when their own props stayed the same."
     },
-    "watchOut": "Unchanged props don't protect a child — it re-renders anyway unless you add `React.memo`.",
+    "watchOut": "Unchanged props don't stop a child re-rendering. It re-renders with its parent anyway, unless you wrap it in `React.memo`.",
     "context": [
       {
         "term": "State setter",
-        "explain": "The second item `useState` gives you, like `setCount`. Calling it with a new value is how you tell React the state changed — and that's what makes the component re-render.",
+        "explain": "`useState` gives you two things: the current value and a **setter** function, like `count` and `setCount`.\n\nCalling the setter with a new value is how you tell React \"this changed\". React then re-renders the component so the screen shows the new value.\n\nChanging the variable directly (`count = 5`) does nothing — React only notices calls to the setter.",
         "code": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"rendered with\", count);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}\n// Each click calls setCount → App renders again"
       },
       {
         "term": "Context",
-        "explain": "A way to share a value with many components without passing it down as props. A component \"consumes\" a context by reading it with `useContext`, and re-renders whenever that value changes.",
+        "explain": "**Context** is a way to share a value with many components without passing it down through every layer as props — for example the current theme or the logged-in user.\n\nA component **consumes** (reads) a context with `useContext`. Whenever that shared value changes, every component reading it re-renders.",
+        "analogy": "Like the music in a shop: it's played once over the speakers and everyone in the store hears it, instead of the manager walking round handing each person headphones. Change the song, and everyone hears the new one.",
         "code": "const ThemeContext = createContext(\"light\");\n\nfunction Label() {\n  const theme = useContext(ThemeContext); // consumes the context\n  console.log(\"Label rendered with\", theme);\n  return <p>Theme: {theme}</p>;\n}\n\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  return (\n    <ThemeContext.Provider value={theme}>\n      <button onClick={() => setTheme(theme === \"light\" ? \"dark\" : \"light\")}>Switch</button>\n      <Label />\n    </ThemeContext.Provider>\n  );\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Each render sees fixed state values that don't change mid-render.",
-      "Calling a setter schedules a new render; it doesn't change the current variable.",
+      "Each render sees fixed state values that don't change during that render.",
+      "Calling a setter asks for a new render; it doesn't change the current variable.",
       "A handler reads state from the render it was created in."
     ],
     "check": {
       "q": "`count` is 0. The handler logs `count`, calls `setCount(count + 1)`, then logs `count` again. What are the two logs?",
-      "a": "`0` and `0` — this render's `count` never changes; only the next render gets 1."
+      "a": "`0` and `0`. This render's `count` never changes; only the next render gets 1."
     },
-    "watchOut": "Logging state right after calling its setter shows the old value — that's expected, not a bug.",
+    "watchOut": "Logging state right after calling its setter shows the old value. That's normal, not a bug — the new value arrives in the next render.",
     "context": [
       {
-        "term": "Why a handler remembers its render's values",
-        "explain": "Each render runs your component function again, creating new local variables and new handlers. A handler keeps using the variables from the call that created it — a closure — so it sees that render's values, frozen.",
+        "term": "Why a handler sees its render's values",
+        "explain": "Each render runs your component function again, which creates new local variables and new handler functions.\n\nA function keeps access to the variables that existed where it was created. This is called a **closure**.\n\nSo a click handler made during the render where `count` was 0 will always see 0, even after later renders have moved on.",
+        "analogy": "Think of each render as a photo. A handler is drawn into the photo, so it can only see what's in that photo. Taking a new photo (the next render) doesn't change what's in the old one.",
         "code": "function render(count) {\n  return function handleClick() {\n    console.log(\"count is\", count);\n  };\n}\n\nconst handlerFromRender0 = render(0);\nconst handlerFromRender1 = render(1);\nhandlerFromRender0(); // count is 0\nhandlerFromRender1(); // count is 1"
       }
     ]
   },
   {
     "takeaways": [
-      "Plug in the current props and state values.",
-      "Work out every expression in the function body, top to bottom.",
-      "Read the returned JSX — that's the render output."
+      "Fill in the current props and state values.",
+      "Work out every line in the function body, top to bottom.",
+      "Read the JSX it returns — that's what the component shows."
     ],
     "check": {
       "q": "`Message` gets `name=\"ana\"` and `count={5}`. What does it render?",
@@ -96,44 +105,58 @@
     "context": [
       {
         "term": "Synchronously",
-        "explain": "In order, one line after another, with nothing else running in between. The whole component body finishes before React moves on — no line is postponed until later.",
+        "explain": "**Synchronously** means in order, one line after another, with nothing else happening in between.\n\nThe whole component body finishes before React moves on. No line is put aside to run \"later\". So when you trace a component, you can simply read it from top to bottom.",
         "code": "function Message(name, count) {\n  console.log(\"1: start\");\n  const doubled = count * 2;\n  console.log(\"2: doubled is\", doubled);\n  return name.toUpperCase() + \": \" + doubled;\n}\n\nconsole.log(\"3: result\", Message(\"jason\", 3));\n// 1: start\n// 2: doubled is 6\n// 3: result JASON: 6"
       }
     ]
   },
   {
     "takeaways": [
-      "A re-render calls your function; it doesn't mean the DOM changes.",
-      "React diffs new output against old and updates only what changed.",
-      "Re-renders cost a little CPU, not a full page update."
+      "A re-render calls your function; it doesn't mean the page changes.",
+      "React compares new output with old and updates only what changed.",
+      "A re-render costs a little computer work, not a full page refresh."
     ],
     "check": {
       "q": "A list of 10 items re-renders and only item 3's text changed. What does React touch in the real DOM?",
-      "a": "Just item 3's text — diffing finds the one difference and updates only that."
+      "a": "Only item 3's text. Comparing old and new finds that one difference, so that's all React updates."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Diffing in practice",
+        "explain": "React keeps the result of the last render. On the next render it compares the new result with that saved one, element by element.\n\n- Same element, same text → left alone.\n- Same element, different text or attribute → only that piece is updated.\n- Element gone or added → React removes or creates it.\n\nRunning your component function is cheap. Changing the real page is the slower part, so React keeps those changes as small as possible.",
+        "analogy": "Editing a long document with \"Track changes\" on: you don't retype the whole thing, you only change the words that are different. React treats the page the same way.",
+        "code": "// Old render:  <li>Milk</li> <li>Eggs</li> <li>Bread</li>\n// New render:  <li>Milk</li> <li>Eggs</li> <li>Butter</li>\n// React updates the third <li>'s text only.\n// The first two <li> elements are not touched."
+      }
+    ]
   },
   {
     "takeaways": [
-      "`React.memo` skips a re-render when all props are shallowly equal to last time.",
-      "A new object or function prop breaks `memo`, even with identical content.",
-      "Only worth it for expensive, frequently re-rendered components with stable props."
+      "`React.memo` skips a re-render when every prop is the same as last time.",
+      "A new object or function prop defeats `memo`, even with identical content.",
+      "Only worth it for slow, often re-rendered components whose props rarely change."
     ],
     "check": {
       "q": "`Child` is wrapped in `React.memo` and rendered as `<Child user={{ id: 1 }} />`. Does it skip re-renders?",
-      "a": "No — `{ id: 1 }` is a new object every render, so the shallow comparison fails."
+      "a": "No. `{ id: 1 }` is a brand-new object every render, so `memo`'s comparison says the prop changed."
     },
-    "watchOut": "Don't wrap everything in `memo` — the prop comparison has its own cost and rarely pays off for cheap components.",
+    "watchOut": "Don't wrap everything in `memo`. Comparing props costs time too, and for quick, cheap components it rarely pays off.",
     "context": [
       {
         "term": "Shallowly equal",
-        "explain": "Comparing two sets of props one level deep: each prop is checked with `===`. Numbers and strings compare by value, but objects and functions compare by reference — two separately created objects are never equal, even if they look the same.",
+        "explain": "**Shallowly equal** means React compares the props one by one with `===`, without looking inside objects.\n\n- Numbers and strings are compared by value: `\"Jason\" === \"Jason\"` is `true`.\n- Objects, arrays and functions are compared by **reference** — \"is this the very same object?\". Two objects made separately are never equal, even with the same contents.\n\nSo a prop like `{ id: 1 }` written inline counts as \"changed\" on every render.",
+        "analogy": "Two people each holding a printout of the same email: same words, but two separate sheets of paper. `===` asks \"is it the same sheet?\", not \"does it say the same thing?\".",
         "code": "function shallowEqual(a, b) {\n  const keys = Object.keys(a);\n  return keys.length === Object.keys(b).length &&\n    keys.every(k => a[k] === b[k]);\n}\n\nconsole.log(shallowEqual({ name: \"Jason\" }, { name: \"Jason\" })); // true\nconsole.log(shallowEqual({ user: { id: 1 } }, { user: { id: 1 } })); // false — two different objects"
       },
       {
         "term": "`useMemo` and `useCallback`",
-        "explain": "Hooks that keep the same value between renders until their dependencies change. `useMemo` caches a computed value (like an object); `useCallback` caches a function. They give `memo` children the same references each render.",
+        "explain": "Two hooks that hand back the **same** value on every render until something they depend on changes.\n\n- `useMemo` keeps a calculated value, such as an object or a filtered list.\n- `useCallback` keeps a function.\n\nBecause the value is the very same object each time, a `memo` child sees \"no change\" and can skip its re-render.",
         "code": "function App() {\n  const [count, setCount] = useState(0);\n  const square = useMemo(() => count * count, [count]);   // a cached value\n  const add = useCallback(() => setCount(c => c + 1), []); // a cached function\n  return <button onClick={add}>{count} squared is {square}</button>;\n}"
+      },
+      {
+        "term": "`React.memo`",
+        "explain": "`React.memo` wraps a component and adds a check before each re-render: \"are all the props the same as last time?\"\n\nIf yes, React reuses the last result and skips running the component. If any prop differs, it renders as normal.\n\nIt only helps when the props really do stay the same — which is why new objects and functions break it.",
+        "analogy": "A chef who keeps yesterday's plated dish under a cover. If the new order is exactly the same, they serve that one instead of cooking again. If even one detail differs, they cook from scratch.",
+        "code": "const Child = React.memo(function Child({ name }) {\n  console.log(\"Child rendered\");\n  return <div>{name}</div>;\n});\n// <Child name=\"Jason\" /> → renders once, then skips\n// while name stays \"Jason\", even if the parent re-renders"
       }
     ]
   }

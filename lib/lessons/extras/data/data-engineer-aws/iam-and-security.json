@@ -2,65 +2,74 @@
   {
     "takeaways": [
       "A pipeline is a chain of AWS services calling each other.",
-      "IAM decides whether each of those calls is allowed.",
-      "Encryption protects the data as it's stored and as it moves."
+      "IAM decides whether each one of those calls is allowed.",
+      "Encryption protects the data while it's stored and while it's moving."
     ],
     "check": {
       "q": "A Glue job gets `AccessDenied` reading an S3 bucket. What do you inspect first?",
-      "a": "The IAM policies involved — IAM controls every call between services, so one of them is missing an Allow or has a Deny."
+      "a": "The IAM policies involved — IAM checks every call between services, so one is missing an Allow or has a Deny."
     },
     "context": [
       {
         "term": "IAM",
-        "explain": "Identity and Access Management — the AWS service that decides who (a person or a service) can do what (read, write, delete) to which resource. Every AWS request is checked against it.",
+        "explain": "**IAM** (Identity and Access Management) is the AWS service that decides **who** (a person or a service) can do **what** (read, write, delete) to **which** thing (a bucket, a table).\n\nEvery single request made in AWS is checked against it. If IAM says no, you get an `AccessDenied` error.",
+        "analogy": "The key-card system in an office building. Your card opens the doors you need — your floor, the kitchen — and nothing else. Every door checks the card, every time.",
         "example": "A Glue job tries to read `s3://acme-raw/orders/today.json`. Before S3 returns anything, AWS checks the job's IAM permissions. They allow reading `acme-raw`, so the read works. When the same job tries to delete the file, there's no permission for that, and it gets `AccessDenied`."
       },
       {
-        "term": "KMS key",
-        "explain": "KMS (Key Management Service) stores the secret keys used to encrypt data. Data encrypted with a KMS key can only be read by someone who is also allowed to use that key — a second lock on top of S3's permissions.",
-        "example": "An analyst has permission to read files in the data-lake bucket, but not to use its KMS key. Downloading a file fails, because S3 can't decrypt it for them. Once they're granted `kms:Decrypt` on that key, the same download works."
+        "term": "Encryption and KMS keys",
+        "explain": "**Encryption** scrambles data so it's unreadable without the right key.\n\n**KMS** (Key Management Service) is where AWS keeps those keys. If data is encrypted with a KMS key, reading it needs **two** permissions: access to the data itself, and permission to use the key. It's a second lock on top of S3's.",
+        "analogy": "A locked filing cabinet inside a locked room. Getting into the room (S3 permission) isn't enough — you also need the cabinet key (KMS permission).",
+        "example": "An analyst may read files in the data-lake bucket, but not use its KMS key. Downloading a file fails, because S3 can't unscramble it for them. Once they're granted `kms:Decrypt` on that key, the same download works."
       },
       {
         "term": "At rest vs in transit",
-        "explain": "Data at rest is sitting in storage (a disk, an S3 bucket). Data in transit is moving across a network between two systems. Each needs its own protection.",
+        "explain": "Data is in one of two states, and each needs its own protection:\n\n- **At rest** — sitting in storage, like a file in an S3 bucket. Protected by encrypting it on disk.\n- **In transit** — moving across a network between two systems. Protected by sending it over an encrypted connection (HTTPS).",
+        "analogy": "Money in a safe (at rest) versus money in an armoured van on the road (in transit). Both need protecting, but in different ways.",
         "example": "A CSV stored in S3 is at rest — encryption scrambles it on disk. When a Lambda function downloads it, the bytes travelling over the network are in transit — HTTPS scrambles them on the way."
       }
     ]
   },
   {
     "takeaways": [
-      "Users are long-term identities with passwords or access keys; groups hold users.",
-      "Roles have no long-term credentials — whoever assumes one gets temporary credentials.",
-      "AWS services should always use roles, never access keys in code."
+      "Users are long-term identities with passwords or access keys; groups bundle users together.",
+      "Roles have no permanent password — whoever takes one on gets short-lived credentials.",
+      "AWS services should always use roles, never access keys written in code."
     ],
     "check": {
       "q": "A Lambda function needs to write to S3. Should it use an IAM user's access keys or a role?",
-      "a": "A role — services assume it and get temporary credentials, so no long-term keys sit in code."
+      "a": "A role — the service takes it on and gets temporary credentials, so no permanent keys sit in code."
     },
-    "watchOut": "Access keys pasted into a script end up in Git and logs. Give the service a role instead.",
+    "watchOut": "Access keys pasted into a script end up in Git and logs, and keep working until someone deletes them. Give the service a role instead.",
     "context": [
       {
+        "term": "User, group and role",
+        "explain": "Three kinds of identity in IAM:\n\n- **User** — a permanent identity for one person (or an old app), with a password or access keys.\n- **Group** — a bundle of users, so you can give the whole team the same permissions at once.\n- **Role** — a set of permissions with **no** permanent password. A person or a service \"puts it on\" when needed and gets temporary access.",
+        "analogy": "A user is an employee's own staff badge. A role is a visitor badge from reception: anyone allowed can borrow it, it only opens certain doors, and it stops working at the end of the day.",
+        "example": "Ana (a user) is in the `data-engineers` group, which can read the lake. The nightly Glue job has no user at all — it takes on the role `glue-orders-etl` each time it runs."
+      },
+      {
         "term": "Credentials and access keys",
-        "explain": "Credentials are the proof of who you are when calling AWS. An access key is a pair — a key ID plus a secret — that a program sends with each request. Long-term keys work until someone deletes them, so a leaked one is dangerous.",
-        "example": "A developer pastes an access key into a script and pushes it to a public repository. Within minutes, automated bots find it and start using it. Because it's long-term, it keeps working until someone notices and deletes it."
+        "explain": "**Credentials** are the proof of who you are when you call AWS.\n\nAn **access key** is a pair — a key ID plus a secret — that a program sends with every request. Long-term keys keep working until someone deletes them, so a leaked one is very dangerous.",
+        "example": "A developer pastes an access key into a script and pushes it to a public code repository. Within minutes, automated bots find it and start using it. Because it's long-term, it keeps working until someone notices and deletes it."
       },
       {
         "term": "Assuming a role",
-        "explain": "Temporarily taking on a role's permissions. AWS hands back short-lived credentials that expire on their own, typically after an hour, so there's nothing permanent to leak.",
+        "explain": "To **assume** a role means to temporarily take on its permissions.\n\nAWS hands back short-lived credentials that expire by themselves, usually after about an hour. So there's nothing permanent that could leak.",
         "example": "A Glue job starts at 2am and assumes the role `glue-orders-etl`. AWS gives it credentials valid for one hour, which let it read the raw bucket. If someone copied those credentials, they'd stop working by about 3am."
       },
       {
         "term": "Policy",
-        "explain": "A JSON document listing what is allowed or denied. Attaching it to a user, group, role or resource gives that thing those permissions.",
+        "explain": "A **policy** is a JSON document that lists what is allowed or denied.\n\nOn its own it does nothing. You **attach** it to a user, group, role or resource, and that thing then has those permissions.",
         "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": \"s3:GetObject\",\n    \"Resource\": \"arn:aws:s3:::acme-raw/*\"\n  }]\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "A statement has an `Effect`, `Action`s, `Resource`s and optional `Condition`s.",
-      "Everything is denied by default; an explicit `Allow` grants; an explicit `Deny` always wins.",
-      "Identity policies attach to users/roles; resource policies attach to things like buckets."
+      "Each statement has an `Effect`, `Action`s, `Resource`s and optional `Condition`s.",
+      "Everything starts denied; an `Allow` opens access; an explicit `Deny` always wins.",
+      "Identity policies attach to users and roles; resource policies attach to things like buckets."
     ],
     "check": {
       "q": "A role's policy allows `s3:GetObject` on a bucket, but the bucket policy explicitly denies that role. Can it read?",
@@ -69,99 +78,121 @@
     "watchOut": "A role also needs a trust policy saying who may assume it — permissions alone aren't enough.",
     "context": [
       {
+        "term": "How AWS decides: deny, allow, deny wins",
+        "explain": "For every request, AWS follows three rules in order:\n\n1. **Start with no.** Anything not mentioned is denied.\n2. **An `Allow` turns it into yes** — if some policy allows this action on this resource.\n3. **An explicit `Deny` turns it back to no**, whatever any other policy says.\n\nSo one `Deny` anywhere is enough to block access.",
+        "analogy": "A nightclub: you're not on the list, so you don't get in (default deny). Your name on the guest list lets you in (Allow). But if you're on the banned list, it doesn't matter who invited you (explicit Deny).",
+        "example": "A role's own policy allows reading `acme-raw`. The bucket policy says nothing about it → allowed. The security team then adds a bucket policy that denies that role → now blocked, even though the Allow is still there."
+      },
+      {
         "term": "ARN",
-        "explain": "Amazon Resource Name — the unique ID of anything in AWS. For S3, `arn:aws:s3:::acme-raw` is the bucket itself and `arn:aws:s3:::acme-raw/*` means every object inside it.",
+        "explain": "An **ARN** (Amazon Resource Name) is the unique ID of anything in AWS, like a full postal address.\n\nFor S3:\n\n- `arn:aws:s3:::acme-raw` — the bucket itself\n- `arn:aws:s3:::acme-raw/*` — every object (file) inside it\n- `arn:aws:s3:::acme-raw/orders/*` — only files under `orders/`",
         "example": "`arn:aws:s3:::acme-raw/orders/*` covers `orders/2026-12-01.json` and `orders/2026-12-02.json` in bucket `acme-raw`, but not `customers/list.json`, and not the bucket `acme-raw` itself."
       },
       {
         "term": "Trust policy",
-        "explain": "A policy on a role that says who is allowed to assume it — for example \"the Glue service\". It's separate from the permissions policy, which says what the role can do once assumed.",
+        "explain": "A role has two separate policies:\n\n- the **trust policy** says **who** is allowed to assume the role — for example \"the Glue service\";\n- the **permissions policy** says **what** the role can do once assumed.\n\nWithout the trust policy, nobody can use the role, however many permissions it has.",
+        "analogy": "A company car: the insurance list says who may drive it (trust policy); the car itself decides where it can go (permissions).",
         "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": { \"Service\": \"glue.amazonaws.com\" },\n    \"Action\": \"sts:AssumeRole\"\n  }]\n}"
       },
       {
-        "term": "Cross-account access",
-        "explain": "Companies often use several AWS accounts (for example, one per team). A resource-based policy such as a bucket policy can name a role from another account, letting it in without copying data.",
+        "term": "Resource policies and cross-account access",
+        "explain": "Most policies are attached to an identity (a user or role). A **resource policy** is attached to the thing being accessed instead — an S3 **bucket policy** is the common one.\n\nCompanies often run several AWS accounts, one per team. A bucket policy can name a role from **another** account and let it in, without copying the data.",
         "example": "The analytics account's role `reporting` needs files in the data team's bucket. The data team adds a bucket policy allowing that role `s3:GetObject`. The analytics account also allows the role to read that bucket in its own policy, and the access works."
       }
     ]
   },
   {
     "takeaways": [
-      "Grant only the actions and resources a job needs — never `s3:*` on `*`.",
-      "`s3:ListBucket` uses the bucket ARN; `s3:GetObject` uses `bucket/key` ARNs.",
+      "Grant only the actions and resources a job really needs — never `s3:*` on `*`.",
+      "`s3:ListBucket` uses the bucket's ARN; `s3:GetObject` uses `bucket/key` ARNs.",
       "One role per pipeline; trim unused permissions with Access Analyzer."
     ],
     "check": {
       "q": "Why give each pipeline its own role instead of one shared role?",
-      "a": "If one job is compromised, it can only reach that pipeline's resources, not everything."
+      "a": "If one job is hacked or buggy, it can only reach that pipeline's data, not everything."
     },
     "context": [
       {
         "term": "Least privilege",
-        "explain": "Give each identity the smallest set of permissions it needs to do its job, and nothing more. If it's ever misused, the damage is limited to that small set.",
-        "example": "A job only reads `acme-raw/orders/` and writes `acme-curated/orders/`. With `s3:*` on `*`, a bug could delete every bucket in the account. With just those two permissions, the worst it can do is write bad files to one prefix."
+        "explain": "**Least privilege** means giving each identity the smallest set of permissions it needs to do its job — and nothing more.\n\nIf it's ever misused (a bug, a leaked credential), the damage is limited to that small set.",
+        "analogy": "A house-sitter gets the front-door key, not the key to your safe. If they lose the key, the worst case is the front door.",
+        "example": "A job only reads `acme-raw/orders/` and writes `acme-curated/orders/`. With `s3:*` on `*`, a bug could delete every bucket in the account. With just those two permissions, the worst it can do is write bad files to one folder."
       },
       {
-        "term": "Last-accessed data",
-        "explain": "IAM records when each permission a role has was last actually used. Permissions unused for months are safe candidates to remove.",
+        "term": "Bucket ARN vs object ARN",
+        "explain": "S3 actions work on two different levels, and each needs the matching ARN:\n\n- **Bucket-level** actions, like `s3:ListBucket` (\"show me what's in here\"), use the bucket ARN: `arn:aws:s3:::acme-raw`.\n- **Object-level** actions, like `s3:GetObject` (\"give me this file\"), use object ARNs: `arn:aws:s3:::acme-raw/*`.\n\nMix them up and the permission silently grants nothing.",
+        "example": "A policy grants `s3:ListBucket` on `arn:aws:s3:::acme-raw/*`. Listing the bucket still fails, because that ARN means \"the files\", not \"the bucket\". Changing it to `arn:aws:s3:::acme-raw` fixes it."
+      },
+      {
+        "term": "Last-accessed data and Access Analyzer",
+        "explain": "IAM records when each permission a role has was **last actually used**. Permissions that haven't been touched in months are safe to remove.\n\n**IAM Access Analyzer** goes further: it can point out resources shared outside your account, and suggest a tighter policy based on what a role really did.",
         "example": "A role holds permissions for S3, DynamoDB and SQS. Last-accessed data shows S3 used daily, but DynamoDB and SQS never used in 180 days. You remove those two, and the pipeline keeps running."
       }
     ]
   },
   {
     "takeaways": [
-      "S3 encrypts new objects by default (SSE-S3); SSE-KMS uses your own key.",
-      "SSE-KMS adds a CloudTrail audit trail and needs `kms:Decrypt` to read.",
-      "Enforce TLS in transit; keep secrets in Secrets Manager or Parameter Store."
+      "S3 encrypts new files by default (SSE-S3); SSE-KMS uses a key you control.",
+      "SSE-KMS logs every use of the key and needs `kms:Decrypt` to read.",
+      "Force HTTPS for data on the move; keep passwords in Secrets Manager or Parameter Store."
     ],
     "check": {
       "q": "What does the example bucket policy do to a plain-HTTP request?",
-      "a": "Denies it — `aws:SecureTransport` is `false` without TLS, and the `Deny` applies to every principal and action."
+      "a": "Denies it — `aws:SecureTransport` is `false` without TLS, and the `Deny` covers everyone and every action."
     },
     "watchOut": "With SSE-KMS, read access to the bucket isn't enough — the role also needs `kms:Decrypt` on the key.",
     "context": [
       {
+        "term": "SSE-S3 vs SSE-KMS",
+        "explain": "Both encrypt files stored in S3 (**SSE** = server-side encryption: S3 does it for you).\n\n- **SSE-S3** — S3 manages the key completely. On by default; nothing to set up.\n- **SSE-KMS** — uses a KMS key **you** control. Reading needs `kms:Decrypt` on that key too, and every use of the key is logged.\n\nSSE-KMS gives more control and an audit trail, at the cost of one more permission to manage.",
+        "example": "Raw clickstream logs use SSE-S3 — fine and free. The `customers` folder with emails and addresses uses SSE-KMS, so only roles allowed on that key can read it, and every read is recorded."
+      },
+      {
         "term": "TLS / HTTPS",
-        "explain": "TLS (Transport Layer Security) encrypts data travelling over a network. HTTPS is ordinary web traffic sent over TLS. Without it, anyone on the network path could read the data.",
+        "explain": "**TLS** (Transport Layer Security) encrypts data while it travels over a network. **HTTPS** is ordinary web traffic sent over TLS — the padlock in your browser.\n\nWithout it, anyone on the network path could read the data as it passes by.",
+        "analogy": "Sending a letter in a sealed envelope (HTTPS) instead of on a postcard (HTTP) that every postal worker can read.",
         "example": "`https://acme-raw.s3.amazonaws.com/orders.csv` sends the file encrypted with TLS. The same file fetched over `http://` travels as readable text, and the bucket policy in this section would refuse that request."
       },
       {
         "term": "Audit trail (CloudTrail)",
-        "explain": "CloudTrail logs API calls in your account: who did what, to which resource, and when. With SSE-KMS, every use of the key to decrypt data shows up there.",
+        "explain": "**CloudTrail** keeps a log of actions in your AWS account: who did what, to which resource, and when.\n\nWith SSE-KMS, every time the key is used to unscramble data, that shows up too — so you can always answer \"who read this file?\".",
         "example": "A customer file was read at 03:12 on Sunday. CloudTrail shows a `kms:Decrypt` call at 03:12 by the role `nightly-report`, so you know exactly which job opened it."
       },
       {
         "term": "Secrets Manager / Parameter Store",
-        "explain": "AWS services that store passwords, API keys and connection strings securely. Your code asks for the secret at runtime, so it never appears in the source code or a config file.",
-        "example": "A Glue job needs the warehouse password. Instead of writing it in the script, it fetches the secret `prod/redshift/etl` when it starts. Rotating the password then means updating one secret — no code changes or redeploys."
+        "explain": "Two AWS services that store passwords, API keys and connection details securely.\n\nYour code asks for the secret while it runs, so the password never appears in the code or a config file — places that get copied into Git, logs and backups where many people can read them.",
+        "analogy": "A key safe by the door with a code, instead of a key under the doormat. The key is still available when needed, but not lying where anyone can pick it up.",
+        "example": "A Glue job needs the warehouse password. Instead of writing it in the script, it fetches the secret `prod/redshift/etl` when it starts. Changing the password then means updating one secret — no code changes."
       }
     ]
   },
   {
     "takeaways": [
       "VPC endpoints keep traffic to AWS services off the public internet.",
-      "CloudTrail audits calls; Lake Formation controls table- and column-level access.",
-      "Missing `kms:Decrypt`, explicit Denies and wrong `ListBucket` ARNs are classic failures."
+      "CloudTrail records who did what; Lake Formation controls access to tables and columns.",
+      "Missing `kms:Decrypt`, an explicit Deny, or the wrong `ListBucket` ARN are classic failures."
     ],
     "check": {
-      "q": "A role can list a KMS-encrypted bucket's objects but every download fails. What's the likely missing permission?",
+      "q": "A role can list a KMS-encrypted bucket's files but every download fails. What's the likely missing permission?",
       "a": "`kms:Decrypt` on the bucket's KMS key — listing doesn't need it, reading does."
     },
     "watchOut": "`s3:ListBucket` on `arn:aws:s3:::bucket/*` grants nothing — it must use the bucket ARN without `/*`.",
     "context": [
       {
         "term": "VPC endpoint",
-        "explain": "A VPC is your own private network inside AWS. A VPC endpoint is a private doorway from that network straight to a service like S3, so traffic never goes out over the public internet.",
-        "example": "An EC2 server in a private network copies 50 GB to S3 every night. Without an endpoint, that traffic needs a route out to the internet. With an S3 endpoint, it goes directly to S3 inside AWS's network."
+        "explain": "A **VPC** (Virtual Private Cloud) is your own private network inside AWS.\n\nA **VPC endpoint** is a private doorway from that network straight to a service like S3. Traffic goes directly inside AWS and never travels over the public internet.",
+        "analogy": "An internal corridor between two buildings on the same campus, so you don't have to walk out onto the public street to get from one to the other.",
+        "example": "A server in a private network copies 50 GB to S3 every night. Without an endpoint, that traffic needs a route out to the internet. With an S3 endpoint, it goes directly to S3 inside AWS's network."
       },
       {
         "term": "SCP",
-        "explain": "Service Control Policy — a rule set by the organisation that owns several AWS accounts. It caps what anyone in an account can do, so an explicit Deny there overrides any Allow you grant inside the account.",
+        "explain": "An **SCP** (Service Control Policy) is a rule set by the organisation that owns several AWS accounts.\n\nIt puts a ceiling on what anyone in an account can do. An explicit Deny in an SCP overrides any Allow you give inside the account — even to an administrator.",
+        "analogy": "Company-wide rules from head office: your manager can let you work from home, but if head office says \"no travel abroad\", your manager can't overrule that.",
         "example": "The company's SCP denies all actions outside the EU regions. You give a role full S3 access, then try to create a bucket in `us-east-1`. It fails with `AccessDenied`, because the SCP's Deny wins."
       },
       {
-        "term": "Fine-grained permissions",
-        "explain": "Permissions narrower than \"the whole bucket\" — down to specific tables, columns or rows. Lake Formation provides this for data-lake tables.",
+        "term": "Fine-grained permissions (Lake Formation)",
+        "explain": "S3 permissions work on whole files and folders. Sometimes you need something narrower — access to specific **tables**, **columns** or even **rows**.\n\n**Lake Formation** adds this on top of the data lake, so different people can see different parts of the same files.",
         "example": "The `customers` table has `name`, `email` and `city` columns. Lake Formation lets the marketing analysts read `city` but not `email`, even though all three columns live in the same files in S3."
       }
     ]

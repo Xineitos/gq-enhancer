@@ -2,7 +2,7 @@
   {
     "takeaways": [
       "`{ ...state, theme: \"dark\" }` makes a new object with one change.",
-      "`{ ...defaults, ...userPreferences }` lets user settings win.",
+      "`{ ...defaults, ...userPreferences }` lets the user's settings win.",
       "`...messages` collects any number of arguments into an array."
     ],
     "check": {
@@ -11,61 +11,81 @@
     },
     "context": [
       {
-        "term": "Immutable / mutate",
-        "explain": "To mutate is to change a value in place. Working immutably means never changing the original — you make a new copy with the change instead. React relies on this to notice that state has changed.",
+        "term": "Spread vs rest — same dots, opposite jobs",
+        "explain": "Both are written `...`, but they do opposite things:\n\n- **Spread** unpacks: it takes one array or object and spreads its contents out — `[...a, 4]`, `{ ...user }`, `f(...nums)`.\n- **Rest** gathers: it collects several leftover items into one array or object — `function f(...args)`, `const [x, ...others] = list`.\n\nRule of thumb: on the right of `=` or in a call, it's spread. In a parameter list or on the left of `=`, it's rest.",
+        "analogy": "Spread is tipping a bag of shopping out onto the table. Rest is sweeping whatever's left on the table back into one bag.",
+        "code": "const nums = [1, 2, 3];\nconsole.log(Math.max(...nums));   // 3 — spread: unpack into arguments\n\nfunction gather(...all) { return all; }\nconsole.log(gather(1, 2, 3));     // [ 1, 2, 3 ] — rest: collect into an array"
+      },
+      {
+        "term": "Immutable and mutate",
+        "explain": "To **mutate** a value is to change it in place.\n\nWorking **immutably** means never changing the original. Instead, you make a new copy with the change in it.\n\nReact relies on this: it notices a change by checking whether it's been given a **new** object. Edit the old object in place and React thinks nothing happened, so the screen doesn't update.",
+        "analogy": "Editing a shared document versus saving \"version 2\". If you overwrite the original, nobody can tell what changed. A new version makes the change obvious.",
         "code": "const state = { theme: \"light\", lang: \"en\" };\n\nconst next = { ...state, theme: \"dark\" }; // new object — original untouched\nconsole.log(state.theme);  // light\nconsole.log(next.theme);   // dark\nconsole.log(state === next); // false — React sees a new object"
       },
       {
         "term": "Reducer",
-        "explain": "A function that takes the current state and an action describing what happened, and returns the new state — without changing the old one.",
+        "explain": "A **reducer** is a function that takes the current state plus an **action** (a small object describing what happened), and returns the new state.\n\nIt never changes the old state — it always returns a fresh object. Spread is how it copies everything that didn't change.",
         "code": "function reducer(state, action) {\n  if (action.type === \"setTheme\") return { ...state, theme: action.theme };\n  return state;\n}\nconst s1 = { theme: \"light\" };\nconst s2 = reducer(s1, { type: \"setTheme\", theme: \"dark\" });\nconsole.log(s1.theme, s2.theme); // light dark"
       },
       {
         "term": "Variadic function",
-        "explain": "A function that accepts any number of arguments. `console.log` is one: you can pass it one value or ten.",
+        "explain": "A **variadic** function accepts any number of arguments.\n\n`console.log` is one: you can pass it one value or ten. Rest parameters (`...items`) are how you write your own.",
         "code": "function count(...items) {\n  return items.length + \" items\";\n}\nconsole.log(count(\"a\"));           // 1 items\nconsole.log(count(\"a\", \"b\", \"c\")); // 3 items"
       }
     ]
   },
   {
     "takeaways": [
-      "`...` spreads an iterable out into separate elements.",
+      "`...` spreads an array (or any iterable) out into separate items.",
       "Use it to copy arrays, merge them, or pass items as arguments.",
-      "It's a shallow copy — nested objects are shared, not duplicated."
+      "It's a shallow copy — objects inside are shared, not duplicated."
     ],
     "check": {
       "q": "What does `Math.max(...[4, 9, 2])` return, and what does `...` do here?",
       "a": "`9` — spread turns the array into three separate arguments: `Math.max(4, 9, 2)`."
     },
-    "watchOut": "`[...a]` copies the array, but any objects inside are still the same objects.",
+    "watchOut": "`[...a]` copies the array, but any objects inside are still the same objects — change one and both arrays see it.",
     "context": [
       {
-        "term": "Shallow copy",
-        "explain": "A copy of only the outer layer. The new array is separate, but any objects inside it are the very same objects as in the original — not copies of them.",
-        "code": "const original = [{ n: 1 }, { n: 2 }];\nconst copy = [...original];\n\ncopy.push({ n: 3 });\nconsole.log(original.length); // 2 — outer arrays are separate\n\ncopy[0].n = 99;\nconsole.log(original[0].n);   // 99 — the inner object is shared"
+        "term": "Iterable",
+        "explain": "An **iterable** is anything you can go through one item at a time: arrays, strings, Sets, Maps and generators.\n\nArray spread `[...x]` works on any of them.",
+        "code": "console.log([...\"hey\"]);              // [ 'h', 'e', 'y' ]\nconsole.log([...new Set([1, 1, 2])]); // [ 1, 2 ]"
       },
       {
         "term": "Reference",
-        "explain": "A variable holding an object doesn't hold the object itself — it holds a pointer to where the object lives. Two variables can point at the same object, so a change through one shows through the other.",
+        "explain": "A variable holding an object doesn't hold the object itself. It holds a **reference** — a pointer to where the object lives in memory.\n\nSo two variables can point at the same object. A change made through one shows up through the other, because there's only one object.",
+        "analogy": "Two people with the same house address written on paper. If one of them paints the front door red, the other finds a red door too — it's the same house.",
         "code": "const a = { score: 1 };\nconst b = a;        // b points at the same object\nb.score = 5;\nconsole.log(a.score); // 5\nconsole.log(a === b); // true — one object, two names"
+      },
+      {
+        "term": "Shallow copy",
+        "explain": "A **shallow copy** copies only the outer layer.\n\nThe new array is separate — adding or removing items doesn't affect the original. But any objects **inside** it are the very same objects as in the original, not copies of them.",
+        "analogy": "Photocopying your contacts list. The paper is new, and you can cross names off your copy. But the people on it are the same people — if one moves house, both lists now point to someone who's moved.",
+        "code": "const original = [{ n: 1 }, { n: 2 }];\nconst copy = [...original];\n\ncopy.push({ n: 3 });\nconsole.log(original.length); // 2 — outer arrays are separate\n\ncopy[0].n = 99;\nconsole.log(original[0].n);   // 99 — the inner object is shared"
       }
     ]
   },
   {
     "takeaways": [
       "Object spread copies an object's own properties into a new one.",
-      "When keys clash, the later property wins.",
+      "When keys clash, the property written later wins.",
       "It's the standard way to make an updated copy of state."
     ],
     "check": {
       "q": "`{ ...{ a: 1 }, a: 2 }` versus `{ a: 2, ...{ a: 1 } }` — what's `a` in each?",
       "a": "`2` then `1` — whichever comes later wins."
     },
-    "watchOut": "Order matters: put the overrides after the spread, not before it.",
+    "watchOut": "Order matters: put the overrides after the spread. Written before it, they get overwritten by the spread values.",
     "context": [
       {
+        "term": "Later properties win",
+        "explain": "An object can't have the same key twice. When spreading creates a clash, JavaScript works left to right and the **last** value written for that key is the one kept.\n\nThat's why defaults go first and the user's choices go after.",
+        "analogy": "Sticky notes on a fridge: if a newer note says \"Dinner at 7\" on top of an older \"Dinner at 6\", you go by the one on top.",
+        "code": "const defaults = { theme: \"dark\", lang: \"en\" };\nconst user = { theme: \"light\" };\nconsole.log({ ...defaults, ...user }); // { theme: 'light', lang: 'en' }\nconsole.log({ ...user, ...defaults }); // { theme: 'dark', lang: 'en' }"
+      },
+      {
         "term": "Own enumerable properties",
-        "explain": "\"Own\" means stored on the object itself, not inherited from its prototype. \"Enumerable\" means it shows up when you list or loop over the properties — normal properties you create are. Spread copies only these.",
+        "explain": "Spread copies only an object's **own enumerable** properties:\n\n- **Own** — stored on the object itself, not borrowed from its prototype (so class methods aren't copied).\n- **Enumerable** — shows up when you list the object's properties. Normal properties you create always are.",
         "code": "class User {\n  constructor() { this.name = \"Ana\"; } // own property\n  greet() { return \"hi\"; }             // on the prototype, not own\n}\nconst copy = { ...new User() };\nconsole.log(copy);       // { name: 'Ana' }\nconsole.log(copy.greet); // undefined — not copied"
       }
     ]
@@ -73,23 +93,29 @@
   {
     "takeaways": [
       "`...name` in a parameter list gathers the leftover arguments.",
-      "It gives a real array, with `reduce`, `forEach` and the rest.",
+      "It gives a real array, so `reduce`, `forEach` and the rest all work.",
       "It must be the last parameter."
     ],
     "check": {
       "q": "`log(\"INFO\", \"starting\", \"ready\")` — what's in `messages`?",
       "a": "`[\"starting\", \"ready\"]` — `level` takes `\"INFO\"` and the rest collects what's left."
     },
-    "watchOut": "`function f(...a, b)` is a `SyntaxError` — rest must come last.",
+    "watchOut": "`function f(...a, b)` is a `SyntaxError` — rest must come last, or there'd be nothing left for `b`.",
     "context": [
       {
-        "term": "`arguments` object",
-        "explain": "An older, built-in array-like object available inside regular functions that holds every argument passed. It isn't a real array, so methods like `reduce` don't work on it directly.",
+        "term": "Rest parameter",
+        "explain": "`function log(level, ...messages)` means: the first argument goes into `level`, and **every argument after it** is collected into an array called `messages`.\n\nIf no extra arguments are passed, `messages` is simply an empty array.",
+        "analogy": "Seating a group at a restaurant: the first person gets the named seat at the head of the table, and everyone else sits along the bench, however many there are.",
+        "code": "function log(level, ...messages) {\n  console.log(level, messages);\n}\nlog(\"INFO\", \"starting\", \"ready\"); // INFO [ 'starting', 'ready' ]\nlog(\"WARN\");                      // WARN []"
+      },
+      {
+        "term": "The old `arguments` object",
+        "explain": "Before rest parameters existed, regular functions had a built-in `arguments` object holding every argument passed.\n\nIt looks like an array but isn't one, so methods like `reduce` and `forEach` don't work on it directly. Rest parameters give you a real array instead.",
         "code": "function oldWay() {\n  console.log(arguments.length);         // 3\n  console.log(Array.isArray(arguments)); // false\n}\noldWay(1, 2, 3);\n\nfunction newWay(...args) {\n  console.log(Array.isArray(args));      // true\n}\nnewWay(1, 2, 3);"
       },
       {
         "term": "`reduce`",
-        "explain": "An array method that combines all items into one value. It runs your function on each item, carrying a running total (the accumulator) from one step to the next.",
+        "explain": "`reduce` combines every item in an array into one value, like a total.\n\nIt runs your function on each item in turn, carrying a running result (the **accumulator**, `acc`) from one step to the next. The second argument (`0` below) is where the running result starts.",
         "code": "const nums = [1, 2, 3, 4];\nconst total = nums.reduce((acc, n) => acc + n, 0); // 0 is the starting total\nconsole.log(total); // 10"
       }
     ]
@@ -97,36 +123,49 @@
   {
     "takeaways": [
       "Rest in destructuring gathers whatever you didn't name.",
-      "In arrays it collects leftover elements into a new array.",
+      "In arrays it collects leftover items into a new array.",
       "In objects it collects leftover properties into a new object."
     ],
     "check": {
       "q": "`const { a, ...others } = { a: 1, b: 2, c: 3 };` — what is `others`?",
       "a": "`{ b: 2, c: 3 }` — every property not pulled out by name."
     },
-    "context": []
+    "watchOut": "Rest must be last in the pattern — `const [...all, last] = list` is a `SyntaxError`.",
+    "context": [
+      {
+        "term": "Removing a property with rest",
+        "explain": "A handy trick: pull out the property you **don't** want by name, and rest collects everything else into a new object.\n\nThe original object isn't changed, which fits the immutable style React needs.",
+        "analogy": "Clearing out a drawer: take out the one thing you want rid of, and everything still in the drawer is what you keep.",
+        "code": "const user = { name: \"Ana\", password: \"secret\", role: \"admin\" };\nconst { password, ...safeUser } = user;\nconsole.log(safeUser); // { name: 'Ana', role: 'admin' }\nconsole.log(user.password); // secret — original unchanged"
+      }
+    ]
   },
   {
     "takeaways": [
       "Spread copies only the top level of an object.",
-      "Changing a nested value through the copy changes the original.",
+      "Changing a nested value through the copy changes the original too.",
       "Spread again at every level you change."
     ],
     "check": {
       "q": "`copy = { ...original }; copy.address.city = \"London\";` — what's `original.address.city`?",
       "a": "`\"London\"` — `address` is one shared object, so the original changed too."
     },
-    "watchOut": "Shallow copies cause silent React bugs: editing a nested object through the copy also changes the old state, and nothing comparing it sees a change.",
+    "watchOut": "Shallow copies cause silent React bugs: editing a nested object through the copy also changes the old state, so React sees no change.",
     "context": [
       {
         "term": "Nested object",
-        "explain": "An object stored as a property inside another object, like `address` inside a user. Spread copies the reference to it, not the object itself.",
+        "explain": "A **nested object** is an object stored inside another object, like `address` inside a user.\n\nSpread copies the **reference** to it, not the object itself. To get a separate copy, spread that level too: `address: { ...user.address }`.",
         "code": "const user = { name: \"Jason\", address: { city: \"Kingston\" } };\nconst copy = { ...user };\nconsole.log(copy.address === user.address); // true — same nested object\n\nconst fixed = { ...user, address: { ...user.address } };\nconsole.log(fixed.address === user.address); // false — its own copy now"
       },
       {
         "term": "React state",
-        "explain": "The data a React component remembers between screen updates. React decides whether to redraw by checking if the state object is a new object, so changes must create new objects rather than edit old ones.",
+        "explain": "**State** is the data a React component remembers between screen updates — a counter, a form's text, the logged-in user.\n\nTo decide whether to redraw, React checks whether the state is a **different object** from before (`===`), not whether its contents changed. So every update must create a new object rather than edit the old one.",
         "code": "// React-style check: is it a different object?\nconst prev = { count: 1 };\n\nprev.count = 2;              // edited in place\nconsole.log(prev === prev);  // true — React would see \"no change\"\n\nconst next = { ...prev, count: 3 };\nconsole.log(next === prev);  // false — React redraws"
+      },
+      {
+        "term": "`memo` and effect dependencies",
+        "explain": "React has tools that skip work when their inputs haven't changed:\n\n- `memo` skips redrawing a component.\n- An effect (`useEffect`) only re-runs when something in its **dependency list** changes.\n\nBoth decide \"changed?\" by checking for a new object. If you edited `address` in place, it's still the same object, so they wrongly skip the update.",
+        "example": "A map component is wrapped in `memo` and receives `user.address`. You change the city by editing `address` in place.\n\nThe map gets the same `address` object as before, so `memo` skips redrawing — and the map keeps showing the old city."
       }
     ]
   }

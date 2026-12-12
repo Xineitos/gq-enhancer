@@ -9,7 +9,13 @@
       "q": "An employee tries to approve their own $90,000 payment. What should stop them?",
       "a": "Maker-checker — the person who creates a payment can't also approve it."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Insider threat",
+        "explain": "Harm caused by people inside the organisation — employees or contractors — who misuse the access they've been given, on purpose or by mistake.\n\nThey're dangerous because they're already past the outer defences (logins, firewalls). That's why banks also need controls on what each person can do alone, and logs of what they did.",
+        "example": "A payments clerk with access to the system sets up a fake supplier and tries to pay it $90,000. Outside attackers would need to break in first; the clerk is already in — which is why the payment needs a second person's approval."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -31,6 +37,12 @@
         "term": "Kinds of proof (factors)",
         "explain": "MFA combines different types of proof: something you know (password, PIN), something you have (phone, card) and something you are (fingerprint, face). Two of the same kind don't count as two factors.",
         "example": "Logging in with a password, then approving a prompt on your registered phone, is two factors. A password plus a security question is still only one kind — both are things you know."
+      },
+      {
+        "term": "Encryption",
+        "explain": "Scrambling data with a secret **key** so only someone with the right key can turn it back into readable form.\n\nIt means that even if data is intercepted or stolen, it's useless to the thief without the key.",
+        "analogy": "A letter in a locked box: the postman can carry it and a thief can steal the box, but only the person with the key can read the letter.",
+        "example": "The account number 1234-5678 is stored as something like `x9F!q2@Lm...`. A thief who copies the database sees only the scrambled text."
       }
     ]
   },
@@ -44,7 +56,19 @@
       "q": "Why does maker-checker make fraud harder, not impossible?",
       "a": "One person can't act alone, but two colluding people still could."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Maker-checker",
+        "explain": "A rule that every sensitive action needs two different people: the **maker** creates it, the **checker** reviews and approves it. The system itself blocks the maker from approving their own work.\n\nIt catches honest mistakes (a typo adding an extra zero) and means a fraudster can't act alone.",
+        "analogy": "A bank's safe-deposit box often needs two keys — yours and the bank's — turned together. Neither person can open it alone. Maker-checker gives payments the same two-key protection.",
+        "example": "Clerk A enters a $75,000 supplier payment. It sits as \"awaiting approval\". Manager B checks the invoice and approves. If Clerk A tries to approve it, the system shows \"You can't approve your own payment\"."
+      },
+      {
+        "term": "Collusion",
+        "explain": "Two or more people secretly working together to get around a control. Maker-checker stops one person acting alone, but not two people agreeing to cheat — so banks also rotate duties, review unusual approvals and keep audit trails.",
+        "example": "A clerk and a manager agree to pay a fake supplier and split the money. Maker-checker passes because two people were involved. A later review spots that the same pair approved every payment to this new supplier."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -66,6 +90,12 @@
         "term": "Rotating keys",
         "explain": "Replacing a key with a new one on a schedule, or immediately if it may be exposed. It limits how much data any one key protects and how long a stolen key stays useful.",
         "example": "A bank rotates its data key every 12 months. A key stolen in March only unlocks data encrypted since the last rotation, and stops working for new data at the next one."
+      },
+      {
+        "term": "HSM (hardware security module)",
+        "explain": "A special, tamper-resistant device that stores cryptographic keys and does the encrypting and decrypting inside itself. The keys never leave the device in readable form.\n\nIf someone tries to open or tamper with it, it's designed to wipe its keys. Banks use HSMs for the most sensitive work, such as checking PINs.",
+        "analogy": "Think of a sealed vending machine that can stamp documents with a secret seal. You feed in a document and get it back stamped, but you can never get the seal itself out of the machine.",
+        "example": "You enter your PIN at an ATM. It travels encrypted to the bank, where the HSM checks it against the stored PIN data — inside the HSM. No server or employee ever sees your PIN in plain digits."
       }
     ]
   },
@@ -85,6 +115,12 @@
         "term": "Machine-learning model",
         "explain": "A program that learns patterns from large amounts of past data instead of following rules a person wrote. For fraud, it learns what past fraud looked like and scores new transactions by similarity.",
         "example": "A model trained on 2 million past transactions, 5,000 of them confirmed fraud, learns that new devices plus foreign merchants at night are risky. It gives a new transaction with all three a high score."
+      },
+      {
+        "term": "False positives vs false negatives",
+        "explain": "Every fraud check can be wrong in two ways:\n\n- **False positive** — a genuine transaction is wrongly flagged. The customer is blocked and annoyed.\n- **False negative** — real fraud slips through. The bank or customer loses money.\n\nMaking rules stricter reduces false negatives but increases false positives, and the other way round. Tuning means finding the right balance.",
+        "analogy": "A smoke alarm that goes off every time you make toast is all false positives — soon people ignore it. One that stays silent during a real fire is a false negative. You want one sensitive enough for fires but not for toast.",
+        "example": "A rule blocks all purchases over $500 abroad. It stops 90 frauds a month, but also blocks 3,000 genuine holiday purchases. Raising the limit to $1,500 for long-standing customers cuts the false alarms with little extra fraud."
       }
     ]
   },
@@ -111,8 +147,8 @@
       },
       {
         "term": "Hash chaining",
-        "explain": "A hash is a short fingerprint computed from data; any change to the data changes it. In a hash chain, each record includes the previous record's hash, so altering one breaks every link after it.",
-        "example": "Record 2 stores the hash of record 1, and record 3 stores the hash of record 2. If someone edits record 1, its hash no longer matches what record 2 stored, so the tampering shows."
+        "explain": "A **hash** is a short fingerprint calculated from some data; change even one character and the fingerprint changes completely.\n\nIn a hash chain, each record also stores the previous record's hash. So if someone edits an old record — even if they recalculate its own hash to cover up — the next record still holds the old fingerprint, and the link breaks.",
+        "code": "const { createHash } = require(\"node:crypto\");\nconst hash = (text) => createHash(\"sha256\").update(text).digest(\"hex\").slice(0, 8);\nconst log = [];\nfor (const entry of [\"limit $5,000 by K\", \"limit $50,000 by M\", \"payment released by J\"]) {\n  const prev = log.length ? log[log.length - 1].hash : \"start\";\n  log.push({ entry, prev, hash: hash(prev + entry) });\n}\n// An insider edits record 1 AND recomputes its hash to cover it up\nlog[0].entry = \"limit $500,000 by K\";\nlog[0].hash = hash(log[0].prev + log[0].entry);\n\nlog.forEach((r, i) => {\n  const linked = i === 0 || r.prev === log[i - 1].hash;\n  console.log(i + 1, linked ? \"ok\" : \"chain broken\");\n});\n// 1 ok\n// 2 chain broken  <- record 2 still holds record 1's OLD hash\n// 3 ok"
       }
     ]
   },
@@ -126,6 +162,12 @@
       "q": "An analyst reviews a held payment and wants to release it. Can they do it alone?",
       "a": "No — a second person must approve the release, and both decisions are recorded."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Walking one payment through",
+        "explain": "Follow a single flagged payment through the workflow to check every step has an owner and leaves a record.",
+        "example": "1. A $9,000 transfer to a new payee scores 88 (threshold 80) and is held.\n2. It lands in the analyst queue; Analyst R picks it up.\n3. R calls the customer, who confirms it's genuine. R requests release.\n4. Supervisor T reviews R's notes and approves (maker-checker).\n5. The audit trail records the score, R's call notes, R's request, T's approval and the release time."
+      }
+    ]
   }
 ]

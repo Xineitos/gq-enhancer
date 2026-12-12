@@ -2,171 +2,206 @@
   {
     "takeaways": [
       "Small reusable functions keep pipeline code easy to test.",
-      "Generators process files far bigger than memory.",
-      "Decorators add retries or logging without cluttering the main logic."
+      "Generators let you process files far bigger than your computer's memory.",
+      "Decorators add retries or logging without cluttering the main code."
     ],
     "check": {
       "q": "You need to process a 50 GB file on a machine with 8 GB of RAM. Which feature from this lesson makes that possible?",
-      "a": "A generator — it streams the file one line at a time instead of loading it all."
+      "a": "A generator — it reads the file one line at a time instead of loading all of it."
     },
     "context": [
       {
-        "term": "Backoff",
-        "explain": "Waiting a bit longer after each failed attempt before trying again. It gives a struggling service time to recover instead of hammering it with instant retries.",
-        "example": "An API call fails. The code waits 1 second and retries — fails again. It waits 2 seconds, then 3 seconds. On the third retry the service is back and the call succeeds, about 6 seconds after the first failure."
+        "term": "Flaky",
+        "explain": "Something is **flaky** when it fails now and then for reasons outside your code — a network hiccup, a busy server — and works fine if you simply try again.\n\nCalls to other services over the internet are the classic example, which is why pipelines often retry them automatically.",
+        "code": "import random\nrandom.seed(1)\n\ndef flaky_call():\n    if random.random() < 0.5:\n        raise ConnectionError(\"timeout\")\n    return \"ok\"\n\nfor attempt in range(1, 4):\n    try:\n        print(attempt, flaky_call())\n        break\n    except ConnectionError as e:\n        print(attempt, \"failed:\", e)\n# 1 failed: timeout\n# 2 ok"
       },
       {
-        "term": "Flaky",
-        "explain": "Something that fails now and then for no reason in your code — a network blip, a busy server — and works if you simply try again.",
-        "code": "import random\nrandom.seed(1)\n\ndef flaky_call():\n    if random.random() < 0.5:\n        raise ConnectionError(\"timeout\")\n    return \"ok\"\n\nfor attempt in range(1, 4):\n    try:\n        print(attempt, flaky_call())\n        break\n    except ConnectionError as e:\n        print(attempt, \"failed:\", e)\n# 1 failed: timeout\n# 2 ok"
+        "term": "Backoff",
+        "explain": "**Backoff** means waiting a bit longer after each failed attempt before trying again.\n\nIf a service is struggling, hammering it with instant retries makes things worse. Waiting longer each time gives it a chance to recover.",
+        "analogy": "Calling a friend whose line is busy: you try again in a minute, then in five, then in ten — rather than redialling every second.",
+        "example": "An API call fails. The code waits 1 second and retries — it fails again. It waits 2 seconds, then 3 seconds. On the third retry the service is back and the call succeeds, about 6 seconds after the first failure."
+      },
+      {
+        "term": "Testable code",
+        "explain": "Code is **testable** when you can check each piece on its own, with a tiny made-up input, and see if the output is right.\n\nOne giant script that reads a file, cleans it and writes to S3 is hard to test. Small functions that each do one job — like `clean_row(row)` — are easy: give it a messy row, check the clean one that comes back.",
+        "code": "def clean_row(row):\n    return [v.strip().lower() for v in row]\n\n# a tiny test — no files, no S3 needed\nassert clean_row([\" Ana \", \"PAID\"]) == [\"ana\", \"paid\"]\nprint(\"test passed\")  # test passed"
       }
     ]
   },
   {
     "takeaways": [
-      "A function with no `return` returns `None`.",
-      "`*args` gathers extra positional arguments into a tuple; `**kwargs` gathers named ones into a dict.",
-      "Type hints document intent but Python doesn't enforce them."
+      "A function with no `return` gives back `None`.",
+      "`*args` collects extra unnamed inputs into a tuple; `**kwargs` collects extra named ones into a dict.",
+      "Type hints describe what a value should be, but Python doesn't check them."
     ],
     "check": {
       "q": "`load(\"orders\", 500, \"id\", mode=\"append\")` — what are `columns` and `options`?",
-      "a": "`columns` is `('id',)` and `options` is `{'mode': 'append'}` — extra positional and keyword arguments."
+      "a": "`columns` is `('id',)` and `options` is `{'mode': 'append'}` — the extra unnamed and named inputs."
     },
-    "watchOut": "A type hint like `batch_size: int` won't stop someone passing `\"500\"` — nothing checks it at runtime.",
+    "watchOut": "A type hint like `batch_size: int` won't stop someone passing `\"500\"` — nothing checks it while the code runs.",
     "context": [
       {
         "term": "Parameter vs argument",
-        "explain": "A parameter is the name in the function definition (`table`). An argument is the actual value passed when calling it (`\"orders\"`).",
+        "explain": "Two words for the two ends of a function's inputs:\n\n- A **parameter** is the name in the function's definition — `table` in `def load(table)`.\n- An **argument** is the actual value you pass when calling it — `\"orders\"` in `load(\"orders\")`.",
         "code": "def greet(name):          # name is the parameter\n    print(\"Hi\", name)\n\ngreet(\"Ana\")              # \"Ana\" is the argument — Hi Ana"
       },
       {
         "term": "Positional vs keyword arguments",
-        "explain": "Positional arguments are matched by their order. Keyword arguments are matched by name (`batch_size=50`), so their order doesn't matter.",
+        "explain": "**Positional** arguments are matched up by their order: the first value goes to the first parameter, and so on.\n\n**Keyword** arguments are matched by name, like `batch_size=50`. Their order doesn't matter, and they make calls easier to read.",
         "code": "def load(table, batch_size):\n    print(table, batch_size)\n\nload(\"orders\", 50)                      # orders 50 — by position\nload(batch_size=50, table=\"orders\")     # orders 50 — by name, any order"
       },
       {
+        "term": "`*args` and `**kwargs`",
+        "explain": "These let a function accept any number of extra inputs:\n\n- `*args` gathers extra **unnamed** values into a tuple.\n- `**kwargs` gathers extra **named** values into a dict.\n\nThe names `args` and `kwargs` are just a habit — the `*` and `**` are what matter.",
+        "analogy": "A form with a box marked \"anything else?\" at the bottom. Whatever extra the person writes gets collected there, instead of the form being rejected.",
+        "code": "def show(*args, **kwargs):\n    print(args, kwargs)\n\nshow(1, 2, mode=\"fast\")  # (1, 2) {'mode': 'fast'}\nshow()                   # () {}"
+      },
+      {
         "term": "Type hints",
-        "explain": "Notes like `table: str` or `-> int` that say what type a value should be. Editors and checking tools use them to warn you; Python itself ignores them when running.",
+        "explain": "**Type hints** are notes like `table: str` or `-> int` that say what kind of value is expected or returned.\n\nYour editor and checking tools use them to warn you about mistakes before you run the code. Python itself ignores them while running, so a wrong type slips straight through.",
         "code": "def double(x: int) -> int:\n    return x * 2\n\nprint(double(4))     # 8\nprint(double(\"ab\"))  # abab — no error, the hint isn't enforced"
       }
     ]
   },
   {
     "takeaways": [
-      "Variables assigned in a function are local to it.",
-      "A closure keeps enclosing variables alive after the outer function returns.",
-      "`nonlocal` lets you assign to an outer variable; `lambda` is a one-expression function."
+      "Variables created inside a function only exist inside that function.",
+      "A closure is an inner function that keeps the outer function's variables after it ends.",
+      "`nonlocal` lets you change an outer variable; `lambda` is a one-line function with no name."
     ],
     "check": {
       "q": "`to_cents = make_multiplier(100)` — how does `to_cents(2.5)` still know `factor` is 100?",
-      "a": "`multiply` is a closure: it captured `factor` from `make_multiplier` and keeps it after that call ends."
+      "a": "`multiply` is a closure: it held on to `factor` from `make_multiplier` and keeps it after that call ended."
     },
-    "watchOut": "Assigning to an outer variable inside a function creates a new local one — unless you declare it `nonlocal` or `global`.",
+    "watchOut": "Assigning to an outer variable inside a function creates a new local one instead — unless you declare it `nonlocal` or `global`.",
     "context": [
       {
-        "term": "Local and enclosing scope",
-        "explain": "Scope is where a variable can be seen. A local variable exists only inside its function. The enclosing scope is the outer function around a nested one — the inner function can read it.",
+        "term": "Scope (local and enclosing)",
+        "explain": "**Scope** is the area of code where a variable can be seen.\n\n- A **local** variable is created inside a function and only exists there. Outside, Python doesn't know it (`NameError`).\n- When one function is written inside another, the outer one is the **enclosing** scope. The inner function can read its variables.",
+        "analogy": "Rooms in a house: things in your bedroom are local to it. From your bedroom you can still see what's in the hallway outside (the enclosing scope), but people in the hallway can't see into your room.",
         "code": "def outer():\n    msg = \"from outer\"      # enclosing scope for inner\n    def inner():\n        print(msg)          # reads it\n    inner()\n\nouter()                     # from outer\nprint(msg)                  # NameError: name 'msg' is not defined"
       },
       {
+        "term": "Closure",
+        "explain": "Normally a function's variables disappear when it finishes. But if it creates an inner function that uses them, the inner function **keeps** them alive. That inner function plus its remembered variables is a **closure**.\n\nThat's how `make_multiplier(100)` can hand back a function that still knows `factor` is 100.",
+        "analogy": "A packed lunch: the kitchen (outer function) closes, but the lunchbox you took with you still has the food that was put in it.",
+        "code": "def make_multiplier(factor):\n    def multiply(x):\n        return x * factor\n    return multiply\n\nto_cents = make_multiplier(100)\nprint(to_cents(2.5))   # 250.0"
+      },
+      {
         "term": "`nonlocal`",
-        "explain": "Tells Python that a name inside a nested function means the enclosing function's variable, so you can change it rather than accidentally make a new local one.",
+        "explain": "Inside an inner function, **assigning** to a name normally creates a brand-new local variable — even if the outer function has one with the same name.\n\n`nonlocal count` tells Python \"I mean the outer function's `count`\", so you change that one instead.",
         "code": "def counter():\n    count = 0\n    def bump():\n        nonlocal count\n        count += 1\n        return count\n    return bump\n\nb = counter()\nb()\nprint(b())   # 2"
       },
       {
-        "term": "Anonymous function",
-        "explain": "A function with no name. `lambda r: r[\"n\"]` is used once, right where it's written — usually as the `key` that tells `sort` what to sort by.",
+        "term": "Lambda (anonymous function)",
+        "explain": "A **lambda** is a tiny function written in one line, with no name: `lambda r: r[\"n\"]` means \"take `r`, give back `r[\"n\"]`\".\n\nIt's used once, right where it's written — most often as the `key` that tells `sort` what to sort by.",
         "code": "rows = [{\"name\": \"b\", \"n\": 2}, {\"name\": \"a\", \"n\": 9}]\nrows.sort(key=lambda r: r[\"n\"], reverse=True)\nprint([r[\"name\"] for r in rows])   # ['a', 'b']"
       }
     ]
   },
   {
     "takeaways": [
-      "A function containing `yield` is a generator; calling it returns an iterator.",
-      "The body runs only when values are requested, pausing at each `yield`.",
-      "Memory stays flat; a generator can be iterated only once."
+      "A function that contains `yield` is a generator; calling it gives you an iterator.",
+      "Its code only runs when a value is asked for, pausing at each `yield`.",
+      "Memory use stays low and steady; a generator can only be looped over once."
     ],
     "check": {
       "q": "You call `read_records(\"orders.csv\")` but never loop over the result. Is the file opened?",
-      "a": "No — a generator's body doesn't run until a value is requested."
+      "a": "No — a generator's code doesn't start running until the first value is asked for."
     },
     "context": [
       {
-        "term": "Iterator",
-        "explain": "An object that hands out values one at a time when asked with `next()`, and remembers where it got to. When it runs out, it raises `StopIteration` — which is how a `for` loop knows to stop.",
-        "code": "it = iter([\"a\", \"b\"])\nprint(next(it))   # a\nprint(next(it))   # b\nnext(it)          # StopIteration — nothing left"
+        "term": "Generator",
+        "explain": "A normal function builds its whole result and hands it back at the end. A **generator** hands back one item at a time, and only works out the next one when it's asked for.\n\nSo however big the data is, only one item is in memory at once. That's how you can stream a 50 GB file on a laptop.",
+        "analogy": "A vending machine versus a delivery van. The van brings the whole order at once and you need room to store it; the vending machine gives you one can each time you press the button.",
+        "code": "def count_up(n):\n    for i in range(1, n + 1):\n        yield i\n\nfor x in count_up(3):\n    print(x)\n# 1\n# 2\n# 3"
       },
       {
         "term": "`yield`",
-        "explain": "Like `return`, but the function pauses instead of finishing. The next request resumes it from the line after `yield`, with all its local variables intact.",
+        "explain": "`yield` is like `return`, but instead of ending the function it **pauses** it and hands out one value.\n\nThe next time a value is asked for, the function carries on from the line after `yield`, with all its variables just as it left them.",
         "code": "def steps():\n    print(\"start\")\n    yield 1\n    print(\"resumed\")\n    yield 2\n\ng = steps()\nprint(next(g))   # start, then 1\nprint(next(g))   # resumed, then 2"
       },
       {
+        "term": "Iterator",
+        "explain": "An **iterator** is an object that hands out values one at a time when you call `next()` on it, and remembers where it got to.\n\nWhen it runs out it raises `StopIteration`. That's the signal a `for` loop uses to know it's finished.",
+        "code": "it = iter([\"a\", \"b\"])\nprint(next(it))   # a\nprint(next(it))   # b\nnext(it)          # StopIteration — nothing left"
+      },
+      {
         "term": "Lazy pipeline",
-        "explain": "Several generators chained so each one pulls items from the one before. Only one item travels through the whole chain at a time, so nothing is fully loaded.",
+        "explain": "You can chain generators so each one pulls items from the one before it: read rows → keep only paid ones → group into batches.\n\nOnly one item travels through the whole chain at a time. Nothing is ever fully loaded, and no work happens until the last step starts asking for items.",
+        "analogy": "A bucket chain at a fire: each person passes one bucket along at a time. Nobody has to hold all the water at once.",
         "code": "def numbers():\n    for n in range(1, 6):\n        yield n\n\ndef evens(items):\n    for n in items:\n        if n % 2 == 0:\n            yield n\n\nprint(list(evens(numbers())))   # [2, 4]"
       }
     ]
   },
   {
     "takeaways": [
-      "A decorator takes a function and returns a wrapped version of it.",
-      "Apply it with `@name` above the definition.",
-      "Use `functools.wraps` so the wrapper keeps the original's name and docstring."
+      "A decorator takes a function and gives back a wrapped version of it.",
+      "You apply it by writing `@name` just above the function.",
+      "Use `functools.wraps` so the wrapped function keeps its own name and description."
     ],
     "check": {
       "q": "With `@retry(times=3)`, `fetch_page` raises `ConnectionError` on all three attempts. What happens?",
-      "a": "On the last attempt `attempt == times`, so the bare `raise` re-raises the error to the caller."
+      "a": "On the last attempt `attempt == times`, so the bare `raise` passes the error on to whoever called it."
     },
-    "watchOut": "Without `@functools.wraps`, every decorated function reports its name as `wrapper` — confusing in logs.",
+    "watchOut": "Without `@functools.wraps`, every decorated function reports its name as `wrapper` — confusing in logs and error messages.",
     "context": [
       {
         "term": "Wrapper function",
-        "explain": "A function that runs some extra code before or after calling the original one. The decorator builds it and hands it back in place of the original.",
+        "explain": "A **wrapper** is a function that runs some extra code before or after calling the original function.\n\nA decorator builds the wrapper and hands it back **in place of** the original. So when you call `greet`, you're really calling the wrapper, which calls the real `greet` inside.",
+        "analogy": "Gift wrapping: the present inside is unchanged, but whoever receives it deals with the wrapping first.",
         "code": "def shout(func):\n    def wrapper(name):\n        return func(name).upper()\n    return wrapper\n\n@shout\ndef greet(name):\n    return \"hi \" + name\n\nprint(greet(\"ana\"))   # HI ANA"
       },
       {
         "term": "Cross-cutting behaviour",
-        "explain": "Behaviour many unrelated functions need — timing, logging, retries, caching — that isn't part of what any one of them actually does. A decorator lets you write it once.",
+        "explain": "Some jobs are needed by lots of unrelated functions — timing them, logging them, retrying them, caching them. None of these is what the function is actually **for**.\n\nThat's called **cross-cutting** behaviour. A decorator lets you write it once and add it to any function with one `@` line.",
         "code": "def logged(func):\n    def wrapper(*args):\n        print(\"calling\", func.__name__)\n        return func(*args)\n    return wrapper\n\n@logged\ndef add(a, b):\n    return a + b\n\nprint(add(2, 3))   # calling add, then 5"
       },
       {
         "term": "Caching (`lru_cache`)",
-        "explain": "Remembering a function's result for given inputs so a repeat call returns instantly instead of doing the work again. `functools.lru_cache` is a ready-made caching decorator.",
+        "explain": "**Caching** means remembering a function's answer for a given input, so the next call with the same input returns instantly instead of redoing the work.\n\n`functools.lru_cache` is a ready-made decorator that does this for you.",
+        "analogy": "Writing the answer to a hard sum on a sticky note. Next time someone asks the same sum, you read the note instead of working it out again.",
         "code": "import functools\n\n@functools.lru_cache\ndef slow_square(n):\n    print(\"computing\", n)\n    return n * n\n\nprint(slow_square(4))   # computing 4, then 16\nprint(slow_square(4))   # 16 — from the cache, no \"computing\""
       },
       {
-        "term": "Docstring",
-        "explain": "A string written as the first line of a function to describe what it does. Tools and `help()` read it from `__doc__`.",
+        "term": "Docstring and `functools.wraps`",
+        "explain": "A **docstring** is a description in triple quotes on the first line of a function. Tools and `help()` show it.\n\nWhen a decorator swaps in its wrapper, the function's name and docstring become the wrapper's. `@functools.wraps(func)` copies the original name and docstring onto the wrapper, so logs still say `clean`, not `wrapper`.",
         "code": "def clean(row):\n    \"\"\"Strip spaces from every value.\"\"\"\n    return [v.strip() for v in row]\n\nprint(clean.__name__)  # clean\nprint(clean.__doc__)   # Strip spaces from every value."
       }
     ]
   },
   {
     "takeaways": [
-      "`map` transforms, `filter` keeps, `reduce` folds everything into one value.",
-      "A generator or `map` result is empty after one pass.",
-      "Lambdas made in a loop all see the loop variable's final value."
+      "`map` changes every item, `filter` keeps some, `reduce` combines them into one value.",
+      "A generator or `map` result is empty after you've looped over it once.",
+      "Lambdas made in a loop all see the loop variable's last value."
     ],
     "check": {
       "q": "`squares = map(lambda x: x * x, [1, 2, 3])` — why does the second `list(squares)` give `[]`?",
-      "a": "`map` is lazy and was used up by the first `list()`; it can't be replayed."
+      "a": "`map` hands out values lazily and the first `list()` used them all up; it can't start again."
     },
-    "watchOut": "Fix late binding with a default argument: `lambda i=i: i` freezes the current value.",
+    "watchOut": "Fix late binding with a default argument: `lambda i=i: i` locks in the value at the moment the lambda is made.",
     "context": [
       {
+        "term": "`map` and `filter`",
+        "explain": "- `map(func, items)` runs `func` on every item and gives back the results.\n- `filter(func, items)` keeps only the items where `func` returns true.\n\nBoth are lazy — they hand out results one at a time. A comprehension often does the same job and is easier to read.",
+        "code": "nums = [1, 2, 3, 4]\nprint(list(map(lambda x: x * 10, nums)))        # [10, 20, 30, 40]\nprint(list(filter(lambda x: x % 2 == 0, nums))) # [2, 4]\nprint([x * 10 for x in nums if x % 2 == 0])     # [20, 40]"
+      },
+      {
         "term": "`reduce` (folding)",
-        "explain": "Combines a list into a single value by applying a two-input function over and over: first to items 1 and 2, then to that result and item 3, and so on.",
+        "explain": "`reduce` boils a whole list down to **one** value, by applying a two-input function again and again:\n\n1. combine item 1 and item 2,\n2. combine that result with item 3,\n3. and so on to the end.",
+        "analogy": "Adding up a till receipt: running total plus the next item, then that new total plus the next item, until you reach the bottom.",
         "code": "from functools import reduce\n\ntotal = reduce(lambda acc, x: acc + x, [5, 10, 20])\nprint(total)   # 35 — ((5 + 10) + 20)"
       },
       {
         "term": "Exhausted",
-        "explain": "Used up. Once an iterator like a generator or `map` object has handed out every value, it has nothing left; looping again yields nothing rather than starting over.",
+        "explain": "**Exhausted** means used up. Once a generator or `map` result has handed out every value, it has nothing left.\n\nLooping over it again doesn't start from the beginning — it just gives nothing. If you need the values twice, store them in a list.",
+        "analogy": "A packet of crisps: once you've eaten them, opening the packet again doesn't refill it.",
         "code": "gen = (n for n in [1, 2])\nprint(sum(gen))   # 3\nprint(sum(gen))   # 0 — exhausted\n\nnums = [1, 2]     # need it twice? keep a list\nprint(sum(nums), sum(nums))  # 3 3"
       },
       {
         "term": "Late binding",
-        "explain": "A lambda looks up the variables it uses when it's called, not when it's created. By the time you call them, the loop has finished, so they all see the last value.",
+        "explain": "A lambda doesn't copy the value of `i` when it's created. It looks `i` up **later, when it's called**.\n\nBy then the loop has finished and `i` holds its last value, so every lambda gives the same answer. Writing `lambda i=i: i` stores the current value as a default, which is fixed at creation time.",
         "code": "funcs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])     # [2, 2, 2]\n\nfuncs = [lambda i=i: i for i in range(3)]\nprint([f() for f in funcs])     # [0, 1, 2] — value captured at creation"
       }
     ]

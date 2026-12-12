@@ -12,17 +12,18 @@
     "context": [
       {
         "term": "Page Object",
-        "explain": "A class that represents one page of the app under test. It hides the page's locators and offers readable methods, so tests say what they do, not how to click it.",
-        "code": "public class LoginPage {\n    private final WebDriver driver;\n\n    public LoginPage(WebDriver driver) { this.driver = driver; }\n\n    public void signIn(String email, String password) {\n        driver.findElement(By.id(\"email\")).sendKeys(email);\n        driver.findElement(By.id(\"password\")).sendKeys(password);\n        driver.findElement(By.id(\"sign-in\")).click();\n    }\n}\n\n// In a test:\nnew LoginPage(driver).signIn(\"ana@test.com\", \"Secret123\");"
+        "explain": "A class that stands for one page of the app you're testing.\n\nIt keeps the fiddly details — the **locators** (how to find each box and button on the page) — in one place, and offers simple methods like `signIn(...)`. Tests then read like what they do, not how they click.\n\nIf the page's layout changes, you fix one class instead of every test.",
+        "code": "public class LoginPage {\n    private final WebDriver driver;\n\n    public LoginPage(WebDriver driver) { this.driver = driver; }\n\n    public void signIn(String email, String password) {\n        driver.findElement(By.id(\"email\")).sendKeys(email);\n        driver.findElement(By.id(\"password\")).sendKeys(password);\n        driver.findElement(By.id(\"sign-in\")).click();\n    }\n}\n\n// In a test:\nnew LoginPage(driver).signIn(\"ana@test.com\", \"Secret123\");",
+        "analogy": "A TV remote: you press \"Volume up\" without knowing which circuit it triggers inside the TV. The Page Object is the remote; the locators are the circuits."
       },
       {
         "term": "WebDriver",
-        "explain": "Selenium's Java interface for controlling a real browser — opening pages, finding elements, clicking and typing. Page Objects receive one so they can act on the page.",
+        "explain": "Selenium's tool for controlling a real browser from Java code — opening pages, finding things on them, clicking and typing.\n\nPage Objects are handed one in their constructor, so they can act on the browser the test opened.",
         "code": "WebDriver driver = new ChromeDriver();          // launches Chrome\ndriver.get(\"https://shop.example.com/login\");   // opens a page\nString title = driver.getTitle();               // e.g. \"Login - Shop\"\ndriver.quit();                                  // closes the browser"
       },
       {
         "term": "Reflection",
-        "explain": "A Java feature that lets code inspect and create classes at runtime without naming them in the source. Test frameworks use it to build your classes for you, usually by calling the no-argument constructor.",
+        "explain": "A Java feature that lets code look at classes and create objects while the program is running, without the class name being written into the code.\n\nTest frameworks use it to build your classes for you — usually by calling the constructor with no arguments. If that constructor doesn't exist, the framework fails when it runs.",
         "code": "Class<?> type = Class.forName(\"com.acme.User\");\n// Calls User() — fails at runtime if User has no no-arg constructor\nObject user = type.getDeclaredConstructor().newInstance();"
       }
     ]
@@ -40,18 +41,25 @@
     "watchOut": "An unset object field is `null`, not an empty object — calling a method on it throws `NullPointerException`.",
     "context": [
       {
+        "term": "Class vs object",
+        "explain": "A **class** is a description of a kind of thing: what data it holds (**fields**) and what it can do (**methods**).\n\nAn **object** is one real thing made from that description, with its own values. You can make as many objects from one class as you like, using `new`.",
+        "analogy": "A cookie cutter is the class; each cookie is an object. One cutter, many cookies — and you can ice each cookie differently without changing the others or the cutter.",
+        "example": "Class `User` says: every user has an email and a role. `new User(\"ana@test.com\", \"ADMIN\")` and `new User(\"bo@test.com\", \"STUDENT\")` are two separate objects made from it."
+      },
+      {
         "term": "Instance (object)",
-        "explain": "One concrete thing built from a class. Each instance has its own copy of the instance fields, so changing one object doesn't change another.",
+        "explain": "One real object built from a class.\n\nEach instance has its own copy of the instance fields, so changing one object leaves the others untouched.",
         "code": "public class Counter {\n    int count;                       // instance field, defaults to 0\n}\n\nCounter a = new Counter();\nCounter b = new Counter();\na.count = 5;\nSystem.out.println(a.count);     // 5\nSystem.out.println(b.count);     // 0 — b has its own count"
       },
       {
         "term": "Heap and reference",
-        "explain": "The heap is the memory area where Java stores objects. A variable doesn't hold the object itself, only a reference (an address) pointing to it — so two variables can point to the same object.",
-        "code": "StringBuilder a = new StringBuilder(\"Hi\");\nStringBuilder b = a;               // copies the reference, not the object\nb.append(\"!\");\nSystem.out.println(a);             // Hi! — a and b point to one object"
+        "explain": "The **heap** is the area of memory where Java keeps objects.\n\nA variable doesn't hold the object itself, only a **reference** — like an address telling Java where the object lives. Copy the variable and you copy the address, so two variables can point at the very same object.",
+        "code": "StringBuilder a = new StringBuilder(\"Hi\");\nStringBuilder b = a;               // copies the reference, not the object\nb.append(\"!\");\nSystem.out.println(a);             // Hi! — a and b point to one object",
+        "analogy": "Two friends saving the same house address in their phones: if one paints the front door red, the other sees a red door too — it's one house, two saved addresses."
       },
       {
         "term": "`this`",
-        "explain": "A keyword meaning \"the current object\". `this.driver` is the field; plain `driver` inside the constructor is the parameter with the same name.",
+        "explain": "A keyword meaning \"this object right here\".\n\nIn a constructor, the parameter and the field often share a name. `this.driver` means the object's field; plain `driver` means the parameter that was passed in.",
         "code": "public class LoginPage {\n    private WebDriver driver;\n\n    public LoginPage(WebDriver driver) {\n        driver = driver;        // bug: assigns the parameter to itself\n        this.driver = driver;   // correct: sets the field\n    }\n}"
       }
     ]
@@ -69,13 +77,19 @@
     "watchOut": "`public void User() {}` is a method, not a constructor — the return type makes it a normal method.",
     "context": [
       {
+        "term": "Constructor",
+        "explain": "Special code that runs automatically when an object is created with `new`. Its job is to set the new object up — usually by filling in its fields.\n\nIt's written like a method but has the **same name as the class** and **no return type**.",
+        "analogy": "When you check into a hotel, the receptionist sets you up before you get the key: name on the booking, room assigned, breakfast added. That set-up step is the constructor.",
+        "example": "`new LoginPage(driver)` runs the `LoginPage` constructor, which stores `driver` in the object's field. From then on, every method of that page can use the browser."
+      },
+      {
         "term": "Return type",
-        "explain": "The type of value a method gives back, written before its name — `int`, `String`, or `void` for nothing. Constructors have no return type at all, which is how Java tells them apart.",
+        "explain": "The kind of value a method hands back, written before its name — for example `int`, `String`, or `void` for \"nothing\".\n\nConstructors have no return type at all. That's exactly how Java tells a constructor apart from an ordinary method.",
         "code": "public class User {\n    public User() { }                          // constructor: no return type\n    public void User() { }                     // a method that happens to be called User\n    public String getName() { return \"Ana\"; }  // method returning a String\n}"
       },
       {
         "term": "Compile error",
-        "explain": "An error the Java compiler reports before the program can run, such as calling a constructor that doesn't exist. The code won't build until it's fixed.",
+        "explain": "An error the Java **compiler** (the tool that turns your code into a runnable program) reports *before* anything runs — for example, calling a constructor that doesn't exist.\n\nThe program won't build at all until it's fixed.",
         "code": "public class User {\n    private final String email;\n    public User(String email) { this.email = email; }\n}\n\nUser a = new User(\"ana@test.com\");   // fine\nUser b = new User();                 // compile error: constructor User() not found"
       }
     ]
@@ -93,13 +107,19 @@
     "context": [
       {
         "term": "Overloading",
-        "explain": "Having several methods or constructors with the same name but different parameter lists. Java picks the one whose parameters match the arguments you pass.",
+        "explain": "Having several methods or constructors with the same name but different parameter lists.\n\nJava looks at the arguments you pass and picks the version that matches.",
         "code": "public class Greeter {\n    public String greet() { return \"Hi\"; }\n    public String greet(String name) { return \"Hi, \" + name; }\n}\n\nGreeter g = new Greeter();\nSystem.out.println(g.greet());        // Hi\nSystem.out.println(g.greet(\"Ana\"));   // Hi, Ana"
       },
       {
         "term": "`final` field",
-        "explain": "A field that must be given a value exactly once, and can't be changed afterwards. It makes objects safer: code holding a `User` can rely on its email never being swapped halfway through a test.",
+        "explain": "A field that must be given a value exactly once and can never be changed after that.\n\nIt makes objects safer: code holding a `User` can rely on its email never being swapped halfway through a test.",
         "code": "public class User {\n    private final String email;\n    public User(String email) { this.email = email; }  // set once\n    public void change() {\n        email = \"bo@test.com\";   // compile error: cannot assign a final field\n    }\n}"
+      },
+      {
+        "term": "Constructor chaining with `this(...)`",
+        "explain": "One constructor handing the work to another constructor of the same class, by calling `this(...)` as its very first line.\n\nThe short constructors just fill in default values and pass everything on to one \"real\" constructor. So the defaults live in one place, and the setup code isn't copied around.",
+        "analogy": "Ordering \"the usual\" at a café. The barista turns it into \"large latte, oat milk\" and makes that order. \"The usual\" is a shortcut that hands over to the full order.",
+        "example": "`new User()` → calls `this(\"test@example.com\")` → which calls `this(\"test@example.com\", \"STUDENT\")` → which sets both fields. Changing the default email means editing one line."
       }
     ]
   },
@@ -116,18 +136,24 @@
     "context": [
       {
         "term": "Inheritance (`extends`)",
-        "explain": "A class can extend another to reuse its fields and methods. The child (subclass) gets everything the parent (superclass) offers and can add more.",
+        "explain": "A class can **extend** another class to reuse what it already has.\n\nThe child (**subclass**) gets the parent's (**superclass's**) fields and methods, and can add its own. Shared page code goes in `BasePage` once, instead of being copied into every page.",
         "code": "class BasePage {\n    String title() { return \"Shop\"; }\n}\n\nclass CartPage extends BasePage {\n    int itemCount() { return 2; }\n}\n\nCartPage cart = new CartPage();\nSystem.out.println(cart.title());      // Shop — inherited\nSystem.out.println(cart.itemCount());  // 2"
       },
       {
         "term": "Abstract class",
-        "explain": "A class marked `abstract` can't be created with `new` directly — it only exists to be extended. `BasePage` is abstract because you never test a generic page, only real ones.",
+        "explain": "A class marked `abstract` can't be created directly with `new` — it only exists to be extended.\n\n`BasePage` is abstract because you never test a \"general page\", only real ones like `LoginPage` or `CartPage`.",
         "code": "abstract class BasePage {\n    protected final WebDriver driver;\n    BasePage(WebDriver driver) { this.driver = driver; }\n}\n\nBasePage p = new BasePage(driver);    // compile error: BasePage is abstract"
       },
       {
         "term": "`protected`",
-        "explain": "An access level meaning subclasses (and classes in the same package) can use the member, but other code can't. It lets every page subclass use `driver`.",
+        "explain": "An access level: subclasses (and classes in the same package — the same folder of code) can use the member, but other code can't.\n\nIt lets every page subclass use `driver` while keeping it hidden from tests.",
         "code": "abstract class BasePage {\n    protected final WebDriver driver;\n    BasePage(WebDriver driver) { this.driver = driver; }\n}\n\nclass CartPage extends BasePage {\n    CartPage(WebDriver driver) { super(driver); }\n    void open() { driver.get(\"https://shop.example.com/cart\"); } // allowed\n}"
+      },
+      {
+        "term": "`super(...)`",
+        "explain": "A call to the parent class's constructor, written as the first line of the child's constructor.\n\nJava insists the parent part of an object is set up before the child part. If you don't write `super(...)`, Java quietly adds `super()` with no arguments — which only works if the parent has a no-argument constructor.",
+        "analogy": "Building a house: the foundation (parent) must be poured before the walls (child) go up. `super(...)` is the order to pour the foundation first.",
+        "example": "`DashboardPage(driver)` calls `super(driver)`, so `BasePage` stores the driver first. Then `DashboardPage` can do its own setup, using a `driver` that's already there."
       }
     ]
   },
@@ -144,13 +170,19 @@
     "context": [
       {
         "term": "Static block and instance block",
-        "explain": "A `static { }` block runs once when the class is loaded. A plain `{ }` block (instance initialiser) runs every time an object is created, before the constructor body.",
+        "explain": "Two kinds of setup block you can put in a class:\n\n- `static { }` runs **once**, when the class is first loaded.\n- A plain `{ }` (an **instance block**) runs **every time** an object is created, just before the constructor body.",
         "code": "public class Demo {\n    static { System.out.println(\"1. static block (once)\"); }\n    { System.out.println(\"2. instance block\"); }\n    public Demo() { System.out.println(\"3. constructor body\"); }\n}\n\nnew Demo();   // 1, 2, 3\nnew Demo();   // 2, 3 — static block doesn't run again"
       },
       {
         "term": "Class loading",
-        "explain": "The moment the JVM (the program that runs Java) first reads a class into memory, usually the first time your code uses it. Static setup happens then, and only once.",
+        "explain": "The moment the **JVM** (the program that runs Java code) first reads a class into memory — usually the first time your code uses it.\n\nStatic setup happens at that moment, and only once for the whole run.",
         "code": "public class Config {\n    static final String ENV;\n    static {\n        ENV = \"staging\";\n        System.out.println(\"Config loaded\");\n    }\n}\n\nSystem.out.println(Config.ENV);  // Config loaded, then staging\nSystem.out.println(Config.ENV);  // staging — not loaded again"
+      },
+      {
+        "term": "Initialisation order",
+        "explain": "The fixed order Java follows when building things:\n\n1. **Once per class** (on first use): static fields and static blocks, top to bottom.\n2. **For each new object:** the parent's constructor first,\n3. then the child's field initialisers and instance blocks,\n4. then the rest of the child's constructor.\n\nKnowing this explains why a field can still be `null` or `0` if you read it too early.",
+        "analogy": "Opening a new shop branch: the company is registered once (static). Then for each new employee: company induction first (parent), then the desk is set up (fields), then their own first-day tasks (constructor body).",
+        "example": "`new DashboardPage(driver)` for the first time: static setup of `BasePage`, then of `DashboardPage` (parent class first) → `BasePage` constructor stores `driver` → `DashboardPage` fields are set → the rest of the `DashboardPage` constructor runs."
       }
     ]
   }

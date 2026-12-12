@@ -3,50 +3,62 @@
     "takeaways": [
       "A good dashboard answers \"is it healthy, and if not, where is it broken?\" fast.",
       "Template variables let one dashboard replace forty copies.",
-      "Different audiences need different views — executives want SLOs, not 30 graphs."
+      "Different audiences need different views: executives want SLOs, not 30 graphs."
     ],
     "check": {
       "q": "Errors spike right after a vertical line on the graph. What is that line, and why does it help?",
-      "a": "A deploy marker — it shows at a glance that the spike started with a release."
+      "a": "A deploy marker. It shows at a glance that the spike started with a release."
     },
     "context": [
       {
+        "term": "SLO",
+        "explain": "An **SLO** (Service Level Objective) is a reliability target your team sets, written as a percentage over a period of time, for example \"99.9% of checkout requests succeed over 30 days\".\n\nIt turns \"is the service good enough?\" into one number everyone can agree on, which is exactly what an executive wants to see.",
+        "example": "This month 999,300 of 1,000,000 checkout requests succeeded: 99.93%. The SLO of 99.9% is met, so the dashboard tile shows green."
+      },
+      {
         "term": "Error budget",
-        "explain": "The amount of failure an SLO still allows. If the target is 99.9% success, the remaining 0.1% is your budget; once it's spent, the SLO is broken.",
-        "example": "SLO: 99.9% of 1,000,000 monthly requests succeed, so 1,000 may fail. 400 have failed so far this month, leaving 600 — 60% of the error budget left."
+        "explain": "The amount of failure an SLO still allows. If the target is 99.9% success, the other 0.1% is your **budget** of allowed failures.\n\nWhile budget is left, the team can take risks like shipping new features. Once it's spent, the SLO is broken and reliability work comes first.",
+        "analogy": "A monthly spending allowance. As long as there's money left, you can treat yourself; once it's gone, no more treats until next month.",
+        "example": "SLO: 99.9% of 1,000,000 monthly requests succeed, so 1,000 may fail. 400 have failed so far this month, leaving 600: 60% of the error budget left."
       },
       {
         "term": "Timeseries",
-        "explain": "Data points ordered by time, drawn as a line graph with time along the bottom. Most dashboard graphs are timeseries.",
+        "explain": "Data points lined up by time and drawn as a line graph, with time along the bottom.\n\nMost dashboard graphs are timeseries, because the question is usually \"what changed, and when?\"",
         "example": "Requests per second at 10:00 = 300, 10:01 = 320, 10:02 = 50. Plotted as a line, the sudden drop at 10:02 jumps out."
       }
     ]
   },
   {
     "takeaways": [
-      "One audience per dashboard; order rows from summary at the top to detail below.",
-      "Keep time range, units and colours consistent — red always means bad.",
+      "One audience per dashboard; summary at the top, detail lower down.",
+      "Keep time range, units and colours consistent: red always means bad.",
       "Template variables plus deploy overlays, notes and runbook links add context."
     ],
     "check": {
       "q": "What goes in the top row of a service dashboard?",
-      "a": "The golden signals and SLO status — the summary comes first, detail goes lower down."
+      "a": "The golden signals and SLO status. The summary comes first; detail goes lower down."
     },
-    "watchOut": "Mixing on-call, team lead and executive widgets on one dashboard produces clutter nobody can read.",
+    "watchOut": "Mixing on-call, team lead and executive widgets on one dashboard produces clutter, so nobody can quickly find the part meant for them.",
     "context": [
       {
+        "term": "Golden signals",
+        "explain": "Four numbers that together show whether a service is serving its users well:\n\n- **Latency**: how long requests take\n- **Traffic**: how many requests come in\n- **Errors**: how many fail\n- **Saturation**: how full the service is (CPU, memory, queue length)\n\nAlmost every outage moves at least one of them, which is why they belong in the top row.",
+        "example": "Top row of \"Orders: Service Health\": p95 latency 240 ms, 85 requests/s, 0.4% errors, CPU 55%. One glance says healthy."
+      },
+      {
         "term": "Template variable",
-        "explain": "A dropdown at the top of a dashboard (like `$service`) that every widget's query uses. Changing it re-filters the whole dashboard at once.",
+        "explain": "A dropdown at the top of a dashboard, like `$service`, that every widget's query uses.\n\nPick a different value and the whole dashboard re-filters at once, so one dashboard can show any service or environment.",
         "code": "# widget query using template variables\navg:trace.servlet.request.duration{$env,$service}\n# pick env=prod, service=payment-service in the dropdowns:\n# avg:trace.servlet.request.duration{env:prod,service:payment-service}"
       },
       {
         "term": "Single pane of glass",
-        "explain": "One screen where you can see everything you need, instead of jumping between tools or many copied dashboards.",
+        "explain": "One screen where you can see everything you need, instead of jumping between different tools or dozens of copied dashboards.\n\nCopies also drift apart over time: someone fixes a graph on one and forgets the other 39.",
+        "analogy": "A car's dashboard: speed, fuel and warning lights all in one place in front of you, instead of separate gauges under the bonnet.",
         "example": "Instead of 4 environments × 10 services = 40 copied dashboards, you keep 1 with `$env` and `$service` dropdowns that covers all 40 combinations."
       },
       {
         "term": "Runbook",
-        "explain": "A written step-by-step guide for handling a specific alert or problem, so whoever is on call knows what to do.",
+        "explain": "A short written guide for handling a specific alert or problem, step by step.\n\nLinking it from the dashboard means whoever is on call can act straight away, even if they've never seen this problem before.",
         "example": "Runbook \"Payments error rate high\": 1. Check the payment provider's status page. 2. Check for a deploy in the last hour; roll back if so. 3. If neither, page the payments team lead."
       }
     ]
@@ -59,18 +71,23 @@
     ],
     "check": {
       "q": "You want to show the 5 slowest endpoints. Which widget?",
-      "a": "A top list — it ranks the worst endpoints or busiest hosts."
+      "a": "A top list. It ranks the worst endpoints or busiest hosts."
     },
     "context": [
       {
+        "term": "Query value and top list",
+        "explain": "Two simple widgets that answer quick questions:\n\n- **Query value**: one big number, like \"error rate now: 0.4%\". Good for the top row.\n- **Top list**: a ranked list, like \"the 5 slowest endpoints\". Good for finding the worst offender.",
+        "example": "A query value shows p95 = 1.8 s in red. Right below, a top list shows `/search` at 4.2 s heading the list, so you know where to look first."
+      },
+      {
         "term": "Heatmap",
-        "explain": "A chart that shows how many values fall in each range over time, using colour intensity. It reveals outliers and spread that an average line hides.",
-        "example": "Most requests cluster in the 100–200 ms band (dark colour), but a faint band at 2–3 s appears every hour — a slow batch job an average line would smooth away."
+        "explain": "A chart that shows how many values fall into each range over time, using darker colour for more values.\n\nIt reveals the spread and the odd slow requests that a single average line smooths away.",
+        "example": "Most requests cluster in the 100–200 ms band (dark colour), but a faint band at 2–3 s appears every hour: a slow batch job an average line would hide."
       },
       {
         "term": "Outlier",
-        "explain": "A value far away from most of the others. A few outliers can hurt real users while barely moving the average.",
-        "code": "times = [110, 120, 105, 115, 4000]\nprint(sum(times) / len(times))  # 890.0 — the average is skewed\nprint(sorted(times)[2])          # 115 — the typical request\n# 4000 ms is the outlier"
+        "explain": "A value far away from most of the others.\n\nA few outliers can hurt real users badly while barely moving the typical value, and they can make an average misleading.",
+        "code": "times = [110, 120, 105, 115, 4000]\nprint(sum(times) / len(times))  # 890.0: the average is skewed\nprint(sorted(times)[2])          # 115: the typical request\n# 4000 ms is the outlier"
       }
     ]
   },
@@ -82,13 +99,24 @@
     ],
     "check": {
       "q": "Do you need to configure Watchdog before it flags a latency jump?",
-      "a": "No — it runs automatically without any configuration."
+      "a": "No. It runs automatically without any configuration."
     },
     "context": [
       {
         "term": "Anomaly",
-        "explain": "Behaviour that differs from what's normal for that metric at that time — learned from its history, not from a fixed threshold you set.",
-        "example": "Traffic is always ~50 req/s at 3 am and ~900 at noon. 900 at noon is normal; 900 at 3 am is an anomaly, even though the same number."
+        "explain": "Behaviour that's unusual for that metric at that time. What counts as \"normal\" is learned from the metric's own history, not from a fixed limit you set.",
+        "example": "Traffic is always about 50 requests/s at 3 am and about 900 at noon. 900 at noon is normal; 900 at 3 am is an anomaly, even though it's the same number."
+      },
+      {
+        "term": "Watchdog",
+        "explain": "A Datadog feature that constantly scans your metrics, traces and logs for anomalies, without you setting anything up.\n\nIt can catch problems nobody wrote a monitor for. It can also be wrong or miss things, so it adds to your dashboards and monitors rather than replacing them.",
+        "analogy": "A neighbour who notices your front door has been open all afternoon. Helpful, but you still lock your own door.",
+        "example": "Watchdog posts: \"Latency on `payment-service` `/pay` rose from 200 ms to 900 ms at 14:06\". You never created a monitor for that endpoint."
+      },
+      {
+        "term": "Bits AI",
+        "explain": "Datadog's AI assistant. You ask questions in everyday language and it searches your data for you.\n\nIt's only available on some plans, and you should check its answers against the real graphs before acting on them.",
+        "example": "You type \"Which services had the most errors in the last hour?\" and it replies with `payment-service` (312 errors) and a link to the matching graph."
       }
     ]
   },
@@ -100,18 +128,23 @@
     ],
     "check": {
       "q": "Your Notes widget says \"Healthy = p95 < 300 ms, errors < 1%\". p95 is 280 ms and errors 1.4%. Healthy?",
-      "a": "No — latency passes, but the error rate is above 1%."
+      "a": "No. Latency passes, but the error rate is above 1%."
     },
     "context": [
       {
         "term": "Out-of-the-box dashboard",
-        "explain": "A ready-made dashboard Datadog creates automatically when you enable an integration. Cloning it gives you an editable copy to learn from.",
-        "example": "Turning on the JVM integration gives you \"JVM Metrics\" with heap, garbage collection and thread graphs already built — you clone it to see how it's laid out."
+        "explain": "A ready-made dashboard Datadog creates automatically when you turn on an integration.\n\nYou can't edit the original, but **cloning** it gives you your own copy to study and change.",
+        "example": "Turning on the JVM integration gives you \"JVM Metrics\" with heap, garbage collection and thread graphs already built. You clone it to see how it's laid out."
       },
       {
         "term": "Event overlay",
-        "explain": "Markers drawn on graphs for events such as deployments, so you can see whether a change in the data lines up with one.",
-        "example": "With an overlay for `tags:version`, a marker appears at 15:20 when version 1.1.0 rolls out; p95 latency climbs from 15:21."
+        "explain": "Markers drawn across your graphs for events such as deployments.\n\nThey let you see at once whether a change in the data lines up with something that happened, like a new release.",
+        "example": "With an overlay for `tags:version`, a marker appears at 15:20 when version 1.1.0 rolls out, and p95 latency climbs from 15:21."
+      },
+      {
+        "term": "Notes widget",
+        "explain": "A plain text box on a dashboard.\n\nUse it to write down what \"good\" looks like and what to do if it isn't. Without it, someone new looking at \"p95 = 280 ms\" has no idea whether that's fine.",
+        "example": "\"Healthy = p95 < 300 ms, errors < 1%. If errors are high, check the latest deploy first. Runbook: <link>\""
       }
     ]
   }

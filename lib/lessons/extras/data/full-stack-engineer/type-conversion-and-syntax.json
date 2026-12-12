@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "JavaScript converts mixed types instead of erroring, so a mix-up gives a wrong value, not a crash.",
-      "Input field values are strings, so `\"2\" + \"3\"` gives `\"23\"`.",
-      "A valid `0` can be mistaken for \"missing\" because it's falsy."
+      "JavaScript converts mixed types instead of erroring, so you get a wrong value, not a crash.",
+      "Values from input fields are text, so `\"2\" + \"3\"` gives `\"23\"`.",
+      "A real `0` can be mistaken for \"nothing there\" because it counts as false."
     ],
     "check": {
       "q": "An ID from the URL is `\"7\"`; from the database it's `7`. Does `urlId === dbId` match?",
@@ -12,73 +12,95 @@
     "context": [
       {
         "term": "Type",
-        "explain": "The kind of value something is — text (string), number, true/false (boolean) and so on. The same-looking value can be different types, and that changes how operators treat it.",
-        "code": "console.log(2 + 3);     // 5   — two numbers\nconsole.log(\"2\" + \"3\"); // 23  — two strings joined"
+        "explain": "Every value has a **type** — the kind of thing it is. The common ones are text (a **string**), a **number**, and `true`/`false` (a **boolean**).\n\nTwo values can look the same on screen but be different types: `2` is a number, `\"2\"` is text. Operators like `+` behave differently depending on the type.",
+        "code": "console.log(2 + 3);     // 5   — two numbers\nconsole.log(\"2\" + \"3\"); // 23  — two strings joined\nconsole.log(typeof \"2\"); // string"
       },
       {
         "term": "Coercion",
-        "explain": "JavaScript quietly converting a value to another type so an operation can run — e.g. `\"6\" * 2` turns `\"6\"` into the number 6. It does this instead of throwing an error, so a mixed-up type doesn't crash your code; it gives a wrong answer you may not notice (`\"6\" + 2` is `\"62\"`, not 8).",
+        "explain": "**Coercion** is JavaScript quietly converting a value to another type so an operation can go ahead. For example, `\"6\" * 2` turns `\"6\"` into the number 6 and gives `12`.\n\nMany languages would stop with an error when types are mixed. JavaScript carries on instead — so a mix-up doesn't crash your app, it just gives a wrong answer you might not notice, like `\"6\" + 2` giving `\"62\"`.",
+        "analogy": "A helpful but over-eager assistant: you hand them a note saying \"6\" and ask them to add 2. Instead of asking what you meant, they just staple a \"2\" on the end and hand back \"62\".",
         "code": "console.log(\"6\" * 2);  // 12 — \"6\" coerced to a number\nconsole.log(\"6\" + 2);  // 62 — 2 coerced to a string"
       },
       {
         "term": "Falsy",
-        "explain": "A value that counts as `false` when JavaScript needs a yes/no answer. `0` and the empty string are falsy, so code that checks \"is there a value?\" can wrongly treat them as missing.",
+        "explain": "When JavaScript needs a yes/no answer (for example in an `if`), it treats some values as \"no\". These are called **falsy**. `0` and the empty string `\"\"` are both falsy.\n\nSo code that asks \"is there a value?\" with `if (discount)` will wrongly treat a real discount of `0` as missing.",
         "code": "const discount = 0;\nif (discount) {\n  console.log(\"Show discount\");\n} else {\n  console.log(\"No discount\"); // runs — 0 is falsy, though it's a real value\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Seven primitive types, plus objects (which include arrays and functions).",
-      "`typeof null` is `\"object\"` — a historical bug.",
-      "Use `Array.isArray` to detect arrays; `typeof []` is `\"object\"`."
+      "Seven simple (primitive) types, plus objects — and arrays and functions are objects.",
+      "`typeof null` is `\"object\"` — an old bug that was never fixed.",
+      "Use `Array.isArray` to spot arrays, because `typeof []` is just `\"object\"`."
     ],
     "check": {
       "q": "What does `typeof NaN` return?",
       "a": "`\"number\"` — `NaN` is a special value of the number type."
     },
+    "watchOut": "`typeof x === \"object\"` is also true when `x` is `null`. Check `x !== null` too before reading properties from it.",
     "context": [
       {
         "term": "Primitive",
-        "explain": "A simple, single value that isn't an object: a string, number, bigint, boolean, `undefined`, symbol or `null`. Two primitives are equal if their values match; two objects are equal only if they are the very same object, even when their contents look identical.",
+        "explain": "A **primitive** is a simple, single value that isn't an object: a string, number, bigint, boolean, `undefined`, symbol or `null`.\n\nThe difference shows up when comparing:\n\n- two primitives are equal if their values match;\n- two objects are equal only if they are the very same object, even when their contents look identical.",
         "code": "console.log(\"a\" === \"a\");       // true  — primitives compared by value\nconsole.log([1] === [1]);       // false — two different array objects\nconsole.log({} === {});         // false"
       },
       {
+        "term": "Object",
+        "explain": "An **object** is a bundle of named values, written with curly braces: `{ name: \"Ana\", age: 30 }`. Each name (like `name`) is called a **key** or **property**.\n\nIn JavaScript, arrays and functions are special kinds of object too. That's why `typeof []` says `\"object\"` and you need `Array.isArray` to tell an array apart.",
+        "code": "const user = { name: \"Ana\", age: 30 };\nconsole.log(user.name);           // Ana\nconsole.log(typeof user);         // object\nconsole.log(typeof [1, 2]);       // object\nconsole.log(Array.isArray([1, 2])); // true"
+      },
+      {
+        "term": "Why `typeof null` is \"object\"",
+        "explain": "`null` means \"deliberately empty\". It should have its own type name, but the very first version of JavaScript (1995) had a bug that reported it as `\"object\"`.\n\nFixing it later would have broken millions of existing websites, so the bug was kept on purpose. The practical result: to check for `null`, compare directly with `x === null`.",
+        "code": "const x = null;\nconsole.log(typeof x);        // object  ← the old bug\nconsole.log(x === null);      // true    ← the reliable check"
+      },
+      {
         "term": "`bigint` and `symbol`",
-        "explain": "Two rarer primitives. A `bigint` (written with `n`) holds exact whole numbers of any size — a normal number loses accuracy above about 9 quadrillion (`2 ** 53`). A `symbol` is a unique identifier, mostly used for special object keys.",
+        "explain": "Two rarer primitives you'll seldom use:\n\n- A **bigint** (written with an `n` on the end) holds exact whole numbers of any size. A normal number starts losing accuracy above about 9 quadrillion (`2 ** 53`).\n- A **symbol** is a guaranteed-unique ID, mostly used for special object keys.",
         "code": "console.log(typeof 10n);                   // bigint\nconsole.log(2n ** 64n);                    // 18446744073709551616n\nconsole.log(typeof Symbol(\"id\"));          // symbol\nconsole.log(Symbol(\"id\") === Symbol(\"id\")); // false — every symbol is unique"
       }
     ]
   },
   {
     "takeaways": [
-      "`+` concatenates if either side is a string; otherwise it adds.",
-      "`-`, `*`, `/`, `%` always convert to numbers.",
-      "Arrays become strings first: `[]` → `\"\"`, `[1, 2]` → `\"1,2\"`."
+      "`+` joins text if either side is a string; otherwise it adds numbers.",
+      "`-`, `*`, `/` and `%` always turn both sides into numbers.",
+      "Arrays become text first: `[]` becomes `\"\"`, `[1, 2]` becomes `\"1,2\"`."
     ],
     "check": {
       "q": "What is `\"10\" - \"4\" + \"1\"`?",
       "a": "`\"61\"` — `-` gives the number `6`, then `+` with a string concatenates."
     },
-    "watchOut": "Expressions run left to right: `1 + 2 + \"3\"` is `\"33\"`, but `\"1\" + 2 + 3` is `\"123\"`.",
+    "watchOut": "JavaScript works left to right: `1 + 2 + \"3\"` is `\"33\"`, but `\"1\" + 2 + 3` is `\"123\"`.",
     "context": [
       {
         "term": "Concatenate",
-        "explain": "Join strings end to end into one longer string.",
+        "explain": "To **concatenate** is to join pieces of text end to end into one longer piece of text.\n\nIf one side of `+` is text, JavaScript turns the other side into text too and joins them — that's why `\"Total: \" + 42` works.",
         "code": "console.log(\"data\" + \"base\"); // database\nconsole.log(\"Total: \" + 42);  // Total: 42 — the number became text"
       },
       {
+        "term": "Why `+` and `-` behave differently",
+        "explain": "`+` has two jobs: adding numbers and joining text. When it sees a string on either side, it picks \"join\".\n\n`-`, `*`, `/` and `%` only have one job — maths — so they always convert both sides to numbers first. That's why `\"5\" - 3` is `2` but `\"5\" + 3` is `\"53\"`.",
+        "code": "console.log(\"5\" + 3); // 53\nconsole.log(\"5\" - 3); // 2\nconsole.log(\"5\" * \"2\"); // 10"
+      },
+      {
         "term": "Unary `+`",
-        "explain": "A `+` with only one value after it. It doesn't add anything — it converts that value to a number. A short form of `Number(value)`.",
-        "code": "const qty = \"3\";          // from an input field\nconsole.log(qty + 1);     // 31 — string joining\nconsole.log(+qty + 1);    // 4  — converted first, then added"
+        "explain": "A `+` with only one value after it, like `+qty`. It doesn't add anything — it converts that value to a number.\n\nIt's a short way of writing `Number(qty)`. Text that isn't a number becomes `NaN`, and empty text becomes `0`.",
+        "code": "const qty = \"3\";          // from an input field\nconsole.log(qty + 1);     // 31 — string joining\nconsole.log(+qty + 1);    // 4  — converted first, then added\nconsole.log(+\"\", +\"abc\"); // 0 NaN"
+      },
+      {
+        "term": "Arrays turned into text",
+        "explain": "When an array meets `+`, JavaScript first turns it into text by joining its items with commas. An empty array becomes empty text.\n\nSo `[1, 2] + [3]` becomes `\"1,2\" + \"3\"`, which is `\"1,23\"`.",
+        "code": "console.log(String([1, 2]));   // 1,2\nconsole.log([1, 2] + [3]);     // 1,23\nconsole.log([] + [] === \"\");   // true"
       }
     ]
   },
   {
     "takeaways": [
-      "`===` compares type and value with no conversion — the default choice.",
-      "`==` converts types first, so surprising pairs match: `\"\" == 0` is `true`.",
-      "`value == null` deliberately matches both `null` and `undefined`."
+      "`===` compares type and value with no conversion — use it by default.",
+      "`==` converts types first, so odd pairs match: `\"\" == 0` is `true`.",
+      "`value == null` is a handy way to match both `null` and `undefined`."
     ],
     "check": {
       "q": "What does `null == 0` return?",
@@ -87,57 +109,79 @@
     "watchOut": "`x === NaN` is always `false` — `NaN` equals nothing, not even itself — so the check never fires. Use `Number.isNaN(x)`.",
     "context": [
       {
+        "term": "Strict (`===`) vs loose (`==`) equality",
+        "explain": "`===` asks: \"same type **and** same value?\" No conversion happens, so `1 === \"1\"` is `false`.\n\n`==` first tries to convert both sides to the same type, then compares. Its conversion rules are hard to remember, which is how you get surprises like `0 == false` and `\"\" == 0` being `true`.\n\nThat's why most teams use `===` everywhere, so a comparison means exactly what it says.",
+        "analogy": "`===` is a passport check: name **and** photo must match. `==` is a bouncer who squints and says \"close enough\" — easy-going, but now and then lets the wrong person in.",
+        "code": "console.log(1 === \"1\"); // false\nconsole.log(1 == \"1\");  // true\nconsole.log(0 == false); // true\nconsole.log(\"\" == 0);    // true"
+      },
+      {
+        "term": "`null` vs `undefined`",
+        "explain": "Both mean \"no value\", but in slightly different ways:\n\n- `undefined` — nothing was ever set (a variable without a value, a missing property).\n- `null` — someone deliberately set it to \"empty\".\n\n`x == null` is the one common, intentional use of `==`: it's true for both, and false for everything else (even `0`).",
+        "code": "let a;\nconst b = null;\nconsole.log(a, b);                  // undefined null\nconsole.log(a == null, b == null);  // true true\nconsole.log(0 == null);             // false"
+      },
+      {
         "term": "`Object.is`",
-        "explain": "Another way to compare two values. It behaves like `===` except for two edge cases: it treats `NaN` as equal to itself and `0` as different from `-0`.",
+        "explain": "Another way to compare two values. It acts like `===` except in two rare cases:\n\n- it treats `NaN` as equal to itself;\n- it treats `0` and `-0` as different.",
         "code": "console.log(NaN === NaN);         // false\nconsole.log(Object.is(NaN, NaN)); // true\nconsole.log(0 === -0);            // true\nconsole.log(Object.is(0, -0));    // false"
       }
     ]
   },
   {
     "takeaways": [
-      "Falsy: `false`, `0`, `-0`, `0n`, `\"\"`, `null`, `undefined`, `NaN`.",
-      "Everything else is truthy — including `\"0\"`, `\"false\"`, `[]` and `{}`.",
-      "`??` keeps `0`; `||` replaces it with the default."
+      "Falsy values: `false`, `0`, `-0`, `0n`, `\"\"`, `null`, `undefined`, `NaN`.",
+      "Everything else is truthy — even `\"0\"`, `\"false\"`, `[]` and `{}`.",
+      "`??` keeps a real `0`; `||` swaps it for the default."
     ],
     "check": {
       "q": "What does `\"false\" ? \"yes\" : \"no\"` give?",
-      "a": "`\"yes\"` — `\"false\"` is a non-empty string, so it's truthy."
+      "a": "`\"yes\"` — `\"false\"` is text that isn't empty, so it counts as truthy."
     },
-    "watchOut": "`discount || 10` turns a real `0` discount into `10`. Use `??` when `0` is valid.",
+    "watchOut": "`discount || 10` turns a real `0` discount into `10`. Use `??` when `0` is a valid value.",
     "context": [
       {
         "term": "Boolean context",
-        "explain": "Anywhere JavaScript needs a yes/no — an `if`, `&&`, `||`, `!`, or the `? :` operator. Any value placed there is treated as truthy or falsy.",
+        "explain": "Any place where JavaScript needs a yes/no answer: an `if`, `&&`, `||`, `!`, or the `? :` operator.\n\nWhatever value you put there is treated as either truthy (yes) or falsy (no) — it doesn't have to be an actual `true` or `false`.",
         "code": "const name = \"\";\nconsole.log(name ? \"Hi \" + name : \"Anonymous\"); // Anonymous — \"\" is falsy\nconsole.log(!name);                              // true"
       },
       {
-        "term": "Nullish (`??`)",
-        "explain": "\"Nullish\" means `null` or `undefined` — truly missing. `??` uses its right side only for those, so real values like `0` and `\"\"` survive.",
-        "code": "console.log(0 ?? 10);          // 0\nconsole.log(null ?? 10);       // 10\nconsole.log(undefined ?? 10);  // 10\nconsole.log(\"\" ?? \"default\");  // \"\" (prints an empty line)"
+        "term": "Double NOT (`!!`)",
+        "explain": "`!` flips a value to the opposite true/false. Doing it twice, `!!`, flips it back — so you end up with the plain `true` or `false` that the value counts as.\n\nIt's a quick way to ask \"is this truthy?\" and get a real boolean answer. `Boolean(x)` does the same thing.",
+        "code": "console.log(!!\"\");      // false\nconsole.log(!!\"text\");  // true\nconsole.log(!![]);      // true — empty array is truthy\nconsole.log(Boolean(0)); // false"
+      },
+      {
+        "term": "Nullish (`??`) vs OR (`||`)",
+        "explain": "Both give you a fallback value, but they decide differently:\n\n- `a || b` uses `b` whenever `a` is **falsy** — so `0` and `\"\"` get replaced.\n- `a ?? b` uses `b` only when `a` is **nullish**: `null` or `undefined`, meaning truly missing.\n\nUse `??` whenever `0` or empty text is a real, valid value.",
+        "analogy": "A substitute teacher: `||` steps in if the regular teacher is absent **or** just quiet. `??` only steps in if the teacher genuinely isn't there.",
+        "code": "const discount = 0;\nconsole.log(discount || 10);   // 10 — 0 thrown away\nconsole.log(discount ?? 10);   // 0  — 0 kept\nconsole.log(undefined ?? 10);  // 10"
       }
     ]
   },
   {
     "takeaways": [
-      "Convert deliberately with `Number()`, `String()`, `Boolean()`, `parseInt()`, `parseFloat()`.",
+      "Convert on purpose with `Number()`, `String()`, `Boolean()`, `parseInt()` or `parseFloat()`.",
       "`Number(\"12px\")` is `NaN`; `parseInt(\"12px\", 10)` is `12`.",
-      "`return` followed by a newline returns `undefined`."
+      "A `return` followed by a line break gives back `undefined`."
     ],
     "check": {
       "q": "What do `Number(\"8kg\")` and `parseInt(\"8kg\", 10)` return?",
-      "a": "`NaN` and `8` — `Number` needs the whole string to be numeric; `parseInt` stops at the first invalid character."
+      "a": "`NaN` and `8` — `Number` needs the whole text to be a number; `parseInt` reads until it hits a non-digit."
     },
-    "watchOut": "Always pass a radix to `parseInt` — usually `10`. Without it, `parseInt(\"0x10\")` reads hexadecimal and gives `16`, not `0`.",
+    "watchOut": "Always give `parseInt` a radix, usually `10`. Without one, `parseInt(\"0x10\")` reads it as hexadecimal and gives `16`, not `0`.",
     "context": [
       {
-        "term": "Automatic semicolon insertion (ASI)",
-        "explain": "When you leave out a semicolon, JavaScript adds one at certain line breaks. After `return`, a line break always ends the statement — so anything on the next line is ignored.",
-        "code": "function bad() {\n  return\n  42;\n}\nfunction good() {\n  return 42;\n}\nconsole.log(bad());  // undefined\nconsole.log(good()); // 42"
+        "term": "`Number()` vs `parseInt()`",
+        "explain": "Both turn text into a number, but they're strict in different ways:\n\n- `Number(text)` needs the **whole** text to be a number. Any extra letters and you get `NaN`.\n- `parseInt(text, 10)` reads from the start and **stops** at the first character that isn't a digit, keeping what it has so far.\n\n`parseFloat` works like `parseInt` but keeps the decimal part.",
+        "code": "console.log(Number(\"12px\"));        // NaN\nconsole.log(parseInt(\"12px\", 10));  // 12\nconsole.log(parseFloat(\"3.5kg\"));   // 3.5\nconsole.log(parseInt(\"3.5\", 10));   // 3"
       },
       {
-        "term": "Radix",
-        "explain": "The number base `parseInt` reads the text in: `10` for ordinary decimal, `16` for hexadecimal, `2` for binary. Without it, `parseInt` guesses from the text: a string starting `0x` is read as hexadecimal.",
+        "term": "Radix and hexadecimal",
+        "explain": "The **radix** is the number system `parseInt` reads the text in:\n\n- `10` — normal everyday numbers (decimal)\n- `2` — binary, only 0 and 1\n- `16` — **hexadecimal**, which uses 0–9 plus a–f (common in colour codes like `#ff0000`)\n\nIf you leave the radix out, `parseInt` guesses: text starting with `0x` is treated as hexadecimal.",
         "code": "console.log(parseInt(\"ff\", 16));   // 255\nconsole.log(parseInt(\"10\", 2));    // 2\nconsole.log(parseInt(\"0x10\"));     // 16 — guessed hexadecimal\nconsole.log(parseInt(\"0x10\", 10)); // 0  — reads \"0\", stops at x"
+      },
+      {
+        "term": "Automatic semicolon insertion (ASI)",
+        "explain": "Semicolons `;` mark the end of a statement. If you leave one out, JavaScript adds it for you at certain line breaks — this is called **automatic semicolon insertion**.\n\nThe trap: right after the word `return`, a line break always ends the statement. So `return` on its own line returns `undefined`, and the value on the next line is silently ignored. Keep the value on the same line as `return`.",
+        "code": "function bad() {\n  return\n  42;\n}\nfunction good() {\n  return 42;\n}\nconsole.log(bad());  // undefined\nconsole.log(good()); // 42"
       }
     ]
   }

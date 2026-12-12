@@ -3,52 +3,63 @@
     "takeaways": [
       "Dashboards are for watching; notebooks are for explaining.",
       "Notebooks mix live graphs with text, so an investigation tells a story.",
-      "Scheduled reports deliver dashboards to people who never log in."
+      "Scheduled reports send dashboards to people who never log in."
     ],
     "check": {
       "q": "You need to write up last night's outage with graphs from the exact time window. Dashboard or notebook?",
-      "a": "A notebook — it combines live graphs, traces and logs with your written explanation."
+      "a": "A notebook — it puts live graphs, traces and logs next to your written explanation."
     },
     "context": [
       {
+        "term": "Notebook",
+        "explain": "A Datadog page made of **cells**, stacked top to bottom. Some cells hold text you write; others hold live graphs, trace lists or log streams.\n\nBecause text and evidence sit side by side, a reader can follow your reasoning step by step — which a dashboard full of graphs can't do.",
+        "analogy": "A dashboard is like a car's dashboard: you glance at it while driving to see if anything's wrong. A notebook is like a detective's case file: photos and evidence pinned next to notes that explain what happened.",
+        "example": "Cell 1 (text): \"At 14:05 checkout slowed down.\" Cell 2: CPU graph for 14:00–14:30. Cell 3 (text): \"CPU hit 95% at the same moment — see the trace below.\" Cell 4: the slow trace."
+      },
+      {
         "term": "Postmortem",
-        "explain": "A written review after an incident: what happened, the timeline, the root cause and what will change so it doesn't happen again. Good ones focus on fixing systems, not blaming people.",
-        "example": "\"21:40 deploy 1.4.2 · 21:43 error rate 12% · 21:55 rollback · 22:00 normal. Cause: missing database index. Follow-up: add index check to CI.\""
+        "explain": "A written review after an incident: what happened, the timeline, the root cause, and what will change so it doesn't happen again.\n\nGood postmortems focus on fixing systems, not blaming people — so everyone is honest about what went wrong.",
+        "example": "\"21:40 deploy 1.4.2 · 21:43 error rate 12% · 21:55 rollback · 22:00 normal. Cause: missing database index. Follow-up: add an index check to the build pipeline.\""
       },
       {
         "term": "Capacity review",
-        "explain": "A regular check of whether systems have enough resources (CPU, memory, disk, database size) for expected growth, before they run out.",
-        "example": "The database disk grew from 400 GB to 520 GB in 3 months — 40 GB a month. With a 1 TB disk, it fills in about 12 months, so the review plans an upgrade in month 9."
+        "explain": "A regular check of whether systems have enough resources (CPU, memory, disk, database size) for expected growth — before they run out.",
+        "example": "The database disk grew from 400 GB to 520 GB in 3 months — 40 GB a month. On a 1 TB disk, that leaves about 12 months, so the review plans an upgrade by month 9."
       }
     ]
   },
   {
     "takeaways": [
       "Notebooks suit incident timelines, capacity reviews and runbooks.",
-      "Notebook cells can analyse logs or metrics in a spreadsheet-style table, no query writing.",
+      "Notebook cells can sort logs or metrics in a spreadsheet-style table — no queries to write.",
       "Dashboards can be emailed as a PDF on a schedule."
     ],
     "check": {
       "q": "Leadership won't log into Datadog but wants a Monday health summary. What do you set up?",
-      "a": "A scheduled report — the dashboard is emailed as a PDF, e.g. every Monday at 9:00."
+      "a": "A scheduled report — the dashboard is emailed as a PDF, for example every Monday at 9:00."
     },
     "context": [
       {
+        "term": "Runbook",
+        "explain": "A step-by-step guide for handling a known problem, written so that anyone on call can follow it — even at 3 am, even if they've never seen the problem before.\n\nIn a notebook, each step can sit next to the live graph you need to check.",
+        "example": "Runbook \"Disk almost full on web servers\":\n\n1. Check the disk graph below — which host?\n2. SSH in and run `df -h`.\n3. Delete logs older than 7 days in `/var/log/shop`.\n4. If still above 90%, page the platform team."
+      },
+      {
         "term": "Stakeholder",
-        "explain": "Anyone with an interest in a system's results who isn't necessarily working on it day to day — managers, product owners, other teams.",
-        "example": "The product manager for checkout doesn't debug code, but cares whether checkout met its 99.9% target this week — a weekly PDF report answers that for them."
+        "explain": "Anyone who cares about a system's results but doesn't work on it day to day — managers, product owners, other teams.",
+        "example": "The product manager for checkout doesn't debug code, but does care whether checkout met its 99.9% target this week. A weekly PDF report answers that for them."
       },
       {
         "term": "Filter, group and calculate",
-        "explain": "The basic spreadsheet operations: keep only matching rows, bundle rows by a column, then compute a number per bundle (count, sum, average).",
+        "explain": "The three basic spreadsheet moves:\n\n1. **Filter** — keep only the rows that match (only errors).\n2. **Group** — bundle rows that share a value (by service).\n3. **Calculate** — work out a number for each bundle (count, sum, average).\n\nNotebook tables let you do this by clicking. The Python below shows what's happening underneath.",
         "code": "logs = [(\"order\", \"error\"), (\"payment\", \"error\"), (\"order\", \"info\"), (\"order\", \"error\")]\n\nerrors = [svc for svc, status in logs if status == \"error\"]  # filter\ncounts = {}\nfor svc in errors:                                          # group\n    counts[svc] = counts.get(svc, 0) + 1                    # calculate\nprint(counts)  # {'order': 2, 'payment': 1}"
       }
     ]
   },
   {
     "takeaways": [
-      "Start the notebook with a markdown cell explaining what happened.",
-      "Add CPU graph, `/cpu` traces and logs from the same window.",
+      "Start the notebook with a text cell explaining what happened.",
+      "Add a CPU graph, `/cpu` traces and logs from the same time window.",
       "End with root cause, fix and follow-up; then schedule a weekly report."
     ],
     "check": {
@@ -58,13 +69,18 @@
     "context": [
       {
         "term": "Markdown",
-        "explain": "A simple way to format text with symbols: `#` for headings, `**` for bold, `-` for bullet points. Notebook text cells use it.",
+        "explain": "A simple way to format text using symbols: `#` for a heading, `**` around words for bold, `-` at the start of a line for a bullet point.\n\nNotebook text cells use it, so your write-up has headings and lists instead of one long block.",
         "code": "# Investigation: /cpu slowdown\n**When:** 14:05–14:30 UTC\n- CPU hit 95% on order-service\n- Cause: prime calculation in a loop"
       },
       {
+        "term": "Root cause",
+        "explain": "The underlying reason a problem happened — not just the first symptom you noticed.\n\nFixing only the symptom means it comes back. Keep asking \"why?\" until you reach something you can actually change.",
+        "example": "Symptom: checkout was slow. Why? CPU was at 95%. Why? `/cpu` calculated primes in a loop on every request. That loop is the root cause — fix it, and the CPU and the slowness both go away."
+      },
+      {
         "term": "Follow-up",
-        "explain": "An action agreed after an incident to stop it happening again or to catch it sooner — with an owner and a due date.",
-        "example": "Follow-up: \"Add a CPU profiler alert for order-service — owner: Sam, due Friday.\""
+        "explain": "An action agreed after an incident, to stop it happening again or to catch it sooner. Each one gets an owner and a due date, so it actually gets done.",
+        "example": "Follow-up: \"Add a CPU alert for order-service — owner: Sam, due Friday.\""
       }
     ]
   }

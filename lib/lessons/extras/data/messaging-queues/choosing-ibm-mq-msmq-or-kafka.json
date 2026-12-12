@@ -7,97 +7,153 @@
     ],
     "check": {
       "q": "A legacy Windows app already uses MSMQ and just needs to keep working. Rebuild it on Kafka?",
-      "a": "No — support it as it is. Rebuilding something that only needs to keep running is cost with no gain."
+      "a": "No — support it as it is. Rebuilding something that only needs to keep running costs a lot and gains nothing."
     },
     "context": [
       {
         "term": "Mainframe",
-        "explain": "A large, very reliable central computer that many banks and insurers still run their core systems on. Modern apps rarely talk to it directly — messaging like IBM MQ bridges the gap.",
+        "explain": "A large, very reliable central computer that many banks and insurers still run their core systems on.\n\nModern apps rarely talk to it directly. Messaging like IBM MQ bridges the gap: both sides just send and receive messages.",
         "example": "A bank's account balances live on a mainframe. When a customer moves money in the mobile app, the app puts a transfer request on an IBM MQ queue, the mainframe processes it, and the reply comes back on another queue."
+      },
+      {
+        "term": "Transactional messaging",
+        "explain": "Sending or receiving messages as part of an all-or-nothing transaction, together with other work like a database update.\n\nIf any part fails, all of it is undone — so a message is never taken off the queue without the matching database change, or the other way round.",
+        "example": "A consumer gets a payment message and updates the balance in one transaction. The update fails, so the whole thing is undone: the balance is unchanged and the message is back on the queue to try again."
+      },
+      {
+        "term": "Replay",
+        "explain": "Reading old events again from an earlier point. Kafka allows it because it keeps events for a set time after they're read. Traditional queues remove a message once it's read, so there's nothing to go back to.",
+        "example": "The analytics team fixes a bug in last month's sales report. With Kafka they rewind and re-read the last 30 days of order events. With a queue, those messages were deleted when first read."
       }
     ]
   },
   {
     "takeaways": [
       "IBM MQ and MSMQ are queue-based; Kafka is event streaming.",
-      "Kafka orders within a partition; IBM MQ and MSMQ depend on the queue.",
-      "Only Kafka has consumer groups and typical replay of retained events."
+      "Kafka keeps order within a partition; IBM MQ and MSMQ depend on the queue.",
+      "Only Kafka has consumer groups and replay of kept events."
     ],
     "check": {
       "q": "Which feature would rule out IBM MQ and MSMQ if a team needs it?",
-      "a": "Replay of retained events — it's Kafka's model, not the typical queue model of the other two."
-    },
-    "context": []
-  },
-  {
-    "takeaways": [
-      "Choose IBM MQ for enterprise application integration.",
-      "It suits reliable transactional messaging across many platforms.",
-      "Existing IBM MQ infrastructure is a strong reason to use it."
-    ],
-    "check": {
-      "q": "A payment must be moved exactly once between a mainframe and a Java service. Which technology fits best, and why?",
-      "a": "IBM MQ — reliable transactional messaging across multiple platforms, including legacy ones, is its strength."
+      "a": "Replay of kept events — it's Kafka's model, not the usual queue model of the other two."
     },
     "context": [
       {
+        "term": "First-in, first-out (FIFO) and priority",
+        "explain": "**FIFO** means the oldest message comes out first, like a normal line of people.\n\nIBM MQ also lets messages have a **priority**. Higher-priority messages jump ahead; among messages of the same priority, it's FIFO.\n\nEven so, several consumers or a retry can change the order the work actually finishes in.",
+        "analogy": "A hospital waiting room. Patients are seen in arrival order, except urgent cases go first.",
+        "example": "Three normal-priority orders wait on a queue. A high-priority cancellation arrives last but is got first; then the three orders come out oldest first."
+      },
+      {
+        "term": "Multicast",
+        "explain": "Sending one message to several receivers at once over the network.\n\nIt's MSMQ's limited way of reaching more than one receiver. Unlike real publish/subscribe topics, there's no list of subscribers and no copy kept for a receiver that's offline.",
+        "example": "A price-board app multicasts a price update to 20 shop screens on the same network. Screens that are switched off at that moment simply miss it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Choose IBM MQ for joining up a business's many applications.",
+      "It suits reliable transactional messaging across many kinds of systems.",
+      "Existing IBM MQ servers, licences and skills are a strong reason to use it."
+    ],
+    "check": {
+      "q": "A payment must be moved exactly once between a mainframe and a Java service. Which technology fits best, and why?",
+      "a": "IBM MQ — reliable transactional messaging across many platforms, including older ones, is its strength."
+    },
+    "context": [
+      {
+        "term": "Unit of work",
+        "explain": "A group of actions that must all succeed together or all be undone together — IBM MQ's name for one transaction.\n\nFor example: get a request message, update the database, put a reply. If any step fails, MQ and the database both undo their part.",
+        "analogy": "Buying a house: the money moves and the keys change hands together. If the money doesn't arrive, you don't get the keys either.",
+        "example": "A consumer gets `TRANSFER-9`, debits an account, and puts a `DONE` reply. The reply put fails, so all three are undone: `TRANSFER-9` is back on the queue and the account isn't debited."
+      },
+      {
         "term": "Infrastructure",
-        "explain": "The servers, software, configuration and skilled people already in place to run a technology. Reusing it is usually cheaper and safer than introducing something new.",
+        "explain": "Everything already in place to run a technology: the servers, software licences, settings, monitoring and trained people.\n\nReusing it is usually cheaper and safer than bringing in something new and building all of that again.",
         "example": "A bank already runs 40 IBM MQ queue managers with a trained support team and monitoring. Adding a new queue for a new system takes a day; introducing Kafka would need new servers, training and monitoring."
       }
     ]
   },
   {
     "takeaways": [
-      "Treat MSMQ as legacy and existing-system support.",
-      "Check Windows Server version, APIs, lifecycle and migration plans first.",
+      "Treat MSMQ as a tool for supporting existing systems.",
+      "Check the Windows Server version, APIs, lifespan and migration plan first.",
       "Choose it when an existing Windows application already depends on it."
     ],
     "check": {
-      "q": "What should you assess before choosing MSMQ for a new deployment?",
-      "a": "The Windows Server version, supported APIs, lifecycle requirements and migration strategy."
+      "q": "What should you check before choosing MSMQ for a new deployment?",
+      "a": "The Windows Server version, supported APIs, how long the system must last, and the plan for migrating off it."
     },
     "context": [
       {
+        "term": "End of support",
+        "explain": "The date after which the maker stops fixing a product — no more security patches or help.\n\nRunning past it is risky: a newly found security hole stays open. So a technology tied to an old operating system version carries an end date with it.",
+        "example": "A Windows Server version reaches end of support in October. After that, a newly found security flaw in it is never fixed, and the security team insists the servers are replaced."
+      },
+      {
         "term": "Lifecycle requirements",
-        "explain": "How long the system must run and stay supported. A technology near the end of its vendor support may not outlast the system built on it.",
-        "example": "A new system must run for 10 years, but the Windows Server version it would use leaves vendor support in 3. Building on MSMQ there means planning a migration before the system is even halfway through its life."
+        "explain": "How long the system must run and stay supported.\n\nIf the technology underneath it reaches end of support sooner, you'll have to move the system off it part-way through its life — extra cost to plan for up front.",
+        "example": "A new system must run for 10 years, but the Windows Server version it would use leaves support in 3. Building on MSMQ there means planning a migration before the system is even halfway through its life."
       },
       {
         "term": "API",
-        "explain": "Application Programming Interface — the set of functions a program calls to use a technology. If the API isn't available on your platform, you can't use the technology from your code.",
+        "explain": "**Application Programming Interface** — the set of ready-made functions your code calls to use a technology.\n\nIf the API isn't available on your platform, your code has no way to use that technology.",
+        "analogy": "The buttons on a vending machine. You don't need to know how it works inside; you press the buttons it offers. No buttons, no snacks.",
         "example": "`System.Messaging` is the .NET Framework API for MSMQ. A team building on modern .NET finds that API isn't there, so using MSMQ from their code isn't straightforward."
       }
     ]
   },
   {
     "takeaways": [
-      "Choose Kafka for real-time event streaming at large volume.",
-      "It suits many independent applications consuming the same events.",
-      "Pick it when replay and distributed stream processing matter."
+      "Choose Kafka for real-time event streams at large volume.",
+      "It suits many separate applications reading the same events.",
+      "Pick it when replay and stream processing matter — and you can run it."
     ],
     "check": {
       "q": "Fraud, analytics and loyalty teams all need every card transaction event, and want to reprocess last week's. Which technology?",
-      "a": "Kafka — many independent consumers of the same high-volume events, with replay of retained events."
+      "a": "Kafka — many independent readers of the same high-volume events, with replay of kept events."
     },
     "context": [
       {
         "term": "Stream processing",
-        "explain": "Handling events continuously as they arrive — filtering, counting or combining them — instead of collecting them and processing in a batch later.",
+        "explain": "Handling events one by one as they arrive — filtering, counting, combining them — instead of collecting them up and processing them in one go later (a **batch**).\n\nIt means results are ready within seconds, not the next morning.",
+        "analogy": "A shop counter that adds up sales as each customer pays, versus counting the till only at closing time.",
         "code": "const events = [{ card: \"A\", amt: 20 }, { card: \"A\", amt: 900 }, { card: \"B\", amt: 15 }];\nconst totals = {};\nfor (const e of events) {               // handle each event as it arrives\n  totals[e.card] = (totals[e.card] ?? 0) + e.amt;\n  if (e.amt > 500) console.log(\"flag\", e.card, e.amt);\n}\nconsole.log(totals); // flag A 900 | { A: 920, B: 15 }"
+      },
+      {
+        "term": "Operational effort",
+        "explain": "The ongoing work of keeping a system running: setting up servers, upgrades, monitoring, backups, handling failures at 3am.\n\nA Kafka cluster needs people who know it well. Running it badly can cost more than it saves.",
+        "example": "A small team chooses Kafka for 100 messages a day. They now patch and watch 3 brokers. A simple queue service would have done the job with almost no upkeep."
+      },
+      {
+        "term": "Share groups",
+        "explain": "A newer Kafka feature (still maturing) that lets consumers share records one by one and acknowledge each record — closer to how a traditional queue behaves.\n\nNormal consumer groups track progress per partition, not per message, which is why Kafka has no built-in per-message acknowledgement or dead-letter queue.",
+        "example": "With a normal group, a topic with 3 partitions can keep at most 3 consumers busy. With a share group, 10 consumers could each take individual records from those same 3 partitions."
       }
     ]
   },
   {
     "takeaways": [
-      "Official documentation keeps your knowledge current.",
-      "IBM: the MQ 9.4 docs; Microsoft: Microsoft Learn; Kafka: the Apache docs.",
+      "Official product documentation keeps your knowledge current.",
+      "IBM: the MQ 9.4 docs. Microsoft: Microsoft Learn. Kafka: the Apache docs.",
       "The Kafka quickstart is the fastest hands-on start."
     ],
     "check": {
       "q": "Why prefer official product documentation over a blog post when checking how something works?",
-      "a": "It's maintained by the vendor for the specific version, so it stays current and accurate."
+      "a": "The maker keeps it up to date for each specific version, so it stays current and accurate."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Version-specific documentation",
+        "explain": "Products change between versions: defaults, commands and features move. Official docs are published **per version**, so pick the one that matches what you run.\n\nA blog post rarely says which version it was written for, and may describe behaviour that has since changed.",
+        "example": "A 2018 blog post says Kafka needs ZooKeeper. The Kafka 4 documentation says it doesn't any more. If you run Kafka 4, the versioned docs give the right answer."
+      },
+      {
+        "term": "Quickstart",
+        "explain": "A short official guide that takes you from nothing to a working setup in the fewest steps — install, start, send one message, read it back. It's the quickest way to get hands-on.",
+        "example": "The Kafka quickstart walks you through downloading Kafka, starting a broker, creating a topic, and producing and consuming your first events in about 15 minutes."
+      }
+    ]
   }
 ]

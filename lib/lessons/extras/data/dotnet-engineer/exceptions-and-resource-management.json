@@ -2,85 +2,94 @@
   {
     "takeaways": [
       "Exception handling decides if a failure is logged, recovered from or shown to the user.",
-      "Resource management releases files, connections and sockets even when things go wrong.",
-      "Handle errors you can recover from; let programming errors surface."
+      "Resource management frees files, connections and sockets, even when things go wrong.",
+      "Handle errors you can recover from; let programming bugs show up."
     ],
     "check": {
       "q": "Why wrap a database connection in a `using` statement?",
-      "a": "So it's always released, even after an exception — otherwise the connection pool can run dry."
+      "a": "So it's always given back, even after an exception. Otherwise the connection pool can run out."
     },
     "context": [
       {
         "term": "Exception",
-        "explain": "An object .NET creates and \"throws\" when something goes wrong, like reading a missing file. It stops normal execution and travels up through the calling methods until a `catch` handles it — or the program crashes.",
+        "explain": "An object .NET creates and **throws** when something goes wrong, like trying to read a file that doesn't exist.\n\nThrowing stops the normal flow straight away. The exception travels back up through the methods that called this one until a `catch` handles it. If nothing does, the program crashes.",
+        "analogy": "Like pulling the fire alarm: everyone stops what they're doing, and the alarm goes up the chain until someone in charge responds. If nobody does, the building is evacuated (the program stops).",
         "code": "try\n{\n    int[] nums = { 1, 2 };\n    Console.WriteLine(nums[5]);\n}\ncatch (IndexOutOfRangeException ex)\n{\n    Console.WriteLine($\"Caught: {ex.GetType().Name}\");\n}\n// Caught: IndexOutOfRangeException"
       },
       {
         "term": "Transient error",
-        "explain": "A temporary failure that will probably succeed if you simply try again — a brief network blip, a database deadlock, a busy server. Retrying makes sense for these, but not for bugs like a null reference.",
+        "explain": "A temporary failure that will probably work if you just try again: a short network hiccup, a database **deadlock** (two queries waiting on each other), a busy server.\n\nRetrying makes sense for these. It doesn't for real bugs like a null reference, which will fail the same way every time.",
         "code": "for (int attempt = 1; attempt <= 3; attempt++)\n{\n    try\n    {\n        if (attempt == 1)\n        {\n            throw new TimeoutException();   // the first call times out\n        }\n        Console.WriteLine($\"Succeeded on attempt {attempt}\");   // Succeeded on attempt 2\n        break;\n    }\n    catch (TimeoutException)\n    {\n        Console.WriteLine(\"Timed out, retrying\");   // printed once\n    }\n}"
       },
       {
         "term": "Connection pool",
-        "explain": ".NET keeps a small set of open database connections and lends them out, because opening a new one is slow. Disposing a connection hands it back. Forget to, and every connection ends up borrowed — new requests then wait or fail.",
-        "example": "A pool holds 100 connections. Each request borrows one and should hand it back after its query. If one endpoint forgets to dispose its connection, then after 100 calls to it the pool is empty and every request has to wait — or times out — even though the database itself is barely busy."
+        "explain": "Opening a new database connection is slow. So .NET keeps a small set of open connections and **lends** them out.\n\nDisposing a connection hands it back to the pool. Forget to, and connections stay borrowed until there are none left: new requests then wait or fail.",
+        "analogy": "Like a bike-share station with 100 bikes. Riders who return their bike keep the system working. If people keep riding off and never docking, the station soon has no bikes, even though most of them are just lying unused somewhere.",
+        "example": "A pool holds 100 connections. Each request borrows one and should give it back after its query.\n\nIf one endpoint forgets to dispose its connection, then after 100 calls to it the pool is empty. Every request now waits, or times out, even though the database itself is barely busy."
       }
     ]
   },
   {
     "takeaways": [
-      "Put risky code in `try`; `catch` blocks are checked in order, specific types first.",
-      "`finally` always runs — success, caught or uncaught — so cleanup goes there.",
-      "`when` filters catch only if a condition is true, without unwinding the stack first."
+      "Put risky code in `try`; `catch` blocks are checked top to bottom, so specific types go first.",
+      "`finally` always runs, success or failure, so cleanup goes there.",
+      "A `when` filter only catches if its condition is true, and otherwise leaves the exception untouched."
     ],
     "check": {
       "q": "`catch (Exception)` is written above `catch (SqlException)`. What happens?",
-      "a": "Compile error — `Exception` already catches every `SqlException`, so the second catch is unreachable."
+      "a": "Compile error. `Exception` already catches every `SqlException`, so the second `catch` could never run."
     },
-    "watchOut": "A general `catch (Exception)` must come last, after every specific type.",
+    "watchOut": "A general `catch (Exception)` must come last, after every specific type, or the compiler rejects the code.",
     "context": [
       {
         "term": "Exception type hierarchy",
-        "explain": "Every exception class derives from `Exception`, often through more specific parents — `FileNotFoundException` is an `IOException`, which is an `Exception`. A `catch` for a parent type also catches all its children.",
+        "explain": "Exceptions form a family tree. Every exception class comes from `Exception`, often through more specific parents: `FileNotFoundException` is a kind of `IOException`, which is a kind of `Exception`.\n\nA `catch` for a parent type also catches all of its children. That's why specific types must come first.",
         "code": "try\n{\n    throw new FileNotFoundException(\"missing.txt\");\n}\ncatch (IOException ex)   // the parent type catches the child\n{\n    Console.WriteLine(ex.GetType().Name);   // FileNotFoundException\n}"
       },
       {
         "term": "Stack unwinding",
-        "explain": "When an exception is thrown, .NET leaves blocks and methods one by one, back up the chain of callers, until it reaches a matching `catch`. Every `finally` it passes runs on the way out.",
+        "explain": "The **call stack** is the chain of methods currently running: `Main` called `Load`, which called `Read`.\n\nWhen an exception is thrown, .NET leaves those methods one by one, back up the chain, until it finds a matching `catch`. This is called unwinding. Every `finally` it passes on the way runs.",
+        "analogy": "Like walking back out of a building after a wrong turn: you leave each room the way you came in, closing each door behind you (the `finally` blocks), until you reach someone who can help (the `catch`).",
         "code": "try\n{\n    try\n    {\n        throw new InvalidOperationException(\"boom\");\n    }\n    finally\n    {\n        Console.WriteLine(\"inner finally\");   // 1st: inner finally\n    }\n}\ncatch (Exception ex)\n{\n    Console.WriteLine($\"caught: {ex.Message}\");   // 2nd: caught: boom\n}"
       },
       {
         "term": "Propagate",
-        "explain": "An exception propagates when no `catch` in the current method handles it, so it passes up to the method that called this one, and so on.",
+        "explain": "An exception **propagates** when the current method has no `catch` for it. It passes up to the method that called this one, then to that method's caller, and so on, until something catches it.",
         "code": "try\n{\n    Step1();\n}\ncatch (Exception ex)\n{\n    Console.WriteLine($\"Handled at the top: {ex.Message}\");\n}\n// Handled at the top: bad step\n\nvoid Step1() => Step2();   // no catch here — it passes up\nvoid Step2() => throw new Exception(\"bad step\");"
+      },
+      {
+        "term": "Exception filter (`when`)",
+        "explain": "A condition added to a `catch`: `catch (SqlException ex) when (ex.Number == 1205)`.\n\nThe `catch` only runs if the condition is true. If it's false, the exception carries on as if that `catch` weren't there. Because nothing was unwound yet, the debugger still shows exactly where it was thrown.",
+        "example": "A database error with code `1205` means a deadlock, which is worth retrying. Any other database error should not be retried.\n\nWith `when (ex.Number == 1205)`, only deadlocks enter the retry block. Every other `SqlException` skips it and reaches the next `catch` untouched."
       }
     ]
   },
   {
     "takeaways": [
       "`throw;` rethrows the same exception and keeps its stack trace.",
-      "`throw ex;` resets the stack trace, hiding where the error happened.",
-      "Wrap with `new XException(msg, ex)` to add context; it becomes `InnerException`."
+      "`throw ex;` restarts the stack trace, hiding where the error really happened.",
+      "To add detail, wrap it: `new XException(msg, ex)` keeps the original as `InnerException`."
     ],
     "check": {
       "q": "Inside `catch (IOException ex)`, which keeps the original line number: `throw;` or `throw ex;`?",
-      "a": "`throw;` — `throw ex;` restarts the stack trace at the catch block."
+      "a": "`throw;`. `throw ex;` restarts the stack trace at the `catch` block."
     },
-    "watchOut": "Catching exceptions you can't handle just to rethrow adds noise — let them bubble up.",
+    "watchOut": "Catching an exception only to rethrow it adds clutter. If you can't handle it, let it pass up untouched.",
     "context": [
       {
         "term": "Stack trace",
-        "explain": "The list of method calls that were active when an exception was thrown, with file and line numbers. It's the main clue for finding where a bug happened, which is why losing it hurts.",
+        "explain": "A list of the methods that were running when the exception was thrown, with file names and line numbers.\n\nIt's your main clue for finding where a bug happened. `throw ex;` replaces it with one that starts at your `catch`, which is why it hurts so much.",
+        "analogy": "Like the trail of breadcrumbs in the fairy tale: it leads back to where things went wrong. `throw ex;` sweeps the trail away and leaves only the last crumb.",
         "code": "try\n{\n    Importer.Load();\n}\ncatch (Exception ex)\n{\n    Console.WriteLine(ex.StackTrace);\n    // at Importer.Load()                  <- where it was thrown\n    // at Program.<Main>$(String[] args)   <- who called it\n}\n\nstatic class Importer\n{\n    public static void Load() => throw new InvalidOperationException(\"bad file\");\n}"
       },
       {
         "term": "`InnerException`",
-        "explain": "The original exception stored inside a new one when you wrap it. The outer exception explains what you were doing; `InnerException` keeps the real cause.",
+        "explain": "When you wrap one exception in a new one, the original is kept inside it as `InnerException`.\n\nThe outer exception explains what you were trying to do (\"Import failed\"). The inner one keeps the real cause (\"file locked\").",
         "code": "var cause = new IOException(\"disk error\");\nvar wrapped = new Exception(\"Import failed\", cause);   // cause kept inside\n\nConsole.WriteLine(wrapped.Message);                   // Import failed\nConsole.WriteLine(wrapped.InnerException?.Message);   // disk error"
       },
       {
         "term": "Global handler",
-        "explain": "One place at the top of an application that catches anything nobody else handled, logs it and returns a safe error (in ASP.NET Core, exception-handling middleware returning a 500). It lets most code skip `try/catch` entirely.",
+        "explain": "One place at the very top of an app that catches anything nobody else handled. It logs the error and sends back a safe message.\n\nIn ASP.NET Core this is exception-handling middleware returning a `500` page. Because it exists, most of your code doesn't need `try/catch` at all.",
         "code": "// Program.cs in ASP.NET Core\napp.UseExceptionHandler(\"/error\");   // catches unhandled exceptions\n\napp.Map(\"/error\", () => Results.Problem(\"Something went wrong.\"));"
       }
     ]
@@ -88,109 +97,117 @@
   {
     "takeaways": [
       "Create a custom exception when callers need to handle that case differently.",
-      "Derive from `Exception`, end the name in `Exception`, include an inner-exception constructor.",
-      "Validate inputs with guard helpers like `ArgumentNullException.ThrowIfNull`."
+      "Inherit from `Exception`, end the name in `Exception`, and include an inner-exception constructor.",
+      "Check inputs with guard helpers like `ArgumentNullException.ThrowIfNull`."
     ],
     "check": {
       "q": "Why would an API want `OrderNotFoundException` rather than a plain `Exception`?",
-      "a": "Callers can catch that specific type and handle it — for example, map it to a 404."
+      "a": "Callers can catch that exact type and react to it, for example by returning a 404."
     },
     "context": [
       {
         "term": "Derive from (inheritance)",
-        "explain": "Writing `class A : B` makes `A` a more specific kind of `B`: it gets everything `B` has and can be used wherever a `B` is expected. Custom exceptions derive from `Exception` so any `catch (Exception)` still sees them.",
+        "explain": "Writing `class A : B` makes `A` a more specific kind of `B`. It gets everything `B` has, and it can be used anywhere a `B` is expected.\n\nCustom exceptions derive from `Exception`, so a general `catch (Exception)` still catches them.",
         "code": "try\n{\n    throw new OrderNotFoundException(\"Order 7 was not found.\");\n}\ncatch (Exception ex)   // still caught: it IS an Exception\n{\n    Console.WriteLine(ex.Message);   // Order 7 was not found.\n}\n\nclass OrderNotFoundException : Exception\n{\n    public OrderNotFoundException(string message) : base(message) { }\n}"
       },
       {
         "term": "Guard clause",
-        "explain": "A check at the very start of a method that rejects bad input straight away by throwing, so the rest of the method can assume the input is valid.",
+        "explain": "A check at the very top of a method that throws straight away if the input is bad.\n\nAfter the guards, the rest of the method can safely assume the input is fine, and a bad caller gets a clear error pointing at the real problem.",
         "code": "Ship(3);   // Shipping 3\nShip(0);   // ArgumentOutOfRangeException: quantity must be positive\n\nvoid Ship(int quantity)\n{\n    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);\n    Console.WriteLine($\"Shipping {quantity}\");\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Classes holding scarce resources implement `IDisposable`; `Dispose` frees them immediately.",
-      "`using` calls `Dispose` when the scope ends, even on exceptions.",
+      "Classes holding scarce resources implement `IDisposable`; `Dispose` frees them straight away.",
+      "`using` calls `Dispose` when the block ends, even if an exception is thrown.",
       "Async resources use `IAsyncDisposable` with `await using`."
     ],
     "check": {
       "q": "With `using var connection = ...;`, when is the connection disposed?",
-      "a": "At the end of the enclosing scope (block or method), even if an exception is thrown first."
+      "a": "At the end of the surrounding block or method, even if an exception is thrown first."
     },
-    "watchOut": "Without `using`, a disposable stays open until the GC gets round to it — possibly much later.",
+    "watchOut": "Without `using`, a disposable stays open until the garbage collector gets round to it, which could be much later. Meanwhile the file stays locked.",
     "context": [
       {
         "term": "Unmanaged resource",
-        "explain": "Something outside .NET's memory that the operating system hands out — file handles, network sockets, database connections. The garbage collector only frees memory, so these must be released explicitly with `Dispose`.",
+        "explain": "Something outside .NET's own memory that the operating system hands out: file handles, network sockets, database connections.\n\nThe garbage collector only looks after memory, not these. So they must be given back yourself, with `Dispose`.",
         "code": "var path = Path.GetTempFileName();\nusing (var w = new StreamWriter(path))   // holds an OS file handle\n{\n    w.Write(\"hi\");\n}   // handle released here\n\nFile.Delete(path);   // works — the file is no longer locked\nConsole.WriteLine(File.Exists(path));   // False"
       },
       {
         "term": "`IDisposable`",
-        "explain": "An interface with one method, `Dispose()`, meaning \"call me when you're finished and I'll release what I hold\". `using` only works on types that implement it.",
+        "explain": "An interface with one method, `Dispose()`. It means: \"call me when you're finished and I'll give back what I'm holding\".\n\n`using` only works on types that implement it.",
+        "analogy": "Like returning a library book. Holding on to it after you're done means nobody else can borrow it. `Dispose` is handing it back at the desk; `using` is a reminder that does it for you when you leave.",
         "code": "using (var t = new Timer())\n{\n    Console.WriteLine(\"working\");\n}\n// working, then disposed\n\nclass Timer : IDisposable\n{\n    public void Dispose() => Console.WriteLine(\"disposed\");\n}"
       },
       {
         "term": "`await using`",
-        "explain": "The async version of `using`, for types implementing `IAsyncDisposable`. Their cleanup involves waiting (like flushing to disk), so it calls `DisposeAsync()` and awaits it.",
+        "explain": "The async version of `using`, for types that implement `IAsyncDisposable`.\n\nTheir cleanup involves waiting, such as writing the last data to disk. So `await using` calls `DisposeAsync()` and waits for it to finish, without blocking the thread.",
         "code": "await using (var r = new Res())\n{\n    Console.WriteLine(\"using it\");\n}\n// using it, then async cleanup\n\nclass Res : IAsyncDisposable\n{\n    public async ValueTask DisposeAsync()\n    {\n        await Task.Delay(10);\n        Console.WriteLine(\"async cleanup\");\n    }\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "A finalizer (`~ClassName`) is last-resort cleanup run by the GC at an unknown time.",
+      "A finalizer (`~ClassName`) is last-resort cleanup the GC runs at some unknown time.",
       "Full pattern: `Dispose()` calls `Dispose(true)` and `GC.SuppressFinalize(this)`.",
-      "Most classes just dispose what they wrap; prefer `SafeHandle` to finalizers."
+      "Most classes just dispose what they hold; prefer `SafeHandle` to writing finalizers."
     ],
     "check": {
       "q": "A class only wraps a `StreamWriter`. Does it need a finalizer?",
-      "a": "No — finalizers are only for directly owned unmanaged handles. A simple `Dispose` that disposes the writer is enough."
+      "a": "No. Finalizers are only for raw operating-system handles you own directly. A simple `Dispose` that disposes the writer is enough."
     },
-    "watchOut": "Disposing twice should be harmless — guard with a `_disposed` flag.",
+    "watchOut": "Calling `Dispose` twice should do no harm. Guard it with a `_disposed` flag.",
     "context": [
       {
         "term": "Finalizer",
-        "explain": "A special method written `~ClassName()` that the garbage collector calls before reclaiming an object. You can't predict when it runs, so it's only a safety net in case `Dispose` was never called.",
+        "explain": "A special method written `~ClassName()`. The garbage collector calls it just before it frees the object.\n\nYou can't predict when that is: seconds, minutes, or not until the app closes. So it's only a safety net in case someone forgot to call `Dispose`.",
         "code": "class Handle\n{\n    public Handle() => Console.WriteLine(\"opened\");\n\n    // finalizer: the GC calls it at some unknown time\n    // after nothing references the object any more\n    ~Handle()\n    {\n        Console.WriteLine(\"finalized\");\n    }\n}"
       },
       {
         "term": "`GC.SuppressFinalize`",
-        "explain": "Tells the garbage collector \"cleanup is already done, skip this object's finalizer\". Calling it from `Dispose` avoids running the cleanup twice and lets the object be freed sooner.",
+        "explain": "Tells the garbage collector: \"cleanup is already done, skip this object's finalizer\".\n\nCalling it from `Dispose` stops the cleanup running twice, and lets the object be freed sooner.",
         "code": "var r = new Resource();\nr.Dispose();   // Disposed — the finalizer will now never run\n\nclass Resource : IDisposable\n{\n    public void Dispose()\n    {\n        Console.WriteLine(\"Disposed\");\n        GC.SuppressFinalize(this);\n    }\n\n    ~Resource() => Console.WriteLine(\"Finalizer\");\n}"
       },
       {
         "term": "`SafeHandle`",
-        "explain": "A ready-made .NET class that wraps an operating-system handle and already has correct dispose and finalizer logic. Holding a `SafeHandle` means your own class never needs a finalizer.",
+        "explain": "A ready-made .NET class that wraps an operating-system **handle** (the OS's ticket number for an open file or similar) and already has correct cleanup, finalizer included.\n\nIf your class holds a `SafeHandle` instead of a raw handle, it never needs its own finalizer.",
         "code": "using Microsoft.Win32.SafeHandles;\n\nusing var stream = File.Create(Path.GetTempFileName(), 1, FileOptions.DeleteOnClose);\nSafeFileHandle handle = stream.SafeFileHandle;   // the OS handle, safely wrapped\nConsole.WriteLine(handle.IsInvalid);   // False — a real open handle"
+      },
+      {
+        "term": "Garbage collector (GC)",
+        "explain": "The part of .NET that frees memory automatically. From time to time it finds objects nothing refers to any more and reclaims their memory.\n\nTwo things to remember:\n\n- It runs when **it** decides, not when you finish with an object.\n- It only frees memory. Files and connections need `Dispose`.",
+        "analogy": "Like a cleaner who comes round now and then to clear tables nobody is sitting at. Handy, but you can't rely on them arriving the second you leave, so if you borrowed something (a file, a connection), return it yourself.",
+        "example": "You open a file and forget to dispose it. The object is no longer used, but the file stays locked until the GC happens to run and the finalizer closes it. Another part of the app trying to open the file in the meantime gets an error."
       }
     ]
   },
   {
     "takeaways": [
-      "Never swallow exceptions with an empty `catch`, and don't use `throw ex;`.",
-      "Exceptions are slow — use `TryParse`-style methods for expected failures.",
-      "Dispose responses, streams and connections; share `HttpClient` instead of creating one per request."
+      "Never hide exceptions with an empty `catch`, and don't use `throw ex;`.",
+      "Exceptions are slow; use `TryParse`-style methods for failures you expect.",
+      "Dispose responses, streams and connections; share `HttpClient` instead of making one per request."
     ],
     "check": {
       "q": "Input often contains bad numbers. Which is better: `int.Parse` inside `try/catch`, or `int.TryParse`?",
-      "a": "`int.TryParse` — it returns `false` instead of throwing, and exceptions are slow for normal control flow."
+      "a": "`int.TryParse`. It returns `false` instead of throwing, and exceptions are slow for everyday checks."
     },
-    "watchOut": "`new HttpClient()` per request exhausts sockets — use `IHttpClientFactory` or one shared instance.",
+    "watchOut": "`new HttpClient()` per request can use up all the server's network connections (sockets). Use `IHttpClientFactory` or one shared instance.",
     "context": [
       {
         "term": "Swallowing an exception",
-        "explain": "Catching an exception and doing nothing with it — not logging, not rethrowing. The failure disappears silently, so the program carries on in a broken state and nobody knows why.",
+        "explain": "Catching an exception and then doing nothing with it: no logging, no rethrowing.\n\nThe failure vanishes silently. The program carries on in a broken state, and nobody knows why things look wrong later.",
+        "analogy": "Like taking the battery out of a beeping smoke alarm: the noise stops, but the fire doesn't.",
         "code": "int saved = 0;\ntry\n{\n    throw new IOException(\"disk full\");\n}\ncatch\n{\n    // swallowed — no log, no rethrow\n}\nConsole.WriteLine($\"Saved {saved} rows, no error shown\");"
       },
       {
         "term": "`TryParse` and `out`",
-        "explain": "`TryParse` returns `true` or `false` for success instead of throwing. The parsed number comes back through an `out` parameter — a variable the method fills in for you.",
+        "explain": "`TryParse` returns `true` or `false` to say whether it worked, instead of throwing.\n\nThe parsed number comes back through an `out` parameter: a variable you hand to the method for it to fill in.",
         "code": "if (int.TryParse(\"42\", out int qty))\n{\n    Console.WriteLine(qty + 1);   // 43\n}\n\nbool ok = int.TryParse(\"abc\", out int bad);\nConsole.WriteLine($\"{ok} {bad}\");   // False 0"
       },
       {
         "term": "Socket exhaustion",
-        "explain": "Each network connection uses an operating-system socket, and a disposed `HttpClient`'s sockets linger for a while before they're freed. Creating one per request under heavy load can use up all available sockets, so new calls fail.",
+        "explain": "Every network connection uses an operating-system **socket**, and there are only so many.\n\nWhen an `HttpClient` is disposed, its sockets aren't freed at once; they linger for a while. Create and dispose one per request under heavy load and you can run out, so new calls start failing.",
         "code": "// ✗ a new client (and new sockets) on every call\nasync Task<string> BadAsync(string url)\n{\n    using var client = new HttpClient();\n    return await client.GetStringAsync(url);\n}\n\n// ✓ one shared client, reused\nvar shared = new HttpClient();\nasync Task<string> GoodAsync(string url) => await shared.GetStringAsync(url);"
       }
     ]

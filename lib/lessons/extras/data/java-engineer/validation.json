@@ -1,138 +1,177 @@
 [
   {
     "takeaways": [
-      "Every API receives bad input sooner or later.",
-      "Validating at the edge stops bad data before it reaches the database.",
-      "Clients get a clear 400 with field messages instead of a 500."
+      "Every API gets bad input sooner or later.",
+      "Checking data as it arrives stops bad values before they reach the database.",
+      "The caller gets a clear 400 naming the bad field, instead of a confusing 500."
     ],
     "check": {
       "q": "Why is a 400 that names the bad field better than letting the bad data cause a 500 later?",
-      "a": "The client learns exactly what to fix, and the bad data never reaches the database."
+      "a": "The caller learns exactly what to fix, and the bad data never reaches the database."
     },
     "context": [
       {
         "term": "At the edge",
-        "explain": "At the point where data first enters your system — the API controller — before any business logic or database code touches it.",
+        "explain": "**At the edge** means at the very point where data first enters your system — the API controller — before any business logic or database code touches it.\n\nCatching a problem here is cheap and clear. Catching it deep inside the app is confusing, and some bad data may already have been saved.",
+        "analogy": "Like a bouncer checking ID at the door of a club. It's much easier to turn someone away at the entrance than to find and remove them once they're inside mixing with everyone else.",
         "example": "A sign-up request arrives with an empty email. Checked at the edge, the controller rejects it straight away: `400 — email must not be blank`. Unchecked, it travels through the service and fails deep in the database with a confusing `500`."
       },
       {
         "term": "Field-level message",
-        "explain": "An error that names the exact field that failed and why, so the client — for example a sign-up form — can show it next to the right box.",
+        "explain": "A **field-level message** is an error that names the exact field that failed and why — for example `email: must not be blank`.\n\nA sign-up form can then show the message right next to the box the user needs to fix.",
         "code": "{\n  \"status\": 400,\n  \"errors\": [\n    \"email: must not be blank\",\n    \"age: must be greater than or equal to 18\"\n  ]\n}"
+      },
+      {
+        "term": "400 vs 500",
+        "explain": "Both are error status codes, but they blame different sides:\n\n- **400 Bad Request** — \"you sent something wrong; fix it and try again\"\n- **500 Internal Server Error** — \"something broke on our side\"\n\nBad input should be a 400. A 500 sends the caller (and your on-call engineer) looking for a server bug that isn't there.",
+        "example": "A user signs up with age `-5`. With validation: `400 — age must be greater than or equal to 18`. Without it, the database rejects the row and the user sees `500 Internal Server Error` with no idea why."
       }
     ]
   },
   {
     "takeaways": [
-      "Annotations on a request class's fields describe its rules.",
+      "Annotations on a request class's fields describe the rules each field must follow.",
       "`@NotNull` allows `\"\"`; `@NotEmpty` rejects it; `@NotBlank` also rejects `\"   \"`.",
       "`@Size` checks length, `@Min`/`@Max` check numbers, `@Email`/`@Pattern` check format."
     ],
     "check": {
       "q": "Which of `@NotNull`, `@NotEmpty` and `@NotBlank` accept a name of `\"   \"` (three spaces)?",
-      "a": "`@NotNull` and `@NotEmpty` — only `@NotBlank` rejects a whitespace-only string."
+      "a": "`@NotNull` and `@NotEmpty` — only `@NotBlank` rejects text that is nothing but spaces."
     },
-    "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name.",
+    "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name like `\"\"`.",
     "context": [
       {
+        "term": "`null` vs `\"\"` vs `\"   \"`",
+        "explain": "Three different ways a text field can be \"empty\":\n\n- `null` — no value was sent at all\n- `\"\"` — an empty piece of text, zero characters\n- `\"   \"` — text made only of spaces\n\nEach annotation rejects a different set: `@NotNull` only the first, `@NotEmpty` the first two, `@NotBlank` all three.",
+        "analogy": "Like a form's \"name\" box: `null` is a form where the box was torn off, `\"\"` is the box left empty, and `\"   \"` is someone pressing the space bar a few times. None of them is a real name.",
+        "example": "`{\"name\": null}`, `{\"name\": \"\"}` and `{\"name\": \"   \"}` are all rejected by `@NotBlank`. Only the first is rejected by `@NotNull`."
+      },
+      {
         "term": "Bean Validation (Jakarta)",
-        "explain": "The standard Java specification that defines these annotations. Jakarta is the current name for Java's enterprise standards (formerly Java EE), so Spring Boot 3 imports them from `jakarta.validation`; Spring Boot 2 used `javax.validation`.",
+        "explain": "**Bean Validation** is the official Java standard that defines these rule annotations (`@NotBlank`, `@Email`, `@Size`…). Spring uses it rather than inventing its own.\n\n**Jakarta** is the current name for Java's enterprise standards. So in Spring Boot 3 the imports start with `jakarta.validation`; older Spring Boot 2 code uses `javax.validation`.",
         "code": "import jakarta.validation.constraints.Email;\nimport jakarta.validation.constraints.NotBlank;\n\npublic record ContactRequest(\n    @NotBlank @Email String email\n) {\n}"
       },
       {
         "term": "Whitespace",
-        "explain": "Characters you can't see: spaces, tabs and line breaks. A name of `\"   \"` isn't empty — it has three characters — but it's still useless.",
+        "explain": "**Whitespace** means characters you can't see: spaces, tabs and line breaks.\n\nA name of `\"   \"` isn't technically empty — it has three characters — but it's still useless as a name. That's the gap `@NotBlank` closes.",
         "code": "String name = \"   \";\nSystem.out.println(name.isEmpty()); // false — it has 3 characters\nSystem.out.println(name.isBlank()); // true — they're all whitespace"
       },
       {
         "term": "Regex (regular expression)",
-        "explain": "A mini-language for describing text patterns. `@Pattern(regexp = \"[A-Z]{3}\")` accepts exactly three capital letters, like a currency code.",
+        "explain": "A **regex** is a short pattern that describes what text should look like.\n\nFor example, `[A-Z]{3}` means \"exactly three capital letters\", like a currency code (`GBP`). `@Pattern(regexp = \"[A-Z]{3}\")` rejects anything that doesn't fit.",
         "code": "String pattern = \"[A-Z]{3}\";                 // exactly three capital letters\nSystem.out.println(\"GBP\".matches(pattern));  // true\nSystem.out.println(\"gbp\".matches(pattern));  // false\nSystem.out.println(\"GBPX\".matches(pattern)); // false"
       }
     ]
   },
   {
     "takeaways": [
-      "Constraint annotations do nothing on their own.",
-      "`@Valid` on a `@RequestBody` makes Spring validate it before your method runs.",
-      "Failure throws `MethodArgumentNotValidException` (400 by default); `@Valid` on a field cascades."
+      "The rule annotations do nothing on their own.",
+      "`@Valid` on a `@RequestBody` makes Spring check the object before your method runs.",
+      "A failure means a 400 and your method never runs; `@Valid` on a field checks nested objects too."
     ],
     "check": {
       "q": "A request with a blank `name` reaches `signUp`. Does `service.register` run?",
-      "a": "No — validation fails first, so the method is never called and the client gets a 400."
+      "a": "No — the check fails first, so the method is never called and the caller gets a 400."
     },
-    "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are skipped.",
+    "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are silently skipped.",
     "context": [
       {
+        "term": "`@Valid` (the trigger)",
+        "explain": "The rule annotations on your request class are just labels. Nothing reads them until something says \"check this object now\".\n\n`@Valid` on a controller parameter is that switch. Spring checks the object before calling your method; if any rule fails, it throws `MethodArgumentNotValidException` and replies `400 Bad Request` without running your code.",
+        "code": "@PostMapping(\"/users\")\npublic User signUp(@Valid @RequestBody SignUpRequest req) {   // checked first\n    return service.register(req);\n}\n\n@PostMapping(\"/users-unsafe\")\npublic User unsafe(@RequestBody SignUpRequest req) {          // rules ignored\n    return service.register(req);\n}"
+      },
+      {
         "term": "Cascading validation",
-        "explain": "Passing validation on to the objects inside. Spring checks the outer object's rules, then each nested object's own rules too — but only where `@Valid` marks it.",
+        "explain": "**Cascading** means passing the check down to the objects *inside* an object.\n\nSpring checks the outer object's rules, then each nested object's own rules — but only where `@Valid` marks it. Without that mark, nested objects aren't checked at all.",
+        "analogy": "Like airport security checking your suitcase *and* opening the wash bag inside it. Without `@Valid`, they check the suitcase's label but never look inside.",
         "code": "public record OrderLine(\n    @NotBlank String sku,\n    @Min(1) int quantity\n) {\n}\n\npublic record OrderRequest(\n    @NotEmpty List<@Valid OrderLine> lines   // each OrderLine is checked as well\n) {\n}\n// {\"lines\": [{\"sku\": \"A1\", \"quantity\": 0}]}  ->  400: quantity 0 breaks @Min(1)"
       }
     ]
   },
   {
     "takeaways": [
-      "Put constraints directly on the `@PathVariable` or `@RequestParam` parameters.",
-      "With `@Validated` on the class, violations throw `ConstraintViolationException` — a 500 unless you map it.",
-      "Since Spring 6.1, no `@Validated` is needed: violations throw `HandlerMethodValidationException`, a 400."
+      "Put rule annotations directly on `@PathVariable` or `@RequestParam` parameters.",
+      "With `@Validated` on the class, a failure throws `ConstraintViolationException` — a 500 unless you map it.",
+      "Since Spring 6.1 you don't need `@Validated`: a failure throws `HandlerMethodValidationException`, a 400."
     ],
     "check": {
       "q": "`GET /products?pageSize=500` hits the `@Validated` controller shown. Does `list` run, and what does the client get without a handler?",
       "a": "`list` never runs: `500` breaks `@Max(100)`, so `ConstraintViolationException` is thrown — a 500 unless you map it to 400."
     },
-    "watchOut": "Don't mix the two styles — `@Validated` on the class switches the controller back to the proxy style and its exception.",
+    "watchOut": "Don't mix the two styles — adding `@Validated` to the class switches the controller back to the older style, and its 500.",
     "context": [
       {
+        "term": "Proxy",
+        "explain": "A **proxy** is a stand-in object Spring creates around your bean. Calls go to the proxy first; it does some extra work, then passes the call on to your real object.\n\nWith `@Validated` on the class, the proxy checks the parameter rules before letting the call through to your method.",
+        "analogy": "Like a receptionist in front of a manager's office. Every visitor goes through them first; they check the appointment, then let you in. You think you're talking to the manager, but the receptionist saw you first.",
+        "example": "`GET /products?pageSize=500` → the proxy around `ProductController` checks `@Max(100)`, sees 500, and throws before `list()` ever runs."
+      },
+      {
         "term": "Mapping an exception to a status",
-        "explain": "Deciding which HTTP status the client sees when a particular exception is thrown, usually in an exception handler. An exception nobody maps — like `ConstraintViolationException` — becomes a `500`, telling the client the server broke when really their input was wrong.",
+        "explain": "When code throws an exception, Spring has to pick which HTTP status the caller sees. You choose this in an **exception handler** — a method marked `@ExceptionHandler`.\n\nAn exception nobody has mapped, like `ConstraintViolationException`, becomes a `500`. That tells the caller the server broke, when really their input was wrong.",
         "code": "@ExceptionHandler(ConstraintViolationException.class)\n@ResponseStatus(HttpStatus.BAD_REQUEST)\npublic Map<String, String> invalid(ConstraintViolationException ex) {\n    return Map.of(\"error\", ex.getMessage());   // the client gets 400, not 500\n}"
       },
       {
         "term": "Built-in method validation (Spring 6.1+)",
-        "explain": "Since Spring 6.1 (Spring Boot 3.2), Spring MVC checks constraints on controller parameters by itself. No `@Validated` is needed, and a failure becomes `400 Bad Request` without any handler of yours.",
+        "explain": "Since Spring 6.1 (Spring Boot 3.2), Spring MVC checks rules on controller parameters by itself.\n\nYou don't need `@Validated`, and a failure already becomes `400 Bad Request` — no handler of your own required.",
         "code": "@RestController   // no @Validated\npublic class ProductController {\n\n    @GetMapping(\"/products\")\n    public List<Product> list(@RequestParam @Max(100) int pageSize) {\n        return service.list(pageSize);\n    }\n}\n// GET /products?pageSize=500 -> HandlerMethodValidationException -> 400"
       }
     ]
   },
   {
     "takeaways": [
-      "A custom rule is a `@Constraint` annotation plus a `ConstraintValidator` class.",
-      "Put it on a field for single-field rules.",
-      "Put it on the class for cross-field rules, like \"end after start\"."
+      "A custom rule is your own `@Constraint` annotation plus a `ConstraintValidator` class that does the check.",
+      "Put it on a field for a rule about that one field.",
+      "Put it on the class for rules comparing fields, like \"end after start\"."
     ],
     "check": {
-      "q": "Why does `@ValidDateRange` target the `Booking` class instead of its `end` field?",
-      "a": "The rule compares two fields; a class-level validator receives the whole object, so it sees both `start` and `end`."
+      "q": "Why does `@ValidDateRange` go on the `Booking` class instead of its `end` field?",
+      "a": "The rule compares two fields. A class-level check receives the whole object, so it can see both `start` and `end`."
     },
     "context": [
       {
+        "term": "`ConstraintValidator`",
+        "explain": "A custom rule has two parts:\n\n1. **The annotation** (`@ValidDateRange`) — the label you stick on a class or field.\n2. **The validator** — a class implementing `ConstraintValidator` with one method, `isValid`, that returns `true` (OK) or `false` (reject).\n\n`@Constraint(validatedBy = ...)` links the two, so Spring knows which code to run when it sees the label.",
+        "example": "Spring sees `@ValidDateRange` on a `Booking`, looks up `DateRangeValidator`, and calls `isValid(booking, ...)`. It returns `false` because the end is before the start, so the request gets a 400 with the message \"end must be after start\"."
+      },
+      {
         "term": "Cross-field rule",
-        "explain": "A rule about how two or more fields relate, rather than about one field on its own.",
+        "explain": "A **cross-field rule** is about how two or more fields relate, rather than about one field on its own.\n\nEach field can be fine by itself while the combination is wrong — so the check must look at the whole object.",
         "example": "A booking has start `2026-05-10` and end `2026-05-08`. Each date is valid by itself, but together they're wrong. A check on `end` alone can't see `start`, so the rule has to run on the whole `Booking`."
       },
       {
         "term": "`@Target` and `@Retention`",
-        "explain": "Settings for an annotation you define. `@Target(ElementType.TYPE)` says it can be placed on classes; `@Retention(RetentionPolicy.RUNTIME)` keeps it in the compiled code so it can be found while the app runs.",
+        "explain": "When you create your own annotation, these two settings describe it:\n\n- `@Target(ElementType.TYPE)` — it can be placed on classes (use `FIELD` for fields).\n- `@Retention(RetentionPolicy.RUNTIME)` — it's kept in the compiled program, so Spring can still find it while the app is running.",
         "code": "import java.lang.annotation.*;\n\n@Target(ElementType.TYPE)\n@Retention(RetentionPolicy.RUNTIME)\n@interface Audited {\n}\n\n@Audited\nclass Invoice {\n}\n\nSystem.out.println(Invoice.class.isAnnotationPresent(Audited.class)); // true\n// with RetentionPolicy.SOURCE it would print false"
       }
     ]
   },
   {
     "takeaways": [
-      "Forget `@Valid`, or the validation starter, and every constraint is silently ignored.",
+      "Forget `@Valid`, or the validation starter, and every rule is silently ignored.",
       "`@Size` and `@Email` treat `null` as valid — pair them with `@NotNull` or `@NotBlank`.",
-      "An `int` can never be `null`, so use `Integer` when \"missing\" must be detectable."
+      "An `int` can never be `null`, so use `Integer` when you need to spot a missing number."
     ],
     "check": {
       "q": "A field has only `@Email`, and the request leaves it out. Does validation pass?",
-      "a": "Yes — `@Email` treats `null` as valid. Add `@NotBlank` if the email is required."
+      "a": "Yes — `@Email` treats a missing value (`null`) as fine. Add `@NotBlank` if the email is required."
     },
-    "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value.",
+    "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value that `@NotNull` can't catch.",
     "context": [
       {
+        "term": "The validation starter",
+        "explain": "The annotations are only rules on paper. A separate library — a **validator** — actually checks them.\n\nIn Spring Boot you get it by adding the dependency `spring-boot-starter-validation`. Since Spring Boot 2.3 the web starter no longer includes it. Without it, `@Valid` finds no validator and quietly checks nothing.",
+        "code": "<!-- pom.xml -->\n<dependency>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-validation</artifactId>\n</dependency>"
+      },
+      {
         "term": "Primitive default value",
-        "explain": "A primitive like `int` always holds a number. If the JSON leaves the field out, it gets the default `0`, so you can't tell \"missing\" from a real zero. A wrapper like `Integer` stays `null` instead.",
+        "explain": "A primitive like `int` must always hold a number. If the JSON leaves the field out, it quietly gets `0`, so you can't tell \"not sent\" from a real zero.\n\nA wrapper like `Integer` can be `null`, so a missing value stays visibly missing — and `@NotNull` can catch it.",
         "code": "class Form {\n    int age;          // primitive: defaults to 0\n    Integer height;   // wrapper: defaults to null\n}\n\nForm f = new Form();          // like JSON that sent neither field\nSystem.out.println(f.age);    // 0 — looks like a real value\nSystem.out.println(f.height); // null — clearly missing"
+      },
+      {
+        "term": "Why `null` passes `@Size` and `@Email`",
+        "explain": "By design, most rule annotations only check a value that is actually there. A `null` is treated as \"nothing to check\" and passes.\n\nThis lets one field be *optional but well-formed*: leave it out and that's fine; send it and it must be valid. For a *required* field, add `@NotNull` or `@NotBlank` as well.",
+        "example": "`@Email String backupEmail` — leaving it out passes; sending `\"not-an-email\"` fails. `@NotBlank @Email String email` — leaving it out fails too."
       }
     ]
   }

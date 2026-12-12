@@ -2,7 +2,7 @@
   {
     "takeaways": [
       "styled-components, SQL builders and GraphQL clients all use tagged templates.",
-      "SQL tags send user input separately from the SQL text, preventing SQL injection.",
+      "SQL tags send user input separately from the SQL text, so it can't run as code.",
       "`gql` turns a query string into a structure the client understands."
     ],
     "check": {
@@ -11,30 +11,32 @@
     },
     "context": [
       {
+        "term": "Tagged template",
+        "explain": "A normal template literal just joins its text and values into one string.\n\nA **tagged template** puts a function name right before the backtick: `tag`...``. Instead of joining the string itself, JavaScript calls that function and hands it the text pieces and the values **separately**. The function decides what to do with them — and what to give back.",
+        "analogy": "Handing a letter to a translator instead of posting it. The translator gets your words and the names you filled in, and decides how to put them together before anything is sent.",
+        "code": "function shout(strings, ...values) {\n  return strings.join(\"_\") + \" | \" + values.join(\",\").toUpperCase();\n}\nconst who = \"ana\";\nconsole.log(`hi ${who}!`);      // hi ana!\nconsole.log(shout`hi ${who}!`); // hi _! | ANA"
+      },
+      {
         "term": "SQL injection",
-        "explain": "An attack where someone types SQL code into an input box, and an app that pastes input straight into its database query ends up running the attacker's code.",
-        "example": "A login query is built as `\"... WHERE name = '\" + input + \"'\"`. An attacker types `' OR '1'='1`. The query now reads `WHERE name = '' OR '1'='1'`, which is true for every row, so the attacker gets in. A safe SQL tag keeps input as plain data, never as code."
+        "explain": "**SQL** is the language used to ask a database for data. **SQL injection** is an attack where someone types SQL code into an input box.\n\nIf the app pastes that input straight into its database query, the database runs the attacker's code as if the app had written it.",
+        "example": "A login query is built as `\"... WHERE name = '\" + input + \"'\"`.\n\nAn attacker types `' OR '1'='1`. The query now reads `WHERE name = '' OR '1'='1'`, which is true for every row — so the attacker gets in.\n\nA safe SQL tag keeps input as plain data, never as code."
       },
       {
         "term": "Parameterised query",
-        "explain": "A query where values travel to the database alongside the SQL text instead of being pasted into it. The database always treats them as data, never as part of the command — which is what makes SQL injection impossible.",
-        "example": "The tag turns `SELECT * FROM users WHERE name = ${input}` into the text `SELECT * FROM users WHERE name = $1` plus the value list `[input]`. If input is `' OR '1'='1`, the database simply looks for a user with that odd name — and finds none."
+        "explain": "In a **parameterised query**, the values travel to the database **alongside** the SQL text instead of being pasted into it.\n\nThe database always treats them as data, never as part of the command. That's what makes SQL injection impossible.",
+        "analogy": "A form with fixed boxes: whatever someone writes in the \"Name\" box is only ever read as a name. Writing \"and also give me a refund\" in it doesn't become an instruction.",
+        "example": "The tag turns `SELECT * FROM users WHERE name = ${input}` into:\n\n- the text `SELECT * FROM users WHERE name = $1`\n- plus the value list `[input]`\n\nIf input is `' OR '1'='1`, the database simply looks for a user with that odd name — and finds none."
       },
       {
-        "term": "GraphQL",
-        "explain": "A query language for APIs: instead of fixed server addresses, the client sends a query describing exactly which fields it wants, and the server returns just those.",
-        "example": "The client sends `query { user(id: 7) { name email } }`. The server replies with only `{ \"user\": { \"name\": \"Ana\", \"email\": \"ana@site.com\" } }` — no address, no extra fields, because they weren't asked for."
-      },
-      {
-        "term": "AST (Abstract Syntax Tree)",
-        "explain": "A tree-shaped data structure representing the parts of some code or query, so a program can inspect them easily instead of working with raw text.",
-        "example": "The text `2 + 3 * 4` becomes a tree: a `+` node whose left child is `2` and whose right child is a `*` node holding `3` and `4`. From the tree, a program can see that the multiplication happens first."
+        "term": "GraphQL and AST",
+        "explain": "**GraphQL** is a way of asking a server for data where the client lists exactly which fields it wants, and gets back only those.\n\nThe `gql` tag turns your query text into an **AST** (Abstract Syntax Tree) — a tree-shaped object describing each part of the query. Programs find a tree much easier to inspect than raw text.",
+        "example": "The client sends `query { user(id: 7) { name email } }` and gets back only `{ \"user\": { \"name\": \"Ana\", \"email\": \"ana@site.com\" } }`.\n\nAs an AST, that query is a tree: a `user` node with an argument `id: 7` and two child fields, `name` and `email`."
       }
     ]
   },
   {
     "takeaways": [
-      "Template literals use backticks; `${}` inserts a value.",
+      "Template literals use backticks; `${}` inserts a value into the text.",
       "Any expression works inside `${}`.",
       "They can span multiple lines without special characters."
     ],
@@ -42,47 +44,59 @@
       "q": "Inside backticks, what does `2 + 2 = ${2 + 2}` produce?",
       "a": "`2 + 2 = 4` — the expression inside `${}` is worked out, then turned into a string."
     },
-    "watchOut": "`${}` only works inside backticks — in `\"...\"` or `'...'` it's plain text.",
+    "watchOut": "`${}` only works inside backticks — in `\"...\"` or `'...'` it's just plain text.",
     "context": [
       {
         "term": "Interpolation",
-        "explain": "Inserting a value into the middle of a string. In a template literal, whatever is inside `${ }` is evaluated and its result placed into the text.",
+        "explain": "**Interpolation** means inserting a value into the middle of a string.\n\nIn a template literal, whatever is inside `${ }` is worked out, and its result is placed into the text at that spot.",
+        "analogy": "A mail-merge letter: \"Dear ${name}, your order of ${item} has shipped\" — each customer's details get slotted into the gaps.",
         "code": "const item = \"tea\", price = 3;\nconsole.log(`One ${item} costs £${price}.`);  // One tea costs £3.\nconsole.log(\"One ${item}\");                    // One ${item} — normal quotes don't interpolate"
       },
       {
         "term": "Expression",
-        "explain": "Any piece of code that produces a value — a variable, a sum, a function call, a ternary. Statements like `if` or `for` are not expressions, so they can't go inside `${}`.",
+        "explain": "An **expression** is any piece of code that produces a value — a variable, a sum, a function call, a ternary `? :`.\n\nStatements like `if` or `for` don't produce a value, so they can't go inside `${}`.",
         "code": "const n = 5;\nconsole.log(`${n * 2}`);                // 10\nconsole.log(`${n > 3 ? \"big\" : \"small\"}`); // big\nconsole.log(`${\"hi\".toUpperCase()}`);    // HI"
+      },
+      {
+        "term": "Why objects show `[object Object]`",
+        "explain": "`${}` turns its value into a string, the same way `String(value)` does.\n\nNumbers and text come out as you'd expect. But a plain object has no useful text form, so it becomes `[object Object]`. Use `JSON.stringify(obj)` to see its contents instead.",
+        "code": "const user = { name: \"Ana\" };\nconsole.log(`User: ${user}`);                 // User: [object Object]\nconsole.log(`User: ${JSON.stringify(user)}`); // User: {\"name\":\"Ana\"}"
       }
     ]
   },
   {
     "takeaways": [
-      "Writing a function name before a template literal calls it as a tag.",
-      "First argument: the array of text pieces between the `${}` slots.",
-      "Remaining arguments: the interpolated values; the tag's return value is the result."
+      "A function name right before a template literal calls it as a tag.",
+      "First argument: an array of the fixed text pieces between the `${}` slots.",
+      "The other arguments are the inserted values; the tag's return value is the result."
     ],
     "check": {
       "q": "A tagged template has the text `a${1}b${2}c`. How many items are in `strings` and in `values`?",
       "a": "`strings` has 3 (`\"a\"`, `\"b\"`, `\"c\"`), `values` has 2 — always one more string than values."
     },
-    "watchOut": "A tag is written straight before the opening backtick, with no parentheses — `tag(...)` would be an ordinary call.",
+    "watchOut": "A tag is written straight before the opening backtick, with no brackets — `tag(...)` would be an ordinary function call.",
     "context": [
       {
-        "term": "String literal",
-        "explain": "Text written directly in the code, as opposed to a value computed at run time. In a tagged template, the fixed text pieces between the `${}` slots are the string literals.",
+        "term": "The `strings` and `values` arguments",
+        "explain": "The template is cut at every `${}` slot:\n\n- `strings` gets the fixed text pieces, in order.\n- `values` (collected with `...values`) gets the worked-out values from the slots, in order.\n\nThere's always one more text piece than values — even if a piece is just an empty string `\"\"` at the start or end.",
+        "analogy": "A fill-in-the-blanks sheet: `strings` is the printed words, `values` is what was written in the blanks. Putting them back together alternates printed bit, blank, printed bit…",
         "code": "function show(strings, ...values) {\n  console.log(strings); // [ 'Hi ', ', you are ', '' ] — the fixed text\n  console.log(values);  // [ 'Ana', 30 ] — the computed values\n}\nconst name = \"Ana\", age = 30;\nshow`Hi ${name}, you are ${age}`;"
       },
       {
+        "term": "String literal",
+        "explain": "A **string literal** is text written directly in the code, like `\"hello\"` — as opposed to a value worked out while the code runs.\n\nIn a tagged template, the fixed text pieces between the `${}` slots are the string literals.",
+        "code": "const greeting = \"Hello\";        // \"Hello\" is a string literal\nconst loud = greeting.toUpperCase(); // computed while running\nconsole.log(loud); // HELLO"
+      },
+      {
         "term": "`??` with `values[i]`",
-        "explain": "There's one fewer value than string pieces, so on the last piece `values[i]` is `undefined`. `?? \"\"` swaps that `undefined` for an empty string so the word \"undefined\" doesn't appear.",
+        "explain": "There's one fewer value than text pieces. So when the lesson's `reduce` reaches the last text piece, `values[i]` is `undefined`.\n\n`?? \"\"` swaps that `undefined` for an empty string, so the word \"undefined\" doesn't appear at the end.",
         "code": "const values = [\"Ana\"];\nconsole.log(\"end\" + values[1]);          // endundefined\nconsole.log(\"end\" + (values[1] ?? \"\")); // end"
       }
     ]
   },
   {
     "takeaways": [
-      "`strings.raw` holds the text exactly as typed, before escapes are processed.",
+      "`strings.raw` holds the text exactly as typed, before escapes are turned into characters.",
       "In raw form, `\\n` is two characters: a backslash and an `n`.",
       "`String.raw` is a built-in tag that returns the raw text."
     ],
@@ -90,15 +104,21 @@
       "q": "Typed inside backticks as `a\\nb`: how long is it raw (via `String.raw`) versus normal?",
       "a": "4 versus 3 — raw keeps backslash and `n` separate; normally `\\n` becomes one newline character."
     },
+    "watchOut": "Windows paths in normal strings break: `\"C:\\new\"` turns `\\n` into a line break. Use `String.raw` or double the backslashes.",
     "context": [
       {
         "term": "Escape sequence",
-        "explain": "A backslash followed by a character that together stand for something hard to type, like `\\n` for a new line or `\\t` for a tab.",
+        "explain": "An **escape sequence** is a backslash followed by a character, which together stand for something hard to type:\n\n- `\\n` — a new line\n- `\\t` — a tab\n- `\\\\` — one real backslash\n\nJavaScript swaps these for the real character when it reads the string.",
         "code": "console.log(\"Line 1\\nLine 2\"); // prints on two lines\nconsole.log(\"A\\tB\");           // A, a tab, then B\nconsole.log(\"C:\\\\Users\");      // C:\\Users — \\\\ gives one backslash"
       },
       {
+        "term": "Raw string",
+        "explain": "A **raw** string is the text exactly as you typed it, with no escape processing. A backslash stays a backslash.\n\nThat's handy for text that's full of backslashes on purpose, like Windows file paths.",
+        "code": "const cooked = `a\\nb`;\nconst raw = String.raw`a\\nb`;\nconsole.log(cooked.length, raw.length); // 3 4\nconsole.log(raw);                       // a\\nb"
+      },
+      {
         "term": "Regular expression",
-        "explain": "A pattern for matching text, like \"one or more digits\". Patterns use lots of backslashes (`\\d` means a digit), which is why raw strings help when building them.",
+        "explain": "A **regular expression** is a pattern for matching text, like \"one or more digits\" or \"an email address\".\n\nPatterns use lots of backslashes (`\\d` means \"a digit\"), which is why raw strings make them easier to write.",
         "code": "const pattern = new RegExp(String.raw`\\d+`); // \\d+ = one or more digits\nconsole.log(\"Order 4521\".match(pattern)[0]); // 4521"
       }
     ]
@@ -107,22 +127,23 @@
     "takeaways": [
       "styled-components uses tags to write CSS inside JavaScript.",
       "SQL libraries use tags to send values separately from the query text.",
-      "The tag decides exactly how each value is inserted."
+      "The tag decides exactly how each value is put in."
     ],
     "check": {
       "q": "In the `sql` example, why is `${userId}` safe even if it came from a user?",
       "a": "The tag receives it separately from the SQL text and sends it as a parameter, so the database treats it as data, never as SQL."
     },
+    "watchOut": "The safety comes from the tag. Building the same query with a plain template literal (no `sql` in front) pastes input in — and is open to injection.",
     "context": [
       {
         "term": "CSS-in-JS",
-        "explain": "Writing a component's styles (CSS) inside its JavaScript file instead of a separate stylesheet, so styles can use JavaScript values like props.",
-        "example": "A `Button` is made with `styled.button` followed by a template containing `background: ${props => props.primary ? \"blue\" : \"white\"};`. A primary button renders blue, a plain one white — the colour comes from a prop, with no separate CSS file."
+        "explain": "**CSS** is the language that styles a web page — colours, sizes, spacing. **CSS-in-JS** means writing a component's CSS inside its JavaScript file, instead of in a separate stylesheet.\n\nThe benefit: styles can use JavaScript values, like a component's props.",
+        "example": "A `Button` is made with `styled.button` followed by a template containing `background: ${props => props.primary ? \"blue\" : \"white\"};`.\n\nA primary button shows blue, a plain one white — the colour comes from a prop, with no separate CSS file."
       },
       {
         "term": "Query parameter",
-        "explain": "A value supplied to a database query from outside, such as a user ID. It should be passed as data, kept apart from the query's SQL text.",
-        "example": "In `SELECT * FROM users WHERE id = ${userId}`, `userId` is the parameter. If a user sends `7`, the database looks up id 7. If they send `7; DROP TABLE users`, a safe tag treats the whole thing as one odd value, so no table is dropped."
+        "explain": "A **query parameter** is a value supplied to a database query from outside, such as a user's ID.\n\nIt should always be passed as data, kept apart from the query's SQL text — that's exactly what a SQL tag does for you.",
+        "example": "In `SELECT * FROM users WHERE id = ${userId}`, `userId` is the parameter.\n\n- If a user sends `7`, the database looks up id 7.\n- If they send `7; DROP TABLE users`, a safe tag treats the whole thing as one odd value, so no table is deleted."
       }
     ]
   },
@@ -138,13 +159,18 @@
     },
     "context": [
       {
+        "term": "Sanitising HTML",
+        "explain": "**Sanitising** means cleaning user input so it can't do harm.\n\nIf user text is put into a page as HTML, a `<` could start a real tag — even a `<script>` that runs the attacker's code. The lesson's `safe` tag swaps every `<` in the **values** for `&lt;`, which the browser shows as a plain `<` character instead of treating it as a tag.",
+        "code": "function safe(strings, ...values) {\n  return strings.reduce((out, str, i) =>\n    out + str + String(values[i] ?? \"\").replace(/</g, \"&lt;\"), \"\");\n}\nconst comment = \"<script>steal()</script>\";\nconsole.log(safe`<p>${comment}</p>`);\n// <p>&lt;script>steal()&lt;/script></p>"
+      },
+      {
         "term": "Prepared statement",
-        "explain": "A database query sent in two parts: the SQL text with placeholders, and the values separately. The database never mixes them, which blocks SQL injection.",
+        "explain": "A **prepared statement** is a database query sent in two parts: the SQL text with placeholders (like `$1`), and the values separately.\n\nThe database never mixes them, which blocks SQL injection. A SQL tag can return one of these objects instead of a string.",
         "example": "A SQL tag turns the template `SELECT * FROM users WHERE id = ${userId}` into the text `SELECT * FROM users WHERE id = $1` plus a separate value list `[7]`. The database fills `$1` with 7 as pure data."
       },
       {
         "term": "React element",
-        "explain": "The object React uses to describe what to put on screen — the result of writing JSX like `<p>Hi</p>`. It's a plain object, so a tag function can return one like any other value.",
+        "explain": "A **React element** is the plain object React uses to describe what to show on screen. Writing JSX like `<p>Hi</p>` creates one.\n\nBecause it's just an object, a tag function can return one like any other value.",
         "example": "JSX `<p>Hi</p>` becomes an object roughly like `{ type: \"p\", props: { children: \"Hi\" } }`. React reads that object and creates a real `<p>` on the page."
       }
     ]

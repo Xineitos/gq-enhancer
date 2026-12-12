@@ -1,7 +1,7 @@
 [
   {
     "takeaways": [
-      "Gherkin is a plain-language format for executable specifications.",
+      "Gherkin is a plain-English format for test scenarios that can also run as tests.",
       "Business people can read the scenarios and spot missing rules.",
       "Scenario Outline and Background remove repetition."
     ],
@@ -11,13 +11,19 @@
     },
     "context": [
       {
+        "term": "Gherkin and Cucumber",
+        "explain": "- **Gherkin** is the *language*: a small set of keywords (`Feature`, `Scenario`, `Given`, `When`, `Then`…) for describing behaviour in plain English.\n- **Cucumber** is the *tool* that reads those files and runs them as automated tests, by connecting each line to a piece of code.\n\nSo the same text is both documentation a manager can read and a test a computer can run.",
+        "example": "A product owner writes \"Given my cart total is £25, When I apply a £10 voucher, Then my total is £15\". Cucumber runs it every night against the real app and reports pass or fail."
+      },
+      {
         "term": "BDD (behaviour-driven development)",
-        "explain": "A way of working where business, developers and testers agree on concrete examples of how a feature should behave, write them as scenarios, and then automate them as tests.",
-        "example": "Before building vouchers, the product owner, a developer and a tester agree: \"A £10 voucher on a £25 order makes the total £15\" and \"an expired voucher shows an error\". Those become scenarios, then automated tests."
+        "explain": "**Behaviour-driven development**: a way of working where the business, developers and testers first agree on concrete examples of how a feature should behave.\n\nThose examples are written down as scenarios, and then automated as tests. Everyone works from the same examples, so there's less \"that's not what I meant\".",
+        "example": "Before building vouchers, the product owner, a developer and a tester agree: \"A £10 voucher on a £25 order makes the total £15\" and \"an expired voucher shows an error\". Those become scenarios, then automated tests.",
+        "analogy": "Before a tailor cuts any cloth, you agree together: \"sleeves end at the wrist, two buttons, fits over a jumper.\" Those agreed examples are what the suit is checked against at the fitting."
       },
       {
         "term": "Executable specification",
-        "explain": "A description of required behaviour that is also a runnable test. When it runs, it checks the software really does what the description says.",
+        "explain": "A description of how the software should behave that is *also* a test you can run.\n\nWhen it runs, it checks that the software really does what the description says — so the documentation can't quietly go out of date.",
         "code": "Scenario: Voucher reduces the total\n  Given my cart total is £25\n  When I apply a £10 voucher\n  Then my total is £15"
       }
     ]
@@ -35,13 +41,19 @@
     "watchOut": "Scenarios must not depend on each other — each should set up its own context with `Given`.",
     "context": [
       {
+        "term": "`Given` / `When` / `Then`",
+        "explain": "The three kinds of step in a scenario, always in this order:\n\n- `Given` — the starting situation. What's already true before anything happens.\n- `When` — the one action or event you're testing.\n- `Then` — what should be true afterwards. This is the check.\n\n`And` and `But` just continue whichever kind came before them.",
+        "analogy": "Like a science experiment write-up: **set-up** (Given a beaker of water at 20 °C), **what you did** (When I add salt), **what you saw** (Then the boiling point rises).",
+        "example": "Given a registered user \"ana@test.com\" (setup) → When she signs in with the right password (action) → Then she sees her dashboard (check) → And the header shows \"Hi, Ana\" (another check)."
+      },
+      {
         "term": "Feature file",
-        "explain": "A plain text file ending in `.feature` that holds one feature and its scenarios, written in Gherkin. Cucumber reads these files and runs each scenario.",
+        "explain": "A plain text file ending in `.feature`, written in Gherkin. It holds one feature (one thing the app can do) and its scenarios.\n\nCucumber reads these files and runs each scenario as a test.",
         "code": "# file: login.feature\nFeature: Account login\n\n  Scenario: Wrong password is rejected\n    Given a registered user \"ana@test.com\"\n    When she signs in with a wrong password\n    Then she sees \"Invalid email or password\""
       },
       {
         "term": "Using `But`",
-        "explain": "`But` works like `And` — it continues the previous step type — but reads naturally for something that should not happen.",
+        "explain": "`But` works exactly like `And` — it continues the previous step type.\n\nIt just reads more naturally when you're describing something that should *not* happen.",
         "code": "Scenario: Locked account\n  Given a locked user \"bo@test.com\"\n  When he signs in with the correct password\n  Then he sees \"Account locked\"\n  But he is not taken to the dashboard"
       }
     ]
@@ -60,8 +72,14 @@
     "context": [
       {
         "term": "Background in action",
-        "explain": "The Background's steps are added to the start of every scenario in the file, so you write shared setup once.",
-        "code": "Feature: Shopping cart\n\n  Background:\n    Given I am signed in as \"ana@test.com\"\n\n  Scenario: Add an item\n    When I add \"Laptop\" to my cart\n    Then my cart has 1 item\n\n  Scenario: Empty cart\n    When I open my cart\n    Then I see \"Your cart is empty\""
+        "explain": "The Background's steps are quietly added to the start of *every* scenario in the file.\n\nSo shared setup is written once, but still runs fresh before each scenario.",
+        "code": "Feature: Shopping cart\n\n  Background:\n    Given I am signed in as \"ana@test.com\"\n\n  Scenario: Add an item\n    When I add \"Laptop\" to my cart\n    Then my cart has 1 item\n\n  Scenario: Empty cart\n    When I open my cart\n    Then I see \"Your cart is empty\"",
+        "analogy": "Like \"wash your hands\" at the top of every recipe in a cookbook chapter. It's printed once at the start of the chapter, but you still do it before each recipe."
+      },
+      {
+        "term": "Why keep Background short",
+        "explain": "Readers only see a scenario's own steps, so to understand it they have to scroll up and remember the Background too.\n\nA long Background makes every scenario harder to follow. And any step not *every* scenario needs is wasted setup for the others — slowing them down and sometimes changing what they test.",
+        "example": "Good Background: \"Given I am signed in as ana@test.com\". Bad: also \"And my cart has a laptop\" — the \"Empty cart\" scenario now starts with a laptop in the cart and can't test an empty cart at all."
       }
     ]
   },
@@ -78,8 +96,14 @@
     "context": [
       {
         "term": "Placeholder",
-        "explain": "A name in angle brackets, like `<email>`, that stands in for a value. Cucumber replaces it with the value from the matching column of the current Examples row.",
-        "example": "Step: When I sign in with \"<email>\" and \"<password>\". For the row ana@test.com | wrong, the step that actually runs is: When I sign in with \"ana@test.com\" and \"wrong\"."
+        "explain": "A name in angle brackets, like `<email>`, that stands in for a value.\n\nFor each row of the Examples table, Cucumber swaps it for the value in the matching column, then runs the steps.",
+        "example": "Step: When I sign in with \"<email>\" and \"<password>\". For the row ana@test.com | wrong, the step that actually runs is: When I sign in with \"ana@test.com\" and \"wrong\".",
+        "analogy": "Like the blanks on a party invitation: \"Dear ____, come to my party\". You write the invite once and fill in a different name for each guest — one guest per row of the Examples table."
+      },
+      {
+        "term": "Scenario Outline vs copy-paste",
+        "explain": "Without an outline, testing 10 sets of data means 10 almost identical scenarios. Change one step and you must edit all 10 — and it's easy to miss one.\n\nA **Scenario Outline** writes the steps once. The **Examples** table lists the data, one row per run. Adding a case is adding a row.",
+        "example": "3 bad-login cases (wrong password, empty email, unknown user) → one Scenario Outline with 3 data rows. Cucumber reports it as 3 separate scenario runs."
       }
     ]
   },
@@ -95,13 +119,18 @@
     },
     "context": [
       {
+        "term": "Data table vs doc string",
+        "explain": "Two ways to hand extra data to a single step:\n\n- **Data table:** rows and columns between `|` bars — good for lists, like the items in a cart.\n- **Doc string:** a block of free text between two `\"\"\"` lines — good for something long and multi-line, like a JSON body or an email's text.\n\nBoth belong only to the step directly above them.",
+        "example": "`Given the cart contains:` followed by a table of products and quantities. `When I POST to \"/orders\" with body:` followed by a `\"\"\"` block holding the JSON."
+      },
+      {
         "term": "JSON",
-        "explain": "A common text format for structured data, made of `\"key\": value` pairs inside `{ }` and lists inside `[ ]`. APIs usually send and receive it, which is why doc strings often contain it.",
+        "explain": "A very common text format for structured data. It's made of `\"key\": value` pairs inside `{ }`, and lists inside `[ ]`.\n\nAPIs usually send and receive JSON, which is why doc strings often contain it.",
         "code": "{\n  \"coupon\": \"SAVE10\",\n  \"items\": [\n    { \"product\": \"Laptop\", \"qty\": 1 }\n  ]\n}"
       },
       {
         "term": "`Rule:` keyword",
-        "explain": "Groups the scenarios that illustrate one business rule under a single heading in the feature, so readers see which examples belong to which rule.",
+        "explain": "Groups the scenarios that show one business rule under a single heading inside the feature.\n\nReaders can then see which examples belong to which rule. (`Example:` means exactly the same as `Scenario:`.)",
         "code": "Feature: Vouchers\n\n  Rule: A voucher can be used once per order\n\n    Example: Second use is rejected\n      Given I applied \"SAVE10\" to my order\n      When I apply \"SAVE10\" again\n      Then I see \"Voucher already used\""
       }
     ]
@@ -119,12 +148,13 @@
     "context": [
       {
         "term": "Declarative vs imperative",
-        "explain": "Declarative steps say what happens in business terms. Imperative steps spell out how, click by click. Declarative steps survive UI changes because the detail lives in the code.",
-        "code": "# Imperative — breaks if the page layout changes\nWhen she types \"ana@test.com\" into the \"#email\" field\nAnd she types \"Secret123\" into the \"#password\" field\nAnd she clicks the \"#sign-in\" button\n\n# Declarative — says what she achieves\nWhen she signs in as \"ana@test.com\""
+        "explain": "- **Declarative** steps say *what* the user achieves, in business words: \"When she signs in\".\n- **Imperative** steps spell out *how*, click by click: \"When she clicks #email and types…\".\n\nDeclarative steps survive page redesigns, because the clicking details live in the code behind the step, not in the scenario.",
+        "code": "# Imperative — breaks if the page layout changes\nWhen she types \"ana@test.com\" into the \"#email\" field\nAnd she types \"Secret123\" into the \"#password\" field\nAnd she clicks the \"#sign-in\" button\n\n# Declarative — says what she achieves\nWhen she signs in as \"ana@test.com\"",
+        "analogy": "Telling a taxi driver \"the train station, please\" is declarative. Giving them every turn — \"left here, second right, straight past the bakery\" — is imperative, and useless the day a road closes."
       },
       {
         "term": "Why one `When` per scenario",
-        "explain": "Each scenario should show one behaviour: one action and its result. Two `When` steps usually mean two behaviours mixed together, so a failure doesn't tell you which one broke.",
+        "explain": "Each scenario should show one behaviour: one action and its result.\n\nTwo `When` steps usually means two behaviours squeezed together. Then, when it fails, you can't tell which one broke.",
         "example": "\"When she adds a laptop, When she applies SAVE10, Then the total is 10% lower\" tests adding and discounting together. Split it: one scenario for adding an item, one for applying the voucher to a cart that already has the laptop."
       }
     ]

@@ -12,8 +12,14 @@
     "context": [
       {
         "term": "Dependency",
-        "explain": "A relationship where one piece of work can't start or finish until something else is done or delivered — often by another team.",
+        "explain": "A **dependency** is when one piece of work can't start or finish until something else is done or delivered — often by another team.\n\nThe team waiting has no control over the other team's priorities, which is why dependencies cause so many delays.",
+        "analogy": "You can't ice a cake until it's baked and cooled. If someone else is baking it and they're running late, your icing waits too — however ready you are.",
         "example": "The mobile team's \"order history\" screen needs the backend team's new orders API. Until the API exists, the mobile work can't be finished: the screen has a dependency on the API."
+      },
+      {
+        "term": "Contract between teams",
+        "explain": "Not a legal document — a clear, written agreement between two teams about **what** will be delivered, **in what shape** (for an API, the exact requests and responses), and **by when**.\n\nWith it, both sides can work in parallel and there's no argument later about what was promised.",
+        "example": "Orders team to Mobile team: \"`GET /orders/{id}` returns id, status, items and total, as in the attached schema. In staging by 10 March, production by 24 March.\" Mobile builds against that shape straight away."
       },
       {
         "term": "Runbook",
@@ -25,7 +31,7 @@
   {
     "takeaways": [
       "Internal dependencies sit within your team; external ones involve others.",
-      "Mandatory dependencies are inherent; discretionary ones are preferences you can change.",
+      "Mandatory dependencies are forced by the work itself; discretionary ones are choices you can change.",
       "Dependencies can be technical, resource-based or knowledge-based."
     ],
     "check": {
@@ -35,9 +41,24 @@
     "watchOut": "Only discretionary dependencies can be relaxed to save time — you can't test code before it exists.",
     "context": [
       {
+        "term": "Internal vs external dependency",
+        "explain": "- **Internal** — within your own team or project, so you control both sides.\n- **External** — on another team, a vendor or a regulator. You don't control their timing, so these need the most tracking and earlier conversations.",
+        "example": "Internal: your backend developer must finish the API before your frontend developer can use it. External: the bank's security review must approve the app before launch — and it has a 4-week queue."
+      },
+      {
         "term": "Hard vs soft logic",
         "explain": "Hard logic is a sequence forced by the nature of the work. Soft logic is a sequence the team prefers or follows as good practice, and could choose to change.",
         "example": "Hard: you must build the database table before the code that saves to it. Soft: the team likes to finish all UI designs before coding, but could start coding the first screens while later ones are still being designed."
+      },
+      {
+        "term": "Technical, resource and knowledge dependencies",
+        "explain": "Dependencies are also grouped by **what** you're waiting for:\n\n- **Technical** — a system needs another system (service A calls API B).\n- **Resource** — two tasks need the same person or equipment at the same time.\n- **Knowledge** — a decision, spec or answer must exist before work can start.",
+        "example": "Technical: checkout can't take payments until the payments API is live. Resource: only Priya can configure the firewall, and both projects need her in May. Knowledge: the team can't build the pricing page until marketing decides the prices."
+      },
+      {
+        "term": "Compress the schedule",
+        "explain": "To **compress** a schedule is to shorten it without cutting scope — usually by doing some tasks at the same time instead of one after another (**fast-tracking**), or by adding people.\n\nOnly discretionary dependencies can be overlapped this way. Overlapping always adds some risk, because later work may need redoing if earlier work changes.",
+        "example": "Design takes 4 weeks, then coding 6: 10 weeks. Starting coding on the first two finished screens in week 3 cuts the total to about 8 weeks — with a risk that a design change forces some rework."
       }
     ]
   },
@@ -66,6 +87,12 @@
         "term": "Circular dependency",
         "explain": "A loop where A needs B and B needs A (directly or through others). Nothing can go first, so the loop must be broken — often by agreeing an interface first.",
         "example": "The auth service needs the user service's schema, and the user service needs auth's token format. The teams break the loop by agreeing both contracts in one meeting, then building in parallel."
+      },
+      {
+        "term": "Dependency chain",
+        "explain": "A **chain** is a line of dependencies, where A waits for B, B waits for C, and so on.\n\nA delay at any link moves everything after it. Long chains are fragile, so the TPM watches them closely and looks for ways to shorten them.",
+        "analogy": "Like a row of dominoes: knock over one near the start and every domino after it falls too.",
+        "example": "Data team (schema) → API team (endpoint) → Mobile team (screen) → Marketing (launch campaign). The data team slips 1 week; without action, the campaign moves 1 week too."
       }
     ]
   },
@@ -81,8 +108,14 @@
     },
     "context": [
       {
+        "term": "Interface spec (API schema)",
+        "explain": "An **interface spec** describes exactly how two systems talk: what requests can be sent, what each field is called, and what comes back. An **API schema** is the precise, machine-readable version for an API.\n\nOnce it's agreed, the provider can build the real thing and the consumer can build against it at the same time.",
+        "example": "Spec for a tracking API: request `GET /shipments/{id}`; response fields `status` (one of `pending`, `shipped`, `delivered`) and `eta` (a date). The mobile team writes its screen against these field names before any server code exists."
+      },
+      {
         "term": "Mock / stub",
         "explain": "A stand-in for a real service that returns fake but realistic responses. It lets the consuming team build and test before the real service exists.",
+        "analogy": "In a theatre rehearsal, a stand-in reads the lead actor's lines while the star is away filming. The rest of the cast can rehearse their scenes properly, and when the star arrives, they slot straight in.",
         "example": "The real tracking API won't exist until week 5. The mobile team builds against a stub that always returns \"status: shipped, ETA: 2 days\", and is ready to switch over on day one of week 5."
       },
       {
@@ -100,7 +133,7 @@
   {
     "takeaways": [
       "Do the riskiest, most depended-upon work first — API contract before UI polish.",
-      "Decouple with vertical slices, product-aligned teams and platform self-service.",
+      "Reduce dependencies with vertical slices, product-aligned teams and self-service platforms.",
       "Coordinated releases need a cutover plan with go/no-go checkpoints and rollback steps."
     ],
     "check": {
@@ -111,22 +144,23 @@
       {
         "term": "Vertical slice",
         "explain": "A small piece of a feature built through every layer — UI, API and database — so it works end to end. Contrast with building each layer separately, which creates handoffs between teams.",
+        "analogy": "Think of a layered cake. Building all the sponge, then all the cream, then all the icing means nobody can taste anything until the end. A vertical slice cuts down through every layer — one slice is small, but it's a complete piece of cake you can eat today.",
         "example": "Instead of \"build all order screens\", then \"all order APIs\", then \"all tables\", the team builds \"view a single order\" through every layer in week 1. It works and can be demoed."
       },
       {
         "term": "Cutover plan",
-        "explain": "The detailed, timed plan for switching from the old system or version to the new one, including who does each step and how to reverse it.",
+        "explain": "A **cutover plan** (or runbook) is the detailed, timed plan for switching from the old system to the new one: who does each step, and in what order. It also includes:\n\n- **Go/no-go checkpoints** — planned moments where named people check agreed criteria and decide to carry on or stop.\n- **Rollback steps** — how to return to the old, working version if it goes wrong. Written and tested before the night, not invented during it.",
         "example": "Saturday 22:00: freeze orders. 22:15: copy data to the new database. 23:30: go/no-go check — row counts must match. If no, roll back to the old system by 00:00. If yes, open the new system at 00:00."
       },
       {
-        "term": "Go/no-go checkpoint",
-        "explain": "A planned decision point where named people check agreed criteria and decide whether to continue or stop and roll back.",
-        "example": "At 23:30 the TPM asks each owner: data copied and counts matching? Smoke tests passing? Support ready? Two yes, one no — the call is no-go, and the team rolls back as planned."
+        "term": "Critical path",
+        "explain": "The **critical path** is the longest chain of dependent tasks from start to finish. It sets the earliest possible end date: any delay on it delays the whole project.\n\nEvery dependency on another team that sits on the critical path is a chance for their slip to become your slip — so keep as few there as you can.",
+        "example": "Path A: design (2 weeks) → build (6) → test (2) = 10 weeks. Path B: contract (3) → vendor setup (4) = 7 weeks. Path A is critical: a 1-week delay in build moves launch by a week, but path B could slip 3 weeks without any effect."
       },
       {
-        "term": "Rollback",
-        "explain": "Returning to the previous working version or state when a change goes wrong. A rollback plan should be written and tested before the change, not invented during it.",
-        "example": "The new payment service starts failing 5% of orders 10 minutes after release. Following the rollback steps, the team re-points traffic to the old service within 4 minutes, and failures stop."
+        "term": "Decoupling and platform self-service",
+        "explain": "To **decouple** is to reduce how much teams need each other to get work done.\n\nTwo common ways:\n\n- Organise teams around products, so one team owns a feature end to end.\n- **Platform self-service** — common needs (new servers, databases, pipelines) are offered as tools any team can use themselves, instead of filing a request and waiting.",
+        "example": "Before: getting a new database meant a ticket to the infrastructure team and a 2-week wait. After: a self-service portal creates one in 10 minutes. That dependency disappears from every team's plan."
       }
     ]
   }

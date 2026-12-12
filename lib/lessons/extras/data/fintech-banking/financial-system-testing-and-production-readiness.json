@@ -27,7 +27,18 @@
       "q": "The daily limit is $1,000. Which amounts would boundary tests try?",
       "a": "Around the edge: $999.99, exactly $1,000 and $1,000.01 — where off-by-one bugs hide."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Boundary test",
+        "explain": "A test that uses values right at the edge of a rule — just below, exactly on, and just above a limit.\n\nThat's where **off-by-one** mistakes hide: writing `<` (less than) when the rule means `<=` (less than or equal). Tests with ordinary values like $50 or $5,000 pass either way, so only edge values catch it.",
+        "code": "const LIMIT = 1000;\nconst buggy = (amount) => amount < LIMIT;  // should be <=\nconst fixed = (amount) => amount <= LIMIT;\n\nfor (const amount of [999.99, 1000, 1000.01]) {\n  console.log(amount, \"buggy:\", buggy(amount), \"fixed:\", fixed(amount));\n}\n// 999.99 buggy: true fixed: true\n// 1000 buggy: false fixed: true      <- only the exact-limit test catches it\n// 1000.01 buggy: false fixed: false"
+      },
+      {
+        "term": "Ledger integrity test",
+        "explain": "A test that checks the accounting stays correct after every kind of transaction: total debits equal total credits, and customer subledgers add up to the general ledger.\n\nIt guards against the worst kind of bug — one where money quietly appears or disappears.",
+        "example": "After running 500 test transfers, fees and reversals, the test adds up every entry: debits $1,284,310.50, credits $1,284,310.50 — pass. If a reversal had posted only one side, the totals would differ and the test would fail."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -39,7 +50,13 @@
       "q": "A crash test leaves the debit posted and the credit missing. Which rule has it broken?",
       "a": "Money has been lost — the test must show recovery completes or compensates the transfer."
     },
-    "context": []
+    "context": [
+      {
+        "term": "\"Neither lost nor created\" check",
+        "explain": "The simplest strong check for any money test: add up all the balances before the test and after it. Moving money between accounts must leave the total unchanged.\n\nIf the total changed (and no money was meant to enter or leave the system), something was lost or invented.",
+        "code": "const accounts = { ana: 100, ben: 50 };\nconst totalBefore = accounts.ana + accounts.ben;\n\nfunction transfer(from, to, amount, crashAfterDebit) {\n  accounts[from] -= amount;\n  if (crashAfterDebit) return; // simulate a crash between the two steps\n  accounts[to] += amount;\n}\ntransfer(\"ana\", \"ben\", 30, true);\n\nconst totalAfter = accounts.ana + accounts.ben;\nconsole.log(totalBefore, totalAfter); // 150 120\nconsole.log(totalAfter === totalBefore ? \"PASS\" : \"FAIL: money lost or created\"); // FAIL: money lost or created"
+      }
+    ]
   },
   {
     "takeaways": [
@@ -66,6 +83,11 @@
         "term": "Vulnerability",
         "explain": "A weakness in software or configuration that an attacker could use to get in, steal data or misuse the system.",
         "example": "A transfer API checks the user is logged in, but not that the 'from' account belongs to them. A security test changes the account number in the request and moves money from a stranger's account."
+      },
+      {
+        "term": "Compliance testing",
+        "explain": "Testing that the controls a regulator requires actually work — not just that they exist. Examples: sanctions screening stops listed names, large cash deposits create a report, and accounts can't open before KYC passes.\n\nRegulators and auditors may ask to see the evidence, so results are recorded.",
+        "example": "A tester tries to send a payment to a name copied from a test sanctions list. The payment must be held with \"possible sanctions match\". A second test checks a $12,000 cash deposit creates the required large-cash report."
       }
     ]
   },
@@ -92,7 +114,8 @@
       },
       {
         "term": "Logs, metrics, traces and alerts",
-        "explain": "Logs record individual events; metrics are numbers over time; traces follow one request through every system; alerts notify people when something crosses a threshold.",
+        "explain": "Four tools that together let you see what a live system is doing (**observability**):\n\n- **Logs** — a written record of individual events.\n- **Metrics** — numbers tracked over time, like failures per minute.\n- **Traces** — the path of one request through every system.\n- **Alerts** — automatic messages to people when a metric crosses a threshold.",
+        "analogy": "In a car: the dashboard gauges are metrics, the warning light is an alert, the service history book is the logs, and a GPS route of one journey is a trace.",
         "example": "An alert fires because the payment failure rate metric jumped from 0.2% to 6%. Engineers open a trace for one failed payment, then read the logs at the step where it stopped."
       },
       {
@@ -117,6 +140,11 @@
         "term": "Test suite",
         "explain": "An organised collection of tests run together — usually automatically — to check a whole system or feature at once.",
         "example": "A transfer service's suite holds 180 tests: 60 positive, 50 negative, 30 boundary, 20 ledger integrity and 20 failure-recovery. One command runs them all in four minutes and lists any failures."
+      },
+      {
+        "term": "Rating the risk of a failure",
+        "explain": "Not every failed test matters equally. For each failure, ask two things: how bad would it be if it happened in production, and how likely is it?\n\nAnything that can move money wrongly, lose it, or break a legal rule goes to the top. Cosmetic issues go to the bottom.",
+        "example": "- **High**: duplicate debit on retry — real money taken twice.\n- **Medium**: reconciliation report misses timing differences — staff waste time, no money lost.\n- **Low**: label says \"Tranfer\" — embarrassing, harmless."
       }
     ]
   }

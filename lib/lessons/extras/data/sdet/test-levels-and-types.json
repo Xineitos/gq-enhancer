@@ -12,18 +12,25 @@
     "context": [
       {
         "term": "End-to-end (E2E) test",
-        "explain": "A test that drives the whole application the way a user would, usually through the browser, from the first click to the final result. It checks everything works together, but it's slow and breaks easily.",
+        "explain": "A test that uses the whole application the way a real user would — usually by clicking through it in a browser — from the first click to the final result.\n\nIt proves that all the parts work together. The downside: it's slow, and it breaks easily when anything along the way changes.",
         "example": "An E2E checkout test opens the shop in Chrome, searches for \"laptop\", adds it to the cart, pays with a test card and checks the confirmation page. It touches the UI, the API, the database and the payment stub, and takes about 40 seconds."
       },
       {
         "term": "Flaky test",
-        "explain": "A test that sometimes passes and sometimes fails without any change to the code. Teams stop trusting flaky tests, so real failures get ignored.",
-        "example": "A login test clicks \"Sign in\" before the page has finished loading. On a fast machine it passes; on a busy CI server it fails about 1 run in 5. Nothing in the app changed between those runs."
+        "explain": "A test that sometimes passes and sometimes fails, even though nobody changed the code.\n\nIt usually happens because the test depends on timing (it doesn't wait long enough for the page) or on shared data that another test changed.\n\nWhy it matters: once a test has failed for no reason a few times, people stop believing it — so when it fails because of a real bug, that gets ignored too.",
+        "example": "A login test clicks \"Sign in\" before the page has finished loading. On a fast laptop it passes. On a busy CI server (the shared machine that runs the tests automatically after every change) it fails about 1 run in 5.\n\nNothing in the app changed between those runs — only the timing did.",
+        "analogy": "Think of a smoke alarm that goes off every time you make toast. After a week, everyone in the house ignores it — and the day there's a real fire, nobody reacts. A flaky test is that alarm."
       },
       {
         "term": "Test strategy",
         "explain": "The overall plan for how a product will be tested: which levels and types of testing, roughly how much of each, which tools, and who does what.",
         "example": "For a banking app: unit tests on every build, API integration tests on every merge, a short UI smoke suite before each deploy, a load test before each major release, and UAT signed off by the product owner."
+      },
+      {
+        "term": "Production (prod)",
+        "explain": "**Production** is the live version of the software that real customers are using right now — the real website, the real app in the store.\n\nTeams also keep copies that customers never see, such as a **test environment**, where testers try out new versions safely.\n\nA bug that \"slips into production\" has reached real users. That's the most expensive place to find it: customers are affected, and the fix must be rushed out.",
+        "analogy": "A restaurant kitchen tries a new dish on the staff before putting it on the menu. The staff tasting is the test environment; the menu served to paying diners is production.",
+        "example": "A shop's test environment runs at test.shop.com and only the team can open it. Production runs at shop.com. A pricing bug caught on test.shop.com costs a quick fix; the same bug on shop.com means wrong prices charged to real customers."
       }
     ]
   },
@@ -41,12 +48,13 @@
     "context": [
       {
         "term": "In isolation",
-        "explain": "Testing a piece of code on its own, with everything it depends on (database, network, other classes) replaced by simple fakes. A failure then points straight at that piece.",
-        "example": "To unit test a `PriceCalculator`, you give it a fake tax service that always returns 20%. If the test fails, the bug is in the calculator, because the tax service can't be the cause."
+        "explain": "Testing one piece of code on its own. Everything it normally relies on — the database, the network, other classes — is swapped for a simple fake that gives fixed answers.\n\nWhy: if the test fails, the only thing that can be wrong is the piece you're testing. You don't have to hunt for the cause.",
+        "example": "To unit test a `PriceCalculator`, you give it a fake tax service that always returns 20%. If the test fails, the bug is in the calculator, because the tax service can't be the cause.",
+        "analogy": "A mechanic tests a car engine on a stand in the workshop, fed by a fuel can, not inside the car. If it won't start, they know it's the engine — not the battery, the wiring or the fuel pump."
       },
       {
         "term": "Microservices",
-        "explain": "An architecture where an application is split into many small, separate services, each doing one job and talking to the others over the network. Integration tests check those conversations.",
+        "explain": "A way of building an application as many small, separate programs (**services**) instead of one big one. Each service does one job, and they talk to each other over the network.\n\nIntegration tests check that those conversations work — that one service sends the right message and the other understands it.",
         "example": "A shop has an Orders service and a Payments service. When an order is placed, Orders sends Payments a message saying \"charge £30\". An integration test checks Payments receives it and replies \"paid\"."
       },
       {
@@ -75,8 +83,14 @@
       },
       {
         "term": "Brittle test",
-        "explain": "A test that breaks when something unimportant changes, even though the feature still works. UI tests are often brittle because they depend on page layout and element names.",
+        "explain": "A test that breaks when something unimportant changes, even though the feature still works fine.\n\nUI tests are often brittle because they find things on the page by layout, position or element names — and those change all the time.",
         "example": "A designer renames a button's id from `submit-btn` to `checkout-btn`. Checkout still works perfectly, but 30 UI tests that looked for `submit-btn` now fail."
+      },
+      {
+        "term": "API",
+        "explain": "An **API** (Application Programming Interface) is the way one program asks another program for something, without any screens or buttons involved.\n\nYour browser page, for example, sends a request like \"give me the products for this search\" to the server's API, and gets back plain data.\n\nAPI tests talk to the API directly, skipping the screens. That makes them much faster and steadier than UI tests, which is why they sit in the middle of the pyramid.",
+        "analogy": "In a restaurant you don't walk into the kitchen — you tell the waiter your order and the waiter brings the food. The waiter is the API: a fixed way to ask the kitchen for things.",
+        "example": "UI test: open the browser, type \"laptop\" in the search box, click Search, read the results on screen — about 10 seconds.\n\nAPI test: send `GET /api/products?q=laptop` and check the reply contains laptops — about 0.1 seconds, and no page layout to break."
       }
     ]
   },
@@ -99,13 +113,20 @@
       },
       {
         "term": "Memory leak",
-        "explain": "A bug where a program keeps holding on to memory it no longer needs, so its memory use grows over time until it slows down or crashes. Short tests rarely show it.",
-        "example": "A server saves every user's search results in a list and never clears it. After 1 hour it uses 1 GB, after 6 hours 6 GB, and at hour 8 it runs out of memory and crashes."
+        "explain": "A bug where a program keeps holding on to memory it no longer needs. Its memory use grows bit by bit until it slows down or crashes.\n\nBecause the growth is slow, a 10-minute test almost never shows it. You need a long (soak) test to see it.",
+        "example": "A server saves every user's search results in a list and never clears it. After 1 hour it uses 1 GB, after 6 hours 6 GB, and at hour 8 it runs out of memory and crashes.",
+        "analogy": "Picture a desk where you keep putting new papers down but never file or throw any away. For a while it's fine. Days later there's no space left to work. A memory leak is that desk."
       },
       {
         "term": "Recoverability",
         "explain": "How well a system gets back to working after a failure, such as a crash or a lost connection, and whether it loses data on the way.",
         "example": "Testers switch off the database mid-payment. A recoverable system shows an error, keeps the order as \"pending\", and completes it automatically when the database is back, without charging twice."
+      },
+      {
+        "term": "Load test vs stress test",
+        "explain": "Both put lots of users on the system at once, but they ask different questions.\n\n- **Load test:** \"Does it cope with the traffic we expect?\" — you use the realistic number of users.\n- **Stress test:** \"Where does it break, and how?\" — you keep adding users past what it was built for, until it fails.\n\nThe stress test also shows *how* it fails: a clear \"busy, try again\" message is fine; losing orders is not.",
+        "analogy": "A bridge rated for 40 tonnes: a load test drives 40 tonnes over it to confirm it's fine. A stress test keeps adding weight to find out where it gives way — and whether it bends slowly or snaps.",
+        "example": "A shop expects up to 2,000 users at once. Load test: 2,000 users for 30 minutes — pages load in under 2 seconds. Stress test: 2,000, then 4,000, then 6,000 — at 5,500 the checkout starts timing out. Now the team knows the limit."
       }
     ]
   },
@@ -123,18 +144,24 @@
     "context": [
       {
         "term": "Build",
-        "explain": "A version of the software produced from the code at a point in time, ready to be deployed and tested. Each new build usually includes the latest changes.",
+        "explain": "A ready-to-run version of the software, made from the code as it was at one moment. It gets a number so everyone knows exactly which version they're testing.\n\nEach new build usually includes the latest changes from the developers.",
         "example": "Build 4.2.1 is created at 10:00 from the morning's code. Testers deploy it to the test environment and run the smoke tests before starting deeper testing on it."
       },
       {
         "term": "Branch coverage",
-        "explain": "A white-box measure of how many of the code's decision paths your tests have run. Every `if` has two branches: condition true and condition false.",
+        "explain": "A white-box measure (one that looks at the code) of how many of the code's possible paths your tests have actually run.\n\nEvery `if` creates two **branches**: what happens when the condition is true, and what happens when it's false. 100% branch coverage means your tests have gone down every one of them.",
         "example": "A function says: if the order total is £50 or more, shipping is free; otherwise it's £4. A test with a £60 order covers 1 of the 2 branches — 50% branch coverage. Add a £20 order and it's 100%."
       },
       {
         "term": "Scripted test case",
         "explain": "A test written down in advance with fixed steps and an expected result, so anyone can run it the same way. Exploratory testing is the opposite: no fixed script.",
         "example": "Scripted: \"1. Open /login 2. Enter ana@test.com and a wrong password 3. Click Sign in. Expected: error message.\" Exploratory: \"Spend 30 minutes trying to break the login page\" — the tester decides each step as they go."
+      },
+      {
+        "term": "Regression",
+        "explain": "A **regression** is when something that used to work breaks because of a new change — often in a part of the app nobody touched on purpose.\n\n**Regression testing** means re-running the existing tests after every change to catch this. Since the same tests run again and again, they're the best candidates for automation.",
+        "analogy": "You fix a dripping tap, and the next day the shower has no pressure because you closed the wrong valve. Checking the other taps after any plumbing job is regression testing.",
+        "example": "Developers add a \"gift wrap\" option to checkout. Regression tests re-run the old checkout tests and find that discount codes no longer apply — the new code broke an old feature."
       }
     ]
   },
@@ -151,18 +178,19 @@
     "context": [
       {
         "term": "Artifact",
-        "explain": "Any piece of work produced while building software — requirements documents, designs, code, test cases. Static testing reviews these artifacts directly.",
+        "explain": "Any piece of work produced while building software: requirement documents, designs, code, test cases.\n\nStatic testing means reviewing these directly — reading them carefully — instead of running the software.",
         "example": "Before coding starts, the team reviews the requirements artifact for a new loyalty scheme and notices one page says points expire after 12 months and another says 24."
       },
       {
         "term": "Linter / static analysis tool",
-        "explain": "A program that reads source code and reports likely bugs, risky patterns or style problems without running it. It's static testing done automatically on every change.",
-        "example": "A developer pushes code that compares two strings with `==` in Java, which checks whether they are the same object, not the same text, so it can be false for equal strings. The static analysis tool flags it in the pull request within a minute, before any test runs."
+        "explain": "A program that reads source code and points out likely bugs, risky patterns or messy style — without running the code.\n\nIt's static testing done automatically, usually on every change a developer submits.",
+        "example": "A developer compares two strings with `==` in Java. That checks whether they're the very same object in memory, not whether they hold the same text — so two equal strings can come out \"not equal\".\n\nThe static analysis tool flags it in the pull request (the developer's request to merge their change) within a minute, before any test runs."
       },
       {
         "term": "Shift-left",
-        "explain": "Moving testing earlier in the project timeline (to the \"left\" on a timeline diagram). Defects found earlier are cheaper to fix because less has been built on top of them.",
-        "example": "A missing rule found in a requirements review costs a 10-minute edit. The same gap found after release could mean a code fix, retesting, a redeploy and customer complaints — days of work."
+        "explain": "Moving testing earlier in the project. On a timeline drawn left to right, \"earlier\" is to the left — hence the name.\n\nDefects found earlier are cheaper to fix, because less work has been built on top of them yet.",
+        "example": "A missing rule found in a requirements review costs a 10-minute edit. The same gap found after release could mean a code fix, retesting, a redeploy and customer complaints — days of work.",
+        "analogy": "Spotting a wrong measurement on a house blueprint costs an eraser. Spotting it after the walls are up means knocking them down. Shift-left is checking the blueprint."
       }
     ]
   }

@@ -9,7 +9,14 @@
       "q": "An API call to debit an account timed out. Why not simply send it again?",
       "a": "The first call may have succeeded — retrying blindly could debit the customer twice."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Timeout",
+        "explain": "A **timeout** is when one system sends a request and gives up waiting for the answer after a set time.\n\nThe key point: giving up waiting doesn't tell you what happened on the other side. The request may have failed, or it may have worked and only the reply was lost.",
+        "analogy": "You phone a restaurant to book a table and the line drops just as they say \"OK, I'll put you…\". Did they book it? You don't know. If you call a different branch and book again, you might end up with two tables.",
+        "example": "An app asks the bank to debit $100. After 30 seconds with no reply it times out. In fact the bank debited the $100 at second 29 and the reply got lost on the way back."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -21,7 +28,13 @@
       "q": "A transfer to a non-existent account number is refused. Declined or rejected?",
       "a": "Rejected — the request itself was invalid; declined means authorization was refused."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Stuck transaction",
+        "explain": "A transaction that's still pending long after it normally would have finished. Each rail has a usual time — seconds for instant payments, a day or two for batch transfers — and \"stuck\" means it's well past that.\n\nStuck items don't fix themselves; someone has to find which step it's waiting on.",
+        "example": "Instant transfers normally complete in under 10 seconds. One has shown \"pending\" for 2 hours. Monitoring flags it, and ops finds the receiving bank's system was down and never replied."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -34,7 +47,19 @@
       "a": "A partial failure — one step succeeded and the matching step didn't."
     },
     "watchOut": "A timeout doesn't mean failure — it means 'unknown'. Treat it as unknown until you've checked.",
-    "context": []
+    "context": [
+      {
+        "term": "Partial failure",
+        "explain": "When an operation has several steps and only some of them succeed — for example money leaves one account but never arrives in the other.\n\nIt's dangerous because the books no longer add up and the customer is out of pocket. Systems prevent it by making the steps all-or-nothing, or by detecting it and posting a fix.",
+        "example": "A transfer debits Account A $100, then the server crashes before crediting Account B. A is $100 lower, B is unchanged, and $100 has effectively vanished until someone corrects it."
+      },
+      {
+        "term": "Idempotency key",
+        "explain": "A unique ID the caller attaches to a request so the receiver can tell \"this is the same request again\" from \"this is a new request\".\n\nIf the same key arrives twice, the receiver doesn't repeat the work — it returns the result of the first attempt. That makes retrying after a timeout safe.",
+        "analogy": "A lift call button: pressing it five times doesn't summon five lifts. The system knows you've already asked and just keeps your one request.",
+        "example": "The app sends \"debit $100, key abc-123\" and times out. It retries with the same key abc-123. The bank sees it already processed abc-123 and replies \"done\" without taking another $100."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -52,6 +77,16 @@
         "term": "Audit trail",
         "explain": "The complete, unchangeable history of what happened to a transaction or account — every entry, who made it and when. Auditors, regulators and investigators rely on it.",
         "example": "A customer asks why $45 left and came back. The audit trail shows: 10:02 debit $45 (card payment), 10:40 credit $45 (merchant refund, linked to the first) — the full story, nothing hidden."
+      },
+      {
+        "term": "Compensating transaction",
+        "explain": "A brand-new transaction that cancels out the effect of an earlier one, used because finished financial records can't be deleted.\n\nBoth the original and the compensating entry stay in the history, so anyone can see what went wrong and how it was fixed.",
+        "example": "A $100 debit went through, but the credit to the recipient failed. The bank posts a $100 credit back to the sender, linked to the original. The sender's history shows −$100, then +$100 with the note \"transfer failed — funds returned\"."
+      },
+      {
+        "term": "Partial refund",
+        "explain": "Returning only part of what was paid, as a new transaction linked to the original. Common when some items in an order are returned or a service was only partly delivered.",
+        "example": "A customer paid $90 for three shirts and returns one. The shop refunds $30, linked to the original $90 payment. The customer's history shows −$90 and later +$30."
       }
     ]
   },
@@ -66,7 +101,13 @@
       "a": "Providing evidence under the network's rules to show the goods were delivered."
     },
     "watchOut": "Missing the time limit can lose the case regardless of who was right.",
-    "context": []
+    "context": [
+      {
+        "term": "Time limits in disputes",
+        "explain": "Card networks set deadlines for every stage: how long the cardholder has to raise a dispute, and how long the merchant has to answer with evidence.\n\nThe deadlines are strict because disputes involve several banks that all need to close their books. If a side misses its deadline, it usually loses automatically.",
+        "example": "A merchant gets a chargeback notice with a deadline to respond. It has a signed delivery receipt but sends it two days late. The case closes in the cardholder's favour, and the merchant loses the money even though it had proof."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -83,6 +124,12 @@
         "term": "Operations staff",
         "explain": "The bank's back-office team (often called 'ops') who keep transactions flowing: they investigate exceptions, fix breaks and answer queries the system can't handle alone.",
         "example": "Overnight, 14 payments fail to match. In the morning an ops analyst picks one from the queue, finds the account number was mistyped, posts the correction and closes the item with a note."
+      },
+      {
+        "term": "Exception queue",
+        "explain": "A to-do list of transactions the system couldn't finish or match on its own, waiting for a person to look at them.\n\nEach item should come with the details needed to investigate, a named owner, and a record of everything done to it, so nothing gets lost or handled twice.",
+        "analogy": "A hospital emergency room's waiting list: each patient has notes, a nurse assigned, and a priority. Nobody is just left in a chair with no-one responsible for them.",
+        "example": "Item #4412: $250 transfer, rejected by receiving bank, reason \"account closed\". Owner: K. Lee. Notes: customer emailed 09:10, funds returned 11:30. Status: closed."
       }
     ]
   },
@@ -101,6 +148,11 @@
         "term": "Tracing a payment",
         "explain": "Following a payment step by step through every system and bank it passed through, using its references, to find where it is now or where it stopped.",
         "example": "A $500 transfer is missing. Ops finds it posted in the ledger, sent on the rail with reference R-7731, and settled. The receiving bank, given R-7731, finds it in its suspense account: a typo in the account name."
+      },
+      {
+        "term": "Wait, trace, reverse or refund",
+        "explain": "The four choices, and when each fits:\n\n- **Wait** — it's still within the normal time for that rail.\n- **Trace** — it's overdue or settled but not credited; follow it through the banks.\n- **Reverse** — the money never left your bank, or the rail allows a recall.\n- **Refund** — the money is confirmed lost or returned, so put it back with a new transaction.\n\nNever reverse or refund before you know where the money is, or the customer may be paid twice.",
+        "example": "The rail shows the $500 settled to the receiving bank yesterday. That's not a wait (it's overdue) and not a reverse (it's gone). So you trace it with the receiving bank."
       }
     ]
   }

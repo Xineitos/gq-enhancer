@@ -12,13 +12,20 @@
     "context": [
       {
         "term": "Identity provider",
-        "explain": "A service that handles logging people in and confirming who they are, so each application doesn't have to build that itself.",
+        "explain": "An **identity provider** is a service whose job is logging people in and confirming who they are, such as Microsoft, Google or Okta.\n\nYour application trusts its answer instead of building its own login system, storing passwords and handling things like two-step codes.",
+        "analogy": "Airlines don't check who you are from scratch; they trust your passport, issued by the government. The identity provider is the passport office, and your app is the airline.",
         "example": "A staff portal offers \"Sign in with Microsoft\". Microsoft checks the password and multi-factor code, then tells the portal \"this is ana@clinic.example\". Microsoft is the identity provider."
       },
       {
         "term": "Token",
-        "explain": "A string the caller sends with each request to prove it's already logged in. Tokens usually expire after a set time, after which requests are rejected.",
+        "explain": "A **token** is a long string of characters a caller gets after logging in. It sends the token with each request to prove it's already logged in, instead of sending a password every time.\n\nTokens usually expire after a set time. After that, requests with the old token are refused (often with status `401`) until the caller gets a fresh one.",
+        "analogy": "A festival wristband: you show your ticket and ID once at the gate, then the wristband gets you in and out all weekend. On Monday it's no longer valid.",
         "example": "At 09:00 an app receives a token valid for 60 minutes. At 10:05 it still sends the same token, and the API replies `401`. The app must get a new token and retry."
+      },
+      {
+        "term": "Third-party service",
+        "explain": "A **third-party service** is one run by another company that your app uses over the internet, such as Stripe for payments or SendGrid for email.\n\nYou can't see inside it or fix it. It can be slow, change, or go down, and your app has to keep working sensibly when that happens.",
+        "example": "On a busy Friday the payment provider is down for 15 minutes. A well-built shop shows \"Payments are temporarily unavailable, please try again shortly\" instead of an error page."
       }
     ]
   },
@@ -35,12 +42,13 @@
     "context": [
       {
         "term": "OpenAPI",
-        "explain": "A standard format (usually YAML or JSON) for describing an HTTP API: its endpoints, inputs, outputs and errors. Tools can turn it into docs, test requests and client code.",
+        "explain": "**OpenAPI** is a standard format for describing an HTTP API in a text file (written in JSON or YAML, another simple text format). It lists the endpoints, what to send to each, what comes back and the possible errors.\n\nBecause tools can read it, the same file can produce readable docs, ready-made test requests and code for calling the API.",
         "example": "A spec says `POST /bookings` takes a `date` and `patientId` and returns `201` with the new booking, or `400` if the date is in the past. Both teams build to exactly that."
       },
       {
         "term": "In parallel",
-        "explain": "At the same time, rather than one after the other. A shared contract removes the need to wait.",
+        "explain": "**In parallel** means at the same time, rather than one after the other.\n\nOnce the API specification is agreed, the frontend team builds against the spec while the backend team builds the real thing. Nobody has to wait for the other to finish.",
+        "analogy": "When a house is built from an architect's drawings, the electrician and the plumber can work at the same time, because both follow the same plans. Without the plans, each would wait for the other — or put pipes where the wires should go.",
         "example": "Without a spec, the frontend waits 3 weeks for the backend, then spends 2 weeks building: 5 weeks. With an agreed spec, both work for 3 weeks at once, then spend a few days connecting."
       }
     ]
@@ -58,14 +66,25 @@
     "watchOut": "Mixing up the two: being logged in (authenticated) doesn't mean being allowed (authorized).",
     "context": [
       {
+        "term": "Authentication vs authorization",
+        "explain": "- **Authentication** answers \"who are you?\" — proving identity, for example by logging in.\n- **Authorization** answers \"what are you allowed to do?\" — checking that this person may see or change this thing.\n\nThey're separate checks. Being logged in doesn't mean being allowed to do everything.",
+        "analogy": "At a hotel, the front desk checks your ID when you arrive (authentication). Your key card then opens only your own room and the gym, not every room (authorization).",
+        "example": "A receptionist logs in successfully (authenticated). She can open the bookings page, but the payroll page refuses her (not authorized)."
+      },
+      {
         "term": "Credentials",
-        "explain": "The information used to prove identity, such as a username and password, an API key or a token.",
+        "explain": "**Credentials** are the information used to prove identity, such as a username and password, an API key or a token.\n\nWhoever holds them can act as you, so they must be sent securely and never written into logs where others can read them.",
         "example": "A backend calls a maps service with the API key `mk_live_...` in a header. If the key is revoked or mistyped, the maps service rejects every request."
       },
       {
         "term": "Session",
-        "explain": "The period after logging in during which the system remembers who you are, so you don't have to log in on every page.",
+        "explain": "A **session** is the period after logging in during which the system remembers who you are, so you don't have to log in on every page.\n\nSessions end after a time, or after you've been inactive, so a computer left unattended doesn't stay logged in forever.",
         "example": "A user logs in once at 09:00 and browses ten pages without retyping the password. After 30 minutes of inactivity the session ends and the next click asks them to log in again."
+      },
+      {
+        "term": "HTTPS (vs plain HTTP)",
+        "explain": "**HTTPS** is HTTP with encryption: everything sent is scrambled so only the two ends can read it. Plain **HTTP** sends it as readable text.\n\nPasswords and tokens sent over plain HTTP can be read and copied by anyone on the network path, such as someone on the same café Wi-Fi.",
+        "example": "An app calls `http://api.example.com/login`. On public Wi-Fi, an attacker watching traffic reads the password straight from the request. Using `https://` makes it unreadable."
       }
     ]
   },
@@ -82,13 +101,19 @@
     "context": [
       {
         "term": "Query",
-        "explain": "A request sent to a database to read or change data, such as \"find all bookings for tomorrow\".",
+        "explain": "A **query** is a request sent to a database to read or change data, such as \"find all bookings for tomorrow\".\n\nDatabases are usually asked in a language called **SQL**, for example `SELECT * FROM bookings WHERE date = '2026-03-02'`.",
         "example": "When the receptionist opens tomorrow's diary, the backend queries the database for every booking dated tomorrow and gets back 34 rows to display."
       },
       {
         "term": "Connection failure",
-        "explain": "When the application can't reach the database or service at all — because it's down, the network dropped, or the address or password is wrong.",
+        "explain": "A **connection failure** is when the application can't reach the database or service at all — because it's down, the network dropped, or the address or password is wrong.\n\nIt will happen sooner or later. The goal is that users get a clear message and the app recovers on its own, rather than crashing.",
         "example": "The database restarts for maintenance for 20 seconds. Requests in that window can't connect; a well-built backend returns a clear error and reconnects afterwards instead of crashing."
+      },
+      {
+        "term": "Timeout",
+        "explain": "A **timeout** is a time limit on waiting for an answer. If the other side hasn't replied in, say, 5 seconds, your code stops waiting and handles it as a failure.\n\nWithout one, a slow provider makes your own pages hang too, and users wait forever.",
+        "analogy": "Phoning a company and being put on hold. Sensible callers decide \"if nobody answers in 10 minutes, I'll email instead\". Without that limit you could sit on hold all afternoon.",
+        "example": "The maps service normally replies in 0.2 seconds. Today it hangs. With a 3-second timeout, the booking page gives up on the map and shows the clinic's address as text instead."
       }
     ]
   },
@@ -106,13 +131,24 @@
     "context": [
       {
         "term": "Resource",
-        "explain": "Any item an API manages and can identify, such as a booking, a customer or an invoice. `201` Created means a new one was made.",
+        "explain": "A **resource** is any item an API manages and can point to, such as a booking, a customer or an invoice. Each one usually has its own URL, like `/bookings/42`.\n\n`201 Created` means a new resource was made; `404 Not Found` means the one you asked for doesn't exist.",
         "example": "`POST /bookings` creates booking 42 and returns `201`. `GET /bookings/42` returns it with `200`. `GET /bookings/999` returns `404` because that resource doesn't exist."
       },
       {
         "term": "4xx vs 5xx",
-        "explain": "Codes starting with 4 mean the caller made a mistake, so retrying the same request won't help. Codes starting with 5 mean the server failed, so a later retry might succeed.",
+        "explain": "The first digit of a status code tells you whose problem it is:\n\n- **4xx** (400, 401, 403, 404…): the caller's request was wrong. Sending the same request again will fail again; fix it first.\n- **5xx** (500, 503…): the server failed. The same request may work if you try again a bit later.",
         "example": "A booking with date \"31 February\" returns `400` — fix the input, don't retry. A booking returning `503` during a deployment may succeed if retried 30 seconds later."
+      },
+      {
+        "term": "401 vs 403",
+        "explain": "These two are easy to mix up, partly because `401` is officially called \"Unauthorized\":\n\n- `401`: we don't know who you are — you're not logged in, or your token has expired.\n- `403`: we know who you are, but you're not allowed to do this.",
+        "analogy": "An office building: turning up with no pass gets you stopped at the door (401). Having a valid pass that doesn't open the finance floor gets you stopped at that floor's door (403).",
+        "example": "A request with no token to `GET /invoices/7` gets `401`. A logged-in customer asking for someone else's invoice gets `403`."
+      },
+      {
+        "term": "Errors hidden behind a 200",
+        "explain": "Some APIs reply `200 OK` even when something failed, and put the error message only inside the response body.\n\nThat hides the failure. Client code that checks the status thinks it worked, and **monitoring** — tools that count errors and alert the team — sees only successes, so nobody is warned.",
+        "example": "A payment fails, but the API returns `200` with `{\"error\": \"card declined\"}`. The shop shows \"Order confirmed\", and the error dashboard stays green all day."
       }
     ]
   },
@@ -126,19 +162,26 @@
       "q": "How do you test the \"payment declined\" path without a real card being declined?",
       "a": "Mock the payment service so it returns \"declined\" on demand."
     },
+    "watchOut": "Trusting mocks alone — a mock only does what you told it, so it can't prove the real service accepts your requests.",
     "context": [
       {
         "term": "Mock",
-        "explain": "A stand-in for a real service that returns answers you choose. It makes tests fast, repeatable and free of side effects like real emails or charges.",
+        "explain": "A **mock** is a fake stand-in for a real service, used in tests. It returns answers you choose and does nothing real.\n\nThat makes tests fast and repeatable, with no real emails sent or cards charged, and lets you test failures on demand. But a mock only does what you told it, so it can't prove the real service would accept your requests.",
+        "analogy": "A flight simulator: pilots practise engine failures safely and whenever they like. It's excellent training, but they still have to fly the real plane before carrying passengers.",
+        "code": "// A mock email service: it records messages instead of sending them\nconst sent = [];\nconst mockEmail = { send: (to, text) => sent.push({ to, text }) };\n\nfunction confirmBooking(booking, email) {\n  email.send(booking.patientEmail, \"Booked for \" + booking.date);\n  return \"confirmed\";\n}\n\nconst booking = { patientEmail: \"ana@example.com\", date: \"2026-03-01\" };\nconsole.log(confirmBooking(booking, mockEmail)); // confirmed\nconsole.log(sent.length, sent[0].to); // 1 ana@example.com  (no real email sent)",
         "example": "In tests, the email service is replaced by a mock that sends nothing and just records \"would send confirmation to ana@example.com\". The test checks that record instead of a real inbox."
       },
       {
         "term": "Dependency version",
-        "explain": "The exact release of a library or service your app uses. Different versions in different environments can make the same code behave differently.",
+        "explain": "A **dependency version** is the exact release of a library or service your app uses, written as a number like `2.3.1`.\n\nDifferent versions can behave differently. If staging and production run different versions, staging tests stop predicting what will happen in production.",
         "example": "Staging uses version 2.3 of a PDF library and production uses 2.1. Invoices render fine in staging but break in production. Pinning 2.3 everywhere fixes it."
+      },
+      {
+        "term": "Pinning a version",
+        "explain": "**Pinning** means stating the exact version of a dependency to install, such as `2.3.1`, rather than \"2.3 or anything newer\".\n\nThen every environment installs exactly the same thing, so a test that passed in staging is testing what production will run.",
+        "example": "The project file says `\"pdf-maker\": \"2.3.1\"`. Staging and production both install 2.3.1, so the invoice that rendered correctly in staging renders the same in production."
       }
-    ],
-    "watchOut": "Trusting mocks alone — a mock only does what you told it, so it can't prove the real service accepts your requests."
+    ]
   },
   {
     "takeaways": [
@@ -152,8 +195,14 @@
     },
     "context": [
       {
+        "term": "Working from the outside in",
+        "explain": "Check one layer at a time, starting from what you can see, so each check rules out a whole area:\n\n1. Is the request correct?\n2. What status and body came back?\n3. What do the logs on both sides say?\n4. Is the configuration different between environments?\n5. Does the external service work on its own?\n\nThis narrows the cause down step by step instead of guessing.",
+        "analogy": "Your lamp won't turn on. You check the bulb, then the plug, then the fuse box, then whether the neighbours have power. Each check rules something out, and you find the cause without rewiring the house.",
+        "example": "The request is correct, but the response is `500`. So the problem is on the server side; its log for that minute says \"payment key missing\". Staging's configuration has no payment key set."
+      },
+      {
         "term": "Both sides",
-        "explain": "The caller and the service being called each keep their own logs. The cause is often visible on one side but not the other.",
+        "explain": "The caller and the service being called each keep their own **logs**.\n\nOften only one side records the real cause. The caller just knows \"it failed\"; the service knows why.",
         "example": "The frontend log only says \"request failed\". The backend log for the same minute says \"database password rejected\" — the real cause, invisible from the frontend alone."
       }
     ]
@@ -171,7 +220,8 @@
     "context": [
       {
         "term": "Gracefully",
-        "explain": "Failing in a controlled, user-friendly way: the rest of the app keeps working and the user gets a clear message.",
+        "explain": "Failing **gracefully** means failing in a controlled, friendly way: the rest of the app keeps working and the user gets a clear message about what isn't available.\n\nThe opposite is crashing, hanging, or showing a confusing technical error.",
+        "analogy": "A café's card machine breaks. A graceful café puts up a sign — \"Cash only today, sorry\" — and keeps serving. An ungraceful one just locks the doors.",
         "example": "The maps service is down. Instead of a blank screen, the booking page still works and shows \"Map unavailable — clinic address: 12 High Street\"."
       }
     ]

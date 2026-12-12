@@ -12,8 +12,14 @@
     "context": [
       {
         "term": "API (REST API)",
-        "explain": "An API is how one program asks another for data or actions, without a screen in between. A REST API does this over HTTP: you call a URL with a method such as GET or POST and get data back, usually JSON.",
-        "example": "The shop's web page shows a product by calling `GET /api/products/42`, which returns `{\"id\": 42, \"name\": \"Mug\", \"price\": 8.5}`. Testing that call directly measures the backend without the browser."
+        "explain": "An **API** is how one program asks another for data or for an action, with no screen in between.\n\nA **REST API** does this over HTTP: you call a URL with a method such as GET or POST, and get data back, usually as JSON. The web page you see is just one program calling these APIs.",
+        "example": "The shop's web page shows a product by calling `GET /api/products/42`, which returns `{\"id\": 42, \"name\": \"Mug\", \"price\": 8.5}`. Testing that call directly measures the backend without the browser.",
+        "analogy": "In a restaurant, you don't walk into the kitchen. You tell the waiter what you want from the menu, and the waiter brings back the dish. The API is the waiter and its list of calls is the menu. Testing the API is like timing the kitchen directly, with no dining room in the way."
+      },
+      {
+        "term": "Backend vs frontend",
+        "explain": "- The **frontend** is what runs in the user's browser or phone: the screens, buttons and page layout.\n- The **backend** is what runs on the company's servers: business logic, databases and the APIs the frontend calls.\n\nA slow page can be either one's fault. Loading the API directly tells you whether the backend is the slow part.",
+        "example": "Checkout takes 4 s in the browser. Calling `POST /api/checkout` directly takes 3.6 s. Most of the time is on the backend, so tune the server, not the page."
       }
     ]
   },
@@ -35,13 +41,18 @@
       },
       {
         "term": "`Content-Type` vs `Accept`",
-        "explain": "`Content-Type` describes the body you're sending. `Accept` says what format you want back. For JSON APIs both are usually `application/json`.",
+        "explain": "- `Content-Type` describes the body **you are sending**.\n- `Accept` says which format you want **back**.\n\nFor JSON APIs both are usually `application/json`. Get `Content-Type` wrong and many servers reject the body with a 415 error.",
         "code": "POST /api/orders HTTP/1.1\nContent-Type: application/json   <- my body is JSON\nAccept: application/json         <- please reply in JSON\n\n{\"productId\": \"p11\", \"qty\": 2}"
       },
       {
         "term": "cURL",
-        "explain": "A command-line tool for sending HTTP requests. Browsers and API docs can copy any request as a cURL command, which JMeter can import as a ready-made HTTP Request.",
+        "explain": "A command-line tool for sending HTTP requests.\n\nBrowser developer tools and most API docs can copy any request as a cURL command. JMeter's Tools → Import from cURL turns that command into a ready-made HTTP Request, headers and body included.",
         "code": "curl -X POST https://localhost:3000/api/orders \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"productId\": \"p11\", \"qty\": 2}'"
+      },
+      {
+        "term": "Postman and Swagger",
+        "explain": "- **Postman** is a popular app for sending API requests by hand and saving them in collections.\n- **Swagger** (OpenAPI) is a standard way to describe an API: every path, method and body, in one file, often shown as a web page you can try calls from.\n\nConverters can turn either into JMeter requests, which saves typing. You still clean them up (add variables, assertions, think time) afterwards.",
+        "example": "The team keeps 30 checkout calls in a Postman collection. You export it, convert it to a .jmx, then replace hard-coded IDs with `${orderId}` and add a Response Code assertion to each call."
       }
     ]
   },
@@ -55,21 +66,22 @@
       "q": "Every user needs its own login token. Where do you fetch it so each user logs in only once?",
       "a": "In a Once Only Controller, which runs the login call on each user's first iteration only."
     },
-    "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before the soak test finds it.",
+    "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before a soak test finds the problem for you.",
     "context": [
       {
         "term": "HTTP 401",
-        "explain": "A response code meaning \"unauthorised\": the server doesn't accept your credentials, often because the token is missing or has expired. Codes in the 200s mean success; 400s mean a problem with the request.",
+        "explain": "A response code meaning \"unauthorised\": the server doesn't accept your credentials, often because the token is missing or has expired.\n\nAs a rule of thumb: codes in the 200s mean success, the 400s mean something is wrong with your request, and the 500s mean something broke on the server.",
         "example": "A token is valid for 60 minutes. At minute 59, `GET /api/orders` returns 200 OK. At minute 61 the same call returns 401, so the script must log in again and retry with the new token."
       },
       {
         "term": "OAuth2 client credentials",
-        "explain": "A way for a program (not a person) to log in: it sends its client ID and secret to a token server and gets a short-lived access token back, which it then sends with each API call.",
-        "example": "The test sends client_id=perf-tests and its secret to /oauth/token and receives an access token that expires in 3,600 seconds. Every API call then carries `Authorization: Bearer <that token>`."
+        "explain": "A way for a **program** (not a person) to log in.\n\n1. It sends its client ID and secret (like a username and password for software) to a token server.\n2. It gets back a short-lived **access token**.\n3. It sends that token with each API call until it expires, then fetches a new one.",
+        "example": "The test sends client_id=perf-tests and its secret to /oauth/token and receives an access token that expires in 3,600 seconds. Every API call then carries `Authorization: Bearer <that token>`.",
+        "analogy": "Like a hotel key card. You show ID at reception once and get a card that opens your door until checkout. After checkout it stops working and you have to go back to reception."
       },
       {
         "term": "API key",
-        "explain": "A fixed secret string that identifies the calling application, sent in a header with each request. Unlike a login token, it usually doesn't expire quickly.",
+        "explain": "A fixed secret string that identifies the calling application. It's sent in a header with every request.\n\nUnlike a login token, it usually doesn't expire quickly, so you can keep it in a property or CSV file for the whole test (and out of Git).",
         "code": "GET /api/products HTTP/1.1\nX-API-Key: 9f8e7d6c5b4a\n# header name varies by API: check its docs"
       }
     ]
@@ -92,8 +104,14 @@
       },
       {
         "term": "JSON Schema",
-        "explain": "A description of the shape a JSON response must have: which fields exist, their types and which are required. Checking against it catches broken responses that still return 200.",
+        "explain": "A description of the shape a JSON response must have: which fields exist, what type each one is, and which are required.\n\nChecking a response against it catches broken replies that still come back with 200, such as a missing `id` or a price sent as text.",
         "code": "{\n  \"type\": \"object\",\n  \"required\": [\"id\", \"name\"],\n  \"properties\": {\n    \"id\":   { \"type\": \"integer\" },\n    \"name\": { \"type\": \"string\" }\n  }\n}"
+      },
+      {
+        "term": "Chaining (CRUD)",
+        "explain": "**CRUD** stands for the four basic actions on a record: Create, Read, Update, Delete (POST, GET, PUT/PATCH, DELETE).\n\n**Chaining** means each call uses data from the one before, usually the new record's `id`. Run the full chain and each virtual user tidies up after itself, so the database doesn't fill with test junk run after run.",
+        "analogy": "Like borrowing a meeting room: book it, check the booking, change the time, then cancel it. The calendar ends up exactly as you found it.",
+        "example": "`POST /items` returns `{\"id\": 77}` → JSON Extractor saves `id` → `GET /items/${id}` → `PUT /items/${id}` → `DELETE /items/${id}`."
       }
     ]
   },
@@ -110,12 +128,13 @@
     "context": [
       {
         "term": "Message queue (JMS)",
-        "explain": "A message queue holds messages from one system until another picks them up, so the sender doesn't have to wait. JMS is the Java standard for talking to queues.",
-        "example": "Checkout puts an \"order placed\" message on a queue and replies to the user straight away. A separate service reads the queue and sends the confirmation email a few seconds later. A JMS test loads that queue directly."
+        "explain": "A **message queue** holds messages from one system until another system picks them up. The sender doesn't have to wait for the work to be done.\n\n**JMS** is the Java standard for sending to and reading from queues. JMeter's JMS samplers can put load on a queue directly.",
+        "example": "Checkout puts an \"order placed\" message on a queue and replies to the user straight away. A separate service reads the queue and sends the confirmation email a few seconds later. A JMS test loads that queue directly.",
+        "analogy": "The order rail in a busy kitchen. Waiters clip tickets on the rail and go back to their tables; cooks take tickets off at their own pace. The rail is the queue."
       },
       {
         "term": "gRPC and WebSocket",
-        "explain": "gRPC is a fast, compact way for services to call each other, common between backend services. WebSocket keeps one connection open so server and browser can push messages both ways, as in chat or live prices.",
+        "explain": "- **gRPC** is a fast, compact way for backend services to call each other. It's common between microservices.\n- **WebSocket** keeps one connection open so the server and browser can send messages both ways at any time, as in chat or live prices.\n\nPlain JMeter doesn't speak either, so you add plugins.",
         "example": "A price service answers 5,000 gRPC calls a second from other services. A trading page opens one WebSocket and receives a price update every 200 ms without asking again."
       }
     ]

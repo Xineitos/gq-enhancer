@@ -1,32 +1,33 @@
 [
   {
     "takeaways": [
-      "Anything you type more than twice belongs in a script.",
-      "Scripts handle deploys, health checks, backups and cleanup.",
-      "Know variables, quoting, conditionals, loops, `$( )` and exit codes."
+      "If you type the same commands more than twice, put them in a script.",
+      "Scripts handle deploys, health checks, backups and clean-up.",
+      "Know variables, quoting, `if`, loops, `$( )` and exit codes."
     ],
     "check": {
       "q": "A backup must run every night at 2am. What runs the backup script on that schedule?",
-      "a": "A cron job — it runs the script automatically on a schedule."
+      "a": "A cron job — Linux's built-in scheduler runs the script automatically at the times you set."
     },
     "context": [
       {
-        "term": "Cron job",
-        "explain": "A command scheduled to run automatically at set times by `cron`, the Linux scheduler. Each line in a crontab gives minute, hour, day of month, month, day of week, then the command.",
-        "code": "# crontab line:  minute hour day-of-month month day-of-week  command\n0 2 * * *     /opt/scripts/backup.sh    # every day at 02:00\n*/5 * * * *   /opt/scripts/health.sh    # every 5 minutes"
+        "term": "Script",
+        "explain": "A **script** is a text file full of shell commands. Running it runs the commands from top to bottom, exactly as if you'd typed them one by one.\n\nThis makes a task repeatable: no forgotten steps, no typos, and a teammate can run the same thing.",
+        "analogy": "A script is a recipe card. Instead of remembering every step each time you cook, you write it down once — and anyone in the kitchen can follow it and get the same dish.",
+        "code": "printf 'echo \"step 1\"\\necho \"step 2\"\\n' > steps.sh\nbash steps.sh\n# step 1\n# step 2"
       },
       {
-        "term": "Script",
-        "explain": "A text file of shell commands run from top to bottom, as if you'd typed them one by one. Saving commands in a script makes them repeatable and shareable.",
-        "code": "printf 'echo \"step 1\"\\necho \"step 2\"\\n' > steps.sh\nbash steps.sh\n# step 1\n# step 2"
+        "term": "Cron job",
+        "explain": "**cron** is the scheduler built into Linux. A **cron job** is a command it runs automatically at set times.\n\nYou list jobs in a file called the **crontab**. Each line has five time fields, then the command:\n\n1. minute\n2. hour\n3. day of the month\n4. month\n5. day of the week\n\nA `*` means \"every\".",
+        "code": "# crontab line:  minute hour day-of-month month day-of-week  command\n0 2 * * *     /opt/scripts/backup.sh    # every day at 02:00\n*/5 * * * *   /opt/scripts/health.sh    # every 5 minutes"
       }
     ]
   },
   {
     "takeaways": [
-      "Start with a shebang like `#!/bin/bash` and make the script executable.",
-      "Assign with no spaces around `=`; read with `$name` or `${name}`.",
-      "`$1`, `$2` are arguments; `$#` counts them; `$@` is all of them."
+      "Start with a shebang like `#!/bin/bash` and make the file executable with `chmod +x`.",
+      "Set a variable with no spaces around `=`; read it with `$name` or `${name}`.",
+      "`$1`, `$2` are the arguments; `$#` counts them; `$@` is all of them."
     ],
     "check": {
       "q": "`./deploy.sh 2.1 prod` — what are `$1`, `$2` and `$#`?",
@@ -35,115 +36,132 @@
     "context": [
       {
         "term": "Shebang (`#!`)",
-        "explain": "The first line of a script, starting `#!`, naming the program that should run it. Without it, `./script.sh` may run under a different shell than you expect.",
+        "explain": "The **shebang** is the very first line of a script, starting with `#!`. It names the program that should run the rest of the file — usually `/bin/bash`.\n\nWithout it, `./script.sh` might be run by a different shell than you expect, and some commands may behave differently.",
         "code": "printf '#!/bin/bash\\necho \"run by bash\"\\n' > s.sh\nchmod +x s.sh\n./s.sh      # run by bash"
       },
       {
+        "term": "Executable (`chmod +x`)",
+        "explain": "On Linux a file can only be run as a program if it has **execute permission**. A new text file doesn't have it.\n\n`chmod +x script.sh` switches it on. Until then, `./script.sh` fails with `Permission denied` — though `bash script.sh` still works, because then `bash` is the program being run.",
+        "code": "echo 'echo hi' > s.sh\n./s.sh          # bash: ./s.sh: Permission denied\nchmod +x s.sh\n./s.sh          # hi"
+      },
+      {
+        "term": "Script arguments (`$1`, `$#`)",
+        "explain": "**Arguments** are the extra words you type after the script's name. Inside the script they arrive numbered:\n\n- `$1` is the first, `$2` the second, and so on\n- `$#` is how many there are\n- `$@` is all of them together\n- `$0` is the script's own name",
+        "example": "You run `./deploy.sh 2.1 prod`. Inside the script, `$0` is `./deploy.sh`, `$1` is `2.1`, `$2` is `prod` and `$#` is `2`."
+      },
+      {
         "term": "Why `${name}` braces",
-        "explain": "Braces mark exactly where a variable name ends. Without them, letters right after the name become part of it, and the shell looks up a different (usually empty) variable.",
+        "explain": "Braces show the shell exactly where a variable's name ends.\n\nWithout them, any letters right after the name are treated as part of it. The shell then looks up a different variable, which usually doesn't exist, so you get an empty value.",
         "code": "APP=orders\necho \"$APP_v2\"      # (empty — looks for a variable named APP_v2)\necho \"${APP}_v2\"    # orders_v2"
       }
     ]
   },
   {
     "takeaways": [
-      "Double quotes expand variables but keep spaces together.",
-      "Single quotes keep everything literal.",
-      "`$(command)` inserts a command's output; always double-quote variables."
+      "Double quotes fill in variables but keep spaces together.",
+      "Single quotes keep everything exactly as typed.",
+      "`$(command)` drops in a command's output; always put variables in double quotes."
     ],
     "check": {
       "q": "`F=\"my file.txt\"; touch $F` — how many files are created?",
-      "a": "Two: `my` and `file.txt`. Unquoted, the space splits it. `touch \"$F\"` creates one."
+      "a": "Two: `my` and `file.txt`. Without quotes, the space splits the name. `touch \"$F\"` creates one."
     },
     "context": [
       {
         "term": "Word splitting",
-        "explain": "When a variable is used without quotes, the shell splits its value at spaces into separate words — so one filename with a space becomes two arguments.",
+        "explain": "When you use a variable without quotes, the shell chops its value at every space and treats each piece as a separate word.\n\nSo a filename with a space turns into two filenames. Commands like `rm` then act on the wrong files. Wrapping the variable in double quotes, `\"$F\"`, keeps it in one piece.",
         "code": "F=\"my file.txt\"\ntouch $F\nls          # file.txt  my\nrm file.txt my\ntouch \"$F\"\nls          # my file.txt"
       },
       {
         "term": "Command substitution `$( )`",
-        "explain": "`$(command)` runs the command and puts its output in place, so you can store it in a variable or use it inside a string.",
+        "explain": "`$(command)` runs the command and puts whatever it prints right in that spot.\n\nYou can store the result in a variable, or use it inside a message. It's how a script captures facts like today's date or an error count.",
         "code": "printf \"ERROR a\\nINFO b\\nERROR c\\n\" > app.log\nCOUNT=$(grep -c ERROR app.log)\necho \"Found $COUNT errors\"    # Found 2 errors"
       }
     ]
   },
   {
     "takeaways": [
-      "Exit code 0 means success; anything else means failure. `$?` holds it.",
-      "`if` checks a command's exit code; `[ ]` tests conditions.",
-      "`-f`, `-d`, `-z` test files and strings; `-eq`, `-lt` compare numbers."
+      "Exit code 0 means success; anything else means failure. `$?` holds the last one.",
+      "`if` runs a command and checks its exit code; `[ ]` tests a condition.",
+      "`-f`, `-d`, `-z` test files and text; `-eq`, `-lt` compare numbers."
     ],
     "check": {
       "q": "In `[ \"$a\" = \"$b\" ]` versus `[ \"$a\" -eq \"$b\" ]`, what's the difference?",
-      "a": "`=` compares strings; `-eq` compares integers. `\"01\" = \"1\"` is false, but `01 -eq 1` is true."
+      "a": "`=` compares text; `-eq` compares whole numbers. `\"01\" = \"1\"` is false, but `01 -eq 1` is true."
     },
     "context": [
       {
         "term": "Exit code",
-        "explain": "A number every command returns when it finishes: 0 for success, 1–255 for some kind of failure. Scripts and CI pipelines use it to decide whether to carry on.",
+        "explain": "Every command returns a number when it finishes, called its **exit code**: `0` means it worked, and `1`–`255` mean something went wrong.\n\nYou don't see it on screen, but `$?` holds it. `if`, `&&`, cron and CI pipelines all use it to decide what happens next.",
+        "analogy": "Like a thumbs-up or thumbs-down after each task. The command might print a lot, but the exit code is the quick signal that says \"done fine\" or \"that failed\".",
         "code": "ls /tmp > /dev/null; echo $?     # 0  (success)\nls /nope 2> /dev/null; echo $?   # 2  (failure)"
       },
       {
         "term": "`>&2` (standard error)",
-        "explain": "Sends a message to the error stream instead of normal output. Error messages stay visible even when normal output is redirected to a file.",
+        "explain": "Programs have two output channels: **standard output** for normal results and **standard error** for problems.\n\n`>&2` sends a message to standard error. That way it still shows on screen even if someone saves the normal output to a file.",
         "code": "err() { echo \"ERROR: $1\" >&2; }\nerr \"missing JAR\" > out.txt   # ERROR: missing JAR  (still on screen)\ncat out.txt                   # (empty — the message went to stderr)"
       },
       {
         "term": "`/dev/null`",
-        "explain": "A special file that throws away whatever is written to it. Use it when you only care about a command's exit code, not its output.",
+        "explain": "`/dev/null` is a special file that throws away anything written to it — a bin for output.\n\nUse it when you only care whether a command worked (its exit code), not what it prints.",
         "code": "echo \"noise\" > /dev/null    # prints nothing\nif grep -q root /etc/passwd; then echo \"root exists\"; fi   # root exists"
       }
     ]
   },
   {
     "takeaways": [
-      "`for` loops over words, files or ranges; `while` repeats while true.",
-      "`$(( ))` does integer arithmetic.",
-      "In functions, `$1` is the function's argument; `local` keeps variables private."
+      "`for` repeats once per item in a list; `while` repeats as long as a test passes.",
+      "`$(( ))` does whole-number maths.",
+      "In a function, `$1` is the function's own argument; `local` keeps variables inside it."
     ],
     "check": {
       "q": "What does `for i in 1 2 3; do echo $((i * 2)); done` print?",
-      "a": "`2`, `4`, `6` on separate lines — each value doubled with `$(( ))`."
+      "a": "`2`, `4`, `6` on separate lines — each number doubled with `$(( ))`."
     },
     "context": [
       {
         "term": "Glob in a loop (`*.log`)",
-        "explain": "`*.log` expands to every matching filename, so `for f in *.log` runs the loop body once per file.",
+        "explain": "`*` is a wildcard meaning \"anything\". So `*.log` is replaced by the names of every file ending in `.log` in that folder.\n\n`for f in *.log` then runs the loop body once for each of those files, with `$f` set to its name.",
         "code": "touch a.log b.log notes.txt\nfor f in *.log; do\n    echo \"compressing $f\"\ndone\n# compressing a.log\n# compressing b.log"
       },
       {
+        "term": "Function",
+        "explain": "A **function** is a named group of commands you can run again and again by calling its name.\n\nYou pass it arguments the same way as a script — and inside it, `$1`, `$2` mean the function's own arguments, not the script's.",
+        "code": "greet() { echo \"Hello, $1\"; }\ngreet Ana     # Hello, Ana\ngreet Bo      # Hello, Bo"
+      },
+      {
         "term": "`local`",
-        "explain": "Declares a variable that exists only inside the function. Without `local`, a variable set in a function overwrites any variable with the same name in the rest of the script.",
+        "explain": "`local` creates a variable that exists only while the function runs.\n\nWithout it, a variable set inside a function is shared with the whole script. It can quietly overwrite another variable with the same name.",
         "code": "port=80\nset_port() { local port=$1; echo \"inside: $port\"; }\nset_port 8080     # inside: 8080\necho \"outside: $port\"   # outside: 80"
       },
       {
         "term": "`&&` and `||`",
-        "explain": "`a && b` runs `b` only if `a` succeeded (exit code 0). `a || b` runs `b` only if `a` failed. Together they're a one-line if/else.",
+        "explain": "These join two commands based on whether the first one worked:\n\n- `a && b` — run `b` only if `a` succeeded\n- `a || b` — run `b` only if `a` failed\n\nUsed together, they work as a one-line if/else.",
         "code": "true && echo \"ran after success\"     # ran after success\nfalse || echo \"ran after failure\"    # ran after failure\nfalse && echo \"skipped\"              # (nothing)"
       }
     ]
   },
   {
     "takeaways": [
-      "Spaces around `=` make the shell run the name as a command.",
-      "`[` needs spaces inside the brackets.",
-      "`set -euo pipefail` stops on errors, unset variables and failed pipe stages."
+      "Spaces around `=` make the shell try to run the variable name as a command.",
+      "`[` needs a space after it and `]` needs a space before it.",
+      "`set -euo pipefail` stops the script on errors, unset variables and failed pipe steps."
     ],
     "check": {
       "q": "Why does `[$x -eq 1]` fail?",
-      "a": "`[` is a command and needs spaces around it: `[ $x -eq 1 ]`. Otherwise the shell looks for a command like `[5`."
+      "a": "`[` is a command and needs spaces around it: `[ $x -eq 1 ]`. Otherwise the shell looks for a command named like `[5`."
     },
-    "watchOut": "Without `set -e`, a script keeps going after a failed step — a deploy can \"succeed\" with a missing JAR.",
+    "watchOut": "Without `set -e`, a script carries on after a failed step — so a deploy can restart the old app and report success even though copying the new JAR failed.",
     "context": [
       {
         "term": "`set -e`, `-u`, `-o pipefail`",
-        "explain": "`-e` stops the script when a command fails. `-u` makes using an unset variable an error. `-o pipefail` makes a pipeline fail if any stage fails, not just the last.",
+        "explain": "Three safety switches, usually put at the top of a script together:\n\n- `-e` — stop the script as soon as a command fails\n- `-u` — treat using an unset variable as an error, instead of quietly using an empty value\n- `-o pipefail` — a pipeline fails if *any* step fails, not just the last one",
+        "analogy": "Like an assembly line with an emergency stop cord. Without it, a broken part keeps moving down the line and ends up in the finished product. With it, the line halts the moment something goes wrong.",
         "code": "bash -c 'false; echo \"kept going\"'          # kept going\nbash -c 'set -e; false; echo \"kept going\"'  # (nothing — stopped at false)\nbash -c 'set -u; echo \"$MISSING\"'           # bash: MISSING: unbound variable"
       },
       {
         "term": "Why `[` needs spaces",
-        "explain": "`[` is actually a command (another name for `test`), and `]` is its last argument. Like any command, it must be separated from its arguments by spaces.",
+        "explain": "`[` looks like punctuation, but it's actually a command (another name for `test`). The `]` is just its last argument.\n\nLike any command, it must be separated from its arguments by spaces. Glued together, `[$x` becomes `[5` — a command that doesn't exist.",
         "code": "x=5\n[ $x -eq 5 ] && echo \"equal\"    # equal\n[$x -eq 5] && echo \"equal\"      # bash: [5: command not found"
       }
     ]

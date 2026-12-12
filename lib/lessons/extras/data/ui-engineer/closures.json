@@ -1,87 +1,122 @@
 [
   {
     "takeaways": [
-      "Closures power callbacks, event handlers, hooks, debouncing and memoisation.",
+      "Closures are behind callbacks, event handlers, hooks, debouncing and memoisation.",
       "They explain why a timer can log an old value.",
-      "They give private state without classes."
+      "They let you keep data private without using classes."
     ],
     "check": {
       "q": "A counter module exposes `increment()` but hides `count`. What JavaScript feature keeps `count` private?",
-      "a": "A closure — `increment` remembers `count`, but nothing outside can reach it directly."
+      "a": "A closure — `increment` remembers `count`, but no other code can reach it."
     },
     "context": [
       {
         "term": "Callback",
-        "explain": "A function you hand to other code to call later — when a timer fires, a button is clicked or data arrives.",
+        "explain": "A **callback** is a function you hand to another piece of code, so that code can run it later — when a timer finishes, a button is clicked or data comes back from a server.\n\nYou don't call it yourself. You're saying \"here's what to do when it happens\", and the other code calls it at the right moment.",
+        "analogy": "You leave your phone number at a shop and say \"call me when it's in stock\". You don't keep checking — the shop rings you when the moment comes. Your phone number is the callback.",
         "code": "function whenReady(callback) {\n  console.log(\"loading...\");\n  callback(\"done\");          // the other code calls your function\n}\nwhenReady((result) => console.log(\"callback got:\", result));\n// loading... | callback got: done"
       },
       {
+        "term": "Event handler",
+        "explain": "An **event handler** is a callback that runs when something happens on the page — a click, a key press, a form being sent.\n\nYou attach it to an element once. The browser then calls it every time that event happens. In React you write it as `onClick={...}`.",
+        "code": "<button id=\"btn\" type=\"button\">Click me</button>\n<p id=\"out\">Not clicked yet</p>\n<script>\n  let clicks = 0;\n  btn.addEventListener(\"click\", () => {   // the event handler\n    clicks++;\n    out.textContent = \"Clicked \" + clicks + \" times\";\n  });\n</script>"
+      },
+      {
         "term": "Debounce",
-        "explain": "Waiting until calls stop for a set time, then running once. Used for search boxes so you don't send a request on every keystroke.",
+        "explain": "**Debouncing** means waiting until something stops happening for a set time, and only then running your code — once.\n\nIt's used for search boxes. Without it, every keystroke would send a request to the server. With it, the search runs once, shortly after the person stops typing.",
+        "analogy": "A lift waits a few seconds before closing its doors. If someone else walks in, the wait starts again. The doors only close once nobody has arrived for a few seconds. That's a debounce.",
         "example": "A user types \"shoes\" in 5 quick keystrokes. Without debounce: 5 searches. With a 300ms debounce, each keystroke restarts the timer, so only one search runs — 300ms after the final \"s\"."
       }
     ]
   },
   {
     "takeaways": [
-      "Which variables a function sees depends on where it's written.",
-      "Inner functions read every enclosing scope out to global.",
-      "Outer code can't see inside inner functions."
+      "A function can use the variables around the place where it's written.",
+      "Inner functions can read every outer layer, all the way out to global.",
+      "Outer code can't see the variables inside an inner function."
     ],
     "check": {
       "q": "`inner` is called from somewhere far away in the code. Can it still read `name`?",
-      "a": "Yes — scope comes from where `inner` was written (inside `outer`), not where it's called."
+      "a": "Yes — what it can see depends on where `inner` was written (inside `outer`), not where it's called."
     },
     "context": [
       {
+        "term": "Scope",
+        "explain": "**Scope** is the part of your code where a variable can be used.\n\nA variable made inside a function only exists inside that function. A variable made at the top level of the file can be used anywhere.\n\nScope exists so names don't clash: two functions can each have their own `total` without one overwriting the other.",
+        "analogy": "Think of a house with one-way windows. From your bedroom you can see into the hallway and out to the street, but people in the street can't see into your bedroom. An inner function is the bedroom: it sees outwards, never the other way round.",
+        "code": "function morning() {\n  const total = 3;\n  return total;\n}\nfunction evening() {\n  const total = 10;               // a different total, no clash\n  return total;\n}\nconsole.log(morning(), evening()); // 3 10\nconsole.log(typeof total);         // undefined — neither total exists out here"
+      },
+      {
+        "term": "Lexical scope",
+        "explain": "\"Lexical\" just means \"based on where it's written\". JavaScript decides which variables a function can see by looking at where the function sits in your code — not where it gets called from.\n\nSo a function written inside `outer` can always use `outer`'s variables, even if you pass it somewhere far away and call it there.",
+        "code": "function outer() {\n  const name = \"Ana\";\n  return function inner() {\n    return \"Hi \" + name;\n  };\n}\nfunction farAway(fn) {\n  const name = \"Bob\";          // nearby when it's called — but ignored\n  return fn();\n}\nconsole.log(farAway(outer())); // Hi Ana — uses where inner was written"
+      },
+      {
         "term": "Enclosing and global scope",
-        "explain": "An enclosing scope is any function or block that wraps another. The global scope is the outermost level — variables there are visible everywhere.",
-        "code": "const app = \"Shop\";               // global scope\nfunction page() {\n  const title = \"Cart\";           // page's scope encloses section\n  function section() {\n    console.log(app, title);       // reads both\n  }\n  section();\n}\npage();                            // Shop Cart\nconsole.log(typeof title);         // undefined — can't see inside page"
+        "explain": "An **enclosing** scope is a function or block that wraps around another one — the layer outside it.\n\nThe **global** scope is the outermost layer: variables at the top level of the file. Everything can see them.\n\nAn inner function can look outwards through every layer, but nothing outside can look in.",
+        "code": "const app = \"Shop\";               // global scope\nfunction page() {\n  const title = \"Cart\";           // page's scope wraps section\n  function section() {\n    console.log(app, title);       // reads both\n  }\n  section();\n}\npage();                            // Shop Cart\nconsole.log(typeof title);         // undefined — can't see inside page"
       }
     ]
   },
   {
     "takeaways": [
-      "A closure is a function plus the variables of the scope it was made in.",
-      "It keeps those variables alive after the outer function returns.",
-      "It captures the variable itself, not a snapshot of its value."
+      "A closure is a function plus the variables around where it was made.",
+      "Those variables stay alive even after the outer function has finished.",
+      "It remembers the variable itself, not a copy of its value."
     ],
     "check": {
       "q": "`let x = 1; const show = () => x; x = 5;` What does `show()` return?",
       "a": "`5` — the closure reads `x` when it runs, not when it was created."
     },
-    "watchOut": "Expecting a closure to freeze a value — it always reads the variable's current value.",
+    "watchOut": "Expecting a closure to freeze a value. It reads the variable each time it runs, so later changes show up.",
     "context": [
       {
+        "term": "Closure",
+        "explain": "A **closure** is what you get when a function remembers the variables from the place it was created.\n\nNormally a function's variables disappear when it finishes running. But if an inner function still uses them, JavaScript keeps them alive for as long as that inner function exists.\n\nThat's why `makeCounter()` can finish, yet the function it returned still remembers `count` and keeps adding to it.",
+        "analogy": "When a function is created, it packs a backpack with the variables around it. Wherever it goes, it carries that backpack and can open it any time. The backpack holds the real variables, not photos of them — so if one changes, the function sees the change.",
+        "code": "function makeCounter() {\n  let count = 0;              // would normally vanish when makeCounter ends\n  return () => ++count;       // ...but this function still uses it\n}\nconst next = makeCounter();   // makeCounter has finished here\nconsole.log(next(), next(), next()); // 1 2 3 — count is still alive"
+      },
+      {
         "term": "Captured variable",
-        "explain": "A variable from an outer scope that a closure uses. Several closures from the same call share it, so a change through one is seen by the others.",
+        "explain": "A **captured** variable is a variable from an outer scope that a closure uses.\n\nIf one call creates several closures, they all share the same captured variable. A change made through one of them is seen by the others.",
         "code": "function makeTimer() {\n  let seconds = 0;\n  return {\n    tick: () => seconds++,\n    read: () => seconds         // same captured variable\n  };\n}\nconst t = makeTimer();\nt.tick(); t.tick();\nconsole.log(t.read()); // 2 — read sees tick's changes"
       }
     ]
   },
   {
     "takeaways": [
-      "Only the returned functions can reach captured variables — true privacy.",
-      "A factory returns functions pre-configured with its arguments.",
-      "Each factory call creates an independent closure."
+      "Only the returned functions can reach the captured variables, so they're truly private.",
+      "A function factory builds and returns new, ready-configured functions.",
+      "Each factory call makes a separate closure with its own variables."
     ],
     "check": {
       "q": "`double` and `triple` come from `makeMultiplier`. Does creating `triple` change `double`'s `factor`?",
-      "a": "No — each call creates its own closure with its own `factor`."
+      "a": "No — each call makes its own closure with its own `factor`."
     },
     "context": [
       {
+        "term": "Private data",
+        "explain": "**Private** data is data that other code can't read or change directly — only through the functions you choose to offer.\n\nThis protects it from mistakes. Nobody outside `createAccount` can write `balance = -500`. The only way in is `deposit`, which can check the amount first.",
+        "analogy": "A bank doesn't let you walk into the vault and count the money yourself. You go to the counter, and the cashier does it for you — following the bank's rules. The vault is the captured variable; the cashier is the function you returned.",
+        "code": "function createAccount(start) {\n  let balance = start;                  // private\n  return {\n    deposit: (amount) => {\n      if (amount <= 0) return \"refused\";  // the rules live here\n      balance += amount;\n      return balance;\n    },\n    getBalance: () => balance\n  };\n}\nconst acc = createAccount(100);\nconsole.log(acc.deposit(50), acc.deposit(-500)); // 150 refused\nconsole.log(acc.balance, acc.getBalance());       // undefined 150"
+      },
+      {
         "term": "Module pattern",
-        "explain": "Using a function's closure to bundle private data with a small set of public functions, returned as an object. Only those functions can touch the data.",
+        "explain": "The **module pattern** uses a closure to keep some data private and hand back an object with a few public functions.\n\nThe shape `(() => { ... })()` means \"make a function and run it straight away\". It runs once, creates the private variables, and returns the object. Only the functions in that object can touch the data.",
         "code": "const counter = (() => {\n  let count = 0;                    // private\n  return { increment: () => ++count, get: () => count };\n})();\n\ncounter.increment();\ncounter.count = 99;                 // adds an unrelated property\nconsole.log(counter.get());         // 1 — the private count is untouched"
+      },
+      {
+        "term": "Function factory",
+        "explain": "A **function factory** is a function whose job is to make other functions.\n\nYou give it a setting, and it returns a new function with that setting built in. Call the factory again with a different setting and you get a separate function that doesn't affect the first.",
+        "code": "const makeMultiplier = (factor) => (n) => n * factor;\n\nconst double = makeMultiplier(2);   // remembers factor = 2\nconst triple = makeMultiplier(3);   // its own factor = 3\nconsole.log(double(5), triple(5));  // 10 15\nconsole.log(double(5));             // 10 — still 2, triple didn't change it"
       }
     ]
   },
   {
     "takeaways": [
-      "Partial application fixes some arguments now, the rest later.",
-      "Currying turns `f(a, b, c)` into `f(a)(b)(c)`.",
-      "Memoisation keeps a private cache in a closure."
+      "Partial application fills in some arguments now and the rest later.",
+      "Currying turns `f(a, b, c)` into `f(a)(b)(c)` — one argument at a time.",
+      "Memoisation keeps a private cache so slow work isn't repeated."
     ],
     "check": {
       "q": "`const add = a => b => a + b;` What is `add(2)(10)`?",
@@ -89,56 +124,85 @@
     },
     "context": [
       {
-        "term": "Cache",
-        "explain": "A store of results already worked out, so the same question isn't answered twice. A `Map` inside a closure is a common, private cache.",
-        "code": "let calls = 0;\nconst square = (n) => { calls++; return n * n; };\n\nfunction memoize(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fastSquare = memoize(square);\nconsole.log(fastSquare(9), fastSquare(9), calls); // 81 81 1"
+        "term": "Partial application",
+        "explain": "**Partial application** means making a new function by filling in some of another function's arguments ahead of time.\n\nIt's handy when one argument is nearly always the same, like a tax rate. You fix it once, then only pass the part that changes.",
+        "code": "const price = (taxRate, amount) => +(amount * (1 + taxRate)).toFixed(2);\nconst ukPrice = (amount) => price(0.2, amount);  // tax fixed at 20%\n\nconsole.log(ukPrice(10)); // 12\nconsole.log(ukPrice(25)); // 30"
       },
       {
-        "term": "Partial application",
-        "explain": "Creating a new function by fixing some of an existing function's arguments in advance.",
-        "code": "const price = (taxRate, amount) => +(amount * (1 + taxRate)).toFixed(2);\nconst ukPrice = (amount) => price(0.2, amount);  // tax fixed at 20%\n\nconsole.log(ukPrice(10)); // 12\nconsole.log(ukPrice(25)); // 30"
+        "term": "Currying",
+        "explain": "**Currying** turns a function that takes several arguments at once into a chain of functions that each take one.\n\nInstead of `add(2, 10)` you write `add(2)(10)`. The first call remembers `2` in a closure and hands back a function that waits for the next number.",
+        "code": "const add = (a, b) => a + b;\nconst curriedAdd = (a) => (b) => a + b;\n\nconsole.log(add(2, 10));         // 12\nconsole.log(curriedAdd(2)(10));  // 12\n\nconst add2 = curriedAdd(2);      // a function that remembers a = 2\nconsole.log(add2(5));            // 7"
+      },
+      {
+        "term": "Memoisation and caches",
+        "explain": "A **cache** is a store of answers you've already worked out, so you don't have to work them out again.\n\n**Memoisation** puts a cache inside a closure. The first time the function is asked about `9`, it does the work and saves the answer. The next time, it just looks it up.\n\nOnly use it for functions that always give the same answer for the same input.",
+        "analogy": "A teacher solves a hard sum on the board and leaves the answer up. When another student asks the same question, she points at the board instead of solving it again. The board is the cache.",
+        "code": "let calls = 0;\nconst square = (n) => { calls++; return n * n; };\n\nfunction memoize(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fastSquare = memoize(square);\nconsole.log(fastSquare(9), fastSquare(9), calls); // 81 81 1"
       }
     ]
   },
   {
     "takeaways": [
-      "Async callbacks read their closed-over variables when they run.",
-      "With `var`, every iteration shares one variable — callbacks see its final value.",
-      "`let` gives each iteration a fresh binding."
+      "Callbacks that run later read their variables at that later moment.",
+      "With `var`, the whole loop shares one variable, so callbacks all see its final value.",
+      "`let` gives every loop pass its own fresh variable."
     ],
     "check": {
       "q": "In `debounce`, why is `timer` declared outside the returned function?",
-      "a": "So every call shares the same `timer` and can cancel the previous pending one."
+      "a": "So every call shares the same `timer` and can cancel the one still waiting from the previous call."
     },
     "context": [
       {
+        "term": "Code that runs later (async)",
+        "explain": "**Asynchronous** (async) code is set up now but runs later — after a timer, when a click happens, or when data comes back.\n\n`setTimeout(fn)` doesn't run `fn` straight away. It puts it in a queue, and JavaScript first finishes everything it's already doing (like the rest of a loop). Only then does `fn` run.",
+        "analogy": "At a café you order, step aside, and the cashier serves the next customer. Your coffee arrives when it's ready — not while the queue is still being served.",
+        "code": "console.log(\"1: start\");\nsetTimeout(() => console.log(\"3: timer\"), 0);\nconsole.log(\"2: end\");\n// 1: start | 2: end | 3: timer — even with a 0ms delay"
+      },
+      {
+        "term": "`var` vs `let` in loops",
+        "explain": "`var` makes one variable for the whole function. A loop with `var i` reuses that single `i` on every pass, so by the time the callbacks run, `i` has already reached `3`.\n\n`let` behaves differently in a `for` loop: each pass gets its own new copy of the variable (a fresh **binding**). Each callback captures its own copy, so you get `0`, `1`, `2`.",
+        "analogy": "`var` is one whiteboard the whole class shares — by the end of the lesson it only shows the last number written. `let` gives each student their own notebook, so every page keeps its own number.",
+        "code": "const a = [], b = [];\nfor (var i = 0; i < 3; i++) a.push(() => i);\nfor (let j = 0; j < 3; j++) b.push(() => j);\n\nconsole.log(a.map((f) => f())); // [ 3, 3, 3 ] — one shared i\nconsole.log(b.map((f) => f())); // [ 0, 1, 2 ] — a j per pass"
+      },
+      {
         "term": "Debounce in action",
-        "explain": "The returned function closes over `timer`, so each call can clear the last scheduled run. Only the final call within the wait actually fires.",
+        "explain": "Each call to the returned function cancels the timer left by the previous call, then starts a new one.\n\nThis only works because `timer` lives outside the returned function, in the closure — so every call sees the same `timer`. Only the last call, once things go quiet, actually runs.",
         "code": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst search = debounce((q) => console.log(\"search:\", q), 50);\nsearch(\"s\"); search(\"sh\"); search(\"shoes\");\n// search: shoes — only once"
       }
     ]
   },
   {
     "takeaways": [
-      "Each render's functions close over that render's props and state.",
-      "A callback created once keeps seeing old values — a stale closure.",
-      "Fix with functional updates, correct dependencies or a ref."
+      "Each render's functions remember that render's props and state.",
+      "A callback made only once keeps seeing old values — a stale closure.",
+      "Fix it with functional updates, correct dependencies or a ref."
     ],
     "check": {
       "q": "In the interval, `setCount(count + 1)` runs every second from 0. What does the screen show after 5 seconds?",
       "a": "`1` — `count` is always the first render's `0`, so it keeps setting `0 + 1`."
     },
-    "watchOut": "An empty dependency array `[]` freezes every value the effect reads at the first render.",
+    "watchOut": "An empty dependency array `[]` means the effect only ever sees first-render values, so anything it reads never updates.",
     "context": [
       {
+        "term": "Render",
+        "explain": "A **render** is React running your component function to work out what the screen should show. It happens when the component first appears, and again every time its state or props change.\n\nEach render is a brand-new call of the function, so each one has its own `count` and its own freshly made handler functions.",
+        "example": "A counter starts at `0`: React calls `Counter()` and the screen shows 0. You click +, state becomes `1`, and React calls `Counter()` again. This second render has `count = 1` and builds new click handlers that know about 1 — the first render's handlers still only know 0."
+      },
+      {
         "term": "Stale closure",
-        "explain": "A function still holding variables from an earlier moment, so it works with out-of-date values. In React, each render has its own `count`; a callback from render 1 only knows render 1's.",
+        "explain": "A **stale closure** is a function still holding variables from an earlier moment, so it works with out-of-date values.\n\nIn React, each render has its own `count`. A callback made in render 1 only ever knows render 1's `count`. If nothing replaces that callback — for example it's inside `useEffect(..., [])` — it keeps using the old value forever.",
+        "analogy": "You print the bus timetable once and stick it on the fridge. The bus company changes the times, but you keep reading the old printout — and keep missing the bus. A stale closure is that printout.",
         "code": "function render(count) {\n  return () => console.log(\"sees count =\", count);\n}\nconst fromFirstRender = render(0);\nconst fromLaterRender = render(5);\nfromFirstRender(); // sees count = 0 — stale\nfromLaterRender(); // sees count = 5"
       },
       {
         "term": "Functional update",
-        "explain": "Passing a function to a state setter: `setCount(c => c + 1)`. React calls it with the latest value, so it doesn't matter that the closure's `count` is old.",
+        "explain": "A **functional update** means passing a function to a state setter instead of a value: `setCount(c => c + 1)`.\n\nReact calls your function with the latest value at that moment. So it doesn't matter that the closure's own `count` is old — you never read it.",
         "code": "let state = 0;\nconst setCount = (next) => { state = typeof next === \"function\" ? next(state) : next; };\n\nconst count = state;                 // captured once: 0\nsetCount(count + 1); setCount(count + 1);\nconsole.log(state);                  // 1 — both used the stale 0\n\nsetCount(c => c + 1); setCount(c => c + 1);\nconsole.log(state);                  // 3 — each used the latest"
+      },
+      {
+        "term": "Memory leak",
+        "explain": "A **memory leak** is memory your app keeps holding even though it no longer needs it.\n\nA closure keeps its captured variables alive as long as the function itself can still be reached. If you add an event listener and never remove it, the listener — and every big object it captured — stays in memory. Over time the app uses more and more memory and slows down.\n\nThe fix: remove listeners and clear intervals when you're done, for example in the cleanup function you return from `useEffect`.",
+        "example": "A chat page adds `window.addEventListener(\"resize\", onResize)`, and `onResize` captures the whole message list. The page closes without calling `removeEventListener`, so the browser still holds `onResize` — and every message with it. Open and close that page 20 times and 20 copies of the messages sit in memory."
       }
     ]
   }

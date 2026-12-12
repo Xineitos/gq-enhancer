@@ -7,13 +7,24 @@
     ],
     "check": {
       "q": "Kafka consumers are falling behind between two services. Which tool shows the lag?",
-      "a": "Data Streams Monitoring — it measures pipeline latency and consumer lag."
+      "a": "Data Streams Monitoring — it measures how long messages take through the pipeline and how far consumers lag."
     },
     "context": [
       {
-        "term": "Kafka and consumers",
-        "explain": "Kafka is a system for passing messages between services through named topics. Producers write messages; consumers read them. If consumers read slower than producers write, a backlog builds up.",
-        "example": "order-service produces 500 \"order-created\" messages a second. inventory-service consumes only 400 a second, so the backlog grows by 100 a second — 6,000 messages behind after a minute."
+        "term": "Kafka, consumers and lag",
+        "explain": "**Kafka** is a system that passes messages between services. One service (the **producer**) writes messages; another (the **consumer**) reads and handles them.\n\nIf the consumer reads more slowly than the producer writes, unread messages pile up. That pile is the **lag** — and while it grows, things like stock levels or emails fall further and further behind.",
+        "analogy": "Think of a restaurant kitchen. Waiters (producers) pin order tickets on the rail; the cook (consumer) takes them one by one. If orders come in faster than the cook can work, tickets pile up on the rail — that pile is the lag.",
+        "example": "order-service produces 500 \"order-created\" messages a second. inventory-service handles only 400 a second, so the pile grows by 100 a second — 6,000 messages behind after one minute."
+      },
+      {
+        "term": "Session Replay",
+        "explain": "A Datadog feature that records what a real visitor did on your website — page changes, clicks, scrolling — and plays it back like a video.\n\nWhen a customer says \"it broke\", you can watch exactly what they saw instead of guessing. Typed text such as passwords is hidden by default.",
+        "example": "A customer reports \"checkout froze\". You open their session replay: they clicked \"Pay\" twice, a JavaScript error appeared, and the button stopped responding. Now you know what to fix."
+      },
+      {
+        "term": "CI (continuous integration)",
+        "explain": "An automatic process that runs every time someone pushes code: it builds the app and runs the tests. Together with the deploy steps, it's often called the **CI/CD pipeline**.\n\nIf any step fails, the pipeline stops, so broken code doesn't reach users.",
+        "example": "Ana pushes a change. The pipeline builds the app (2 min), runs 400 tests (5 min), deploys to staging and runs synthetic tests there. One synthetic test fails, so the deploy to production never starts."
       }
     ]
   },
@@ -25,15 +36,31 @@
     ],
     "check": {
       "q": "Which course tool finds the exact method burning CPU: APM, the Profiler or the Host Map?",
-      "a": "The Continuous Profiler — it shows CPU and memory down to the method."
+      "a": "The Continuous Profiler — it shows CPU and memory use down to the method."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Watchdog",
+        "explain": "Datadog's built-in automatic detective. It learns what \"normal\" looks like for your metrics, logs and traces, and flags anything unusual — without you setting up any alert.\n\nIt catches problems nobody thought to write a monitor for.",
+        "example": "No one ever wrote a monitor for the `search` service. One afternoon its error rate jumps from 0.1% to 4%, and Watchdog posts \"error rate on search is abnormally high\"."
+      },
+      {
+        "term": "Database Monitoring",
+        "explain": "A Datadog product that looks inside your database: which queries are slowest, which run most often, and how the database plans to run them. It answers \"why is the database slow?\" rather than just \"is it slow?\".",
+        "example": "Database Monitoring shows one query, `SELECT * FROM orders WHERE email = ?`, takes 900 ms and runs 50 times a second. It's reading the whole table every time — adding an index fixes it."
+      },
+      {
+        "term": "CI Visibility and DORA metrics",
+        "explain": "**CI Visibility** shows your build-and-test pipelines in Datadog: which steps are slow, which fail, and how often.\n\n**DORA metrics** are four well-known measures of how well a team ships software:\n\n- deployment frequency — how often you release\n- lead time for changes — from code written to code live\n- change failure rate — how many releases cause a problem\n- time to restore — how fast you recover from one",
+        "example": "This month the team released 40 times, a change took 1 day on average to go live, 2 of the 40 releases (5%) caused incidents, and each was fixed within 30 minutes."
+      }
+    ]
   },
   {
     "takeaways": [
       "RUM and Session Replay measure real users in browsers and mobile apps.",
       "Error Tracking groups similar exceptions into issues with owners.",
-      "Universal Service Monitoring gives RED metrics with no tracer, Agent only."
+      "Universal Service Monitoring gives RED metrics with no tracer — just the Agent."
     ],
     "check": {
       "q": "A legacy service can't run the tracer, but you need its request rate, errors and duration. Which tool?",
@@ -41,51 +68,58 @@
     },
     "context": [
       {
-        "term": "Core Web Vitals",
-        "explain": "Google's three key measures of how a web page feels to real users: how fast the main content appears (LCP), how quickly it responds to clicks (INP) and how much the layout jumps around (CLS).",
-        "example": "A product page shows its main image after 4.1 s (LCP — \"poor\" is over 4 s) and responds to \"Add to cart\" in 150 ms (INP — good, under 200 ms). RUM reports both from real visitors."
+        "term": "RED metrics",
+        "explain": "Three numbers that sum up the health of any service:\n\n- **R**ate — how many requests per second\n- **E**rrors — how many of them fail\n- **D**uration — how long they take\n\nIf all three look normal, users are probably being served well.",
+        "example": "`payment-service`: 120 requests/sec, 0.5% errors, 210 ms on average. After a deploy: 120 requests/sec, 9% errors, 1.4 s. Two of the three got much worse — time to roll back."
       },
       {
-        "term": "Cold start",
-        "explain": "The extra delay when a serverless function runs for the first time in a while, because the platform must start a fresh environment and load your code first.",
+        "term": "Core Web Vitals",
+        "explain": "Google's three main measures of how a web page feels to a real visitor:\n\n- **LCP** — how fast the main content appears (good: under 2.5 s)\n- **INP** — how quickly the page reacts to a click or tap (good: under 200 ms)\n- **CLS** — how much the layout jumps around while loading (good: under 0.1)\n\nRUM (Real User Monitoring) collects these from your actual visitors.",
+        "example": "A product page shows its main image after 4.1 s (LCP — \"poor\" is over 4 s) and reacts to \"Add to cart\" in 150 ms (INP — good). RUM reports both from real visitors."
+      },
+      {
+        "term": "Serverless and cold starts",
+        "explain": "**Serverless** (such as AWS Lambda) means you upload a function and the cloud runs it when needed — you never manage a server.\n\nA **cold start** is the extra delay when the function hasn't run for a while: the cloud has to set up a fresh environment and load your code before it can answer.",
+        "analogy": "It's like a café that shuts its coffee machine off when it's quiet. The first customer after a lull waits for the machine to heat up; everyone after that is served quickly.",
         "example": "A Lambda normally answers in 80 ms. After 20 idle minutes, the next call takes 1.2 s: about 1.1 s of cold start plus the usual 80 ms."
       },
       {
-        "term": "Retransmit",
-        "explain": "Resending network data that got lost on the way. Many retransmits mean a bad network path and slower requests, even when the servers are fine.",
-        "example": "Service A sends 10,000 network packets to service B; 300 are lost and resent. A 3% retransmit rate can make requests noticeably slower even though both services look healthy."
-      },
-      {
         "term": "Regression",
-        "explain": "A bug that was fixed (or never existed) coming back in a newer version. Error Tracking flags an issue as a regression when it reappears after being resolved.",
-        "example": "`NullPointerException in PaymentService` was fixed in 1.3. In 1.5 it appears again; Error Tracking reopens the issue and marks it a regression."
+        "explain": "A bug that was fixed coming back in a newer version. Error Tracking marks an issue as a regression when it shows up again after being marked resolved.",
+        "example": "`NullPointerException in PaymentService` was fixed in version 1.3. In 1.5 it appears again; Error Tracking reopens the issue and labels it a regression."
       }
     ]
   },
   {
     "takeaways": [
       "Continuous Testing runs synthetic tests in CI and blocks bad deploys.",
-      "Synthetics are scheduled robots; RUM measures real users.",
+      "Synthetics are robots on a schedule; RUM measures real users.",
       "Load and chaos tests create stress; Datadog shows what broke and whether alerts reacted."
     ],
     "check": {
       "q": "You want proof that your self-heal workflow really restarts crashed pods. Which kind of testing?",
-      "a": "Chaos testing — it deliberately breaks things (e.g. kills pods) to check alerts and self-healing respond."
+      "a": "Chaos testing — it breaks things on purpose (e.g. kills pods) to check alerts and self-healing respond."
     },
     "context": [
       {
         "term": "Load testing",
-        "explain": "Simulating many users at once to see how a system performs under pressure, and where it breaks. Tools like k6 generate the traffic; Datadog shows the effect.",
+        "explain": "Pretending to be many users at once, to see how a system copes under pressure and where it starts to break.\n\nA tool like k6 creates the traffic; Datadog shows what it does to latency, CPU and memory.",
         "code": "# run a k6 script: 50 virtual users hitting the app for 5 minutes\nk6 run --vus 50 --duration 5m load-test.js\n# meanwhile, watch p95 latency, CPU and heap on your Datadog dashboard"
       },
       {
         "term": "Chaos testing",
-        "explain": "Deliberately injecting failures — killing pods, adding network delay — in a controlled way, to check the system and its alerts cope as expected.",
-        "example": "Chaos Mesh kills one payment-service pod every 2 minutes for 20 minutes. You check: did the restart monitor fire, did the workflow restart pods, and did users see errors?"
+        "explain": "Breaking things on purpose — killing pods, slowing the network — in a controlled way.\n\nThe goal is to prove that the system, its alerts and its automatic fixes really cope, before a real failure tests them for you.",
+        "analogy": "It's a fire drill. You set off the alarm on a calm Tuesday to check everyone knows the way out — rather than finding out during a real fire.",
+        "example": "Chaos Mesh kills one payment-service pod every 2 minutes for 20 minutes. You check: did the restart monitor fire, did the workflow restart the pods, and did users see errors?"
+      },
+      {
+        "term": "Flaky test",
+        "explain": "A test that sometimes passes and sometimes fails on the same code, with nothing changed.\n\nFlaky tests waste time (people re-run the pipeline) and teach the team to ignore failures. Test Optimization spots them so you can fix or quarantine them.",
+        "example": "`PaymentTest.timeoutHandled` passed 47 times and failed 3 times this week on identical code. Test Optimization flags it as flaky."
       },
       {
         "term": "Test impact analysis",
-        "explain": "Running only the tests affected by the code that changed, instead of the whole suite, to make CI faster.",
+        "explain": "Running only the tests affected by the code that changed, instead of every test, so the pipeline finishes faster.",
         "example": "A change touches only `PaymentService.java`. Of 2,000 tests, 120 cover that file, so CI runs those 120 and finishes in 3 minutes instead of 25."
       }
     ]
@@ -94,7 +128,7 @@
     "takeaways": [
       "PR and Deployment Gates block a merge or deploy when checks or monitors fail.",
       "Observability Pipelines filter and route logs before they reach Datadog.",
-      "Change Tracking puts deploys and config changes next to affected graphs."
+      "Change Tracking puts deploys and config changes next to the graphs they affected."
     ],
     "check": {
       "q": "You want to cut log costs before logs even reach Datadog. Which product?",
@@ -103,18 +137,24 @@
     "context": [
       {
         "term": "Pull request (PR)",
-        "explain": "A request to merge a set of code changes into the main branch, where teammates review them and automated checks run first.",
-        "example": "Ana opens a PR changing the payment timeout. CI runs 400 tests and a PR Gate checks code coverage; one test fails, so the gate blocks the merge until she fixes it."
+        "explain": "A request to add a set of code changes to the main version of the code (the **main branch**).\n\nTeammates review the changes, and automatic checks run first. Only when both are happy is the PR **merged**.",
+        "example": "Ana opens a PR that changes the payment timeout. CI runs 400 tests and a PR Gate checks code coverage. One test fails, so the gate blocks the merge until she fixes it."
+      },
+      {
+        "term": "Gates (PR and Deployment Gates)",
+        "explain": "Automatic checkpoints that say \"stop\" when something looks wrong.\n\nA **PR Gate** blocks a merge when checks fail. A **Deployment Gate** pauses or blocks a release when Datadog monitors show a problem — for example, errors rising in the first servers to get the new version.",
+        "analogy": "Like the security gate at an airport: everyone goes through it, and anything suspicious stops you there — before you reach the plane, not after it's taken off.",
+        "example": "Version 2.1 goes to 10% of servers first. The Deployment Gate sees the error monitor turn red, so the rollout to the other 90% never happens."
       },
       {
         "term": "Feature flag",
-        "explain": "A switch in code that turns a feature on or off for chosen users without redeploying, so you can release gradually and switch off quickly if it misbehaves.",
+        "explain": "An on/off switch in your code that turns a feature on for chosen users, without a redeploy.\n\nYou can release to 5% of users, watch the graphs, then go to 100% — or flip it off in seconds if something breaks.",
         "code": "flags = {\"new_checkout\": {\"enabled_for\": {\"beta\"}}}\n\ndef use_new_checkout(user_group):\n    return user_group in flags[\"new_checkout\"][\"enabled_for\"]\n\nprint(use_new_checkout(\"beta\"))     # True\nprint(use_new_checkout(\"everyone\")) # False"
       },
       {
         "term": "SIEM",
-        "explain": "Security Information and Event Management: tools that analyse logs for signs of attacks — suspicious logins, unusual access — and raise security alerts.",
-        "example": "Cloud SIEM sees 300 failed logins for one admin account from an unknown country in 5 minutes, followed by a success, and raises a \"possible brute-force\" signal."
+        "explain": "Security Information and Event Management: tools that read logs looking for signs of attacks — suspicious logins, unusual access — and raise security alerts.",
+        "example": "Cloud SIEM sees 300 failed logins to one admin account from an unknown country in 5 minutes, followed by a successful one, and raises a \"possible brute-force attack\" signal."
       }
     ]
   },
@@ -131,23 +171,23 @@
     "context": [
       {
         "term": "Snippet (RUM)",
-        "explain": "A small piece of JavaScript you paste into your web page that loads Datadog's RUM library and starts sending data about each visitor's experience.",
+        "explain": "A small piece of JavaScript you paste into your web page. It loads Datadog's RUM library, which reports each visitor's experience — load times, clicks, errors.\n\n`allowedTracingUrls` tells it which of your backend addresses it may link to, so a click in the browser connects to the server-side trace.",
         "example": "You paste the snippet into order-service's home page with your app ID and `allowedTracingUrls` set to the API's address. A visitor clicks \"Place order\"; RUM records the click and links it to the backend trace for `POST /order`."
       },
       {
         "term": "`system-probe.yaml`",
-        "explain": "The config file for the Agent's system probe, a component that watches network traffic at the operating-system level. Network and Universal Service Monitoring are switched on here.",
+        "explain": "The settings file for the Agent's **system probe** — a part of the Agent that watches network traffic from inside the operating system.\n\nCloud Network Monitoring (traffic, delay and **retransmits** — data lost on the way and sent again) and Universal Service Monitoring are both switched on here.",
         "code": "# /etc/datadog-agent/system-probe.yaml\nnetwork_config:\n  enabled: true\nservice_monitoring_config:\n  enabled: true"
       },
       {
         "term": "Lambda layer / extension",
-        "explain": "A layer is an add-on package attached to a Lambda function without changing its code. Datadog's extension layer collects metrics and traces from inside the function.",
-        "example": "You add the Datadog extension layer to `resize-image`. The next invocations show cold starts and durations in Datadog, with no change to the function's code."
+        "explain": "A **layer** is an add-on package you attach to a Lambda function without changing its code.\n\nDatadog's extension layer runs alongside your function and sends its metrics and traces to Datadog.",
+        "example": "You add the Datadog extension layer to `resize-image`. The next calls show cold starts and durations in Datadog, with no change to the function's code."
       },
       {
         "term": "Virtual users",
-        "explain": "Simulated users in a load test, each repeating the script in a loop. 50 virtual users means 50 simulated people hitting the app at once.",
-        "example": "50 virtual users each request `/order` every second for 5 minutes: about 50 × 300 = 15,000 requests in total."
+        "explain": "Pretend users in a load test. Each one runs your test script over and over. 50 virtual users means 50 pretend people using the app at the same time.",
+        "example": "50 virtual users each request `/order` once a second for 5 minutes: about 50 × 300 = 15,000 requests in total."
       }
     ]
   },
@@ -155,12 +195,23 @@
     "takeaways": [
       "Datadog's Getting Started docs have an official guide for most modules.",
       "Read the matching guide before each lab.",
-      "Guides have current menu names and install commands, which change between releases."
+      "The guides have current menu names and install commands, which change between releases."
     ],
     "check": {
       "q": "A lab step names a menu you can't find in the UI. Where should you look first?",
       "a": "The matching Getting Started guide — it has the current menu names, which change between releases."
     },
-    "context": []
+    "context": [
+      {
+        "term": "OpenTelemetry",
+        "explain": "A free, open standard for collecting metrics, logs and traces that isn't tied to any one company. Many tools can read its data, Datadog included.\n\nTeams use it so they can switch monitoring tools later without re-adding instrumentation to all their code.",
+        "example": "A team adds OpenTelemetry to its Java services and sends the data to Datadog. A year later another team in the company reads the same data in a different tool — no code changes needed."
+      },
+      {
+        "term": "Release (software version)",
+        "explain": "A new version of a product, published on a regular schedule. Datadog releases changes often, so menu names and install commands move.\n\nThat's why the course points you to the official guides: they are updated with each release, while a course written months ago may not be.",
+        "example": "The course says \"APM > Dynamic Instrumentation\", but your screen shows \"Live Debugger\". The current Getting Started guide uses the new name."
+      }
+    ]
   }
 ]

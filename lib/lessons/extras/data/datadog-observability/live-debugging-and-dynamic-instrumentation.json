@@ -1,65 +1,78 @@
 [
   {
     "takeaways": [
-      "Dynamic Instrumentation adds logs, spans and metrics to running Java code.",
-      "After a one-time restart to enable it, each probe needs no redeploy or restart.",
+      "Dynamic Instrumentation adds logs, spans and metrics to Java code while it runs.",
+      "After a one-time restart to switch it on, new probes need no redeploy or restart.",
       "Use it when you need one more log line in production, right now."
     ],
     "check": {
       "q": "Payments over $500 fail now and then, and a redeploy takes an hour. How do you see the arguments today?",
-      "a": "Add a log probe with Dynamic Instrumentation — it captures them in the running code without a restart."
+      "a": "Add a log probe with Dynamic Instrumentation — it captures them in the running code, with no restart."
     },
     "context": [
       {
         "term": "Redeploy",
-        "explain": "Building and releasing a new version of an app to production. It usually goes through review, build, tests and rollout, which can take an hour or more.",
-        "example": "To add one log line the normal way: edit code (5 min), review (20 min), build and test (25 min), roll out to 10 servers (15 min) — over an hour before you see a single log."
+        "explain": "Building and releasing a new version of an app to production (the live system real users use).\n\nIt normally goes through code review, building, testing and a gradual rollout. Even for one extra log line, that can take an hour or more.",
+        "example": "Adding one log line the normal way:\n\n- edit the code — 5 min\n- code review — 20 min\n- build and test — 25 min\n- roll out to 10 servers — 15 min\n\nThat's over an hour before you see a single new log."
       },
       {
         "term": "Intermittent",
-        "explain": "Happening only some of the time, with no obvious pattern. Intermittent bugs are hard to catch because you can't reproduce them on demand.",
-        "example": "3 out of every 1,000 payments fail, at random times. Running the payment once on your laptop works fine, so you need to observe the failures in production."
+        "explain": "Happening only some of the time, with no obvious pattern.\n\nIntermittent bugs are hard because you can't make them happen on demand — so you have to catch them where they occur: in production.",
+        "example": "3 out of every 1,000 payments fail, at random times. Running a payment once on your laptop works fine, so you need to watch the real failures in production."
+      },
+      {
+        "term": "Dynamic Instrumentation",
+        "explain": "**Instrumentation** means code that records what your app is doing — log lines, timings, counters. Normally you write it into the source and redeploy.\n\n**Dynamic** means Datadog adds it to the app while it is running, from the web UI, and removes it again when you're done. Your source code doesn't change.",
+        "analogy": "It's like a doctor clipping a heart monitor onto a patient for an hour, instead of performing surgery to fit a permanent one. You get the reading you need, then unclip it.",
+        "example": "At 10:00 you add a probe to `PaymentService.pay()`. At 10:01 its arguments appear in Datadog. At 10:30 you delete the probe — the code is back to how it was."
+      },
+      {
+        "term": "Stack trace",
+        "explain": "The list of method calls that were in progress when an error happened — newest first, each with its file name and line number.\n\nIt shows you the path the code took to reach the error. Linking your Git repository lets Datadog show the actual source line next to each entry.",
+        "code": "java.lang.NullPointerException\n  at PaymentService.pay(PaymentService.java:42)\n  at OrderController.checkout(OrderController.java:88)",
+        "example": "Read it from the top: `checkout` called `pay`, and `pay` crashed on line 42 of `PaymentService.java`. That line is where you start looking."
       }
     ]
   },
   {
     "takeaways": [
-      "A probe is a temporary hook the tracer adds at a method or line.",
+      "A probe is a temporary hook the tracer adds at a method or a line.",
       "Probe types: log, metric, span and span tag.",
-      "Link your Git repo and commit SHA so probes show real source lines."
+      "Link your Git repo and commit SHA so probes show the real source lines."
     ],
     "check": {
       "q": "You enabled Dynamic Instrumentation on the tracer but probes never activate. What else is required?",
-      "a": "Remote Configuration enabled on the Agent — both are needed."
+      "a": "Remote Configuration switched on in the Agent — both are needed."
     },
-    "watchOut": "Redaction is on by default, but never set a probe to capture passwords or card data.",
+    "watchOut": "Sensitive values are hidden by default, but still never set a probe to capture passwords or card data.",
     "context": [
       {
+        "term": "Probe",
+        "explain": "A temporary hook you place on a method or a line of code from the Datadog UI. Each time the code reaches that spot, the probe records something:\n\n- **log probe** — the values of arguments, local variables and the return value\n- **metric probe** — a count or a number, such as how often an exception is thrown\n- **span probe** — a new timed step in the trace\n- **span tag probe** — an extra tag on an existing span\n\nProbes are safe by design: they're **rate-limited** (capped, e.g. 1 snapshot per second), they **expire** after a while, and sensitive values are **redacted** (hidden).",
+        "example": "A method runs 5,000 times a second. Its log probe is capped at 1 snapshot per second — 60 a minute, not 300,000 — so the app isn't slowed down."
+      },
+      {
         "term": "Commit SHA",
-        "explain": "The unique ID Git gives every commit — a long hexadecimal string. Telling Datadog the SHA lets it show the exact version of the source file that's running.",
+        "explain": "Git gives every commit (saved version of your code) a unique ID — a long string of letters and numbers called the SHA.\n\nTelling Datadog the repository address and the SHA of the running code lets it show the exact version of each source file. Without it, line numbers could point at the wrong code.",
         "code": "git rev-parse HEAD\n# 3f9c2a7b1e8d4c6a9f0b2e5d7c1a3b4e6f8d0a2c\nexport DD_GIT_COMMIT_SHA=$(git rev-parse HEAD)"
       },
       {
         "term": "Local variables (locals)",
-        "explain": "Variables created inside a method that exist only while it runs. A log probe can capture their values at that moment — normally invisible from outside.",
+        "explain": "Variables created inside a method. They only exist while that method is running, so you normally can't see them from outside.\n\nA log probe can capture their values at that exact moment.",
         "code": "def charge(amount):\n    fee = round(amount * 0.03, 2)  # local variable\n    total = amount + fee           # another local\n    # a probe here would capture: amount=600, fee=18.0, total=618.0\n    return total\n\nprint(charge(600))  # 618.0"
       },
       {
         "term": "Remote Configuration",
-        "explain": "An Agent feature that lets Datadog send settings changes to the Agent (and tracer) from the UI, without you editing files. Probes reach your running app this way.",
-        "example": "You click \"Create probe\" in the Datadog UI at 10:00. Remote Configuration delivers it to the Agent on your VM, which passes it to the Java tracer, and it's active within seconds."
-      },
-      {
-        "term": "Rate-limited",
-        "explain": "Capped at a maximum number of times per second. A probe on a busy method won't flood your logs or slow the app.",
-        "example": "A method runs 5,000 times a second. The log probe is limited to 1 snapshot per second, so you get 60 snapshots a minute, not 300,000."
+        "explain": "An Agent feature that lets Datadog send setting changes down to the Agent (and on to the tracer) straight from the web UI — no editing files on the server.\n\nThis is how a probe you create in the browser reaches your running app. If it's switched off, probes never arrive.",
+        "analogy": "It's like a phone getting an app setting pushed from the company's admin page: you change it in one place, and every phone picks it up within moments, without anyone touching the phones.",
+        "example": "You click \"Create probe\" at 10:00. Remote Configuration delivers it to the Agent on your VM, which passes it to the Java tracer. It's active within seconds."
       }
     ]
   },
   {
     "takeaways": [
       "Restart payment-service once with `-Ddd.dynamic.instrumentation.enabled=true`.",
-      "Add a log probe with the condition `amount > 500` to capture arguments.",
+      "Add a log probe with the condition `amount > 500` to capture the arguments.",
       "Add a metric probe to count exceptions, then delete the probes."
     ],
     "check": {
@@ -68,13 +81,18 @@
     },
     "context": [
       {
+        "term": "Java `-D` settings",
+        "explain": "`-D` passes a setting to a Java program when you start it, written `-Dname=value`. The Datadog tracer reads its settings this way.\n\nSettings are only read at startup, which is why switching Dynamic Instrumentation on needs that one restart.",
+        "code": "java -javaagent:dd-java-agent.jar \\\n  -Ddd.service=payment-service \\\n  -Ddd.dynamic.instrumentation.enabled=true \\\n  -jar payment-service.jar"
+      },
+      {
         "term": "Snapshot",
-        "explain": "What a log probe records each time it fires: the values of arguments and variables at that exact moment, like a photo of the method's state.",
+        "explain": "What a log probe records each time it fires: the values of the arguments and variables at that exact moment.\n\nThink of it as a photo of the method's state, taken mid-run.",
         "example": "A call `pay(amount=750, currency=\"USD\")` hits the probe. The snapshot shows `amount = 750`, `currency = \"USD\"`, the time, and the trace it belongs to."
       },
       {
         "term": "Probe condition",
-        "explain": "An expression that must be true for the probe to fire. It filters captures down to the cases you care about.",
+        "explain": "A true-or-false test that must pass for the probe to fire. It narrows the captures down to just the cases you care about — like only large payments.",
         "code": "calls = [120, 500, 750, 999]\nfor amount in calls:\n    if amount > 500:  # the probe condition\n        print(\"snapshot:\", amount)\n# snapshot: 750\n# snapshot: 999"
       }
     ]

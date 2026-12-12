@@ -1,75 +1,93 @@
 [
   {
     "takeaways": [
-      "Spring MVC is how most Java services expose REST APIs.",
-      "Mapping requests to methods and moving data in and out is daily backend work.",
-      "Data arrives through path variables, query parameters and JSON request bodies."
+      "Spring MVC is how most Java services offer a REST API.",
+      "Linking each request to a method, and moving data in and out, is everyday backend work.",
+      "Data arrives three ways: in the URL path, after the `?`, or as a JSON body."
     ],
     "check": {
       "q": "In `GET /products?category=books&page=2`, what are `category` and `page`?",
-      "a": "Query parameters — the name-value pairs after the `?`."
+      "a": "Query parameters — the `name=value` pairs after the `?`."
     },
     "context": [
       {
+        "term": "MVC",
+        "explain": "**MVC** stands for Model–View–Controller, a common way to split up a web app:\n\n- **Model** — the data (an `Order`)\n- **View** — how it's shown (an HTML page, or JSON for an API)\n- **Controller** — the code that receives a request, gets the data and picks the response\n\nSpring MVC is Spring's toolkit for writing the controller part.",
+        "example": "A request for `GET /orders/42` reaches `OrderController` (controller). It loads order 42 (model) and sends it back as JSON (the view, for an API)."
+      },
+      {
         "term": "REST API and endpoint",
-        "explain": "An API is a set of URLs other programs call to use your service; each URL plus HTTP method, like `GET /orders/42`, is an endpoint. In the REST style the URL names a thing and the HTTP method says what to do with it.",
+        "explain": "An **API** is a set of URLs that other programs call to use your service. Each URL together with an HTTP method — like `GET /orders/42` — is one **endpoint**.\n\nIn the **REST** style, the URL names a *thing* (an order) and the HTTP method says what to *do* with it (read it, create one, delete it).",
+        "analogy": "Like a restaurant menu for programs. Each endpoint is a dish you can order; the front end is the customer placing the order, and your Spring app is the kitchen that prepares and sends back the result.",
         "example": "`GET /orders/42` reads order 42, `POST /orders` creates a new order, and `DELETE /orders/42` removes order 42. The URL always names an order; the method — `GET`, `POST` or `DELETE` — is the action."
       },
       {
         "term": "Status code",
-        "explain": "A three-digit number in every response saying how it went: 2xx means success (`200 OK`, `201 Created`), 4xx means the client got something wrong (`400 Bad Request`, `404 Not Found`), 5xx means the server failed.",
+        "explain": "Every response carries a three-digit **status code** saying how it went:\n\n- `2xx` — success (`200 OK`, `201 Created`)\n- `4xx` — the caller got something wrong (`400 Bad Request`, `404 Not Found`)\n- `5xx` — the server itself failed (`500 Internal Server Error`)",
         "example": "A front end sends `POST /orders` with a valid order; the server saves it and replies `201 Created`. If the JSON is missing a required field, it replies `400 Bad Request`. If the database is down, `500 Internal Server Error`."
       },
       {
         "term": "Query string",
-        "explain": "The part of a URL after the `?`: `name=value` pairs joined by `&`. It's used for optional extras such as filters and page numbers.",
+        "explain": "The **query string** is the part of a URL after the `?`. It's made of `name=value` pairs joined by `&`.\n\nIt's used for optional extras that shape the answer, such as filters, sorting and page numbers.",
         "example": "In `/products?category=books&page=2`, the path is `/products` and the query string is `category=books&page=2` — two parameters: `category` is `books` and `page` is `2`."
       }
     ]
   },
   {
     "takeaways": [
-      "`@RestController` methods return data that's written to the response body as JSON.",
-      "`@RequestMapping` on the class sets a base path for every method.",
-      "`@GetMapping`, `@PostMapping` and friends map an HTTP method plus path to a handler."
+      "`@RestController` methods return data that Spring sends back as JSON.",
+      "`@RequestMapping` on the class sets a starting path shared by every method.",
+      "`@GetMapping`, `@PostMapping` and similar link an HTTP method plus path to one Java method."
     ],
     "check": {
       "q": "Which method handles `GET /api/orders/42`, and what is `id`?",
-      "a": "`one` — the base path `/api/orders` plus `/{id}` matches, and `id` is `42`."
+      "a": "`one` — the class's `/api/orders` plus the method's `/{id}` match, and `id` is `42`."
     },
     "context": [
       {
         "term": "Jackson",
-        "explain": "The library Spring Boot uses to convert between Java objects and JSON: objects become JSON for responses, and JSON request bodies become objects.",
+        "explain": "**Jackson** is the library Spring Boot uses to convert between Java objects and JSON.\n\n- Going out: the object you return becomes JSON text in the response.\n- Coming in: the JSON in a request body becomes a Java object.\n\nYou rarely call it yourself — Spring does it for every request.",
+        "analogy": "Jackson is the translator between two languages: Java speaks objects, the browser speaks JSON. Every message passes through the translator in both directions.",
         "code": "ObjectMapper mapper = new ObjectMapper();\nString json = mapper.writeValueAsString(new Order(42L, \"PAID\"));\n// {\"id\":42,\"status\":\"PAID\"}\nOrder back = mapper.readValue(json, Order.class);   // JSON -> Java object"
       },
       {
+        "term": "Handler method",
+        "explain": "A **handler method** is a method in a controller that deals with one kind of request.\n\nWhen a request comes in, Spring looks at its HTTP method and path, finds the handler whose mapping matches, calls it, and sends back whatever it returns.",
+        "example": "`GET /api/orders` → Spring calls `all()`. `GET /api/orders/42` → Spring calls `one(42)`. `DELETE /api/orders/42` → no matching handler, so Spring replies `405 Method Not Allowed`."
+      },
+      {
         "term": "`PUT` vs `PATCH`",
-        "explain": "`PUT` replaces the whole resource with what you send. `PATCH` changes only the fields you send and leaves the rest alone.",
+        "explain": "Both update something, but differently:\n\n- `PUT` **replaces** the whole thing with exactly what you send.\n- `PATCH` **changes only** the fields you send and leaves the rest alone.",
         "example": "Order 42 has status `PAID` and note `gift`. A `PATCH` sending only status `SHIPPED` keeps the note as `gift`. A `PUT` sending only status `SHIPPED` replaces the whole order, so the note is gone."
       }
     ]
   },
   {
     "takeaways": [
-      "`@PathVariable` reads part of the URL path.",
-      "`@RequestParam` reads a query parameter; it's required unless given `required = false` or `defaultValue`.",
+      "`@PathVariable` reads a piece of the URL path, like the `42` in `/orders/42`.",
+      "`@RequestParam` reads a value after the `?`; it's required unless you add `required = false` or `defaultValue`.",
       "`@RequestBody` turns the JSON body into an object; `@RequestHeader` reads a header."
     ],
     "check": {
       "q": "`GET /api/products/search?category=books&page=3` — what do `category` and `page` receive?",
-      "a": "`category` is `\"books\"` and `page` is `3` — Spring converts the text to an `int`."
+      "a": "`category` is `\"books\"` and `page` is `3` — Spring converts the text `3` to an `int` for you."
     },
-    "watchOut": "A missing required `@RequestParam` gives `400 Bad Request` — give optional ones a `defaultValue`.",
+    "watchOut": "A missing required `@RequestParam` makes Spring reply `400 Bad Request` before your code runs. Give optional ones a `defaultValue`.",
     "context": [
       {
+        "term": "Path variable vs query parameter",
+        "explain": "Both carry values in the URL, but they're used differently:\n\n- A **path variable** is part of the path itself and usually identifies *which* thing: `/orders/42`.\n- A **query parameter** comes after `?` and usually tweaks *how* you want it: `?page=2&sort=date`.",
+        "analogy": "The path is the street address that picks the house. Query parameters are the notes for the delivery driver: \"leave at the back door, after 5pm\". Same house, different handling.",
+        "example": "`GET /orders/42?include=items` — `42` is a path variable (`@PathVariable Long id`) and `include` is a query parameter (`@RequestParam String include`)."
+      },
+      {
         "term": "HTTP header",
-        "explain": "Extra name-value information sent alongside a request or response, separate from the body — for example `Content-Type: application/json`, or a custom `X-Request-Id` used to trace one request.",
+        "explain": "A **header** is a `Name: value` line sent with a request or response, separate from the body. It carries information *about* the message.\n\nExamples: `Content-Type: application/json` says the body is JSON; a custom `X-Request-Id: abc-123` gives one request a tracking number.",
         "example": "A request arrives with the header `X-Request-Id: abc-123`. The service logs that ID with every message about the request. When something fails, support searches the logs for `abc-123` and sees the whole story of that one call."
       },
       {
         "term": "Request body",
-        "explain": "The data sent inside a request, usually JSON, for `POST`, `PUT` and `PATCH`. `@RequestBody` maps its fields onto a Java object with matching names.",
+        "explain": "The **request body** is the data sent inside a request — usually JSON — for `POST`, `PUT` and `PATCH`.\n\n`@RequestBody` tells Spring to copy the JSON's fields onto a Java object whose field names match.",
         "code": "// POST /api/orders with this body:\n// {\"productId\": 7, \"quantity\": 2}\n\npublic record CreateOrderRequest(long productId, int quantity) {\n}\n// @RequestBody CreateOrderRequest body  ->  body.quantity() is 2"
       }
     ]
@@ -77,8 +95,8 @@
   {
     "takeaways": [
       "Returning a plain object gives `200 OK`.",
-      "`ResponseEntity<T>` or `@ResponseStatus` controls the status code and headers.",
-      "Creates return `201 Created` with a `Location` header; deletes return `204 No Content`."
+      "Return `ResponseEntity<T>`, or add `@ResponseStatus`, to choose the status code and headers.",
+      "A create returns `201 Created` with a `Location` header; a delete returns `204 No Content`."
     ],
     "check": {
       "q": "`POST /api/orders` saves order 42 via the `create` method shown. What status and `Location` come back?",
@@ -86,28 +104,44 @@
     },
     "context": [
       {
+        "term": "`ResponseEntity`",
+        "explain": "`ResponseEntity<T>` is a wrapper for the *whole* response, not just the data. It lets you choose three things:\n\n- the status code\n- any headers\n- the body (the object of type `T`)\n\nIf you just return an `Order`, Spring always uses `200 OK`.",
+        "analogy": "Returning an `Order` is handing over the letter. Returning a `ResponseEntity` is handing over the whole envelope — you choose the stamp (status), what's written on the outside (headers) and the letter inside (body).",
+        "code": "public ResponseEntity<Order> accept(Order saved) {\n    return ResponseEntity\n        .status(HttpStatus.ACCEPTED)        // 202\n        .header(\"X-Queue\", \"orders\")        // a custom header\n        .body(saved);                       // the JSON body\n}"
+      },
+      {
         "term": "`Location` header",
-        "explain": "A response header that tells the client where a newly created resource lives, so it can fetch it next.",
+        "explain": "The `Location` header tells the caller where a newly created thing can be found.\n\nThat way the client doesn't have to guess the new URL — it can fetch the saved item straight away.",
         "example": "The client posts a new order. The response is `201 Created` with `Location: /api/orders/42`. The client then calls `GET /api/orders/42` to load the saved order, without guessing its URL."
+      },
+      {
+        "term": "`204 No Content`",
+        "explain": "`204 No Content` means \"it worked, and there's nothing to send back\".\n\nIt's the usual reply to a delete: the item is gone, so there's no data to return. The response has no body at all.",
+        "example": "`DELETE /api/orders/42` → `204 No Content`. A second `DELETE /api/orders/42` would usually get `404 Not Found`, because it's already gone."
       }
     ]
   },
   {
     "takeaways": [
-      "`@Controller` instead of `@RestController` treats the return value as a view name.",
-      "Without `@RequestBody`, Spring binds from query parameters, so the fields arrive `null` or `0`.",
-      "A `@PathVariable` name must match its placeholder, or every call fails with a 500."
+      "`@Controller` instead of `@RestController` treats your return value as a page name.",
+      "Without `@RequestBody`, Spring doesn't read the JSON, so the fields arrive `null` or `0`.",
+      "A `@PathVariable` name must match its `{placeholder}`, or every call fails with a 500."
     ],
     "check": {
       "q": "`@GetMapping(\"/{id}\") public Order one(@PathVariable Long orderId)` — what's wrong?",
-      "a": "`orderId` doesn't match `{id}`. Write `@PathVariable(\"id\") Long orderId`."
+      "a": "`orderId` doesn't match `{id}`. Rename it to `id`, or write `@PathVariable(\"id\") Long orderId`."
     },
-    "watchOut": "A missing `@RequestBody` doesn't fail loudly — the object simply arrives with empty fields.",
+    "watchOut": "A missing `@RequestBody` doesn't fail loudly — the object arrives with empty fields and the bad data flows on into your code.",
     "context": [
       {
         "term": "Binding",
-        "explain": "Spring copying incoming request data — the path, query parameters, headers and body — into your method's parameters. Each annotation says where a parameter's value comes from.",
+        "explain": "**Binding** is Spring copying data from the incoming request into your method's parameters.\n\nEach annotation tells Spring where to look:\n\n- `@PathVariable` — the URL path\n- `@RequestParam` — the query string\n- `@RequestHeader` — a header\n- `@RequestBody` — the JSON body\n\nWith no annotation on an object parameter, Spring fills it from query parameters, not the body.",
         "code": "// Request: POST /api/orders?note=gift   body: {\"quantity\": 2}\n\n@PostMapping(\"/api/orders\")\npublic Order create(@RequestBody CreateOrderRequest body,   // from the JSON body\n                    @RequestParam String note) {            // from the query string\n    return service.create(body, note);\n}"
+      },
+      {
+        "term": "Error page vs JSON",
+        "explain": "With plain `@Controller`, Spring thinks the `Order` you return is a page to show. It looks for a page template, finds none, and the client gets an error instead of your data.\n\n`@RestController` adds `@ResponseBody` to every method, which says \"send this object back as JSON\".",
+        "example": "Same method, two annotations. With `@RestController`: `{\"id\":42,\"status\":\"PAID\"}`. With `@Controller`: an error response, because no page template matches what was returned."
       }
     ]
   }

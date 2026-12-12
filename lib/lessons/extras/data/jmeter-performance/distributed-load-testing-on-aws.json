@@ -12,8 +12,9 @@
     "context": [
       {
         "term": "AWS (cloud computing)",
-        "explain": "Amazon Web Services rents out computers by the hour (or second) over the internet. You can start ten load generators in minutes, run a test and switch them off, paying only for the time used.",
-        "example": "Five generator machines at about 0.09 USD per hour each, running for 2 hours, cost about 0.90 USD. Forgotten over a 60-hour weekend, the same five cost about 27 USD."
+        "explain": "**Amazon Web Services** rents out computers over the internet, charged by the hour or even by the second.\n\nYou can start ten load generators in minutes, run your test, then switch them off. You pay only for the time they ran, but you also pay for every hour you forget to switch them off.",
+        "example": "Five generator machines at about 0.09 USD per hour each, running for 2 hours, cost about 0.90 USD. Forgotten over a 60-hour weekend, the same five cost about 27 USD.",
+        "analogy": "Like hiring a car instead of buying one: cheap for a day trip, painful if you leave it parked outside for a month with the meter running."
       }
     ]
   },
@@ -30,8 +31,9 @@
     "context": [
       {
         "term": "Network saturation",
-        "explain": "When a machine's network card is sending or receiving as much data as it physically can. Extra requests then wait to be transmitted, so response times rise even if both ends are idle.",
-        "example": "A 1 Gbps link carries about 125 MB per second. If each response is 200 KB, one generator can receive at most about 625 responses per second (125,000 KB ÷ 200 KB), however many threads it runs."
+        "explain": "When a machine's network connection is sending or receiving as much data as it physically can.\n\nExtra requests then wait their turn to be sent, so response times rise even though the server and JMeter both have CPU to spare. Big responses (images, large JSON) hit this limit sooner.",
+        "example": "A 1 Gbps link carries about 125 MB per second. If each response is 200 KB, one generator can receive at most about 625 responses per second (125,000 KB ÷ 200 KB), however many threads it runs.",
+        "analogy": "A garden hose can only carry so much water. Open the tap further and no more comes out the end; it just backs up behind the hose."
       }
     ]
   },
@@ -45,11 +47,17 @@
       "q": "Four workers run a plan whose Thread Group is set to 250 threads. How many users hit the server?",
       "a": "1,000. Each worker runs the full 250 threads: `4 × 250`."
     },
-    "watchOut": "The thread count isn't divided between workers. Set it per worker, or you'll send several times the planned load.",
+    "watchOut": "The thread count isn't shared out between workers. It's per worker, so forget that and you send several times the planned load.",
     "context": [
       {
+        "term": "Controller and workers",
+        "explain": "- The **controller** is the machine you run the test from. It sends the plan out, tells everyone when to start and stop, and collects the results into one report.\n- The **workers** are the machines that actually run the virtual users and send the requests.\n\nOlder guides call them \"master\" and \"slaves\"; it's the same setup.",
+        "analogy": "A head chef and line cooks. The head chef hands every cook the same recipe and calls \"go\"; each cook makes the full order; the plates all come back to the pass.",
+        "example": "Controller 10.0.1.10 sends shop.jmx to workers .11, .12 and .13. Each runs 200 threads, so 600 users hit the app, and the controller writes one combined `out.jtl`."
+      },
+      {
         "term": "Java RMI",
-        "explain": "Remote Method Invocation: Java's built-in way for a program on one machine to call code in a Java program on another, over the network. JMeter uses it for the controller to drive its workers.",
+        "explain": "**Remote Method Invocation**: Java's built-in way for a program on one machine to call code in a Java program on another machine, over the network.\n\nJMeter uses it for the controller to drive its workers and for the workers to send results back. That's why RMI ports must be open between them.",
         "example": "The controller calls \"start the test\" on worker 10.0.1.11 over RMI. The worker starts its threads and sends each batch of results back over the same connection, so the controller builds one combined report."
       }
     ]
@@ -64,21 +72,22 @@
       "q": "You start a distributed run with `-Jusers=100`. Do the workers get that value?",
       "a": "No. `-J` only sets it on the controller. Use `-Gusers=100` to send it to the workers."
     },
-    "watchOut": "CSV files aren't sent to workers. Copy them to the same path on every worker before starting.",
+    "watchOut": "CSV files aren't sent to the workers. Copy them to the same path on every worker before you start.",
     "context": [
       {
         "term": "Port and security group",
-        "explain": "A port is a numbered door a program listens on. A security group is AWS's firewall: a list of which ports may be reached, and from where. Closed ports silently block JMeter's RMI traffic.",
-        "example": "Workers listen on 1099 and 50000; the controller receives results on 50001 to 50003. The security group allows TCP 1099 and 50000 to 50003 only between its members. Close one and the plan or the results never arrive."
+        "explain": "- A **port** is a numbered door a program listens on.\n- A **security group** is AWS's firewall: a list of which ports may be reached, and from which machines.\n\nIf a port JMeter needs is closed, its traffic is silently dropped. No clear error appears; the test just hangs or the results never arrive.",
+        "example": "Workers listen on 1099 and 50000; the controller receives results on 50001 to 50003. The security group allows TCP 1099 and 50000 to 50003 only between its members. Close one and the plan or the results never arrive.",
+        "analogy": "An office building where the guard has a list of which doors may be used, and by whom. A visitor at a door not on the list is simply never let in, and nobody tells them why."
       },
       {
         "term": "VPC and private IP",
-        "explain": "A VPC is your own private network inside AWS. Machines in it talk over private IP addresses (such as 10.0.1.11) that the internet can't reach, which is faster, cheaper and safer than public ones.",
+        "explain": "A **VPC** (virtual private cloud) is your own private network inside AWS.\n\nMachines in it can talk over **private IP addresses** (such as 10.0.1.11) that the internet can't reach. That's faster, cheaper and safer than using public addresses.",
         "example": "Controller 10.0.1.10 and workers 10.0.1.11 and 10.0.1.12 share one VPC. The controller runs `-R 10.0.1.11,10.0.1.12`, and RMI traffic never leaves Amazon's private network."
       },
       {
         "term": "SSL keystore (rmi_keystore.jks)",
-        "explain": "A file holding the key used to encrypt traffic between controller and workers. All machines need the same one, which is why you create it once and copy it everywhere.",
+        "explain": "A file holding the key used to encrypt the traffic between controller and workers.\n\nAll machines must use the same one, which is why you create it once on the controller and copy it to every worker.",
         "code": "# on the controller, once\nbin/create-rmi-keystore.sh\n# then copy the same file to every worker\nscp bin/rmi_keystore.jks ec2-user@10.0.1.11:apache-jmeter-5.6.3/bin/"
       }
     ]
@@ -96,18 +105,24 @@
     "context": [
       {
         "term": "EC2 and instance types",
-        "explain": "EC2 is AWS's service for renting virtual machines (instances). The type sets the size: c6i.large has 2 virtual CPUs and 4 GB memory. The \"c\" family is compute-optimized, giving more CPU per dollar.",
+        "explain": "**EC2** is AWS's service for renting virtual machines, called **instances**. The **instance type** sets the size, for example c6i.large has 2 virtual CPUs and 4 GB of memory.\n\nThe letter is the family: \"c\" is compute-optimized, giving more steady CPU per dollar, which is what a load generator needs.",
         "example": "A c6i.large (2 vCPU, 4 GB) and a t3.medium (2 vCPU, 4 GB) look alike, but a t3 is burstable: built for short bursts. Held at full CPU for an hour, it either slows down or costs extra, depending on its credit mode."
       },
       {
         "term": "AMI (Amazon Machine Image)",
-        "explain": "A saved snapshot of a configured machine's disk. Any new instance can start from it, already set up.",
-        "example": "You set up one instance with Java 17, JMeter 5.6.3 and your plugins, then save it as the AMI jmeter-5.6.3-gen. Launching 4 workers from it gives 4 identical generators within minutes."
+        "explain": "A saved snapshot of a fully set-up machine's disk.\n\nAny new instance can start from it already configured, so every generator gets the same Java, JMeter and plugins without anyone installing them by hand.",
+        "example": "You set up one instance with Java 17, JMeter 5.6.3 and your plugins, then save it as the AMI jmeter-5.6.3-gen. Launching 4 workers from it gives 4 identical generators within minutes.",
+        "analogy": "Like a cookie cutter: shape the dough once, then every cookie comes out identical. Set up one machine once, then every generator comes out identical."
       },
       {
         "term": "S3",
         "explain": "Amazon's file storage service. You upload files into a bucket and any of your machines can download them, and they stay after the machines are deleted.",
         "code": "aws s3 cp shop.jmx s3://my-perf-tests/scripts/shop.jmx\naws s3 cp report/ s3://my-perf-tests/results/run-42/ --recursive\n# results survive after the generators are terminated"
+      },
+      {
+        "term": "CloudWatch",
+        "explain": "AWS's built-in monitoring service. It records CPU, network and disk figures for each instance and can draw graphs and raise alarms.\n\nDuring a distributed test you watch the workers' CPU there, to prove the generators weren't the bottleneck. A **billing alarm** (also CloudWatch) emails you when spending passes a limit.",
+        "example": "Both workers show 45-55% CPU in CloudWatch for the whole run, so the load generators were healthy and the results can be trusted."
       }
     ]
   },
@@ -124,8 +139,9 @@
     "context": [
       {
         "term": "Stop plan",
-        "explain": "An agreed way to halt the test immediately if something goes wrong, and who will do it. Load tests can hurt shared systems, so you decide this before starting, not during a crisis.",
-        "example": "The plan says: if shared staging errors exceed 20% or the on-call engineer asks, the tester runs bin/stoptest.sh on the controller within 1 minute and posts in the team channel. Everyone involved knows it before the test starts."
+        "explain": "An agreed way to halt the test at once if something goes wrong, and the name of who will do it.\n\nLoad tests can hurt shared systems and other teams. So you agree the stop rules before starting, not in the middle of a crisis.",
+        "example": "The plan says: if shared staging errors exceed 20% or the on-call engineer asks, the tester runs bin/stoptest.sh on the controller within 1 minute and posts in the team channel. Everyone involved knows it before the test starts.",
+        "analogy": "Like the safety clip on a treadmill: you attach it before you start running, so one pull stops the belt if you stumble."
       }
     ]
   },
@@ -142,7 +158,7 @@
     "context": [
       {
         "term": "Hostname",
-        "explain": "The name a machine goes by on the network, as opposed to its IP address. Each worker has a different one, so a script can use it to choose different data.",
+        "explain": "The name a machine goes by on the network, as opposed to its IP address (its number).\n\nEach worker has its own hostname, so a script can read it and pick a different data file for each worker.",
         "code": "String host = InetAddress.getLocalHost().getHostName()\nprintln host                  // w1\nprintln \"users_${host}.csv\"   // users_w1.csv"
       }
     ]
@@ -160,12 +176,12 @@
     "context": [
       {
         "term": "SSH",
-        "explain": "Secure Shell: a way to open a terminal on a remote machine over an encrypted connection. You use it to log in to each EC2 instance and run commands there.",
+        "explain": "**Secure Shell**: a way to open a terminal on a remote machine over an encrypted connection.\n\nYou use it to log in to each EC2 instance and run commands there, as if you were sitting at that machine. The `.pem` file is your private key, like a door key you must keep safe.",
         "code": "ssh -i my-key.pem ec2-user@<public-ip>\n# you're now typing on the EC2 machine\njava -version"
       },
       {
         "term": "user.properties",
-        "explain": "A file in JMeter's bin folder for your own settings. Values there override JMeter's defaults and are kept separate from them, which makes upgrades easier.",
+        "explain": "A file in JMeter's `bin` folder for your own settings. Values there override JMeter's defaults.\n\nKeeping your changes in this one file, separate from JMeter's own, makes upgrading JMeter much easier.",
         "code": "# bin/user.properties on each worker\nserver.rmi.localport=50000\n\n# bin/user.properties on the controller\nclient.rmi.localport=50001"
       }
     ]
@@ -183,8 +199,9 @@
     "context": [
       {
         "term": "Spot instance",
-        "explain": "Spare AWS capacity rented at a large discount. The catch: AWS can take it back with a 2-minute warning, so it suits work that can be stopped and rerun, like a practice load test.",
-        "example": "A worker costs 0.085 USD per hour on demand and about 0.03 USD as spot. If AWS reclaims it mid-test, you lose that run and start again, which is fine for a lab but risky for a release sign-off test."
+        "explain": "Spare AWS capacity rented at a big discount.\n\nThe catch: AWS can take it back with a 2-minute warning when someone paying full price needs it. That suits work you can simply rerun, like a practice load test, but not a test you can't afford to lose.",
+        "example": "A worker costs 0.085 USD per hour on demand and about 0.03 USD as spot. If AWS reclaims it mid-test, you lose that run and start again, which is fine for a lab but risky for a release sign-off test.",
+        "analogy": "Like a standby airline ticket: much cheaper, but if the flight fills up you're off it."
       }
     ]
   }

@@ -12,8 +12,14 @@
     "context": [
       {
         "term": "Access log",
-        "explain": "A file where the web server writes one line per request: who asked, when, for which path, the response code and size. It's the raw record of real traffic, so it's ideal for building a workload model.",
+        "explain": "A file where the web server writes one line for every request: who asked, when, for which path, the response code and the size.\n\nIt's the raw record of real traffic, which makes it the best source for a workload model: real flows, real mix, real peak hours.",
         "code": "10.0.0.5 - - [12/Dec/2026:13:04:22 +0000] \"GET /search?q=mug HTTP/1.1\" 200 5120\n10.0.0.9 - - [12/Dec/2026:13:04:23 +0000] \"POST /cart HTTP/1.1\" 201 312\n# client IP, time, method + path, status code, response size in bytes"
+      },
+      {
+        "term": "Confidently wrong (hallucination)",
+        "explain": "AI chat tools write fluent, sure-sounding text even when they're guessing. When they invent a number, a fact or a cause that isn't in the data, it's called a **hallucination**.\n\nThe text gives no sign which parts are guessed. So in performance work, every figure the AI quotes must be checked against the raw data before it goes in a report.",
+        "analogy": "Like a new colleague who never says \"I don't know\". Most of what they say is right, which is exactly why the wrong bits slip past unless you check.",
+        "example": "You give an AI statistics.json only. Its summary says \"CPU peaked at 92% at 100 users\". You never gave it any CPU data, so that number was made up."
       }
     ]
   },
@@ -30,12 +36,12 @@
     "context": [
       {
         "term": "HAR file",
-        "explain": "HTTP Archive: a file the browser's DevTools can export, recording every request and response a page made, with headers, bodies and timings. It's a recording of a user flow that tools can turn into a script.",
+        "explain": "**HTTP Archive**: a file the browser's DevTools can export. It records every request and response a page made, with headers, bodies and timings.\n\nIt's effectively a recording of a user flow, which JMeter converters and AI tools can turn into a script.",
         "example": "You open DevTools' Network tab, run through checkout, and choose \"Save all as HAR\". The 3 MB file lists all 140 requests, including the POST /login reply that contains the session token."
       },
       {
         "term": "OpenAPI (Swagger)",
-        "explain": "A standard document describing an API: every path, method, input and response shape. Because it's machine-readable, tools and AI can generate requests from it.",
+        "explain": "A standard document that describes an API: every path, method, input and response shape, usually in YAML.\n\nBecause it's written for machines to read, tools and AI can generate correct requests from it.",
         "code": "paths:\n  /orders/{id}:\n    get:\n      summary: Get one order\n      responses:\n        \"200\":\n          description: The order as JSON"
       }
     ]
@@ -53,13 +59,20 @@
     "context": [
       {
         "term": "Anomaly detection",
-        "explain": "Learn what \"normal\" looks like for a metric over time (a time series), then flag values far outside it. A common rule: more than 3 standard deviations above the average.",
-        "code": "import statistics\nbaseline = [410, 395, 420, 405, 400, 415, 390, 410]   # normal p95 per minute, ms\nmean = statistics.mean(baseline)\nsd = statistics.stdev(baseline)\nprint(round(mean + 3 * sd))   # 436 - the alert line\n\nfor value in [418, 640]:\n    print(value, \"anomaly\" if value > mean + 3 * sd else \"normal\")\n# 418 normal\n# 640 anomaly"
+        "explain": "First learn what \"normal\" looks like for a metric over time (its **baseline**). Then flag any value far outside it.\n\nA common rule: more than 3 **standard deviations** above the average. The standard deviation measures how much the values usually wobble, so the alert line adapts to how noisy the metric is.",
+        "code": "import statistics\nbaseline = [410, 395, 420, 405, 400, 415, 390, 410]   # normal p95 per minute, ms\nmean = statistics.mean(baseline)\nsd = statistics.stdev(baseline)\nprint(round(mean + 3 * sd))   # 436 - the alert line\n\nfor value in [418, 640]:\n    print(value, \"anomaly\" if value > mean + 3 * sd else \"normal\")\n# 418 normal\n# 640 anomaly",
+        "analogy": "Your body temperature normally sits around 36.5-37 °C. You don't worry at 36.8, but 39 is far outside your normal range, so you notice. Anomaly detection gives a metric the same sense of \"that's not like you\"."
       },
       {
         "term": "Clustering logs",
-        "explain": "Grouping similar log lines together automatically, ignoring the parts that vary like IDs and times. A brand-new group that suddenly appears often means a new kind of error.",
-        "example": "50,000 error lines become 4 groups: 49,000 \"timeout calling payment\", 800 \"invalid token\", 150 \"order not found\", and 50 of a new \"connection reset by db-02\". The new 50 are worth a look first."
+        "explain": "Automatically grouping similar log lines together, ignoring the parts that always vary, like IDs and timestamps.\n\nThousands of lines shrink to a handful of groups. A brand-new group that suddenly appears often means a new kind of error.",
+        "example": "50,000 error lines become 4 groups: 49,000 \"timeout calling payment\", 800 \"invalid token\", 150 \"order not found\", and 50 of a new \"connection reset by db-02\". The new 50 are worth a look first.",
+        "analogy": "Like sorting a huge pile of post into piles by type: bills, adverts, letters. A pile you've never seen before stands out immediately."
+      },
+      {
+        "term": "Forecasting capacity",
+        "explain": "Using the trend of past numbers to predict when a limit will be reached.\n\nIt turns \"we're fine today\" into \"at this growth rate we run out in about four months\", which gives the team time to act before users feel it.",
+        "example": "Peak traffic grows about 8% a month and the system's knee is at 300 users. Peak today is 190. Forecast: 190 × 1.08⁶ ≈ 300, so in about six months the peak hits the knee."
       }
     ]
   },
@@ -73,11 +86,11 @@
       "q": "Why paste statistics.json rather than a screenshot of the dashboard?",
       "a": "The AI gets exact figures to work from, and you can check every number it quotes against them."
     },
-    "watchOut": "Logs and dumps often hide tokens and personal data. Mask them before pasting anything into an AI tool.",
+    "watchOut": "Logs and dumps often contain tokens and personal data. Mask them before pasting anything into an AI tool.",
     "context": [
       {
         "term": "Masking data",
-        "explain": "Replacing sensitive values (emails, tokens, card numbers) with placeholders before sharing a file, while keeping its structure so it's still useful.",
+        "explain": "Replacing sensitive values (emails, tokens, card numbers) with placeholders before sharing a file.\n\nThe structure stays the same, so the file is still useful for analysis, but nothing private leaks out to the AI tool.",
         "code": "import re\nline = \"user=ana@shop.com token=eyJhbGciOi.abc card=4111111111111111\"\nmasked = re.sub(r\"[\\w.]+@[\\w.]+\", \"<email>\", line)\nmasked = re.sub(r\"token=\\S+\", \"token=<masked>\", masked)\nmasked = re.sub(r\"\\b\\d{16}\\b\", \"<card>\", masked)\nprint(masked)  # user=<email> token=<masked> card=<card>"
       }
     ]
@@ -92,17 +105,30 @@
       "q": "An agent decides to run 2,000 users against shared staging at 2 a.m. Which guardrails should stop it?",
       "a": "Hard limits on users and duration, plus human approval before any test against a shared environment."
     },
-    "watchOut": "Treat agent output as a junior's draft: never let it change systems without a human approving.",
+    "watchOut": "Treat agent output as a junior's draft. Never let it change systems without a human approving first.",
     "context": [
       {
+        "term": "AI agent",
+        "explain": "An AI that doesn't just answer once, but works in a loop:\n\n1. Decide what to do next.\n2. Use a tool (run a command, read a file, query a dashboard).\n3. Read the result.\n4. Repeat until the job is done, or a limit is hit.\n\nThe **tools** you give it set what it can do; the **limits** and **approvals** stop it doing damage.",
+        "analogy": "Like a capable intern with a checklist and a set of keys. They can get through a lot alone, but they only get the keys you hand them, and they ask before touching anything important.",
+        "example": "The agent starts a 100-user run, checks p95 every minute, sees a jump at minute 12, takes a thread dump, spots 140 BLOCKED threads on one lock and writes a draft RCA for you to review."
+      },
+      {
         "term": "LLM (large language model)",
-        "explain": "The kind of AI behind chat assistants: a model trained on huge amounts of text that predicts useful replies. It's good at summarising and drafting, and can invent plausible but wrong details.",
+        "explain": "The kind of AI behind chat assistants: a model trained on huge amounts of text that predicts useful replies.\n\nIt's good at summarising, explaining and drafting. It can also invent details that sound right but aren't, so treat its output as a draft.",
         "example": "Given statistics.json, an LLM writes \"Search breaches the 1,500 ms p95 limit at 100 users (1,720 ms)\". That matches the file. It also writes \"CPU peaked at 92%\", but no CPU data was given; it made that up."
       },
       {
         "term": "Read-only credentials",
-        "explain": "Login details that can look at systems but not change them. Giving an agent these means even a bad decision can't break anything.",
-        "example": "The agent's Grafana account can view dashboards but not edit or delete them, and its cloud role can list servers but not stop them. If it decides to \"restart the database\", the request is refused."
+        "explain": "Login details that can **look** at systems but not **change** them.\n\nGiving an agent these means even a bad decision can't break anything: it can read dashboards and logs, but any attempt to restart, delete or edit is refused.",
+        "example": "The agent's Grafana account can view dashboards but not edit or delete them, and its cloud role can list servers but not stop them. If it decides to \"restart the database\", the request is refused.",
+        "analogy": "Like a museum visitor badge: you can walk through every gallery and look, but you can't take anything off the walls."
+      },
+      {
+        "term": "MCP (Model Context Protocol)",
+        "explain": "A standard way to connect AI assistants to other tools, such as Grafana, GitHub or a cloud console.\n\nEach tool offers an MCP \"server\" that lists what it can do. Any assistant that speaks MCP can then use it, without custom code for each pairing.",
+        "analogy": "Like USB for AI: any device with a USB plug works in any computer with a USB port. Any tool with an MCP server works with any assistant that speaks MCP.",
+        "example": "With a Grafana MCP server connected, you ask the assistant \"what was database CPU at 14:32 during yesterday's test?\" and it queries Grafana and answers with the figure."
       }
     ]
   },
@@ -119,12 +145,12 @@
     "context": [
       {
         "term": "Environment variable",
-        "explain": "A named value set outside the program, in the terminal or the CI system's secret settings, which the program reads when it runs. Secrets kept there never appear in the source code.",
+        "explain": "A named value set outside the program, in the terminal or in the CI system's secret settings. The program reads it while it runs.\n\nSecrets kept there never appear in the source code, so they don't leak to everyone who can read the Git repository.",
         "code": "export LLM_API_KEY=\"sk-...\"     # set once in the shell (or as a CI secret)\ngroovy summarize.groovy\n# inside the script: System.getenv(\"LLM_API_KEY\") -> sk-..."
       },
       {
         "term": "`max_tokens`",
-        "explain": "A cap on how long the model's reply may be, counted in tokens (pieces of words, roughly three-quarters of a word each). It keeps answers, and costs, bounded.",
+        "explain": "A cap on how long the model's reply may be, counted in **tokens**: pieces of words, roughly three-quarters of a word each.\n\nIt keeps answers, and costs, under control, since you pay per token.",
         "example": "With max_tokens set to 800, the reply stops at about 600 words. That's enough for a summary table and a few findings, and stops a runaway reply from costing more than expected."
       }
     ]
@@ -142,7 +168,7 @@
     "context": [
       {
         "term": "Running mean and standard deviation",
-        "explain": "Standard deviation measures how spread out values usually are around the average. A running version updates both numbers one sample at a time, so the script never stores every response time.",
+        "explain": "The **standard deviation** measures how spread out values usually are around the average. Small means they're all close together; large means they jump around.\n\nA **running** version updates the mean and standard deviation one sample at a time, so the script never has to store every response time in memory.",
         "code": "n, mean, m2 = 0, 0.0, 0.0\nfor x in [100, 110, 90, 105, 95]:   # response times, ms\n    n += 1\n    d = x - mean\n    mean += d / n\n    m2 += d * (x - mean)\nsd = (m2 / (n - 1)) ** 0.5\nprint(mean, round(sd, 2))       # 100.0 7.91\nprint(round(mean + 3 * sd, 1))  # 123.7 - above this is flagged"
       }
     ]
@@ -160,12 +186,12 @@
     "context": [
       {
         "term": "awk",
-        "explain": "A command-line tool that reads text line by line and picks out columns. Combined with sort and uniq, it counts things in a log in seconds.",
+        "explain": "A command-line tool that reads text line by line and picks out columns (separated by spaces by default, so `$7` is the 7th column).\n\nCombined with `sort` and `uniq -c`, it can count things in a huge log file in seconds.",
         "code": "# top 5 paths in an access log (path is column 7)\nawk '{print $7}' access.log | sort | uniq -c | sort -rn | head -5\n#  41210 /search\n#  18764 /product\n#   6012 /cart"
       },
       {
         "term": "Executive summary",
-        "explain": "The few lines at the top of a report for busy decision-makers: did it pass, what's the main risk, what should happen next. No jargon, only verified numbers.",
+        "explain": "The few lines at the top of a report for busy decision-makers: did it pass, what's the main risk, and what should happen next.\n\nNo jargon and only verified numbers. Many readers will read nothing else.",
         "example": "\"The shop meets its targets up to 150 users. Above that, checkout slows past 1.5 s because of one database query. Fixing it (est. 2 days) should raise capacity to about 300 users. Recommend fixing before the sale.\""
       }
     ]

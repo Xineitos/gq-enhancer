@@ -12,8 +12,14 @@
     "context": [
       {
         "term": "Old generation and full GC",
-        "explain": "Java splits its memory: new objects start in the young generation, and ones that survive a while move to the old generation. A full GC cleans the old generation. If old gen still climbs after each one, objects are being kept that shouldn't be.",
-        "example": "In a 6-hour soak test, old gen after each full GC reads 300, 380, 460 and 540 MB. Normal apps fall back to roughly the same level each time; this one never does, which points to a leak."
+        "explain": "Java splits its memory into areas by age:\n\n- New objects start in the **young generation**. Most die young and are cleaned up quickly.\n- Objects that survive a while move to the **old generation**.\n- A **full GC** is a big clean-up that includes the old generation.\n\nAfter each full GC, old gen should drop back to about the same level. If that level keeps rising, the app is holding on to objects it should have let go: a leak.",
+        "example": "In a 6-hour soak test, old gen after each full GC reads 300, 380, 460 and 540 MB. Normal apps fall back to roughly the same level each time; this one never does, which points to a leak.",
+        "analogy": "Clearing your desk every evening. Normally the desk ends each day about equally tidy. If every evening there's a bit more left that you \"can't throw away\", the pile will eventually take over the desk."
+      },
+      {
+        "term": "The knee",
+        "explain": "The point on a graph where response time, which was flat as users increased, suddenly bends upwards, and throughput stops rising.\n\nIt marks the load where some resource (CPU, a pool, the disk) has run out. Finding it tells you the system's real capacity.",
+        "example": "Up to 120 users, p95 sits at about 400 ms and TPS rises steadily. At 130 users p95 jumps to 1.5 s and TPS stays at 30. The knee is around 120 users."
       }
     ]
   },
@@ -30,23 +36,26 @@
     "context": [
       {
         "term": "Load average and run queue",
-        "explain": "The run queue is the number of threads ready to use the CPU right now. Load average is that number averaged over 1, 5 and 15 minutes. If it's well above the number of CPU cores, work is waiting for CPU.",
-        "example": "A 4-core server shows load average 12. About 4 threads are running and roughly 8 are waiting their turn, so requests slow down even if each one needs little CPU."
+        "explain": "The **run queue** is the number of threads that want to use the CPU right now. **Load average** is that number averaged over the last 1, 5 and 15 minutes.\n\nCompare it with the number of CPU cores. Well above the core count means work is waiting for a turn on the CPU, so requests slow down.",
+        "example": "A 4-core server shows load average 12. About 4 threads are running and roughly 8 are waiting their turn, so requests slow down even if each one needs little CPU.",
+        "analogy": "4 tills open (4 cores) and 12 shoppers ready to pay (load 12): 4 are being served and 8 stand in line. Every shopper's trip gets longer, even if each one only buys a few things."
       },
       {
         "term": "Swap",
-        "explain": "When RAM runs out, the operating system moves some memory onto disk (swap) to make room. Disk is far slower than RAM, so a swapping server slows down badly.",
-        "example": "A server with 8 GB RAM runs an app that needs 9 GB. About 1 GB lives on disk. Every time the app touches that part, it waits for the disk, and response times jump from 200 ms to several seconds."
+        "explain": "When RAM (fast working memory) runs out, the operating system moves some of it onto the disk to make room. That disk area is called **swap**.\n\nDisk is many times slower than RAM, so a server that is swapping slows down badly. Any swapping during a test is a red flag.",
+        "example": "A server with 8 GB RAM runs an app that needs 9 GB. About 1 GB lives on disk. Every time the app touches that part, it waits for the disk, and response times jump from 200 ms to several seconds.",
+        "analogy": "Your desk is full, so you put some papers in a cabinet down in the basement. Every time you need one of them, you walk downstairs and back. Work still gets done, just painfully slowly."
       },
       {
         "term": "Disk IOPS, await and utilization",
-        "explain": "IOPS is disk reads and writes per second. Await is how long, on average, each one takes including time waiting in line. Utilization is how much of the time the disk is busy.",
+        "explain": "- **IOPS**: disk reads and writes per second.\n- **Await**: the average time each read or write takes, including time waiting in line.\n- **Utilization**: how much of the time the disk is busy.\n\nRising await with utilization near 100% means requests are queuing for the disk.",
         "example": "At 20 users the database disk shows await 2 ms and 30% utilization. At 150 users await is 90 ms and utilization 99%: requests now queue for the disk, and every query waits."
       },
       {
         "term": "Cache hit ratio",
-        "explain": "The share of reads answered from memory instead of disk. Databases keep hot data in memory; a falling ratio means more slow disk reads.",
-        "example": "Out of 10,000 reads, 9,900 come from memory: a 99% hit ratio. If the data grows and only 9,000 do (90%), disk reads rise from 100 to 1,000, ten times as many."
+        "explain": "The share of reads answered from memory instead of from disk. Databases keep frequently used (\"hot\") data in memory because it's much faster.\n\nA falling ratio means more reads have to go to the slow disk, so queries slow down.",
+        "example": "Out of 10,000 reads, 9,900 come from memory: a 99% hit ratio. If the data grows and only 9,000 do (90%), disk reads rise from 100 to 1,000, ten times as many.",
+        "analogy": "Like keeping milk in your fridge. Most mornings you grab it straight away (a hit). If the fridge is too small and you often have to go to the shop (a miss), breakfast takes much longer."
       }
     ]
   },
@@ -63,17 +72,17 @@
     "context": [
       {
         "term": "`<pid>` (process ID)",
-        "explain": "Every running program gets a number from the operating system, its process ID. Tools like `jstat` need it to know which Java program to inspect. `<pid>` is a placeholder for that number.",
+        "explain": "Every running program gets a number from the operating system: its **process ID**.\n\nTools like `jstat` need that number to know which Java program to look at. In commands, `<pid>` is a placeholder: you replace it with the real number, which `jps -l` lists for you.",
         "code": "jps -l\n# 4123 org.springframework.boot.loader.JarLauncher\n# 5870 jdk.jcmd/sun.tools.jps.Jps\njstat -gcutil 4123 5000   # 4123 replaces <pid>"
       },
       {
         "term": "APM (application performance monitoring)",
-        "explain": "Tools that sit inside the running app and record how long each request spends in each part of the code, database call or outside service. They show where time goes, not just that it's slow.",
+        "explain": "Tools that run inside the live app and time each request as it passes through the code, database calls and outside services.\n\nServer graphs tell you **that** something is slow; APM tells you **where** in the code the time went.",
         "example": "An APM trace for one slow checkout shows 1,900 ms in total: 60 ms in the controller, 40 ms in pricing and 1,800 ms in one database query. You now know exactly what to fix."
       },
       {
         "term": "Prometheus, node_exporter, Grafana",
-        "explain": "node_exporter publishes a server's metrics (CPU, memory, disk). Prometheus collects and stores them every few seconds. Grafana draws them as dashboards. All three are free and open source.",
+        "explain": "Three free tools that work together:\n\n- **node_exporter** runs on each server and publishes its CPU, memory and disk figures.\n- **Prometheus** collects those figures every few seconds and stores them.\n- **Grafana** draws them as live dashboards.",
         "example": "node_exporter runs on the app server. Prometheus collects its CPU figure every 15 seconds. During the test, a Grafana panel shows CPU climbing from 30% to 95% as users go from 50 to 150."
       }
     ]
@@ -91,7 +100,7 @@
     "context": [
       {
         "term": "Grafana",
-        "explain": "A free dashboard tool that reads metrics from data stores such as InfluxDB or Prometheus and draws live graphs. Ready-made JMeter dashboards can be imported instead of built by hand.",
+        "explain": "A free dashboard tool. It reads numbers from data stores such as InfluxDB or Prometheus and draws them as live graphs.\n\nReady-made JMeter dashboards can be imported with a dashboard ID, so you don't have to build the graphs by hand.",
         "example": "One Grafana screen shows p95 response time from InfluxDB on top and database CPU from Prometheus below. At 14:32 p95 jumps from 400 ms to 3 s, and database CPU hits 100% at 14:32 too."
       }
     ]
@@ -106,7 +115,13 @@
       "q": "The Statistics table shows 3% errors on checkout. Which part of the report do you open next?",
       "a": "Errors and Top 5 errors, to see which error types and codes make up that 3%."
     },
-    "context": []
+    "context": [
+      {
+        "term": "The Statistics table",
+        "explain": "The first table in JMeter's HTML report: one row per transaction or request. The key columns:\n\n- **#Samples**: how many times it ran.\n- **Error %**: the share that failed.\n- **90th / 95th / 99th pct**: percentile response times in ms.\n- **Throughput**: how many per second.\n\nRead it against your NFRs: is each transaction's p95 under its limit, and is the error % low enough?",
+        "example": "Row \"03_Checkout\": 6,000 samples, 0.4% errors, p95 1,850 ms, throughput 10/s. The NFR says p95 under 2 s and errors under 1%, so checkout passes."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -121,8 +136,9 @@
     "context": [
       {
         "term": "Saturation and the knee",
-        "explain": "A resource is saturated when it's 100% busy and can't do more. Throughput can't rise past its limit, so by Little's Law extra users can only add waiting time, and response time climbs.",
-        "code": "think, base_r, max_tps = 4, 1, 50.0\nfor users in [100, 200, 250, 300, 400]:\n    tps = min(users / (base_r + think), max_tps)\n    r = users / tps - think          # Little's Law solved for R\n    print(users, tps, r)\n# 100 20.0 1.0\n# 200 40.0 1.0\n# 250 50.0 1.0   <- the knee: max throughput reached\n# 300 50.0 2.0\n# 400 50.0 4.0   more users only means more waiting"
+        "explain": "A resource is **saturated** when it's 100% busy and can't take on more work.\n\nOnce that happens, throughput can't rise any further. By Little's Law, extra users can then only add waiting time, so response time climbs with every user you add.",
+        "code": "think, base_r, max_tps = 4, 1, 50.0\nfor users in [100, 200, 250, 300, 400]:\n    tps = min(users / (base_r + think), max_tps)\n    r = users / tps - think          # Little's Law solved for R\n    print(users, tps, r)\n# 100 20.0 1.0\n# 200 40.0 1.0\n# 250 50.0 1.0   <- the knee: max throughput reached\n# 300 50.0 2.0\n# 400 50.0 4.0   more users only means more waiting",
+        "analogy": "A car wash that cleans one car every 5 minutes. With 1 car arriving every 10 minutes there's no wait. Once cars arrive faster than every 5 minutes, it still washes 12 an hour, and every extra car just lengthens the queue."
       }
     ]
   },
@@ -139,13 +155,20 @@
     "context": [
       {
         "term": "Trace (APM trace)",
-        "explain": "A record of one request's journey through the system, broken into timed pieces: each method, database query and call to another service. It points to the exact slow part.",
-        "example": "A trace for GET /checkout totals 2,100 ms: auth 30 ms, basket service 70 ms, payment API 1,950 ms, rendering 50 ms. The slow part is the payment call, not your code."
+        "explain": "A record of one request's journey through the system, broken into timed pieces: each method, database query and call to another service.\n\nIt points to the exact slow part, so you fix the right thing.",
+        "example": "A trace for GET /checkout totals 2,100 ms: auth 30 ms, basket service 70 ms, payment API 1,950 ms, rendering 50 ms. The slow part is the payment call, not your code.",
+        "analogy": "Like parcel tracking: collected 09:00, sorting depot 09:20, stuck at the depot until 16:00, delivered 16:30. You know at once where the delay happened."
       },
       {
         "term": "Database slow log",
         "explain": "A log the database writes for every query that takes longer than a set limit, with the query text and its time. It shows which queries to fix first.",
         "example": "With the limit at 500 ms, the slow log shows the same product-search query 1,240 times during the test, each taking 800 to 1,200 ms, because it scans the whole products table."
+      },
+      {
+        "term": "Change one thing at a time",
+        "explain": "After a test, form one guess about the cause (a **hypothesis**), make one change to test it, and run the same test again.\n\nIf you change two things and it gets faster, you can't tell which one helped, or whether one helped and the other made things worse.",
+        "analogy": "Changing two ingredients in a recipe at once. The cake tastes better, but was it the extra sugar or the new oven temperature? Change one, bake, taste, then change the next.",
+        "example": "Hypothesis: the product search query is slow because it scans the whole table. Change: add an index on `name`. Retest: search p95 drops from 1.8 s to 220 ms, so the hypothesis was right."
       }
     ]
   },
@@ -162,7 +185,7 @@
     "context": [
       {
         "term": "Docker Compose",
-        "explain": "A way to start several containers together from one YAML file, with one command, instead of a separate `docker run` for each.",
+        "explain": "A way to start several containers together, with one command, instead of typing a separate `docker run` for each.\n\nYou list the containers in a **YAML** file (a simple text format where indentation shows what belongs to what), then run `docker compose up -d`.",
         "code": "services:\n  influxdb:\n    image: influxdb:1.8\n    ports: [\"8086:8086\"]\n  grafana:\n    image: grafana/grafana\n    ports: [\"3001:3000\"]   # 3001 so it doesn't clash with the app on 3000\n\n# start both: docker compose up -d"
       }
     ]

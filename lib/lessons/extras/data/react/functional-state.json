@@ -1,23 +1,24 @@
 [
   {
     "takeaways": [
-      "The functional updater keeps rapid or async state updates correct.",
-      "`setLikes(prev => prev + 1)` makes every click count, even with updates queued.",
-      "The updater always gets the real current value, not a stale snapshot."
+      "The updater function keeps quick or delayed state updates correct.",
+      "`setLikes(prev => prev + 1)` makes every click count, even when updates pile up.",
+      "The updater always gets the real current value, not an old copy."
     ],
     "check": {
       "q": "Inside a `setTimeout`, why is `setCount(prev => prev + 1)` safer than `setCount(count + 1)`?",
-      "a": "The callback may hold an old `count`; the updater receives the actual current value when it runs."
+      "a": "The timer's function may be holding an old `count`. The updater is handed the real current value at the moment it runs."
     },
     "context": [
       {
         "term": "Batching",
-        "explain": "React collects all the state updates made in one event handler and applies them together in a single re-render, after the handler finishes — instead of re-rendering once per update.",
+        "explain": "**Batching** means React collects all the state updates made in one event handler and applies them together, with a single re-render after the handler finishes.\n\nSo the updates don't happen one by one as each line runs. They wait in a queue — which is why the order and form of each update (value or function) matters.",
         "code": "function App() {\n  const [a, setA] = useState(0);\n  const [b, setB] = useState(0);\n  console.log(\"render\");\n  function handleClick() {\n    setA(a + 1);\n    setB(b + 1);\n    console.log(\"handler finished\");\n  }\n  return <button onClick={handleClick}>a={a} b={b}</button>;\n}\n// Click → \"handler finished\", then ONE \"render\""
       },
       {
         "term": "Closure",
-        "explain": "A function remembers the variables that existed where it was created. A click handler made during one render keeps that render's state values — even if they're out of date by the time it runs.",
+        "explain": "A **closure** is a function remembering the variables that existed where it was created.\n\nA click handler made during one render keeps that render's state values. If it runs later — after a timer, or after an `await` — those values may be out of date, but the handler still uses them.",
+        "analogy": "A photo of a scoreboard. It shows the score at the moment it was taken. Look at the photo an hour later and it still shows the old score, even though the game has moved on. A closure is that photo of your variables.",
         "code": "function makeHandler(count) {\n  return () => console.log(\"handler sees count =\", count);\n}\n\nconst handler = makeHandler(0); // created when count was 0\n// ...state has since moved on to 5...\nhandler(); // handler sees count = 0"
       }
     ]
@@ -26,71 +27,80 @@
     "takeaways": [
       "A handler reads state from the render it was created in.",
       "Calling `setCount(count + 1)` twice uses the same old `count` both times.",
-      "So two updates can collapse into one."
+      "So two updates end up as one."
     ],
     "check": {
       "q": "`count` is 5. A handler calls `setCount(count + 1)` three times. What's the next `count`?",
-      "a": "`6` — all three calls compute `5 + 1` from the same render."
+      "a": "`6`. All three calls work out `5 + 1` from the same render, so each one just asks for 6."
     },
-    "watchOut": "Calling the setter doesn't change `count` straight away — the next line still sees the old value.",
-    "context": []
+    "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
+    "context": [
+      {
+        "term": "Why two `+1`s only add 1",
+        "explain": "Inside one render, `count` is just a fixed number — say 0. Calling `setCount` doesn't change it; it asks React for a new value **next** render.\n\nSo `setCount(count + 1)` twice means \"set it to 0 + 1\" and then \"set it to 0 + 1\" again. Both ask for 1, so you get 1, not 2.",
+        "analogy": "Two people each read \"Stock: 10\" off the same printed sheet and both write \"11\" after adding one box. The shelf now has 12 boxes, but the record says 11 — because they both worked from the same old sheet.",
+        "code": "let count = 0;            // this render's value\nconst queue = [];\nconst setCount = (v) => queue.push(v);\n\nsetCount(count + 1);      // asks for 1\nsetCount(count + 1);      // asks for 1 again\nconsole.log(queue);       // [ 1, 1 ]\nconsole.log(queue.at(-1)); // 1 — the next render gets 1, not 2"
+      }
+    ]
   },
   {
     "takeaways": [
-      "Pass a function to the setter instead of a value.",
-      "React calls it with the latest state, including earlier queued updates.",
-      "Two `prev => prev + 1` calls give +2, not +1."
+      "Give the setter a function instead of a value.",
+      "React calls it with the latest state, including updates still waiting in line.",
+      "Two `prev => prev + 1` calls add 2, not 1."
     ],
     "check": {
       "q": "`count` is 0. A handler calls `setCount(prev => prev + 1)` then `setCount(count + 1)`. What's the result?",
-      "a": "`1` — the updater makes it 1, then `count + 1` sets it to `0 + 1` = 1 again."
+      "a": "`1`. The updater makes it 1, then `count + 1` sets it to `0 + 1` = 1 again."
     },
     "context": [
       {
         "term": "How React applies queued updates",
-        "explain": "Each setter call is added to a queue. On the next render, React works through the queue in order: a value just replaces the state, while an updater function is called with the result so far.",
+        "explain": "Each setter call joins a **queue** (a waiting line). On the next render, React works through the queue in order:\n\n- A plain **value** simply replaces the state.\n- An **updater function** is called with the result so far, and its answer becomes the new state.\n\nThat's why updaters stack up (+1, +1 = +2) while plain values just overwrite each other.",
+        "analogy": "Plain values are like saying \"set the thermostat to 20\". Say it twice and it's still 20. Updaters are like saying \"turn it up one degree\". Say that twice and it goes up two.",
         "code": "function applyQueue(start, queue) {\n  let state = start;\n  for (const update of queue) {\n    state = typeof update === \"function\" ? update(state) : update;\n  }\n  return state;\n}\n\nconst count = 0;\nconsole.log(applyQueue(0, [count + 1, count + 1]));                 // 1\nconsole.log(applyQueue(0, [prev => prev + 1, prev => prev + 1]));   // 2"
       }
     ]
   },
   {
     "takeaways": [
-      "Use the updater when the new state depends on the previous one.",
+      "Use the updater when the new state depends on the old one.",
       "Use it when one handler makes several updates.",
-      "Use it after `await` or inside effects, where captured state may be stale."
+      "Use it after `await` or inside effects, where the remembered state may be old."
     ],
     "check": {
       "q": "A handler `await`s a save, then updates `count`. Which form should it use, and why?",
-      "a": "`setCount(prev => prev + 1)` — after the `await`, the captured `count` may be stale."
+      "a": "`setCount(prev => prev + 1)`. During the `await`, other updates may have happened, so the remembered `count` may be out of date."
     },
     "context": [
       {
         "term": "`async` / `await`",
-        "explain": "An `async` function can pause at `await` until slow work (like a network request) finishes. Other things — like more clicks and state changes — can happen during that pause, so values captured before it may be out of date.",
+        "explain": "An `async` function can pause at `await` while slow work (like saving to a server) finishes.\n\nDuring that pause, the rest of the app keeps going: the user can click again, other state can change. So any value the function grabbed **before** the pause may be out of date **after** it. The updater avoids that by asking React for the current value.",
         "code": "function save() {\n  return new Promise(resolve => setTimeout(resolve, 100));\n}\n\nasync function handleClick() {\n  console.log(\"saving...\");\n  await save();            // pauses here for ~100ms\n  console.log(\"saved\");    // runs after the pause\n}\n\nhandleClick();\nconsole.log(\"meanwhile, other code keeps running\");\n// saving... → meanwhile, other code keeps running → saved"
       }
     ]
   },
   {
     "takeaways": [
-      "`useState(expensive())` runs `expensive()` on every render, then throws the result away.",
-      "`useState(() => expensive())` runs it only once, on mount.",
-      "Pass the function — don't call it and pass the result."
+      "`useState(expensive())` runs `expensive()` on every render, then ignores the result.",
+      "`useState(() => expensive())` runs it only once, when the component first appears.",
+      "Pass the function itself — don't call it and pass the result."
     ],
     "check": {
       "q": "`useState(readSettings())` — how often does `readSettings` run if the component renders 10 times?",
-      "a": "10 times — the call happens each render; React just ignores the result after the first."
+      "a": "10 times. The call happens on every render; React just ignores the result after the first one."
     },
-    "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render — you need the `() =>` wrapper.",
+    "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",
     "context": [
       {
         "term": "`localStorage`",
-        "explain": "Simple storage built into the browser that keeps text values under names (keys), even after the page is closed. Reading it is synchronous and relatively slow, so you don't want to do it on every render.",
+        "explain": "`localStorage` is simple storage built into the browser. It keeps text values under names (keys), even after the page is closed.\n\nReading it makes the code stop and wait for the answer, and it's slower than reading a normal variable. You only need the saved value once, at the start — so it's a good fit for lazy initial state.",
         "example": "A user logs in and the app runs `localStorage.setItem(\"token\", \"abc123\")`. They close the tab and come back tomorrow: `localStorage.getItem(\"token\")` still returns `\"abc123\"`, so the app can start them logged in — reading it once, as the initial state."
       },
       {
         "term": "Lazy initializer in action",
-        "explain": "Passing a function means React calls it only when it needs the initial value — on the first render. Passing a call's result means the call happens on every render, even though React ignores it after the first.",
+        "explain": "If you pass a **function** to `useState`, React only calls it when it needs the starting value — on the first render. After that it's never called.\n\nIf you pass a function **call** (`loadSaved()`), JavaScript runs it before `useState` even sees it, on every render. React throws the result away after the first time, but the work has already been done.",
+        "analogy": "Leaving a recipe for the cook (\"make soup if we need it\") versus cooking a fresh pot every time someone walks past the kitchen and throwing it away. The function is the recipe: it only gets used once.",
         "code": "function loadSaved(label) {\n  console.log(label + \" initializer ran\");\n  return 0;\n}\n\nfunction App() {\n  const [eager, setEager] = useState(loadSaved(\"eager\"));     // runs every render\n  const [saved, setSaved] = useState(() => loadSaved(\"lazy\")); // runs once\n  return <button onClick={() => setEager(eager + 1)}>Re-render ({eager})</button>;\n}\n// First render: eager + lazy. Each click after: only eager"
       }
     ]

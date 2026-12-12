@@ -11,13 +11,19 @@
     },
     "context": [
       {
+        "term": "Tag",
+        "explain": "A label starting with `@` that you put above a feature or scenario, like `@smoke` or `@checkout`.\n\nTags don't change what a scenario does. They let you **pick which scenarios to run** — \"only the smoke tests\", \"everything except unfinished work\" — without moving any files.",
+        "analogy": "Like hashtags on social media: one post can have #recipe and #vegan, and you can search for just #vegan posts. Scenarios work the same with `@smoke` and `@checkout`.",
+        "example": "400 scenarios. 40 are tagged `@smoke`. CI runs `@smoke` after every change (5 minutes); the full 400 run overnight (2 hours)."
+      },
+      {
         "term": "CI (continuous integration)",
-        "explain": "An automated system that builds the code and runs tests every time someone pushes a change, so problems are caught within minutes.",
+        "explain": "**Continuous integration**: an automated system that builds the code and runs the tests every time someone pushes a change.\n\nProblems get caught within minutes, while the change is still fresh in the developer's mind.",
         "example": "A developer pushes a change at 10:02. The CI server builds the app, runs the 40 `@smoke` scenarios, and at 10:07 marks the change green. A failure would have blocked the merge."
       },
       {
         "term": "Work in progress (WIP)",
-        "explain": "Scenarios for features still being built. They're expected to fail for now, so they're tagged and left out of normal runs.",
+        "explain": "Scenarios for features that are still being built. They're expected to fail for now.\n\nTagging them `@wip` and leaving them out of normal runs stops them turning every build red.",
         "example": "On Monday a tester writes 6 scenarios for a feature developers finish on Thursday. Tagged `@wip`, they don't turn the build red all week; the tag comes off once the feature works."
       }
     ]
@@ -35,8 +41,9 @@
     "context": [
       {
         "term": "Tag inheritance",
-        "explain": "A tag placed on a containing element is passed down to everything inside it. You only need to tag a feature once for all its scenarios to carry that tag.",
-        "code": "@payments\nFeature: Refunds\n\n  Scenario: Full refund          # tags: @payments\n    ...\n\n  @slow\n  Scenario: Refund to old card   # tags: @payments @slow\n    ..."
+        "explain": "A tag on an outer element is passed down to everything inside it.\n\nTag a Feature once, and every scenario in it carries that tag. A tag on an Examples block, though, applies only to that block's rows.",
+        "code": "@payments\nFeature: Refunds\n\n  Scenario: Full refund          # tags: @payments\n    ...\n\n  @slow\n  Scenario: Refund to old card   # tags: @payments @slow\n    ...",
+        "analogy": "Like a \"Fragile\" sticker on a moving box: everything packed inside counts as fragile, even if each item isn't labelled separately."
       }
     ]
   },
@@ -53,12 +60,13 @@
     "context": [
       {
         "term": "Boolean logic (and, or, not)",
-        "explain": "Rules for combining yes/no conditions. `and` needs both to be true, `or` needs at least one, `not` flips the answer. Parentheses decide what's grouped first.",
-        "example": "Scenarios: A `@smoke`, B `@smoke @slow`, C `@regression`. \"@smoke and not @slow\" selects A only. \"@smoke or @regression\" selects A, B and C."
+        "explain": "Rules for combining yes/no conditions:\n\n- `and` — both must be true.\n- `or` — at least one must be true.\n- `not` — flips the answer.\n\nParentheses `( )` decide what gets grouped first, just like in maths.",
+        "example": "Scenarios: A `@smoke`, B `@smoke @slow`, C `@regression`. \"@smoke and not @slow\" selects A only. \"@smoke or @regression\" selects A, B and C.",
+        "analogy": "Filtering a clothes shop online: \"shirts **and** size M\" narrows the results; \"shirts **or** jumpers\" widens them; \"**not** sold out\" removes some."
       },
       {
         "term": "System property (`-D`)",
-        "explain": "A setting passed to a Java program when you start it, written `-Dname=value`. It lets you choose which tags to run without changing any code.",
+        "explain": "A setting passed to a Java program when you start it, written `-Dname=value`.\n\nIt lets you choose which tags to run from the command line, without changing any code.",
         "code": "mvn test -Dcucumber.filter.tags=\"@smoke and not @wip\""
       }
     ]
@@ -75,14 +83,21 @@
     },
     "context": [
       {
+        "term": "Tagged hook",
+        "explain": "A hook (setup or clean-up code that runs automatically) that only runs for scenarios carrying a certain tag.\n\nExpensive setup — resetting a database, starting a fake server, opening a browser — then happens only for the scenarios that actually need it, so the rest of the suite stays fast.",
+        "analogy": "A hotel only sets up a cot in rooms booked \"with baby\". Every other room is left alone, saving the staff's time.",
+        "example": "`@Before(\"@requires-db\")` reloads test orders. Of 200 scenarios, only the 30 tagged `@requires-db` pay that cost; the other 170 skip it."
+      },
+      {
         "term": "Seeding a database",
-        "explain": "Loading a known set of test data into a database before tests run, so every test starts from the same predictable state.",
+        "explain": "Loading a known set of test data into a database before tests run.\n\nEvery test then starts from the same predictable state, no matter what earlier tests changed.",
         "example": "Before each `@requires-db` scenario, the hook empties the orders table and loads 3 known orders. A test expecting \"3 orders in history\" then passes every time, whatever earlier scenarios did."
       },
       {
         "term": "Mock server",
-        "explain": "A fake version of an external service that returns pre-set responses. It lets tests run without the real service, and is often started only for scenarios that need it.",
-        "example": "Scenarios tagged `@payments` need a card processor. A hook starts a mock server that always answers \"approved\" for card 4111 1111 1111 1111 and \"declined\" for anything else."
+        "explain": "A fake version of an outside service (like a card payment provider) that gives pre-set answers.\n\nTests can run without the real service — which may be slow, cost money per call, or not be available in testing. It's often started only for scenarios that need it.",
+        "example": "Scenarios tagged `@payments` need a card processor. A hook starts a mock server that always answers \"approved\" for card 4111 1111 1111 1111 and \"declined\" for anything else.",
+        "analogy": "A flight simulator: pilots practise against a pretend aircraft that responds the way a real one would, without anything actually taking off."
       }
     ]
   },
@@ -99,13 +114,19 @@
     "watchOut": "Without an agreed tag list, `@smoke`, `@Smoke` and `@smoke-test` appear and filters silently miss scenarios.",
     "context": [
       {
+        "term": "Tag families",
+        "explain": "Groups of tags that answer different questions about a scenario. One scenario usually carries one from several families:\n\n- **Suite** — when to run it: `@smoke`, `@regression`\n- **Priority** — how important: `@critical`\n- **Type** — what it tests through: `@ui`, `@api`\n- **Status** — its state: `@wip`, `@flaky`, `@manual`\n- **Traceability** — which story it covers: `@JIRA-1234`",
+        "example": "`@smoke @critical @api @JIRA-88` — run on every commit, most important, tests through the API, covers story JIRA-88."
+      },
+      {
         "term": "Quarantine",
-        "explain": "Moving a flaky test out of the main run, usually with a tag like `@flaky`, so it stops blocking builds while someone fixes it. It's still visible and tracked.",
-        "example": "\"Pay with saved card\" fails randomly 1 run in 10. It's tagged `@flaky`, CI runs \"not @flaky\", and a ticket is raised. Two days later the timing issue is fixed and the tag is removed."
+        "explain": "Moving a flaky test out of the main run — usually by tagging it `@flaky` — so it stops blocking builds while someone fixes it.\n\nIt's not deleted: it's still visible, tracked and due to be fixed. Deleting it would quietly lose that coverage, and the flakiness may be hiding a real bug.",
+        "example": "\"Pay with saved card\" fails randomly 1 run in 10. It's tagged `@flaky`, CI runs \"not @flaky\", and a ticket is raised. Two days later the timing issue is fixed and the tag is removed.",
+        "analogy": "A football player with a niggling injury is moved to the bench and treated, not sacked from the team. Once fit, they're back in the starting line-up."
       },
       {
         "term": "Parallel execution",
-        "explain": "Running several scenarios at the same time instead of one after another, to finish the suite faster. Scenarios must be independent for this to work.",
+        "explain": "Running several scenarios at the same time, instead of one after another, so the whole suite finishes faster.\n\nIt only works if scenarios are independent — if one relies on data another created, running them side by side breaks both.",
         "example": "A suite of 400 scenarios takes 80 minutes in sequence. Run across 4 parallel threads, it takes about 20 minutes — if no scenario depends on another's data."
       }
     ]

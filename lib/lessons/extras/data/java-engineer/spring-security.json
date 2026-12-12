@@ -1,104 +1,120 @@
 [
   {
     "takeaways": [
-      "Each request must answer: who is calling, and are they allowed to do this?",
-      "Spring Security handles both through a chain of filters.",
-      "Passwords are stored as BCrypt hashes, so a database leak doesn't expose them."
+      "Every request must answer two questions: who is calling, and are they allowed to do this?",
+      "Spring Security answers both with a chain of filters that run before your code.",
+      "Passwords are stored as BCrypt hashes, so a database leak doesn't reveal them."
     ],
     "check": {
       "q": "One request has no valid JWT. Another comes from a logged-in non-admin calling `DELETE`. Which status codes?",
-      "a": "`401` for the missing token; `403` for the non-admin."
+      "a": "`401` for the missing token (we don't know who you are); `403` for the non-admin (we know, but you're not allowed)."
     },
     "context": [
       {
         "term": "JWT (JSON Web Token)",
-        "explain": "A signed string a client sends with each request, usually in the `Authorization` header, to prove who it is. The server checks the signature instead of looking the user up in a session.",
+        "explain": "A **JWT** is a signed piece of text the client gets at login and sends with every request — usually in the `Authorization` header — to prove who it is.\n\nIt holds facts like the username and roles, plus a **signature** only the server can create. The server checks the signature instead of looking the user up, so a tampered token is rejected.",
+        "analogy": "Like a festival wristband. You show ID once at the gate and get a wristband that staff can't fake. After that, every stage just glances at the wristband — nobody re-checks your ID.",
         "example": "Ana logs in and receives a JWT saying `sub: ana, roles: [USER]`, plus a signature. Each API call sends `Authorization: Bearer <token>`. If someone edits `USER` to `ADMIN`, the signature no longer matches and the request is rejected."
       },
       {
         "term": "BCrypt hash",
-        "explain": "A one-way scramble of a password: you can check a typed password against it, but you can't turn it back into the password. BCrypt is deliberately slow, so guessing millions of passwords is expensive.",
+        "explain": "A **hash** is a one-way scramble of a password. You can check whether a typed password matches it, but you can't turn the hash back into the password.\n\n**BCrypt** is a hashing method that is deliberately slow. Checking one login is still instant, but an attacker trying millions of guesses has to wait for every single one.",
+        "analogy": "Like a fruit smoothie. Put in the same fruit and you get the same smoothie, so you can check a recipe against it — but nobody can un-blend a smoothie back into whole fruit.",
         "example": "Ana's password `s3cret` is stored as a 60-character string such as `$2a$10$N9qo8uLO...`. At login, BCrypt checks what she typed against it. If the database leaks, attackers get only hashes, and every guess costs them real computing time."
       }
     ]
   },
   {
     "takeaways": [
-      "Authentication checks identity; failing it gives `401 Unauthorized`.",
-      "Authorization checks permissions; failing it gives `403 Forbidden`.",
-      "A filter chain checks each request before your controller; the user lives in the `SecurityContext`."
+      "**Authentication** checks who you are; failing it gives `401 Unauthorized`.",
+      "**Authorization** checks what you may do; failing it gives `403 Forbidden`.",
+      "Filters check each request before your controller; the logged-in user is kept in the `SecurityContext`."
     ],
     "check": {
       "q": "Ana is logged in but isn't allowed to delete orders. She tries anyway — `401` or `403`?",
-      "a": "`403 Forbidden` — her identity is known; she just lacks permission."
+      "a": "`403 Forbidden` — Spring knows who she is; she just doesn't have permission."
     },
-    "watchOut": "Despite its name, `401 Unauthorized` means \"not authenticated\"; `403` is the \"not allowed\" code.",
+    "watchOut": "Despite its name, `401 Unauthorized` means \"we don't know who you are\". The \"you're not allowed\" code is `403`.",
     "context": [
       {
+        "term": "Authentication vs authorization",
+        "explain": "Two separate checks, always in this order:\n\n1. **Authentication** — *who are you?* Proving your identity with a password or token. Fail it and you get `401`.\n2. **Authorization** — *what are you allowed to do?* Checking your permissions for this action. Fail it and you get `403`.",
+        "analogy": "At an airport, the passport check is authentication — it proves you're Ana. The boarding gate is authorization — Ana is real, but she can only board the flight on her ticket. A valid passport doesn't get you onto every plane.",
+        "example": "Ana logs in with the right password (authenticated). She calls `DELETE /api/orders/7`, which needs `ADMIN`. She's only a `USER`, so authorization fails: `403 Forbidden`."
+      },
+      {
         "term": "Filter chain",
-        "explain": "A filter is code that runs on every request before it reaches your controller, and can inspect, change or reject it. Several filters in a row form a chain.",
+        "explain": "A **filter** is code that runs on every request *before* it reaches your controller. It can look at the request, add information to it, or reject it.\n\nSeveral filters in a row form a **chain**. The request has to pass each one in turn; any of them can stop it.",
+        "analogy": "Like the security line at a concert: ticket scan, then bag check, then wristband check. Fail any station and you're turned away — you never reach the stage (your controller).",
         "example": "`DELETE /api/orders/7` arrives. One filter reads the JWT and identifies Ana; a later one checks whether Ana has the `ADMIN` role. If either check fails, the request stops right there and never reaches the controller."
       },
       {
         "term": "`SecurityContext`",
-        "explain": "Where Spring Security keeps the user logged in for the current request, so any code handling that request can ask who it is.",
+        "explain": "The `SecurityContext` is where Spring Security keeps the logged-in user for the current request.\n\nOnce a filter has worked out who's calling, any code handling that request can ask \"who is this?\" without checking the token again.",
         "code": "Authentication auth = SecurityContextHolder.getContext().getAuthentication();\nString username = auth.getName();   // e.g. \"ana\""
       }
     ]
   },
   {
     "takeaways": [
-      "Declare a `SecurityFilterChain` bean and describe the rules with `authorizeHttpRequests`.",
-      "Rules are checked in order, so specific paths go before general ones.",
-      "Stateless REST APIs usually disable CSRF and sessions, and use a token such as a JWT."
+      "Declare a `SecurityFilterChain` bean and write the rules inside `authorizeHttpRequests`.",
+      "Rules are checked top to bottom and the first match wins, so put specific paths first.",
+      "Stateless REST APIs usually turn off CSRF and sessions, and use a token such as a JWT."
     ],
     "check": {
       "q": "With this config, who can call `GET /api/public/info`? Who can call `DELETE /api/orders/7`?",
       "a": "Anyone can call the public path; only users with the `ADMIN` role can make the delete."
     },
+    "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean instead.",
     "context": [
       {
         "term": "CSRF",
-        "explain": "Cross-Site Request Forgery: a malicious site makes your browser send a request to another site where you're logged in, riding on your session cookie. APIs that use tokens instead of cookies aren't exposed this way.",
+        "explain": "**CSRF** (Cross-Site Request Forgery) is an attack where a harmful website makes *your* browser send a request to another site where you're logged in.\n\nIt works because the browser attaches that site's login cookie automatically. APIs that use a token in a header instead of cookies aren't exposed, because the browser never adds that header by itself.",
+        "analogy": "Imagine your house key works just by you standing near the door. A stranger could push you towards your own door and walk in behind you. CSRF is that push: the site sees your key, so it lets the request in.",
         "example": "Bo is logged in to his bank in one tab. He opens a malicious page that silently submits a transfer form to the bank. His browser attaches the bank's session cookie automatically, so without CSRF protection the bank sees a genuine-looking request from Bo."
       },
       {
         "term": "Stateless API",
-        "explain": "The server keeps no memory of the user between requests; each request carries everything needed to prove who's calling — here, a token.",
+        "explain": "A **stateless** API keeps no memory of the user between requests. Every request brings everything needed to prove who's calling — here, a token.\n\nThat means any server in a group can handle any request, because none of them needs to remember earlier ones.",
         "example": "With sessions, the server remembers Ana after login and finds her by cookie. A stateless API remembers nothing: every request brings Ana's JWT, and any server in the cluster can verify it on its own."
       },
       {
         "term": "`/**` path pattern",
-        "explain": "`/api/public/**` matches `/api/public` and everything beneath it, however many levels deep.",
+        "explain": "In a path pattern, `**` means \"anything below here, any number of levels deep\".\n\nSo `/api/public/**` matches `/api/public` itself and every path that starts with it.",
         "example": "`/api/public/**` matches `/api/public/info` and `/api/public/docs/v1/intro`, but not `/api/orders` — that path isn't under `/api/public`."
+      },
+      {
+        "term": "First match wins",
+        "explain": "Spring checks the rules from top to bottom and stops at the **first** one that matches the request.\n\nSo a broad rule placed early swallows the specific rules below it — they're never reached. Put narrow rules (one path, one method) first and broad ones like `anyRequest()` last.",
+        "example": "If `.requestMatchers(\"/api/**\").authenticated()` came first, a logged-in `USER` calling `DELETE /api/orders/7` would match it and be let through. The `hasRole(\"ADMIN\")` rule below it would never be checked."
       }
-    ],
-    "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean."
+    ]
   },
   {
     "takeaways": [
-      "Users load through a `UserDetailsService`; passwords are checked by a `PasswordEncoder`.",
+      "Spring loads users through a `UserDetailsService` and checks passwords with a `PasswordEncoder`.",
       "Always store passwords hashed with `BCryptPasswordEncoder` — never as plain text.",
-      "Roles are authorities prefixed `ROLE_`: `hasRole(\"ADMIN\")` checks for `ROLE_ADMIN`."
+      "Roles are permissions starting with `ROLE_`: `hasRole(\"ADMIN\")` looks for `ROLE_ADMIN`."
     ],
     "check": {
       "q": "A user has the authority `ROLE_ADMIN`. Do `hasRole(\"ADMIN\")` and `hasAuthority(\"ROLE_ADMIN\")` both pass?",
-      "a": "Yes — `hasRole` adds the `ROLE_` prefix itself, while `hasAuthority` takes the full name."
+      "a": "Yes — `hasRole` adds the `ROLE_` prefix itself, while `hasAuthority` needs the full name."
     },
     "context": [
       {
         "term": "Authority",
-        "explain": "A single permission string attached to a user, like `ROLE_ADMIN` or `orders:read`. A role is simply an authority whose name starts with `ROLE_`.",
+        "explain": "An **authority** is one permission label attached to a user, like `ROLE_ADMIN` or `orders:read`.\n\nA **role** is simply an authority whose name starts with `ROLE_`. `hasRole(\"ADMIN\")` adds that prefix for you; `hasAuthority` expects you to write the whole name.",
         "code": "UserDetails ana = User.withUsername(\"ana\")\n    .password(encoder.encode(\"s3cret\"))\n    .roles(\"ADMIN\")                       // stored as the authority ROLE_ADMIN\n    .build();\nSystem.out.println(ana.getAuthorities()); // [ROLE_ADMIN]"
       },
       {
         "term": "`UserDetailsService`",
-        "explain": "The interface Spring Security calls at login to load a user by username. You implement it to read users from your own database.",
+        "explain": "`UserDetailsService` is the interface Spring Security calls at login to load a user by their username.\n\nYou write a class that implements it and reads the user — username, password hash, roles — from your own database.",
         "code": "@Service\npublic class DbUserDetailsService implements UserDetailsService {\n    private final UserRepository users;\n\n    public DbUserDetailsService(UserRepository users) {\n        this.users = users;\n    }\n\n    @Override\n    public UserDetails loadUserByUsername(String username) {\n        return users.findByUsername(username)   // returns an AppUser that implements UserDetails\n            .orElseThrow(() -> new UsernameNotFoundException(username));\n    }\n}"
       },
       {
         "term": "Salt",
-        "explain": "Random data BCrypt mixes into each password before hashing and stores inside the hash. The same password gives a different hash every time, yet `matches` can still check it.",
+        "explain": "A **salt** is a random value BCrypt mixes into each password before hashing, and stores inside the hash.\n\nBecause of it, the same password gives a different hash every time — so you can't tell that two users share a password. `matches` still works, because it reads the salt back out of the stored hash.",
+        "analogy": "Like two people ordering the same pizza, but the chef adds a random secret topping to each. The pizzas now look different, even though the base order was identical.",
         "example": "Ana and Bo both choose `s3cret`. Without salt their stored hashes would be identical, revealing they share a password. With BCrypt, each hash carries its own random salt, so the two stored values look completely different — and each still verifies."
       }
     ]
@@ -106,38 +122,48 @@
   {
     "takeaways": [
       "`@EnableMethodSecurity` switches on security checks for individual methods.",
-      "`@PreAuthorize` holds a SpEL expression checked before the method runs.",
-      "Expressions can compare method arguments — e.g. users may only read their own data."
+      "`@PreAuthorize` holds a rule (written in SpEL) that is checked before the method runs.",
+      "The rule can use the method's arguments — e.g. users may only read their own account."
     ],
     "check": {
       "q": "Ana (`authentication.name` is `\"ana\"`) calls `getAccount(\"bo\")`. What happens?",
       "a": "Access is denied — `#username == authentication.name` is false, so the method never runs."
     },
+    "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone.",
     "context": [
       {
         "term": "SpEL",
-        "explain": "Spring Expression Language: small expressions written inside annotation strings that Spring evaluates while the app runs. In `@PreAuthorize`, `#username` means the method parameter and `authentication` means the current login.",
+        "explain": "**SpEL** (Spring Expression Language) is a mini-language for small expressions written inside annotation text. Spring works them out while the app runs.\n\nIn `@PreAuthorize`:\n\n- `#username` means the method's `username` parameter\n- `authentication` means the user who is currently logged in",
         "example": "Ana calls `getAccount(\"ana\")`: the expression becomes `\"ana\" == \"ana\"`, which is true, so the method runs. Bo calls `getAccount(\"ana\")`: it becomes `\"ana\" == \"bo\"`, which is false, so Spring blocks the call with an access-denied error."
+      },
+      {
+        "term": "Method security uses a proxy",
+        "explain": "Like `@Transactional`, `@PreAuthorize` works through a **proxy** — a wrapper Spring puts around your bean that runs the check before passing the call on.\n\nA call from one method to another *inside the same class* never goes through that wrapper, so the check is skipped.",
+        "example": "A controller calls `accountService.closeAccount(7)` → the proxy checks for `ADMIN` first. But if another method inside `AccountService` calls `this.closeAccount(7)`, no check happens at all."
       }
-    ],
-    "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone."
+    ]
   },
   {
     "takeaways": [
       "`anyRequest()` must be the last rule, or Spring refuses to start.",
-      "Write `hasRole(\"ADMIN\")`; `hasRole` adds the `ROLE_` prefix itself.",
-      "Disable CSRF only for stateless token APIs; answer `401`, not `403`, when nobody is logged in."
+      "Write `hasRole(\"ADMIN\")`, not `hasRole(\"ROLE_ADMIN\")` — `hasRole` adds the prefix itself.",
+      "Turn off CSRF only for token-based APIs; reply `401`, not `403`, when nobody is logged in."
     ],
     "check": {
       "q": "Why does `hasRole(\"ROLE_ADMIN\")` in `authorizeHttpRequests` stop the app starting?",
       "a": "`hasRole` adds `ROLE_` itself, so Spring rejects a name that already starts with it."
     },
-    "watchOut": "Disabling CSRF on a browser app that logs users in with session cookies leaves it open to forged requests.",
+    "watchOut": "Turning off CSRF on a browser app that keeps users logged in with session cookies lets other sites send requests as your users.",
     "context": [
       {
         "term": "Session cookie",
-        "explain": "A small value the browser stores after login and sends automatically with every request to that site, so the server knows who you are.",
+        "explain": "A **session cookie** is a small value the browser saves after you log in. It then sends it automatically with every request to that site, so the server remembers who you are.\n\nThat \"automatically\" is the weak spot: the browser sends it even when another site triggered the request — which is exactly what CSRF exploits.",
         "example": "Ana logs in and the server replies with `Set-Cookie: SESSION=abc123`. From then on, her browser adds `Cookie: SESSION=abc123` to every request to that site — automatically, even ones triggered by another site. That automatic sending is what CSRF exploits."
+      },
+      {
+        "term": "Why `401` vs `403` matters",
+        "explain": "Front-end apps react differently to the two codes:\n\n- `401` → \"you're not logged in\" → the app sends the user to the login page.\n- `403` → \"you're logged in but not allowed\" → the app shows an \"access denied\" message.\n\nSend `403` to someone who simply isn't logged in, and they see \"access denied\" but are never offered the chance to sign in.",
+        "example": "Ana's login expired overnight. She clicks \"My orders\". With a correct `401`, the app takes her to the login page. With a wrong `403`, she gets \"You don't have permission\" and is stuck."
       }
     ]
   }

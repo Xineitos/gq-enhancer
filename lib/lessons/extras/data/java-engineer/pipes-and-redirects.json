@@ -1,45 +1,57 @@
 [
   {
     "takeaways": [
-      "Each Unix tool does one small job; pipes chain them into one-liners.",
-      "Redirects control where output and errors go.",
-      "The GQ focuses on redirect operators and the order of `2>&1`."
+      "Each Unix tool does one small job; pipes chain them into one-line commands.",
+      "Redirects decide where normal output and error messages end up.",
+      "The GQ focuses on the redirect symbols and the order of `2>&1`."
     ],
     "check": {
-      "q": "A script's errors should go to one file and normal output to another. Pipes or redirects?",
-      "a": "Redirects — `> out.log 2> err.log` sends each stream to its own file."
+      "q": "A script's errors should go to one file and its normal output to another. Pipes or redirects?",
+      "a": "Redirects — `> out.log 2> err.log` sends each kind of output to its own file."
     },
     "context": [
       {
+        "term": "One small job per tool",
+        "explain": "Unix tools are deliberately simple: `grep` finds lines, `sort` sorts them, `wc` counts them. None of them does everything.\n\nPipes and redirects are the glue. You combine small tools into a chain that does exactly what you need, instead of hunting for one giant program.",
+        "analogy": "Like LEGO bricks. Each brick is plain on its own, but snap a few together and you can build almost anything. A pipe is the click between two bricks.",
+        "code": "printf \"ERROR a\\nINFO b\\nERROR c\\n\" > app.log\ngrep ERROR app.log | wc -l    # 2  (grep finds, wc counts)"
+      },
+      {
         "term": "Cron job output",
-        "explain": "`cron` runs scheduled commands with no terminal attached. Anything they print is typically emailed to the user or lost, so jobs usually redirect output to a log or to `/dev/null`.",
+        "explain": "`cron` runs scheduled commands in the background, with no terminal for them to print to.\n\nAnything they print is usually emailed to the user or simply lost. So cron jobs normally redirect their output to a log file, or throw it away with `/dev/null`.",
         "code": "# crontab line: run every night at 01:00, keep a log of each run\n0 1 * * *   /opt/scripts/cleanup.sh >> /var/log/cleanup.log 2>&1\n# or discard all output entirely\n0 1 * * *   /opt/scripts/cleanup.sh > /dev/null 2>&1"
       }
     ]
   },
   {
     "takeaways": [
-      "Every process has stdin (0), stdout (1) and stderr (2).",
-      "By default stdin is the keyboard; stdout and stderr go to the terminal.",
-      "Redirecting only stdout still leaves errors on screen."
+      "Every process has three streams: stdin (0), stdout (1) and stderr (2).",
+      "By default stdin is the keyboard; stdout and stderr both go to the screen.",
+      "Redirecting only stdout still leaves error messages on screen."
     ],
     "check": {
       "q": "You run `ls good.txt missing.txt > out.txt`. What still appears on screen?",
-      "a": "The error about `missing.txt` — it goes to stderr, which wasn't redirected."
+      "a": "The error about `missing.txt` — errors go to stderr, and only stdout was redirected."
     },
     "context": [
       {
+        "term": "stdin, stdout, stderr",
+        "explain": "Every running program gets three ready-made channels:\n\n- **stdin** (standard input) — where it reads data from\n- **stdout** (standard output) — where it writes normal results\n- **stderr** (standard error) — where it writes error messages\n\nKeeping errors on a separate channel means you can save the results to a file and still see the problems on screen.",
+        "analogy": "Think of a kitchen sink: one tap brings water in (stdin), and there are two separate drains — one for clean water (stdout) and one for waste (stderr). You can plumb each drain to a different place.",
+        "code": "touch good.txt\nls good.txt missing.txt > out.txt\n# ls: cannot access 'missing.txt': No such file or directory   ← stderr, still on screen\ncat out.txt    # good.txt   ← stdout went to the file"
+      },
+      {
         "term": "File descriptor",
-        "explain": "A small number a process uses to refer to an open input or output channel. 0, 1 and 2 are always stdin, stdout and stderr — which is why redirects are written `2>` or `1>`.",
+        "explain": "A **file descriptor** is just a small number a program uses to name one of its open channels.\n\n0, 1 and 2 are always stdin, stdout and stderr. That's why redirects are written with numbers, like `2>` for \"send stderr\" or `1>` for \"send stdout\".",
         "code": "touch good.txt\nls good.txt missing.txt 1> out.txt 2> err.txt\ncat out.txt    # good.txt\ncat err.txt    # ls: cannot access 'missing.txt': No such file or directory"
       }
     ]
   },
   {
     "takeaways": [
-      "`>` overwrites a file with stdout; `>>` appends.",
-      "`2>` redirects stderr; `<` feeds a file into stdin.",
-      "`&>` sends both streams to one file; `/dev/null` discards output."
+      "`>` overwrites a file with the output; `>>` adds to the end.",
+      "`2>` sends errors to a file; `<` feeds a file in as input.",
+      "`&>` sends both kinds of output to one file; `/dev/null` throws output away."
     ],
     "check": {
       "q": "You run `echo a > f.txt` then `echo b > f.txt`. What does `f.txt` contain?",
@@ -48,35 +60,47 @@
     "context": [
       {
         "term": "Overwrite vs append",
-        "explain": "`>` empties the file first and writes fresh content. `>>` adds to the end and keeps what was already there — what you want for logs.",
+        "explain": "`>` empties the file first, then writes the new output. Whatever was there before is gone.\n\n`>>` adds the new output to the end and keeps what was already there. That's what you want for log files that build up over time.",
+        "analogy": "`>` is wiping a whiteboard clean before writing. `>>` is writing on the next empty line of a notebook.",
         "code": "echo \"run 1\" > run.log\necho \"run 2\" > run.log\ncat run.log      # run 2\necho \"run 3\" >> run.log\ncat run.log      # run 2\n                 # run 3"
+      },
+      {
+        "term": "`/dev/null`",
+        "explain": "`/dev/null` is a special file that swallows anything written to it and keeps nothing.\n\nRedirect output there when you don't want to see it — for example a chatty command whose only useful result is whether it worked.",
+        "code": "echo \"noise\" > /dev/null       # prints nothing\nls missing.txt 2> /dev/null    # error hidden too\necho $?                        # 2  (the failure is still reported)"
       }
     ]
   },
   {
     "takeaways": [
-      "`2>&1` points stderr wherever stdout points right now.",
-      "Redirects are processed left to right.",
+      "`2>&1` sends stderr wherever stdout is pointing *at that moment*.",
+      "Redirects are applied from left to right.",
       "`> out.log 2>&1` captures both; `2>&1 > out.log` leaves errors on screen."
     ],
     "check": {
       "q": "Where do errors go with `./job.sh 2>&1 > out.log`?",
-      "a": "To the terminal — stderr copied stdout's target (the terminal) before stdout moved to the file."
+      "a": "To the screen. stderr copied stdout's target (the screen) before stdout was moved to the file."
     },
-    "watchOut": "Put `2>&1` after the file redirect: `> out.log 2>&1`, not before it.",
+    "watchOut": "Put `2>&1` after the file redirect: `> out.log 2>&1`. Written first, it copies the screen as the target, so errors never reach the file.",
     "context": [
       {
+        "term": "Why order matters",
+        "explain": "`2>&1` doesn't create a permanent link between the two streams. It copies stdout's destination **at that moment**.\n\n1. In `> out.log 2>&1`, stdout is first pointed at the file, then stderr copies that — both go to the file.\n2. In `2>&1 > out.log`, stderr copies stdout while it still points at the screen. Then only stdout moves to the file.",
+        "analogy": "You tell a friend \"post my letters wherever my sister's go\". If your sister has already moved house, your letters follow her new address. If she moves afterwards, your letters keep going to the old one.",
+        "code": "touch good.txt\nls good.txt missing.txt > a.log 2>&1   # nothing on screen\nls good.txt missing.txt 2>&1 > b.log   # ls: cannot access 'missing.txt'...  (on screen)"
+      },
+      {
         "term": "Why the `&` in `2>&1`",
-        "explain": "The `&` says \"1 is a file descriptor, not a filename\". Without it, `2>1` sends errors into a new file literally named `1`.",
+        "explain": "The `&` tells the shell that `1` means file descriptor 1 (stdout), not a file called \"1\".\n\nLeave it out and `2>1` quietly creates a new file literally named `1` and puts the errors in it.",
         "code": "ls missing.txt 2>1\nls               # 1   ← a file called \"1\" was created\ncat 1            # ls: cannot access 'missing.txt': No such file or directory"
       }
     ]
   },
   {
     "takeaways": [
-      "`|` connects one command's stdout to the next command's stdin.",
-      "Only stdout goes through a pipe; add `2>&1` or `|&` for stderr.",
-      "`tee` saves its input to a file and passes it on."
+      "`|` sends one command's stdout into the next command's stdin.",
+      "Only stdout goes through a pipe; add `2>&1` or `|&` to include errors.",
+      "`tee` saves its input to a file and passes it on at the same time."
     ],
     "check": {
       "q": "`./deploy.sh | tee deploy.log` — will error messages be in `deploy.log`?",
@@ -84,37 +108,43 @@
     },
     "context": [
       {
+        "term": "Reading a long pipeline",
+        "explain": "Read a pipeline left to right, one step at a time. Each command gets the previous one's output:\n\n1. `grep ERROR app.log` — keep only error lines\n2. `awk '{print $5}'` — keep only column 5 (the error code)\n3. `sort` — put equal codes next to each other\n4. `uniq -c` — collapse repeats into one line with a count\n5. `sort -rn` — sort by that count, biggest first\n6. `head -3` — keep the top 3",
+        "code": "printf \"E1\\nE2\\nE1\\nE3\\nE1\\nE2\\n\" > codes.txt\nsort codes.txt | uniq -c | sort -rn | head -2\n#       3 E1\n#       2 E2"
+      },
+      {
         "term": "Errors and pipes",
-        "explain": "A pipe only carries stdout. Error messages skip the pipe and go straight to the terminal unless you merge them in first with `2>&1` (or bash's shorthand `|&`).",
+        "explain": "A pipe only carries stdout. Error messages skip it and go straight to the screen.\n\nTo send errors down the pipe too, merge them into stdout first with `2>&1` (or bash's shortcut `|&`).",
         "code": "touch good.txt\nls good.txt missing.txt | wc -l         # 1  (error shown on screen, not counted)\nls good.txt missing.txt 2>&1 | wc -l    # 2  (both lines counted)"
       },
       {
         "term": "`tee`",
-        "explain": "Named after a T-shaped pipe fitting: it sends its input two ways — into a file and on to standard output — so you can watch and save at once.",
+        "explain": "`tee` is named after a T-shaped plumbing joint. Whatever flows in goes out two ways: into a file, and on to the screen (or the next command).\n\nSo you can watch a long job's output live and keep a copy of it at the same time.",
         "code": "echo \"deploy ok\" | tee deploy.log    # deploy ok  (shown on screen)\ncat deploy.log                       # deploy ok  (and saved)"
       }
     ]
   },
   {
     "takeaways": [
-      "`>` instead of `>>` wipes the existing file.",
-      "`sort file > file` empties the file before `sort` reads it.",
-      "A pipeline's exit code is the last command's unless `pipefail` is set."
+      "Typing `>` instead of `>>` wipes the existing file.",
+      "`sort file > file` empties the file before `sort` gets to read it.",
+      "A pipeline reports the last command's exit code unless `pipefail` is set."
     ],
     "check": {
       "q": "`grep x missing.txt | sort` — is the pipeline's exit code success or failure, by default?",
-      "a": "Success (0) — it's `sort`'s exit code. With `set -o pipefail`, the failing `grep` makes it non-zero."
+      "a": "Success (0) — it reports `sort`'s exit code. With `set -o pipefail`, the failed `grep` makes it non-zero."
     },
-    "watchOut": "Never redirect a command's output onto the same file it's reading — write to a new file, then `mv` it.",
+    "watchOut": "Never redirect output onto the file the command is reading — the shell empties it first. Write to a new file, then `mv` it over.",
     "context": [
       {
         "term": "Truncate",
-        "explain": "To cut a file down to zero length. The shell sets up `> file` — truncating it — before the command even starts, so the command then reads an empty file.",
+        "explain": "To **truncate** a file means to cut it down to nothing.\n\nThe shell sets up `> file` *before* the command starts, and that step empties the file. So when `sort` finally opens it to read, there's nothing left.",
+        "analogy": "Like clearing the table before the cook has picked up the ingredients from it. By the time they reach for them, they're already in the bin.",
         "code": "printf \"b\\na\\n\" > data.txt\nsort data.txt > data.txt\ncat data.txt | wc -l      # 0  — emptied before sort could read it"
       },
       {
         "term": "`pipefail`",
-        "explain": "A shell option that makes a pipeline report failure if any command in it fails — not just the last one. It stops scripts carrying on after a broken first stage.",
+        "explain": "Normally a pipeline only reports whether its **last** command worked. A failure earlier in the chain is hidden.\n\n`set -o pipefail` changes that: if any command in the pipeline fails, the whole pipeline counts as failed. Scripts then stop instead of carrying on with bad data.",
         "code": "grep x missing.txt 2> /dev/null | sort; echo $?   # 0\nset -o pipefail\ngrep x missing.txt 2> /dev/null | sort; echo $?   # 2"
       }
     ]

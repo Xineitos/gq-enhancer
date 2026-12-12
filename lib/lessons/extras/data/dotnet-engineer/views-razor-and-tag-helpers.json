@@ -1,145 +1,185 @@
 [
   {
     "takeaways": [
-      "Razor views turn your models into HTML.",
-      "Layouts, partials, view components and tag helpers keep markup consistent and reusable.",
-      "Write shared pieces once and use them across hundreds of pages."
+      "Razor views turn your C# data into the HTML page the user sees.",
+      "Layouts, partials, view components and tag helpers keep pages consistent and reusable.",
+      "Write shared pieces once and reuse them across hundreds of pages."
     ],
     "check": {
       "q": "The header, navigation and footer must appear on every page. Which Razor feature provides them once?",
-      "a": "A layout — `_Layout.cshtml` wraps every view in the shared page shell."
+      "a": "A layout — `_Layout.cshtml` wraps every view in the shared page frame."
     },
     "context": [
       {
+        "term": "Razor view",
+        "explain": "A **Razor view** is a `.cshtml` file: mostly ordinary HTML, with small bits of C# (starting with `@`) that fill in the data.\n\nWhen a request comes in, the server runs that C#, swaps in the real values, and sends plain HTML to the browser. The browser never sees the C#.",
+        "analogy": "Like a mail-merge letter: \"Dear @Name, your order of @Total has shipped.\" The template is written once, and each customer gets a finished letter with their own details filled in.",
+        "code": "@* Greeting.cshtml *@\n<p>Hello, @Model.Name! You have @Model.Items items.</p>\n\n<!-- what the browser receives: -->\n<p>Hello, Ana! You have 3 items.</p>"
+      },
+      {
         "term": "Markup",
-        "explain": "The HTML tags that describe a page's structure — headings, lists, forms, links. A Razor view is mostly markup with a little C# mixed in to fill in the data.",
+        "explain": "**Markup** means the HTML tags that describe a page's structure — headings, lists, forms, links.\n\nA Razor view is mostly markup, with a little C# mixed in to fill in the data.",
         "code": "<h1>Products</h1>\n<ul>\n    <li>Headphones</li>\n    <li>Keyboard</li>\n</ul>"
       },
       {
         "term": "Model (in a view)",
-        "explain": "The object a controller hands to a view, holding the data the page shows. The view reads it to fill in names, prices and lists.",
+        "explain": "The **model** is the object a controller hands to a view. It holds the data the page needs to show.\n\nInside the view you reach it as `Model` — for example `@Model.Name` prints the product's name.",
         "code": "// Controller: pass the model to the view\npublic IActionResult Details(int id)\n{\n    var product = new Product { Name = \"Headphones\", Price = 59m };\n    return View(product);   // the view's Model is now this product\n}\n\n@* Details.cshtml *@\n<h1>@Model.Name</h1>"
       }
     ]
   },
   {
     "takeaways": [
-      "Razor mixes C# into HTML with `@`; `@model` declares the view's model type.",
-      "`@expression` writes a value; `@{ }` holds code; `@if` and `@foreach` control markup.",
-      "Output is HTML-encoded by default, protecting against XSS."
+      "Razor mixes C# into HTML with `@`; `@model` says what type of data the view gets.",
+      "`@something` prints a value; `@{ }` holds plain code; `@if` and `@foreach` decide what HTML appears.",
+      "Printed values are made safe (HTML-encoded) by default, which blocks XSS."
     ],
     "check": {
       "q": "A product name is `<b>Sale</b>`. What does `@p.Name` show on the page?",
-      "a": "The literal text `<b>Sale</b>` — Razor encodes it, so it isn't treated as HTML."
+      "a": "The text `<b>Sale</b>` exactly as typed — Razor encodes it, so it isn't treated as HTML."
     },
     "context": [
       {
+        "term": "Razor `@` syntax",
+        "explain": "The `@` sign switches from HTML into C#:\n\n- `@Model.Title` — print a value into the page\n- `@{ var total = 5; }` — run some code without printing anything\n- `@if (...) { }` and `@foreach (...) { }` — show HTML only when a condition is true, or once per item\n- `@* ... *@` — a comment that never reaches the browser",
+        "code": "@{ var items = new[] { \"Pen\", \"Ink\" }; }\n<ul>\n@foreach (var item in items)\n{\n    <li>@item</li>\n}\n</ul>\n<!-- renders: <li>Pen</li> <li>Ink</li> -->"
+      },
+      {
         "term": "Strongly typed view",
-        "explain": "A view that declares its model's type with `@model`. The compiler then knows what `Model` contains, so typos like `@Model.Nmae` become build errors and the editor offers IntelliSense suggestions.",
-        "code": "@model Product\n\n<h1>@Model.Name</h1>     @* checked at compile time *@\n@* <p>@Model.Nmae</p>   would be an error: no such property *@"
+        "explain": "A **strongly typed** view names its model's type at the top with `@model`.\n\nNow the compiler knows exactly what `Model` contains. A typo like `@Model.Nmae` becomes a build error, and the editor can suggest property names as you type (a feature called **IntelliSense**).",
+        "code": "@model Product\n\n<h1>@Model.Name</h1>     @* checked when the app is built *@\n@* <p>@Model.Nmae</p>   would be an error: no such property *@"
       },
       {
         "term": "HTML encoding",
-        "explain": "Replacing characters with special meaning in HTML, like `<` and `>`, with safe codes like `&lt;` and `&gt;`. The browser then shows them as text instead of running them as tags or scripts.",
+        "explain": "**HTML encoding** swaps characters that have special meaning in HTML, like `<` and `>`, for safe codes like `&lt;` and `&gt;`.\n\nThe browser then shows them as plain text instead of treating them as tags or running them as scripts.",
         "code": "using System.Net;\n\nstring name = \"<script>alert('hi')</script>\";\nConsole.WriteLine(WebUtility.HtmlEncode(name));\n// &lt;script&gt;alert(&#39;hi&#39;)&lt;/script&gt;"
       },
       {
         "term": "XSS (cross-site scripting)",
-        "explain": "An attack where someone gets their own JavaScript to run in other users' browsers, usually by saving it as text — a review, a username — that a page outputs without encoding. It can steal sessions or act as the victim.",
-        "example": "An attacker posts a product review containing `<script>` that sends `document.cookie` to their server. If the review page outputs it unencoded, every shopper who reads that review runs the script. With Razor's default encoding, they just see the script as harmless text."
+        "explain": "**XSS** is an attack where someone gets their own JavaScript to run in other people's browsers.\n\nUsually they save it as ordinary-looking text — a review, a username — and a page prints it without encoding. The script can then steal logins or act as the victim.",
+        "analogy": "Like a noticeboard where anyone can pin a note. If staff read every note aloud as an instruction, one note saying \"open the safe\" gets obeyed. Encoding means notes are only ever read out as notes, never followed.",
+        "example": "An attacker posts a product review containing a `<script>` tag that sends the reader's cookies to their server.\n\n- Printed unencoded: every shopper who opens the review runs the script.\n- Printed with Razor's default `@`: shoppers just see the script as harmless text."
       }
     ]
   },
   {
     "takeaways": [
-      "A layout holds the shared page shell; `@RenderBody()` marks where each view goes.",
-      "`_ViewStart` sets the default layout; `_ViewImports` holds shared `@using`s and tag helper registrations.",
-      "Views fill named slots, like page-specific scripts, with `@section`."
+      "A layout holds the shared page frame; `@RenderBody()` marks where each view's content goes.",
+      "`_ViewStart` picks the default layout; `_ViewImports` holds shared `@using` lines and tag helper setup.",
+      "Views can fill named slots in the layout, like page-specific scripts, with `@section`."
     ],
     "check": {
       "q": "Only the gallery page needs `gallery.js`. How does it get into the layout's `Scripts` slot?",
-      "a": "The view puts the `<script>` inside `@section Scripts { }`; the layout renders it with `RenderSectionAsync`."
+      "a": "The view puts the `<script>` inside `@section Scripts { }`; the layout prints it with `RenderSectionAsync`."
     },
-    "watchOut": "`required: false` matters — without it, every view lacking that section throws an error.",
+    "watchOut": "`required: false` matters — without it, any view that doesn't fill that section causes an error.",
     "context": [
       {
-        "term": "Page shell",
-        "explain": "The parts of the HTML that stay the same on every page — `<head>`, header, navigation, footer. Only the main content in the middle changes from page to page.",
+        "term": "Layout and page shell",
+        "explain": "The **page shell** is the HTML that stays the same on every page — the `<head>`, header, navigation and footer. Only the main content in the middle changes.\n\nA **layout** file holds that shell once. `@RenderBody()` marks the gap where each page's own content is dropped in.",
+        "analogy": "Company letterhead paper. The logo, address and footer are pre-printed on every sheet; you only write the letter in the middle. Change the letterhead once and every new letter has the new design.",
         "code": "<!-- _Layout.cshtml -->\n<html>\n<head><title>Shop</title></head>\n<body>\n    <nav>Home | Products | Cart</nav>   <!-- same everywhere -->\n    <main>@RenderBody()</main>          <!-- each view's content -->\n    <footer>© Shop</footer>              <!-- same everywhere -->\n</body>\n</html>"
       },
       {
-        "term": "`@using` directive",
-        "explain": "Imports a namespace so its types can be used by short name, like `using` at the top of a C# file. Putting it in `_ViewImports.cshtml` applies it to every view in the folder.",
-        "code": "@* _ViewImports.cshtml *@\n@using MyShop.Models\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n\n@* now any view can write @model Product instead of MyShop.Models.Product *@"
+        "term": "Sections (`@section`)",
+        "explain": "A **section** is an extra, named slot in the layout — for example `Scripts` near the bottom of the page.\n\nThe layout says where the slot is with `RenderSectionAsync(\"Scripts\", required: false)`. A view that needs something there wraps it in `@section Scripts { }`. Views that don't need it can leave it out, because it's not required.",
+        "code": "<!-- _Layout.cshtml -->\n<main>@RenderBody()</main>\n@await RenderSectionAsync(\"Scripts\", required: false)\n\n<!-- Gallery.cshtml -->\n@section Scripts {\n    <script src=\"~/js/gallery.js\"></script>\n}"
+      },
+      {
+        "term": "`_ViewStart` and `_ViewImports`",
+        "explain": "Two special files that apply to every view in their folder (and the folders below it):\n\n- `_ViewStart.cshtml` runs before each view — usually just to set which layout to use.\n- `_ViewImports.cshtml` holds shared `@using` lines (so views can use short type names) and `@addTagHelper` lines (which switch tag helpers on).",
+        "code": "@* _ViewStart.cshtml *@\n@{ Layout = \"_Layout\"; }\n\n@* _ViewImports.cshtml *@\n@using MyShop.Models\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n\n@* now any view can write @model Product instead of MyShop.Models.Product *@"
       }
     ]
   },
   {
     "takeaways": [
-      "A partial view is reusable markup rendered with data you pass in.",
-      "A view component is a mini controller with its own logic, injected services and view.",
-      "Use view components for self-contained widgets that need their own data."
+      "A partial view is a reusable piece of HTML that shows the data you hand it.",
+      "A view component is like a mini controller: it has its own code, services and view.",
+      "Use view components for self-contained page parts that must fetch their own data."
     ],
     "check": {
       "q": "A cart summary in the header needs data the page's model doesn't have. Partial or view component?",
-      "a": "A view component — it can inject a service and load its own data."
+      "a": "A view component — it can ask for a service and load the cart data itself."
     },
     "context": [
       {
+        "term": "Partial view vs view component",
+        "explain": "Both are reusable chunks of a page. The difference is **where the data comes from**:\n\n- A **partial view** only displays what you pass in, like `<partial name=\"_ProductCard\" model=\"p\" />`. It has no code of its own.\n- A **view component** is a small C# class plus a view. Its `InvokeAsync` method fetches its own data, then shows it.",
+        "analogy": "A partial is a picture frame — it makes whatever photo you give it look the same everywhere. A view component is a vending machine on the wall — it restocks itself and works on any floor, without the floor's staff bringing it anything.",
+        "example": "- Product card on search results → **partial**: the page already has the product, it just needs drawing.\n- \"Cart: 3 items\" in the header → **view component**: no page has cart data, so it loads it itself."
+      },
+      {
         "term": "Dependency injection (DI)",
-        "explain": "Instead of a class creating the services it needs, it lists them in its constructor and ASP.NET Core supplies them. This is how a view component gets an `ICartService` without building one itself.",
+        "explain": "With **dependency injection**, a class doesn't create the helpers (services) it needs. It lists them in its constructor, and ASP.NET Core hands them over when it creates the class.\n\nThat's how a view component gets an `ICartService` without building one itself — and it makes the class easy to test with a fake service.",
         "code": "public class CartSummaryViewComponent : ViewComponent\n{\n    private readonly ICartService _cart;\n\n    // ASP.NET Core passes in the registered ICartService\n    public CartSummaryViewComponent(ICartService cart)\n    {\n        _cart = cart;\n    }\n}"
       },
       {
         "term": "Widget",
-        "explain": "A small, self-contained part of a page that does one job — a cart summary, a \"recent posts\" list, a weather box. It can appear on many pages regardless of what each page is about.",
-        "example": "The header shows \"Cart: 3 items, £45.00\" on every page — the home page, a product page, the help page. None of those pages' models contain cart data, so a cart-summary view component looks up the current user's cart itself each time it's rendered."
+        "explain": "A **widget** is a small, self-contained part of a page that does one job — a cart summary, a \"recent posts\" list, a weather box.\n\nIt can appear on many different pages, whatever each page is about.",
+        "example": "The header shows \"Cart: 3 items, £45.00\" on the home page, a product page and the help page.\n\nNone of those pages' models contain cart data, so a cart-summary view component looks up the current user's cart itself each time it's shown."
       }
     ]
   },
   {
     "takeaways": [
-      "Tag helpers let server code shape HTML elements through normal-looking attributes.",
-      "`asp-for` binds a field to a model property; `asp-action` and `asp-route-*` build URLs from routes.",
-      "`<form asp-action>` adds the anti-forgery token automatically."
+      "Tag helpers let server code shape HTML elements through normal-looking `asp-` attributes.",
+      "`asp-for` links a form field to a model property; `asp-action` and `asp-route-*` build links from your routes.",
+      "`<form asp-action>` adds the anti-forgery token for you."
     ],
     "check": {
       "q": "Why use `asp-action=\"Details\" asp-route-id=\"42\"` instead of typing `href=\"/products/42\"`?",
-      "a": "The URL is generated from your routes, so it stays correct if the routes change."
+      "a": "The link is built from your routes, so it stays correct if the URLs are changed later."
     },
     "context": [
       {
+        "term": "Tag helper",
+        "explain": "A **tag helper** is C# code that runs on the server and rewrites an HTML element before it's sent. You switch it on by adding special attributes, usually starting with `asp-`.\n\nThe page still reads like normal HTML, but the server fills in the fiddly parts — correct URLs, field names, current values — for you.",
+        "analogy": "Like writing \"deliver to: Ana (Accounts)\" on an internal envelope, and the post room fills in her exact floor and desk number. You say what you mean; it works out the precise details, even if she moves desk.",
+        "code": "<a asp-controller=\"Products\" asp-action=\"Details\" asp-route-id=\"42\">Headphones</a>\n\n<!-- what the browser receives: -->\n<a href=\"/products/42\">Headphones</a>"
+      },
+      {
         "term": "What `asp-for` generates",
-        "explain": "`asp-for` reads the model property — its name, type, current value and validation attributes — and writes the matching HTML attributes for you.",
+        "explain": "`asp-for` looks at a model property — its name, type, current value and any validation rules — and writes the matching HTML attributes for you.\n\nThe `data-val` attributes are what let the browser show \"this field is required\" before the form is even sent.",
         "code": "@* model property: [Required] public string Name { get; set; } = \"Lamp\" *@\n<input asp-for=\"Name\" />\n\n<!-- rendered HTML (simplified): -->\n<input type=\"text\" id=\"Name\" name=\"Name\" value=\"Lamp\"\n       data-val=\"true\" data-val-required=\"The Name field is required.\" />"
       },
       {
         "term": "Anti-forgery token",
-        "explain": "A secret hidden value placed in each form so the server can check that a submitted form really came from its own page, not from another site. It's covered fully in the security lesson.",
+        "explain": "A secret hidden value placed inside each form. When the form is sent, the server checks it to be sure the form really came from its own page, not from another website.\n\nThe security lesson covers it fully.",
         "code": "<!-- <form asp-action=\"Create\" method=\"post\"> renders roughly: -->\n<form action=\"/products/create\" method=\"post\">\n    <!-- your fields ... -->\n    <input name=\"__RequestVerificationToken\" type=\"hidden\" value=\"CfDJ8...\" />\n</form>"
       }
     ]
   },
   {
     "takeaways": [
-      "`@Html.Raw()` skips encoding — never use it with user input.",
-      "Keep business logic and database calls out of views.",
-      "Prefer a view model over `ViewBag`; use `asp-action` over hard-coded URLs."
+      "`@Html.Raw()` skips encoding — never use it on anything a user typed.",
+      "Keep business rules and database calls out of views.",
+      "Prefer a view model over `ViewBag`, and `asp-action` over hand-typed URLs."
     ],
     "check": {
       "q": "A review is shown with `@Html.Raw(review.Text)`. What can a malicious reviewer do?",
-      "a": "Inject a `<script>` that runs in every reader's browser — XSS, because `Raw` skips encoding."
+      "a": "Add a `<script>` that runs in every reader's browser — XSS, because `Raw` skips the safety encoding."
     },
-    "watchOut": "A custom tag helper does nothing until it's registered with `@addTagHelper` in `_ViewImports.cshtml`.",
+    "watchOut": "A custom tag helper does nothing until it's switched on with `@addTagHelper` in `_ViewImports.cshtml` — the raw tag is just sent as-is.",
     "context": [
       {
+        "term": "`@Html.Raw`",
+        "explain": "`@Html.Raw(text)` prints text **without** encoding it, so any HTML inside becomes real tags on the page.\n\nIt's only safe for HTML your own code produced. Anything a user typed — reviews, names, comments — must go through normal `@` so it's encoded.",
+        "code": "@{ var review = \"<b>Great!</b>\"; }\n\n<p>@review</p>            <!-- shows: <b>Great!</b> as text -->\n<p>@Html.Raw(review)</p>  <!-- shows: Great! in bold -->"
+      },
+      {
+        "term": "Logic in views",
+        "explain": "A view's job is only to **display** data. Business rules (discounts, permissions) and database calls belong in the controller, a service or a view component.\n\nCode hidden in a view can't easily be tested, and a slow database query tucked into the HTML is hard to spot.",
+        "example": "- Bad: the view itself loops over orders and runs a database query for each customer's name.\n- Better: the controller loads orders **with** names in one query and passes a ready view model; the view just prints it."
+      },
+      {
         "term": "`ViewBag` / `ViewData`",
-        "explain": "Loose bags of values a controller can pass to a view by name. Nothing checks the names or types, so a typo just gives `null` at runtime instead of a compile error.",
+        "explain": "Loose bags of values a controller can pass to a view by name.\n\nNothing checks the names or types, so a typo just prints nothing while the app runs — no build error to warn you.",
         "code": "// Controller\nViewBag.Title = \"Products\";\n\n@* View *@\n<h1>@ViewBag.Title</h1>   @* works *@\n<h1>@ViewBag.Titel</h1>   @* typo: renders nothing, no error *@"
       },
       {
         "term": "Type safety",
-        "explain": "The compiler checking that you use values as their declared types and only access members that exist. With a typed view model, mistakes fail the build instead of showing up as blank or broken pages.",
+        "explain": "**Type safety** means the compiler checks you only use properties that really exist, with the right kind of value.\n\nWith a typed view model, a typo fails the build straight away — instead of showing up later as a blank or broken page in front of users.",
         "code": "public class ProductPageViewModel\n{\n    public string Title { get; set; } = \"\";\n    public List<Product> Products { get; set; } = new();\n}\n\n// @model ProductPageViewModel\n// @Model.Titel  → compile error, caught before release"
       }
     ]

@@ -1,160 +1,189 @@
 [
   {
     "takeaways": [
-      "In C#, `this` is always the current instance.",
-      "In JavaScript, `this` depends on how a function is called.",
-      "Passing a method as a callback often loses its `this`."
+      "In C#, `this` always means the current object.",
+      "In JavaScript, `this` depends on how a function is called, not where it's written.",
+      "Handing a method to something else to call later often loses its `this`."
     ],
     "check": {
       "q": "A class method works when called as `obj.save()` but crashes as a click handler. What changed?",
-      "a": "How it was called — as a handler it's no longer called on `obj`, so `this` isn't `obj`."
+      "a": "How it was called — the browser calls it on its own, not as `obj.save()`, so `this` is no longer `obj`."
     },
     "context": [
       {
+        "term": "`this`",
+        "explain": "`this` is a keyword that means \"the object this code is working on right now\".\n\nIn C# that's always fixed: inside a method, `this` is the object the method belongs to. In JavaScript, a normal function works it out fresh **each time it's called**, by looking at how the call was written.",
+        "analogy": "Think of the word \"here\". Its meaning depends on where the speaker is standing, not on the dictionary. JavaScript's `this` is like that — it means whoever made the call, so the same function can point at different objects.",
+        "code": "function whoAmI() { return this.name; }\n\nconst ana = { name: \"Ana\", whoAmI };\nconst bo = { name: \"Bo\", whoAmI };\nconsole.log(ana.whoAmI()); // Ana — same function...\nconsole.log(bo.whoAmI());  // Bo  — ...different this"
+      },
+      {
         "term": "Instance",
-        "explain": "One object created from a class. Each instance has its own copy of the class's data. In C#, `this` inside a method always means the instance the method belongs to.",
+        "explain": "An **instance** is one object made from a class. Each instance has its own copy of the data.\n\nTwo carts made from the same `Cart` class are two instances, each with its own items.",
         "code": "class Cart {\n  constructor(items) { this.items = items; }\n}\nconst a = new Cart(3); // one instance\nconst b = new Cart(7); // another instance\nconsole.log(a.items, b.items); // 3 7"
       },
       {
-        "term": "Click handler",
-        "explain": "A function you give to a button (or other element) so the browser can call it when the user clicks. The browser calls it — not your object — which is why `this` can change.",
-        "example": "You write button.addEventListener(\"click\", cart.checkout). When the user clicks, the browser runs checkout itself, as if it were a plain function attached to the button, so inside it this is the button rather than cart."
+        "term": "Callback and click handler",
+        "explain": "A **callback** is a function you hand to some other code so **it** can call it later — for example when a timer finishes or a button is clicked. A **click handler** is a callback for clicks.\n\nBecause the other code does the calling, it decides how the call is made — and so it decides what `this` is.",
+        "example": "You write `button.addEventListener(\"click\", cart.checkout)`.\n\nYou've only handed over the `checkout` function, not `cart`. When the user clicks, the browser runs it with `this` set to the button — so `this.items` is no longer the cart's items."
       },
       {
         "term": "Context",
-        "explain": "Here, \"context\" means the value of `this` inside a function. \"Losing context\" means `this` is no longer the object you expected.",
+        "explain": "In this lesson, **context** just means the value of `this` inside a function.\n\n\"Losing context\" means `this` has stopped being the object you expected — often it becomes `undefined`.",
         "code": "\"use strict\";\nconst user = { name: \"Ana\", hi() { return this?.name; } };\nconsole.log(user.hi());   // Ana — context is user\nconst hi = user.hi;\nconsole.log(hi());        // undefined — context lost"
       }
     ]
   },
   {
     "takeaways": [
-      "For regular functions, `this` is set at call time, not where it's written.",
+      "For normal functions, `this` is decided when the function is called, not where it's written.",
       "`obj.method()` → `obj`; plain `fn()` → `undefined` in strict mode; `new` → the new object.",
-      "Priority: `new` > `bind` > `call`/`apply` > method call."
+      "If several rules apply: `new` beats `bind`, which beats `call`/`apply`, which beats `obj.method()`."
     ],
     "check": {
       "q": "`const f = cart.count; f();` in strict mode — what is `this` inside `count`?",
-      "a": "`undefined` — `f()` is a plain call, so the `cart.` that set `this` is gone."
+      "a": "`undefined` — `f()` has nothing before the dot, so there's no `cart` to become `this`."
     },
     "context": [
       {
+        "term": "The \"left of the dot\" rule",
+        "explain": "A quick way to find `this` for a normal function: look at the call and see what's **left of the dot**.\n\n- `cart.count()` → `this` is `cart`\n- `count()` → nothing on the left, so no object (`undefined` in strict mode)\n\nWhere the function was first written doesn't matter — only how this call is written.",
+        "analogy": "A delivery driver reads the address on each parcel at the moment of delivery. The same driver goes to different houses depending on the label — and with no label, they've nowhere to go.",
+        "code": "\"use strict\";\nconst cart = { items: 3, count() { return this?.items; } };\nconsole.log(cart.count()); // 3 — cart is left of the dot\nconst count = cart.count;\nconsole.log(count());      // undefined — nothing left of the dot"
+      },
+      {
         "term": "Strict vs sloppy mode",
-        "explain": "Strict mode is a stricter set of JavaScript rules (on by default in modules and classes). Sloppy mode is the old default. In a plain function call, `this` is `undefined` in strict mode but the global object in sloppy mode.",
+        "explain": "**Strict mode** is a stricter set of JavaScript rules. It's on automatically in modules and classes, or you can turn it on with `\"use strict\"`. **Sloppy mode** is the older, more forgiving default.\n\nIn a plain function call, `this` is `undefined` in strict mode, but the global object in sloppy mode.",
         "code": "function sloppy() { return typeof this; }\nfunction strict() { \"use strict\"; return typeof this; }\n\nconsole.log(sloppy()); // object — the global object\nconsole.log(strict()); // undefined"
       },
       {
         "term": "Global object",
-        "explain": "The top-level object that holds built-in globals — `window` in browsers, `globalThis` everywhere. In sloppy mode a plain function call quietly uses it as `this`.",
+        "explain": "The **global object** is the top-level object that holds everything available everywhere — called `window` in browsers, and `globalThis` in any environment.\n\nIn sloppy mode, a plain function call quietly uses it as `this`, which can hide bugs.",
         "code": "function whoAmI() { return this === globalThis; }\nconsole.log(whoAmI()); // true (sloppy mode)"
       },
       {
         "term": "Constructor call (`new`)",
-        "explain": "Calling a function or class with `new` creates a fresh empty object, runs the function with `this` set to it, and returns it.",
+        "explain": "Calling a function or class with `new` does three things:\n\n1. creates a fresh, empty object,\n2. runs the function with `this` set to that new object,\n3. gives the new object back.",
         "code": "function Product(name) {\n  this.name = name; // this = the new object\n}\nconst p = new Product(\"Pen\");\nconsole.log(p.name); // Pen"
       }
     ]
   },
   {
     "takeaways": [
-      "`call(thisArg, a, b)` runs the function now, arguments listed.",
-      "`apply(thisArg, [a, b])` runs it now, arguments in an array.",
-      "`bind(thisArg)` returns a new function permanently tied to that `this`."
+      "`call(thisArg, a, b)` runs the function straight away, with the arguments listed.",
+      "`apply(thisArg, [a, b])` also runs it straight away, with the arguments in an array.",
+      "`bind(thisArg)` gives back a new function whose `this` is fixed for good."
     ],
     "check": {
       "q": "`const g = greet.bind(ana); g.call(ben, \"Hi\", \"!\")` — whose name appears?",
-      "a": "Ana's — a bound function can't be rebound, even with `call`."
+      "a": "Ana's — once a function is bound, its `this` can't be changed, even with `call`."
     },
-    "watchOut": "`bind` doesn't run anything — `fn.bind(obj)` on its own does nothing until the result is called.",
+    "watchOut": "`bind` doesn't run anything — `fn.bind(obj)` on its own does nothing until you call the function it gives back.",
     "context": [
       {
         "term": "`thisArg`",
-        "explain": "The first argument to `call`, `apply` and `bind`: the object to use as `this`. The remaining arguments go to the function itself.",
+        "explain": "`thisArg` is the first value you pass to `call`, `apply` or `bind`: the object to use as `this`.\n\nEverything after it is passed on to the function as its normal arguments.",
         "code": "function total(tax) { return this.price + tax; }\nconst item = { price: 10 };\nconsole.log(total.call(item, 2));    // 12 — thisArg = item, tax = 2\nconsole.log(total.apply(item, [3])); // 13"
       },
       {
         "term": "Bound function",
-        "explain": "The new function `bind` returns. Whatever way you call it later, its `this` stays fixed to the object you bound.",
+        "explain": "A **bound function** is the new function that `bind` gives back. However you call it later, its `this` stays stuck to the object you bound it to.\n\nThat makes it safe to hand to a button or timer.",
+        "analogy": "Like a pre-addressed, stamped envelope. Whoever drops it in the post box, it still goes to the address printed on it.",
         "code": "const ana = { name: \"Ana\" };\nfunction hi() { return \"Hi \" + this.name; }\nconst hiAna = hi.bind(ana);\nconsole.log(hiAna());                      // Hi Ana\nconsole.log(hiAna.call({ name: \"Ben\" })); // Hi Ana — still Ana"
       }
     ]
   },
   {
     "takeaways": [
-      "Arrow functions have no `this` of their own — they use the surrounding one.",
+      "Arrow functions don't have their own `this` — they use the one from the code around them.",
       "`call`, `apply` and `bind` can't change an arrow function's `this`.",
-      "Great for callbacks inside methods; wrong for object methods."
+      "Great for callbacks inside methods; wrong for an object's own methods."
     ],
     "check": {
       "q": "In the example, why does `startArrow` update `timer.seconds` but `startRegular` doesn't?",
-      "a": "The arrow uses `startArrow`'s `this` (timer); the regular callback gets its own `this` from how `setInterval` calls it."
+      "a": "The arrow borrows `startArrow`'s `this` (the timer); the normal function gets its own `this` from how `setInterval` calls it."
     },
     "context": [
       {
+        "term": "Arrow function",
+        "explain": "An **arrow function** is a shorter way to write a function, using `=>`: `(a, b) => a + b`.\n\nBesides being shorter, it behaves differently with `this`: it doesn't get its own. It simply uses whatever `this` was in the code around it.",
+        "code": "function add(a, b) { return a + b; }  // normal function\nconst addArrow = (a, b) => a + b;       // arrow function\nconsole.log(add(2, 3), addArrow(2, 3)); // 5 5"
+      },
+      {
         "term": "Lexical `this`",
-        "explain": "\"Lexical\" means decided by where the code is written. An arrow function's `this` is simply the `this` of the code around it at the point it's defined.",
+        "explain": "**Lexical** means \"decided by where the code is written\". An arrow function's `this` is the `this` of the code it sits inside, at the place it's written.\n\nSo an arrow written inside a method sees that method's `this` — usually the object you want.",
+        "analogy": "A child at a family dinner who's asked \"whose house is this?\" gives the same answer as the parent next to them. They don't decide for themselves — they borrow the answer from where they're sitting.",
         "code": "const team = {\n  name: \"Core\",\n  members: [\"Ana\", \"Bo\"],\n  list() {\n    return this.members.map(m => `${m} (${this.name})`); // arrow: this = team\n  },\n};\nconsole.log(team.list()); // [ 'Ana (Core)', 'Bo (Core)' ]"
       },
       {
         "term": "Scope",
-        "explain": "The region of code where a name — or here, a `this` value — is visible. An arrow defined inside a method sees that method's scope, including its `this`.",
+        "explain": "**Scope** is the part of the code where a name can be seen and used. A function written inside another function can see the outer one's variables — and, for arrows, its `this` too.",
         "code": "function outer() {\n  const label = \"outer scope\";\n  const inner = () => label; // arrow reads outer's scope\n  return inner();\n}\nconsole.log(outer()); // outer scope"
+      },
+      {
+        "term": "`setTimeout` and `setInterval`",
+        "explain": "Built-in timers that take a callback:\n\n- `setTimeout(fn, 1000)` runs `fn` once, after 1000 milliseconds (1 second).\n- `setInterval(fn, 1000)` runs `fn` again and again, every second.\n\nThe timer calls your function on its own, as a plain call — so a normal function inside loses the object's `this`.",
+        "code": "const timer = {\n  label: \"tick\",\n  start() {\n    setTimeout(() => console.log(this.label), 10); // arrow keeps timer\n  },\n};\ntimer.start(); // tick (after 10 ms)"
       }
     ]
   },
   {
     "takeaways": [
-      "Class methods are regular functions — passing one as a callback loses `this`.",
-      "Fixes: bind in the constructor, an arrow class field, or wrap the call in an arrow.",
-      "In a regular-function DOM listener, `this` is the element it's attached to."
+      "Class methods are normal functions — handing one over as a callback loses `this`.",
+      "Fixes: `bind` in the constructor, an arrow class field, or wrapping the call in an arrow.",
+      "In a normal-function event listener, `this` is the element the listener is attached to."
     ],
     "check": {
       "q": "`setTimeout(c.pay, 100)` — will `pay` see `this.total` as `50`?",
-      "a": "No — `pay` is passed detached. Use `c.payBound`, `c.payArrow` or `() => c.pay()`."
+      "a": "No — only the function was handed over, not `c`. Use `c.payBound`, `c.payArrow` or `() => c.pay()`."
     },
     "context": [
       {
-        "term": "Class field",
-        "explain": "A property declared directly in the class body, like `total = 50`. It's set on each new instance. An arrow function stored in a field captures that instance as `this`.",
-        "code": "class Checkout {\n  total = 50;\n  payArrow = () => `Paying ${this.total}`;\n}\nconst { payArrow } = new Checkout(); // detached on purpose\nconsole.log(payArrow());             // Paying 50 — still works"
+        "term": "DOM",
+        "explain": "The **DOM** (Document Object Model) is the browser's live version of the web page as JavaScript objects. Every button, heading and input is an object (an \"element\") you can read and change from code.\n\nYou find elements with things like `document.querySelector(\"button\")` and react to them with `addEventListener`.",
+        "example": "The HTML `<button id=\"pay\">Pay</button>` becomes a DOM element. In JavaScript, `document.getElementById(\"pay\")` gives you that element, and setting `.textContent = \"Paid\"` changes the words on the real button."
       },
       {
         "term": "`addEventListener`",
-        "explain": "The DOM method that registers a function to run when an event (like a click) happens on an element. The browser calls your function with the element as `this`.",
-        "example": "saveButton.addEventListener(\"click\", function () { this.disabled = true; }) — when clicked, the browser runs the function with this = saveButton, so the button disables itself."
+        "explain": "`addEventListener` tells an element: \"when this event happens (like a click), run this function\".\n\nWhen the event fires, the browser calls your function itself, with `this` set to the element — not to whatever object the function came from.",
+        "example": "`saveButton.addEventListener(\"click\", function () { this.disabled = true; })`\n\nWhen clicked, the browser runs the function with `this` = `saveButton`, so the button disables itself."
+      },
+      {
+        "term": "Class field",
+        "explain": "A **class field** is a property written straight in the class body, like `total = 50`. Every new instance gets its own copy.\n\nIf you store an arrow function in a field, its `this` is locked to that instance — so it keeps working even when handed to a button or timer.",
+        "code": "class Checkout {\n  total = 50;\n  payArrow = () => `Paying ${this.total}`;\n}\nconst { payArrow } = new Checkout(); // detached on purpose\nconsole.log(payArrow());             // Paying 50 — still works"
       },
       {
         "term": "`event.currentTarget`",
-        "explain": "The element whose listener is currently running. In a regular-function listener it's the same object as `this`; in an arrow listener it's the reliable way to get the element.",
-        "example": "A listener on a list's <ul> runs when a <li> inside is clicked. event.target is the <li> that was clicked; event.currentTarget (and this) is the <ul> the listener was attached to."
+        "explain": "`event.currentTarget` is the element whose listener is running right now.\n\nIn a normal-function listener it's the same as `this`. In an arrow-function listener (where `this` isn't the element), it's the reliable way to get the element.",
+        "example": "A listener sits on a list's `<ul>`, and the user clicks one `<li>` inside it.\n\n- `event.target` is the `<li>` that was clicked.\n- `event.currentTarget` (and `this`) is the `<ul>` that has the listener."
       }
     ]
   },
   {
     "takeaways": [
-      "Destructuring or assigning a method detaches it from its object.",
-      "A nested regular function inside a method gets its own `this`.",
-      "`bind` inside render or a loop creates a new function every time."
+      "Copying a method into a variable, or unpacking it, cuts it off from its object.",
+      "A normal function written inside a method gets its own `this`, not the method's.",
+      "Calling `bind` inside a loop or render makes a brand-new function every time."
     ],
     "check": {
       "q": "In `user.list()`, how would you fix the inner `function (f)` so `this.name` works?",
-      "a": "Make it an arrow function — it then uses `list`'s `this`, which is `user`."
+      "a": "Make it an arrow function — it then borrows `list`'s `this`, which is `user`."
     },
-    "watchOut": "At the top level of an ES module, `this` is `undefined`, not the global object.",
+    "watchOut": "At the top level of an ES module file, `this` is `undefined`, not the global object.",
     "context": [
       {
         "term": "Detached method",
-        "explain": "A method copied out of its object into a separate variable. The function is the same, but calling it no longer has `obj.` in front, so `this` is lost.",
+        "explain": "A **detached** method is one copied out of its object into its own variable — for example with `const { count } = cart` (this \"unpacking\" is called destructuring).\n\nIt's the same function, but calls no longer have `cart.` in front, so `this` is lost.",
         "code": "\"use strict\";\nconst cart = { items: 3, count() { return this.items; } };\nconsole.log(cart.count()); // 3\nconst { count } = cart;    // detached\ncount();                   // TypeError: Cannot read properties of undefined"
       },
       {
-        "term": "Equality check on functions",
-        "explain": "Two functions are equal only if they're the very same function object. Each `bind` call makes a new one, so code that checks \"did this function change?\" — such as React — thinks it changed.",
+        "term": "Comparing functions",
+        "explain": "Two functions are only equal if they're the very same function object. Every `bind` call makes a new one.\n\nThat breaks things that check \"is this the same function?\":\n\n- `removeEventListener` can't find the handler you added, so it's never removed.\n- React sees a \"new\" value each time and redraws more than it needs to.",
         "code": "function pay() {}\nconst obj = {};\nconsole.log(pay.bind(obj) === pay.bind(obj)); // false — two new functions\nconst bound = pay.bind(obj);\nconsole.log(bound === bound);                 // true"
       },
       {
         "term": "Prototype method",
-        "explain": "A method stored once on a shared prototype object instead of on every instance. All instances use it, and it gets each instance as `this` — unless it's an arrow function.",
+        "explain": "A **prototype** is a shared object that all instances of a type look at for their methods. A method put there is stored once, but every instance can use it — and normally gets that instance as `this`.\n\nIf the method is an arrow function, it doesn't get the instance — it uses the `this` from the code around it instead.",
         "code": "function Dog(name) { this.name = name; }\nDog.prototype.bark = function () { return this.name + \" barks\"; };\nDog.prototype.bad = () => this.name;  // arrow: this is NOT the dog\n\nconst rex = new Dog(\"Rex\");\nconsole.log(rex.bark()); // Rex barks\nconsole.log(rex.bad());  // undefined"
       }
     ]

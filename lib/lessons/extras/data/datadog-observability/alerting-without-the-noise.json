@@ -2,98 +2,112 @@
   {
     "takeaways": [
       "A good alert is actionable, urgent and rare.",
-      "If nobody must act right now, it shouldn't page anyone.",
-      "Noisy alerts get ignored — aim for fewer, better alerts."
+      "If nobody has to act right now, it shouldn't wake anyone up.",
+      "Too many alerts get ignored, so aim for fewer, better ones."
     ],
     "check": {
       "q": "CPU 80% pages the team every night, but nothing is ever wrong. What's the result?",
-      "a": "The team learns to ignore alerts — including the ones that matter."
+      "a": "The team learns to ignore alerts, including the ones that really matter."
     },
     "context": [
       {
         "term": "Page",
-        "explain": "An urgent alert that interrupts the on-call engineer — a phone call or push notification, even at night. It's the most disruptive way to notify someone, so it's for real emergencies.",
-        "example": "At 3:12 am the checkout error rate hits 20%. PagerDuty phones the on-call engineer until she acknowledges. A disk at 70% would only post to Slack for the morning."
+        "explain": "To **page** someone means sending an urgent alert that interrupts them: a phone call, a text or a loud push notification, even at 3 am.\n\nIt goes to the **on-call** engineer, the person whose turn it is this week to deal with problems outside office hours. Tools like PagerDuty keep the schedule and ring that person.\n\nBecause a page is so disruptive, it's kept for real emergencies where users are hurting right now. Everything else goes somewhere quieter, like a Slack message read in the morning.",
+        "analogy": "A smoke alarm vs a note on the fridge. The smoke alarm is loud and wakes the whole house because something is burning right now. \"We're out of milk\" goes on the fridge: real, but it can wait until breakfast. A page is the smoke alarm.",
+        "example": "At 3:12 am the checkout error rate hits 20%. PagerDuty phones the on-call engineer until she answers. A disk at 70% would only post to Slack for the morning."
       },
       {
         "term": "Actionable",
-        "explain": "Something a person can and should do something about. An alert that needs no action just trains people to ignore alerts.",
-        "example": "\"Error rate 12% on checkout since deploy 1.4.2\" is actionable — roll back. \"CPU briefly 81% on one host\" usually isn't — nobody can or needs to do anything."
+        "explain": "An alert is **actionable** when someone can and should do something about it, such as rolling back a release or adding disk space.\n\nIf the right response to an alert is \"shrug and ignore it\", the alert shouldn't exist. Each one like that teaches people that alerts don't matter.",
+        "example": "\"Error rate 12% on checkout since release 1.4.2\" is actionable: roll back. \"CPU briefly at 81% on one server\" usually isn't: nobody can or needs to do anything."
+      },
+      {
+        "term": "Anomaly monitor",
+        "explain": "A monitor that learns what's normal for a number at each hour of the day and day of the week, then alerts when today looks very different.\n\nIt exists because a fixed limit can't handle numbers that change during the day. Zero orders at 4 am is normal; zero orders at 3 pm on a Tuesday means checkout is broken.",
+        "example": "On Tuesdays at 3 pm about 300 orders an hour come in. Today there are 0. A fixed rule \"alert below 10 orders\" would also fire every night. The anomaly monitor only fires because 0 is strange for this time."
       },
       {
         "term": "Maintenance window",
-        "explain": "A planned period when a system is deliberately changed or taken offline — upgrades, migrations. Alerts during it are expected and shouldn't page anyone.",
-        "example": "The database is upgraded Saturday 02:00–02:30. A scheduled downtime for that window silences the 50 alerts it would otherwise fire."
+        "explain": "A planned period when a system is changed on purpose, for example an upgrade, so it may be slow or offline.\n\nAlerts during that time are expected, so nobody should be woken up. A **scheduled downtime** in Datadog mutes the chosen monitors for exactly that window.",
+        "example": "The database is upgraded on Saturday from 02:00 to 02:30. A scheduled downtime for that half hour silences the 50 alerts the upgrade would otherwise fire."
       }
     ]
   },
   {
     "takeaways": [
-      "Alert on symptoms users feel; put causes like CPU on dashboards.",
-      "Two levels: page for emergencies, notify (Slack or ticket) for the rest.",
-      "Every alert needs an owner, a runbook link and a clear what/where/how-bad title."
+      "Alert on what users feel; put causes like CPU on dashboards.",
+      "Two levels: page for emergencies, Slack or a ticket for the rest.",
+      "Every alert needs an owner, a runbook link and a clear title."
     ],
     "check": {
-      "q": "\"Certificate expires in 14 days\" — page or notify?",
-      "a": "Notify — it's real but not urgent; a Slack message or ticket is enough."
+      "q": "\"Certificate expires in 14 days\": page or notify?",
+      "a": "Notify. It's real but not urgent, so a Slack message or ticket is enough."
     },
-    "watchOut": "Alerting on every cause (CPU, memory) instead of user-facing symptoms is how alert fatigue starts: so many alerts that people stop reacting.",
+    "watchOut": "Alerting on every cause (CPU, memory) instead of what users feel leads to alert fatigue: so many alerts that people stop reacting to any of them.",
     "context": [
       {
         "term": "Symptom vs cause",
-        "explain": "A symptom is what users experience (errors, slowness, site down). A cause is something behind it (high CPU, full disk). Causes don't always hurt users, so alerting on them creates noise.",
-        "example": "CPU at 90% while every request still returns in 150 ms: a cause, no symptom — nobody is affected. Error rate at 8%: a symptom users feel — alert."
+        "explain": "A **symptom** is what users experience: errors, slow pages, the site being down. A **cause** is something behind the scenes, like high CPU or a full disk.\n\nCauses don't always hurt users. A busy server can still answer every request quickly. So alerting on causes creates lots of alerts where nothing is actually wrong.\n\nThe rule: alert on symptoms, and keep causes on dashboards to help you find the reason once a symptom fires.",
+        "analogy": "A doctor treats your fever, not every lab number that's slightly outside the usual range. If you feel fine and one number is a bit high, they note it and move on. Users' pain is the fever; CPU is the lab number.",
+        "example": "CPU at 90% while every request still finishes in 150 ms: a cause with no symptom, nobody is affected. Error rate at 8%: a symptom users feel, so alert."
       },
       {
         "term": "Evaluation window",
-        "explain": "The period of data a monitor looks at before deciding to alert. A longer window ignores brief one-off spikes (blips).",
-        "code": "readings = [1, 1, 9, 1, 1]  # error % each minute; one 1-minute blip\nthreshold = 5\n\nprint(readings[2] > threshold)  # True — a 1-minute window alerts on the blip\navg = sum(readings) / len(readings)\nprint(avg, avg > threshold)     # 2.6 False — a 5-minute window stays quiet"
+        "explain": "How much recent data a monitor looks at before deciding to alert, for example \"the last 5 minutes\".\n\nA short window reacts to every one-off spike (a **blip**). A longer window averages the blip out, so the monitor only fires when the problem lasts.",
+        "code": "readings = [1, 1, 9, 1, 1]  # error % each minute; one 1-minute blip\nthreshold = 5\n\nprint(readings[2] > threshold)  # True: a 1-minute window alerts on the blip\navg = sum(readings) / len(readings)\nprint(avg, avg > threshold)     # 2.6 False: a 5-minute window stays quiet"
       },
       {
         "term": "Recovery threshold",
-        "explain": "A separate, safer value a metric must return to before the alert clears. It stops an alert flapping on and off when a value hovers around the limit.",
-        "example": "Alert at disk > 90%, recover at < 85%. Disk goes 91%, 89%, 90.5%, 88% — with only a 90% line that's alert, clear, alert, clear. With the 85% recovery line it stays one alert."
+        "explain": "A second, safer value the metric must get back to before the alert counts as fixed.\n\nWithout it, a value hovering right at the limit makes the alert **flap**: fire, clear, fire, clear, with a notification every time.",
+        "analogy": "A home heater turns on at 19°C but only turns off at 21°C. If it switched both ways at exactly 20°C, it would click on and off every few seconds. The 21°C line is the recovery threshold.",
+        "example": "Alert at disk > 90%, recover at < 85%. The disk goes 91%, 89%, 90.5%, 88%. With only the 90% line that's alert, clear, alert, clear. With the 85% recovery line it stays one alert."
       },
       {
-        "term": "Multi-alert",
-        "explain": "One monitor that tracks each group (each host or service) separately and alerts per group, instead of one copy of the monitor per host.",
-        "example": "One monitor \"heap > 85%, multi-alert by host\" covers 30 hosts. When host-7 crosses 85%, you get an alert naming host-7; the other 29 stay quiet."
+        "term": "No-data handling",
+        "explain": "A setting that decides what a monitor does when a metric **stops arriving** at all.\n\nThis matters because a crashed server sends no numbers. A rule like \"alert if CPU > 90%\" never fires for a dead server, since there's no CPU value to compare. Turning on \"notify if data is missing\" makes silence itself an alert.",
+        "example": "Host web-3 loses power at 14:00. Its CPU monitor gets nothing. With no-data alerting set to 10 minutes, at 14:10 you get \"web-3 has stopped reporting\" instead of silence."
       }
     ]
   },
   {
     "takeaways": [
-      "Metric monitors use thresholds; anomaly monitors know what's normal for the time of day.",
+      "Metric monitors use a fixed limit; anomaly monitors know what's normal for the hour.",
       "Forecast monitors warn before a limit is hit; outlier monitors spot an odd host.",
       "Composite monitors alert only when several conditions are true together."
     ],
     "check": {
       "q": "The disk is 70% full now but growing fast. Which monitor warns you days before it fills?",
-      "a": "A forecast monitor — it predicts when the limit will be reached."
+      "a": "A forecast monitor. It predicts when the limit will be reached."
     },
     "context": [
       {
         "term": "Threshold",
-        "explain": "A fixed limit: when the value crosses it, the monitor triggers. Simple, but it doesn't know what's normal at different times.",
+        "explain": "A fixed limit. When the value goes over it, the monitor fires.\n\nIt's simple and easy to understand, but it doesn't know what's normal at different times of day. That's why anomaly monitors exist.",
         "code": "threshold = 85\nfor heap in [60, 84, 86]:\n    print(heap, \"ALERT\" if heap > threshold else \"ok\")\n# 60 ok\n# 84 ok\n# 86 ALERT"
       },
       {
-        "term": "Burn rate",
-        "explain": "How fast you're using up your error budget compared with the steady pace that would use it up exactly at the end of the SLO period. A burn rate of 1 is on pace; 10 means ten times too fast.",
-        "example": "A 30-day SLO allows 0.1% errors. If the error rate is 1% right now, burn rate is 1 ÷ 0.1 = 10: the whole month's budget would be gone in 3 days."
+        "term": "Forecast and outlier monitors",
+        "explain": "Two monitors that look at the shape of the data, not just today's value:\n\n- A **forecast** monitor draws the recent trend forward and alerts if it will cross a limit soon, so you can act before anything breaks.\n- An **outlier** monitor compares members of a group, such as 10 servers doing the same job, and alerts when one behaves differently from the rest.",
+        "example": "Forecast: the disk grows 5% a day and is at 70%, so it will be full in 6 days. You get a warning now, not at 100%.\n\nOutlier: 9 web servers sit at 30% CPU and one sits at 95%. That one server probably has a problem, even though 95% alone might not break a threshold rule."
       },
       {
-        "term": "Composite monitor",
-        "explain": "A monitor built from other monitors with logic like AND / OR. It fires only when the combination is true, cutting alerts that mean little on their own.",
-        "code": "high_latency = True\nhigh_errors = False\nprint(high_latency and high_errors)  # False — composite stays quiet\nhigh_errors = True\nprint(high_latency and high_errors)  # True — now it alerts"
+        "term": "p95 latency",
+        "explain": "**Latency** is how long a request takes. **p95** means \"95% of requests were faster than this; the slowest 5% were slower\".\n\nIt's used instead of the average because the average hides the slow requests. A few users waiting 10 seconds barely move the average, but they move the p95.",
+        "example": "Out of 100 checkout requests, 95 take about 400 ms and 5 take 3 seconds. The p95 is about 400 ms and the p99 is 3 s. The average says about 530 ms and hides that 1 user in 20 waits 3 seconds."
+      },
+      {
+        "term": "Error budget and burn rate",
+        "explain": "An **SLO** is a reliability target, like \"99.9% of requests succeed over 30 days\". The leftover 0.1% is the **error budget**: how many failures you're allowed.\n\n**Burn rate** is how fast you're spending that budget. A burn rate of 1 uses it up exactly at the end of the 30 days. A burn rate of 10 uses it up ten times too fast.",
+        "analogy": "A monthly phone data plan of 30 GB. Using 1 GB a day is a burn rate of 1: you run out exactly at month end. Using 10 GB a day is a burn rate of 10: you're out in 3 days. A burn-rate alert is your phone warning you on day 1.",
+        "example": "A 30-day SLO allows 0.1% errors. If the error rate is 1% right now, burn rate is 1 ÷ 0.1 = 10: the whole month's budget would be gone in 3 days."
       }
     ]
   },
   {
     "takeaways": [
-      "`{{#is_alert}}` holds the alert text; `{{#is_recovery}}` the all-clear.",
-      "`{{value}}` and `{{env.name}}` fill in how bad and where.",
-      "`@slack-alerts` sends it to the right channel; always link the runbook."
+      "`{{#is_alert}}` holds the alert text; `{{#is_recovery}}` holds the all-clear.",
+      "`{{value}}` and `{{env.name}}` fill in how bad it is and where.",
+      "`@slack-alerts` picks the channel; always link the runbook."
     ],
     "check": {
       "q": "The error rate falls back below the threshold. Which part of the template is sent?",
@@ -102,13 +116,20 @@
     "context": [
       {
         "term": "Template variables in messages",
-        "explain": "Placeholders in `{{ }}` that Datadog replaces with real values when it sends the alert. Conditional blocks like `{{#is_alert}}...{{/is_alert}}` only appear in matching situations.",
+        "explain": "Placeholders written in double curly braces, like `{{value}}`, that Datadog swaps for real values when it sends the alert.\n\nBlocks like `{{#is_alert}}...{{/is_alert}}` are only included in the matching situation. The text inside `{{#is_recovery}}` is only sent when things are back to normal.",
+        "analogy": "A mail-merge letter: \"Dear {name}, your order {number} has shipped.\" You write it once, and each copy gets the right name and number filled in.",
         "code": "template = \"Order errors at {value}% on {env}.\"\nprint(template.format(value=7.3, env=\"prod\"))\n# Order errors at 7.3% on prod."
       },
       {
         "term": "@-mention notification",
-        "explain": "Writing `@slack-<channel>`, `@<email>` or `@pagerduty-<service>` in the message tells Datadog where to send it.",
-        "example": "A message ending `@slack-alerts @pagerduty-payments` posts to the #alerts Slack channel and pages the payments on-call rotation."
+        "explain": "Writing `@slack-<channel>`, `@<email>` or `@pagerduty-<service>` anywhere in the message tells Datadog where to send it. You can add several.",
+        "example": "A message ending `@slack-alerts @pagerduty-payments` posts to the #alerts Slack channel and pages whoever is on call for payments."
+      },
+      {
+        "term": "Runbook",
+        "explain": "A short written guide for one alert: what it means, how to check it and the steps to fix it.\n\nIt exists so the person woken at 3 am doesn't have to work everything out from scratch, and so anyone on the team, not just the expert, can respond.",
+        "analogy": "The emergency card in a hotel room: where the exits are and what to do if the alarm sounds. You don't need to know the building to follow it.",
+        "example": "Runbook for \"Order errors high\": 1) open the order-service APM page, 2) check if a release went out in the last hour, 3) if yes, roll back, 4) if no, check the payment provider's status page."
       }
     ]
   },
@@ -120,17 +141,27 @@
     ],
     "check": {
       "q": "The error monitor alerts at 5% and warns at 2%. Your payment code fails 10% of calls. What fires?",
-      "a": "The alert — 10% is above both, and the higher alert level wins."
+      "a": "The alert. 10% is above both levels, and the higher alert level wins."
     },
     "context": [
       {
         "term": "Warning vs alert threshold",
-        "explain": "A monitor can have two levels: warning (heads-up, often just a notification) and alert (the serious level). Values between them warn; values above the alert level alert.",
+        "explain": "A monitor can have two levels:\n\n- **Warning**: a heads-up, usually just a message.\n- **Alert**: the serious level, which may page someone.\n\nValues between the two give a warning; values above the alert level give an alert.",
         "code": "def state(error_rate, warn=2, alert=5):\n    if error_rate > alert: return \"ALERT\"\n    if error_rate > warn: return \"WARN\"\n    return \"OK\"\n\nfor r in [1, 3, 10]:\n    print(r, state(r))  # 1 OK, 3 WARN, 10 ALERT"
       },
       {
+        "term": "Multi-alert",
+        "explain": "One monitor that checks each group (each host or each service) separately and alerts for just the group that has the problem.\n\nWithout it you'd copy the same monitor 30 times for 30 hosts, or get one vague alert that doesn't say which host is in trouble.",
+        "example": "One monitor \"heap > 85%, multi-alert by host\" covers 30 hosts. When host-7 crosses 85%, you get an alert naming host-7; the other 29 stay quiet."
+      },
+      {
+        "term": "Composite monitor",
+        "explain": "A monitor built from other monitors, joined with AND / OR. It only fires when the combination is true.\n\nThis cuts noise: high latency alone might be a brief busy spell, but high latency AND high errors together almost always means users are hurting.",
+        "code": "high_latency = True\nhigh_errors = False\nprint(high_latency and high_errors)  # False: composite stays quiet\nhigh_errors = True\nprint(high_latency and high_errors)  # True: now it alerts"
+      },
+      {
         "term": "Scheduled downtime",
-        "explain": "A time window in which chosen monitors are muted, so planned work doesn't send notifications. Monitors still evaluate; they just don't notify.",
+        "explain": "A time window in which chosen monitors are muted, so planned work doesn't send notifications.\n\nThe monitors still check the data during the downtime; they just don't tell anyone. When it ends, notifications go back to normal.",
         "example": "You schedule a 30-minute downtime at 14:00 for `service:order-service`. Errors at 14:10 would trigger the monitor, but no Slack message is sent."
       }
     ]

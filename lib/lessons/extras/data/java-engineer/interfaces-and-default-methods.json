@@ -1,68 +1,107 @@
 [
   {
     "takeaways": [
-      "Code against a contract, so implementations can be swapped without changing callers.",
-      "Default methods let an interface grow without breaking the classes that implement it.",
+      "Code against a contract, so implementations can be swapped without changing the callers.",
+      "Default methods let an interface grow without breaking classes that already implement it.",
       "Lambdas only work because of functional interfaces."
     ],
     "check": {
       "q": "The order service holds a `NotificationSender`. What changes inside it when you switch from email to SMS?",
-      "a": "Nothing — it still just calls `send()`; it's handed a different implementation."
+      "a": "Nothing — it still just calls `send()`; it's simply handed a different implementation."
     },
     "context": [
       {
+        "term": "Interface (contract)",
+        "explain": "An **interface** is a list of methods a class promises to have — for example \"anything that's a `NotificationSender` has a `send(String)` method\".\n\nCode that uses the interface only relies on that promise. It doesn't know or care which class is actually doing the work. That's what \"programming against a contract\" means.",
+        "analogy": "A wall socket is a contract: two pins, a certain voltage. A kettle, a lamp and a phone charger all fit it. The socket doesn't care what you plug in, and you can swap devices without rewiring the house.",
+        "code": "interface NotificationSender {\n    void send(String msg);   // the promise, no body\n}\n\nNotificationSender sender = msg -> System.out.println(\"Email: \" + msg);\nsender.send(\"Order shipped\"); // Email: Order shipped"
+      },
+      {
         "term": "Implementation",
-        "explain": "A class that provides the real code for an interface's methods. `EmailSender` and `SmsSender` are two implementations of `NotificationSender`, and either can be used wherever a `NotificationSender` is expected.",
+        "explain": "An **implementation** is a class that provides the real code for an interface's methods.\n\n`EmailSender` and `SmsSender` are two implementations of `NotificationSender`. Either can be used wherever a `NotificationSender` is expected.",
         "code": "interface NotificationSender {\n    void send(String msg);\n}\nclass EmailSender implements NotificationSender {\n    @Override\n    public void send(String msg) {\n        System.out.println(\"Email: \" + msg);\n    }\n}\n\nclass SmsSender implements NotificationSender {\n    @Override\n    public void send(String msg) {\n        System.out.println(\"SMS: \" + msg);\n    }\n}\nNotificationSender sender = new SmsSender();   // swap freely\nsender.send(\"Order shipped\");                  // SMS: Order shipped"
       },
       {
         "term": "Lambda",
-        "explain": "A short way to write a function inline, like `(a, b) -> a + b`: parameters on the left of `->`, the result on the right. Java turns it into an object that implements a functional interface such as `Comparator`.",
+        "explain": "A **lambda** is a short way to write a function inline, like `(a, b) -> a + b`: the inputs on the left of `->`, the result on the right.\n\nJava turns it into an object that implements an interface with one method, such as `Comparator`.",
         "code": "Comparator<String> byLength = (a, b) -> a.length() - b.length();\nList<String> names = new ArrayList<>(List.of(\"Christina\", \"Bo\", \"Ana\"));\nnames.sort(byLength);\nSystem.out.println(names); // [Bo, Ana, Christina]"
       },
       {
         "term": "Backward compatibility",
-        "explain": "Changing something without breaking code that already uses it. Adding a plain abstract method to an interface breaks every class that implements it; adding a default method doesn't, because the method arrives with a working body.",
+        "explain": "**Backward compatibility** means changing something without breaking code that already uses it.\n\nAdding a normal (bodiless) method to an interface breaks every class that implements it — they're all suddenly missing a method. Adding a **default** method doesn't, because it arrives with a working body.",
         "code": "interface Shape {\n    double area();\n\n    default String describe() {   // added later — old classes still compile\n        return \"Area \" + area();\n    }\n}\n\nclass Square implements Shape {   // written before describe() existed\n    @Override\n    public double area() {\n        return 4.0;\n    }\n}\n\nSystem.out.println(new Square().describe()); // Area 4.0"
       }
     ]
   },
   {
     "takeaways": [
-      "Interface methods without a body are implicitly `public abstract`.",
-      "Interface fields are implicitly `public static final` constants.",
-      "A class can implement many interfaces but must supply every abstract method."
+      "Interface methods without a body are automatically `public abstract`.",
+      "Interface fields are automatically `public static final` constants.",
+      "A class can implement many interfaces but must fill in every abstract method."
     ],
     "check": {
       "q": "Could `Circle` declare `double area()` without `public`?",
-      "a": "No — interface methods are `public`, and an implementation can't make access weaker."
+      "a": "No — interface methods are `public`, and an implementation can't make access more restricted."
     },
     "watchOut": "Missing even one abstract method is a compile error, unless the class itself is declared `abstract`.",
     "context": [
       {
+        "term": "Abstract method",
+        "explain": "An **abstract** method has a name and parameters but **no body** — just a semicolon. It says \"this method must exist\" without saying what it does.\n\nAny class that implements the interface has to supply the body. If it doesn't, the code won't compile.",
+        "code": "interface Shape {\n    double area();           // abstract: no body\n}\n\nclass Square implements Shape {\n    public double area() {   // the class supplies the body\n        return 4.0;\n    }\n}\nSystem.out.println(new Square().area()); // 4.0"
+      },
+      {
         "term": "Implicitly",
-        "explain": "Applied automatically even though you didn't write it. In an interface, `double area();` is treated exactly as `public abstract double area();`, and a field is treated as a `public static final` constant.",
+        "explain": "**Implicitly** means \"applied automatically, even though you didn't write it\".\n\nIn an interface, `double area();` is treated exactly as `public abstract double area();`. A field like `double PI = 3.14159;` is treated as a `public static final` constant — shared, and impossible to change.",
         "code": "interface Shape {\n    double PI = 3.14159;   // really: public static final double PI\n    double area();         // really: public abstract double area();\n}\n\nSystem.out.println(Shape.PI); // 3.14159\n// Shape.PI = 3;              // compile error: cannot assign a value to final variable PI"
+      },
+      {
+        "term": "`implements` many vs `extends` one",
+        "explain": "A class can **extend** only one other class, but it can **implement** as many interfaces as it likes: `class Circle implements Shape, Named`.\n\nThat's why interfaces are the usual way to give one class several abilities.",
+        "analogy": "You have one set of birth parents (`extends`), but you can hold many qualifications — a driving licence, a first-aid certificate, a language diploma (`implements`). Each one promises you can do something.",
+        "example": "`Circle implements Shape, Named` — it can be used anywhere a `Shape` is expected (it has `area()`), and anywhere a `Named` is expected (it has `name()`)."
+      },
+      {
+        "term": "`@Override`",
+        "explain": "`@Override` is a label you put on a method to say \"this fills in (or replaces) a method from an interface or parent class\".\n\nIt's optional, but useful: if you misspell the method name or get the parameters wrong, the compiler tells you instead of silently treating it as a new method.",
+        "code": "class Circle implements Shape {\n    @Override\n    public double area() { return 3.0; }   // ok\n\n    // @Override\n    // public double areaa() { ... }      // compile error: doesn't override anything\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "A `default` method has a body inside the interface.",
-      "Implementing classes inherit it automatically and may override it.",
+      "A `default` method has a body written inside the interface.",
+      "Implementing classes get it automatically and may override it.",
       "Its main purpose: add behaviour without breaking existing implementations."
     ],
     "check": {
       "q": "`English` never defines `greet()`. Why does `new English().greet()` work?",
       "a": "It inherits the interface's `default greet()`, which calls `English`'s own `name()`."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Default method",
+        "explain": "A **default** method is a method in an interface that comes **with a body**, marked by the word `default`.\n\nEvery implementing class gets it for free. A class can keep it as-is, or write its own version (**override** it) if it wants different behaviour.",
+        "analogy": "A new phone comes with a default ringtone. Most people never change it and it just works; anyone who wants something else picks their own. Default methods work the same way.",
+        "code": "interface Greeter {\n    String name();\n    default String greet() { return \"Hello, \" + name(); }\n}\n\nGreeter g = () -> \"Ana\";      // only name() is written\nSystem.out.println(g.greet()); // Hello, Ana — the default"
+      },
+      {
+        "term": "Override",
+        "explain": "To **override** a method is to write your own version of a method you'd otherwise inherit.\n\nWhen the method is called on your object, your version runs instead of the inherited one. `Formal` overrides `greet()`, so it says \"Good day\" instead of \"Hello\".",
+        "example": "`new English().greet()` — `English` has no `greet()`, so the interface's default runs: `Hello, Ana`. `new Formal().greet()` — `Formal` has its own `greet()`, so that runs instead: `Good day, Dr. Smith`."
+      },
+      {
+        "term": "How Java added `forEach`",
+        "explain": "In Java 8, the designers wanted every collection to have a `forEach` method. But thousands of classes, in libraries all over the world, already implemented `Iterable`.\n\nA normal method would have broken every one of them. A `default forEach` with a working body meant all those classes got it instantly, with no changes.",
+        "code": "List<String> names = List.of(\"Ana\", \"Bo\");\nnames.forEach(n -> System.out.println(\"Hi \" + n));\n// Hi Ana\n// Hi Bo"
+      }
+    ]
   },
   {
     "takeaways": [
-      "Static interface methods are called on the interface: `Validator.notEmpty()`.",
-      "They aren't inherited — not callable on an instance or the implementing class.",
-      "Private interface methods (Java 9+) share helper code between default methods."
+      "Static interface methods are called on the interface itself: `Validator.notEmpty()`.",
+      "They aren't inherited — you can't call them on an object or through the implementing class.",
+      "Private interface methods (Java 9+) let default methods share helper code."
     ],
     "check": {
       "q": "`class Email implements Validator`. Does `Email.notEmpty()` compile?",
@@ -70,21 +109,26 @@
     },
     "context": [
       {
+        "term": "`static` method",
+        "explain": "A **static** method belongs to the type itself, not to any one object. You call it with the type's name: `Validator.notEmpty()`, `Math.max(2, 3)`.\n\nIn an interface, static methods are **not** passed down to implementing classes. Java did this on purpose: if a class implemented two interfaces with the same static method, the call would be ambiguous.",
+        "code": "System.out.println(Math.max(2, 3));   // 3 — static: called on the class name\n\nString s = \"hi\";\nSystem.out.println(s.length());       // 2 — instance method: called on an object"
+      },
+      {
         "term": "Factory method",
-        "explain": "A method whose job is to create and return a ready-made object, so callers don't build it themselves. `Validator.notEmpty()` hands back a validator that's already set up.",
+        "explain": "A **factory method** is a method whose job is to create and return a ready-made object, so callers don't have to build it themselves.\n\n`Validator.notEmpty()` hands back a validator that's already set up and ready to use.",
         "code": "interface Validator {\n    boolean isValid(String s);\n\n    static Validator minLength(int n) {      // factory method\n        return s -> s.length() >= n;\n    }\n}\n\nValidator atLeast3 = Validator.minLength(3);\nSystem.out.println(atLeast3.isValid(\"ab\"));  // false\nSystem.out.println(atLeast3.isValid(\"abc\")); // true"
       },
       {
         "term": "Helper method",
-        "explain": "A small method that does part of the job for other methods, so the same code isn't repeated. Making it `private` keeps it an internal detail that outside code can't call.",
+        "explain": "A **helper** is a small method that does part of the job for other methods, so the same code isn't repeated.\n\nMaking it `private` keeps it an internal detail. Anything non-private in an interface becomes part of the public contract that every caller can use — and that you then can't easily change.",
         "code": "interface Greeter {\n    default String hello(String name) {\n        return wrap(\"Hello \" + name);\n    }\n\n    default String bye(String name) {\n        return wrap(\"Bye \" + name);\n    }\n\n    private String wrap(String text) {   // shared helper, hidden from callers\n        return \"<\" + text + \">\";\n    }\n}\n\nclass Bot implements Greeter {\n}\n\nSystem.out.println(new Bot().hello(\"Ana\")); // <Hello Ana>"
       }
     ]
   },
   {
     "takeaways": [
-      "Two interfaces with the same default method force the class to override it.",
-      "Inside the override, `A.super.hello()` calls one interface's version.",
+      "If two interfaces give the same default method, the class must override it.",
+      "Inside the override, `A.super.hello()` calls one particular interface's version.",
       "A class's method beats an interface default; a more specific interface beats its parent."
     ],
     "check": {
@@ -95,15 +139,26 @@
     "context": [
       {
         "term": "Diamond problem",
-        "explain": "The clash when a class inherits the same method from two parents and Java can't tell which one to use. It's named after the diamond shape the classes make when drawn as a diagram.",
+        "explain": "The **diamond problem** is the clash when a class gets the same method from two parents and Java can't tell which one to use.\n\nJava refuses to guess, because silently picking one could run the wrong logic. Instead it makes you write the method yourself and choose.",
+        "analogy": "Two managers each leave you a note: \"Answer the phone with 'Sales'\" and \"Answer the phone with 'Support'\". You can't follow both, so you have to decide — maybe \"Sales and Support\". That decision is your override.",
         "example": "Interface `Top` has two sub-interfaces, `A` and `B`, and each gives its own default `hello()`. Class `C` implements both. Drawn out, `Top` is at the top, `A` and `B` sit either side, and `C` is at the bottom — a diamond. Java can't pick between `A`'s and `B`'s `hello()`, so `C` must override it and choose."
+      },
+      {
+        "term": "`InterfaceName.super.method()`",
+        "explain": "Inside your override, `A.super.hello()` means \"run interface `A`'s version of `hello()`\".\n\nYou can call one, both, or neither. In the example, `C` calls both and joins the results.",
+        "code": "interface A { default String hello() { return \"A\"; } }\ninterface B { default String hello() { return \"B\"; } }\n\nclass C implements A, B {\n    public String hello() {\n        return A.super.hello();   // pick A's version only\n    }\n}\nSystem.out.println(new C().hello()); // A"
+      },
+      {
+        "term": "Who wins: the precedence rules",
+        "explain": "When the same method could come from several places, Java follows these rules in order:\n\n1. A method in the **class** itself, or a parent **class**, always wins.\n2. Otherwise, the **most specific interface** wins (one that extends another beats the one it extends).\n3. If there's still a tie, you must override it yourself.",
+        "example": "`class C extends Base implements A`: `Base.hello()` wins over `A`'s default (rule 1). `interface B extends A`, both with `hello()`, `class D implements A, B`: `B`'s wins, since `B` is more specific (rule 2)."
       }
     ]
   },
   {
     "takeaways": [
       "A functional interface has exactly one abstract method.",
-      "Any functional interface can be implemented with a lambda or a method reference.",
+      "Any functional interface can be filled in with a lambda or a method reference.",
       "`java.util.function` supplies `Function`, `Predicate`, `Consumer`, `Supplier` and `BiFunction`."
     ],
     "check": {
@@ -113,26 +168,26 @@
     "watchOut": "Adding a second abstract method breaks every lambda for that interface — `@FunctionalInterface` catches it at compile time.",
     "context": [
       {
+        "term": "Why exactly one abstract method",
+        "explain": "A lambda is just a body with no method name: `(a, b) -> a + b`. Java has to work out **which** method that body belongs to.\n\nIf the interface has exactly one abstract method, there's only one possible answer. With two, Java couldn't tell which one you meant, so lambdas aren't allowed.\n\n`@FunctionalInterface` asks the compiler to enforce the rule, so a mistake shows up at the interface itself.",
+        "code": "@FunctionalInterface\ninterface Calculator {\n    int apply(int a, int b);                 // the one abstract method\n    default int twice(int a, int b) {        // defaults don't count\n        return 2 * apply(a, b);\n    }\n}\n\nCalculator add = (a, b) -> a + b;            // this body becomes apply()\nSystem.out.println(add.apply(2, 3));         // 5\nSystem.out.println(add.twice(2, 3));         // 10"
+      },
+      {
         "term": "Method reference (`::`)",
-        "explain": "A shortcut for a lambda that only calls one existing method. `String::length` means the same as `s -> s.length()`.",
+        "explain": "A **method reference** is a shortcut for a lambda that only calls one existing method.\n\n`String::length` means the same as `s -> s.length()`. `System.out::println` means `x -> System.out.println(x)`.",
         "code": "Function<String, Integer> viaLambda = s -> s.length();\nFunction<String, Integer> viaRef = String::length;\nSystem.out.println(viaLambda.apply(\"Java\")); // 4\nSystem.out.println(viaRef.apply(\"Java\"));    // 4\n\nList.of(\"a\", \"b\").forEach(System.out::println); // a, then b"
       },
       {
         "term": "`Function`, `Predicate`, `Consumer`, `Supplier`",
-        "explain": "Ready-made functional interfaces. A `Function` takes a value and returns one; a `Predicate` takes a value and returns `true` or `false`; a `Consumer` takes a value and returns nothing; a `Supplier` takes nothing and returns a value.",
+        "explain": "Ready-made functional interfaces, named after what they do:\n\n- `Function` — takes a value, returns a value.\n- `Predicate` — takes a value, returns `true` or `false`.\n- `Consumer` — takes a value, returns nothing.\n- `Supplier` — takes nothing, returns a value.\n\nIn `Function<String, Integer>` the first type is the input and the last is the result.",
         "code": "Function<Integer, Integer> doubleIt = n -> n * 2;\nPredicate<Integer> isEven = n -> n % 2 == 0;\nConsumer<String> shout = s -> System.out.println(s.toUpperCase());\nSupplier<String> greeting = () -> \"hi\";\n\nSystem.out.println(doubleIt.apply(4)); // 8\nSystem.out.println(isEven.test(7));    // false\nshout.accept(\"hey\");                   // HEY\nSystem.out.println(greeting.get());    // hi"
-      },
-      {
-        "term": "Type parameters like `<T, R>`",
-        "explain": "The letters in angle brackets are placeholders for types. In `Function<T, R>`, `T` is the input type and `R` the result type, so `Function<String, Integer>` takes a `String` and returns an `Integer`.",
-        "code": "Function<String, Integer> length = s -> s.length();          // String in, Integer out\nBiFunction<Integer, Integer, Integer> add = (a, b) -> a + b; // two in, one out\nSystem.out.println(length.apply(\"hello\")); // 5\nSystem.out.println(add.apply(2, 3));       // 5"
       }
     ]
   },
   {
     "takeaways": [
-      "Interface: a capability unrelated classes share; a class can implement many.",
-      "Abstract class: shared state and constructor logic; a class can extend only one.",
+      "Interface: an ability unrelated classes share; a class can implement many.",
+      "Abstract class: shared fields and constructor code; a class can extend only one.",
       "Interfaces have no instance fields or constructors; abstract classes can have both."
     ],
     "check": {
@@ -141,8 +196,18 @@
     },
     "context": [
       {
+        "term": "Abstract class",
+        "explain": "An **abstract class** is a half-finished class: it can have fields, constructors and normal methods, plus some abstract methods left for subclasses to fill in.\n\nYou can't create one directly with `new`; you create a subclass that finishes it. Use it when related classes share **data** and setup code, not just method names.",
+        "code": "abstract class Vehicle {\n    protected final int wheels;          // shared state\n    Vehicle(int wheels) { this.wheels = wheels; }\n    abstract String sound();             // filled in by subclasses\n}\n\nclass Car extends Vehicle {\n    Car() { super(4); }\n    String sound() { return \"vroom\"; }\n}\nSystem.out.println(new Car().wheels + \" \" + new Car().sound()); // 4 vroom"
+      },
+      {
+        "term": "Instance field (state)",
+        "explain": "An **instance field** is a variable that each object has its own copy of — like `wheels` on each `Vehicle`. Together, an object's fields are its **state**.\n\nInterfaces can't have these (their fields are shared constants). Abstract classes can.",
+        "example": "A `Car` object has `wheels = 4`; a `Bike` object has `wheels = 2`. Each object keeps its own value, set by the constructor."
+      },
+      {
         "term": "`Comparable`, `Runnable`, `Serializable`",
-        "explain": "Built-in interfaces that each describe one capability: `Comparable` means \"can be put in order\", `Runnable` means \"can be run as a task\", `Serializable` means \"can be turned into bytes to save or send\". Unrelated classes like `String` and `Integer` share them.",
+        "explain": "Built-in interfaces that each describe **one ability**:\n\n- `Comparable` — \"can be put in order\".\n- `Runnable` — \"can be run as a task\".\n- `Serializable` — \"can be turned into bytes to save or send\".\n\nUnrelated classes like `String` and `Integer` both have them, which is exactly what interfaces are for.",
         "code": "System.out.println(\"apple\".compareTo(\"banana\"));      // -1 — \"apple\" sorts first\nSystem.out.println(Integer.valueOf(5).compareTo(3)); // 1 — 5 is bigger\n\nRunnable task = () -> System.out.println(\"running\");\ntask.run();                                          // running"
       }
     ]
@@ -151,17 +216,23 @@
     "takeaways": [
       "Implementing an interface method without `public` is a compile error.",
       "Interface constants are `static final`, so they can't be reassigned.",
-      "Static interface methods aren't callable through implementing classes; conflicting defaults force an override."
+      "Static interface methods aren't callable through implementing classes; clashing defaults force an override."
     ],
     "check": {
       "q": "Why does `void speak() { }` in `Quiet` fail to compile?",
-      "a": "No modifier means package-private, which is weaker than the interface method's implicit `public`."
+      "a": "No modifier means package-private, which is more restricted than the interface method's automatic `public`."
     },
     "watchOut": "You may leave out `public` in the interface, but never in the implementing class.",
     "context": [
       {
+        "term": "Access modifiers",
+        "explain": "An **access modifier** says who may use a method or field. From most open to most closed:\n\n1. `public` — anyone.\n2. `protected` — the same package, plus subclasses.\n3. *(no modifier)* \"package-private\" — only classes in the same package.\n4. `private` — only the class itself.",
+        "example": "`public void speak()` can be called from anywhere. `void speak()`, with no modifier, can only be called by classes in the same package — so other code that holds a `Speaker` couldn't call it."
+      },
+      {
         "term": "Weaker access",
-        "explain": "Access modifiers rank from most open to most closed: `public`, `protected`, package-private (no modifier), `private`. An implementing or overriding method may keep the same access or open it up, but never narrow it.",
+        "explain": "An implementing or overriding method may keep the same access or open it up, but **never** make it more closed.\n\nThe interface promised everyone they could call `speak()`. If `Quiet` made it package-private, that promise would be broken for callers in other packages — so the compiler refuses.",
+        "analogy": "A shop advertises \"open to the public\". It can't then put a \"members only\" sign on the door — the advert already promised everyone could come in.",
         "code": "interface Speaker {\n    void speak();          // implicitly public\n}\n\nclass Loud implements Speaker {\n    @Override\n    public void speak() {  // must stay public\n        System.out.println(\"HELLO\");\n    }\n}\n\nnew Loud().speak(); // HELLO"
       }
     ]

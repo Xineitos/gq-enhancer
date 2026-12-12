@@ -1,66 +1,73 @@
 [
   {
     "takeaways": [
-      "Declare a repository interface and Spring writes the implementation.",
-      "Method names like `findByCityAndActiveTrue` become queries automatically.",
-      "`Pageable` returns a huge table a page at a time."
+      "You write a repository interface and Spring writes the code behind it.",
+      "Method names like `findByCityAndActiveTrue` are turned into database queries for you.",
+      "`Pageable` lets you fetch a huge table one small page at a time."
     ],
     "check": {
       "q": "A product table has a million rows. Why return them 20 at a time with `Pageable`?",
-      "a": "Loading a million rows per request would be slow and use huge memory; pages keep each response small."
+      "a": "Loading a million rows per request would be slow and eat memory; pages keep each response small and fast."
     },
     "context": [
       {
         "term": "Boilerplate",
-        "explain": "Repetitive code that's almost the same everywhere and adds no real logic — like opening a connection, running SQL and copying each column into an object.",
+        "explain": "**Boilerplate** is repetitive code that's almost identical everywhere and adds no real logic — like opening a database connection, running SQL and copying each column into an object.\n\nIt's easy to get wrong and tedious to read. Spring Data writes it for you.",
         "example": "Without Spring Data, loading one customer means: get a connection, write `SELECT * FROM customers WHERE id = ?`, set the parameter, run it, copy each column into a `Customer`, then close everything — around 20 lines. With Spring Data it's `repo.findById(7)`."
       },
       {
         "term": "Relational database and SQL",
-        "explain": "A relational database stores data in tables of rows and columns, linked to each other by IDs. SQL is the language used to read and change that data.",
+        "explain": "A **relational database** stores data in tables — rows and columns, like a spreadsheet. Tables are linked to each other through IDs (an order row holds its customer's ID).\n\n**SQL** is the language used to read and change that data, such as `SELECT ... FROM customers WHERE ...`.",
         "code": "SELECT name, city\nFROM customers\nWHERE city = 'Lisbon';\n-- one row: Ana Silva, Lisbon"
       },
       {
         "term": "Pagination",
-        "explain": "Splitting a long list into numbered pages and fetching one page per request.",
+        "explain": "**Pagination** means splitting a long list into numbered pages and fetching only one page per request.\n\nThe page number usually starts at 0. However big the table grows, each request stays the same small size.",
+        "analogy": "Like search engine results: you see 10 results on page 1, and the next 10 only load if you click \"Next\". Nobody downloads all 4 million results at once.",
         "example": "A catalogue has 1,000,000 products. With 20 per page, page 0 is products 1–20, page 1 is 21–40, and the last is page 49,999. Each API call loads only 20 rows, however big the table grows."
       }
     ]
   },
   {
     "takeaways": [
-      "An entity is a class mapped to a database table, marked `@Entity`.",
-      "`@Id` marks the primary key; `@GeneratedValue` lets the database create it.",
-      "`@Column` customises a column; JPA needs a no-argument constructor."
+      "An **entity** is a class linked to a database table, marked with `@Entity`.",
+      "`@Id` marks the unique ID column; `@GeneratedValue` lets the database create the ID.",
+      "`@Column` adjusts a column; JPA needs a constructor that takes no arguments."
     ],
     "check": {
       "q": "Why does `Customer` have a `protected Customer() {}` constructor that your code never calls?",
-      "a": "JPA calls it to create an empty object, then fills its fields from the database row."
+      "a": "JPA calls it to create an empty object, then fills in its fields from the database row."
     },
-    "watchOut": "Adding a constructor with arguments removes the default one — keep an explicit no-argument constructor for JPA.",
+    "watchOut": "Adding a constructor with arguments removes Java's free empty one — keep an explicit no-argument constructor, or loading fails at runtime.",
     "context": [
       {
+        "term": "Entity",
+        "explain": "An **entity** is a Java class where each object matches one row in a database table.\n\nEach field matches a column. Load a row and you get an object; change the object and save it, and the row changes.",
+        "example": "The `customers` table has columns `id`, `name`, `city`, `active`. The `Customer` entity has the same four fields. The row `7, Ana, Lisbon, true` loads as a `Customer` object with `id = 7`, `name = \"Ana\"`, and so on."
+      },
+      {
         "term": "JPA",
-        "explain": "The Jakarta Persistence API: the standard Java way to map classes to tables, so you work with objects while it writes the SQL. Hibernate is the implementation usually doing the work underneath.",
+        "explain": "**JPA** (Jakarta Persistence API) is the standard Java way to link classes to database tables. You work with ordinary objects, and JPA writes the SQL for you.\n\n**Hibernate** is the library that usually does the actual work underneath. Spring Data JPA sits on top and saves you even more code.",
+        "analogy": "JPA is like an interpreter between you and the database. You say \"save this customer\" in Java; it says `INSERT INTO customers ...` in SQL. You never have to speak SQL yourself for everyday jobs.",
         "example": "You call `repo.save(new Customer(\"Ana\", \"Lisbon\"))`. JPA turns it into `INSERT INTO customers (name, city, active) VALUES ('Ana', 'Lisbon', false)`, sends it to the database and puts the generated `id` back on your object."
       },
       {
         "term": "Primary key",
-        "explain": "A column whose value uniquely identifies each row, like a customer ID. No two rows may share it, so looking it up always finds at most one row.",
+        "explain": "A **primary key** is a column whose value is unique for every row, like a customer ID.\n\nNo two rows can share it, so looking a row up by its primary key always finds at most one row. `@Id` tells JPA which field holds it.",
         "code": "SELECT customer_id, name\nFROM customers\nWHERE customer_id = 'C3';\n-- exactly one row: C3, Carla Mendes"
       },
       {
         "term": "Relationship (`@ManyToOne`)",
-        "explain": "How entities link to each other. Many orders belong to one customer, so `Order` has a `@ManyToOne` field pointing at its `Customer`; `Customer` can hold a `@OneToMany` list of orders.",
+        "explain": "Entities often link to each other. Many orders belong to one customer, so:\n\n- `Order` has a `@ManyToOne` field pointing at its `Customer`.\n- `Customer` can have a `@OneToMany` list of its orders.\n\nIn the database this is stored as a `customer_id` column in the orders table.",
         "code": "@Entity\npublic class Order {\n\n    @Id\n    @GeneratedValue\n    private Long id;\n\n    @ManyToOne                  // many orders -> one customer\n    private Customer customer;\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Extend `JpaRepository<EntityType, IdType>` and Spring generates the implementation.",
-      "You get `save`, `findById`, `findAll`, `count`, `deleteById`, paging and sorting.",
-      "No annotation and no implementing class are needed."
+      "Extend `JpaRepository<EntityType, IdType>` and Spring writes the class for you.",
+      "You get `save`, `findById`, `findAll`, `count`, `deleteById`, paging and sorting for free.",
+      "No annotation and no implementing class are needed — Spring finds the interface itself."
     ],
     "check": {
       "q": "What does `findById` give back when no row has that ID?",
@@ -68,80 +75,108 @@
     },
     "context": [
       {
+        "term": "Repository",
+        "explain": "A **repository** is the object in charge of saving and loading one kind of entity — for example all `Customer` rows.\n\nThe rest of your code asks the repository (\"find customer 7\", \"save this one\") and never writes SQL itself.\n\nWith Spring Data you write only the interface; `JpaRepository<Customer, Long>` means \"a repository for `Customer` objects, whose ID is a `Long`\".",
+        "analogy": "Like a library's front desk. You ask for a book by its number and they fetch it from the stacks; you hand back a book and they shelve it. You never wander into the stacks yourself.",
+        "code": "public interface CustomerRepository extends JpaRepository<Customer, Long> {\n}\n\nrepo.save(customer);        // insert or update\nrepo.findById(7L);          // Optional<Customer>\nrepo.count();               // number of rows"
+      },
+      {
         "term": "`PageRequest` and `Page`",
-        "explain": "`PageRequest.of(0, 20, Sort.by(\"name\"))` asks for page 0 (the first), 20 rows, sorted by name. The `Page` that comes back holds those rows plus totals for building page links.",
+        "explain": "`PageRequest.of(0, 20, Sort.by(\"name\"))` asks for page 0 (the first page), 20 rows per page, sorted by name.\n\nThe `Page` that comes back holds those 20 rows, plus totals (how many rows, how many pages) so a front end can draw \"page 1 of 50\" links.",
         "code": "Page<Customer> page = repo.findAll(PageRequest.of(0, 20, Sort.by(\"name\")));\npage.getContent();        // the 20 customers on this page\npage.getTotalElements();  // e.g. 1000 customers in total\npage.getTotalPages();     // then 50 pages\npage.hasNext();           // true"
+      },
+      {
+        "term": "`Optional`",
+        "explain": "`Optional` is a small box that either holds a value or is empty. It's how a method says \"there might be no result\" without returning `null`.\n\nYou must check or unpack it deliberately — which makes it hard to forget the \"not found\" case.",
+        "code": "Optional<Customer> found = repo.findById(99L);\nfound.isPresent();                            // false if no row 99\nfound.map(Customer::getName).orElse(\"none\");  // \"none\"\nfound.orElseThrow();                          // NoSuchElementException if empty"
       }
     ]
   },
   {
     "takeaways": [
-      "Spring builds the query by reading the method name.",
-      "Start with `findBy`, `countBy`, `existsBy` or `deleteBy`, then properties joined by `And`/`Or`.",
-      "Keywords add conditions; a property name that doesn't exist fails at startup."
+      "Spring builds the query by reading the method's name.",
+      "Start with `findBy`, `countBy`, `existsBy` or `deleteBy`, then field names joined by `And`/`Or`.",
+      "Extra words like `Between` or `OrderBy` add conditions; a field name that doesn't exist fails at startup."
     ],
     "check": {
       "q": "What does `findByCityAndActiveTrue(\"Lisbon\")` return?",
       "a": "Every customer whose `city` is `\"Lisbon\"` and whose `active` is `true`."
     },
-    "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts.",
+    "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts. That's annoying, but better than failing when a user first runs that search.",
     "context": [
       {
+        "term": "Reading a derived method name",
+        "explain": "Split the name into pieces and each piece becomes part of the query:\n\n- `findBy` — return matching rows\n- `City` — where `city` equals the first argument\n- `And` — and also…\n- `ActiveTrue` — `active` is `true`\n\nOther pieces work the same way: `Containing` means \"contains this text\", `IgnoreCase` ignores capitals, `OrderByIdDesc` sorts by ID, largest first.",
+        "example": "`findByNameContainingIgnoreCase(\"an\")` becomes roughly `SELECT * FROM customers WHERE LOWER(name) LIKE '%an%'` — it finds Ana, Daniel and JOANNA."
+      },
+      {
         "term": "Entity property",
-        "explain": "A field of the entity as JPA sees it, like `city` or `active` in `Customer`. Method names must use these Java field names, not the database column names.",
+        "explain": "A **property** here means a field of the entity, like `city` or `active` in `Customer`.\n\nMethod names must use these Java field names — not the database column names, which can be different.",
         "example": "`Customer` has a field `city` stored in a column called `city_name`. `findByCity` works because it uses the field name. `findByCityName` fails at startup, because `Customer` has no field called `cityName`."
       }
     ]
   },
   {
     "takeaways": [
-      "`@Query` lets you write the query when a method name would get too long.",
-      "JPQL, the default, queries entity classes and fields; `nativeQuery = true` runs raw SQL.",
-      "Bind with `:name` and `@Param`; updates and deletes need `@Modifying` and a transaction."
+      "`@Query` lets you write the query yourself when a method name would get too long.",
+      "By default it's JPQL, which uses class and field names; `nativeQuery = true` runs plain SQL.",
+      "Fill values with `:name` and `@Param`; updates and deletes also need `@Modifying` and a transaction."
     ],
     "check": {
       "q": "Why does `activeIn` say `FROM Customer`, while `nativeByCity` says `FROM customers`?",
-      "a": "JPQL names the entity class; native SQL names the real database table."
+      "a": "JPQL names the Java entity class; native SQL names the real database table."
     },
-    "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring treats it as a read.",
+    "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring assumes every query only reads.",
     "context": [
       {
+        "term": "JPQL vs native SQL",
+        "explain": "Two languages you can write in `@Query`:\n\n- **JPQL** (the default) talks about your Java classes and fields: `FROM Customer c WHERE c.city = :city`.\n- **Native SQL** (`nativeQuery = true`) talks about the real tables and columns: `FROM customers WHERE city = :city`.\n\nJPQL works whatever the database is. Native SQL lets you use database-specific features, but you must use the real table names.",
+        "example": "The entity is `Customer` and its table is `customers`. JPQL `SELECT c FROM customers c` fails at startup — there's no *class* called `customers`."
+      },
+      {
         "term": "Bind parameter",
-        "explain": "A placeholder like `:city` in a query, filled with a value when it runs. The value is sent separately, never pasted into the query text, which blocks SQL injection attacks.",
+        "explain": "A **bind parameter** is a placeholder like `:city` in a query. The real value is filled in when the query runs.\n\nThe value is sent to the database separately — it's never pasted into the query text. So whatever a user types can only ever be treated as a value, never as part of the command. That blocks **SQL injection** attacks.",
+        "analogy": "Like a printed form with a box labelled \"City\". Whatever someone writes in the box is just treated as a city name. They can't scribble \"…and also give me everyone's passwords\" and have the clerk act on it.",
         "example": "A user searches for the city `Lisbon' OR '1'='1`. Pasted into the query text, that would match every customer. As a bound parameter, the database simply looks for a city literally named `Lisbon' OR '1'='1` and finds none."
+      },
+      {
+        "term": "`@Modifying` and the transaction",
+        "explain": "Spring assumes every `@Query` reads data. For an `UPDATE` or `DELETE` you must add:\n\n- `@Modifying` — \"this query changes data\" (without it, Spring runs it as a read and it fails)\n- a **transaction** (`@Transactional`) — JPA refuses to change data outside one and throws an error\n\nThe method then returns how many rows were changed.",
+        "example": "`deactivateCity(\"Lisbon\")` returns `3` — three customers in Lisbon were switched to inactive."
       }
     ]
   },
   {
     "takeaways": [
-      "N+1: one query for the list, then one per row — fix with `JOIN FETCH` or `@EntityGraph`.",
-      "Reading a lazy relationship after its transaction closed throws `LazyInitializationException`.",
-      "`findById` returns `Optional`; non-native `@Query` needs entity names, not table names."
+      "N+1: one query for the list, then one more per row — fix with `JOIN FETCH` or `@EntityGraph`.",
+      "Reading a lazy relationship after its transaction has closed throws `LazyInitializationException`.",
+      "`findById` returns `Optional`; a non-native `@Query` needs class names, not table names."
     ],
     "check": {
       "q": "You load 100 orders, then read each order's lazy `customer`. How many queries run?",
       "a": "101 — one for the orders, then one for each order's customer."
     },
-    "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000.",
+    "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000 — each extra query is another round trip to the database.",
     "context": [
       {
         "term": "Lazy loading",
-        "explain": "Not fetching related data until your code actually touches it, which saves loading what you never use. Reading a lazy relationship sends a new query at that moment. `@OneToMany` is lazy by default; `@ManyToOne` is eager unless you write `fetch = FetchType.LAZY`.",
+        "explain": "**Lazy loading** means JPA doesn't fetch related data until your code actually uses it. That saves loading things you never look at.\n\nThe catch: each time you touch a not-yet-loaded relationship, JPA sends a new query right then.\n\n`@OneToMany` is lazy by default; `@ManyToOne` is loaded straight away unless you write `fetch = FetchType.LAZY`.",
+        "analogy": "Like a shopping list where you go to the shop for each item separately: milk, back home, bread, back home, eggs… Each trip is quick, but 100 trips take ages. That's the N+1 problem. `JOIN FETCH` is buying everything in one trip.",
         "example": "You load 100 orders in one query; their customers aren't loaded yet. When the code reads `order.getCustomer().getName()` for the first order, JPA runs a query for that customer — then another for the second order, and so on."
       },
       {
         "term": "`JOIN FETCH`",
-        "explain": "A JPQL instruction that loads the related entities in the same query, using a database join, so nothing is left to lazy-load afterwards.",
+        "explain": "`JOIN FETCH` is a JPQL instruction that loads the related entities in the *same* query, using a database **join** (combining matching rows from two tables).\n\nNothing is left to lazy-load afterwards, so 101 queries become 1.",
         "code": "-- roughly the SQL behind JOIN FETCH: orders and their customers in one query\nSELECT o.order_id, c.name\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nLIMIT 3;"
       },
       {
         "term": "`LazyInitializationException`",
-        "explain": "Thrown when code reads a lazy relationship after the transaction that loaded the entity has finished, so JPA has no open session to run the query. Spring Boot's `open-in-view` default keeps the session open during web requests, so it bites mostly in background jobs.",
+        "explain": "Thrown when code reads a lazy relationship after the transaction that loaded the entity has already finished. JPA has no open connection left to run the extra query.\n\nSpring Boot's `open-in-view` setting (on by default) keeps that connection open for the whole web request, which hides the problem in controllers. It still bites in scheduled jobs and background tasks.",
         "example": "A nightly job calls a `@Transactional` service method that loads an order and returns it. The job then calls `order.getItems().size()`. The transaction ended when the service method returned, so JPA can't fetch the items and throws `LazyInitializationException`."
       },
       {
         "term": "`@EntityGraph`",
-        "explain": "An annotation on a repository method listing which lazy relationships to load in the same query. It fixes N+1 like `JOIN FETCH`, without writing the query yourself.",
+        "explain": "`@EntityGraph` goes on a repository method and lists which lazy relationships to load in the same query.\n\nIt fixes N+1 just like `JOIN FETCH`, but you don't have to write the query yourself.",
         "code": "public interface OrderRepository extends JpaRepository<Order, Long> {\n\n    @EntityGraph(attributePaths = \"customer\")   // load each order's customer too\n    List<Order> findByStatus(String status);    // one query, no N+1\n}"
       }
     ]

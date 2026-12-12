@@ -1,104 +1,145 @@
 [
   {
     "takeaways": [
-      "Logging, timing, auditing and security checks apply to many methods at once.",
-      "AOP writes that logic once and applies it declaratively.",
-      "`@Transactional` and `@Cacheable` are themselves aspects."
+      "Logging, timing, auditing and security checks are needed in many methods at once.",
+      "AOP lets you write that code once and switch it on with an annotation or rule.",
+      "`@Transactional` and `@Cacheable` are aspects themselves."
     ],
     "check": {
-      "q": "You want to time all 200 service methods. Why an aspect instead of editing each method?",
-      "a": "The timing code lives in one place and applies to every method, instead of 200 copies."
+      "q": "You want to time all 200 service methods. Why use an aspect instead of editing each method?",
+      "a": "The timing code lives in one place and runs for every method, instead of 200 copies to write and keep in sync."
     },
     "context": [
       {
         "term": "Cross-cutting concern",
-        "explain": "A job such as logging or security checks that cuts across many unrelated classes, rather than belonging to one feature.",
+        "explain": "A job that many unrelated classes need, but that isn't really part of what any of them do. Logging, timing, security checks and auditing are the usual examples.\n\nIt's called \"cross-cutting\" because it cuts across your features instead of belonging to one of them.\n\nWithout AOP you copy the same few lines into every method. With AOP you write them once, in an **aspect**, and Spring adds them where needed.",
+        "analogy": "Think of the security check at an airport. Every passenger goes through it, whatever airline or destination they have — but it isn't part of any flight. The airport runs it once, at one place, for everyone. An aspect is that checkpoint for your methods.",
         "example": "A shop has order, payment and shipping services, and every method should log how long it took. Timing isn't part of ordering, paying or shipping — it cuts across all three — so it's written once, as an aspect."
       },
       {
         "term": "Declarative",
-        "explain": "Saying what you want, usually with an annotation, and letting the framework do it — instead of writing every step yourself.",
+        "explain": "**Declarative** means you say *what* you want, usually with an annotation, and the framework does the work.\n\nThe opposite is writing every step yourself (start the transaction, save, commit, roll back if something fails). Declarative code is shorter and harder to get wrong, because the tricky steps are written once inside Spring.",
         "code": "// Declarative: state what you want, Spring does it\n@Transactional\npublic void placeOrder(Order order) {\n    orderRepo.save(order);\n}\n// The hand-written version would start, commit and roll back the transaction itself."
       },
       {
         "term": "`@Cacheable`",
-        "explain": "A Spring annotation that remembers a method's result for each set of arguments. The next call with the same arguments gets the stored result without running the method.",
+        "explain": "A Spring annotation that remembers what a method returned for each set of arguments.\n\nThe next time the method is called with the same arguments, Spring hands back the stored result and skips the method completely. That saves time when the method is slow, such as a database lookup.",
         "code": "@Cacheable(\"products\")\npublic Product findProduct(Long id) {\n    return repo.findById(id).orElseThrow();   // runs only on the first call per id\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Aspect: the class holding cross-cutting logic — marked `@Aspect` and also a bean.",
-      "Join point: a method execution; pointcut: the expression choosing join points.",
-      "Advice: the code that runs there; weaving: Spring links it in at runtime with proxies."
+      "Aspect: the class holding the shared logic — marked `@Aspect` and also a bean.",
+      "Join point: one method call; pointcut: the rule that picks which calls.",
+      "Advice: the code that runs; weaving: Spring hooks it in at runtime using proxies."
     ],
     "check": {
       "q": "Which term is the code that runs, and which is the rule choosing where it runs?",
-      "a": "Advice is the code that runs; the pointcut is the expression that selects the join points."
+      "a": "Advice is the code that runs; the pointcut is the rule (expression) that picks the join points."
     },
     "context": [
       {
         "term": "The five terms in one example",
-        "explain": "How aspect, advice, pointcut, join point and weaving fit together in a single real aspect.",
+        "explain": "The AOP words are easier to remember when you see them in one real aspect:\n\n- **Aspect** — the class that holds the shared code.\n- **Advice** — the method inside it that actually runs.\n- **Pointcut** — the rule that says which methods it applies to.\n- **Join point** — one specific method call the rule matched.\n- **Weaving** — Spring connecting the aspect to your beans.",
         "example": "`TimingAspect` is the aspect. Its `time` method is the advice. `execution(* com.shop.service..*(..))` is the pointcut. Each call to, say, `OrderService.place()` is a join point it matches. Weaving: Spring wraps `OrderService` in a proxy that runs `time` around `place`."
+      },
+      {
+        "term": "Proxy",
+        "explain": "A **proxy** is a wrapper object that Spring puts in front of your real bean. It has the same methods, so other classes can't tell the difference.\n\nWhen someone calls a method, the call reaches the proxy first. The proxy runs the advice, then passes the call on to your real object.\n\nThis is why AOP only works on calls that come in **through** the proxy — from another bean. A method calling another method on `this` goes straight to the real object and skips the aspect.",
+        "analogy": "Think of a receptionist in front of a manager's office. Visitors talk to the receptionist, who signs them in (the advice) and then lets them through. But if the manager walks to their own desk drawer, nobody signs anything — they never passed reception. Spring's proxy is the receptionist.",
+        "code": "OrderService service = ctx.getBean(OrderService.class);\nSystem.out.println(service.getClass().getSimpleName());\n// OrderService$$SpringCGLIB$$0  ← the proxy, not your class itself"
+      },
+      {
+        "term": "Bean",
+        "explain": "A **bean** is an object that Spring creates and manages for you, instead of you calling `new`. Classes marked `@Component`, `@Service` and similar become beans.\n\nIt matters here because Spring can only wrap beans in proxies. An aspect has to be a bean too, or Spring never finds it.",
+        "code": "@Aspect\n@Component          // makes the aspect a bean, so Spring finds it\npublic class TimingAspect {\n}"
       }
     ]
   },
   {
     "takeaways": [
       "`@Before` runs first; `@AfterReturning` after success; `@AfterThrowing` after an exception.",
-      "`@After` runs after either outcome, like `finally`.",
+      "`@After` runs whatever happened, like a `finally` block.",
       "`@Around` wraps the call and must call `proceed()`, or the real method never runs."
     ],
     "check": {
-      "q": "A service method throws. Which of `@AfterReturning`, `@AfterThrowing` and `@After` run?",
-      "a": "`@AfterThrowing` and `@After` — `@AfterReturning` only runs when the method returns normally."
+      "q": "A service method throws an exception. Which of `@AfterReturning`, `@AfterThrowing` and `@After` run?",
+      "a": "`@AfterThrowing` and `@After` — `@AfterReturning` only runs when the method finishes normally."
     },
-    "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null`.",
+    "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null` instead of the real result.",
     "context": [
       {
         "term": "`proceed()`",
-        "explain": "`@Around` advice receives a `ProceedingJoinPoint` representing the intercepted call. Calling its `proceed()` runs the real method and returns its result — the advice decides when, or whether, that happens.",
+        "explain": "`@Around` advice gets a `ProceedingJoinPoint` — an object that stands for the method call being intercepted.\n\nCalling `proceed()` on it runs the real method and gives you its result. Your advice decides **when** to call it (so you can do work before and after), or **whether** to call it at all.\n\nIf you never call it, the real method simply doesn't run.",
+        "analogy": "It's like a sandwich: your advice is the bread on both sides, and `proceed()` is the filling in the middle. Leave out `proceed()` and the customer gets two slices of bread and no sandwich.",
         "code": "static Object timed(Supplier<Object> realMethod) {\n    long start = System.nanoTime();\n    try {\n        return realMethod.get();              // like jp.proceed()\n    } finally {\n        long ms = (System.nanoTime() - start) / 1_000_000;\n        System.out.println(\"took \" + ms + \" ms\");\n    }\n}\n\nObject result = timed(() -> \"order placed\");\nSystem.out.println(result);\n// took 0 ms\n// order placed"
       },
       {
         "term": "Log placeholders `{}`",
-        "explain": "In logging calls like `log.info(\"{} took {} ms\", name, ms)`, each `{}` is replaced by the next argument, in order.",
+        "explain": "In a logging call like `log.info(\"{} took {} ms\", name, ms)`, each `{}` is a gap that gets filled by the next argument, in order.\n\nIt's tidier than gluing strings together with `+`, and the logger only builds the final text if that log level is actually switched on.",
         "example": "`log.info(\"{} took {} ms\", \"placeOrder\", 42)` writes the line `placeOrder took 42 ms` to the log. The first `{}` becomes `placeOrder`, the second becomes `42`."
+      },
+      {
+        "term": "`finally` block",
+        "explain": "A `finally` block runs after a `try` block **no matter how it ends** — normally, with a `return`, or with an exception.\n\nThat's why the timing code goes in `finally`: the time is logged even when the real method fails. `@After` advice behaves the same way.",
+        "code": "try {\n    System.out.println(\"working\");\n    throw new RuntimeException(\"boom\");\n} catch (RuntimeException e) {\n    System.out.println(\"caught \" + e.getMessage());\n} finally {\n    System.out.println(\"always runs\");\n}\n// working\n// caught boom\n// always runs"
       }
     ]
   },
   {
     "takeaways": [
       "`execution(* com.shop.service.*.*(..))` matches every method of classes directly in that package.",
-      "`..` in a package adds sub-packages; `(..)` in the parameters means any arguments.",
-      "`@annotation(...)` opts methods in by annotation; `within(...)` covers classes in a package."
+      "`..` in a package adds sub-packages; `(..)` in the brackets means any arguments.",
+      "`@annotation(...)` picks methods by annotation; `within(...)` picks every class in a package."
     ],
     "check": {
       "q": "Does `execution(* com.shop.service.*.*(..))` match a method of `com.shop.service.billing.InvoiceService`?",
-      "a": "No — `service.*` means classes directly in that package. Sub-packages need `service..*`."
+      "a": "No — `service.*` means classes directly in that package. To include sub-packages you need `service..*`."
     },
+    "watchOut": "A custom annotation without `@Retention(RetentionPolicy.RUNTIME)` disappears before the program runs, so `@annotation(...)` never matches and nothing warns you.",
     "context": [
       {
-        "term": "Wildcard `*` in a pointcut",
-        "explain": "`*` means \"anything\" for one part of the expression: any return type, any class name or any method name.",
-        "example": "`execution(* com.shop.service.*.*(..))` reads: any return type, in package `com.shop.service`, any class, any method, any arguments. So `OrderService.place(Order)` and `StockService.count()` both match."
+        "term": "Reading a pointcut expression",
+        "explain": "A pointcut is a pattern that matches method calls. Read `execution(* com.shop.service.*.*(..))` piece by piece:\n\n- `*` (first) — any return type.\n- `com.shop.service` — this package.\n- `.*` — any class in it.\n- `.*` — any method in that class.\n- `(..)` — with any arguments.\n\nChange `service.*` to `service..*` and sub-packages such as `service.billing` are included too.",
+        "example": "`execution(* com.shop.service.*.*(..))` matches `OrderService.place(Order)` and `StockService.count()` in `com.shop.service`. It does not match `com.shop.service.billing.InvoiceService.send()`, because `billing` is a sub-package."
+      },
+      {
+        "term": "Annotation",
+        "explain": "An **annotation** is a label starting with `@` that you put on a class or method, like `@Service` or `@Audited`. On its own it does nothing — it's a note that other code (here, Spring) can look for and act on.\n\nYou can make your own with `public @interface Audited {}`. That gives you a neat way to opt methods in to an aspect: just add the label.",
+        "code": "@Target(ElementType.METHOD)            // may only be put on methods\n@Retention(RetentionPolicy.RUNTIME)    // still visible while the app runs\npublic @interface Audited {\n}\n\n@Audited\npublic void close(Long id) { }        // opted in to the audit aspect"
+      },
+      {
+        "term": "`@Retention(RetentionPolicy.RUNTIME)`",
+        "explain": "Java decides how long each annotation is kept. By default, a custom annotation is stored in the compiled class but **not loaded** when the program runs.\n\nSpring looks for annotations while the program is running. So without `RUNTIME` retention, Spring can't see `@Audited` at all — the advice silently never runs, with no error.",
+        "analogy": "It's like a sticky note that falls off in the post. You labelled the parcel, but by the time it arrives the label is gone, so the person sorting it has no idea it was special. `RUNTIME` retention makes the label stay on.",
+        "example": "Remove `@Retention(RetentionPolicy.RUNTIME)` from `Audited` and run the app. `AccountService.close(5)` still works, but no audit entry is ever written — the pointcut `@annotation(com.shop.audit.Audited)` can't see the label."
       }
-    ],
-    "watchOut": "A custom annotation without `@Retention(RetentionPolicy.RUNTIME)` is invisible at runtime, so `@annotation(...)` never matches."
+    ]
   },
   {
     "takeaways": [
-      "Calls between methods of the same class skip the aspect, just like `@Transactional`.",
-      "Aspects only apply to Spring beans, never to objects made with `new`.",
-      "Forget `jp.proceed()` and the real method silently never runs; an `@Aspect` needs `@Component`."
+      "A method calling another method in the same class skips the aspect, just like `@Transactional`.",
+      "Aspects only apply to Spring beans, never to objects you create with `new`.",
+      "Forget `jp.proceed()` and the real method silently never runs; an `@Aspect` also needs `@Component`."
     ],
     "check": {
       "q": "`TimingAspect` has `@Aspect`, yet nothing is ever timed. What's a likely cause?",
-      "a": "It isn't also a `@Component`, so Spring never registers it as a bean."
+      "a": "It isn't also a `@Component`, so Spring never registers it as a bean and never uses it."
     },
-    "watchOut": "An object you create with `new` has no proxy, so no aspect ever runs on it.",
-    "context": []
+    "watchOut": "An object you create with `new` has no proxy around it, so no aspect ever runs on it.",
+    "context": [
+      {
+        "term": "Self-invocation",
+        "explain": "**Self-invocation** means a method calling another method on the same object, through `this`.\n\nThe aspect lives in the proxy that wraps your bean. A call from another bean goes through the proxy, so the advice runs. A call from inside the bean goes straight to the real object, so it never meets the proxy — and the advice is skipped.\n\nThe usual fix is to move the advised method into a different bean and call it from there.",
+        "analogy": "A shop has a door alarm that counts customers coming in. Staff who are already inside and walk from one aisle to another never pass the door, so they aren't counted. A call inside the same class is a member of staff walking between aisles.",
+        "code": "@Service\npublic class ReportService {\n    public void daily() {\n        build();            // self-invocation: goes to 'this', no proxy\n    }\n\n    @Audited\n    public void build() { } // audit advice runs only when another bean calls build()\n}"
+      },
+      {
+        "term": "Why `@Aspect` needs `@Component`",
+        "explain": "`@Aspect` only describes the class — \"this holds advice\". It doesn't tell Spring to create it.\n\nSpring only uses aspects that are beans. Adding `@Component` (or declaring it with a `@Bean` method) makes Spring create it, find its pointcuts and start applying them.",
+        "code": "@Aspect             // \"I contain advice\"\n@Component          // \"Spring, please create and manage me\"\npublic class TimingAspect {\n}"
+      }
+    ]
   }
 ]

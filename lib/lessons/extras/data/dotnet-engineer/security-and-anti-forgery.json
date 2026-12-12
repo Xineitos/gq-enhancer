@@ -1,162 +1,194 @@
 [
   {
     "takeaways": [
-      "Apps using login cookies are exposed to cross-site request forgery (CSRF).",
+      "Apps that keep users logged in with cookies can be hit by cross-site request forgery (CSRF).",
       "Anti-forgery tokens and authorization policies are ASP.NET Core's built-in defences.",
-      "Authorization decides who may do what — anonymous browsing, login for checkout, managers for refunds."
+      "Authorization decides who may do what — browse freely, log in for checkout, managers only for refunds."
     ],
     "check": {
       "q": "Only managers may approve refunds. Which ASP.NET Core feature enforces that?",
-      "a": "An authorization policy (or role) applied with `[Authorize]` on the approve action."
+      "a": "An authorization policy (or a role check) applied with `[Authorize]` on the approve action."
     },
     "context": [
       {
         "term": "Cookie",
-        "explain": "A small piece of data a website asks the browser to store and send back with every later request to that site. Login systems put a session or auth token in a cookie so you stay signed in.",
-        "example": "You log in to shop.example.com. The server replies with `Set-Cookie: .AspNetCore.Cookies=abc123`. From then on, every request your browser makes to shop.example.com includes `Cookie: .AspNetCore.Cookies=abc123`, and the server knows it's you — without you typing your password again."
+        "explain": "A **cookie** is a small piece of data a website asks your browser to store. The browser then sends it back with every later request to that same site.\n\nLogin systems put a login pass in a cookie, so you stay signed in without typing your password on every page.",
+        "example": "You log in to shop.example.com. The server replies with `Set-Cookie: .AspNetCore.Cookies=abc123`.\n\nFrom then on, every request your browser makes to shop.example.com includes `Cookie: .AspNetCore.Cookies=abc123`, and the server knows it's you."
+      },
+      {
+        "term": "CSRF (cross-site request forgery)",
+        "explain": "**CSRF** is an attack where a different website secretly makes your browser send a request to an app you're logged in to.\n\nBecause your browser adds your login cookie automatically, the app thinks **you** asked for it — to change your email, move money, or delete something.",
+        "analogy": "Imagine a stranger fills in a bank transfer slip, then slips it into your pile of papers just before you hand them to the cashier. The cashier sees your signature card and your face, so it goes through — you never meant to send it.",
+        "example": "1. Ana is logged in to her shop account in one tab.\n2. In another tab she opens a page on evil.example.com.\n3. That page quietly submits a form to the shop: \"change email to attacker@evil.example\".\n4. Ana's browser attaches her shop cookie, and the shop accepts it."
       },
       {
         "term": "Authentication vs authorization",
-        "explain": "Authentication answers \"who are you?\" — logging in. Authorization answers \"are you allowed to do this?\" — checking roles or permissions once your identity is known.",
-        "example": "Ana logs in with her email and password: she's authenticated. She then clicks \"Approve refund\". The app checks whether Ana is in the Manager role: that's authorization. She's a cashier, so she's authenticated but not authorized — the request is refused."
+        "explain": "Two different checks:\n\n- **Authentication** — \"who are you?\" This is logging in.\n- **Authorization** — \"are you allowed to do this?\" This is checking permissions once we know who you are.",
+        "analogy": "At an airport, showing your passport is authentication — it proves who you are. Your boarding pass is authorization — it decides which plane you may board. A valid passport won't get you onto someone else's flight.",
+        "example": "Ana logs in with her email and password: she's authenticated. She then clicks \"Approve refund\". The app checks whether she's a Manager: that's authorization. She's a cashier, so she's logged in but not allowed — the request is refused."
       },
       {
         "term": "Anonymous user",
-        "explain": "A visitor who hasn't logged in. The app doesn't know who they are, so it only lets them reach pages that are open to everyone.",
-        "example": "A visitor with no login cookie can browse `/products` and read reviews. When they click \"Checkout\", the app sees an anonymous user, redirects them to the login page, and sends them back to checkout once they've signed in."
+        "explain": "An **anonymous** user is a visitor who hasn't logged in. The app doesn't know who they are, so it only lets them reach pages that are open to everyone.",
+        "example": "A visitor with no login cookie can browse `/products` and read reviews. When they click \"Checkout\", the app sends them to the login page, then back to checkout once they've signed in."
       }
     ]
   },
   {
     "takeaways": [
-      "Browsers send a site's cookies with every request to it — even ones triggered by other sites.",
-      "A malicious page can submit a hidden form your server sees as authenticated.",
-      "CSRF targets state-changing requests, so GET must never change data."
+      "Browsers send a site's cookies with every request to it — even requests started by other sites.",
+      "A harmful page can submit a hidden form that your server sees as coming from a logged-in user.",
+      "CSRF targets requests that change data, so GET requests must never change data."
     ],
     "check": {
       "q": "In the evil-page example, why does the server accept the forged change-email request?",
-      "a": "The browser attaches the victim's auth cookie automatically, so it looks like a genuine logged-in request."
+      "a": "The browser adds the victim's login cookie automatically, so it looks like a genuine request from them."
     },
-    "watchOut": "A GET action that changes data can be triggered by a simple link or image tag.",
+    "watchOut": "A GET action that changes data can be set off by a simple link or image on another site — no form needed.",
     "context": [
       {
+        "term": "Cookies are sent automatically",
+        "explain": "The browser decides which cookies to attach by looking at **where the request is going**, not which page started it.\n\nSo a form on evil.example.com that posts to shop.example.com still gets the shop's cookies attached. That one browser behaviour is what makes CSRF possible.",
+        "analogy": "A festival wristband: once it's on, every gate lets you through without asking anything. If someone shoves you through a gate you didn't choose, the wristband still opens it.",
+        "example": "- Page you're on: `evil.example.com`\n- Where its form sends the request: `shop.example.com/account/change-email`\n- Cookies the browser attaches: the ones for `shop.example.com` — including your login."
+      },
+      {
         "term": "State-changing request",
-        "explain": "A request that changes something on the server — creating an order, updating an email, deleting a record. POST, PUT and DELETE are meant for these; GET should only read.",
-        "example": "`GET /orders/7` just shows order 7, so repeating it is harmless. `POST /orders/7/cancel` cancels the order — it changes state. If cancelling were a GET, a forged `<img src=\"/orders/7/cancel\">` on another site could cancel it."
+        "explain": "A request that **changes** something on the server — placing an order, updating an email, deleting a record.\n\n`POST`, `PUT` and `DELETE` are meant for these. `GET` should only ever read.",
+        "example": "`GET /orders/7` just shows order 7, so repeating it is harmless.\n\n`POST /orders/7/cancel` cancels the order — it changes things. If cancelling were a GET, a forged `<img src=\"/orders/7/cancel\">` on another site could cancel it just by being displayed."
       },
       {
         "term": "Hidden form field",
-        "explain": "An `<input type=\"hidden\">` holds a value that is submitted with the form but never shown to the user. Attackers use it to pre-fill a forged form; frameworks use it to carry tokens.",
+        "explain": "An `<input type=\"hidden\">` holds a value that is sent with the form but never shown on screen.\n\nAttackers use it to pre-fill a forged form. Frameworks use it for good too — to carry security tokens.",
         "code": "<form action=\"/account/change-email\" method=\"post\">\n    <input type=\"hidden\" name=\"email\" value=\"attacker@evil.example\" />\n    <!-- nothing visible, yet \"email\" is sent on submit -->\n</form>"
       }
     ]
   },
   {
     "takeaways": [
-      "The server issues a token in a cookie and a matching token in each form.",
-      "On POST both must be present and match; another site can't read your form token.",
-      "Validate with `[ValidateAntiForgeryToken]`, or globally with `AutoValidateAntiforgeryTokenAttribute`."
+      "The server gives out a secret token in a cookie and a matching token inside each form.",
+      "On POST both must be there and match; another site can't read your form to copy its token.",
+      "Turn checking on with `[ValidateAntiForgeryToken]`, or for every action with `AutoValidateAntiforgeryTokenAttribute`."
     ],
     "check": {
       "q": "A forged POST from another site carries the victim's cookies. Why does it still fail?",
-      "a": "It lacks the matching form token — the attacker's page can't read yours to copy it — so the server returns 400."
+      "a": "It's missing the matching form token — the attacker's page can't read your page to copy it — so the server answers 400."
     },
     "context": [
       {
         "term": "Token",
-        "explain": "A long random string that proves something — here, that a form was produced by your own site. It's useless to guess and changes for each user, so an attacker can't forge it.",
+        "explain": "A **token** here is a long random string that proves the form really came from your own site.\n\nIt's different for each user and impossible to guess. The browser won't let one site read another site's pages, so an attacker has no way to get it.",
+        "analogy": "Like a cloakroom ticket stub. You keep one half (the cookie), the form carries the other half. The attendant only hands over the coat when both halves match — a stranger with just a guess gets nothing.",
         "code": "using System.Security.Cryptography;\n\n// a random token, like the ones anti-forgery uses (different every run)\nstring token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));\nConsole.WriteLine(token.Length);   // 44"
       },
       {
+        "term": "400 Bad Request",
+        "explain": "The status code a server sends when the request itself is wrong or incomplete, so it refuses to process it.\n\nWith anti-forgery checks on, a POST with a missing or wrong token gets a **400** — the action never runs.",
+        "example": "Your own form posts with a valid hidden token → the email is changed.\n\nThe evil page posts the same fields but no token → 400 Bad Request, and nothing changes."
+      },
+      {
         "term": "Filter",
-        "explain": "Code that ASP.NET Core runs before or after actions. Adding a filter globally in `Program.cs` applies it to every action, so you can't forget it on one.",
+        "explain": "A **filter** is code ASP.NET Core runs automatically before or after your actions.\n\nAdding one for the whole app in `Program.cs` means every action gets the check, so you can't forget it on one.",
         "code": "builder.Services.AddControllersWithViews(options =>\n{\n    // runs anti-forgery checks before every POST/PUT/DELETE action\n    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());\n});"
       },
       {
         "term": "Safe HTTP methods",
-        "explain": "GET, HEAD, OPTIONS and TRACE are \"safe\": by convention they only read and never change data. The global anti-forgery filter skips them and checks all the others.",
-        "example": "With `AutoValidateAntiforgeryTokenAttribute` registered, `GET /products` runs without a token check, but `POST /cart/add` without a valid token is rejected with 400 — the filter only guards the methods that can change data."
+        "explain": "`GET`, `HEAD`, `OPTIONS` and `TRACE` are called **safe**: by agreement they only read and never change data.\n\nThe app-wide anti-forgery filter skips them and checks all the others.",
+        "example": "With `AutoValidateAntiforgeryTokenAttribute` turned on, `GET /products` runs without any token check, but `POST /cart/add` without a valid token is rejected with 400."
       }
     ]
   },
   {
     "takeaways": [
-      "For JavaScript requests, send the token in a header — `RequestVerificationToken` by default.",
-      "`SameSite` cookies (`Lax` for auth cookies) stop most cross-site cookie sending.",
-      "Bearer-token APIs aren't exposed to CSRF the same way: browsers don't attach those automatically."
+      "For requests sent by JavaScript, put the token in a header — named `RequestVerificationToken` by default.",
+      "`SameSite` cookies (`Lax` for login cookies) stop most cookies going along on cross-site requests.",
+      "APIs that use bearer tokens are far less exposed: browsers never attach those on their own."
     ],
     "check": {
       "q": "Why is an API authenticated with a bearer token in the `Authorization` header much less exposed to CSRF?",
-      "a": "Browsers attach cookies automatically, but not that header, so a forged request arrives unauthenticated."
+      "a": "Browsers add cookies automatically but never that header, so a forged request arrives with no login attached."
     },
-    "watchOut": "An AJAX POST without the token header fails with 400 — send the header, don't disable the check.",
+    "watchOut": "A JavaScript POST without the token header fails with 400 — the fix is to send the header, not to switch off the check.",
     "context": [
       {
         "term": "AJAX / `fetch`",
-        "explain": "JavaScript sending a request in the background without reloading the page — for example, adding an item to the cart. `fetch` is the browser's built-in function for it.",
+        "explain": "**AJAX** means JavaScript sending a request in the background without reloading the page — for example, adding an item to the cart while you keep browsing.\n\n`fetch` is the browser's built-in function for doing that.",
         "code": "fetch(\"/cart/add\", {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ productId: 42 })\n}).then(res => console.log(res.status)); // e.g. 200"
       },
       {
         "term": "`SameSite` cookie setting",
-        "explain": "A cookie option telling the browser when to send it on requests started by other sites. `Strict`: never. `Lax`: only on top-level link navigations (not hidden form posts). `None`: always.",
+        "explain": "A cookie option that tells the browser whether to send the cookie when **another** site started the request:\n\n- `Strict` — never.\n- `Lax` — only when the user clicks a normal link to your site, not for hidden form posts.\n- `None` — always.\n\n`Lax` blocks the classic hidden-form CSRF attack while normal links still keep you logged in.",
         "code": "builder.Services.ConfigureApplicationCookie(options =>\n{\n    options.Cookie.SameSite = SameSiteMode.Lax;   // not sent on cross-site POSTs\n});"
       },
       {
         "term": "Bearer token",
-        "explain": "A token that grants access to whoever presents (\"bears\") it, sent by the client's code in the `Authorization` header. The browser never adds it on its own, unlike a cookie.",
+        "explain": "A **bearer token** is a pass that gives access to whoever holds (\"bears\") it. The app's own JavaScript or client code adds it to each request in the `Authorization` header.\n\nUnlike a cookie, the browser never adds it by itself — so a forged request from another site arrives without it.",
+        "analogy": "A cookie is a wristband you can't take off — it goes everywhere you go. A bearer token is a ticket in your pocket that you only hand over when you decide to.",
         "code": "GET /api/orders HTTP/1.1\nHost: shop.example.com\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
       }
     ]
   },
   {
     "takeaways": [
-      "`[Authorize]` requires a logged-in user; `[AllowAnonymous]` opens one action back up.",
-      "Roles restrict by group; policies define requirements once and apply them by name.",
-      "Not logged in: challenge (login redirect or 401). Logged in but not allowed: 403."
+      "`[Authorize]` requires a logged-in user; `[AllowAnonymous]` opens a single action back up.",
+      "Roles allow whole groups; policies define a set of rules once and reuse it by name.",
+      "Not logged in: asked to log in (or 401). Logged in but not allowed: 403."
     ],
     "check": {
       "q": "A logged-in cashier calls an action with `[Authorize(Policy = \"CanApproveRefunds\")]`. What do they get?",
-      "a": "`403 Forbidden` — they're authenticated but don't meet the policy's `Manager`/`Admin` role requirement."
+      "a": "`403 Forbidden` — they're logged in, but they're not in the `Manager` or `Admin` role the policy needs."
     },
     "context": [
       {
         "term": "Role",
-        "explain": "A named group a user belongs to, like `Manager` or `Admin`. Checking roles lets you grant permissions to whole groups rather than to individual users.",
+        "explain": "A **role** is a named group a user belongs to, like `Manager` or `Admin`.\n\nChecking roles lets you give permissions to a whole group at once, instead of to each person one by one.",
         "code": "[Authorize(Roles = \"Manager\")]   // only users in the Manager role\npublic IActionResult Reports() => View();"
       },
       {
         "term": "Claim",
-        "explain": "A piece of information about the logged-in user, stored as a name/value pair — their email, employee ID, department. Policies can require a claim to be present or have a certain value.",
+        "explain": "A **claim** is one fact about the logged-in user, stored as a name and a value — their email, employee ID, department.\n\nPolicies can require that a claim exists, or that it has a certain value.",
         "code": "using System.Security.Claims;\n\nvar identity = new ClaimsIdentity(new[]\n{\n    new Claim(ClaimTypes.Name, \"Ana\"),\n    new Claim(\"employee_id\", \"E-104\")\n}, \"cookie\");\nvar user = new ClaimsPrincipal(identity);\n\nConsole.WriteLine(user.Identity!.Name);          // Ana\nConsole.WriteLine(user.HasClaim(c => c.Type == \"employee_id\"));   // True"
       },
       {
+        "term": "Authorization policy",
+        "explain": "A **policy** is a named set of rules, written once in `Program.cs` — for example \"must be a Manager or Admin\" or \"must have an `employee_id` claim\".\n\nActions then just say `[Authorize(Policy = \"CanApproveRefunds\")]`. If the rule changes later, you change it in one place instead of on every action.",
+        "analogy": "Like a club's written entry rule — \"members over 18 only\". The doorstaff at every entrance follow the same rule by name; if the age limit changes, the manager updates the rule once, not each doorperson.",
+        "code": "builder.Services.AddAuthorization(options =>\n{\n    options.AddPolicy(\"CanApproveRefunds\",\n        p => p.RequireRole(\"Manager\", \"Admin\"));\n});\n\n// on an action:\n// [Authorize(Policy = \"CanApproveRefunds\")]"
+      },
+      {
         "term": "Challenge",
-        "explain": "What ASP.NET Core does when an anonymous user hits a protected action: ask them to authenticate. For cookie login that's a redirect to the login page; for an API it's a `401 Unauthorized`.",
-        "example": "An anonymous visitor opens `/orders`, which has `[Authorize]`. The cookie scheme responds with `302` to `/Account/Login?ReturnUrl=%2Forders`. After they log in, they're sent back to `/orders`. An API client calling the same action without a token just gets `401`."
+        "explain": "A **challenge** is what ASP.NET Core does when a visitor who isn't logged in reaches a protected action: it asks them to log in.\n\nFor a website with cookie login, that means a redirect to the login page. For an API, it's a `401 Unauthorized` reply.",
+        "example": "An anonymous visitor opens `/orders`, which has `[Authorize]`. They are redirected (`302`) to `/Account/Login?ReturnUrl=%2Forders`. After they log in, they're sent back to `/orders`.\n\nAn API client calling the same action without a token just gets `401`."
       }
     ]
   },
   {
     "takeaways": [
-      "Never change data in a GET action — anti-forgery checks don't cover it.",
+      "Never change data in a GET action — anti-forgery checks don't cover GET.",
       "Hiding a button isn't security; protect the action itself with `[Authorize]`.",
-      "Call `UseAuthentication()` before `UseAuthorization()`; 401 is not logged in, 403 is not allowed."
+      "Call `UseAuthentication()` before `UseAuthorization()`; 401 means not logged in, 403 means not allowed."
     ],
     "check": {
       "q": "The \"Delete user\" button is hidden for non-admins, but the action has no `[Authorize]`. Is it safe?",
-      "a": "No — anyone can send the request directly. The action itself must enforce authorization."
+      "a": "No — anyone can send the request directly without the button. The action itself must check permission."
     },
-    "watchOut": "Disabling anti-forgery to \"fix\" an AJAX 400 removes the protection — send the token header instead.",
+    "watchOut": "Switching off anti-forgery to \"fix\" a 400 from JavaScript removes the protection — send the token header instead.",
     "context": [
       {
-        "term": "Pipeline order",
-        "explain": "ASP.NET Core passes each request through middleware in the order they're added in `Program.cs`. Authentication must run first to work out who the user is, so authorization has someone to check.",
+        "term": "Hiding a button isn't protection",
+        "explain": "The page you see is just what the server chose to show. Anyone can send a request to any URL using tools like curl or the browser's developer tools — no button needed.\n\nSo the check has to happen **on the server**, in the action, where the user can't skip it.",
+        "analogy": "Taking the sign off the staff-room door doesn't lock it. Anyone who knows where the room is can still walk in — you need an actual lock (that's `[Authorize]`).",
+        "example": "The \"Delete user\" button is only shown to admins. Bo isn't an admin, but he guesses the URL and sends `POST /users/12/delete` himself.\n\n- Without `[Authorize(Roles = \"Admin\")]`: user 12 is deleted.\n- With it: Bo gets 403 and nothing happens."
+      },
+      {
+        "term": "Middleware and pipeline order",
+        "explain": "Every request passes through a line of small steps called **middleware**, in the order they're added in `Program.cs`. This line is called the **pipeline**.\n\nAuthentication must come first, to work out who the user is. Otherwise authorization runs before anyone is identified, and every logged-in user is treated as anonymous.",
         "code": "var app = builder.Build();\n\napp.UseRouting();\napp.UseAuthentication();   // 1. who is this?\napp.UseAuthorization();    // 2. are they allowed?\n\napp.MapControllers();\napp.Run();"
       },
       {
         "term": "401 vs 403",
-        "explain": "`401 Unauthorized` really means \"unauthenticated\": we don't know who you are, so log in. `403 Forbidden` means we know who you are, and you're not allowed.",
-        "example": "An anonymous request to `/admin` gets 401 (or a redirect to login). Bo logs in as a normal user and tries `/admin` again: now the app knows him, but he's not an admin, so he gets 403. Logging in again won't help him — only a different role would."
+        "explain": "Two \"no\" answers that mean different things:\n\n- `401 Unauthorized` really means \"not logged in\": we don't know who you are, so log in.\n- `403 Forbidden` means \"we know who you are, and you're not allowed\".\n\nSending 401 to someone who lacks permission is unhelpful — logging in again won't change anything.",
+        "example": "An anonymous request to `/admin` gets 401 (or a redirect to login). Bo logs in as a normal user and tries `/admin` again: now the app knows him, but he's not an admin, so he gets 403."
       }
     ]
   }

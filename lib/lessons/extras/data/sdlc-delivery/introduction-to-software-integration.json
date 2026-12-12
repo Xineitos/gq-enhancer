@@ -3,7 +3,7 @@
     "takeaways": [
       "Most applications are separate parts that have to work together.",
       "Many real-world bugs live where those parts connect.",
-      "Renamed fields, missing settings and unclear blame are typical integration problems."
+      "Renamed fields, missing settings and not knowing which side is at fault are typical problems."
     ],
     "check": {
       "q": "The frontend shows an empty list. How could you prove whether the bug is in the frontend or the API?",
@@ -12,13 +12,24 @@
     "context": [
       {
         "term": "API",
-        "explain": "Short for Application Programming Interface: a defined way for one program to ask another for data or to do something. The next sections explain it in more detail.",
+        "explain": "**API** is short for Application Programming Interface. It's an agreed way for one program to ask another program for data, or to ask it to do something.\n\nThe program asking doesn't need to know how the other one works inside. It only needs to know what it can ask for and what answer it will get back. The next sections explain APIs in more detail.",
+        "analogy": "In a restaurant you don't walk into the kitchen. You choose from the menu, the waiter takes your order to the kitchen and brings back your food. The menu says what you can ask for; the waiter carries requests and answers. An API is that menu and waiter between two programs.",
         "example": "A weather app doesn't measure the weather itself. It asks a weather service's API, \"What's the forecast for Leeds?\", and gets back the temperature and conditions to show on screen."
       },
       {
+        "term": "Frontend",
+        "explain": "The **frontend** is the part of an application people see and click: the web page in the browser or the screens of a mobile app.\n\nIt usually doesn't hold the data itself. It asks an API for the data and then shows it, so if the API's answer changes shape, the screen can end up empty.",
+        "example": "A clinic's booking page (the frontend) asks the API for today's appointments and draws them as a list. If the API stops sending them in the expected format, the list appears empty."
+      },
+      {
         "term": "Field",
-        "explain": "One named piece of data inside a record, such as `name` or `email` in a customer record. Both sides of an integration must use the same field names.",
+        "explain": "A **field** is one named piece of data inside a record, such as `name` or `email` in a customer record.\n\nBoth sides of an integration must use exactly the same field names. If one side renames a field, the other side looks for the old name and finds nothing.",
         "example": "The API used to send a customer's name as `fullName`. A developer renames it to `name`. The frontend still looks for `fullName`, finds nothing, and shows blank names."
+      },
+      {
+        "term": "Postman",
+        "explain": "**Postman** is a free tool for sending requests to an API by hand and seeing exactly what comes back, without using the app's screens at all.\n\nThat makes it a quick way to find out which side a bug is on, covered later in this lesson.",
+        "example": "The booking list is empty. In Postman you send `GET /bookings` and get back three bookings. The API is answering correctly, so the bug must be in the frontend."
       }
     ]
   },
@@ -35,13 +46,19 @@
     "context": [
       {
         "term": "Component",
-        "explain": "One self-contained part of a system with its own job, such as the user interface, the server or the database. Integration is about joining components together.",
+        "explain": "A **component** is one self-contained part of a system with its own job, such as the user interface, the server or the database.\n\nEach one is usually built and tested separately. Integration is the work of joining them so they behave as one system.",
+        "analogy": "A band: the drummer, the guitarist and the singer can each play perfectly alone. They only sound like a band once they agree on the same song, key and speed. Integration is getting the components to play together.",
         "example": "A food-delivery app has a mobile app, an ordering server, a database of restaurants and orders, and a map service. Each is a component; integration is making them work as one."
       },
       {
         "term": "External service",
-        "explain": "A system run by another company or team that your application uses over the network, such as payments, email or maps. You don't control it.",
+        "explain": "An **external service** is a system run by another company or team that your application uses over the network, such as payments, email or maps.\n\nYou don't control it: it can be slow, change or stop working, and your application has to cope when that happens.",
         "example": "When a customer pays, the backend sends the card details to a payment provider like Stripe and waits for \"approved\" or \"declined\". Stripe is an external service."
+      },
+      {
+        "term": "Format and meaning of data",
+        "explain": "When two parts exchange data, they must agree on two things:\n\n- **Format**: how the data is written, such as the field names and whether a date looks like `2026-03-04` or `04/03/2026`.\n- **Meaning**: what the values stand for, such as whether a price of `1250` means pounds or pence.\n\nEach part can be correct on its own and still go wrong at the connection, because they understood the data differently.",
+        "example": "The shop's backend stores prices in pence and sends `1250` for £12.50. The new frontend assumes pounds and shows £1,250. Both parts pass their own tests; the bug is only in how they connect."
       }
     ]
   },
@@ -58,14 +75,25 @@
     "watchOut": "Putting database access in frontend code — anyone can read it in the browser and reuse the credentials.",
     "context": [
       {
+        "term": "Frontend, backend and database",
+        "explain": "Most applications have three main layers:\n\n- **Frontend**: the screens the user sees, running on their own device.\n- **Backend**: a program on the company's server that holds the rules and answers the frontend's requests.\n- **Database**: where the data is stored.\n\nThe frontend never goes to the database directly. Anything running on a user's device can be read and changed by that user, so the rules and the keys to the data stay in the backend.",
+        "analogy": "A bank: you talk to staff at the counter (frontend). The staff check the rules and your identity behind the counter (backend). The money sits in the vault (database). Customers never walk into the vault themselves.",
+        "example": "A patient's app asks the backend for \"my bookings\". The backend checks who is asking, fetches only that patient's bookings from the database and sends them back."
+      },
+      {
         "term": "Business logic",
-        "explain": "The rules that are specific to what the business does, such as prices, discounts or who may book what. It lives in the backend so every client follows the same rules.",
+        "explain": "**Business logic** is the set of rules specific to what the business does, such as prices, discounts or who may book what.\n\nIt lives in the backend so every client — the website, the mobile app, anything else — follows the same rules, and nobody can skip them by changing code on their own device.",
         "example": "Rule: bookings can't be made less than 2 hours ahead. The backend checks this on every request, so the website, the mobile app and any other client all obey it."
       },
       {
         "term": "Server",
         "explain": "A computer program (and the machine it runs on) that waits for requests and answers them. The backend runs on a server, not on the user's device.",
         "example": "When you open your bank app, your phone sends a request to the bank's server. The server looks up your balance and sends it back for the app to display."
+      },
+      {
+        "term": "Database credentials",
+        "explain": "**Database credentials** are the username and password (or key) a program uses to log in to the database.\n\nWhoever has them can usually read or change every record. That's why they're kept on the backend server and never put in frontend code, where anyone can open the browser's developer tools and read them.",
+        "example": "A developer puts the database password in the website's JavaScript to save time. A curious user opens the browser's developer tools, finds it, and can now download every patient's details."
       }
     ]
   },
@@ -82,8 +110,14 @@
     "context": [
       {
         "term": "HTTP",
-        "explain": "The standard set of rules browsers and servers use to send requests and responses over the web. Web APIs use the same rules.",
+        "explain": "**HTTP** is the standard set of rules browsers and servers use to send requests and responses over the web.\n\nWeb APIs use the same rules, so any program that can speak HTTP — a browser, a mobile app, another server, or a tool like Postman — can call them.",
         "example": "Typing a web address makes your browser send an HTTP GET request to that site's server. The server replies with status `200` and the page's content."
+      },
+      {
+        "term": "Request and response",
+        "explain": "Every conversation over HTTP has two halves. The client sends a **request**:\n\n- a **method** saying what kind of action it wants: `GET` to read, `POST` to create;\n- a **URL** saying which thing it's about, such as `/bookings/42`;\n- **headers** with extra details;\n- sometimes a **body** with the data itself.\n\nThe server sends back a **response**: a status code saying what happened, and usually a body with the result.",
+        "analogy": "Posting a form to an office: the address on the envelope is the URL, the type of form (\"new application\" or \"information request\") is the method, notes on the envelope are headers, and the filled-in form is the body. The reply comes back stamped \"approved\" or \"not found\" — the status code.",
+        "example": "Request: `POST /bookings` with the body `{\"patient\": \"Ana\", \"date\": \"2026-03-01\"}`. Response: status `201` (created) and a body with the new booking's ID, `42`."
       },
       {
         "term": "Headers",
@@ -92,7 +126,7 @@
       },
       {
         "term": "Status code",
-        "explain": "A three-digit number in every HTTP response that summarises what happened. Codes in the 200s mean success, 400s mean the request was wrong, 500s mean the server failed.",
+        "explain": "A **status code** is a three-digit number in every HTTP response that sums up what happened:\n\n- 200s: success;\n- 400s: the request was wrong (bad input, not logged in, not found);\n- 500s: the server itself failed.\n\nThe client reads it to decide what to do next, such as show the data, show an error message, or try again later.",
         "example": "Fetching booking 42 returns `200` with its details. Fetching booking 99999, which doesn't exist, returns `404` (Not Found)."
       }
     ]
@@ -111,13 +145,19 @@
     "context": [
       {
         "term": "JSON",
-        "explain": "JavaScript Object Notation: a plain-text format for data made of named fields and values. It's easy for both people and programs to read, which is why most web APIs use it.",
+        "explain": "**JSON** (JavaScript Object Notation) is a plain-text way of writing data as named fields and their values, inside curly braces.\n\nPeople can read it easily and almost every programming language can read and write it, which is why most web APIs use it.",
         "example": "A booking sent as JSON looks like `{\"id\": 42, \"patient\": \"Ana\", \"date\": \"2026-03-01\"}` — three fields, each with a name and a value."
       },
       {
         "term": "Data type",
-        "explain": "The kind of value a field holds, such as a number, text (a string), true/false or a list. A contract fixes the type as well as the name.",
+        "explain": "A **data type** is the kind of value a field holds, such as a number, text (called a **string**), true/false or a list.\n\nA contract fixes the type as well as the name. `3` (a number) and `\"3\"` (text) look alike to a person but are different to a program, so changing one into the other can break the other side.",
         "example": "The contract says `quantity` is a number. A client sends `\"3\"` (text). The server may reject it with `400`, or worse, treat it as text and miscalculate the total."
+      },
+      {
+        "term": "Data contract",
+        "explain": "A **data contract** is the agreement between two sides about exactly which fields a request and a response contain, what each is called and what type it is.\n\nIf one side changes it without telling the other, things break — usually silently. In JavaScript, reading a field that doesn't exist gives `undefined` rather than an error, so the screen just shows blanks.",
+        "analogy": "A paper form that two offices both use. If one office moves \"surname\" to a different box without telling the other, the second office keeps reading the old box and files everyone under a blank name.",
+        "code": "// The backend renamed fullName to name. The frontend still reads fullName.\nconst response = { id: 7, name: \"Ana Silva\" };\nconsole.log(response.fullName);            // undefined (no error!)\nconsole.log(\"Hello, \" + response.fullName); // Hello, undefined"
       }
     ]
   },
@@ -134,18 +174,24 @@
     "watchOut": "Committing an API key into the repository — anyone with access to the code can then use it.",
     "context": [
       {
+        "term": "Environment variable",
+        "explain": "An **environment variable** is a named setting the application reads from outside its code when it starts, such as `API_URL` or `PAYMENT_KEY`.\n\nEach environment sets its own values, so the exact same code talks to the test API in staging and the real API in production.\n\nThe alternative is to **hard-code** the value — type it straight into the code. Then every environment gets the same value, and production may quietly call the test system.",
+        "analogy": "A sat-nav works the same way on every trip; you just type in a different destination each time. The code is the sat-nav; the environment variable is the destination you set for each environment.",
+        "example": "Staging sets `API_URL=https://test-api.clinic.example`; production sets `API_URL=https://api.clinic.example`. The code just reads `API_URL` and calls whatever it's given."
+      },
+      {
         "term": "Library",
-        "explain": "Ready-made code written by others that your application uses instead of building it from scratch, such as a date-handling or HTTP library.",
+        "explain": "A **library** is ready-made code written by someone else that your application uses, so you don't build everything yourself, such as a library for handling dates or sending HTTP requests.\n\nLibraries are one kind of **dependency**: something your app needs in order to work. If a library is missing, or a different version is installed, the app can fail or behave differently.",
         "example": "Instead of writing its own code to format dates, an app installs a date library. If that library releases a breaking update, the app can break too — that's why dependencies are tracked."
       },
       {
         "term": "Secret",
-        "explain": "A private value that grants access, such as a password, API key or token. If it leaks, someone else can use your access, so it's kept out of the code.",
+        "explain": "A **secret** is a private value that gives access to something, such as a password, an API key or a token.\n\nIf it leaks, anyone who has it can act as you. The only safe fix is to **revoke** it (cancel it so it stops working) and issue a new one, so secrets are kept out of the code completely.",
         "example": "A developer commits a payment API key to a public repository. Within hours a bot finds it and makes fraudulent calls. The key must be revoked and replaced."
       },
       {
         "term": "Commit",
-        "explain": "Saving a set of code changes into the project's version history (usually Git). Anything committed is visible to everyone with access to the repository, including in old versions.",
+        "explain": "A **commit** is a saved set of code changes in the project's version history, usually in a tool called Git.\n\nEvery commit stays in the history. Anyone with access to the repository can look at old commits, so something committed by mistake is still visible even after a later commit deletes it.",
         "example": "A developer commits a file with a password, then deletes the password in the next commit. The password is still visible in the earlier commit's history."
       }
     ]
@@ -163,13 +209,24 @@
     "context": [
       {
         "term": "Endpoint",
-        "explain": "One specific address in an API that does one job, made of a method and a URL path.",
+        "explain": "An **endpoint** is one specific address in an API that does one job. It's made of a method plus a URL path.\n\nThe same path can be several endpoints: `GET /bookings` lists bookings, while `POST /bookings` creates one.",
         "example": "A booking API has `GET /bookings` (list bookings), `POST /bookings` (create one) and `GET /bookings/42` (fetch booking 42). Each is an endpoint."
       },
       {
         "term": "Collection",
         "explain": "A saved, named group of requests in Postman, so you and your team can re-run the same API checks without retyping them.",
         "example": "A \"Booking API\" collection holds five requests: log in, create a booking, fetch it, reschedule it and cancel it. A new tester runs them in order to check the whole flow."
+      },
+      {
+        "term": "Swagger (OpenAPI)",
+        "explain": "**OpenAPI** is a standard way of describing an API in a file: every endpoint, what to send and what comes back. **Swagger** is the best-known set of tools for it, including a web page that shows the description in a readable form.\n\nOn that page you can often fill in a form and send a real request from your browser, which is a quick way to learn and try an API.",
+        "example": "A new developer opens the booking API's Swagger page, clicks `GET /bookings/{id}`, types `42` and presses \"Try it out\". The page shows the request it sent and the JSON that came back."
+      },
+      {
+        "term": "Ruling out the frontend",
+        "explain": "When the screen shows the wrong thing, the fault could be in the frontend or in the API. Calling the API directly in Postman takes the frontend out of the picture.\n\n- If Postman gets the right answer, the API is fine and the bug is in the frontend.\n- If Postman gets the wrong answer too, the bug is in the API.\n\nEither way, you've halved the places to look.",
+        "analogy": "A lamp won't turn on. You plug a lamp you know works into the same socket. If it lights up, the socket is fine and the first lamp is faulty; if not, the socket is the problem.",
+        "example": "Customer names are blank on screen. Postman shows the API returns `name: \"Ana Silva\"`, but the frontend reads `fullName`. The fix is in the frontend."
       }
     ]
   },
@@ -183,6 +240,12 @@
       "q": "Why deliberately rename a field in this exercise?",
       "a": "To see first-hand how breaking the data contract breaks the frontend."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Silent failure",
+        "explain": "A **silent failure** is when something goes wrong but nothing reports an error. The app keeps running and just shows wrong or missing data.\n\nIt's the usual result of a renamed field, and it's harder to spot than a crash because nothing tells you where to look. This exercise lets you see one on purpose.",
+        "example": "You rename `title` to `name` in the API's response. The page still loads with no error message, but every card now has an empty heading."
+      }
+    ]
   }
 ]

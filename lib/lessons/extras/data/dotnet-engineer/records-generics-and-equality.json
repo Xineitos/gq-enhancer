@@ -1,158 +1,189 @@
 [
   {
     "takeaways": [
-      "Records give immutable data models with value-based equality in one line.",
-      "Generics give type-safe, reusable code like `Repository<T>`.",
-      "Correct equality is what makes `HashSet` and `Dictionary` keys work."
+      "Records give you read-only data objects that compare by their values, in one line.",
+      "Generics let you write code once, like `Repository<T>`, and safely reuse it for many types.",
+      "Getting equality right is what makes `HashSet` and `Dictionary` keys work."
     ],
     "check": {
       "q": "Why must a `Money` class override `Equals` and `GetHashCode` to be a reliable dictionary key?",
-      "a": "Otherwise two separate $10 objects count as different keys — classes compare by reference by default."
+      "a": "Otherwise two separate $10 objects count as different keys — by default classes only match if they're the very same object."
     },
     "context": [
       {
+        "term": "Immutable",
+        "explain": "**Immutable** means \"can't be changed after it's created\". To get a different value, you make a new object instead of editing the old one.\n\nThis makes data safer to pass around: nobody can quietly change it behind your back.",
+        "analogy": "A printed till receipt is immutable — if the price was wrong, the shop prints a new receipt rather than scribbling on the old one. Everyone holding the old one still sees exactly what it said.",
+        "code": "var a = new OrderDto(1, \"Ana\", 50m);\n// a.Total = 40m;              // compile error: can't change it\nvar b = a with { Total = 40m };  // make a new one instead\nConsole.WriteLine(a.Total);      // 50\nConsole.WriteLine(b.Total);      // 40\n\npublic record OrderDto(int Id, string Customer, decimal Total);"
+      },
+      {
         "term": "DTO (data transfer object)",
-        "explain": "A simple object whose only job is to carry data between parts of a system — for example, an API's response body. It has properties but no business logic, which makes it a natural fit for a record.",
+        "explain": "A **DTO** is a simple object whose only job is to carry data from one part of a system to another — for example, the body of an API response.\n\nIt has properties but no business rules or logic, which makes it a natural fit for a record.",
         "code": "var dto = new OrderDto(7, \"Ana\", 19.99m);\nConsole.WriteLine(dto);\n// OrderDto { Id = 7, Customer = Ana, Total = 19.99 }\n\npublic record OrderDto(int Id, string Customer, decimal Total);"
       },
       {
         "term": "`HashSet` and `Dictionary`",
-        "explain": "Collections built for fast lookup. A `HashSet<T>` holds unique items; a `Dictionary<TKey, TValue>` maps each key to a value. Both rely on the key type's equality to decide whether two items are \"the same\".",
+        "explain": "Two collections built for very fast lookups:\n\n- A `HashSet<T>` holds a group of **unique** items — adding a duplicate is ignored.\n- A `Dictionary<TKey, TValue>` links each **key** to a **value**, like a word to its definition.\n\nBoth need to decide whether two items are \"the same\", so they depend on how the type defines equality.",
         "code": "var tags = new HashSet<string> { \"vip\", \"new\" };\ntags.Add(\"vip\");                   // already there — ignored\nConsole.WriteLine(tags.Count);     // 2\n\nvar stock = new Dictionary<string, int> { [\"apple\"] = 5 };\nConsole.WriteLine(stock[\"apple\"]); // 5"
       },
       {
         "term": "Interface",
-        "explain": "A contract listing members a type promises to have, without saying how they work. `IEntity` might just require an `Id` property; any class that implements it can be used wherever an `IEntity` is expected.",
+        "explain": "An **interface** is a promise: a list of members a type agrees to have, without saying how they work. `IEntity` might only require an `Id` property.\n\nAny class that signs up to (\"implements\") the interface can then be used anywhere an `IEntity` is expected.",
+        "analogy": "A wall socket is an interface. A kettle, a lamp and a phone charger work in completely different ways inside, but they all promise the same plug shape — so any of them fits the socket.",
         "code": "IEntity e = new Product { Id = 3 };\nConsole.WriteLine(e.Id);   // 3\n\npublic interface IEntity\n{\n    int Id { get; }\n}\n\npublic class Product : IEntity\n{\n    public int Id { get; set; }\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "A record is a reference type built for data, with value-based equality.",
-      "Positional syntax generates init-only properties, a constructor, deconstruction and `ToString`.",
-      "`with` makes a modified copy; `record struct` is the value-type version."
+      "A record is a class-like type made for holding data, compared by its values.",
+      "The short positional form creates read-only properties, a constructor, unpacking and `ToString` for you.",
+      "`with` makes a changed copy; `record struct` is the value-type version."
     ],
     "check": {
       "q": "Two `OrderDto` records hold the same values. What do `a == b` and `ReferenceEquals(a, b)` return?",
-      "a": "`True` then `False` — equal by value, but still two separate objects."
+      "a": "`True` then `False` — equal by value, but still two separate objects in memory."
     },
-    "watchOut": "`with` doesn't change the original record; it returns a new one you must keep.",
+    "watchOut": "`with` doesn't change the original record. It gives back a new one — if you don't store it, the change is lost.",
     "context": [
       {
         "term": "Init-only property",
-        "explain": "A property marked `init` can be set when the object is created, but never afterwards. Positional records generate these, which is what makes them immutable.",
+        "explain": "A property marked `init` can be set while the object is being created, but never after that.\n\nThe short positional record form (`record OrderDto(int Id, ...)`) makes all its properties like this, which is why records are read-only by default.",
         "code": "var p = new Person { Name = \"Ana\" };   // set during creation: OK\n// p.Name = \"Bo\";                       // compile error: init-only\nConsole.WriteLine(p.Name);              // Ana\n\npublic class Person\n{\n    public string Name { get; init; } = \"\";\n}"
       },
       {
+        "term": "`with` expression",
+        "explain": "`with` copies a record and changes just the properties you list. The original stays exactly as it was.\n\nIt's how you \"edit\" something that can't be edited: make a copy with the change.",
+        "code": "var a = new OrderDto(1, \"Ana\", 50m);\nvar cheaper = a with { Total = 40m };\nConsole.WriteLine(a.Total);        // 50 — original unchanged\nConsole.WriteLine(cheaper.Total);  // 40\nConsole.WriteLine(cheaper.Customer); // Ana — copied over\n\npublic record OrderDto(int Id, string Customer, decimal Total);"
+      },
+      {
         "term": "Deconstruction",
-        "explain": "Unpacking an object's values into separate variables in one line: `var (id, name) = record;`. Use `_` to skip a value you don't need.",
+        "explain": "**Deconstruction** unpacks an object's values into separate variables in one line: `var (x, y) = point;`.\n\nUse `_` for any value you don't need.",
         "code": "var point = new Point(3, 4);\nvar (x, y) = point;\nConsole.WriteLine(x + y);   // 7\n\nvar (_, onlyY) = point;     // skip X\nConsole.WriteLine(onlyY);   // 4\n\npublic record Point(int X, int Y);"
       }
     ]
   },
   {
     "takeaways": [
-      "Type parameters let one piece of code work for many types, checked at compile time.",
-      "No casting or boxing is needed.",
-      "`where` constraints limit `T` and unlock members you can call on it."
+      "A type parameter like `T` lets one piece of code work for many types, checked by the compiler.",
+      "No wrapping values in `object` and no converting them back.",
+      "`where` rules limit what `T` can be, and let you use what the rule promises."
     ],
     "check": {
       "q": "In `Repository<T> where T : class, IEntity`, why can `Add` read `item.Id`?",
-      "a": "The `IEntity` constraint guarantees every `T` has an `Id`."
+      "a": "The `IEntity` rule guarantees that every `T` has an `Id`."
     },
-    "watchOut": "Without a constraint, you can only call `object` members like `ToString()` on `T`.",
+    "watchOut": "Without a `where` rule, the compiler knows nothing about `T`, so you can only use basics like `ToString()` on it.",
     "context": [
       {
         "term": "Type parameter `T`",
-        "explain": "A placeholder for a type, filled in when the generic is used. In `Max<T>`, calling `Max(3, 9)` makes `T` mean `int`; calling `Max(\"b\", \"a\")` makes it `string`.",
+        "explain": "`T` is a placeholder for a type, filled in when the code is used.\n\nIn `First<T>`, calling it with an array of numbers makes `T` mean `int`; calling it with strings makes `T` mean `string`. The compiler checks every use, so mistakes are caught before the program runs.",
+        "analogy": "A storage box labelled \"Box of ___\". Write \"shoes\" on the label and only shoes go in; write \"books\" and only books go in. Same box design, reused for anything — and the label stops you mixing them up.",
         "code": "Console.WriteLine(First(new[] { 10, 20 }));      // 10 — T is int\nConsole.WriteLine(First(new[] { \"x\", \"y\" }));    // x  — T is string\n\nT First<T>(T[] items)\n{\n    return items[0];\n}"
       },
       {
+        "term": "Boxing and casting",
+        "explain": "Before generics, reusable code stored everything as `object`, the type that can hold anything.\n\n- **Boxing**: putting a value like an `int` into an `object` wraps it in an extra package, which costs time and memory.\n- **Casting**: getting it back out needs `(int)`, and a wrong guess only fails when the program runs.\n\nGenerics avoid both: a `List<int>` stores plain `int`s.",
+        "code": "object boxed = 42;          // boxing: the int is wrapped up\nint back = (int)boxed;      // casting: unwrap it, checked only at runtime\nConsole.WriteLine(back);    // 42\n\nvar list = new List<int> { 42 };\nint first = list[0];        // generic: no wrapping, no cast\nConsole.WriteLine(first);   // 42"
+      },
+      {
         "term": "Constraint",
-        "explain": "A rule after `where` saying what `T` must be. Because the compiler knows `T` fits the rule, it lets you use what the rule promises — for example `CompareTo` when `T : IComparable<T>`.",
+        "explain": "A **constraint** is a rule written after `where` that says what `T` must be — for example \"must be comparable\".\n\nBecause the compiler knows every `T` follows the rule, it lets you use what the rule promises, like `CompareTo` when `T : IComparable<T>`.",
         "code": "Console.WriteLine(Smaller(8, 3));   // 3\n\nT Smaller<T>(T a, T b) where T : IComparable<T>\n{\n    return a.CompareTo(b) <= 0 ? a : b;   // allowed by the constraint\n}\n\n// Smaller(new object(), new object());  // compile error: object isn't IComparable"
       },
       {
         "term": "`IComparable<T>` and `CompareTo`",
-        "explain": "An interface for types that can be put in order. `a.CompareTo(b)` returns a negative number if `a` comes first, `0` if they're equal, and a positive number if `a` comes after `b`.",
+        "explain": "An interface for types that can be put in order, like numbers or words.\n\n`a.CompareTo(b)` gives back:\n\n- a negative number if `a` comes first,\n- `0` if they're equal,\n- a positive number if `a` comes after `b`.",
         "code": "Console.WriteLine(3.CompareTo(9));       // -1\nConsole.WriteLine(9.CompareTo(9));       // 0\nConsole.WriteLine(\"b\".CompareTo(\"a\"));   // 1"
       }
     ]
   },
   {
     "takeaways": [
-      "Classes default to reference equality; structs compare fields, which can be slow because it may use reflection.",
-      "Records, strings and many framework types already compare by value.",
-      "For value semantics, override `Equals` and `GetHashCode` together — usually with `IEquatable<T>` and `==`."
+      "Two class objects are only equal by default if they're the very same object.",
+      "Records, strings and many built-in types already compare by value.",
+      "To compare your class by its data, override `Equals` and `GetHashCode` together, usually with `==`."
     ],
     "check": {
       "q": "With the `Money` class shown, what is `new Money(10m, \"USD\") == new Money(10m, \"USD\")`?",
-      "a": "`True` — `==` is overloaded to compare `Amount` and `Currency`, not references."
+      "a": "`True` — `==` was rewritten to compare `Amount` and `Currency`, not whether they're the same object."
     },
-    "watchOut": "Overriding `Equals` but leaving `==` alone means the two give different answers.",
+    "watchOut": "If you override `Equals` but leave `==` alone, `a.Equals(b)` and `a == b` give different answers.",
     "context": [
       {
+        "term": "Reference equality vs value equality",
+        "explain": "There are two ways to ask \"are these equal?\":\n\n- **Reference equality**: are these the very same object in memory? This is the default for classes.\n- **Value equality**: do they hold the same data? This is what records and strings do.\n\nStructs (value types) compare their fields by default, but that built-in version can be slow because it may use reflection.",
+        "analogy": "Two copies of the same novel from a bookshop have equal content (value equality), but they're not the same physical book (reference equality) — write in one and the other stays clean.",
+        "code": "var c1 = new Box { N = 1 };\nvar c2 = new Box { N = 1 };\nConsole.WriteLine(c1 == c2);   // False — two different objects\n\nvar r1 = new BoxRec(1);\nvar r2 = new BoxRec(1);\nConsole.WriteLine(r1 == r2);   // True — same data\n\nclass Box { public int N; }\nrecord BoxRec(int N);"
+      },
+      {
         "term": "Value semantics",
-        "explain": "Treating objects as equal when their data is equal, the way `5 == 5` is true. Two `Money` objects for 10 USD are interchangeable, so they should count as equal even though they're separate objects.",
+        "explain": "Giving a type **value semantics** means treating objects as equal when their data is equal, the way `5 == 5` is true.\n\nTwo `Money` objects for 10 USD are interchangeable, so they should count as equal even though they're two separate objects.",
         "code": "var a = new Money(10m, \"USD\");\nvar b = new Money(10m, \"USD\");\nConsole.WriteLine(a == b);                  // True — same data\nConsole.WriteLine(ReferenceEquals(a, b));   // False — two objects\n\npublic record Money(decimal Amount, string Currency);"
       },
       {
         "term": "Reflection",
-        "explain": "Code inspecting types at runtime — discovering their fields and reading them by name. It's flexible but much slower than normal code, which is why a struct's default `Equals` can be slow.",
+        "explain": "**Reflection** is code that looks at types while the program runs — finding out what fields they have and reading them by name.\n\nIt's flexible but much slower than normal code. That's why a struct's built-in `Equals`, which may use it, can be slow.",
         "code": "var fields = typeof(Point).GetFields();\nforeach (var f in fields)\n{\n    Console.WriteLine(f.Name);   // X, then Y\n}\n\nstruct Point\n{\n    public int X;\n    public int Y;\n}"
       },
       {
         "term": "Operator overloading",
-        "explain": "Defining what an operator like `==` means for your own type, with `public static bool operator ==`. C# requires `!=` to be defined alongside it.",
+        "explain": "**Overloading** an operator means writing your own rule for what it does with your type — for example `public static bool operator ==`.\n\nC# insists that if you define `==`, you also define `!=`, so the two can't disagree.",
         "code": "var a = new Temp(20);\nvar b = new Temp(20);\nConsole.WriteLine(a == b);   // True — our == compares Degrees\n\nclass Temp\n{\n    public int Degrees;\n    public Temp(int d) => Degrees = d;\n    public static bool operator ==(Temp x, Temp y) => x.Degrees == y.Degrees;\n    public static bool operator !=(Temp x, Temp y) => !(x == y);\n    public override bool Equals(object? o) => o is Temp t && t.Degrees == Degrees;\n    public override int GetHashCode() => Degrees;\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "`Dictionary` and `HashSet` find a bucket by hash code, then confirm with `Equals`.",
-      "Equal objects must return the same hash code.",
-      "Never base the hash code on properties that can change."
+      "`Dictionary` and `HashSet` pick a bucket by hash code, then confirm the match with `Equals`.",
+      "Equal objects must give the same hash code.",
+      "Never build the hash code from properties that can change."
     ],
     "check": {
       "q": "A class overrides `Equals` but not `GetHashCode`. Why might `set.Contains(equalCopy)` return `false`?",
-      "a": "The equal copy gets a different hash code, so the set looks in the wrong bucket."
+      "a": "The equal copy gets a different hash code, so the set looks in the wrong bucket and never finds it."
     },
-    "watchOut": "Changing a property used in the hash after adding the object to a `HashSet` makes it unfindable.",
+    "watchOut": "Change a property used in the hash code after adding the object to a `HashSet`, and the set can't find it any more.",
     "context": [
       {
         "term": "Hash code",
-        "explain": "A number computed from an object's data, used as a quick fingerprint. Equal objects must produce the same number; different objects usually produce different ones. `HashCode.Combine` builds one from several values.",
+        "explain": "A **hash code** is a number worked out from an object's data — a quick fingerprint.\n\nThe rule: equal objects **must** give the same number. Different objects usually give different numbers. `HashCode.Combine` builds one from several values.",
         "code": "int h1 = HashCode.Combine(10m, \"USD\");\nint h2 = HashCode.Combine(10m, \"USD\");\nConsole.WriteLine(h1 == h2);   // True — same inputs, same hash\n\nConsole.WriteLine(\"abc\".GetHashCode() == \"abc\".GetHashCode());   // True"
       },
       {
         "term": "Bucket",
-        "explain": "A hash-based collection splits its items into many small groups called buckets, chosen by hash code. A lookup only searches one bucket instead of every item, which is why it's fast — and why a wrong hash code means it searches the wrong one.",
+        "explain": "A `HashSet` or `Dictionary` splits its items into many small groups called **buckets**, chosen by hash code.\n\nTo find something, it works out the hash code, goes straight to that one bucket, and only then uses `Equals` on the few items inside. That's why lookups are fast — and why a wrong hash code means it searches the wrong bucket.",
+        "analogy": "A post room with pigeonholes by surname letter. To find Ana's letter you go straight to the \"A\" slot instead of checking every letter. But if her letter was filed under \"Z\", you'll look in \"A\" and wrongly conclude there's nothing for her.",
         "code": "var ana1 = new Person { Name = \"Ana\" };\nvar ana2 = new Person { Name = \"Ana\" };\nvar set = new HashSet<Person> { ana1 };\nConsole.WriteLine(ana1.Equals(ana2));    // True\nConsole.WriteLine(set.Contains(ana2));   // False — no GetHashCode override\n\nclass Person\n{\n    public string Name = \"\";\n    public override bool Equals(object? o) => o is Person p && p.Name == Name;\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Records are only shallowly immutable — a `List` inside one can still change.",
-      "Override `GetHashCode` with `Equals`, and don't use mutable classes as keys.",
-      "Avoid records for EF Core entities that need identity-based tracking."
+      "Records are only read-only on the surface — a `List` inside one can still change.",
+      "Always override `GetHashCode` with `Equals`, and don't use changeable objects as keys.",
+      "Avoid records for EF Core entities, which need to be tracked as one specific object."
     ],
     "check": {
       "q": "`record Cart(List<string> Items)` — can `cart.Items.Add(\"pen\")` compile and run?",
-      "a": "Yes. The `Items` reference can't be replaced, but the list it points to can still change."
+      "a": "Yes. You can't swap `Items` for a different list, but the list itself can still be changed."
     },
-    "watchOut": "Two records holding equal-looking lists aren't equal — the lists are compared by reference.",
+    "watchOut": "Two records holding lists with the same items still aren't equal — the lists are compared as objects, not by their contents.",
     "context": [
       {
         "term": "Shallow vs deep immutability",
-        "explain": "Shallow means the object's own properties can't be reassigned, but objects they point to can still change. Deep would mean nothing reachable from it can change. Records are shallow.",
-        "code": "var a = new Cart(new List<string> { \"pen\" });\na.Items.Add(\"ink\");                   // allowed — the list itself is mutable\nConsole.WriteLine(a.Items.Count);     // 2\n\nvar b = new Cart(new List<string> { \"pen\", \"ink\" });\nConsole.WriteLine(a == b);            // False — lists compared by reference\n\npublic record Cart(List<string> Items);"
+        "explain": "**Shallow** immutability means the object's own properties can't be swapped for something else — but the things they point to can still be changed.\n\n**Deep** immutability would mean nothing inside can change, all the way down. Records are only shallow.",
+        "analogy": "A sealed display case holding a notebook. You can't swap the notebook for another one — but if the case has a slot, someone can still write in it. A record with a `List` is that case.",
+        "code": "var a = new Cart(new List<string> { \"pen\" });\na.Items.Add(\"ink\");                   // allowed — the list itself is changeable\nConsole.WriteLine(a.Items.Count);     // 2\n\nvar b = new Cart(new List<string> { \"pen\", \"ink\" });\nConsole.WriteLine(a == b);            // False — lists compared as objects\n\npublic record Cart(List<string> Items);"
+      },
+      {
+        "term": "Mutable object as a key",
+        "explain": "**Mutable** means \"can be changed\". If an object's hash code comes from a property that later changes, its fingerprint changes too.\n\nThe set filed it under the old hash code, so a lookup with the new one goes to the wrong place and fails — even though the object is still inside.",
+        "code": "var tag = new Tag { Name = \"red\" };\nvar set = new HashSet<Tag> { tag };\ntag.Name = \"blue\";                      // its hash code changes\nConsole.WriteLine(set.Contains(tag));   // False — filed under \"red\"\n\nclass Tag\n{\n    public string Name = \"\";\n    public override bool Equals(object? o) => o is Tag t && t.Name == Name;\n    public override int GetHashCode() => Name.GetHashCode();\n}"
       },
       {
         "term": "EF Core entity",
-        "explain": "Entity Framework Core is .NET's main library for saving objects to a database. An entity is a class mapped to a table row; EF Core tracks each one by identity to know which row to update, so value-based equality from records can confuse it.",
+        "explain": "**Entity Framework Core** (EF Core) is .NET's main library for saving objects to a database. An **entity** is a class that maps to one row of a table.\n\nEF Core keeps an eye on each entity as one specific object, so it knows which row to update when you change it. Records work against that: they're meant to be copied, not changed, and any two with the same data count as equal.",
         "code": "public class Customer        // an entity: one row in Customers\n{\n    public int Id { get; set; }     // identity — the primary key\n    public string Name { get; set; } = \"\";\n}\n\n// Renaming keeps it the same customer (same Id):\n// customer.Name = \"Ana B.\";  db.SaveChanges();"
       }
     ]

@@ -2,22 +2,33 @@
   {
     "takeaways": [
       "Permissions decide who can read, change or run each file.",
-      "They protect secrets and cause the common \"Permission denied\" error.",
-      "`chmod +x` makes scripts runnable; `chmod 600` locks down credentials."
+      "They protect secrets — and they're behind the common \"Permission denied\" error.",
+      "`chmod +x` makes a script runnable; `chmod 600` locks down a credentials file."
     ],
     "check": {
       "q": "A file holds database credentials. Which `chmod` lets only its owner read and write it?",
-      "a": "`chmod 600` — `rw-` for the owner, nothing for group or others."
+      "a": "`chmod 600` — `rw-` for the owner, nothing for the group or others."
     },
     "context": [
       {
+        "term": "Users and permissions on Linux",
+        "explain": "Linux servers are shared by many **users** — real people and programs. Every file records who it belongs to and what each kind of user may do with it:\n\n- **read** — look at the contents\n- **write** — change or delete the contents\n- **execute** — run it as a program\n\nWhen you try something you aren't allowed to do, Linux refuses with \"Permission denied\".",
+        "analogy": "Think of an office building's key cards. Your card opens your own office, the shared kitchen and the meeting rooms — but not the server room or the CEO's office. File permissions are the key-card rules for every file.",
+        "example": "`secrets.env` belongs to `appuser`, who can read and change it. Ana, another user on the same server, tries `cat secrets.env` and gets \"Permission denied\" — the file doesn't let others read it."
+      },
+      {
+        "term": "Credentials",
+        "explain": "**Credentials** are the secrets that prove who you are to another system: passwords, API keys, database usernames and passwords.\n\nAnyone who reads them can act as your app — read the database, charge cards. That's why files holding them should be readable by the app's own user only (`chmod 600`).",
+        "example": "`db.env` contains `DB_PASSWORD=s3cret`. With `chmod 600` and owner `appuser`, only the app can read it. With `644`, every user on the server could open it and log into the production database."
+      },
+      {
         "term": "Service account",
-        "explain": "A user account created for a program rather than a person — e.g. `appuser` runs the Java app. Giving it its own account limits what the app can touch if it's compromised.",
+        "explain": "A **service account** is a user account made for a program rather than a person — for example `appuser` runs the Java app.\n\nGiving the app its own account limits the damage if it's ever hacked: the attacker can only touch what `appuser` is allowed to touch.",
         "code": "# on the server, the Java app runs as appuser, not as a person:\nps -o user,cmd -C java\n# USER     CMD\n# appuser  java -jar /opt/app/app.jar"
       },
       {
         "term": "\"Permission denied\"",
-        "explain": "The error you get when your user lacks the permission an action needs — reading a protected file, running a script without the execute bit, writing into someone else's folder.",
+        "explain": "The error you get when your user is missing the permission an action needs. Common causes:\n\n- reading a file that's locked to another user\n- running a script that doesn't have the execute (`x`) permission\n- writing into a folder that belongs to someone else",
         "code": "echo 'echo hi' > run.sh\n./run.sh          # bash: ./run.sh: Permission denied\nchmod +x run.sh\n./run.sh          # hi"
       }
     ]
@@ -25,48 +36,63 @@
   {
     "takeaways": [
       "The first character is the type: `-` file, `d` directory, `l` link.",
-      "Then three `rwx` groups: owner, group, others.",
-      "On a directory, `r` lists it and `x` lets you enter it."
+      "Then three `rwx` groups follow: owner, group, others.",
+      "On a directory, `r` lets you list it and `x` lets you enter it."
     ],
     "check": {
       "q": "What does `drwxr-x---` tell you?",
-      "a": "A directory: owner has full access, group can list and enter it, others get nothing."
+      "a": "A directory: the owner has full access, the group can list and enter it, others get nothing."
     },
     "context": [
       {
+        "term": "Reading the 10 characters",
+        "explain": "Split `-rwxr-x---` into four parts:\n\n1. `-` — the type (`-` file, `d` directory, `l` link).\n2. `rwx` — what the **owner** can do.\n3. `r-x` — what the **group** can do.\n4. `---` — what **everyone else** can do.\n\nIn each set of three, a letter means \"allowed\" and `-` means \"not allowed\". The order is always `r`, `w`, `x`.",
+        "example": "`-rw-r-----` → a regular file; the owner can read and write; the group can only read; others can do nothing."
+      },
+      {
         "term": "Owner, group, others",
-        "explain": "Every file has one owner (a user) and one group. \"Others\" is everyone else. Each of the three gets its own set of `rwx` permissions.",
+        "explain": "Every file has one **owner** (a user) and one **group** (a named team of users, like `devs`). **Others** means everyone else on the machine.\n\nEach of the three gets its own `rwx` set, so you can, say, let your team read a file without letting the whole server read it.",
         "code": "touch report.txt\nchmod 640 report.txt\nls -l report.txt | cut -d' ' -f1   # -rw-r-----\n# owner: rw-   group: r--   others: ---"
       },
       {
+        "term": "Symbolic link (`l`)",
+        "explain": "A **symbolic link** (symlink) is a small file that just points to another file or folder, like a shortcut on a desktop.\n\nOpening the link opens the real target. `ls -l` marks it with `l` and shows where it points with `->`.",
+        "code": "ln -s /opt/app/app-2.0.jar current.jar\nls -l current.jar\n# lrwxrwxrwx 1 ana devs ... current.jar -> /opt/app/app-2.0.jar"
+      },
+      {
         "term": "Execute (`x`)",
-        "explain": "For a file, `x` means it can be run as a program. For a directory it means you can enter it (`cd` into it) and reach the files inside.",
+        "explain": "`x` means different things on files and folders:\n\n- On a **file**: it can be run as a program.\n- On a **directory**: you can enter it (`cd` into it) and reach the files inside.\n\nAnd `r` on a directory means you can list its contents.",
         "code": "mkdir box && touch box/f.txt\nchmod 644 box          # r but no x on the directory\ncd box                 # bash: cd: box: Permission denied\nchmod 755 box\ncd box && ls           # f.txt"
       }
     ]
   },
   {
     "takeaways": [
-      "`r` = 4, `w` = 2, `x` = 1; add them per group.",
-      "Three digits: owner, group, others.",
-      "755 for scripts and folders, 644 for files, 600 for private files."
+      "`r` = 4, `w` = 2, `x` = 1; add them up for each group.",
+      "Three digits, in order: owner, group, others.",
+      "755 for scripts and folders, 644 for normal files, 600 for private files."
     ],
     "check": {
       "q": "What permission string does `chmod 640` give?",
-      "a": "`rw-r-----` — 6 (4+2) for owner, 4 for group, 0 for others."
+      "a": "`rw-r-----` — 6 (4+2) for the owner, 4 for the group, 0 for others."
     },
     "context": [
       {
+        "term": "Working out a digit",
+        "explain": "Each digit is just the three values added up:\n\n- `r` = 4, `w` = 2, `x` = 1, nothing = 0.\n- `rwx` = 4+2+1 = **7**\n- `rw-` = 4+2 = **6**\n- `r-x` = 4+1 = **5**\n- `r--` = **4**\n\nEvery combination gives a different total, so you can always work backwards from a digit to the letters.",
+        "example": "`rwxr-x---`: owner `rwx` = 7, group `r-x` = 5, others `---` = 0. So it's `chmod 750`."
+      },
+      {
         "term": "Octal",
-        "explain": "A number system using digits 0–7. Each digit fits exactly one `rwx` group, because the largest combination, 4 + 2 + 1, is 7.",
+        "explain": "**Octal** is a number system that uses only the digits 0–7.\n\nIt fits permissions perfectly: the biggest total for one group, 4 + 2 + 1, is 7. So each `rwx` group becomes exactly one digit.",
         "code": "touch a b c\nchmod 754 a; ls -l a | cut -d' ' -f1   # -rwxr-xr--\nchmod 600 b; ls -l b | cut -d' ' -f1   # -rw-------\nchmod 711 c; ls -l c | cut -d' ' -f1   # -rwx--x--x"
       }
     ]
   },
   {
     "takeaways": [
-      "Symbolic mode changes specific bits without restating everything.",
-      "Who: `u`, `g`, `o`, `a`; operator: `+`, `-`, `=`.",
+      "Symbolic mode changes just the bits you name, without restating everything.",
+      "Who: `u`, `g`, `o`, `a`; then `+` add, `-` remove or `=` set exactly.",
       "`chmod +x` with no \"who\" adds execute for everyone, except bits your `umask` blocks."
     ],
     "check": {
@@ -75,15 +101,20 @@
     },
     "context": [
       {
+        "term": "Reading symbolic mode",
+        "explain": "Symbolic mode reads like a short sentence: **who**, **what to do**, **which permissions**.\n\n- Who: `u` (user/owner), `g` (group), `o` (others), `a` (all).\n- Do: `+` add, `-` remove, `=` set exactly.\n- Which: any of `r`, `w`, `x`.\n\nSeveral changes can be joined with commas.",
+        "example": "`chmod u+x,g-w file` reads \"owner: add execute; group: remove write\". Everything else stays as it was."
+      },
+      {
         "term": "`+`/`-` vs `=`",
-        "explain": "`+` and `-` add or remove only the listed permissions and leave the rest alone. `=` sets that group to exactly what you list, wiping anything else.",
+        "explain": "`+` and `-` only add or remove the permissions you list, and leave the rest alone.\n\n`=` replaces that group's permissions with exactly what you list — anything not listed is removed. `o=` with nothing after it removes everything for others.",
         "code": "touch f; chmod 666 f                    # -rw-rw-rw-\nchmod g-w f; ls -l f | cut -d' ' -f1    # -rw-r--rw-\nchmod o=r f; ls -l f | cut -d' ' -f1    # -rw-r--r--"
       }
     ]
   },
   {
     "takeaways": [
-      "`chown user:group` changes owner and group; `-R` recurses.",
+      "`chown user:group` changes the owner and group; `-R` does it for a whole folder.",
       "Changing ownership usually needs `sudo`.",
       "`umask` removes permissions from new files: with 022, files get 644, folders 755."
     ],
@@ -93,22 +124,28 @@
     },
     "context": [
       {
+        "term": "Root",
+        "explain": "**root** is the administrator account on Linux. It can read, change and delete anything, and give files to any user.\n\nNormal users can't hand their files to someone else — otherwise you could, for example, dump huge files on another user's account. Only root can, which is why `chown` usually needs `sudo`.",
+        "example": "Ana owns `app.jar` and wants `appuser` to own it. `chown appuser app.jar` fails with \"Operation not permitted\". `sudo chown appuser app.jar` runs the same command as root, so it works."
+      },
+      {
         "term": "`sudo`",
-        "explain": "\"Superuser do\" — runs one command with administrator (root) rights. Needed for system-level changes such as giving a file to another user.",
+        "explain": "`sudo` (\"superuser do\") runs one command with root's rights. It usually asks for your own password first, and only works if an admin has allowed your user to use it.\n\nUse it only for the one command that needs it, not for everything.",
         "code": "touch app.jar\nchown root app.jar        # chown: changing ownership of 'app.jar': Operation not permitted\nsudo chown root app.jar   # works — asks for your password, then runs as root"
       },
       {
         "term": "`umask`",
-        "explain": "A mask of permissions to take away from every new file and folder you create. New files start from 666 and folders from 777, then every bit set in the mask is removed.",
+        "explain": "New files don't start with zero permissions — they start from a default: **666** (`rw-rw-rw-`) for files and **777** for folders.\n\n`umask` is a list of permissions to **take away** from that default every time you create something. With the common `022`, write is taken away from group and others, so files come out `644` and folders `755`.\n\nIt removes bits rather than doing subtraction, which is why `umask 033` still gives files 644.",
+        "analogy": "Like a stencil held over a sheet of paper before you spray paint. The paint (the default 666 or 777) only lands where the stencil has holes. The umask is the stencil — it blocks the same bits on everything you create.",
         "code": "umask 077\ntouch secret.txt; mkdir private\nls -ld secret.txt private | cut -d' ' -f1\n# drwx------   (private)\n# -rw-------   (secret.txt)"
       }
     ]
   },
   {
     "takeaways": [
-      "`chmod 777` lets anyone change the file — never in production.",
+      "`chmod 777` lets anyone on the machine change the file — never use it in production.",
       "A script without `x` fails even for its owner; `bash script.sh` works around it.",
-      "`umask` subtracts permissions; it doesn't set them."
+      "`umask` takes permissions away; it doesn't set them directly."
     ],
     "check": {
       "q": "You own `deploy.sh` but `./deploy.sh` says \"Permission denied\". Why, and what are two fixes?",
@@ -118,8 +155,14 @@
     "context": [
       {
         "term": "Why 777 is a security hole",
-        "explain": "777 gives every user on the machine write access. Any compromised account or process could change the file — for a script that runs as a service, that means running an attacker's code.",
+        "explain": "777 gives **every** user on the machine permission to change the file.\n\nIf any account or program on the server is ever hacked, the attacker can add their own commands to it. For a script your service runs, that means their code runs with your service's rights.",
+        "analogy": "It's like fixing \"I keep forgetting my house key\" by taking the front door off. You'll never be locked out again — but neither will anyone else.",
         "code": "touch deploy.sh; chmod 777 deploy.sh\nls -l deploy.sh | cut -d' ' -f1   # -rwxrwxrwx  ← anyone can edit and run it\nchmod 750 deploy.sh\nls -l deploy.sh | cut -d' ' -f1   # -rwxr-x---  ← owner edits, group runs"
+      },
+      {
+        "term": "`./script.sh` vs `bash script.sh`",
+        "explain": "`./deploy.sh` asks Linux to run the file itself as a program, so the file needs the `x` permission.\n\n`bash deploy.sh` runs the `bash` program and asks it to **read** the file. Then only `r` is needed — that's why it works when `./deploy.sh` gives \"Permission denied\".",
+        "code": "echo 'echo deployed' > deploy.sh\n./deploy.sh        # bash: ./deploy.sh: Permission denied\nbash deploy.sh     # deployed"
       }
     ]
   }

@@ -1,8 +1,8 @@
 [
   {
     "takeaways": [
-      "One build has to run on a laptop, in test and in production.",
-      "Configuration and profiles change behaviour per environment without code changes.",
+      "The same build has to run on a laptop, on a test server and in production.",
+      "Configuration and profiles change behaviour per environment without changing code.",
       "Secrets come from the environment; related settings belong in one typed class."
     ],
     "check": {
@@ -12,17 +12,23 @@
     "context": [
       {
         "term": "Environment",
-        "explain": "A place the application runs, each with its own settings: your laptop (development), a shared test server, and production — the live system real customers use.",
+        "explain": "An **environment** is a place your application runs, each with its own settings:\n\n- **Development** — your own laptop, while you build.\n- **Test** — a shared server where the team checks things.\n- **Production** — the live system real customers use.\n\nThe code is the same everywhere. What changes is the configuration: which database, which URLs, which passwords.",
+        "analogy": "A touring band plays the same songs in every city, but the venue, sound engineer and hotel change each night. The songs are your code; the per-city details are the configuration.",
         "example": "The same `app.jar` runs three times. On a laptop it uses an in-memory database; on the test server, a test database; in production, the real customer database. The code is identical — only the configuration differs."
       },
       {
+        "term": "Configuration",
+        "explain": "**Configuration** means the settings an app reads when it starts, kept outside the Java code: database address, port number, timeouts, API keys.\n\nBecause they're outside the code, you can change them without rebuilding the app — just change the setting and restart.",
+        "example": "The shop's database address is `localhost` on a laptop and `db.shop.internal` in production. Both are set in configuration, so the same `.jar` file works in both places."
+      },
+      {
         "term": "In-memory database (H2)",
-        "explain": "A database that lives inside the app's memory instead of on a separate server. It starts instantly and is wiped when the app stops — handy for development, useless for real data.",
+        "explain": "**H2** is a small database that lives inside the app's own memory instead of on a separate server.\n\nIt starts instantly and needs no installation, which is great for development. But everything is wiped when the app stops, so it's useless for real data.",
         "example": "A developer starts the app with H2: tables appear in memory in under a second, filled with sample products. They test checkout ten times, stop the app, and everything is gone. Production uses PostgreSQL, where orders must survive a restart."
       },
       {
         "term": "Hard-coding vs environment variable",
-        "explain": "Hard-coding means writing a value straight into the source code — anyone who can read the code can read it, and changing it needs a new build. An environment variable is set on the machine running the app and read at startup.",
+        "explain": "**Hard-coding** means writing a value straight into the source code. Anyone who can read the code can read it, and changing it needs a new build.\n\nAn **environment variable** is a named value set on the machine running the app, outside your code. The app reads it at startup, so each environment can supply its own value — and the secret never appears in the code.",
         "code": "String apiKey = \"sk_live_123\";                     // hard-coded: visible to anyone with the code\nString fromEnv = System.getenv(\"PAYMENT_API_KEY\"); // set by each environment instead\nSystem.out.println(fromEnv == null ? \"not set\" : \"key loaded\"); // not set — on a machine without it"
       }
     ]
@@ -30,27 +36,33 @@
   {
     "takeaways": [
       "A `@Configuration` class holds `@Bean` methods that build and register beans.",
-      "Spring wraps `@Configuration` classes in a proxy.",
+      "Spring wraps `@Configuration` classes in a proxy that watches calls to `@Bean` methods.",
       "So one `@Bean` method calling another gets the same singleton, not a new object."
     ],
     "check": {
       "q": "`paymentClient()` calls `httpClient()`. How many `HttpClient` objects end up existing?",
-      "a": "One — the proxy returns the existing singleton instead of running the method again."
+      "a": "One — the proxy hands back the existing singleton instead of running the method again."
     },
     "context": [
       {
+        "term": "`@Bean` method",
+        "explain": "A `@Bean` method is a method you write that builds an object and returns it. Spring calls it once at startup and keeps the result as a bean, ready to inject anywhere.\n\nYou use it for objects you can't annotate with `@Component` — for example classes from a library, like Java's `HttpClient`, or objects that need special setup.",
+        "example": "`HttpClient` is part of Java, so you can't add `@Component` to it. Instead `HttpConfig.httpClient()` builds one with a 5-second timeout and returns it. Any class that asks for an `HttpClient` now receives that one."
+      },
+      {
         "term": "Proxy",
-        "explain": "An object that stands in front of another and intercepts its method calls. For a `@Configuration` class Spring generates a subclass that checks whether a bean already exists before letting a `@Bean` method build a new one.",
+        "explain": "A **proxy** is an object that stands in front of another and catches its method calls.\n\nFor a `@Configuration` class, Spring secretly creates a subclass of it. When one `@Bean` method calls another, the subclass first checks: \"does this bean already exist?\" If yes, it hands back the existing one instead of building a second.",
+        "analogy": "Like a receptionist who checks the visitor list before issuing a badge. If you already have a badge, they don't print you another — they point to the one you've got.",
         "example": "`paymentClient()` calls `httpClient()`. Spring's proxy catches that call, sees an `HttpClient` bean already exists, and hands back that one instead of letting the method build a second. Without the proxy, every call would create a new client."
       },
       {
         "term": "Builder",
-        "explain": "A way to create an object step by step: set the options you want one call at a time, then call `build()` to get the finished object. `HttpClient.newBuilder()` works this way.",
+        "explain": "A **builder** creates an object step by step. You set the options you want, one call at a time, then call `build()` to get the finished object.\n\nIt's handy when an object has many optional settings — you only mention the ones you care about.",
         "code": "import java.net.http.HttpClient;\nimport java.time.Duration;\n\nHttpClient client = HttpClient.newBuilder()\n    .connectTimeout(Duration.ofSeconds(5))   // set an option\n    .build();                                // create the object\nSystem.out.println(client.connectTimeout().get()); // PT5S — 5 seconds"
       },
       {
         "term": "Timeout",
-        "explain": "The longest time to wait for something before giving up with an error. A connect timeout stops a call hanging for ages on a server that isn't answering.",
+        "explain": "A **timeout** is the longest your code will wait for something before giving up with an error.\n\nA **connect timeout** stops a call from hanging for ages on a server that isn't answering, so your app can show an error or try again instead of freezing.",
         "example": "The payment server is down. Without a timeout, each checkout could sit waiting for minutes. With a 5-second connect timeout, the call fails after 5 seconds, so the app can show an error or try again."
       }
     ]
@@ -58,36 +70,42 @@
   {
     "takeaways": [
       "Settings live in `application.properties` or `application.yml`.",
-      "`@Value(\"${key}\")` injects one value; a default goes after a colon.",
-      "`@ConfigurationProperties` binds every property under a prefix to one typed class."
+      "`@Value(\"${key}\")` injects one value; a default can go after a colon.",
+      "`@ConfigurationProperties` binds every property under one prefix to a single typed class."
     ],
     "check": {
       "q": "`payment.retries` isn't set anywhere. What value does `retries` get?",
       "a": "`3` — the default after the colon in `${payment.retries:3}`."
     },
+    "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup.",
     "context": [
       {
         "term": "Property",
-        "explain": "A single named setting written as `key=value`. Dots group related keys under a shared prefix, like `payment`, which is what `@ConfigurationProperties` binds.",
+        "explain": "A **property** is one named setting written as `key=value`, one per line.\n\nDots group related keys under a shared beginning (a **prefix**) such as `payment`. `@ConfigurationProperties(prefix = \"payment\")` collects all the `payment.*` keys into one class.",
         "code": "# application.properties\npayment.url=https://pay.example.com\npayment.timeout-seconds=10\nserver.port=8080"
       },
       {
-        "term": "YAML (`application.yml`)",
-        "explain": "Another format for the same settings, using indentation instead of repeating the prefix on every line. Either file works; pick one per project.",
-        "code": "# application.yml — same settings as the .properties file\npayment:\n  url: https://pay.example.com\n  timeout-seconds: 10"
+        "term": "`${...}` placeholder",
+        "explain": "Inside `@Value`, `${payment.url}` means \"look up the property called `payment.url` and put its value here\".\n\nYou can add a fallback after a colon: `${payment.retries:3}` uses `3` if the property isn't set. Without a fallback, a missing property stops the app at startup.",
+        "code": "@Value(\"${payment.url}\")          // must exist, or startup fails\nString paymentUrl;\n\n@Value(\"${payment.retries:3}\")     // 3 when not set\nint retries;"
       },
       {
-        "term": "Relaxed binding",
-        "explain": "Spring matches property names loosely, so `timeout-seconds` in a file binds to a `timeoutSeconds` field, and the environment variable `PAYMENT_TIMEOUTSECONDS` sets it too.",
-        "code": "# application.properties\npayment.timeout-seconds=10\n\n// binds to the record component timeoutSeconds\n@ConfigurationProperties(prefix = \"payment\")\npublic record PaymentProperties(String url, int timeoutSeconds) {\n}"
+        "term": "Typed settings class",
+        "explain": "With `@Value`, each setting is pulled in separately, often as a plain string, in whichever class needs it.\n\nA `@ConfigurationProperties` class gathers a whole group into one place with **real types** — `int`, `Duration`, `boolean`. Spring converts the text for you, and stops at startup if it can't (say, `timeout-seconds=ten`). Add `@Validated` and rules like `@Min(1)` are checked at startup too, instead of a bad value breaking things later.",
+        "analogy": "Scattered `@Value`s are like sticky notes with phone numbers all over the office. A properties class is the one contacts list everyone shares — one place to look, one place to fix.",
+        "code": "@ConfigurationProperties(prefix = \"payment\")\npublic record PaymentProperties(String url, int timeoutSeconds) {\n}\n\n// used anywhere by injection:\n// props.url()            -> \"https://pay.example.com\"\n// props.timeoutSeconds() -> 10 (already an int)"
+      },
+      {
+        "term": "YAML (`application.yml`)",
+        "explain": "**YAML** is another format for the same settings. It uses indentation (spaces) to show grouping instead of repeating the prefix on every line.\n\nEither file works; pick one per project. In YAML the spaces matter — a wrong indent puts a setting in the wrong group.",
+        "code": "# application.yml — same settings as the .properties file\npayment:\n  url: https://pay.example.com\n  timeout-seconds: 10"
       }
-    ],
-    "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup."
+    ]
   },
   {
     "takeaways": [
-      "A profile is a named set of beans and properties.",
-      "`@Profile(\"dev\")` registers a bean only when `dev` is active.",
+      "A profile is a named set of beans and properties, such as `dev` or `prod`.",
+      "`@Profile(\"dev\")` creates that bean only when the `dev` profile is active.",
       "With `dev` active, `application-dev.properties` loads on top of `application.properties`."
     ],
     "check": {
@@ -97,37 +115,54 @@
     "watchOut": "With no profile active, neither the `dev` nor the `prod` `DataSource` exists — anything that needs one fails at startup.",
     "context": [
       {
+        "term": "Profile",
+        "explain": "A **profile** is a name, like `dev` or `prod`, that switches a group of settings and beans on or off together.\n\nYou choose which profiles are active when the app starts. Beans marked `@Profile(\"dev\")` and the file `application-dev.properties` are only used when `dev` is one of them.",
+        "analogy": "Like the modes on a washing machine. \"Wool\" and \"Cotton\" use the same machine but switch on a different set of temperature, spin and time settings. Picking a profile picks a whole set at once.",
+        "example": "Start with `dev`: the app uses the in-memory database and the settings in `application-dev.properties` (say, extra logging). Start with `prod`: the real PostgreSQL database and `application-prod.properties` are used instead."
+      },
+      {
+        "term": "Profile-specific file loads on top",
+        "explain": "Spring always reads `application.properties` first. If `prod` is active, it then reads `application-prod.properties`.\n\nWhen both files set the same key, the profile file wins. Keys only in the main file still apply. So the main file holds the shared defaults, and each profile file only lists what's different.",
+        "example": "`application.properties` has `server.port=8080` and `logging.level.root=INFO`. `application-prod.properties` has only `logging.level.root=WARN`. With `prod` active: port 8080 (from the main file), log level WARN (overridden)."
+      },
+      {
         "term": "`DataSource`",
-        "explain": "The standard Java object an app uses to get connections to a database. Code that needs a database asks for a `DataSource`, so swapping the bean swaps the database without touching that code.",
+        "explain": "A `DataSource` is the standard Java object an app uses to get connections to a database.\n\nCode that needs a database asks for a `DataSource` and doesn't know which database is behind it. So swapping the bean (H2 in `dev`, PostgreSQL in `prod`) swaps the database without touching that code.",
         "code": "@Repository\npublic class OrderRepository {\n    private final DataSource dataSource;   // doesn't know which database it is\n\n    public OrderRepository(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n}"
       },
       {
         "term": "Command-line argument",
-        "explain": "Extra text typed after the command that starts a program. Spring Boot treats every `--name=value` argument as a property.",
+        "explain": "Extra text typed after the command that starts a program. Spring Boot treats every `--name=value` argument as a property.\n\nThat makes it easy to choose a profile or change a setting for one run without editing any file.",
         "code": "java -jar app.jar --spring.profiles.active=prod --server.port=9090\n# starts with the prod profile, listening on port 9090"
       }
     ]
   },
   {
     "takeaways": [
-      "Stronger property sources override weaker ones.",
-      "Strongest first: command line, environment variables, profile files, `application.properties`.",
-      "A missing `@Value` property with no default fails startup; never commit secrets."
+      "When two sources set the same property, the stronger source wins.",
+      "Strongest first: command line, environment variables, profile files, then `application.properties`.",
+      "A missing `@Value` property with no default stops startup; never commit secrets."
     ],
     "check": {
       "q": "The file says `server.port=8080`, the environment has `SERVER_PORT=9090`, the command line has `--server.port=7070`. Which port?",
       "a": "`7070` — command-line arguments beat environment variables, which beat the file."
     },
-    "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete it.",
+    "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete the line.",
     "context": [
       {
         "term": "Override",
-        "explain": "Replace a value with one from a stronger source. The weaker setting isn't deleted — it's ignored while the stronger one exists.",
+        "explain": "To **override** a value is to replace it with one from a stronger source.\n\nThe weaker setting isn't deleted — it's just ignored while the stronger one exists. Remove the stronger one and the weaker value comes back into use.",
+        "analogy": "A school timetable says maths is in Room 4, but a note on the door says \"Today: Room 9\". The note wins today; tomorrow, with the note gone, the timetable applies again.",
         "example": "`application.properties` sets `server.port=8080`. On the server, the environment variable `SERVER_PORT=9090` is set, so the app listens on 9090. Remove the variable and it falls back to 8080."
       },
       {
+        "term": "\"Could not resolve placeholder\"",
+        "explain": "This is the startup error you get when `@Value(\"${some.key}\")` asks for a property that isn't set anywhere and has no default after a colon.\n\nSpring refuses to start rather than run with a missing value. Fix it by setting the property, or by adding a default like `${some.key:fallback}`.",
+        "example": "`@Value(\"${payment.url}\")` with no `payment.url` in any file, variable or argument: the app stops at startup with `Could not resolve placeholder 'payment.url'`. Adding `payment.url=https://pay.example.com` fixes it."
+      },
+      {
         "term": "Commit (version control)",
-        "explain": "Saving a snapshot of your files into version control such as Git. Everyone with access to the repository can see what was committed, and old snapshots are kept forever.",
+        "explain": "A **commit** saves a snapshot of your files into version control such as **Git**. The repository keeps every snapshot forever, and anyone with access can look at any of them.\n\nSo deleting a password from the file later doesn't help — it's still in the older snapshots.",
         "code": "git add application.properties\ngit commit -m \"Add config\"   # if the file holds a password, it's now in the history"
       }
     ]

@@ -12,12 +12,18 @@
     "context": [
       {
         "term": "Cucumber",
-        "explain": "The tool that reads Gherkin feature files, matches each step to a piece of code, and runs it. In Java projects it usually runs through JUnit.",
+        "explain": "The tool that reads Gherkin feature files, finds the code that matches each step, and runs it.\n\nIn Java projects it usually runs through **JUnit**, the standard Java test runner.",
         "example": "Cucumber reads \"When she signs in with ana@test.com and Secret123\", finds the Java method whose expression matches that text, and calls it with the email and password as arguments."
       },
       {
+        "term": "Step definition",
+        "explain": "A Java method that does the real work behind one line of Gherkin.\n\nThe method is labelled with the step's text. When Cucumber meets a matching line in a feature file, it calls that method — which might create a user, click a button or check a result.",
+        "analogy": "A phrasebook: each English phrase on the left (\"Where is the station?\") has the words to actually say on the right. Feature files hold the phrases; step definitions hold what to actually do.",
+        "example": "Feature line: `When she signs in with \"ana@test.com\" and \"Secret123\"` → Cucumber calls `signsIn(\"ana@test.com\", \"Secret123\")`, which fills the login form and clicks Sign in."
+      },
+      {
         "term": "Snippet",
-        "explain": "A ready-made empty step definition that Cucumber prints when a step has no matching code. You paste it into a step class and fill in the body.",
+        "explain": "A ready-made, empty step definition that Cucumber prints when a step has no matching code yet.\n\nYou paste it into a step class and replace the placeholder line with real code.",
         "code": "@Given(\"the cart is empty\")\npublic void theCartIsEmpty() {\n    // Write code here that turns the phrase above into concrete actions\n    throw new io.cucumber.java.PendingException();\n}"
       }
     ]
@@ -35,13 +41,19 @@
     "context": [
       {
         "term": "Maven/Gradle layout",
-        "explain": "Maven and Gradle are Java build tools. They expect a standard folder layout: test code in `src/test/java`, and test files that aren't code in `src/test/resources`.",
+        "explain": "**Maven** and **Gradle** are Java build tools — they download libraries, compile the code and run the tests.\n\nThey expect a standard folder layout: test code in `src/test/java`, and test files that aren't code (like `.feature` files) in `src/test/resources`.",
         "code": "src/test/java/com/acme/steps/LoginSteps.java\nsrc/test/java/com/acme/steps/CartSteps.java\nsrc/test/resources/features/login/sign_in.feature\nsrc/test/resources/features/checkout/pay.feature"
       },
       {
         "term": "Glue",
-        "explain": "The Java package (or packages) Cucumber searches for step definitions and hooks. Steps outside the glue path won't be found, and show as undefined.",
-        "example": "Glue is set to com.acme.steps. A new class saved in com.acme.helpers contains the step \"the cart is empty\", so Cucumber still reports it as undefined until the class moves into com.acme.steps."
+        "explain": "The Java package (folder of code) where Cucumber looks for step definitions and hooks.\n\nAnything saved outside the glue path is invisible to Cucumber, so its steps show as undefined.",
+        "example": "Glue is set to com.acme.steps. A new class saved in com.acme.helpers contains the step \"the cart is empty\", so Cucumber still reports it as undefined until the class moves into com.acme.steps.",
+        "analogy": "Like telling a delivery driver \"all parcels are in the back room\". A parcel left in the kitchen won't get delivered, however clearly it's labelled."
+      },
+      {
+        "term": "Organise steps by domain",
+        "explain": "Every step definition in the glue is available to **every** feature file. So group step classes by business area (users, cart, payments), not one class per feature file.\n\nIf each feature gets its own class, the same step ends up written twice — and Cucumber then finds two matches and fails with an \"ambiguous step\" error.",
+        "example": "Good: `UserSteps` holds \"Given a registered user…\", used by both login.feature and checkout.feature. Bad: `LoginSteps` and `CheckoutSteps` each have their own copy of that step → ambiguous."
       }
     ]
   },
@@ -58,12 +70,13 @@
     "context": [
       {
         "term": "Annotation",
-        "explain": "A label starting with `@` placed above a Java method or class. It doesn't change the code itself, but tools read it — here it tells Cucumber which step text a method handles.",
-        "code": "public class CartSteps {\n    @When(\"I add {int} items to the cart\")   // annotation read by Cucumber\n    public void addItems(int count) {\n        cart.add(\"Laptop\", count);\n    }\n}"
+        "explain": "A label starting with `@` placed above a Java method or class.\n\nIt doesn't change what the code does, but tools read it. Here, `@When(\"…\")` tells Cucumber which step text this method handles.",
+        "code": "public class CartSteps {\n    @When(\"I add {int} items to the cart\")   // annotation read by Cucumber\n    public void addItems(int count) {\n        cart.add(\"Laptop\", count);\n    }\n}",
+        "analogy": "A sticky label on a box saying \"Kitchen\" — the box's contents are the same, but the removal team now knows which room it goes to."
       },
       {
         "term": "Cucumber Expression parameter types",
-        "explain": "Placeholders in a step expression that capture part of the step text and convert it. `{string}` captures quoted text, `{int}` a whole number, `{double}` a decimal, `{word}` a single word.",
+        "explain": "Placeholders in a step definition's text that grab part of the step and turn it into the right type of value:\n\n- `{string}` — text in quotes, like `\"Mouse\"`\n- `{int}` — a whole number, like `3`\n- `{double}` — a decimal number, like `19.99`\n- `{word}` — one word without quotes, like `GBP`",
         "code": "// Step: When I buy 3 \"Mouse\" at 19.99 in GBP\n@When(\"I buy {int} {string} at {double} in {word}\")\npublic void buy(int qty, String product, double price, String currency) {\n    // qty = 3, product = \"Mouse\", price = 19.99, currency = \"GBP\"\n}"
       }
     ]
@@ -81,13 +94,19 @@
     "watchOut": "Fix ambiguous steps by making expressions more specific, not by deleting one at random.",
     "context": [
       {
+        "term": "Undefined, ambiguous, pending",
+        "explain": "Three ways a step can't run normally:\n\n- **Undefined:** no step definition matches the text. Cucumber prints a snippet to get you started.\n- **Ambiguous:** *two or more* definitions match. Cucumber won't guess, and errors.\n- **Pending:** the definition exists but is a placeholder that says \"not written yet\".\n\nIn each case the scenario doesn't pass, and the steps after it are skipped.",
+        "analogy": "Phoning a company extension: nobody on that number (undefined), two desks ringing at once (ambiguous), or a voicemail saying \"this line opens next month\" (pending).",
+        "example": "\"Given the cart is empty\" has no method → undefined. \"When I search for \"laptop\"\" matches both `{string}` and `{word}` versions → ambiguous."
+      },
+      {
         "term": "Ambiguous match",
-        "explain": "When a step's text matches two or more step definitions. Cucumber refuses to guess and stops with an error.",
+        "explain": "When a step's text matches two or more step definitions.\n\nCucumber refuses to guess which one you meant, and stops with an error. The fix is to make one expression more specific.",
         "code": "@When(\"I search for {string}\")\npublic void search(String term) { }\n\n@When(\"I search for {word}\")\npublic void searchWord(String term) { }\n\n// Step: When I search for \"laptop\" — both match: ambiguous step error"
       },
       {
         "term": "Assertion",
-        "explain": "A line in a test that checks a condition and fails the test if it's false. A `Then` step usually contains one.",
+        "explain": "A line in a test that checks something is true — and fails the test straight away if it isn't.\n\nA `Then` step usually contains one, such as `assertEquals(expected, actual)`.",
         "code": "@Then(\"my cart has {int} items\")\npublic void cartHas(int expected) {\n    int actual = cartPage.itemCount();          // e.g. 1\n    assertEquals(expected, actual);             // fails if expected is 2: expected 2 but was 1\n}"
       }
     ]
@@ -105,13 +124,18 @@
     "context": [
       {
         "term": "JUnit",
-        "explain": "The most widely used Java test framework. It finds and runs tests and reports pass or fail. Cucumber plugs into it, so build tools and CI run scenarios like any other tests.",
+        "explain": "The most widely used Java test framework. It finds tests, runs them and reports which passed and failed.\n\nCucumber plugs into it, so build tools and **CI** (the server that runs all tests automatically after each change) can run scenarios like any other tests.",
         "code": "public class PriceTest {\n    @Test\n    void addsTax() {\n        assertEquals(120, Price.withTax(100));   // passes if withTax returns 120\n    }\n}"
       },
       {
         "term": "JUnit 5 Cucumber runner",
-        "explain": "The modern way to run Cucumber, using the JUnit Platform Suite annotations instead of `@RunWith`. Glue and plugins are set as configuration parameters.",
+        "explain": "The modern way to start Cucumber, using JUnit 5's suite annotations instead of the older `@RunWith`.\n\nSettings like the glue package and report plugins are passed as configuration parameters.",
         "code": "@Suite\n@IncludeEngines(\"cucumber\")\n@SelectClasspathResource(\"features\")\n@ConfigurationParameter(key = \"cucumber.glue\", value = \"com.acme.steps\")\n@ConfigurationParameter(key = \"cucumber.plugin\", value = \"pretty, html:target/cucumber.html\")\npublic class RunCucumberTest {}"
+      },
+      {
+        "term": "Runner class and plugins",
+        "explain": "A **runner class** is a small, usually empty class whose annotations tell JUnit \"start Cucumber, with these settings\": where the feature files are, where the glue is, which tags to run.\n\n**Plugins** decide what reports come out: `pretty` (readable console output), `html` (a web page), `json` and `junit` (files other tools read).",
+        "example": "`RunCucumberTest` points at `src/test/resources/features`, glue `com.acme.steps`, tags `@smoke and not @wip`. After the run, `target/cucumber.html` shows each scenario in green or red."
       }
     ]
   },
@@ -129,18 +153,20 @@
     "context": [
       {
         "term": "Hook",
-        "explain": "A method Cucumber runs automatically at a set moment — before or after each scenario or step — without it being written in the feature file. It's used for setup and cleanup.",
+        "explain": "A method Cucumber runs automatically at a set moment — before or after every scenario, or every step — without being written in the feature file.\n\nIt's used for setup and clean-up: open the browser, reset data, take a screenshot on failure, close the browser.",
         "code": "public class Hooks {\n    private WebDriver driver;\n\n    @Before\n    public void openBrowser() { driver = new ChromeDriver(); }  // before every scenario\n\n    @After\n    public void closeBrowser() { driver.quit(); }              // after every scenario\n}"
       },
       {
         "term": "Dependency injection (DI)",
-        "explain": "A pattern where an object receives what it needs through its constructor instead of creating it. With cucumber-picocontainer, Cucumber builds one shared object per scenario and hands it to every step class.",
-        "code": "public class TestContext {          // one instance per scenario\n    public WebDriver driver;\n}\n\npublic class LoginSteps {\n    private final TestContext ctx;\n    public LoginSteps(TestContext ctx) { this.ctx = ctx; }  // injected\n}\n\npublic class CartSteps {\n    private final TestContext ctx;\n    public CartSteps(TestContext ctx) { this.ctx = ctx; }   // same object\n}"
+        "explain": "A pattern where an object is *given* the things it needs (through its constructor) instead of creating them itself.\n\nWith **cucumber-picocontainer**, Cucumber creates one shared object (like `TestContext`) per scenario and hands the same one to every step class. So `LoginSteps` and `CartSteps` use the same browser — and the next scenario gets a fresh one.",
+        "code": "public class TestContext {          // one instance per scenario\n    public WebDriver driver;\n}\n\npublic class LoginSteps {\n    private final TestContext ctx;\n    public LoginSteps(TestContext ctx) { this.ctx = ctx; }  // injected\n}\n\npublic class CartSteps {\n    private final TestContext ctx;\n    public CartSteps(TestContext ctx) { this.ctx = ctx; }   // same object\n}",
+        "analogy": "At the start of each shift, a manager hands every worker the same shared clipboard. Everyone writes on the same sheet. Next shift, a fresh clipboard is handed out."
       },
       {
         "term": "Why not static fields",
-        "explain": "A static field belongs to the class, not to one scenario, so its value carries over into the next scenario. That leaks state between scenarios and breaks parallel runs.",
-        "code": "public class CartSteps {\n    static int itemsAdded = 0;    // shared across ALL scenarios\n\n    @When(\"I add an item\")\n    public void add() { itemsAdded++; }\n}\n// Scenario 1 adds 1 item: itemsAdded = 1\n// Scenario 2 adds 1 item: itemsAdded = 2 — leaked from scenario 1"
+        "explain": "A **static** field belongs to the class itself, not to one scenario, so its value carries over into the next scenario.\n\nThat leaks leftovers from one test into the next, and breaks when scenarios run in parallel and change it at the same time.",
+        "code": "public class CartSteps {\n    static int itemsAdded = 0;    // shared across ALL scenarios\n\n    @When(\"I add an item\")\n    public void add() { itemsAdded++; }\n}\n// Scenario 1 adds 1 item: itemsAdded = 1\n// Scenario 2 adds 1 item: itemsAdded = 2 — leaked from scenario 1",
+        "analogy": "A classroom whiteboard that's never wiped between lessons. The next class starts with the last class's sums still on the board and gets confused."
       }
     ]
   }

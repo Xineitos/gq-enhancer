@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "Kafka is a widely used platform for event streaming and microservice events.",
+      "Kafka is a widely used platform for streams of events between services.",
       "Many services can read the same events from one topic.",
-      "Kafka keeps events for a retention period, so late readers can catch up."
+      "Kafka keeps events for a set time, so late readers can catch up."
     ],
     "check": {
       "q": "A reporting service starts today. Can it read order events published last week?",
@@ -12,45 +12,67 @@
     "watchOut": "Don't expect Kafka to behave like an IBM MQ or MSMQ queue — reading an event doesn't remove it.",
     "context": [
       {
+        "term": "Event",
+        "explain": "A record that something happened, written in the past tense: \"order 1001 was created\", \"payment 77 was taken\".\n\nAn event doesn't tell anyone what to do — it just reports a fact. Any service that cares can react to it in its own way.",
+        "example": "The order service publishes `OrderCreated {orderId: 1001}`. Payment reacts by charging the card, inventory by reserving stock, analytics by adding 1 to today's sales count — from the same event."
+      },
+      {
         "term": "Event streaming",
-        "explain": "Continuously recording things that happen (events) as a never-ending, ordered flow, so many systems can read them as they arrive — or later.",
-        "example": "Every time a customer clicks, orders or pays, an event is added to a stream. Fraud detection reads it within seconds; the nightly sales report reads the same events at midnight; both see the full history."
+        "explain": "Recording events continuously, in order, as a never-ending flow, so many systems can read them as they arrive — or later.\n\nUnlike a queue, reading an event doesn't use it up. The stream is kept for a set time, so a new reader can start from the past.",
+        "analogy": "A CCTV recording. Security can watch it live, and someone else can rewind and watch yesterday's footage — watching doesn't erase it. After a set number of days, old footage is deleted.",
+        "example": "Every click, order and payment is added to a stream. Fraud detection reads it within seconds; the nightly sales report reads the same events at midnight; both see the full history."
       },
       {
         "term": "Microservices",
-        "explain": "An architecture where an application is split into many small, separate services, each owning one job (orders, payments, stock). They communicate over the network, often through Kafka events.",
-        "example": "Instead of one big shop program, there's an order service, a payment service and an inventory service, each deployed on its own. When the order service publishes `OrderCreated`, the other two react without being called directly."
+        "explain": "A way of building an application as many small, separate services, each owning one job (orders, payments, stock) and each deployed on its own.\n\nThey talk over the network, often by publishing and reading Kafka events, so one can change without redeploying the rest.",
+        "example": "Instead of one big shop program, there's an order service, a payment service and an inventory service. When the order service publishes `OrderCreated`, the other two react without being called directly."
+      },
+      {
+        "term": "Retention period",
+        "explain": "How long Kafka keeps events before deleting them — 7 days unless someone changes it.\n\nEvents stay for that long **whether or not** anyone has read them. After it, they're gone, read or not.",
+        "example": "A topic keeps events for 7 days. A service that was offline for 3 days can catch up on everything it missed. One that was offline for 10 days has lost the first 3 days' events for good."
       }
     ]
   },
   {
     "takeaways": [
-      "Kafka is a distributed event-streaming platform for high volumes.",
-      "Topics keep events according to retention policies, not until they're read.",
-      "Each consumer reads retained events independently."
+      "Kafka is a distributed event-streaming platform built for high volumes.",
+      "Topics keep events for a set time, not just until they're read.",
+      "Each group of readers keeps its own place, so they don't affect each other."
     ],
     "check": {
       "q": "Two consumers read the same event from a Kafka topic. Does the first one remove it for the second?",
-      "a": "No. Kafka retains events by policy, and each consumer reads independently."
+      "a": "No. Kafka keeps events for the retention period, and each consumer group reads independently."
     },
     "context": [
       {
         "term": "Distributed",
-        "explain": "Running across several servers that work together as one system. If one server fails, the others carry on, and adding servers adds capacity.",
+        "explain": "Running across several servers that work together as one system.\n\nIf one server fails, the others carry on. If you need more capacity, you add servers.",
         "example": "A Kafka setup runs on 3 servers. One crashes at 3am; the other two keep serving the topics from their copies, and producers and consumers barely notice."
       },
       {
+        "term": "Event-driven architecture",
+        "explain": "A design where services don't call each other with instructions. Instead, each one announces events (\"order created\") and the others react to the ones they care about.\n\nAdding a new reaction means adding a new reader — the service that sends the event doesn't change.",
+        "example": "Marketing wants a \"thank you\" text for every first order. A new SMS service starts reading `OrderCreated` events. The order service isn't touched at all."
+      },
+      {
         "term": "Log aggregation",
-        "explain": "Collecting log lines (records of what an application did) from many servers into one place so they can be searched together.",
+        "explain": "A **log** is the list of lines an application writes about what it's doing (\"user logged in\", \"error saving order\").\n\n**Aggregation** means collecting the logs from many servers into one place, so they can be searched together.",
         "example": "Fifty web servers each write their own logs. Each sends its log lines to a Kafka topic called `app-logs`, and one search tool reads that topic — so an engineer can search all fifty servers' logs at once."
+      },
+      {
+        "term": "Consumer group (first look)",
+        "explain": "A name that a set of consumers share. Kafka saves one reading position (offset) for the whole group.\n\nDifferent applications use different group names, so each keeps its own place in the topic and neither affects the other. The next lesson covers groups in detail.",
+        "analogy": "Two book clubs reading the same library book. Each club keeps its own bookmark; one club racing ahead doesn't move the other's.",
+        "example": "Group `payments` has read up to offset 900. Group `analytics` has only reached offset 400. Both read the same `orders` topic; nothing is removed for either."
       }
     ]
   },
   {
     "takeaways": [
       "Brokers store events; a cluster is a group of brokers.",
-      "Topics split into partitions; offsets mark positions within a partition.",
-      "Replication keeps copies of partitions on other brokers."
+      "Topics are split into partitions; offsets mark positions inside a partition.",
+      "Replication keeps copies of each partition on other brokers."
     ],
     "check": {
       "q": "A broker fails. Why isn't the data in its partitions lost?",
@@ -58,13 +80,20 @@
     },
     "context": [
       {
+        "term": "Broker and cluster",
+        "explain": "A **broker** is one Kafka server: it stores partitions on its disk and answers producers and consumers.\n\nA **cluster** is several brokers working as one Kafka. Partitions are spread across the brokers, so the load and the risk are shared.",
+        "example": "A cluster of 3 brokers holds a topic with 6 partitions — about 2 on each broker. Producers and consumers talk to whichever broker holds the partition they need."
+      },
+      {
         "term": "Offset",
-        "explain": "A record's position number inside a partition, starting at 0. Consumers remember the offset they've reached, so they know where to continue.",
+        "explain": "A record's position number inside a partition: 0, 1, 2 and so on, in the order records were written. It only ever goes up.\n\nConsumers save the offset they've reached, so after a restart they know where to carry on.",
+        "analogy": "A bookmark. It doesn't change the book; it just remembers which page you're on, so you can pick up where you left off.",
         "code": "const partition = [\"order 1001\", \"order 1002\", \"order 1003\"]; // offsets 0, 1, 2\nlet committed = 1;  // finished offset 0 — offset 1 is the next to read\n\nfor (let offset = committed; offset < partition.length; offset++) {\n  console.log(offset, partition[offset]);\n}\n// 1 order 1002 | 2 order 1003"
       },
       {
-        "term": "Replication",
-        "explain": "Keeping identical copies of each partition on several brokers. One copy is the leader that serves reads and writes; the others follow it and can take over if it fails.",
+        "term": "Replication (leader and followers)",
+        "explain": "Kafka keeps identical copies of each partition on several brokers.\n\n- One copy is the **leader** — producers write to it and consumers read from it.\n- The others are **followers** — they copy everything the leader gets.\n\nIf the leader's broker fails, a follower becomes the new leader, and work carries on with the same data.",
+        "analogy": "A shared document with two people keeping offline copies up to date. If the main laptop dies, one of them carries on from their copy.",
         "code": "const replicas = { broker1: [\"e1\", \"e2\"], broker2: [\"e1\", \"e2\"], broker3: [\"e1\", \"e2\"] };\ndelete replicas.broker1;               // broker 1 crashes\nconsole.log(Object.keys(replicas));    // [ 'broker2', 'broker3' ]\nconsole.log(replicas.broker2);         // [ 'e1', 'e2' ] — data still there"
       }
     ]
@@ -73,19 +102,32 @@
     "takeaways": [
       "A topic is a named stream of events.",
       "Topic names usually describe the business data: `orders`, `payments`.",
-      "Producers publish to a topic; other applications subscribe and process."
+      "Consumers pull events at their own pace; a slow one falls behind, not over."
     ],
     "check": {
       "q": "Where would a new-customer-signed-up event most naturally be published?",
       "a": "The `customers` topic — topics are named after the kind of business events they carry."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Topic",
+        "explain": "A named stream that events are published to, like `orders` or `payments`.\n\nProducers write to it by name; consumers read from it by name. Each consumer group gets every event in it.",
+        "analogy": "A TV channel. The broadcaster sends programmes to \"Channel 4\"; anyone tuned in gets them, and tuning in doesn't stop anyone else watching.",
+        "example": "The website publishes to `orders`, the card system to `payments`, the sign-up page to `customers`. The warehouse reads only `orders`; the finance report reads both `orders` and `payments`."
+      },
+      {
+        "term": "Pull (polling) vs push",
+        "explain": "With **push**, the broker sends messages to the consumer as fast as they arrive. With **pull**, the consumer asks for the next batch whenever it's ready — this is called **polling**.\n\nKafka uses pull. A slow consumer simply asks less often and falls behind, instead of being flooded with more than it can handle.",
+        "analogy": "Push is a waiter bringing plates whether or not you've finished. Pull is a buffet: you go back for more when you're ready.",
+        "example": "During a sale, 5,000 orders a minute arrive but the email service can only send 3,000 a minute. It keeps polling at its own pace; the extra orders wait in the topic, and it catches up after the sale."
+      }
+    ]
   },
   {
     "takeaways": [
       "`kafka-topics.sh --create` makes a topic with a chosen number of partitions.",
-      "`--list` shows topics; `--describe` shows partitions and replicas.",
-      "Replication factor 1 is for learning only, not production."
+      "`--list` shows topics; `--describe` shows partitions and copies.",
+      "Replication factor 1 is fine for learning, never for production."
     ],
     "check": {
       "q": "With `--replication-factor 1`, what happens to the topic's data if that broker's disk fails?",
@@ -93,13 +135,18 @@
     },
     "context": [
       {
+        "term": "`.sh` scripts and the `\\` line break",
+        "explain": "Kafka's command-line tools are shell scripts, which is why their names end in `.sh`. (On Windows the same tools end in `.bat`.)\n\nA `\\` at the very end of a line means \"this command carries on on the next line\". It just keeps long commands readable — the lines below are one command.",
+        "code": "kafka-topics.sh \\\n  --bootstrap-server localhost:9092 \\\n  --list\n\n# exactly the same as:\nkafka-topics.sh --bootstrap-server localhost:9092 --list"
+      },
+      {
         "term": "`--bootstrap-server`",
-        "explain": "The address of one Kafka broker the tool connects to first. From that broker it learns about the rest of the cluster. `localhost:9092` means \"this machine, port 9092\", Kafka's default.",
+        "explain": "The address of one Kafka broker for the tool to contact first. From that broker it learns where the rest of the cluster is.\n\n`localhost:9092` means \"this machine, port 9092\" — 9092 is Kafka's usual port.",
         "code": "# connect to a broker on this machine\nkafka-topics.sh --bootstrap-server localhost:9092 --list\n\n# connect to a broker on another server\nkafka-topics.sh --bootstrap-server kafka01.internal:9092 --list"
       },
       {
         "term": "Replication factor",
-        "explain": "How many copies of each partition the cluster keeps. It can't be more than the number of brokers; production usually uses 3.",
+        "explain": "How many copies of each partition the cluster keeps. 1 means a single copy — no backup.\n\nIt can't be more than the number of brokers, because each copy must sit on a different broker. Production usually uses 3.",
         "code": "kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders\n# Topic: orders  PartitionCount: 3  ReplicationFactor: 1\n#   Partition: 0  Leader: 1  Replicas: 1  Isr: 1"
       }
     ]
@@ -108,7 +155,7 @@
     "takeaways": [
       "The console producer turns each typed line into one record.",
       "Records go to the topic named by `--topic`.",
-      "JSON lines are a simple way to publish test events."
+      "Without a key, Kafka picks the partition — and order across partitions isn't kept."
     ],
     "check": {
       "q": "You type three lines into the console producer. How many records land in `orders`?",
@@ -117,29 +164,51 @@
     "context": [
       {
         "term": "Record",
-        "explain": "Kafka's name for a single message: an optional key, a value (the payload), and a timestamp. Each record gets an offset in its partition.",
+        "explain": "Kafka's name for a single message. It has:\n\n- an optional **key** (such as an order ID),\n- a **value** — the payload,\n- a **timestamp**.\n\nOnce written, each record gets an offset in its partition.",
         "code": "const record = {\n  key: \"1001\",                                   // optional\n  value: '{\"orderId\":\"1001\",\"status\":\"CREATED\"}', // the payload\n  timestamp: 1767225600000\n};\nconsole.log(JSON.parse(record.value).status); // CREATED"
+      },
+      {
+        "term": "Sending keyed records",
+        "explain": "A record's **key** decides its partition: the same key always goes to the same partition, so all events for one order stay in order.\n\nThe console producer sends no key unless you turn it on. These options tell it to split each typed line at the `:` — the left part becomes the key, the right part the value.",
+        "code": "kafka-console-producer.sh --bootstrap-server localhost:9092 \\\n  --topic orders \\\n  --property parse.key=true --property key.separator=:\n\n1001:{\"orderId\":\"1001\",\"status\":\"CREATED\"}\n1001:{\"orderId\":\"1001\",\"status\":\"PAID\"}"
+      },
+      {
+        "term": "Where keyless records go",
+        "explain": "With no key, the producer fills up a batch for one partition, then moves to another. This is called **sticky** partitioning.\n\nSo a handful of test lines usually all land in the same partition. Over many records they spread out, and records in different partitions have no guaranteed order between them.",
+        "example": "You type 3 lines: all three land in partition 2, at offsets 0, 1 and 2. Later you paste 10,000 lines, and they end up spread across partitions 0, 1 and 2."
       }
     ]
   },
   {
     "takeaways": [
       "The console consumer prints records from a topic.",
-      "Without `--from-beginning`, it only shows new records.",
-      "With it, it reads every retained record."
+      "Without `--from-beginning`, it only shows records sent after it starts.",
+      "With it, it reads every record still kept in the topic."
     ],
     "check": {
       "q": "You produced three events, then start the consumer without `--from-beginning`. What do you see?",
       "a": "Nothing — it only shows records published after it starts. Add `--from-beginning` to see the three."
     },
-    "watchOut": "Forgetting `--from-beginning` makes a working topic look empty.",
-    "context": []
+    "watchOut": "Forgetting `--from-beginning` makes a topic that's working fine look empty.",
+    "context": [
+      {
+        "term": "`--from-beginning`",
+        "explain": "A new consumer has to decide where to start reading. By default it starts at the **end** — only records that arrive from now on.\n\n`--from-beginning` makes it start at the oldest record still kept instead, so you see everything already in the topic.",
+        "analogy": "Turning on a TV channel shows you what's on now. Choosing \"watch from the start\" on a recording shows you everything from the beginning.",
+        "code": "kafka-console-consumer.sh --bootstrap-server localhost:9092 \\\n  --topic orders --from-beginning\n# {\"orderId\":\"1001\",\"status\":\"CREATED\"}\n# {\"orderId\":\"1002\",\"status\":\"CREATED\"}\n# {\"orderId\":\"1003\",\"status\":\"CREATED\"}"
+      },
+      {
+        "term": "The console consumer's temporary group",
+        "explain": "Every consumer belongs to a consumer group, and the group's saved position decides where reading starts.\n\nIf you don't give `--group`, the console consumer makes up a brand-new group each time it runs. A new group has no saved position, so `--from-beginning` works every time. With a fixed `--group`, the second run would carry on from where the first stopped.",
+        "code": "kafka-console-consumer.sh --bootstrap-server localhost:9092 \\\n  --topic orders --group order-readers --from-beginning\n# first run: prints all 3 records\n# second run: prints nothing new — order-readers already read them"
+      }
+    ]
   },
   {
     "takeaways": [
-      "Goal: create a topic, publish events and consume them.",
-      "You need a running broker, the command-line tools and a Java runtime.",
-      "Finish by investigating the topic's offsets."
+      "Goal: create a topic, publish events and read them back.",
+      "You need a running broker, the command-line tools and Java 17 or later for Kafka 4.",
+      "Finish by checking the group's offsets and lag."
     ],
     "check": {
       "q": "After publishing three events to a new topic, what offsets would you expect to see?",
@@ -148,8 +217,13 @@
     "context": [
       {
         "term": "Java runtime",
-        "explain": "Kafka is written in Java and Scala, so the machine needs a Java runtime (JRE or JDK) installed for the broker and the command-line tools to run.",
+        "explain": "Kafka is written in Java (and Scala, which also runs on Java). So the machine needs Java installed for the broker and the command-line tools to run at all.\n\nYou'll see it called a **JRE** (just enough to run Java programs) or **JDK** (that plus tools for writing them). Either works for running Kafka.",
         "code": "java -version\n# openjdk version \"17.0.10\" — Kafka can run\n# 'java' is not recognized — install Java first"
+      },
+      {
+        "term": "Checking offsets and lag",
+        "explain": "`kafka-consumer-groups.sh --describe` shows, for each partition the group reads:\n\n- `CURRENT-OFFSET` — where the group has saved its place,\n- `LOG-END-OFFSET` — where the newest record is,\n- `LAG` — the difference: how many records are still waiting.\n\nLag 0 means the group has read everything.",
+        "code": "kafka-consumer-groups.sh --bootstrap-server localhost:9092 \\\n  --describe --group order-readers\n# TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG\n# orders  0          0               0               0\n# orders  1          0               0               0\n# orders  2          3               3               0"
       }
     ]
   }

@@ -3,22 +3,27 @@
     "takeaways": [
       "DAX is the formula language behind every Power BI number.",
       "Filter context and row context decide whether a measure is right everywhere.",
-      "A measure can look right in one visual and wrong in another."
+      "A measure can look right in one chart and be wrong in another."
     ],
     "check": {
-      "q": "\"% of all products\" needs a denominator that ignores the product filter. Which concept makes that possible?",
-      "a": "Filter context — the measure removes the product filter for the denominator only."
+      "q": "\"% of all products\" needs a bottom number that ignores the product filter. Which idea makes that possible?",
+      "a": "Filter context — the measure removes the product filter for the bottom number only."
     },
     "context": [
       {
-        "term": "Slicer",
-        "explain": "A clickable filter control on a Power BI report page, like a list of years or regions. Picking a value filters every visual on the page.",
-        "example": "A page has a Region slicer and a Total Sales card showing £10m. Click \"North\" in the slicer and the card changes to £2.5m — the measure recalculated for the North filter."
+        "term": "DAX and measures",
+        "explain": "**DAX** (Data Analysis Expressions) is the formula language of Power BI. It looks a bit like Excel formulas, but works on whole tables and columns instead of cells.\n\nA **measure** is a named DAX formula, like `Total Sales = SUM(FactSales[Amount])`. You write it once, and Power BI recalculates it for every chart, row and filter it appears in.",
+        "example": "You write `Total Sales` once. On a card it shows £10m; in a table by year it shows £8m for 2023 and £10m for 2024; in a bar chart by region it shows a bar per region — same formula every time."
       },
       {
         "term": "Visual",
-        "explain": "One chart, table or card on a Power BI report. Each cell or bar in a visual is calculated separately with its own filters.",
+        "explain": "One chart, table or card on a Power BI report page.\n\nEach cell or bar in a visual is calculated separately, with its own filters. That's why the same measure can give a different number in every cell.",
         "example": "A table visual has a row per year: 2023 shows £8m, 2024 shows £10m. The same Total Sales measure runs twice, once filtered to 2023 and once to 2024."
+      },
+      {
+        "term": "Slicer",
+        "explain": "A clickable filter on a report page, like a list of years or regions. Picking a value filters every visual on the page.",
+        "example": "A page has a Region slicer and a Total Sales card showing £10m. Click \"North\" in the slicer and the card changes to £2.5m — the measure recalculated for the North filter."
       },
       {
         "term": "Denominator",
@@ -29,28 +34,34 @@
   },
   {
     "takeaways": [
-      "Calculated columns are computed per row at refresh and stored in memory.",
-      "Measures are computed at query time for each cell, and not stored.",
-      "Columns for values to slice by; measures for totals, ratios and averages."
+      "Calculated columns are worked out per row at refresh and stored in memory.",
+      "Measures are worked out when a chart asks for them, and not stored.",
+      "Columns for values you filter or group by; measures for totals, ratios and averages."
     ],
     "check": {
-      "q": "You want to slice sales by \"Low / Mid / High\" price band. Calculated column or measure?",
-      "a": "Calculated column — you slice by stored per-row values; measures can't be used as slicer categories."
+      "q": "You want to slice sales by a \"Low / Mid / High\" price band. Calculated column or measure?",
+      "a": "Calculated column — you slice by stored per-row values; a measure can't be used as a slicer category."
     },
     "context": [
       {
+        "term": "Calculated column vs measure",
+        "explain": "A **calculated column** adds a new column to a table. Its value is worked out once for every row and saved, like typing a formula down a spreadsheet column.\n\nA **measure** isn't saved anywhere. It's a recipe that's worked out fresh each time a chart needs a number.",
+        "analogy": "A calculated column is like printing a price label on every tin on the shelf: done once, takes space. A measure is like the till adding up your basket: nothing printed in advance, it calculates for whatever you bring.",
+        "example": "`Line Total = Quantity * UnitPrice` as a column stores a number on all 2 million sales rows. `Total Sales = SUM(FactSales[Amount])` as a measure stores nothing and is calculated per chart cell."
+      },
+      {
         "term": "Refresh",
         "explain": "Reloading the model's data from its sources. Calculated columns are recalculated then; between refreshes they don't change.",
-        "example": "The model refreshes at 6am. A price band column is calculated for all 2 million rows at that moment and stored. A price change at 10am isn't reflected until tomorrow's 6am refresh."
+        "example": "The model refreshes at 6am. A price-band column is calculated for all 2 million rows at that moment and stored. A price change at 10am isn't shown until tomorrow's 6am refresh."
       },
       {
         "term": "Query time",
-        "explain": "The moment a visual asks for a number — when a page opens or someone clicks a slicer. Measures are computed then, for exactly the filters in effect.",
+        "explain": "The moment a visual asks for a number — when a page opens or someone clicks a slicer. Measures are worked out then, for exactly the filters in effect.",
         "example": "Clicking \"2024\" in a slicer sends a query; Total Sales is computed right then for 2024 and returns £10m. Clicking \"2023\" computes it again and returns £8m."
       },
       {
         "term": "Aggregation",
-        "explain": "Combining many values into one — a sum, count, average, min or max.",
+        "explain": "Combining many values into one — a sum, count, average, smallest (min) or largest (max).",
         "code": "amounts = [120, 80, 200]\nprint(sum(amounts))                 # 400  (SUM)\nprint(len(amounts))                 # 3    (COUNT)\nprint(sum(amounts) / len(amounts))  # 133.33... (AVERAGE)"
       }
     ]
@@ -58,23 +69,29 @@
   {
     "takeaways": [
       "Filter context is every filter on a calculation: slicers, rows, columns, report filters.",
-      "`CALCULATE` evaluates an expression with modified filters.",
+      "`CALCULATE` works out an expression after changing the filters.",
       "`ALL` / `REMOVEFILTERS` remove filters — the basis of percent-of-total."
     ],
     "check": {
       "q": "In a visual filtered to Bikes, what does `[All Product Sales]` show?",
-      "a": "Sales for all products — `REMOVEFILTERS(DimProduct)` removes the Bikes filter."
+      "a": "Sales for all products — `REMOVEFILTERS(DimProduct)` takes the Bikes filter away."
     },
-    "watchOut": "A filter argument on a column already filtered replaces that filter rather than combining with it.",
+    "watchOut": "If `CALCULATE` filters a column that's already filtered, it replaces that filter rather than adding to it — Blue becomes Red, not Blue-and-Red.",
     "context": [
       {
-        "term": "Filter argument",
-        "explain": "Each extra input to `CALCULATE` after the expression. It says which filter to add, replace or remove before the expression is evaluated.",
-        "example": "A visual cell is filtered to Color = Blue and Year = 2024. Red Sales = CALCULATE([Total Sales], DimProduct[Color] = \"Red\") replaces Blue with Red but keeps 2024, so it shows 2024 red sales."
+        "term": "Filter context",
+        "explain": "**Filter context** is the full list of filters in force when a measure is calculated for one cell. It comes from:\n\n- slicers the user clicked,\n- the row and column the cell sits in,\n- any page or report filters.\n\nThe measure only \"sees\" the rows that pass all of them.",
+        "analogy": "Like the filter buttons on a shopping website: Brand = Nike, Size = 9, Colour = Black. The total \"23 results\" depends on every filter you've ticked. Filter context is the set of ticked boxes.",
+        "example": "A matrix cell sits in row \"2024\" and column \"Bikes\", and the Region slicer says \"North\". Its filter context is Year = 2024, Category = Bikes, Region = North."
+      },
+      {
+        "term": "`CALCULATE` filter arguments",
+        "explain": "`CALCULATE` takes an expression, then one or more **filter arguments**. Each one changes the filter context before the expression runs: it adds a filter, replaces one on the same column, or removes filters (`REMOVEFILTERS`).",
+        "example": "A cell is filtered to Color = Blue and Year = 2024. `Red Sales = CALCULATE([Total Sales], DimProduct[Color] = \"Red\")` replaces Blue with Red but keeps 2024, so it shows 2024 red sales."
       },
       {
         "term": "`DIVIDE`",
-        "explain": "A DAX function that divides two numbers but returns blank (or a value you choose) when the bottom number is zero. Plain `/` gives Infinity (or NaN for 0/0) instead, which then appears in visuals.",
+        "explain": "A DAX function that divides two numbers but returns blank (or a value you choose) when the bottom number is zero.\n\nPlain `/` gives Infinity (or NaN, \"not a number\", for 0/0) instead, and that ugly value then shows up in your charts.",
         "code": "def divide(a, b, alt=None):\n    return alt if b == 0 else a / b\n\nprint(divide(50, 200))  # 0.25\nprint(divide(50, 0))    # None -> blank instead of an error\nprint(divide(50, 0, 0)) # 0    -> or a value you choose"
       }
     ]
@@ -82,31 +99,37 @@
   {
     "takeaways": [
       "Row context means \"the current row\" — in calculated columns and iterators.",
-      "Row context alone doesn't filter other tables.",
-      "`CALCULATE` or a measure reference in row context causes context transition."
+      "Row context on its own doesn't filter other tables.",
+      "`CALCULATE`, or using a measure, inside row context turns the row into a filter."
     ],
     "check": {
       "q": "Inside `FILTER(DimCustomer, [Total Sales] > 10000)`, why is `[Total Sales]` per customer, not the grand total?",
-      "a": "A measure reference has an implicit `CALCULATE`, so context transition turns the current customer row into a filter."
+      "a": "Using a measure adds a hidden `CALCULATE`, so context transition turns the current customer row into a filter."
     },
     "context": [
       {
+        "term": "Row context",
+        "explain": "**Row context** means \"we're looking at one particular row right now\". It exists inside calculated columns and iterator functions, so `FactSales[Quantity]` means \"this row's quantity\".\n\nBut it does **not** filter other tables. On a customer row, `SUM(FactSales[Amount])` still adds up every sale for everyone, because nothing told the sales table which customer you meant.",
+        "analogy": "A teacher going down the register: \"current pupil: Ana\". That doesn't stop the whole school's exam results being on the desk. To see just Ana's marks, someone has to actually filter the pile — that's the job of `CALCULATE`.",
+        "example": "Calculated column on `DimCustomer`: `= SUM(FactSales[Amount])` shows £10m on every customer. `= CALCULATE(SUM(FactSales[Amount]))` shows each customer's own total."
+      },
+      {
         "term": "Iterator (`SUMX`, `FILTER`)",
-        "explain": "A function that walks through a table row by row, computing something for each row, then combines the results. The X functions sum, average and so on what they computed.",
+        "explain": "A function that goes through a table one row at a time, works something out for each row, then combines the results.\n\nThe X functions (`SUMX`, `AVERAGEX`) add up or average what they worked out; `FILTER` keeps only the rows where a test is true.",
         "code": "rows = [{\"qty\": 2, \"price\": 10}, {\"qty\": 1, \"price\": 50}]\n\n# SUMX(FactSales, Quantity * UnitPrice)\nrevenue = sum(r[\"qty\"] * r[\"price\"] for r in rows)\nprint(revenue)  # 70  (2*10 + 1*50)"
       },
       {
         "term": "Context transition",
-        "explain": "When `CALCULATE` runs inside a row context, the values of the current row become filters. That's how a measure evaluated \"for each customer\" gives that customer's total.",
+        "explain": "When `CALCULATE` runs inside a row context, the values of the current row are turned into filters. That's how a measure worked out \"for each customer\" gives that customer's own total.\n\nEvery measure reference has a hidden `CALCULATE` around it, so using `[Total Sales]` inside an iterator triggers this too.",
         "code": "sales = [(\"ana\", 8000), (\"bo\", 6000), (\"ana\", 4000)]\ncustomers = [\"ana\", \"bo\"]\n\n# for each customer row, filter sales to that customer\nfor c in customers:\n    print(c, sum(a for who, a in sales if who == c))\n# ana 12000   -> counted as over 10k\n# bo 6000"
       }
     ]
   },
   {
     "takeaways": [
-      "Time intelligence needs a marked, contiguous Date table.",
+      "Time intelligence needs a marked Date table with no missing days.",
       "`TOTALYTD` gives year-to-date; `SAMEPERIODLASTYEAR` and `DATEADD` shift periods.",
-      "`VAR` names intermediate results for readability and avoids repeat work."
+      "`VAR` names in-between results: easier to read, and worked out only once."
     ],
     "check": {
       "q": "This year £120k, last year £100k. What does `YoY Growth %` return?",
@@ -114,8 +137,13 @@
     },
     "context": [
       {
+        "term": "Date table (marked, contiguous)",
+        "explain": "A **Date table** is a table with one row for every single day, plus helpful columns like Year, Month and Quarter. Your sales table links to it.\n\n- **Contiguous** means no days are missing, from the first date to the last.\n- **Marked** means you've told Power BI \"this is my date table\" (Mark as date table).\n\nTime functions like `TOTALYTD` rely on both. If days are missing, they quietly return blanks or wrong totals.",
+        "example": "`DimDate` holds every day from 1 Jan 2022 to 31 Dec 2025 — 1,461 rows, even for days with no sales. `SAMEPERIODLASTYEAR` can then always find \"the same day last year\"."
+      },
+      {
         "term": "Year-to-date (YTD)",
-        "explain": "The running total from the start of the year up to the date being looked at.",
+        "explain": "The running total from 1 January up to the date being looked at.",
         "example": "Monthly sales: January £10k, February £12k, March £8k. YTD at the end of March is £30k; at the end of February it's £22k."
       },
       {
@@ -125,7 +153,7 @@
       },
       {
         "term": "Variable (`VAR`)",
-        "explain": "A name given to an intermediate result inside a measure, used later after `RETURN`. It's calculated once, even if referenced several times.",
+        "explain": "A name you give to an in-between result inside a measure, then use after `RETURN`.\n\nIt's worked out once, even if you use it several times, and it makes long formulas much easier to read.",
         "code": "Margin % =\nVAR Revenue = [Total Sales]\nVAR Cost = [Total Cost]\nRETURN DIVIDE(Revenue - Cost, Revenue)\n-- Revenue is computed once but used twice"
       }
     ]
@@ -133,14 +161,26 @@
   {
     "takeaways": [
       "Prefer simple column filters in `CALCULATE` over `FILTER` on a whole table.",
-      "Measures, not calculated columns, for aggregations — they save memory.",
-      "Gaps in an unmarked Date table make time intelligence return blanks."
+      "Use measures, not calculated columns, for totals — they save memory.",
+      "A Date table with gaps, or not marked, makes time functions return blanks."
     ],
     "check": {
       "q": "Which is cheaper: `CALCULATE([Total Sales], DimProduct[Color] = \"Red\")` or `CALCULATE([Total Sales], FILTER(DimProduct, DimProduct[Color] = \"Red\"))`?",
-      "a": "The first — a simple column filter; `FILTER` iterates every row of the table."
+      "a": "The first — a simple column filter; `FILTER` checks every row of the table one by one."
     },
-    "watchOut": "Use `DIVIDE`, not `/` — with a zero or blank denominator `/` shows Infinity or NaN; `DIVIDE` returns blank.",
-    "context": []
+    "watchOut": "Use `DIVIDE`, not `/` — with a zero or blank bottom number, `/` shows Infinity or NaN in the chart; `DIVIDE` returns blank.",
+    "context": [
+      {
+        "term": "Why `FILTER` on a table is slower",
+        "explain": "`DimProduct[Color] = \"Red\"` filters just one column. Power BI's engine is built for exactly that and can jump straight to the red products.\n\n`FILTER(DimProduct, ...)` hands over the **whole table** and tests each row one at a time. On a small table you won't notice; on millions of rows it can make a report noticeably slow.",
+        "analogy": "Finding red shirts in a shop that already sorts its rails by colour: you walk to the red rail. `FILTER` on a table is checking every shirt in the shop one by one.",
+        "example": "Both versions give the same £1.2m of red sales. On a big table, though, the `FILTER` version has to test every row each time a visual asks, so pages with many visuals get slower."
+      },
+      {
+        "term": "SUM of a calculated column",
+        "explain": "A common beginner trap: storing a per-row column, then adding it up in a measure, when a measure alone would do.\n\nThe stored column takes memory on every row and only updates at refresh. An iterator measure like `SUMX` gives the same total without storing anything.",
+        "example": "Instead of a `Line Total` column plus `SUM(FactSales[Line Total])`, write one measure: `Revenue = SUMX(FactSales, FactSales[Quantity] * FactSales[UnitPrice])`."
+      }
+    ]
   }
 ]

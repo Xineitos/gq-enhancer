@@ -272,7 +272,7 @@ mkdir newdir     # created as drwxr-xr-x (777 with 022's bits removed)`,
       {
         heading: "Common Traps",
         content:
-          "chmod 777 \"fixes\" permission errors by letting every user on the machine write the file — a security hole: any compromised account could add its own commands to a script your service then runs. Never do it in production. A script without the x bit gives \"Permission denied\" even if you own it (or run it as bash script.sh instead). Removing x from a directory stops people entering it even if they can read the files inside. umask subtracts permissions; it doesn't set them directly.",
+          "chmod 777 \"fixes\" permission errors by letting every user on the machine write the file — a security hole: any compromised account could add its own commands to a script your service then runs. Never do it in production. A script without the x bit gives \"Permission denied\" even if you own it (or run it as bash script.sh instead). Removing x from a directory stops people entering it even if they can read the files inside. umask takes permissions away (it removes bits rather than subtracting numbers); it doesn't set them directly.",
       },
     ],
   },

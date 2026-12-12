@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "AIOps here means correlating related events and automating common fixes.",
+      "AIOps here means grouping related alerts and automating common fixes.",
       "One bad deploy's 40 alerts can become a single case.",
-      "Automation keeps humans for the decisions only they can make."
+      "Automation leaves humans free for the decisions only they can make."
     ],
     "check": {
       "q": "A memory leak fires a monitor at 3 am. What could handle it before a human wakes up?",
@@ -12,20 +12,26 @@
     "context": [
       {
         "term": "AIOps",
-        "explain": "\"AI for IT operations\": using automation and machine learning to sort through floods of alerts and events and to act on them, so people only handle what needs judgment.",
-        "example": "A network blip fires 40 alerts across 12 services. AIOps groups them into 1 case labelled \"network issue in eu-west-1\", and an AI step suggests checking the load balancer."
+        "explain": "Short for \"AI for IT operations\": using automation and AI to sort through floods of alerts and events, and to act on them.\n\nThe point is that people only deal with the things that really need human judgment.",
+        "example": "A network blip fires 40 alerts across 12 services. AIOps groups them into 1 case called \"network issue in eu-west-1\", and an AI step suggests checking the load balancer first."
       },
       {
         "term": "Signal",
-        "explain": "Any piece of monitoring data that might mean something — an alert, an event, a metric change, an error log. Too many signals and people miss the important ones.",
-        "example": "In one hour a team receives 300 signals: 250 info events, 40 warnings and 10 alerts. Only 1 alert matters — correlation helps it stand out."
+        "explain": "Any piece of monitoring data that might mean something — an alert, an event, a change in a metric, an error log.\n\nWhen there are too many, people stop being able to spot the important ones.",
+        "example": "In one hour a team receives 300 signals: 250 info events, 40 warnings and 10 alerts. Only 1 alert really matters — grouping helps it stand out."
+      },
+      {
+        "term": "Alert fatigue",
+        "explain": "What happens when people get so many alerts — most of them unimportant or repeats — that they start ignoring them.\n\nThe danger is that the one alert that really matters gets ignored too. Cutting noise is a safety measure, not just a comfort.",
+        "analogy": "Think of a car alarm that goes off every time a lorry drives past. After a week, nobody on the street even looks up — including the night someone really is breaking in.",
+        "example": "An on-call engineer gets 120 pings a night, 118 of them harmless. On Thursday she mutes her phone — and misses the real database outage at 03:10."
       }
     ]
   },
   {
     "takeaways": [
-      "Event Management collects alerts from Datadog and third-party tools.",
-      "Deduplication merges identical alerts.",
+      "Event Management collects alerts from Datadog and from other tools.",
+      "Deduplication merges identical alerts into one.",
       "Correlation groups different but related alerts into one case."
     ],
     "check": {
@@ -35,74 +41,87 @@
     "context": [
       {
         "term": "Deduplicate",
-        "explain": "Remove repeat copies so each distinct thing appears once.",
-        "code": "alerts = [\"disk full web-1\", \"disk full web-1\", \"disk full web-1\", \"5xx on checkout\"]\nunique = list(dict.fromkeys(alerts))  # keeps order, drops repeats\nprint(unique)  # ['disk full web-1', '5xx on checkout']"
+        "explain": "Remove repeat copies, so each distinct thing appears only once. For alerts: the same alert firing five times becomes one.",
+        "code": "alerts = [\"disk full web-1\", \"disk full web-1\", \"disk full web-1\", \"5xx on checkout\"]\nunique = list(dict.fromkeys(alerts))  # keeps the order, drops repeats\nprint(unique)  # ['disk full web-1', '5xx on checkout']"
+      },
+      {
+        "term": "Correlation",
+        "explain": "Spotting that **different** alerts share one cause, and grouping them together.\n\nDatadog does this using clues such as timing (they fired within minutes of each other), shared tags (same service or host) and recent changes (a deploy just happened).",
+        "analogy": "In a power cut, the fridge, the TV and the Wi-Fi all stop at once. You don't call three repair people — you see they're linked and check the fuse box. Correlation is noticing \"these all went out together\".",
+        "example": "After deploy 1.4.2, \"DB latency high\", \"checkout errors\" and \"payment timeouts\" fire within 3 minutes, all tagged `service:checkout`. They are grouped into one case."
       },
       {
         "term": "Case",
-        "explain": "A single item that groups related alerts and events so one person can own and resolve it, instead of chasing each alert separately.",
-        "example": "Case #57 \"Deploy 1.4.2 regression\" holds 40 alerts: payment errors, checkout latency and 38 host warnings. One engineer works it, and closing the case closes them all."
+        "explain": "One item that holds a group of related alerts and events, so a single person can own and fix it — instead of chasing each alert separately.",
+        "example": "Case #57 \"Deploy 1.4.2 regression\" holds 40 alerts: payment errors, checkout latency and 38 host warnings. One engineer works on it, and closing the case closes them all."
       }
     ]
   },
   {
     "takeaways": [
       "Workflows have triggers (monitor, schedule, button) and actions (AWS, Kubernetes, Slack, AI…).",
-      "Automate safe, reversible fixes first; keep human approval for destructive ones.",
-      "Always notify humans, and never send secrets or personal data to external AI."
+      "Automate safe, undoable fixes first; keep human approval for destructive ones.",
+      "Always tell humans what ran, and never send secrets or personal data to external AI."
     ],
     "check": {
       "q": "Restarting a service vs deleting a database: which can be fully automated, and why?",
-      "a": "Restarting — it's safe and reversible. Deleting is destructive, so it needs a human approval step."
+      "a": "Restarting — it's safe and easy to undo. Deleting is destructive, so it needs a human approval step."
     },
-    "watchOut": "Never send secrets, credentials or customer personal data to an external AI model.",
+    "watchOut": "Never send secrets, passwords or customer personal data to an external AI model — once sent, you can't take it back.",
     "context": [
       {
         "term": "Trigger and action",
-        "explain": "A trigger is the event that starts a workflow; actions are the steps it then performs, in order.",
-        "example": "Trigger: monitor \"heap > 85% on host-3\" fires. Actions: get host-3's instance ID → reboot it → wait 3 minutes → post \"host-3 rebooted, heap now 40%\" to Slack."
+        "explain": "A **trigger** is the event that starts a workflow — a monitor firing, a set time, or someone pressing a button.\n\n**Actions** are the steps the workflow then carries out, one after another.",
+        "analogy": "It's like a smart-home rule: \"when the front door opens after 10 pm (trigger), turn on the hall light and send me a message (actions)\".",
+        "example": "Trigger: monitor \"heap > 85% on host-3\" fires. Actions: look up host-3's instance ID → reboot it → wait 3 minutes → post \"host-3 rebooted, heap now 40%\" to Slack."
       },
       {
         "term": "Reversible vs destructive",
-        "explain": "A reversible action can be undone easily (restart, scale up). A destructive one loses something permanently (delete data, terminate a server), so a mistake can't be taken back.",
-        "example": "Scaling from 3 to 6 pods by mistake costs a little and is undone by scaling back. Deleting the wrong database table loses data that may never come back."
+        "explain": "A **reversible** action can be undone easily — restarting, or adding more servers.\n\nA **destructive** action loses something for good — deleting data, shutting down a server permanently. If a robot gets it wrong, there's no undo, so a person must approve it first.",
+        "example": "Scaling from 3 to 6 pods by mistake costs a little money and is undone by scaling back. Deleting the wrong database table loses data that may never come back."
       },
       {
         "term": "Connection (credentials)",
-        "explain": "A saved, secured login a workflow uses to call another system, like AWS or GitHub, so credentials aren't pasted into each workflow.",
-        "example": "You create one AWS connection using an IAM role. Five different workflows reuse it to reboot instances, and nobody ever sees or copies the underlying credentials."
+        "explain": "A saved, locked-away login that a workflow uses to call another system, such as AWS or GitHub.\n\nYou set it up once, and workflows use it without anyone pasting passwords or keys into each one.",
+        "example": "You create one AWS connection using an IAM role. Five different workflows reuse it to reboot instances, and nobody ever sees or copies the actual credentials."
+      },
+      {
+        "term": "Sending data to an external AI",
+        "explain": "An **external** AI model runs on another company's servers. Whatever you send it leaves your control: it may be stored or logged on their side.\n\nSo send only what it needs to help — alert titles, error messages, endpoint names — and strip out passwords, keys and customers' names, emails or card numbers first.",
+        "example": "OK to send: \"payment errors 12%, error: connection timeout to bank-api\". Not OK: a log line containing `api_key=3f9a...` or a customer's email address."
       }
     ]
   },
   {
     "takeaways": [
-      "Route alerts to a channel with `@slack-<channel>` or `@teams-<channel>`.",
+      "Send alerts to a channel with `@slack-<channel>` or `@teams-<channel>`.",
       "Limit the reboot role to `ec2:RebootInstances` on lab-tagged instances only.",
       "Self-heal pods with `kubectl rollout restart`, behind an approval step in production."
     ],
     "check": {
       "q": "How does the heap monitor start the auto-restart workflow?",
-      "a": "Its message includes `@workflow-<name>`, so when the monitor fires it triggers that workflow."
+      "a": "Its message includes `@workflow-<name>`, so when the monitor fires, it starts that workflow."
     },
     "context": [
       {
         "term": "Least privilege",
-        "explain": "Giving a role only the exact permissions it needs and nothing more. Restricting the reboot role limits the damage if the workflow misbehaves.",
+        "explain": "Giving an identity only the exact permissions it needs and nothing more. In AWS, permissions are given to an **IAM role** through a policy like the one below.\n\nThis role may reboot instances, and only ones tagged `env=lab`. If the workflow ever goes wrong, the worst it can do is reboot a lab machine.",
+        "analogy": "A hotel key card opens your room and the gym — not every room in the building. If you lose it, the damage is limited to what it could open.",
         "code": "{\n  \"Effect\": \"Allow\",\n  \"Action\": \"ec2:RebootInstances\",\n  \"Resource\": \"*\",\n  \"Condition\": {\"StringEquals\": {\"aws:ResourceTag/env\": \"lab\"}}\n}"
       },
       {
         "term": "LLM API",
-        "explain": "A web API for a large language model (an AI that reads and writes text). You send it text, it sends back generated text — here, a likely cause and next step.",
-        "example": "The workflow sends: \"Alert: payment errors 12%. Top error log: connection timeout to bank-api. Top endpoint: POST /pay.\" The reply: \"Likely cause: bank-api slow. Next: check its status page.\""
+        "explain": "An **LLM** (large language model) is an AI that reads and writes text. An LLM API is a web address you send text to, and it sends back generated text.\n\nIn this lab, the workflow sends the alert details and gets back a likely cause and next step.",
+        "example": "The workflow sends: \"Alert: payment errors 12%. Top error log: connection timeout to bank-api. Top endpoint: POST /pay.\" The reply: \"Likely cause: bank-api is slow. Next step: check its status page.\""
       },
       {
         "term": "`CrashLoopBackOff`",
-        "explain": "A Kubernetes pod status meaning the container keeps crashing right after starting, and Kubernetes is waiting longer and longer before each retry.",
+        "explain": "A Kubernetes pod status meaning: the container crashes right after starting, again and again.\n\n\"Back off\" means Kubernetes waits a little longer before each new try (10 s, 20 s, 40 s… up to 5 minutes), so a broken pod doesn't hammer the machine.",
         "code": "kubectl get pods\n# NAME                     READY  STATUS            RESTARTS\n# order-7d9f8-x2kq         0/1    CrashLoopBackOff  6"
       },
       {
         "term": "`kubectl rollout restart`",
-        "explain": "Restarts all pods in a deployment gradually, replacing a few at a time so the service stays up. It's a safe, reversible fix: no data or config changes, only fresh pods.",
+        "explain": "Restarts all the pods of a deployment gradually — replacing a few at a time — so the service stays up throughout.\n\nIt's a safe, undoable fix: no data or settings change, you just get fresh pods. In this lab it runs from a **GitHub Actions** workflow (GitHub's tool for running scripts), started by Datadog.",
         "code": "kubectl rollout restart deployment/order-service\nkubectl rollout status deployment/order-service\n# deployment \"order-service\" successfully rolled out"
       }
     ]

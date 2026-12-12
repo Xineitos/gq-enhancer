@@ -1,110 +1,147 @@
 [
   {
     "takeaways": [
-      "Knowing how JavaScript runs your code turns timing bugs into something you can reason about.",
-      "Long synchronous code freezes the page until it finishes.",
-      "Promise callbacks always wait for the current synchronous code."
+      "Knowing how JavaScript runs your code makes timing bugs something you can work out.",
+      "Long-running normal code freezes the page until it finishes.",
+      "Promise callbacks always wait for the current code to finish first."
     ],
     "check": {
       "q": "A click handler updates the screen, then runs a slow loop. When does the update appear?",
-      "a": "Only after the handler finishes — synchronous code blocks rendering until it's done."
+      "a": "Only after the handler finishes — the browser can't redraw while your code is still running."
     },
     "context": [
       {
+        "term": "Synchronous code",
+        "explain": "**Synchronous** code is ordinary code that runs straight through, line by line, without stopping to wait for anything.\n\nWhile it runs, nothing else can happen — no clicks, no timers, no screen updates. Code passed to `setTimeout` or `.then()` is different: it's set aside to run **later**.",
+        "code": "console.log(\"one\");                          // sync\nsetTimeout(() => console.log(\"later\"), 0);   // set aside\nconsole.log(\"two\");                          // sync\n// one, two, later"
+      },
+      {
         "term": "Render",
-        "explain": "When the browser redraws the page so changes become visible. It can only do this between pieces of your code, never in the middle of one running function.",
-        "example": "A button handler sets the text to \"Saving…\", then runs a calculation that takes 3 seconds. The user never sees \"Saving…\": the browser can't redraw until the handler returns, and by then the text has already changed to \"Saved\"."
+        "explain": "To **render** is for the browser to redraw the page so your changes become visible.\n\nIt can only do this **between** pieces of your code — never in the middle of a function that's still running.",
+        "analogy": "A stage crew can only change the set between scenes. However quickly the actors swap costumes mid-scene, the audience won't see the new set until the scene ends.",
+        "example": "A button handler sets the text to \"Saving…\", then runs a calculation that takes 3 seconds, then sets the text to \"Saved\".\n\nThe user never sees \"Saving…\": the browser can't redraw until the handler returns, and by then the text already says \"Saved\"."
       },
       {
         "term": "Task queue",
-        "explain": "A waiting line of jobs — like timer callbacks — that are ready to run but must wait until the code currently running has finished.",
+        "explain": "A **queue** is a waiting line: first in, first out.\n\nThe **task queue** holds jobs — like timer callbacks or click handlers — that are ready to run but must wait until the code currently running has finished.",
+        "analogy": "The \"take a number\" machine at a deli counter: each new customer joins the back, and the next number is only called once the current customer is served.",
         "code": "setTimeout(() => console.log(\"job 1\"), 0); // joins the queue\nsetTimeout(() => console.log(\"job 2\"), 0); // joins behind it\nconsole.log(\"current code first\");\n// current code first, job 1, job 2"
+      },
+      {
+        "term": "Deferred",
+        "explain": "**Deferred** means put off until later.\n\nWhen code inside a `setTimeout` runs, the rest of the program has already moved on. So any variable it reads may have changed in the meantime — which is why a log inside it can show an \"unexpected\" value.",
+        "code": "let status = \"loading\";\nsetTimeout(() => console.log(\"status is\", status), 0); // status is done\nstatus = \"done\"; // runs first — the timer callback was deferred"
       }
     ]
   },
   {
     "takeaways": [
       "JavaScript has one thread and one call stack.",
-      "Calling a function pushes a frame; returning pops it off.",
+      "Calling a function adds a frame on top; returning removes it.",
       "Too many nested calls fill the stack — a stack overflow."
     ],
     "check": {
       "q": "`a()` calls `b()`, which calls `c()`. While `c` runs, what's on the stack?",
       "a": "`a`, `b`, `c` — each frame stays until its function returns."
     },
-    "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow.",
+    "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow (`RangeError`).",
     "context": [
       {
         "term": "Single-threaded",
-        "explain": "Able to do only one thing at a time. JavaScript runs one piece of your code at a time; everything else waits its turn.",
+        "explain": "**Single-threaded** means able to do only one thing at a time.\n\nJavaScript runs one piece of your code at a time. Everything else — timers, clicks, other code — waits its turn, even if it was \"due\" earlier.",
+        "analogy": "A one-person food truck: however long the queue is, the cook makes one order at a time. A huge order holds up everyone behind it.",
         "code": "function slow() {\n  const end = Date.now() + 200;\n  while (Date.now() < end) {} // busy for 200ms\n  console.log(\"slow done\");\n}\nsetTimeout(() => console.log(\"timer (asked for 0ms)\"), 0);\nslow();\n// slow done, timer (asked for 0ms) — it had to wait"
       },
       {
+        "term": "Call stack",
+        "explain": "The **call stack** is how JavaScript keeps track of which function it's in, and where to go back to when that function finishes.\n\nEach time a function is called, it goes on top of the stack. When it returns, it's taken off, and JavaScript carries on in the function underneath.",
+        "analogy": "A stack of plates: you can only add a plate on top, and only take the top one off. The plate on top is the function running right now.",
+        "code": "function a() { console.log(\"in a\"); b(); console.log(\"back in a\"); }\nfunction b() { console.log(\"in b\"); }\na();\n// in a, in b, back in a"
+      },
+      {
         "term": "Frame (push / pop)",
-        "explain": "A frame is one function call's entry on the stack: which function and its local variables. Push adds one on top; pop removes the top one. The top frame is the one running.",
+        "explain": "A **frame** is one function call's entry on the stack: which function it is, plus its local variables.\n\n- **Push** — add a frame on top (a function is called).\n- **Pop** — remove the top frame (a function returns).\n\nThe top frame is always the one running.",
         "code": "function inner() {\n  console.log(new Error().stack.split(\"\\n\").slice(1, 3).join(\"\\n\"));\n}\nfunction outer() { inner(); }\nouter();\n// at inner ... — top frame\n// at outer ... — the frame below it"
       },
       {
         "term": "Stack overflow",
-        "explain": "The error you get when the call stack runs out of room, usually because a function keeps calling itself without stopping. JavaScript reports it as a `RangeError`.",
+        "explain": "A **stack overflow** happens when the call stack runs out of room.\n\nThe usual cause is **recursion** with no stopping point — a function that keeps calling itself, adding frame after frame. JavaScript reports it as `RangeError: Maximum call stack size exceeded`.",
         "code": "function forever() { return forever(); }\ntry {\n  forever();\n} catch (e) {\n  console.log(e.name, \"-\", e.message); // RangeError - Maximum call stack size exceeded\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "The event loop waits for an empty call stack.",
-      "Then it runs the next queued task, one at a time.",
-      "Long synchronous code blocks it — nothing else can run."
+      "The event loop waits for the call stack to be empty.",
+      "Then it runs the next waiting task, one at a time.",
+      "Long-running normal code blocks it — nothing else can run."
     ],
     "check": {
       "q": "`setTimeout(log, 0)` is followed by a loop that takes 2 seconds. When does `log` run?",
-      "a": "After about 2 seconds — the event loop can't start a queued task until the stack is empty."
+      "a": "After about 2 seconds — the event loop can't start a waiting task until the stack is empty."
     },
-    "watchOut": "A `0` delay is a minimum wait, not a promise to run immediately.",
+    "watchOut": "A `0` delay is a minimum wait, not a promise to run straight away — it still waits for the stack to empty.",
     "context": [
       {
         "term": "Event loop",
-        "explain": "The built-in loop that keeps asking: \"Is the call stack empty? Then run the next waiting task.\" It's how timers, clicks and network replies get their turn on the single thread.",
+        "explain": "The **event loop** is a built-in loop that keeps asking one question: \"Is the call stack empty? Then run the next waiting task.\"\n\nIt's how timers, clicks and server replies each get their turn on JavaScript's single thread.",
+        "analogy": "A waiter who only takes the next table's order once the kitchen has finished the current one. Orders pile up in the queue; the waiter brings them in one by one.",
         "code": "console.log(\"1: sync\");\nsetTimeout(() => console.log(\"3: task picked up by the event loop\"), 0);\nconsole.log(\"2: sync — stack empties after this\");"
+      },
+      {
+        "term": "Blocking",
+        "explain": "Code is **blocking** when it keeps the single thread busy for a long time — a huge loop, or a heavy calculation.\n\nWhile it runs, the event loop is stuck: clicks aren't handled, timers don't fire, and the page can't redraw. To the user, the page looks frozen.",
+        "example": "A page sorts a million rows the moment you click \"Sort\". For 4 seconds, scrolling, typing and other buttons all stop working. Then everything happens at once when the sort finishes."
       }
     ]
   },
   {
     "takeaways": [
-      "Macrotasks: `setTimeout`, `setInterval`, I/O events.",
+      "Macrotasks: `setTimeout`, `setInterval`, and events like clicks or file reads.",
       "Microtasks: Promise callbacks and `queueMicrotask`.",
-      "After each macrotask, every pending microtask runs before the next macrotask."
+      "After each macrotask, every waiting microtask runs before the next macrotask."
     ],
     "check": {
       "q": "Why does `\"promise 2\"` still log before `\"setTimeout\"`, though it's queued later?",
-      "a": "It's a microtask, and all microtasks drain before the next macrotask runs."
+      "a": "It's a microtask, and all microtasks are run before the next macrotask starts."
     },
-    "watchOut": "A chained `.then()` is queued only when the previous one finishes — but still before any macrotask.",
+    "watchOut": "A chained `.then()` is only queued when the one before it finishes — but it still runs before any macrotask.",
     "context": [
       {
+        "term": "Microtask vs macrotask",
+        "explain": "There are two waiting lines:\n\n- **Macrotasks** (also just called tasks) — `setTimeout`, `setInterval`, clicks, network and file events.\n- **Microtasks** — Promise callbacks and `queueMicrotask`.\n\nMicrotasks are the priority line. Every time a macrotask finishes, the whole microtask line is emptied before the next macrotask is allowed to start.",
+        "analogy": "At an airport gate, priority boarding (microtasks) all get on before the next regular group (macrotask) is called — even passengers who joined the priority line late.",
+        "code": "setTimeout(() => console.log(\"macro\"), 0);\nPromise.resolve().then(() => console.log(\"micro\"));\nconsole.log(\"sync\");\n// sync, micro, macro"
+      },
+      {
         "term": "I/O events",
-        "explain": "I/O means Input/Output: reading files, network replies, mouse clicks, key presses. When one finishes or happens, its callback is queued as a macrotask.",
-        "example": "You click \"Load\": the click is an input event, so its handler is queued. The handler requests data from a server; when the reply arrives (network input), that callback is queued too. Each waits its turn in the macrotask queue."
+        "explain": "**I/O** means Input/Output: reading files, replies from a server, mouse clicks, key presses.\n\nWhen one of these finishes or happens, its callback is queued as a macrotask and waits its turn.",
+        "example": "You click \"Load\".\n\n1. The click is an input event, so its handler is queued.\n2. The handler asks a server for data.\n3. When the reply arrives (network input), that callback is queued too.\n\nEach waits its turn in the macrotask queue."
       },
       {
         "term": "`queueMicrotask`",
-        "explain": "A built-in function that puts a callback straight into the microtask queue — the same line Promise callbacks use — without creating a Promise.",
+        "explain": "A built-in function that puts a callback straight into the microtask queue — the same line Promise callbacks use — without needing a Promise.",
         "code": "setTimeout(() => console.log(\"macrotask\"), 0);\nqueueMicrotask(() => console.log(\"microtask\"));\nconsole.log(\"sync\");\n// sync, microtask, macrotask"
       }
     ]
   },
   {
     "takeaways": [
-      "Order: all sync code, then all microtasks, then one macrotask.",
-      "Then repeat: microtasks again, next macrotask…",
+      "Order: all normal code, then all microtasks, then one macrotask.",
+      "Then repeat: microtasks again, then the next macrotask…",
       "Microtasks created inside a macrotask run before the next macrotask."
     ],
     "check": {
       "q": "In the example, why does `C` log right after `B` and not at the very end?",
-      "a": "`C` is a microtask queued inside the `B` macrotask, so it drains before any later macrotask."
+      "a": "`C` is a microtask queued inside the `B` macrotask, so it runs before any later macrotask."
     },
     "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",
-    "context": []
+    "context": [
+      {
+        "term": "How to trace the order by hand",
+        "explain": "Keep three lists on paper: **output**, **microtasks**, **macrotasks**. Then:\n\n1. Read the code top to bottom. Write normal logs straight into output; put `.then` callbacks in microtasks and `setTimeout` callbacks in macrotasks.\n2. Run every microtask, in order (adding any new ones to the end).\n3. Run the first macrotask, then go back to step 2.",
+        "example": "For the lesson's code:\n\n- Top to bottom: output `A`, `E`. Microtasks: [D]. Macrotasks: [B].\n- Microtasks: output `D`.\n- Macrotask B: output `B`, and it adds C to microtasks.\n- Microtasks: output `C`.\n\nResult: `A E D B C`."
+      }
+    ]
   }
 ]

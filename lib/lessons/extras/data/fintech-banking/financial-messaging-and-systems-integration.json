@@ -9,7 +9,13 @@
       "q": "A provider's webhook arrives twice for the same payment. How many times should your handler act on it?",
       "a": "Once — duplicate notifications must not cause duplicate effects."
     },
-    "context": []
+    "context": [
+      {
+        "term": "Malformed message",
+        "explain": "A message that doesn't follow the agreed format — a missing field, text where a number should be, a date in the wrong layout, or a cut-off file.\n\nIf your system tries to process it anyway, it may post a wrong amount or crash a later step. So malformed messages must be caught and rejected at the door.",
+        "example": "A partner sends an amount as \"1.000,50\" (European style) when your format expects \"1000.50\". Read naively, that could become $1.00 or $100,050 — so validation rejects it with a clear error instead."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -26,6 +32,11 @@
         "term": "XML",
         "explain": "A text format that wraps each piece of data in named tags, so both people and programs can tell what every value means. ISO 20022 messages are written in it.",
         "example": "An amount in an ISO 20022 message looks like `<InstdAmt Ccy=\"USD\">250.00</InstdAmt>` — the tag says it's the instructed amount, the attribute says the currency is US dollars, and the value is 250.00."
+      },
+      {
+        "term": "SWIFT MT vs MX",
+        "explain": "Two generations of SWIFT messages:\n\n- **MT** — the older format: short coded lines with limited space, e.g. **MT103** for a customer payment.\n- **MX** — the newer format based on ISO 20022, written in XML with many more labelled fields, e.g. **pacs.008** for the same kind of payment.\n\nThe industry has been moving from MT to MX so payments carry richer, easier-to-check data.",
+        "example": "In an MT103, the recipient's name and address might share a few free-text lines. In a pacs.008, the name, street, town and country each have their own tag, so screening and matching tools can read them reliably."
       }
     ]
   },
@@ -44,6 +55,12 @@
         "term": "Internal payment model",
         "explain": "Your own system's standard shape for a payment — the fields and names your code uses everywhere. Incoming messages in any external format are mapped into it, so the rest of the system only deals with one shape.",
         "example": "An ISO 20022 message carries the debtor's name in one tag and the creditor's in another. Your mapper copies them into your model's `payer.name` and `payee.name` fields; swapping them would send money the wrong way."
+      },
+      {
+        "term": "Message contract",
+        "explain": "The agreed rulebook for a message or API call: which fields must be there, what type each one is (number, date, text), allowed values, and maximum lengths.\n\nBoth sides build to the same contract, so each knows exactly what to send and what to expect.",
+        "analogy": "A paper form at a government office: boxes for name, date of birth in DD/MM/YYYY, a tick-box for yes or no. If you write \"next Tuesday\" in the date box, the clerk hands it back. Validation is that clerk.",
+        "example": "Contract: `amount` must be a number with up to 2 decimals, `currency` a 3-letter code, `iban` required. A message with currency \"Dollars\" is rejected: \"currency must be a 3-letter code\"."
       }
     ]
   },
@@ -58,7 +75,19 @@
       "a": "That the notification genuinely came from the provider, before trusting it."
     },
     "watchOut": "Trusting an unverified webhook lets an attacker mark unpaid orders as paid.",
-    "context": []
+    "context": [
+      {
+        "term": "Webhook",
+        "explain": "A way for a provider to tell your system that something happened, by sending an HTTP request to a web address (URL) you gave it.\n\nInstead of your system asking \"has it settled yet?\" every few seconds, the provider calls you when it does.",
+        "analogy": "Instead of walking to the door every five minutes to see if a parcel has come, you wait for the courier to ring the doorbell. A webhook is the doorbell.",
+        "example": "You give a payment provider the URL `https://shop.example/webhooks/payments`. When order 551's payment settles, the provider sends a request there saying \"payment 551 settled\", and your system marks the order as paid."
+      },
+      {
+        "term": "Idempotent handler",
+        "explain": "A handler that gives the same result whether a message arrives once or five times.\n\nProviders often resend notifications (for example if your system was slow to reply), so the handler checks whether it has already processed that event ID before acting.",
+        "example": "\"Payment 551 settled\" arrives at 10:00 and again at 10:01. The first time, the handler marks the order paid and sends a receipt. The second time it sees event 551 is already done and does nothing."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -75,6 +104,12 @@
         "term": "Log entry",
         "explain": "A line a system writes to record something it did or something that went wrong, with a timestamp. Engineers search logs to work out what happened.",
         "example": "'2026-03-04 10:15:02 payment-hub corr=PAY-8812 routed to ACH' and '10:15:03 ledger corr=PAY-8812 posted 2 entries'. Searching for PAY-8812 shows the payment's whole journey."
+      },
+      {
+        "term": "Correlation ID",
+        "explain": "One unique ID given to a payment at the very start and passed along with every message, log line and database record about it, in every system it touches.\n\nWithout it, finding one payment among millions of log lines across several systems is guesswork.",
+        "analogy": "A parcel tracking number: the shop, the sorting centre and the local driver all scan the same number, so you can see every step of the journey in one place.",
+        "example": "A payment gets ID PAY-8812 when the customer taps Send. The API gateway, payment hub and ledger each write it into their logs. When the payment fails, one search for PAY-8812 across all three shows it was routed at 10:15:02 but rejected by the ledger at 10:15:03 for a closed account."
       }
     ]
   },
@@ -101,7 +136,8 @@
       },
       {
         "term": "Signed payload",
-        "explain": "A message sent with a digital signature calculated from its exact contents using the sender's secret key. Any change to the contents makes the signature stop matching.",
+        "explain": "A message sent with a **digital signature**: a code calculated from the message's exact contents using the sender's secret key.\n\nThe receiver checks the signature. If even one character of the message was changed on the way, the signature no longer matches and the message is rejected.",
+        "analogy": "Like a wax seal on an old letter: if the seal is broken or doesn't match the sender's stamp, you know someone has tampered with it.",
         "example": "A provider signs 'payment 7781 settled, $100'. If anyone changes it to '$1,000', the receiver's signature check fails and the message is rejected."
       }
     ]

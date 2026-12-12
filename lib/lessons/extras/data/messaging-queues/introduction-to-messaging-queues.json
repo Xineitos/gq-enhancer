@@ -1,60 +1,80 @@
 [
   {
     "takeaways": [
-      "Most enterprise systems pass work between applications through messaging.",
-      "A queue lets orders keep flowing while a downstream service is down.",
+      "Most big business systems pass work between applications as messages.",
+      "A queue lets orders keep coming in while another service is down.",
       "When messages go missing, check the queue, the consumer and the dead-letter queue."
     ],
     "check": {
       "q": "The inventory service is down for 10 minutes. Why are orders still accepted?",
-      "a": "The order messages wait safely in a queue until inventory comes back, so the order system never needs inventory to be up."
+      "a": "The order messages wait safely in a queue until inventory is back, so the order system never needs inventory to be running."
     },
     "context": [
       {
+        "term": "Message",
+        "explain": "A small package of data that one application sends to another — for example \"order 1001 was placed, for £49.99\".\n\nInstead of calling the other application and waiting, the sender writes down what happened in a message and hands it over. The receiver reads it later and does its part.",
+        "analogy": "Leaving a note on a colleague's desk instead of phoning them. You don't need them to be there right now; they read the note when they get back. A message is that note.",
+        "example": "A customer places order 1001. The website creates a message saying `orderId: 1001, total: 49.99` and hands it to the messaging system. The payment and warehouse systems each read it when they're ready."
+      },
+      {
         "term": "Enterprise system",
-        "explain": "Software a large organisation runs its business on — order handling, payments, stock, billing. Usually many separate applications, often built by different teams in different languages, that all need to share data.",
-        "example": "A retailer runs a website, a payment service, a stock system and a warehouse app. One order touches all four, so they need a reliable way to hand the order from one to the next."
+        "explain": "The software a large organisation runs its business on — orders, payments, stock, billing.\n\nIt is usually many separate applications, often built by different teams in different programming languages. They all need to share data, and messaging is a common way to do that.",
+        "example": "A retailer runs a website, a payment service, a stock system and a warehouse app. One order touches all four, so they need a reliable way to pass the order from one to the next."
       },
       {
         "term": "Dead-letter queue",
-        "explain": "A separate queue where messages go when they can't be delivered or processed normally, so they aren't lost and don't block the rest. Support engineers check it when work seems to vanish.",
-        "example": "An order message has a missing customer ID. The consumer fails on it three times, so the broker moves it to the dead-letter queue. The other 500 orders carry on; support finds the bad one there."
+        "explain": "A separate queue where a message goes when it can't be delivered or processed normally.\n\nIt exists so a broken message isn't lost, and doesn't block the good messages behind it. Support engineers look here first when work seems to have vanished.",
+        "analogy": "The post office's returned-mail desk. A letter with a wrong address isn't thrown away, and it doesn't hold up the rest of the post — it's put aside so someone can work out what went wrong.",
+        "example": "An order message is missing its customer ID. The consumer fails on it three times, so the broker moves it to the dead-letter queue. The other 500 orders carry on; support finds the bad one there."
       }
     ]
   },
   {
     "takeaways": [
-      "A queue lets applications exchange data without talking at the same moment.",
-      "The sender hands a message to the messaging system, not to the receiver.",
+      "A queue lets two applications share data without talking at the same moment.",
+      "The sender hands the message to the messaging system, not to the receiver.",
       "The receiver picks the message up when it is ready."
     ],
     "check": {
       "q": "Application B is busy when A sends a message. Does A have to wait?",
-      "a": "No. A hands the message to the broker and moves on; B retrieves it whenever it is ready."
+      "a": "No. A hands the message to the broker and carries on; B picks it up whenever it is ready."
     },
     "context": [
       {
         "term": "Middleware / message broker",
-        "explain": "Software that sits between applications and looks after their messages: it accepts them from senders, stores them, and hands them to receivers. IBM MQ, MSMQ and Kafka are all brokers.",
-        "code": "// A tiny in-memory 'broker': one queue that holds messages until asked\nconst queue = [];\nconst send = (msg) => queue.push(msg);      // producer side\nconst receive = () => queue.shift();         // consumer side\n\nsend(\"order 101\");\nsend(\"order 102\");\nconsole.log(queue.length);  // 2 — stored, nobody has read them yet\nconsole.log(receive());     // order 101\nconsole.log(receive());     // order 102"
+        "explain": "Software that sits in the middle, between applications, and looks after their messages.\n\nIt does three jobs:\n\n- accepts messages from senders,\n- stores them safely,\n- hands them to receivers when they ask.\n\nIBM MQ, MSMQ and Kafka (all covered later in this course) are brokers.",
+        "analogy": "A post office. You drop a letter off; the post office keeps it and delivers it later. You never need to meet the person it's for. The broker is the post office between applications.",
+        "code": "// A tiny pretend broker: one queue that holds messages until asked\nconst queue = [];\nconst send = (msg) => queue.push(msg);      // producer side\nconst receive = () => queue.shift();         // consumer side\n\nsend(\"order 101\");\nsend(\"order 102\");\nconsole.log(queue.length);  // 2 — stored, nobody has read them yet\nconsole.log(receive());     // order 101\nconsole.log(receive());     // order 102"
+      },
+      {
+        "term": "Queue",
+        "explain": "A list of messages waiting to be handled, in the order they arrived. New messages join at the back; the receiver takes them from the front (first in, first out).\n\nWhile a message sits in the queue, it is safe — the sender has finished with it and the receiver hasn't started yet.",
+        "analogy": "The order tickets clipped to the rail in a restaurant kitchen. Waiters add tickets at one end; the chef takes the oldest one when free. Nobody has to wait for the chef to look up.",
+        "example": "Three orders arrive at 10:00, 10:01 and 10:02 while the order processor is restarting. They wait in the queue. When it comes back at 10:05, it handles the 10:00 order first, then 10:01, then 10:02."
       }
     ]
   },
   {
     "takeaways": [
-      "The order application publishes one order message.",
-      "Payment, inventory, email and warehouse each process it independently.",
+      "The order application sends out one order message.",
+      "Payment, inventory, email and warehouse each handle it on their own.",
       "A slow or broken step does not hold up the others."
     ],
     "check": {
-      "q": "The email service crashes. Does the warehouse still get notified about the order?",
+      "q": "The email service crashes. Does the warehouse still get told about the order?",
       "a": "Yes. Each application handles the order message on its own, so one failure doesn't stop the rest."
     },
     "context": [
       {
         "term": "Publish",
-        "explain": "To send a message to the messaging system for others to pick up, without knowing or caring who will read it. The sender just announces \"this happened\".",
+        "explain": "To send a message to the messaging system for anyone interested to pick up.\n\nThe sender doesn't know, or care, who will read it. It just announces \"this happened\" — for example \"order 42 was created\" — and every application that has signed up gets a copy.",
+        "analogy": "Pinning a notice on the office noticeboard. You don't hand it to each person; whoever needs it reads it. Payment, warehouse and email are the colleagues who check the board.",
         "code": "const subscribers = [];\nconst subscribe = (fn) => subscribers.push(fn);\nconst publish = (msg) => subscribers.forEach((fn) => fn(msg));\n\nsubscribe((o) => console.log(\"payment:\", o.id));\nsubscribe((o) => console.log(\"warehouse:\", o.id));\n\npublish({ id: 42 }); // payment: 42 | warehouse: 42"
+      },
+      {
+        "term": "Processing independently",
+        "explain": "Each application does its own part of the work in its own time, without waiting for, or depending on, the others.\n\nThis matters because one broken step then only delays that step. Everything else carries on, and the broken step catches up once it is fixed.",
+        "example": "At 14:00 the email service crashes. Payment still takes the money and the warehouse still packs the parcel. At 14:30 email is fixed, finds the waiting order messages, and sends the confirmations — 30 minutes late, but nothing was lost."
       }
     ]
   },
@@ -62,23 +82,34 @@
     "takeaways": [
       "Decoupling: applications don't depend directly on each other.",
       "Reliability and resilience: messages wait while a consumer is down.",
-      "Scalability: several consumers can share one queue's workload."
+      "Scalability: several consumers can share one queue's work."
     ],
     "check": {
-      "q": "Orders pile up faster than one consumer can process them. Which advantage helps, and how?",
-      "a": "Scalability — add more consumers on the same queue so they share the work."
+      "q": "Orders pile up faster than one consumer can handle them. Which advantage helps, and how?",
+      "a": "Scalability — start more consumers on the same queue so they share the work."
     },
-    "watchOut": "Assuming every message survives an outage: non-persistent messages live in memory, so a broker restart during the outage loses them.",
+    "watchOut": "Not every message survives an outage: non-persistent messages are kept only in memory, so a broker restart during the outage loses them.",
     "context": [
       {
         "term": "Decoupling",
-        "explain": "Removing direct dependencies between applications, so one can change, move or go offline without breaking the other. With a queue, the sender only needs to know the queue, not the receiver.",
+        "explain": "Removing direct links between applications, so one can change, move or go offline without breaking the others.\n\nWith a queue in between, the sender only needs to know the queue's name. It doesn't need to know where the receiver runs, what language it's written in, or whether it's up right now.",
+        "analogy": "A phone call needs both people free at once. A letterbox doesn't — you post the letter whenever suits you, and they open it whenever suits them. A queue turns phone calls between applications into letters.",
         "example": "Without a queue, the order app calls the email service directly — if email is down, ordering fails. With a queue, the order app just drops a message in; email reads it later, and ordering never notices the outage."
       },
       {
-        "term": "Consumer",
-        "explain": "The application that reads messages from the queue and does the work. Running several copies of the same consumer is how a queue scales.",
+        "term": "Persistent vs non-persistent messages",
+        "explain": "A **persistent** message is written to disk by the broker, so it is still there after the broker or its server restarts.\n\nA **non-persistent** message is kept only in memory. That is faster, but if the broker restarts, the message is gone.\n\nSo \"messages wait safely\" is only true for persistent ones. A later lesson covers this in detail.",
+        "example": "1,000 order messages are waiting while the consumer is down. The broker server is rebooted for updates. If they were persistent, all 1,000 are still there afterwards. If not, the queue is empty and those orders are lost."
+      },
+      {
+        "term": "Consumer (and scaling out)",
+        "explain": "The consumer is the application that reads messages from the queue and does the work.\n\nYou can run several copies of the same consumer on one queue. Each copy takes the next waiting message, so the work is shared and gets done faster — without changing any code. This is called **scaling out**.",
         "code": "const queue = [\"o1\", \"o2\", \"o3\", \"o4\"];\nconst workers = [\"A\", \"B\"];\nlet i = 0;\nwhile (queue.length) {\n  const w = workers[i++ % workers.length];\n  console.log(w, \"processes\", queue.shift());\n}\n// A processes o1 | B processes o2 | A processes o3 | B processes o4"
+      },
+      {
+        "term": "Mainframe",
+        "explain": "A large, very reliable central computer that many banks, insurers and governments still run their core systems on. Its software is often decades old.\n\nModern apps (Java, .NET) usually can't call it directly, so messaging is a common bridge: each side just talks to the queue.",
+        "example": "A bank's account balances live on a mainframe. The new mobile app puts a \"move £50\" message on a queue; the mainframe reads it, does the transfer, and puts a reply on another queue."
       }
     ]
   },
@@ -86,7 +117,7 @@
     "takeaways": [
       "Synchronous: send a request and wait for the answer.",
       "Asynchronous: send a message and carry on.",
-      "Trade-off: async gives no instant result, so answers needed now stay synchronous."
+      "Async gives no instant result, so answers needed right now stay synchronous."
     ],
     "check": {
       "q": "Checking an account balance on screen — synchronous or asynchronous? Why?",
@@ -95,38 +126,41 @@
     "context": [
       {
         "term": "Synchronous vs asynchronous",
-        "explain": "Synchronous means one step must finish before the next starts — the caller is blocked. Asynchronous means the caller starts something and moves on; the work finishes later.",
+        "explain": "**Synchronous** means the caller stops and waits until the other side has finished and replied. Nothing else happens in the meantime.\n\n**Asynchronous** means the caller starts the work and moves on straight away. The work finishes later, somewhere else.\n\nUse synchronous when you need the answer now; asynchronous when the work can happen in the background.",
+        "analogy": "At a counter café you stand and wait for your coffee — synchronous. At a burger place they give you a buzzer and you go and sit down; it buzzes when the food is ready — asynchronous. A queue is the buzzer system.",
         "code": "console.log(\"1. order placed\");\nsetTimeout(() => console.log(\"3. confirmation email sent (later)\"), 0);\nconsole.log(\"2. customer sees 'thank you' straight away\");\n// 1 | 2 | 3 — the email didn't make the customer wait"
       }
     ]
   },
   {
     "takeaways": [
-      "Point-to-point: each message normally goes to one consumer (redelivery after a crash is the exception).",
+      "Point-to-point: each message normally goes to just one consumer.",
       "Publish/subscribe: every subscriber gets its own copy.",
-      "Use point-to-point for do-once jobs, pub/sub when many systems react."
+      "Point-to-point for do-once jobs; pub/sub when many systems react."
     ],
     "check": {
       "q": "A payment must be charged once, but three consumers read the queue. Which pattern, and why?",
-      "a": "Point-to-point — consumers compete, but each message goes to only one of them, so the payment is processed once."
+      "a": "Point-to-point — the consumers compete, but each message goes to only one of them, so the payment is processed once."
     },
-    "watchOut": "Using pub/sub for a payment job would give every subscriber a copy — and charge the customer several times.",
+    "watchOut": "Using pub/sub for a payment job gives every subscriber its own copy — and could charge the customer several times.",
     "context": [
       {
         "term": "Competing consumers",
-        "explain": "Several consumers reading the same point-to-point queue. They share the work: whichever is free takes the next message, and no message goes to two of them.",
+        "explain": "Several copies of a consumer reading the same point-to-point queue. They share the work: whichever is free takes the next message, and a message goes to only one of them.\n\nThe one exception: if a consumer crashes before confirming it finished, the broker hands that message out again, possibly to another consumer.",
+        "analogy": "One queue at the bank with three tellers. Whichever teller is free calls \"next please\". Each customer is served by one teller, never by all three.",
         "example": "A queue holds 300 payment messages and three payment workers read it. Each takes the next free message; together they handle roughly 100 each, and no payment is taken twice."
       },
       {
         "term": "Subscriber",
-        "explain": "An application that has registered interest in a topic or event. Every subscriber receives its own copy of each message published there.",
+        "explain": "An application that has signed up to a topic (a named channel for events). From then on, it receives its own copy of every message published there.\n\nSubscribers don't affect each other: one being slow or down doesn't change what the others get.",
+        "analogy": "Subscribing to a magazine. Every subscriber gets their own copy through their own letterbox; your neighbour reading theirs doesn't take yours away.",
         "code": "const subs = { email: [], warehouse: [] };\nconst publish = (event) => {\n  for (const name in subs) subs[name].push(event); // each gets a copy\n};\n\npublish(\"OrderCreated #7\");\nconsole.log(subs.email);     // [ 'OrderCreated #7' ]\nconsole.log(subs.warehouse); // [ 'OrderCreated #7' ]"
       }
     ]
   },
   {
     "takeaways": [
-      "Producer sends, consumer receives, broker manages in between.",
+      "The producer sends, the consumer receives, the broker manages the middle.",
       "Queues and topics are destinations; the payload is the actual data.",
       "Acknowledgements, persistence, retries and dead-letter queues keep messages safe."
     ],
@@ -134,28 +168,35 @@
       "q": "A message fails processing and is tried again. Which term is that, and where does it go if it never succeeds?",
       "a": "A retry. If it keeps failing it ends up in the dead-letter queue."
     },
-    "watchOut": "An acknowledgement can mean \"received\" or \"processed successfully\" — which one depends on the technology.",
+    "watchOut": "An acknowledgement can mean \"received\" or \"processed successfully\" — which one depends on the technology, so check before relying on it.",
     "context": [
       {
+        "term": "Queue vs topic",
+        "explain": "Both are places you send messages to (destinations). The difference is who gets each message:\n\n- **Queue** — each message goes to one consumer, then it's gone.\n- **Topic** — every subscriber gets its own copy.\n\nPick a queue for a job that must be done once; pick a topic when several systems need to know about the same thing.",
+        "example": "\"Charge card for order 7\" goes on a queue — it must happen once. \"Order 7 was created\" goes on a topic — payment, warehouse and email all want to hear about it."
+      },
+      {
         "term": "Payload",
-        "explain": "The business data a message carries — the part your application actually cares about, as opposed to routing or delivery details around it.",
+        "explain": "The business data a message carries — the part your application actually cares about.\n\nThe rest of the message is delivery information (an ID, when it was sent, what type it is), which the broker and consumer use to handle it.",
+        "analogy": "A letter and its envelope. The envelope has the address and postmark — that's for the post office. The letter inside is what you actually wanted to say. The payload is the letter.",
         "code": "const message = {\n  headers: { id: \"m-1\", sentAt: \"2026-03-01T10:00:00Z\" }, // delivery details\n  payload: { orderId: 101, total: 49.99 }                  // the business data\n};\nconsole.log(message.payload.total); // 49.99"
       },
       {
         "term": "Acknowledgement",
-        "explain": "The consumer telling the broker \"I've got this one\" so the broker can stop holding it. If no acknowledgement arrives, the broker assumes the message wasn't handled and can deliver it again.",
-        "code": "const pending = new Set([\"m1\", \"m2\"]);  // broker keeps these until acked\nconst ack = (id) => pending.delete(id);\n\nack(\"m1\");                    // consumer finished m1\nconsole.log([...pending]);    // [ 'm2' ] — m2 will be redelivered"
+        "explain": "The consumer telling the broker \"I've dealt with this one\", so the broker can stop holding it.\n\nIf no acknowledgement arrives (for example, the consumer crashed), the broker assumes the message wasn't handled and delivers it again. That is how messages avoid getting lost.",
+        "analogy": "Signing for a parcel. Until someone signs, the courier keeps it and tries again tomorrow.",
+        "code": "const pending = new Set([\"m1\", \"m2\"]);  // broker keeps these until acknowledged\nconst ack = (id) => pending.delete(id);\n\nack(\"m1\");                    // consumer finished m1\nconsole.log([...pending]);    // [ 'm2' ] — m2 will be delivered again"
       },
       {
         "term": "Retry",
-        "explain": "Trying a failed message again, usually a limited number of times, because many failures are temporary (a database blip, a timeout).",
+        "explain": "Trying a failed message again, usually a limited number of times.\n\nIt's worth doing because many failures are temporary — the database was busy for a second, or a network call timed out. A second or third try often works.",
         "code": "let calls = 0;\nconst save = () => { if (++calls < 3) throw new Error(\"timeout\"); return \"saved\"; };\n\nfor (let attempt = 1; attempt <= 5; attempt++) {\n  try { console.log(save(), \"on attempt\", attempt); break; }\n  catch (e) { console.log(\"attempt\", attempt, \"failed:\", e.message); }\n}\n// attempt 1 failed | attempt 2 failed | saved on attempt 3"
       }
     ]
   },
   {
     "takeaways": [
-      "A queue's main job: let applications exchange messages without direct calls.",
+      "A queue's main job: let applications swap messages without calling each other directly.",
       "Know synchronous vs asynchronous, and producer vs consumer.",
       "Know point-to-point vs publish/subscribe."
     ],

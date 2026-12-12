@@ -3,7 +3,7 @@
     "takeaways": [
       "Scripts simulate one user; scenarios set how many users, doing what, for how long.",
       "A slow ramp-up shows the load where response times start climbing.",
-      "Analysis links slow transactions to server resources, like a saturated database CPU."
+      "Analysis links slow steps to busy servers, like a database CPU running flat out."
     ],
     "check": {
       "q": "Checkout's 90th percentile breaches its 3-second SLA at 400 users, exactly when DB CPU hits 95%. What's the likely bottleneck?",
@@ -12,17 +12,18 @@
     "context": [
       {
         "term": "SLA (service level agreement)",
-        "explain": "An agreed, measurable promise about how a system performs, such as response time or uptime. Performance tests check results against it.",
-        "example": "The SLA says: \"95% of checkout requests complete within 3 seconds at 400 concurrent users.\" The test measures 2.6 s at 300 users (pass) and 3.8 s at 400 users (fail)."
+        "explain": "A **service level agreement**: a written, measurable promise about how a system will perform — for example how fast it answers, or how many hours a year it may be down.\n\nPerformance tests check the results against it: pass or fail.",
+        "example": "The SLA says: \"95% of checkout requests complete within 3 seconds at 400 concurrent users.\" The test measures 2.6 s at 300 users (pass) and 3.8 s at 400 users (fail).",
+        "analogy": "A pizza place promising \"delivered in 30 minutes or it's free\". It's specific and measurable — you can time it. A good SLA works the same way."
       },
       {
         "term": "Transactions per second (TPS)",
-        "explain": "How many complete business transactions (like a search or a checkout) the system finishes each second. It's a common load target.",
+        "explain": "How many complete business steps (a search, a checkout) the system finishes every second.\n\nIt's a common target for a load test: \"we must handle 200 searches per second\".",
         "example": "In one minute the system completes 12,000 search transactions. That's 12,000 ÷ 60 = 200 transactions per second."
       },
       {
         "term": "Bottleneck",
-        "explain": "The single part of the system that limits overall performance, like the narrow neck of a bottle. Speeding up anything else won't help until it's fixed.",
+        "explain": "The one part of the system that limits everything else — like the narrow neck of a bottle that slows how fast you can pour.\n\nSpeeding up any other part won't help until the bottleneck is fixed.",
         "example": "Web servers sit at 30% CPU while the database sits at 95%. Adding more web servers changes nothing; adding a database index cuts checkout time from 4 s to 1 s."
       }
     ]
@@ -39,8 +40,14 @@
     },
     "context": [
       {
+        "term": "Manual vs goal-oriented scenario",
+        "explain": "- **Manual:** *you* decide how many Vusers run and when — \"add 20 a minute up to 200, hold for an hour\". Then you see what speed the system manages.\n- **Goal-oriented:** you name the *result* you want — \"200 transactions per second\" — and the Controller keeps adding or removing Vusers until it gets there.",
+        "analogy": "Driving with your foot on the pedal is manual. Cruise control is goal-oriented: you set 70 mph and the car works out how much throttle it needs.",
+        "example": "Question \"what happens with 300 users?\" → manual scenario with 300 Vusers. Question \"how many users does it take to reach 200 TPS?\" → goal-oriented scenario with a 200 TPS target."
+      },
+      {
         "term": "Hits per second",
-        "explain": "The number of HTTP requests the Vusers send to the server each second. One page view can be many hits, because images and scripts are separate requests.",
+        "explain": "How many separate requests the Vusers send to the server each second.\n\nOne page view can be many hits, because the page, each image and each script are all requested separately.",
         "example": "100 Vusers each load a page every 10 s, and each page makes 15 requests. That's 10 pages per second × 15 = 150 hits per second."
       }
     ]
@@ -58,14 +65,21 @@
     "watchOut": "Measure during the steady state, not the ramp-up — results while users are still arriving are misleading.",
     "context": [
       {
+        "term": "Ramp-up and ramp-down",
+        "explain": "- **Ramp-up:** adding Vusers a few at a time instead of all at once, so you can see at which number the system starts to slow down.\n- **Ramp-down:** removing them gradually at the end, to see whether the system recovers cleanly.",
+        "analogy": "Like slowly turning up the volume on a speaker to find where it starts to crackle, instead of switching straight to full blast and not knowing when the distortion began.",
+        "example": "Add 10 Vusers every 30 seconds. Response times stay at 1 s up to 150 Vusers, then climb to 3 s by 200. You now know the system starts struggling around 150."
+      },
+      {
         "term": "Steady state",
-        "explain": "The part of the test where the number of Vusers stays constant. The system has settled, so measurements reflect how it performs at that load.",
+        "explain": "The part of the test where the number of Vusers stays the same.\n\nThe system has settled down, so the measurements show how it really performs at that load. That's the part you judge the results on.",
         "example": "Vusers ramp from 0 to 200 over 10 minutes, then stay at 200 for 60 minutes. Only those 60 minutes are used to judge whether the 3-second SLA was met."
       },
       {
         "term": "Rendezvous point",
-        "explain": "A point in the script where each Vuser waits until a set number of others arrive, then all continue together. It creates a burst of simultaneous requests.",
-        "example": "A rendezvous before \"Buy ticket\" holds Vusers until 100 are waiting, then releases them at once. The server gets 100 purchase requests in the same instant, as on sale-opening day."
+        "explain": "A spot in the script where each Vuser stops and waits until a set number of others have arrived, then they all carry on at the same moment.\n\nIt creates a burst of requests hitting one step all at once.",
+        "example": "A rendezvous before \"Buy ticket\" holds Vusers until 100 are waiting, then releases them at once. The server gets 100 purchase requests in the same instant, as on sale-opening day.",
+        "analogy": "Runners waiting at the starting line for the gun. However they arrived at the stadium, they all set off at the same instant."
       }
     ]
   },
@@ -81,13 +95,19 @@
     },
     "context": [
       {
+        "term": "CPU and memory",
+        "explain": "The two main resources every computer (server or load generator) runs on:\n\n- **CPU** (the processor) does the work. At 100% it's flat out and new work has to queue — that's \"saturated\".\n- **Memory** (RAM) holds what's being worked on right now. When it's full, the computer slows badly or crashes.\n\nThat's why both the app's servers and the load generators are watched during a test.",
+        "analogy": "A chef is the CPU and the kitchen counter is the memory. A busy chef makes orders queue; a full counter means there's nowhere to put the next dish.",
+        "example": "At 400 Vusers the database server's CPU sits at 95%. Requests start queuing, and checkout slows from 1.5 s to 4 s."
+      },
+      {
         "term": "Monitor (server resources)",
-        "explain": "A tool that records server measurements — CPU, memory, disk and network use — while the test runs, so slow responses can be matched to what the servers were doing.",
+        "explain": "A tool that records server measurements — CPU, memory, disk and network use — while the test runs.\n\nYou can then match a slow moment in the results to what the servers were doing at that same moment.",
         "example": "At minute 25, checkout jumps from 1.5 s to 4 s. The monitor shows the app server's memory reached 100% at minute 24, pointing at memory, not the network."
       },
       {
         "term": "APM tool",
-        "explain": "Application performance monitoring tools (such as Dynatrace, AppDynamics or Datadog) watch the application from the inside, showing which code, database query or service is slow.",
+        "explain": "**Application performance monitoring** tools — such as Dynatrace, AppDynamics or Datadog — watch the application from the inside.\n\nLoadRunner tells you *which step* is slow; an APM tool tells you *why*: which piece of code, database query or service is taking the time.",
         "example": "LoadRunner shows checkout is slow. The APM tool shows 80% of that time is one database query that scans 2 million rows — so developers know exactly what to fix."
       }
     ]
@@ -105,13 +125,19 @@
     "context": [
       {
         "term": "Baseline",
-        "explain": "A set of results from an earlier, known-good test run, used as the reference point. New results are compared with it to spot improvements or regressions.",
+        "explain": "Results from an earlier, known-good test run, kept as the reference point.\n\nNew results are compared with it to see whether things got faster or slower.",
         "example": "Last release's baseline: search 90th percentile = 1.4 s at 300 users. This release measures 2.2 s at the same load — a 57% slowdown to investigate before release."
       },
       {
         "term": "Correlated graphs",
-        "explain": "Two or more graphs laid over the same time axis, so you can see whether changes in one happen at the same moment as changes in another.",
+        "explain": "Two or more graphs laid over the same timeline, so you can see whether a change in one happens at the same moment as a change in another.\n\nWhen two lines rise together, one may be causing the other.",
         "example": "Overlay response time and DB CPU. Both stay flat until minute 18, then rise together. That timing strongly suggests the database is causing the slowdown."
+      },
+      {
+        "term": "Throughput vs hits per second",
+        "explain": "- **Hits per second:** how many requests are *arriving* at the server.\n- **Throughput:** how much data the server is *sending back* each second.\n\nNormally they rise together. If hits keep going up but throughput stays flat, the server can't keep up — requests are waiting in a queue. That's a bottleneck.",
+        "analogy": "A café: hits are customers walking in, throughput is coffees handed out. If more and more people come in but coffees per minute stay the same, the queue grows — the barista is the bottleneck.",
+        "example": "From 100 to 300 Vusers, hits rise from 150 to 450 per second, but throughput stays at 20 MB/s after 200 Vusers. Response times climb at the same moment."
       }
     ]
   },
@@ -128,13 +154,18 @@
     "watchOut": "A test database with 1,000 rows can be fast where production's 10 million rows are slow — match data volumes.",
     "context": [
       {
+        "term": "Non-functional requirement (NFR)",
+        "explain": "A requirement about *how well* the system works, rather than *what* it does — speed, capacity, uptime, security.\n\nFor performance testing it must be measurable: a number, a load and a limit. \"Search should be fast\" can't pass or fail; \"95% of searches under 2 s at 500 users\" can.",
+        "example": "Weak: \"The site must handle Black Friday.\" Measurable: \"With 2,000 concurrent users, 95% of checkouts finish within 3 seconds and fewer than 1% of requests fail.\""
+      },
+      {
         "term": "Production-like environment",
-        "explain": "A test setup that matches the live system in the ways that affect performance: server sizes, configuration, network and amount of data.",
+        "explain": "A test setup that matches the live system in everything that affects speed: how big the servers are, how they're configured, the network, and how much data is stored.\n\nIf it's much smaller, the results tell you little about the real thing.",
         "example": "Production has 4 app servers and a 500 GB database. A test on 1 server with a 2 GB database shows 0.5 s searches; in production the same searches take 3 s."
       },
       {
         "term": "Repeatable results",
-        "explain": "Running the same test again and getting similar numbers. If results vary a lot between identical runs, you can't trust any single run.",
+        "explain": "Running the same test again and getting similar numbers.\n\nIf identical runs give very different results, something you don't control is interfering — and you can't trust any single run.",
         "example": "Three identical runs show 1.9 s, 2.0 s and 2.1 s — repeatable. Three runs showing 1.2 s, 3.5 s and 2.0 s mean something uncontrolled is interfering, such as another team using the environment."
       }
     ]

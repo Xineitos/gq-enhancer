@@ -1,56 +1,67 @@
 [
   {
     "takeaways": [
-      "A pipeline can finish without errors and still lose, duplicate or mangle rows.",
-      "Source-to-target validation proves what arrived matches what left.",
-      "Techniques: counts, aggregates, column comparisons, finding the rows that differ."
+      "A pipeline can finish with no errors and still lose, double or garble rows.",
+      "Source-to-target validation proves that what arrived matches what left.",
+      "Techniques: counts, totals, column comparisons, and finding the rows that differ."
     ],
     "check": {
       "q": "The nightly load finished with no errors. Why check before the finance dashboard refreshes?",
-      "a": "\"No errors\" doesn't mean correct — rows can be lost or duplicated silently. Comparing counts and totals catches that."
+      "a": "\"No errors\" doesn't mean correct — rows can be lost or doubled silently. Comparing counts and totals catches that."
     },
     "context": [
       {
         "term": "Source and target",
-        "explain": "The source is where the data comes from (say, the orders database). The target is where the pipeline writes it (say, the warehouse). Validation compares the two.",
+        "explain": "The **source** is where the data comes from (say, the orders database). The **target** is where the pipeline writes it (say, the warehouse). Validation compares the two.",
         "code": "SELECT (SELECT COUNT(*) FROM src.orders)     AS source_rows,\n       (SELECT COUNT(*) FROM dw.fact_orders)  AS target_rows;\n-- 68 vs 67 — something went missing or got added on the way"
       },
       {
+        "term": "Reconciliation",
+        "explain": "**Reconciling** means checking that two records of the same thing agree, and explaining any difference.\n\nIt usually goes in levels, from quick and rough to slow and exact:\n\n1. Row counts.\n2. Totals and checksums.\n3. Row-by-row comparison.\n\nYou only go deeper when a quicker check finds a problem.",
+        "analogy": "Cashing up a shop till at closing time. First count the notes against the till's total. If it's off, go through the receipts to find which sale was rung up wrong.",
+        "example": "Counts match (10,000 each), but total revenue is £512,300 in the source and £511,940 in the target. Level 2 found a £360 gap that level 1 missed, so you move on to level 3 to find the rows."
+      },
+      {
         "term": "Data warehouse",
-        "explain": "A central database built for reporting and analysis, filled by pipelines from many operational systems. Dashboards and analysts read from it rather than from the live systems.",
-        "example": "Orders live in the shop's database, payments in a payment system, customers in a CRM. Each night, pipelines copy all three into the warehouse, so a single query there can show revenue per customer."
+        "explain": "A central database built for reporting and analysis, filled by pipelines from many systems. Dashboards and analysts read from it, not from the live systems.",
+        "example": "Orders live in the shop's database, payments in a payment system, customers in a CRM. Each night, pipelines copy all three into the warehouse, so one query there can show revenue per customer."
       },
       {
         "term": "On-premises",
-        "explain": "Running on servers a company owns and keeps in its own building or data centre, as opposed to in the cloud.",
-        "example": "A bank runs its customer database on its own servers in its office basement — on-premises. Moving it to AWS is a migration, and validation proves all 40 tables arrived with every row intact."
+        "explain": "Running on servers a company owns and keeps in its own building or data centre, rather than in the cloud.",
+        "example": "A bank runs its customer database on its own servers in its office basement — on-premises. Moving it to the cloud is a migration, and validation proves all 40 tables arrived with every row intact."
       }
     ]
   },
   {
     "takeaways": [
-      "Count source and target rows for exactly the same scope.",
-      "A mismatch means rows were lost or duplicated.",
-      "Matching counts don't prove correctness; allow for intentionally rejected rows."
+      "Count source and target rows for exactly the same slice of data.",
+      "A mismatch means rows were lost or doubled.",
+      "Matching counts don't prove it's correct; allow for rows rejected on purpose."
     ],
     "check": {
-      "q": "Source has 1,000 rows, target 1,000. One row was dropped and another duplicated. Does the count check catch it?",
+      "q": "Source has 1,000 rows, target 1,000. One row was dropped and another doubled. Does the count check catch it?",
       "a": "No — the loss and the duplicate cancel out. Counts are only the first level of checking."
     },
-    "watchOut": "Comparing a full day in the source against a partial batch in the target gives a false alarm — use the same filter.",
+    "watchOut": "Comparing a full day in the source with a half-loaded batch in the target raises a false alarm — use exactly the same filter on both sides.",
     "context": [
       {
+        "term": "Same scope",
+        "explain": "Both counts must cover exactly the same set of rows — the same date, the same batch, the same filter. Otherwise you're comparing two different things, and any gap means nothing.",
+        "example": "Source: `WHERE order_date = '2026-12-06'` → 10,000. Target counted without a filter → 2,400,000. The numbers can't be compared; add the same `WHERE` to both."
+      },
+      {
         "term": "Rejected rows",
-        "explain": "Rows the pipeline deliberately refuses to load because they break a rule, usually set aside in an errors table. They explain a valid gap between source and target counts.",
-        "example": "The source has 10,000 orders for 6 December. 12 have no order ID and are rejected. The target should hold 10,000 − 12 = 9,988 rows. Exactly 9,988 means the counts reconcile; 9,980 means 8 rows are unaccounted for."
+        "explain": "Rows the pipeline refuses to load on purpose because they break a rule, usually set aside in an errors table.\n\nThey explain an expected gap between the source and target counts.",
+        "example": "The source has 10,000 orders for 6 December. 12 have no order ID and are rejected. The target should hold 10,000 − 12 = 9,988 rows. Exactly 9,988 means the counts agree; 9,980 means 8 rows are unaccounted for."
       }
     ]
   },
   {
     "takeaways": [
       "Compare totals: `SUM` of amounts, `MIN`/`MAX` dates, `COUNT DISTINCT` of keys.",
-      "Aggregates catch wrong values and duplicates that counts miss.",
-      "Hash checksums compare whole rows or partitions at once."
+      "Totals catch wrong values and duplicates that counts miss.",
+      "Hash checksums compare whole rows, or whole days, in one go."
     ],
     "check": {
       "q": "Counts match, but the target's `COUNT(DISTINCT order_id)` is lower than its `COUNT(*)`. What does that reveal?",
@@ -58,95 +69,116 @@
     },
     "context": [
       {
+        "term": "`COUNT(DISTINCT ...)` vs `COUNT(*)`",
+        "explain": "`COUNT(*)` counts every row. `COUNT(DISTINCT order_id)` counts how many **different** order IDs there are.\n\nIf each order should appear once, the two numbers must be equal. If the distinct count is lower, some orders are in there more than once.",
+        "example": "`COUNT(*)` = 10,000 but `COUNT(DISTINCT order_id)` = 9,997 → three orders were loaded twice."
+      },
+      {
         "term": "Hash",
-        "explain": "A short fingerprint computed from some data. The same input always gives the same hash, and any change — even one character — gives a completely different one. So comparing two hashes tells you whether two rows are identical without comparing every column.",
+        "explain": "A **hash** is a short fingerprint worked out from some data. The same input always gives the same hash, and any change — even one character — gives a completely different one.\n\nSo comparing two hashes tells you whether two rows are identical without comparing every column. It even catches a changed text value that no `SUM` would notice.",
+        "analogy": "Like a wax seal on a letter. You don't need to reread the letter to know it hasn't been opened; an unbroken seal is enough.",
         "code": "import hashlib\n\ndef row_hash(*cols):\n    return hashlib.md5(\"|\".join(map(str, cols)).encode()).hexdigest()[:8]\n\nprint(row_hash(1001, \"C6\", 359.50))  # same input...\nprint(row_hash(1001, \"C6\", 359.50))  # ...same hash\nprint(row_hash(1001, \"C6\", 360.50))  # one value changed: a different hash"
       },
       {
         "term": "Checksum per partition",
-        "explain": "One combined value for a whole slice of data, such as a day. If a day's checksum matches on both sides, that day is fine; if not, you only need to dig into that day.",
+        "explain": "One combined value for a whole slice of data, such as a day. If a day's checksum matches on both sides, that day is fine. If not, you only need to dig into that one day.",
         "example": "A year of orders is checked day by day. 364 daily checksums match. The one for 14 March doesn't, so the row-by-row comparison only has to scan that single day instead of the whole year."
       }
     ]
   },
   {
     "takeaways": [
-      "To find which rows differ, compare full rows.",
+      "To find which rows differ, compare whole rows.",
       "`EXCEPT` (`MINUS` in Oracle) — run it in both directions.",
       "A `FULL OUTER JOIN` on the business key shows missing and mismatched rows together."
     ],
     "check": {
       "q": "Why run `EXCEPT` in both directions?",
-      "a": "Source `EXCEPT` target finds rows missing or changed in the target; the reverse finds extra rows only in the target."
+      "a": "Source `EXCEPT` target finds rows missing or changed in the target; the reverse finds extra rows that exist only in the target."
     },
+    "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check.",
     "context": [
       {
         "term": "`EXCEPT`",
-        "explain": "Returns the rows from the first query that don't appear in the second. A row whose values differ in any column counts as \"not appearing\", so changed rows show up too.",
+        "explain": "Returns the rows from the first query that don't appear in the second. A row whose values differ in any column counts as \"not appearing\", so changed rows show up too.\n\nIt only looks one way, which is why you run it in both directions.",
         "code": "SELECT order_id, customer_id, amount FROM src.orders\nEXCEPT\nSELECT order_id, customer_id, amount FROM dw.fact_orders\nORDER BY order_id;\n-- 1005, 1012, 1030: two missing from the target, one with a different amount\n\nSELECT order_id, customer_id, amount FROM dw.fact_orders\nEXCEPT\nSELECT order_id, customer_id, amount FROM src.orders\nORDER BY order_id;\n-- 1012 (changed amount) and 1999 (only in the target)"
       },
       {
+        "term": "`FULL OUTER JOIN` and `COALESCE`",
+        "explain": "A **full outer join** keeps every row from **both** tables. Where a row has a partner on the other side, they're paired up; where it doesn't, the missing side is filled with `NULL`.\n\nSo one query shows rows only in the source, rows only in the target, and pairs with different values. `COALESCE(a, b)` picks whichever of the two isn't `NULL`, so you always see an order ID.",
+        "example": "Order 1005: `src_amount` 80, `tgt_amount` NULL → missing in target. Order 1999: NULL, 45 → only in target. Order 1012: 120, 125 → values differ."
+      },
+      {
         "term": "Business key",
-        "explain": "The ID that identifies a record in the real world, like an order number — as opposed to an internal number the warehouse invents. It's the same in source and target, so it's what you match rows on.",
-        "example": "Order `1012` is `order_id = 1012` in the shop database and also in the warehouse, even if the warehouse adds its own internal row number. Joining on `order_id` pairs the two copies of that order."
+        "explain": "The ID that identifies a record in the real world, like an order number — not an internal number the warehouse invents. It's the same in source and target, so it's what you match rows on.",
+        "example": "Order `1012` is `order_id = 1012` in the shop database and in the warehouse, even if the warehouse adds its own internal row number. Joining on `order_id` pairs the two copies of that order."
       }
-    ],
-    "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check."
+    ]
   },
   {
     "takeaways": [
-      "When the target isn't a straight copy, re-apply the rule to the source yourself.",
-      "Check derived columns, lookups, type conversions, trimming and defaults.",
-      "Test edge cases on purpose: `NULL`s, empty strings, huge values, special characters, time zones."
+      "When the target isn't a straight copy, redo the rule on the source yourself and compare.",
+      "Check calculated columns, lookups, type changes, trimming and default values.",
+      "Test awkward cases on purpose: `NULL`s, empty text, huge values, special characters, time zones."
     ],
     "check": {
       "q": "The conversion check returns one row. What does that mean?",
-      "a": "That order's `amount_usd` in the target doesn't equal `amount × rate` recomputed from the source — the transformation was wrong for it."
+      "a": "That order's `amount_usd` in the target doesn't equal `amount × rate` recomputed from the source — the conversion was wrong for it."
     },
+    "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never matches `<>` — so \"0 rows\" can still hide failures.",
     "context": [
       {
         "term": "Derived column",
-        "explain": "A column the pipeline calculates rather than copies, like `amount_usd` from `amount` and an exchange rate. To test it, calculate it again yourself and compare.",
+        "explain": "A column the pipeline **calculates** rather than copies, like `amount_usd` from `amount` and an exchange rate.\n\nTo test it, calculate it again yourself, separately from the pipeline's code, and compare. If you reused the pipeline's code, you'd repeat its bug.",
         "code": "SELECT s.order_id, ROUND(s.amount * r.rate_to_usd, 2) AS expected, t.amount_usd\nFROM src.orders s\nJOIN ref.fx_rates r ON r.currency = s.currency AND r.rate_date = s.order_date\nJOIN dw.fact_orders t ON t.order_id = s.order_id\nWHERE ROUND(s.amount * r.rate_to_usd, 2) <> t.amount_usd;\n-- 1020: the target is 3.00 too high"
       },
       {
         "term": "Lookup",
-        "explain": "Replacing a code with its full value from a reference table, like `PT` → `Portugal`. A missing entry in the reference table produces a `NULL` or a dropped row, so test codes that aren't in it.",
+        "explain": "Replacing a code with its full value from a reference table, like `PT` → `Portugal`.\n\nIf a code is missing from the reference table, you get a `NULL` or a dropped row — so deliberately test codes that aren't in it.",
         "code": "WITH countries AS (SELECT * FROM (VALUES ('PT', 'Portugal'), ('GB', 'United Kingdom')) t(code, name)),\n     src AS (SELECT * FROM (VALUES (1, 'PT'), (2, 'XX')) t(id, country_code))\nSELECT s.id, s.country_code, c.name\nFROM src s LEFT JOIN countries c ON c.code = s.country_code\nORDER BY s.id;\n-- 1, PT, Portugal\n-- 2, XX, NULL — no lookup entry"
       },
       {
+        "term": "Edge cases",
+        "explain": "Unusual inputs at the limits of what a rule expects. Ordinary rows almost always work; these are where rules break:\n\n- `NULL`s and empty text,\n- very large numbers (too big for the column),\n- special characters (accents, emoji, quotes),\n- times near midnight that change day after a time-zone conversion.",
+        "example": "Test data for the currency rule includes an order with `amount = NULL`, one for 99,999,999.99, a customer called \"O'Brien\", and one placed at 23:55 in New York."
+      },
+      {
         "term": "Time-zone boundary",
-        "explain": "Converting a time between zones can move it to a different calendar date. Rows close to midnight are where conversion bugs show up.",
+        "explain": "Converting a time between zones can move it onto a different calendar date. Rows close to midnight are where conversion bugs show up.",
         "code": "from datetime import datetime, timedelta, timezone\n\nutc = datetime(2026, 12, 7, 2, 30, tzinfo=timezone.utc)\nnew_york = utc.astimezone(timezone(timedelta(hours=-5)))\n\nprint(utc.date())       # 2026-12-07\nprint(new_york.date())  # 2026-12-06 — same moment, previous day"
       }
-    ],
-    "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never satisfies `<>` — \"0 rows\" can still hide failures."
+    ]
   },
   {
     "takeaways": [
-      "Narrow down: compare by partition, then rows in that slice, then trace one row.",
-      "Record every reconciliation result so trends are visible.",
-      "Traps: moving sources, `NULL` comparisons, rounding, and time zones shifting dates."
+      "Narrow it down: compare by day, then rows within that day, then follow one row.",
+      "Record every reconciliation result so you can spot trends.",
+      "Traps: changing sources, `NULL` comparisons, rounding, and time zones shifting dates."
     ],
     "check": {
       "q": "Source and target `amount` are both `NULL`. Does `s.amount <> t.amount` flag the row?",
       "a": "No — `NULL <> NULL` is unknown, not true. Use `IS DISTINCT FROM` or `COALESCE` to compare `NULL`s properly."
     },
-    "watchOut": "Counting the source while it's still taking writes gives a moving number — compare against a snapshot or watermark.",
+    "watchOut": "Counting the source while it's still taking new writes gives a moving number — compare both sides up to the same snapshot or watermark.",
     "context": [
       {
+        "term": "Narrowing down a gap",
+        "explain": "When totals don't match, don't scan everything. Zoom in step by step:\n\n1. Compare per day (or per region) to find which slice has the gap.\n2. Compare rows inside that slice to find which rows differ.\n3. Follow one bad row through each pipeline stage to see where it went wrong.\n\nKeep a history of results too: a gap that grows a little every night is a slow leak no single run would flag.",
+        "example": "Monthly revenue is £360 short. Per-day totals: only 14 March differs. Rows on 14 March: order 1047 is £360 lower. Tracing it: correct in silver, wrong in gold — so the bug is in the gold job."
+      },
+      {
         "term": "`IS DISTINCT FROM`",
-        "explain": "A `NULL`-safe \"not equal\". It treats two `NULL`s as the same and a `NULL` versus a value as different — what you actually want when comparing columns.",
+        "explain": "A `NULL`-safe \"not equal\". It treats two `NULL`s as the same, and a `NULL` versus a value as different — which is what you actually want when comparing columns.",
         "code": "SELECT a, b,\n       a <> b                AS not_equal,\n       a IS DISTINCT FROM b  AS is_distinct\nFROM (VALUES (1, 1), (1, 2), (NULL, NULL), (1, NULL)) t(a, b);\n-- 1, 1:       false, false\n-- 1, 2:       true,  true\n-- NULL, NULL: NULL,  false\n-- 1, NULL:    NULL,  true"
       },
       {
-        "term": "Watermark",
-        "explain": "A recorded cut-off point, such as \"everything modified up to 23:59:58\". Comparing both sides only up to the same watermark means rows arriving mid-check don't create a false mismatch.",
+        "term": "Watermark / snapshot",
+        "explain": "A fixed cut-off point, such as \"everything changed up to 23:59:58\". Comparing both sides only up to the same cut-off means rows arriving during the check don't cause a false mismatch.",
         "example": "The overnight load put 10,000 orders in the target. You count the source at 09:05 and get 10,040 — 40 orders arrived this morning. Comparing both sides only up to `last_modified <= '2026-12-06 23:59:58'` gives 10,000 each: no false gap."
       },
       {
         "term": "Floating-point differences",
-        "explain": "Some numbers can't be stored exactly in binary, so two systems computing the \"same\" value can differ in the last decimal places. Compare rounded values or allow a tiny tolerance.",
+        "explain": "Computers store most decimal numbers as close approximations, not exactly. Two systems computing the \"same\" value can differ in the last few decimal places.\n\nSo compare rounded values, or allow a tiny tolerance.",
         "code": "source_total = 0.1 + 0.2\ntarget_total = 0.3\n\nprint(source_total == target_total)                   # False\nprint(round(source_total, 2) == round(target_total, 2))  # True\nprint(abs(source_total - target_total) < 0.005)       # True — within tolerance"
       }
     ]

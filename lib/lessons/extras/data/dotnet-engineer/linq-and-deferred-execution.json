@@ -1,191 +1,207 @@
 [
   {
     "takeaways": [
-      "LINQ filters, transforms, groups and joins data in short, readable queries.",
-      "It works on in-memory collections and, through Entity Framework, on databases.",
-      "Knowing when a query actually runs separates fast code from 50 database hits."
+      "LINQ filters, sorts, groups and joins data in short, readable queries.",
+      "It works on in-memory lists and, through Entity Framework, on databases.",
+      "Knowing when a query actually runs is the difference between one database trip and fifty."
     ],
     "check": {
-      "q": "A page is slow because it enumerates the same query three times. What's the likely cause?",
-      "a": "The query re-runs on every enumeration — three times the work, or three database round trips."
+      "q": "A page is slow because it loops over the same query three times. What's the likely cause?",
+      "a": "The query runs again every time it's looped over: three times the work, or three trips to the database."
     },
     "context": [
       {
         "term": "LINQ",
-        "explain": "Language Integrated Query: a set of methods (and a SQL-like syntax) built into C# for querying any collection — filtering, sorting, grouping, totalling — without writing loops by hand.",
+        "explain": "Short for Language Integrated Query. It's a set of methods (plus an optional SQL-like syntax) built into C# for working with collections: filtering, sorting, grouping and totalling.\n\nInstead of writing a `foreach` loop with `if`s by hand, you describe what you want, like \"orders over 100, biggest first\".",
         "code": "var prices = new List<decimal> { 5m, 120m, 40m, 300m };\nvar expensive = prices.Where(p => p > 100m).OrderBy(p => p);\n\nConsole.WriteLine(string.Join(\", \", expensive));   // 120, 300\nConsole.WriteLine(prices.Sum());                    // 465"
       },
       {
         "term": "Enumerate",
-        "explain": "To go through a sequence item by item — what `foreach` does. A LINQ query only actually runs when something enumerates it.",
+        "explain": "To go through a sequence one item at a time, which is what `foreach` does.\n\nThis matters for LINQ because a query doesn't actually run until something enumerates it.",
         "code": "var names = new List<string> { \"Ana\", \"Bo\" };\nforeach (var n in names)   // enumerating the list\n{\n    Console.WriteLine(n);  // Ana, then Bo\n}"
       },
       {
         "term": "Entity Framework (EF Core)",
-        "explain": "Microsoft's library for working with a database through C# objects. You write LINQ against `db.Orders`, and EF Core translates it into SQL, runs it, and turns the rows back into objects.",
+        "explain": "Microsoft's library for using a database through C# objects.\n\nYou write LINQ against something like `db.Orders`. EF Core turns it into SQL, sends it to the database, and turns the rows that come back into C# objects.",
         "code": "// C# you write:\nvar big = await db.Orders\n    .Where(o => o.Total > 100m)\n    .ToListAsync();\n\n// SQL EF Core sends (roughly):\n// SELECT * FROM Orders WHERE Total > 100"
       }
     ]
   },
   {
     "takeaways": [
-      "Method syntax chains methods like `Where` and `Select` with lambdas — the most common style.",
+      "Method syntax chains methods like `Where` and `Select` with lambdas; it's the most common style.",
       "Query syntax (`from ... where ... select`) reads like SQL, handy for joins and grouping.",
       "The compiler turns query syntax into method calls, so both give the same result."
     ],
     "check": {
       "q": "Is `from o in orders where o.Total > 100m select o` faster than `orders.Where(o => o.Total > 100m)`?",
-      "a": "No — the compiler converts query syntax into the same method calls."
+      "a": "No. The compiler turns the query syntax into the same method call."
     },
     "context": [
       {
         "term": "Extension method",
-        "explain": "A static method that can be called as if it belonged to another type. LINQ's `Where` and `Select` are extension methods on `IEnumerable<T>`, which is why every list, array and set gets them.",
+        "explain": "A method written in a separate static class that you can still call with a dot, as if it belonged to another type.\n\nLINQ's `Where` and `Select` are extension methods on `IEnumerable<T>`. That's why every list, array and set gets them without having to write them in.",
         "code": "Console.WriteLine(\"hello\".Shout());   // HELLO!\n\nstatic class StringExtensions\n{\n    // \"this string\" lets you call it as text.Shout()\n    public static string Shout(this string text) => text.ToUpper() + \"!\";\n}"
       },
       {
         "term": "Anonymous type",
-        "explain": "`new { o.Id, o.Total }` creates an object with just those properties and no named class. It's handy for shaping query results you only need locally.",
+        "explain": "`new { o.Id, o.Total }` creates an object with just those properties, without you writing a class for it.\n\nHandy for shaping query results you only need inside one method.",
         "code": "var summary = new { Id = 7, Total = 49.5m };\nConsole.WriteLine(summary.Id);   // 7\nConsole.WriteLine(summary);      // { Id = 7, Total = 49.5 }"
       },
       {
         "term": "Projection",
-        "explain": "Turning each item into a different shape — picking some fields, or calculating new ones. `Select` is LINQ's projection operator.",
+        "explain": "Turning each item into a different shape: keeping only some fields, or calculating new ones. `Select` is LINQ's projection method.",
+        "analogy": "Like making a guest list from a full address book: for each contact you keep just the name and table number and ignore the rest.",
         "code": "var words = new List<string> { \"apple\", \"fig\" };\nvar lengths = words.Select(w => w.Length);\nConsole.WriteLine(string.Join(\",\", lengths));   // 5,3"
       }
     ]
   },
   {
     "takeaways": [
-      "LINQ operators cover filtering, projection, ordering, grouping, joining and aggregates.",
-      "Element operators: `First`/`FirstOrDefault`, `Single`, `Last`; quantifiers: `Any`, `All`, `Contains`.",
+      "LINQ methods cover filtering, reshaping, sorting, grouping, joining and totals.",
+      "Pick one item with `First`/`FirstOrDefault`, `Single` or `Last`; ask yes/no with `Any`, `All`, `Contains`.",
       "Sets use `Distinct`, `Union`, `Except`; paging uses `Skip` and `Take`."
     ],
     "check": {
       "q": "You need every order line across all orders as one flat list. `Select` or `SelectMany`?",
-      "a": "`SelectMany` — `Select` would give a list of lists; `SelectMany` flattens them."
+      "a": "`SelectMany`. `Select` would give a list of lists; `SelectMany` flattens them into one."
     },
-    "watchOut": "`Single` throws when there are zero or several matches — use `First` if more than one is fine.",
+    "watchOut": "`Single` throws if there are zero or several matches. Use `First` if more than one match is fine.",
     "context": [
       {
         "term": "Aggregate",
-        "explain": "Combining many values into one — a count, total, average, minimum or maximum.",
+        "explain": "Combining many values into one answer: a count, total, average, smallest or largest.",
         "code": "var scores = new[] { 70, 85, 90 };\nConsole.WriteLine(scores.Count());     // 3\nConsole.WriteLine(scores.Sum());       // 245\nConsole.WriteLine(scores.Average());   // 81.66666666666667\nConsole.WriteLine(scores.Max());       // 90"
       },
       {
         "term": "Flatten",
-        "explain": "Turning a collection of collections into one single collection. Each order has a list of lines; flattening gives one list of all lines.",
+        "explain": "Turning a collection of collections into one single collection.\n\nEach order has its own list of lines. Flattening gives one long list of all the lines from every order.",
+        "analogy": "Tipping several shopping bags out onto one table: instead of bags of items, you now have one pile of items.",
         "code": "var orders = new List<List<string>>\n{\n    new() { \"pen\", \"ink\" },\n    new() { \"pad\" }\n};\nvar lines = orders.SelectMany(o => o);\nConsole.WriteLine(string.Join(\",\", lines));   // pen,ink,pad"
       },
       {
         "term": "Grouping (`GroupBy`)",
-        "explain": "Splitting items into groups that share a key, like all orders for each customer. Each group has a `Key` and contains its items, so you can total them.",
+        "explain": "Splitting items into groups that share something (the **key**), like all orders for each customer.\n\nEach group has a `Key` and holds its items, so you can count or total them per group.",
         "code": "var orders = new[] { (\"Ana\", 10m), (\"Bo\", 5m), (\"Ana\", 20m) };\nforeach (var g in orders.GroupBy(o => o.Item1))\n{\n    Console.WriteLine($\"{g.Key}: {g.Sum(o => o.Item2)}\");\n}\n// Ana: 30\n// Bo: 5"
       },
       {
         "term": "Paging",
-        "explain": "Showing results one page at a time. `Skip` jumps past earlier pages and `Take` grabs one page's worth.",
+        "explain": "Showing results one page at a time, like page 3 of the search results.\n\n`Skip` jumps past the earlier pages and `Take` grabs one page's worth.",
         "code": "var items = Enumerable.Range(1, 10);   // 1..10\nint page = 2;\nint size = 3;\nvar pageItems = items.Skip((page - 1) * size).Take(size);\nConsole.WriteLine(string.Join(\",\", pageItems));   // 4,5,6"
       }
     ]
   },
   {
     "takeaways": [
-      "Deferred operators (`Where`, `Select`, `OrderBy`…) only describe the query.",
-      "A deferred query runs each time it's enumerated, against the data as it is then.",
-      "`ToList`, `Count`, `Sum`, `First`, `Any` and similar run immediately."
+      "Deferred methods (`Where`, `Select`, `OrderBy`…) only describe the query; nothing runs yet.",
+      "A deferred query runs each time it's looped over, against the data as it is then.",
+      "`ToList`, `Count`, `Sum`, `First`, `Any` and similar run straight away."
     ],
     "check": {
-      "q": "`var big = list.Where(n => n > 1);` then `list.Add(9);`. Does enumerating `big` include `9`?",
-      "a": "Yes — `Where` is deferred, so it reads the list when enumerated, after `9` was added."
+      "q": "`var big = list.Where(n => n > 1);` then `list.Add(9);`. Does looping over `big` include `9`?",
+      "a": "Yes. `Where` is deferred, so it reads the list when looped over, after `9` was added."
     },
-    "watchOut": "Call `ToList()` when you want a fixed snapshot; a deferred query keeps tracking the source.",
+    "watchOut": "Call `ToList()` when you want a fixed snapshot; a deferred query always reads the latest data.",
     "context": [
       {
         "term": "Deferred execution",
-        "explain": "Postponing the work until the result is actually needed. A deferred LINQ query is like a saved recipe: nothing is cooked until you enumerate it, and it's cooked again each time.",
+        "explain": "Putting off the work until the result is actually needed.\n\n`numbers.Where(...)` doesn't filter anything when that line runs. It only saves the instructions. The filtering happens when you loop over the result, and it happens again every time you do.",
+        "analogy": "A saved recipe: writing it down doesn't cook anything. The meal is cooked when you follow it, with whatever ingredients are in the fridge that day, and it's cooked again every time.",
         "code": "var nums = new List<int> { 1, 2 };\nvar doubled = nums.Select(n =>\n{\n    Console.WriteLine($\"doubling {n}\");\n    return n * 2;\n});\nConsole.WriteLine(\"query built\");   // printed first — nothing has run\nvar result = doubled.ToList();       // doubling 1, doubling 2"
       },
       {
         "term": "Materialise",
-        "explain": "Running a query and storing its results in a real collection, such as with `ToList()` or `ToArray()`. After that the results are fixed and reading them again costs nothing extra.",
+        "explain": "Running a query and storing its results in a real collection, for example with `ToList()` or `ToArray()`.\n\nAfter that the results are fixed: changes to the source don't show up, and reading them again costs nothing extra.",
         "code": "var source = new List<int> { 1, 2, 3 };\nvar saved = source.Where(n => n > 1).ToArray();   // materialised now\nsource.Clear();\nConsole.WriteLine(saved.Length);   // 2 — unaffected by Clear"
       }
     ]
   },
   {
     "takeaways": [
-      "Enumerating the same deferred query again repeats all the work.",
-      "Against a database (`IQueryable`), every enumeration is a new SQL query.",
-      "If you'll use results more than once, call `ToList()` once."
+      "Looping over the same deferred query again repeats all of its work.",
+      "Against a database (`IQueryable`), every loop is a new SQL query.",
+      "If you'll use the results more than once, call `ToList()` once."
     ],
     "check": {
       "q": "`pending.Any()`, `pending.Count()`, then `foreach (var o in pending)` on an EF query. How many SQL queries?",
-      "a": "Three — each one enumerates the deferred query again."
+      "a": "Three. Each one runs the deferred query again."
     },
-    "watchOut": "Passing an `IEnumerable` around doesn't show it's a live query — materialise before reusing it.",
+    "watchOut": "An `IEnumerable` variable doesn't show whether it's stored data or a live query. Call `ToList()` before using it more than once.",
     "context": [
       {
         "term": "`IEnumerable<T>`",
-        "explain": "The basic .NET interface for \"a sequence you can go through with `foreach`\". Lists, arrays and LINQ queries all are one — so it may hold stored data or a query that runs each time you loop.",
+        "explain": "The basic .NET interface for \"a sequence you can go through with `foreach`\". Lists, arrays and LINQ queries all count as one.\n\nSo an `IEnumerable` might hold stored data, or it might be a query that runs again every time you loop.",
         "code": "int runs = 0;\nIEnumerable<int> query = new[] { 1, 2, 3 }.Where(n =>\n{\n    runs++;\n    return n > 1;\n});\nConsole.WriteLine(query.Count());   // 2\nConsole.WriteLine(query.Count());   // 2\nConsole.WriteLine(runs);            // 6 — the filter ran twice over 3 items"
       },
       {
         "term": "Analyzer",
-        "explain": "A tool built into the compiler or IDE that inspects your code as you type and warns about likely mistakes, such as \"possible multiple enumeration of IEnumerable\".",
-        "example": "You write `if (items.Any())` and then `foreach (var i in items)` where `items` is an `IEnumerable`. The IDE underlines the second use with \"Possible multiple enumeration\". Changing the first line to `var list = items.ToList();` and using `list` in both places makes the warning disappear — and the query now runs once."
+        "explain": "A checker built into the compiler or your code editor that reads your code as you type and warns about likely mistakes.\n\nOne common warning is \"possible multiple enumeration\": you're looping over the same query more than once.",
+        "example": "You write `if (items.Any())` and then `foreach (var i in items)`, where `items` is an `IEnumerable`. The editor underlines the second use.\n\nChanging the first line to `var list = items.ToList();` and using `list` in both places removes the warning, and the query now runs once."
+      },
+      {
+        "term": "Multiple enumeration",
+        "explain": "Looping over the same deferred query more than once. Because the query re-runs each time, all of its work is repeated.\n\nIn memory that wastes time. Against a database each loop is a separate SQL query, so it costs a trip to the database every time.",
+        "analogy": "Asking a shop assistant \"do you have any in blue?\", then \"how many?\", then \"bring them all out\", and each time they walk to the stockroom and count from scratch. Asking once for all of them and checking the pile yourself is quicker.",
+        "example": "`pending.Any()`, `pending.Count()` and `foreach (var o in pending)` on an EF Core query send three SQL queries.\n\n`var list = pending.ToList();` sends one, and `list.Any()`, `list.Count` and the loop then work on the rows already in memory."
       }
     ]
   },
   {
     "takeaways": [
       "`IEnumerable<T>` queries run your lambdas as C# code in memory.",
-      "`IQueryable<T>` builds an expression tree that EF Core translates into SQL.",
-      "Calling `ToList()` or `AsEnumerable()` too early downloads far more data than needed."
+      "`IQueryable<T>` keeps the query as data, and EF Core turns it into SQL.",
+      "Calling `ToList()` or `AsEnumerable()` too early downloads far more rows than needed."
     ],
     "check": {
       "q": "Why is `db.Orders.ToList().Where(...).Take(10)` slow?",
-      "a": "`ToList()` downloads the whole `Orders` table first; the filter and `Take` then run in memory."
+      "a": "`ToList()` downloads the whole `Orders` table first. The filter and `Take` then run in memory."
     },
-    "watchOut": "Keep composing on `IQueryable` until the query is complete — then materialise once.",
+    "watchOut": "Keep building the query on `IQueryable` until it's complete, then call `ToList()` once at the end.",
     "context": [
       {
         "term": "Expression tree",
-        "explain": "Instead of compiling a lambda like `o => o.Total > 100m` into code to run, `IQueryable` keeps it as a data structure describing the expression. EF Core reads that description and writes the equivalent SQL.",
+        "explain": "Normally a lambda like `o => o.Total > 100m` is compiled into code that runs.\n\nWith `IQueryable`, C# instead keeps the lambda as a **description**: \"compare `Total` with 100, using greater-than\". EF Core reads that description and writes the matching SQL.",
         "code": "using System.Linq.Expressions;\n\nExpression<Func<int, bool>> tree = n => n > 100;\nConsole.WriteLine(tree);           // n => (n > 100) — data, not code\nConsole.WriteLine(tree.Body);      // (n > 100)\n\nFunc<int, bool> compiled = tree.Compile();\nConsole.WriteLine(compiled(150));  // True"
       },
       {
         "term": "Provider",
-        "explain": "The component behind an `IQueryable` that turns the query into something it can run — for EF Core, a database provider such as SQL Server or PostgreSQL that generates that database's SQL.",
-        "example": "The same LINQ `db.Orders.OrderBy(o => o.Total).Take(10)` becomes `SELECT TOP(10) ... ORDER BY Total` through the SQL Server provider, but `... ORDER BY Total LIMIT 10` through the PostgreSQL provider. Your C# stays identical; the provider writes the right dialect."
+        "explain": "The part behind an `IQueryable` that turns the query into something it can run.\n\nFor EF Core it's a database provider, such as the SQL Server or PostgreSQL one, which writes SQL in that database's own style (its **dialect**).",
+        "example": "The same LINQ `db.Orders.OrderBy(o => o.Total).Take(10)` becomes:\n\n- `SELECT TOP(10) ... ORDER BY Total` with the SQL Server provider,\n- `... ORDER BY Total LIMIT 10` with the PostgreSQL provider.\n\nYour C# stays the same; the provider writes the right SQL."
+      },
+      {
+        "term": "`IQueryable<T>` vs `IEnumerable<T>`",
+        "explain": "Both look the same in your code: `Where`, `OrderBy`, `Take`. The difference is **where** the work happens.\n\n- `IQueryable<T>`: the whole query is sent to the database as SQL, so only the matching rows come back.\n- `IEnumerable<T>`: rows are already in your app's memory, and C# does the filtering.\n\n`ToList()` or `AsEnumerable()` is the switch from the first to the second.",
+        "analogy": "`IQueryable` is asking the librarian for \"the 10 newest books on cooking\": they search the shelves and hand you 10 books. Calling `ToList()` too early is carrying every book in the library home and then picking out 10 yourself.",
+        "example": "`db.Orders.Where(o => o.Total > 100m).Take(10).ToList()`: the database filters and returns 10 rows.\n\n`db.Orders.ToList().Where(o => o.Total > 100m).Take(10)`: all orders are downloaded first, then filtered in C#."
       }
     ]
   },
   {
     "takeaways": [
-      "Deferred results change if the source or captured variables change before enumeration.",
+      "Deferred results change if the source or a captured variable changes before the query runs.",
       "`First` throws on an empty sequence; `FirstOrDefault` returns the default; `Single` throws on several matches.",
-      "EF Core throws at runtime if it can't translate a C# method into SQL."
+      "EF Core throws at runtime if it can't turn a C# method into SQL."
     ],
     "check": {
-      "q": "`int min = 10; var q = nums.Where(n => n > min); min = 100;` — which `min` does `q.ToList()` use?",
-      "a": "`100` — the lambda captured the variable and reads it when the query actually runs."
+      "q": "`int min = 10; var q = nums.Where(n => n > min); min = 100;` Which `min` does `q.ToList()` use?",
+      "a": "`100`. The lambda holds on to the variable itself and reads it when the query actually runs."
     },
-    "watchOut": "`FirstOrDefault` on an empty list of a class type returns `null` — check before using it.",
+    "watchOut": "`FirstOrDefault` on an empty list of objects returns `null`. Check for `null` before using the result.",
     "context": [
       {
         "term": "Capturing a variable",
-        "explain": "When a lambda uses a local variable from outside it, it holds on to the variable itself — not a copy of its value. So it sees whatever the variable contains at the moment the lambda runs.",
+        "explain": "When a lambda uses a local variable from outside it, it keeps a link to the variable itself, not a copy of its value at that moment.\n\nSo it sees whatever the variable holds when the lambda actually runs. With a deferred query, that's when you loop over it, not when you wrote it.",
+        "analogy": "Like a note saying \"buy whatever's on the list on the fridge\", rather than a copy of the list. If someone changes the fridge list before you go shopping, you buy the new items.",
         "code": "int bonus = 1;\nFunc<int, int> add = n => n + bonus;   // captures bonus\nbonus = 50;\nConsole.WriteLine(add(1));   // 51 — reads bonus now, not when created"
       },
       {
         "term": "`default` value",
-        "explain": "What a type holds when nothing is assigned: `0` for numbers, `false` for `bool`, `null` for reference types. `FirstOrDefault` returns it when nothing matches.",
+        "explain": "What a variable holds when nothing has been put in it:\n\n- `0` for numbers,\n- `false` for `bool`,\n- `null` for classes (reference types).\n\n`FirstOrDefault` returns this when nothing matches.",
         "code": "var nums = new List<int>();\nvar names = new List<string>();\nConsole.WriteLine(nums.FirstOrDefault());            // 0\nConsole.WriteLine(names.FirstOrDefault() is null);   // True\nConsole.WriteLine(nums.First());   // InvalidOperationException: Sequence contains no elements"
       },
       {
         "term": "Translate (to SQL)",
-        "explain": "EF Core must rewrite each part of a database query as SQL. Built-in operations like `>`, `Contains` or `ToUpper` have SQL equivalents; your own C# method doesn't, so EF Core throws at runtime.",
+        "explain": "EF Core has to rewrite every part of a database query as SQL.\n\nBuilt-in things like `>`, `Contains` or `ToUpper` have SQL versions, so they work. Your own C# method used in a `Where` or `OrderBy` doesn't: the database has never heard of it. So EF Core throws an error when the query runs.",
         "code": "// ✓ translatable: becomes WHERE UPPER(Name) = 'ANA'\nList<Customer> a = db.Customers.Where(c => c.Name.ToUpper() == \"ANA\").ToList();\n\n// ✗ IsVip is our own C# method — EF Core can't turn it into SQL\nList<Customer> b = db.Customers.Where(c => IsVip(c)).ToList();\n// InvalidOperationException: The LINQ expression ... could not be translated"
       }
     ]

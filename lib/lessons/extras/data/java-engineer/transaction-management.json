@@ -2,50 +2,62 @@
   {
     "takeaways": [
       "A transaction makes a group of database changes all-or-nothing.",
-      "Without one, a failure halfway through leaves data half-updated.",
+      "Without one, a failure halfway through leaves your data half-changed.",
       "A separate transaction (`REQUIRES_NEW`) can keep an audit entry even when the main work fails."
     ],
     "check": {
-      "q": "A transfer debits Ana, then crediting Bo fails. Inside a transaction, what happens to Ana's debit?",
-      "a": "It's rolled back — the whole transfer is undone, so no money vanishes."
+      "q": "A transfer takes money from Ana, then adding it to Bo fails. Inside a transaction, what happens to Ana's money?",
+      "a": "It's put back — the whole transfer is undone, so no money vanishes."
     },
     "context": [
       {
+        "term": "Transaction",
+        "explain": "A **transaction** is a group of database changes that must succeed or fail *together*.\n\nIf every step works, all the changes are kept. If any step fails, every change in the group is undone — so the data is never left halfway.",
+        "analogy": "Like paying at a shop till. Either you pay *and* get the goods, or (if your card is declined) neither happens. You never walk out having paid with no shopping, or with the shopping unpaid.",
+        "example": "Moving £30 from Ana to Bo is two changes: take £30 from Ana, add £30 to Bo. In one transaction, if the second change fails, the first is undone too — the £30 can't disappear."
+      },
+      {
         "term": "Commit and rollback",
-        "explain": "Commit makes all of a transaction's changes permanent. Rollback throws them all away, as if the transaction never happened.",
+        "explain": "At the end of a transaction one of two things happens:\n\n- **Commit** — all of its changes become permanent.\n- **Rollback** — all of its changes are thrown away, as if it never happened.",
         "example": "Ana has £100 and Bo £50. A £30 transfer debits Ana to £70, then crediting Bo fails. Rollback puts Ana back to £100 and Bo stays at £50. Had the credit worked, commit would have made it £70 and £80 for good."
       },
       {
         "term": "Audit log",
-        "explain": "A permanent record of who did what and when, kept for security, legal rules or investigating problems later.",
+        "explain": "An **audit log** is a permanent record of who did what and when.\n\nIt's kept for security, for legal rules, or to investigate problems later — so it must survive even when the action it records failed.",
         "example": "At 14:02 Ana tries to place an order and her payment is declined. The order is rolled back, but the audit log keeps `14:02 — Ana — order attempted — failed`, so support can still see the attempt happened."
       }
     ]
   },
   {
     "takeaways": [
-      "`@Transactional` starts a transaction before the method runs.",
-      "It commits when the method returns normally and rolls back when it throws.",
-      "`readOnly = true` hints there are no writes, so Hibernate can skip change-checking."
+      "`@Transactional` starts a transaction just before the method runs.",
+      "It commits when the method finishes normally and rolls back when it throws.",
+      "`readOnly = true` says nothing will be changed, so Hibernate can skip checking for changes."
     ],
     "check": {
       "q": "In `transfer`, `to.credit(amount)` throws. What happens to `from.debit(amount)`?",
-      "a": "It's rolled back too — the exception makes Spring undo the whole transaction."
+      "a": "It's undone too — the exception makes Spring roll back the whole transaction."
     },
+    "watchOut": "`@Transactional` on a `private` method does nothing — Spring's wrapper can't reach it, so no transaction starts and nothing warns you.",
     "context": [
       {
         "term": "Dirty checking",
-        "explain": "Inside a transaction, JPA remembers every entity it loaded. At commit it compares them with how they were loaded and writes any changes — which is why `transfer` never calls `save()`.",
+        "explain": "Inside a transaction, JPA remembers every entity it loaded and what it looked like. A changed entity is called **dirty**.\n\nAt commit, JPA compares each one with its original and writes any changes to the database. That's why `transfer` never calls `save()` — changing the objects is enough.",
+        "analogy": "Like a hotel housekeeper who noted how each room looked at check-in. At check-out they walk through, spot what's different, and fix only those things — you never had to hand in a list.",
         "example": "`transfer` loads Ana's account (balance 100) and Bo's (50), then changes them in memory to 70 and 80. At commit, JPA sees both balances differ from what it loaded and sends two `UPDATE` statements — no `save()` call needed."
+      },
+      {
+        "term": "`readOnly = true`",
+        "explain": "`@Transactional(readOnly = true)` is a promise that the method only reads data.\n\nSpring and Hibernate use it to save work: Hibernate skips dirty checking at the end, and some setups send the query to a **read replica** — a copy of the database used only for reads, which takes load off the main one.",
+        "example": "A product page calls `get(42)` thousands of times a minute. Marked `readOnly`, each call skips change-checking and can be answered by a replica, leaving the main database free for orders."
       }
-    ],
-    "watchOut": "`@Transactional` on a `private` method does nothing — the proxy can't override it, so no transaction starts."
+    ]
   },
   {
     "takeaways": [
-      "By default only unchecked exceptions (`RuntimeException`) and `Error`s trigger a rollback.",
-      "A checked exception counts as an expected outcome, so it commits unless you add `rollbackFor`.",
-      "Catching an exception without rethrowing it means no rollback happens."
+      "By default, only unchecked exceptions (`RuntimeException`) and `Error`s cause a rollback.",
+      "A checked exception counts as an expected outcome, so it commits — unless you add `rollbackFor`.",
+      "If you catch an exception and don't rethrow it, Spring never sees it, so nothing rolls back."
     ],
     "check": {
       "q": "`importFile()` saves some rows, then throws `IOException`. Are the saved rows kept?",
@@ -55,21 +67,26 @@
     "context": [
       {
         "term": "Checked vs unchecked exception",
-        "explain": "A checked exception, like `IOException`, must be caught or declared with `throws` — the compiler enforces it. An unchecked exception extends `RuntimeException` and needs neither.",
+        "explain": "Java has two kinds of exception:\n\n- **Checked** (like `IOException`) — the compiler forces you to either catch it or declare it with `throws`. They usually mean an expected problem, such as a missing file.\n- **Unchecked** (anything extending `RuntimeException`) — no catching or declaring required. They usually mean a bug or a broken rule.\n\nSpring's default rollback rule follows this split.",
         "code": "import java.io.IOException;\n\nstatic void readFile() throws IOException {   // checked: must be declared\n    throw new IOException(\"disk error\");\n}\n\nstatic void parse() {                          // unchecked: no declaration needed\n    throw new IllegalArgumentException(\"bad number\");\n}\n\ntry {\n    readFile();\n} catch (IOException e) {\n    System.out.println(\"checked: \" + e.getMessage()); // checked: disk error\n}\nparse(); // IllegalArgumentException: bad number"
       },
       {
         "term": "`Error`",
-        "explain": "A serious problem in the JVM itself, such as running out of memory, rather than in your program's logic. It isn't an `Exception`, but it still triggers a rollback.",
+        "explain": "An `Error` is a serious problem in the JVM itself (the program that runs Java) — such as running out of memory — rather than a mistake in your logic.\n\nIt isn't an `Exception`, but Spring still rolls back when one is thrown.",
         "code": "Throwable t = new OutOfMemoryError(\"heap full\");\nSystem.out.println(t instanceof Exception); // false\nSystem.out.println(t instanceof Error);     // true"
+      },
+      {
+        "term": "`rollbackFor`",
+        "explain": "`rollbackFor` widens the rollback rule. `@Transactional(rollbackFor = Exception.class)` means \"roll back on *any* exception, checked ones included\".\n\nIts opposite, `noRollbackFor`, keeps the changes even when a particular runtime exception is thrown.",
+        "example": "An import saves 300 of 600 rows, then the file read fails with `IOException`. With plain `@Transactional`, the 300 rows stay. With `rollbackFor = Exception.class`, all 300 are undone, so you can safely re-run the import from the start."
       }
     ]
   },
   {
     "takeaways": [
-      "Propagation decides what happens when one transactional method calls another.",
-      "`REQUIRED`, the default, joins the existing transaction or starts one if there's none.",
-      "`REQUIRES_NEW` suspends the current transaction and commits or rolls back independently."
+      "**Propagation** decides what happens when one transactional method calls another.",
+      "`REQUIRED`, the default, joins the transaction already running, or starts one if there isn't one.",
+      "`REQUIRES_NEW` pauses the current transaction and runs its own, which succeeds or fails on its own."
     ],
     "check": {
       "q": "If `AuditService.record` used the default `REQUIRED`, would the audit entry survive `place`'s exception?",
@@ -77,38 +94,52 @@
     },
     "context": [
       {
+        "term": "Propagation",
+        "explain": "**Propagation** is the rule for what a `@Transactional` method does when it's called while a transaction is *already* running:\n\n- `REQUIRED` — join it (start one if there's none)\n- `REQUIRES_NEW` — always start a separate one\n- `MANDATORY` — join it, or fail if there's none\n- `NEVER` — fail if there is one",
+        "analogy": "Like joining a group taxi. `REQUIRED`: hop into the taxi that's already going — if it crashes, you're in it too. `REQUIRES_NEW`: always order your own taxi, so whatever happens to the first one doesn't affect you.",
+        "example": "`place` is running a transaction and calls `audit.record`, then fails. With `REQUIRED`, the audit entry was part of `place`'s transaction, so it's rolled back with the order. With `REQUIRES_NEW`, it was committed separately, so it stays."
+      },
+      {
         "term": "Suspend",
-        "explain": "Put the current transaction on hold. With `REQUIRES_NEW` the outer transaction waits, untouched, while a new one runs and finishes; then the outer one carries on.",
+        "explain": "To **suspend** a transaction means to put it on hold.\n\nWith `REQUIRES_NEW`, the outer transaction waits, untouched, while a brand-new one runs and finishes. Then the outer one carries on where it left off.",
         "example": "`place` starts transaction T1 and calls `audit.record`. T1 pauses; T2 starts, saves the audit entry and commits. T1 resumes, saves the order, then throws. T1 rolls back — but T2 had already committed, so the audit entry stays."
       },
       {
         "term": "Savepoint (`NESTED`)",
-        "explain": "A bookmark inside a transaction. Rolling back to it undoes only the work done since the bookmark, while the rest of the transaction carries on.",
+        "explain": "A **savepoint** is a bookmark inside a transaction.\n\nRolling back to it undoes only the work done *after* the bookmark. The earlier work stays, and the transaction can still go on to commit.",
+        "analogy": "Like a checkpoint in a video game. If you fail the next level, you restart from the checkpoint — not from the very beginning of the game.",
         "example": "An import saves 500 rows, sets a savepoint, then tries a risky batch of 50. The batch fails, so it rolls back to the savepoint: the 50 are undone, the first 500 remain, and the transaction can still commit."
       }
     ]
   },
   {
     "takeaways": [
-      "`@Transactional` works through a proxy that wraps your bean.",
-      "Calling a `@Transactional` method from the same class bypasses the proxy — no transaction.",
-      "It's also ignored on private methods; move the method into a separate bean."
+      "`@Transactional` works through a **proxy** — a wrapper Spring puts around your bean.",
+      "Calling a `@Transactional` method from inside the same class skips the proxy — so no transaction.",
+      "It's also ignored on private methods; the fix is to move the method into a separate bean."
     ],
     "check": {
       "q": "A controller calls `reportService.saveReport()`. Does a transaction start?",
       "a": "Yes — that call goes through the proxy. Only calls from inside `ReportService` itself skip it."
     },
-    "watchOut": "Self-invocation fails silently: no error, no warning — just no transaction.",
+    "watchOut": "Calling your own `@Transactional` method fails silently: no error, no warning — just no transaction, so a failure leaves half-saved data.",
     "context": [
       {
         "term": "Proxy",
-        "explain": "A stand-in object Spring creates around your bean. Other beans receive the proxy, not your object; it runs extra work — such as starting a transaction — and then passes the call to the real method.",
+        "explain": "A **proxy** is a stand-in object Spring creates around your bean. Other beans are given the proxy, not your real object.\n\nWhen they call a method, the proxy does the extra work first — like starting a transaction — then passes the call to your real method, and commits or rolls back when it returns.",
+        "analogy": "Like a receptionist in front of a manager's office. Visitors don't walk straight in; the receptionist logs the visit, opens the door and closes it afterwards. The manager just does their job and never deals with the paperwork.",
         "example": "A controller calls `reportService.saveReport()`. It's really talking to the proxy: the proxy begins a transaction, calls the real `saveReport()`, then commits — or rolls back if it threw. The real `ReportService` never contains any transaction code."
       },
       {
         "term": "Self-invocation",
-        "explain": "A method calling another method on the same object, through `this`. The call never leaves the object, so the proxy wrapped around it never sees it.",
+        "explain": "**Self-invocation** means a method calling another method on the same object, through `this`.\n\nThe call never leaves the object, so the proxy wrapped around the outside never sees it — and never starts a transaction.",
+        "analogy": "Continuing the receptionist idea: if the manager walks through an internal door into their own meeting room, they never pass the front desk. Nothing gets logged, because the receptionist only sees people coming in from outside.",
         "example": "Other beans hold a proxy wrapped around `ReportService`. When a controller calls `saveReport()`, the proxy receives it first, starts a transaction, then passes it on. When `runAll()` calls `this.saveReport()`, it's already inside the real object, so the proxy — and the transaction — are skipped."
+      },
+      {
+        "term": "The fix: a separate bean",
+        "explain": "Move the `@Transactional` method into a different bean and call it through that bean.\n\nNow the call goes from one object to another, so it passes through the second bean's proxy, and the transaction starts as expected.",
+        "code": "@Service\npublic class ReportRunner {\n    private final ReportWriter writer;   // another bean\n\n    public ReportRunner(ReportWriter writer) {\n        this.writer = writer;\n    }\n\n    public void runAll() {\n        writer.saveReport();   // goes through the proxy: transaction starts\n    }\n}"
       }
     ]
   }

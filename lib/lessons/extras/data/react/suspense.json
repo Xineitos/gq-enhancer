@@ -1,118 +1,134 @@
 [
   {
     "takeaways": [
-      "Lazy loading downloads heavy code only when it's actually needed.",
-      "A smaller first download means a faster first page load.",
-      "Suspense shows a placeholder, like a skeleton, while that code loads."
+      "Lazy loading downloads heavy code only when someone actually needs it.",
+      "A smaller first download means the first page opens faster.",
+      "Suspense shows a placeholder, like a skeleton, while that code downloads."
     ],
     "check": {
       "q": "Only admins open the charts dashboard. With lazy loading, what do regular users download for it?",
-      "a": "Nothing — the dashboard's code is only fetched when someone actually renders it."
+      "a": "Nothing for the dashboard. Its code is only downloaded when someone actually opens it."
     },
     "context": [
       {
+        "term": "Lazy loading",
+        "explain": "**Lazy loading** means \"don't load it until it's needed\".\n\nInstead of downloading every part of the app up front, the heavy parts (a chart library, a rich text editor, a map) are downloaded the first time they're actually shown. Users who never open them never download them.\n\nReact's tools for this are `React.lazy` (load a component later) and `Suspense` (what to show while it loads).",
+        "analogy": "A restaurant doesn't cook every dish on the menu when it opens. It cooks each one when someone orders it. Customers wait a little for their dish, but the kitchen isn't wasting effort on food nobody asked for.",
+        "example": "A dashboard has a \"Reports\" tab with a big charting library. With lazy loading, opening the dashboard downloads just the dashboard. Only when someone clicks \"Reports\" does the browser fetch the charting code — showing \"Loading report...\" for a moment while it arrives."
+      },
+      {
         "term": "Bundle",
-        "explain": "Your app's JavaScript, packed by a build tool into one or more files the browser downloads. The bigger the first bundle, the longer the user waits before the page works.",
+        "explain": "A **bundle** is your app's JavaScript, packed by a build tool into one or more files that the browser downloads.\n\nThe page can't run until its bundle has arrived. So the bigger the first bundle, the longer users stare at a loading page — especially on a slow phone connection.",
         "example": "An app's code is 2 MB, and the admin charts make up 1.5 MB of it. In one bundle, every visitor downloads all 2 MB. Split the charts out and regular users download just 0.5 MB — the other 1.5 MB loads only when an admin opens the dashboard."
       },
       {
         "term": "Code splitting",
-        "explain": "Breaking the bundle into smaller pieces (chunks) that load separately. Route-based splitting gives each page its own chunk, downloaded when the user first visits that page.",
+        "explain": "**Code splitting** means breaking the bundle into smaller pieces (called **chunks**) that are downloaded separately, only when needed.\n\nThe most common form is **route-based splitting**: each page of the app gets its own chunk, downloaded the first time the user visits that page.",
+        "analogy": "A streaming service doesn't download the whole series before you press play. It sends the episode you're watching now and fetches the next one when you get there. Code splitting does the same with the pages of your app.",
         "example": "A shop has Home, Product and Checkout pages. With route-based splitting, opening Home downloads only Home's chunk. Clicking a product then downloads Product's chunk; Checkout's chunk isn't downloaded until the user starts checking out."
       },
       {
         "term": "Skeleton UI",
-        "explain": "A grey placeholder shaped like the content that's coming — empty boxes where the text and images will go. It shows the layout straight away, so the wait feels shorter than a blank space.",
+        "explain": "A **skeleton UI** is a grey placeholder shaped like the content that's on its way — empty boxes where the title, text and images will go.\n\nIt shows the page's layout straight away, so the wait feels shorter and nothing jumps around when the real content appears.",
         "code": "function CardSkeleton() {\n  const bar = { background: \"#ddd\", height: 12, borderRadius: 4, marginBottom: 8 };\n  return (\n    <div style={{ width: 200 }}>\n      <div style={{ ...bar, width: \"60%\" }} />  {/* where the title will go */}\n      <div style={bar} />                       {/* a line of text */}\n      <div style={bar} />\n    </div>\n  );\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "`React.lazy()` loads a component the first time it renders.",
-      "It takes a function that calls `import()`, which returns a Promise.",
-      "The imported file must have a default export that's a component."
+      "`React.lazy()` downloads a component the first time it's shown.",
+      "You give it a function that calls `import()`, which returns a Promise.",
+      "The imported file must have a default export that is a component."
     ],
     "check": {
       "q": "`const HeavyChart = lazy(() => import('./HeavyChart'))` runs when the file loads. Is `HeavyChart`'s code downloaded then?",
-      "a": "No — only when `<HeavyChart />` is first rendered does `lazy` call the import."
+      "a": "No. `lazy` only runs the import the first time `<HeavyChart />` is actually shown."
     },
-    "watchOut": "`lazy` needs a default export — a file with only `export function HeavyChart` won't work as-is.",
+    "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
     "context": [
       {
         "term": "Promise",
-        "explain": "An object standing in for a result that isn't ready yet. It starts \"pending\", then \"resolves\" with the value when the work finishes. `.then()` runs your code once it does.",
+        "explain": "A **Promise** is an object that stands in for a result that isn't ready yet.\n\n- It starts out **pending** (still working).\n- When the work finishes, it **resolves** with the value.\n- `.then(fn)` says \"run `fn` with the result once it's ready\".\n\nDownloading code takes time, so `import()` gives you a Promise of the code rather than the code itself.",
+        "analogy": "The buzzer a café hands you when you order. It isn't your coffee, but it promises the coffee is coming. While it's quiet, the order is pending; when it buzzes, the order has resolved and you go and collect it.",
         "code": "const download = new Promise(resolve => {\n  setTimeout(() => resolve(\"chart code\"), 100); // finishes later\n});\n\nconsole.log(\"pending...\");\ndownload.then(result => console.log(\"resolved with:\", result));\n// pending...\n// resolved with: chart code"
       },
       {
         "term": "Dynamic `import()`",
-        "explain": "A normal `import` at the top of a file loads the code straight away. `import('./File')` written as a function call loads it only when that line runs, and returns a Promise of the file's exports.",
+        "explain": "A normal `import` line at the top of a file loads that code straight away, as soon as the app starts.\n\n`import('./File')` written like a function call is a **dynamic import**: the code is only downloaded when that line actually runs. It returns a Promise that resolves to the file's exports.\n\nThe example below fakes the download with a timer so you can run it.",
         "code": "function importChart() { // stands in for a dynamic import of ./HeavyChart\n  return new Promise(resolve =>\n    setTimeout(() => resolve({ default: function HeavyChart() {} }), 100)\n  );\n}\n\nconsole.log(\"Chart code not loaded yet\");\nimportChart().then(module => console.log(\"Loaded:\", module.default.name));\n// Loaded: HeavyChart"
       },
       {
         "term": "Default export",
-        "explain": "The one main thing a file exports, marked `export default`. Whoever imports the file gets it as `module.default` — which is exactly where `lazy` looks for the component.",
+        "explain": "A file's **default export** is its one main thing, marked with `export default`.\n\nWhen the file is loaded with `import()`, that thing appears as `module.default` — and that's exactly where `lazy` looks for the component.\n\nIf the component is a **named export** (`export function HeavyChart`), map it to `default`: `import('./HeavyChart').then(m => ({ default: m.HeavyChart }))`.",
         "code": "// HeavyChart.jsx\nexport default function HeavyChart() {\n  return <p>Chart</p>;\n}\n\n// elsewhere: import HeavyChart from \"./HeavyChart\";"
       }
     ]
   },
   {
     "takeaways": [
-      "The fallback shows while the lazy component's Promise is pending.",
-      "When it resolves, React swaps in the real component.",
-      "`Suspense` must sit above the lazy component in the tree."
+      "The fallback shows while the lazy component's code is still downloading.",
+      "Once it arrives, React swaps the fallback for the real component.",
+      "`Suspense` must wrap the lazy component, somewhere above it in the tree."
     ],
     "check": {
       "q": "One `Suspense` wraps `LazyHeader` and `LazyContent`. The header loads first. What's on screen?",
-      "a": "Still the fallback — it shows until all lazy children inside that boundary have loaded."
+      "a": "Still the fallback. It stays until every lazy component inside that `Suspense` has loaded."
     },
-    "watchOut": "With no `Suspense` above a lazy component there's no fallback — in current React the whole app shows nothing until its code arrives.",
+    "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
     "context": [
       {
         "term": "Pending and resolved",
-        "explain": "A Promise is \"pending\" while its work is still going and \"resolved\" once the result arrives. Suspense shows the fallback for exactly the pending stretch, then renders the real component. Here a fake slow download stands in for `import()`.",
+        "explain": "While the lazy component's code is downloading, its Promise is **pending**. Once the code arrives, it's **resolved**.\n\n`Suspense` shows its `fallback` for exactly the pending time, then renders the real component in its place.\n\nIn the example, a timer fakes a slow 2-second download in place of a real `import()`.",
+        "analogy": "A \"Back in 5 minutes\" sign on a shop counter. It's up while the shopkeeper is away (pending) and comes down the moment they're back (resolved). The `fallback` is that sign.",
         "code": "function Chart() {\n  return <p>Chart loaded</p>;\n}\n// Fake a slow download: the \"module\" arrives after 2 seconds\nconst LazyChart = lazy(() =>\n  new Promise(resolve => setTimeout(() => resolve({ default: Chart }), 2000))\n);\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Loading chart...</p>}>\n      <LazyChart />\n    </Suspense>\n  );\n}\n// Loading chart... → (2s) → Chart loaded"
       }
     ]
   },
   {
     "takeaways": [
-      "Suspense boundaries can be nested.",
-      "A lazy component uses its nearest `Suspense` ancestor's fallback.",
-      "Inner boundaries cover their subtree; outer ones cover the rest."
+      "You can put `Suspense` boundaries inside each other.",
+      "A lazy component uses the fallback of the nearest `Suspense` above it.",
+      "Inner boundaries cover their own area; outer ones cover the rest."
     ],
     "check": {
       "q": "`LazyChart` sits inside the inner boundary. While it loads, which fallback shows — `AppSkeleton` or `ChartSkeleton`?",
-      "a": "`ChartSkeleton` — the nearest boundary handles it, and the rest of the page stays visible."
+      "a": "`ChartSkeleton`. The nearest boundary handles the wait, so the rest of the page stays visible."
     },
     "context": [
       {
         "term": "Granularity",
-        "explain": "How big or small the pieces are. One outer boundary means the whole area waits behind one fallback; more inner boundaries mean smaller sections each show their own placeholder while the rest of the page is ready.",
+        "explain": "**Granularity** means how big or small the pieces are.\n\n- **One outer boundary**: the whole area waits behind a single fallback, even the parts that are ready.\n- **Several inner boundaries**: each slow section shows its own small placeholder, while the rest of the page is already usable.\n\nEach lazy component looks upward for the closest `Suspense` and uses that one's fallback.",
+        "analogy": "An airport departures board. If one flight's details are late, only that row says \"Awaiting info\" — the board doesn't go blank for everyone. Inner boundaries give each row its own \"please wait\".",
         "code": "function Chart() { return <p>Chart loaded</p>; }\nconst LazyChart = lazy(() =>\n  new Promise(resolve => setTimeout(() => resolve({ default: Chart }), 2000))\n);\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Loading the whole page...</p>}>\n      <h3>Dashboard</h3>  {/* stays visible */}\n      <Suspense fallback={<p>Loading chart...</p>}>\n        <LazyChart />\n      </Suspense>\n    </Suspense>\n  );\n}\n// The inner boundary catches the wait, so only the chart area shows a fallback"
       }
     ]
   },
   {
     "takeaways": [
-      "Suspense only reacts to async work during render: lazy components or Suspense-aware libraries.",
+      "Suspense only reacts to waiting that happens during render: lazy components or Suspense-aware libraries.",
       "It ignores `fetch()` in `useEffect`, state updates and event handlers.",
-      "For effect-based fetching, track your own loading state with `useState`."
+      "For fetching in an effect, track your own loading state with `useState`."
     ],
     "check": {
       "q": "A component fetches users in `useEffect` and stores them with `setUsers`. Will a surrounding `Suspense` show its fallback?",
-      "a": "No — that's a side effect after render, so you need your own loading state."
+      "a": "No. The fetch runs in an effect after rendering, so Suspense never sees it. Show your own loading message."
     },
     "context": [
       {
         "term": "Render phase vs side effects",
-        "explain": "The render phase is React calling your component to get its JSX. Side effects, like a `fetch` in `useEffect`, run afterwards — so Suspense never sees them. You show a loading message yourself until the data arrives.",
+        "explain": "The **render phase** is React calling your component to get its JSX. Suspense can only notice waiting that happens right there, during that call.\n\nA `fetch` inside `useEffect` is a **side effect**: it starts after the render has already finished. Suspense has done its job by then, so it never shows a fallback for it.\n\nFor this pattern you keep your own \"loading\" state, as in the example.",
         "code": "function fakeFetch() {\n  return new Promise(resolve => setTimeout(() => resolve([\"Ana\", \"Bo\"]), 1000));\n}\n\nfunction Users() {\n  const [users, setUsers] = useState(null);   // null = still loading\n  useEffect(() => {\n    fakeFetch().then(setUsers);                // side effect, after render\n  }, []);\n  if (users === null) return <p>Loading users...</p>; // your own loading state\n  return <p>{users.join(\", \")}</p>;\n}"
       },
       {
-        "term": "React Query",
-        "explain": "A popular library (now called TanStack Query) that fetches and caches server data for you. Its `useSuspenseQuery` hook suspends during render while loading, so Suspense fallbacks work for data too.",
+        "term": "React Query (TanStack Query)",
+        "explain": "**React Query** (now called **TanStack Query**) is a popular library that fetches data from a server for you and remembers (caches) it.\n\nIts `useSuspenseQuery` hook works with Suspense: while the data is still loading, it **suspends** — tells React \"I'm not ready yet\" during render — so the nearest `Suspense` shows its fallback. React 19's `use()` does the same for a Promise you pass it.",
         "example": "A profile page loads the user with React Query's `useSuspenseQuery`. On first render the data isn't there, so the library suspends and the nearest `Suspense` shows \"Loading profile...\". When the request finishes, React renders the profile."
+      },
+      {
+        "term": "Suspend",
+        "explain": "A component **suspends** when, during its render, it signals to React \"I can't finish yet — I'm waiting for something\".\n\nReact then shows the nearest `Suspense` fallback, and tries rendering that component again once the thing it was waiting for is ready.\n\nOnly certain tools can do this: `React.lazy`, `use()`, and Suspense-aware libraries. A normal `fetch` in an effect cannot.",
+        "analogy": "A cashier who can't find a price says \"one moment\" and calls for a price check. The queue waits with a \"please wait\" sign until the price comes back, then the cashier picks up where they left off.",
+        "example": "`<LazyChart />` renders for the first time. Its code isn't downloaded yet, so it suspends. React shows \"Loading chart...\" from the nearest `Suspense`. Two seconds later the code arrives and React renders the chart in place of the message."
       }
     ]
   }

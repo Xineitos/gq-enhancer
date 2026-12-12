@@ -1,9 +1,9 @@
 [
   {
     "takeaways": [
-      "Scope decides how many instances Spring creates and how long they live.",
-      "Lifecycle callbacks run setup and clean-up code at the right moment.",
-      "A singleton holding per-request state is a classic bug."
+      "Scope decides how many copies of a bean Spring makes and how long each one lives.",
+      "Lifecycle callbacks run your setup and clean-up code at the right moment.",
+      "A singleton that stores per-request data in a field is a classic bug."
     ],
     "check": {
       "q": "Why can every request safely share one stateless `OrderService`?",
@@ -11,55 +11,68 @@
     },
     "context": [
       {
+        "term": "Bean scope",
+        "explain": "A **bean** is an object Spring creates and manages for you. Its **scope** answers two questions:\n\n- How many copies does Spring make? One for the whole app, one per user, one per request…\n- How long does each copy live?\n\nYou pick the scope with an annotation such as `@Scope(\"prototype\")` or `@SessionScope`. If you pick nothing, you get one shared copy (a singleton).",
+        "example": "`PriceService` has no scope annotation, so the whole app shares one copy. `ShoppingCart` is `@SessionScope`, so Ana and Bo each get their own cart, and each cart lives as long as that user's visit."
+      },
+      {
         "term": "Stateless",
-        "explain": "An object that keeps no per-request or per-user data in its fields — each call works only with its parameters and local variables. One instance can then safely serve everyone.",
+        "explain": "A **stateless** object keeps no per-request or per-user data in its fields. Each call only works with its parameters and local variables.\n\nBecause nothing is remembered between calls, one copy can safely serve everyone at the same time.",
+        "analogy": "A calculator on a shop counter is stateless: anyone can walk up, type a sum and get an answer, and nothing from the last customer's sum gets mixed into yours. A notepad on the counter is not — whatever the last person wrote is still there.",
         "code": "class PriceService {\n    // no fields that change: stateless\n    double withTax(double price) {\n        double tax = price * 0.2;   // local variable, private to this call\n        return price + tax;\n    }\n}\n\nPriceService shared = new PriceService();\nSystem.out.println(shared.withTax(100)); // 120.0\nSystem.out.println(shared.withTax(50));  // 60.0"
       },
       {
         "term": "HTTP session",
-        "explain": "The server's memory of one user across many requests, usually tracked with a cookie. A session-scoped bean lives in that memory, so it survives from page to page for that user only.",
+        "explain": "Every click in a browser is a separate request, and the server doesn't automatically know two requests came from the same person.\n\nA **session** is the server's memory of one user across many requests. The browser keeps a small **cookie** with a session ID and sends it each time, so the server can find that user's data again.\n\nA session-scoped bean lives in that memory, so it survives from page to page — for that one user only.",
         "example": "Ana adds a book to her cart, then browses three more pages. Each page is a separate request, but her browser sends the same session cookie, so the server finds the same `ShoppingCart` — still holding her book. Bo, on another computer, gets his own cart."
       },
       {
         "term": "Connection pool",
-        "explain": "A set of open database connections kept ready and reused, because opening a new connection for every query is slow. It's opened at startup and must be closed on shutdown.",
+        "explain": "Opening a connection to a database is slow. A **connection pool** opens a handful of connections once and keeps them ready.\n\nEach query borrows a connection, uses it for a moment and hands it back. The pool is opened when the app starts (`@PostConstruct` is a good place) and must be closed on shutdown (`@PreDestroy`), or the database is left with connections nobody is using.",
+        "analogy": "It's like a bike-share rack. Instead of buying a bike for every trip, you take one from the rack, ride, and put it back for the next person. Ten bikes can serve hundreds of trips.",
         "example": "Opening a database connection takes about 50ms. A pool opens 10 at startup; each query borrows one for a few milliseconds and hands it back. 1,000 queries share those 10 connections instead of spending 50ms × 1,000 = 50 seconds just connecting."
       }
     ]
   },
   {
     "takeaways": [
-      "`singleton` is the default: one instance per container, shared everywhere.",
-      "`prototype` gives a new instance every time the bean is requested.",
-      "Web scopes are `request`, `session` and `application`; choose with `@Scope`."
+      "`singleton` is the default: one copy for the whole container, shared everywhere.",
+      "`prototype` gives a brand-new copy every time the bean is asked for.",
+      "Web scopes are `request`, `session` and `application`; you choose with `@Scope`."
     ],
     "check": {
-      "q": "`ReportBuilder` is a prototype bean, and two different services each inject it. How many instances are created?",
+      "q": "`ReportBuilder` is a prototype bean, and two different services each inject it. How many copies are created?",
       "a": "Two — a prototype is created fresh for each injection."
     },
     "context": [
       {
+        "term": "Spring container",
+        "explain": "The **container** (also called the `ApplicationContext`) is the part of Spring that creates your beans, plugs them into each other and keeps track of them while the app runs.\n\n\"One instance per container\" means one per running application — in practice, one for the whole app.",
+        "analogy": "Think of a hotel's front desk. Guests don't make their own room keys; the desk hands them out and keeps a record of who has what. The container is that front desk for your objects.",
+        "code": "ConfigurableApplicationContext ctx = SpringApplication.run(ShopApplication.class, args);\nPriceService prices = ctx.getBean(PriceService.class);   // ask the container for a bean"
+      },
+      {
         "term": "HTTP request",
-        "explain": "One message from a client, such as a browser, asking the server for something — load a page, submit a form. A request-scoped bean is created for one request and discarded once the response is sent.",
+        "explain": "An **HTTP request** is one message from a browser (or app) asking the server for something — load a page, submit a form, add to cart.\n\nA request-scoped bean is created when the request arrives and thrown away as soon as the response is sent back.",
         "example": "Opening a product page sends one HTTP request; clicking \"Add to cart\" sends another. With request scope, each of those two requests gets its own fresh bean, and both beans are thrown away as soon as their responses go back."
       },
       {
         "term": "`getBean`",
-        "explain": "Asking the Spring container directly for a bean. A singleton gives back the same object every time; a prototype gives a new one on each call.",
+        "explain": "`getBean` asks the Spring container for a bean directly.\n\n- A **singleton** gives you back the same object every time.\n- A **prototype** gives you a new object on each call.\n\n`==` on two objects checks whether they are the very same object, which makes the difference easy to see.",
         "code": "ReportBuilder a = ctx.getBean(ReportBuilder.class);\nReportBuilder b = ctx.getBean(ReportBuilder.class);\nSystem.out.println(a == b);   // false — prototype: new instance each time\n\nPriceService p1 = ctx.getBean(PriceService.class);\nPriceService p2 = ctx.getBean(PriceService.class);\nSystem.out.println(p1 == p2); // true — singleton: always the same one"
       },
       {
         "term": "`ServletContext` (application scope)",
-        "explain": "The `ServletContext` represents the whole running web application. An application-scoped bean is created once for that web app and shared by every user and request.",
+        "explain": "The `ServletContext` stands for the whole running web application.\n\nAn application-scoped bean is created once for that web app and shared by every user and every request, until the app stops. In a normal Spring Boot app this behaves almost like a singleton.",
         "example": "The shop's web app starts. An application-scoped `VisitorCounter` is created once; every visitor's request reads and updates that one counter. Ana's visit makes it 1, Bo's makes it 2 — until the app stops."
       }
     ]
   },
   {
     "takeaways": [
-      "One singleton instance serves every thread and request at once.",
+      "One singleton object serves every thread and every request at the same time.",
       "Per-request data in a singleton's field lets users see each other's data.",
-      "Keep singletons stateless; keep state in method variables or request/session-scoped beans."
+      "Keep singletons stateless; put state in local variables or request/session-scoped beans."
     ],
     "check": {
       "q": "How do you fix `CheckoutService` without changing its scope?",
@@ -68,61 +81,89 @@
     "watchOut": "The bug never shows when you test alone — only when two users check out at the same moment.",
     "context": [
       {
+        "term": "Thread",
+        "explain": "A **thread** is one line of work running inside your program. A web server handles many requests at once by giving each request its own thread.\n\nAll those threads share the same singleton beans. If two threads write to the same field at the same moment, one overwrites the other.",
+        "example": "Ana and Bo click Checkout at the same instant. Thread 1 sets `currentUser = \"Ana\"`; a millisecond later thread 2 sets `currentUser = \"Bo\"`. Thread 1 carries on and builds Ana's order using `currentUser` — which now says Bo."
+      },
+      {
         "term": "Local variable",
-        "explain": "A variable declared inside a method. Every call — and every thread — gets its own copy, so its value can't leak from one request into another.",
+        "explain": "A **local variable** is declared inside a method. Every call — and every thread — gets its own private copy, which disappears when the method ends.\n\nSo a value in a local variable can never leak from one request into another. That's why moving data from a field into a local variable fixes the bug.",
+        "analogy": "A field is a whiteboard on the office wall that everyone writes on. A local variable is a sticky note each person keeps in their own pocket. Two people can't scribble over each other's sticky notes.",
         "code": "class CheckoutService {\n    String checkout(String user) {\n        String receipt = \"Receipt for \" + user; // local: one copy per call\n        return receipt;\n    }\n}\n\nCheckoutService shared = new CheckoutService();\nSystem.out.println(shared.checkout(\"Ana\")); // Receipt for Ana\nSystem.out.println(shared.checkout(\"Bo\"));  // Receipt for Bo"
+      },
+      {
+        "term": "`final` dependencies",
+        "explain": "\"Only final dependencies\" means a singleton's fields should just be the other beans it uses, set once in the constructor and marked `final` so they can never change.\n\nFields that never change are safe to share between threads. Fields that change per request are not.",
+        "code": "@Service\npublic class CheckoutService {\n    private final OrderRepository orders;   // set once, never changes: safe\n\n    public CheckoutService(OrderRepository orders) {\n        this.orders = orders;\n    }\n}"
       }
     ]
   },
   {
     "takeaways": [
-      "Spring creates the bean, injects dependencies, then calls `@PostConstruct`.",
-      "`@PreDestroy` runs on shutdown; `@Bean` can name an `initMethod` and `destroyMethod`.",
-      "Spring stops tracking a prototype once it hands it out, so its `@PreDestroy` never runs."
+      "Spring creates the bean, injects its dependencies, then calls `@PostConstruct`.",
+      "`@PreDestroy` runs on shutdown; `@Bean` can name an `initMethod` and `destroyMethod` instead.",
+      "Spring forgets a prototype once it hands it out, so its `@PreDestroy` never runs."
     ],
     "check": {
       "q": "Put these in order: `@PostConstruct` runs, the constructor runs, dependencies are injected.",
       "a": "Constructor, then injection, then `@PostConstruct` — so every dependency is ready when it runs."
     },
-    "watchOut": "A prototype bean that opens resources must be cleaned up by you — its `@PreDestroy` never runs.",
+    "watchOut": "A prototype bean that opens files or connections must be cleaned up by you — its `@PreDestroy` is never called.",
     "context": [
       {
         "term": "Callback",
-        "explain": "A method you write but never call yourself — the framework calls it at a set moment. `@PostConstruct` and `@PreDestroy` mark such methods.",
+        "explain": "A **callback** is a method you write but never call yourself. The framework calls it for you at a set moment.\n\n`@PostConstruct` marks the method to call once the bean is fully set up; `@PreDestroy` marks the one to call just before it's thrown away.",
+        "analogy": "It's like leaving your number with a restaurant: \"Call me back when the table is ready.\" You don't keep phoning them — they call you at the right time.",
         "code": "@Component\npublic class Startup {\n\n    @PostConstruct\n    void ready() {\n        System.out.println(\"bean is ready\");   // Spring calls this, not you\n    }\n}"
       },
       {
+        "term": "Bean lifecycle order",
+        "explain": "For each bean Spring follows the same steps:\n\n1. Call the constructor to create the object.\n2. Inject dependencies (fill `@Autowired` fields and setters).\n3. Call the `@PostConstruct` method.\n4. The bean is used by the app.\n5. When the app shuts down, call the `@PreDestroy` method.\n\nPrototype beans stop after step 4 as far as Spring is concerned — it never calls step 5.",
+        "example": "`CacheWarmer` is created (constructor), gets its `ProductRepository` (injection), then `warmUp()` loads the top sellers (`@PostConstruct`). The app runs for a week. On shutdown, `cleanUp()` prints `closing` (`@PreDestroy`)."
+      },
+      {
         "term": "Cache warming",
-        "explain": "Filling a cache before real traffic arrives, so the first users don't wait for slow lookups. `CacheWarmer` does it in `@PostConstruct`.",
+        "explain": "A **cache** is a fast store in memory for data that's slow to fetch. **Warming** it means filling it before real users arrive.\n\nThat way the first visitors don't have to wait for slow lookups. `CacheWarmer` does this in `@PostConstruct`.",
         "example": "Loading the top 100 products from the database takes 2 seconds. `CacheWarmer` loads them at startup, so when the first customer opens the home page the products come from memory straight away instead of after a 2-second wait."
       },
       {
         "term": "Context shutdown",
-        "explain": "When the application stops in an orderly way, Spring closes its container and calls each singleton's `@PreDestroy` method before the program exits.",
+        "explain": "When the application stops in an orderly way (for example the server is told to stop), Spring closes its container.\n\nBefore the program exits, it calls the `@PreDestroy` method of each singleton, so they can close files and connections cleanly. If the process is killed abruptly, this doesn't happen.",
         "code": "ConfigurableApplicationContext ctx = SpringApplication.run(ShopApplication.class, args);\nctx.close();   // shutdown: Spring calls @PreDestroy methods — prints \"closing\""
       }
     ]
   },
   {
     "takeaways": [
-      "A prototype injected into a singleton is injected once and reused forever.",
-      "`ObjectProvider<T>` or a scoped proxy gives a fresh instance each time.",
-      "Setup needing field-injected dependencies belongs in `@PostConstruct`, not the constructor."
+      "A prototype injected into a singleton is injected once and then reused forever.",
+      "`ObjectProvider<T>` or a scoped proxy gets you a fresh copy each time.",
+      "Setup that needs field-injected dependencies belongs in `@PostConstruct`, not the constructor."
     ],
     "check": {
       "q": "A singleton injects the prototype `ReportBuilder` directly, as a field. How many `ReportBuilder`s does it ever use?",
       "a": "One — injection happens only once, when the singleton is created."
     },
-    "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh one.",
+    "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh copy.",
     "context": [
       {
+        "term": "Why the prototype stops being fresh",
+        "explain": "\"Prototype\" means Spring makes a new copy **each time it is asked**. But a singleton is created only once, so Spring only asks once — when it fills the singleton's field.\n\nAfter that, the singleton keeps using that one copy. Nobody asks Spring again, so no new copy is ever made.",
+        "analogy": "A café gives you a fresh cup every time you order. But if you order once and then keep refilling the same cup all day, you're still using that first cup. `ObjectProvider` is going back to the counter to order again.",
+        "example": "`ReportService` (singleton) has a `ReportBuilder` field. Monday's report and Tuesday's report both use the same builder — so leftover data from Monday ends up in Tuesday's report."
+      },
+      {
+        "term": "`ObjectProvider<T>`",
+        "explain": "An `ObjectProvider` is a small helper Spring can inject instead of the bean itself. Calling `getObject()` on it asks the container for the bean **right then**.\n\nFor a prototype bean, that means a brand-new copy on every call.",
+        "code": "ReportBuilder first = builders.getObject();\nReportBuilder second = builders.getObject();\nSystem.out.println(first == second);   // false — two fresh prototypes"
+      },
+      {
         "term": "Scoped proxy",
-        "explain": "A stand-in object Spring injects in place of the real bean. Every method call on it is forwarded to the right real instance — for a prototype, a brand-new one each call.",
+        "explain": "A **scoped proxy** is a stand-in object Spring injects in place of the real bean. It looks like the bean, but every method call on it is passed on to the right real copy — for a prototype, a brand-new one on each call.\n\nIt does the same job as `ObjectProvider`, but your code can use the field as if it were the bean.",
         "code": "@Component\n@Scope(value = \"prototype\", proxyMode = ScopedProxyMode.TARGET_CLASS)\npublic class ReportBuilder {\n}\n// A singleton that injects ReportBuilder actually gets the proxy;\n// each method call on it reaches a fresh ReportBuilder."
       },
       {
         "term": "Why the constructor is too early",
-        "explain": "Spring can only fill `@Autowired` fields after the object exists — that is, after the constructor has finished. Code in the constructor still sees those fields as `null`.",
+        "explain": "Spring can only fill `@Autowired` fields after the object exists — that is, after the constructor has finished.\n\nSo code in the constructor still sees those fields as `null`, and calling a method on `null` throws a `NullPointerException`. Move that setup into a `@PostConstruct` method, which runs after injection.",
         "code": "@Component\npublic class CacheWarmer {\n\n    @Autowired\n    private ProductRepository repo;\n\n    public CacheWarmer() {\n        // repo.findTopSellers();   // NullPointerException — repo isn't injected yet\n    }\n\n    @PostConstruct\n    void warmUp() {\n        repo.findTopSellers();      // safe — injection has finished\n    }\n}"
       }
     ]
