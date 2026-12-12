@@ -16,7 +16,9 @@ export async function getPoolCounts(db: SupabaseClient): Promise<{ data: PoolCou
   const view = await db.from("pool_question_counts").select("kind, subject, topic_slug, path_id, status, n");
   if (!view.error) return { data: (view.data ?? []) as PoolCountRow[], error: null };
 
-  // Fallback: aggregate here.
+  // Fallback: aggregate here. This pages through every question (~34k rows, seconds), so say so —
+  // it usually means the view is missing or not granted to service_role (see migration 021).
+  console.warn("[pool counts] pool_question_counts unavailable, counting every row instead:", view.error.message);
   const { data, error } = await fetchAll<Omit<PoolCountRow, "n">>((from, to) =>
     db.from("pool_questions").select("kind, subject, topic_slug, path_id, status").order("id").range(from, to)
   );
