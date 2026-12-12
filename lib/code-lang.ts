@@ -23,6 +23,7 @@ const NOT_JS = [
   /\b(protected|private|public)\s+(final\s+)?[A-Z]\w*\s+\w+\s*;|\b[A-Z]\w+\s+\w+\s*=\s*new\b/, // typed fields / declarations
   /^\s*import\s+[a-z]+\.[\w.]+\s*;?\s*$/m, // Java/Groovy imports
   /\b(prev|vars|props|sampler|ctx)\.\w+\(|\blog\.(info|warn|error|debug|trace)\(|\bnew File\(/, // JMeter Groovy
+  /\b[A-Z][a-z]\w*\s*\(\s*(final\s+)?[A-Z][a-z]\w*(<[^>()]*>)?\s+[a-z]\w*\s*[,)]/, // typed constructor/method parameter: Animal(String name)
 ];
 
 export function detectLang(code: string): RunnableLang | null {
@@ -56,7 +57,7 @@ function detectScriptLang(code: string): RunnableLang | null {
 
   // HTML (markup first, no JS component around it)
   if (!/@\w|\basp-|<partial\b/.test(c) && /^\s*(<!--|<!DOCTYPE|<(html|head|body|div|section|form|ul|ol|button|style|main|header|nav|footer|input|label|table|p|h[1-6]|a|img|article|aside|select|span|script|link|meta|fieldset|details|dialog)\b)/i.test(c)
-      && !/\breturn\s*\(|\bfunction\s+[A-Z]|=>\s*\(/.test(c)) {
+      && !/\breturn\s*\(|\bfunction\s+[A-Z]|=>\s*\(/.test(c) && !/\s[a-zA-Z]+=\{/.test(c)) {
     return "html";
   }
 
@@ -67,6 +68,10 @@ function detectScriptLang(code: string): RunnableLang | null {
   // SQL, shell, YAML, JSON, CSS-only
   if (/^\s*(SELECT|INSERT|CREATE|UPDATE|DELETE|WITH|ALTER|EXEC|DECLARE|DROP|MERGE)\b/im.test(c) && !/\b(const|let|function)\b/.test(c)) return null;
   if (/^\s*(\$ |#!|sudo |ls |grep |cd |chmod |aws |az |kubectl |docker |git |npm |npx |mvn |dotnet |curl |pip )/m.test(c)) return null;
+  // Shell control syntax: if [ ... ]; then / do ... done / $(( )).
+  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(/m.test(c)) return null;
+  // Unix file/text commands used as commands (not JS like `head = 1` or `sort(list)`).
+  if (/^\s*(echo|cat|cp|mv|rm|rmdir|mkdir|touch|find|tar|gzip|gunzip|printf|sed|awk|cut|tr|pwd|truncate|sort|uniq|wc|head|tail|ps|pgrep|pkill|kill|jobs|fg|bg|nohup|chmod|chown)\s+(?![=(:.])/m.test(c) && !/\b(const|let|function)\b|=>|console\./.test(c)) return null;
   if (/^\s*[\w-]+:\s*$|^\s*- \w+:/m.test(c) && !/[;{}]/.test(c)) return null;
   if (/^\s*[{[]/.test(c) && /"\w+"\s*:/.test(c) && !/=>|function|console\./.test(c)) return null;
 
@@ -75,7 +80,8 @@ function detectScriptLang(code: string): RunnableLang | null {
 
   // JSX: tags used as values inside JS
   if (/(return\s*\(?\s*<[A-Za-z>]|=>\s*\(?\s*<[A-Za-z>]|=\s*<[A-Za-z]|\?\s*<[A-Z]|<\/[a-zA-Z]+>|<[A-Z]\w*[^>]*\/>)/.test(c)
-      || /\b(useState|useEffect|useRef|useMemo|useCallback|useContext|useReducer)\b/.test(c)) {
+      || /\b(useState|useEffect|useRef|useMemo|useCallback|useContext|useReducer)\b/.test(c)
+      || /^\s*<[a-z][\w-]*\s[^>]*=\{/m.test(c)) {
     return "jsx";
   }
   // CSS-in-file without JS keywords was ruled out above; plain JS from here.
@@ -111,6 +117,8 @@ export function detectDisplayLang(code: string): DisplayLang | null {
 function guessOther(c: string, noComments: string): DisplayLang | null {
   if (!c) return null;
 
+  // JSX fragment that starts with a tag: <div onClick={...}>
+  if (/^\s*<[A-Za-z][\w.]*[\s>]/.test(c) && /\s[a-zA-Z]+=\{/.test(c) && !/^\s*@(model|inject|page)\b/m.test(c)) return "jsx";
   // Markup (incl. Razor views and XML such as JMeter .jmx or Maven poms)
   if (/^\s*(<!--|<!DOCTYPE|<\?xml|<[a-zA-Z][\w.:-]*[\s>/])/.test(c) || /^\s*@(model|inject|page)\b/m.test(c)) return "markup";
   // Groovy (JMeter JSR223)
@@ -119,7 +127,7 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   if (/\busing System\b|\bConsole\.Write|\bnamespace\s+\w|\b\w+Async\(|\[(HttpGet|HttpPost|ApiController|Fact|Theory|Route|Authorize)|\{\s*get;\s*(set;|init;)?\s*\}|\bbuilder\.(Services|Build)|\bapp\.(Use|Map)\w*\(|\busing\s+var\b|\bvar\s+\w+\s*=.*;\s*$|\b(string|decimal|bool)\s+\w+\s*[=;(),]|\bIActionResult\b|\bTask<|\bclass \w+\s*:\s*I[A-Z]|\bint\.(Try)?Parse\(|\bout (int|var|string) \w|=>\s*\w+\.\w+.*;\s*$/m.test(noComments)
       && !/System\.out|import java|@(Autowired|Override|Service|RestController|Test)\b|\bString\s+\w+|\bfinal\s+\w|\b(const|let)\b|useState/.test(noComments)) return "csharp";
   // Java
-  if (/System\.out|^\s*import\s+(java|javax|org|com|static)\b|^\s*package\s+[\w.]+;|@(Autowired|Override|Service|Component|Repository|RestController|Controller|SpringBootApplication|Test|Bean|Entity|Id|GetMapping|PostMapping|Transactional|Value|Configuration|BeforeEach|Given|When|Then)\b|\b(public|private|protected)\s+(static\s+|final\s+|abstract\s+)*[\w<>[\],\s]+\s+\w+\s*[(;=]|\bString\s+\w+|\b(int|long|double|float|char|boolean)\s+\w+\s*[=;]|\b(List|Map|Set|Optional)<\w+>\s+\w+|^\s*(interface|enum)\s+\w+|\bfinal\s+\w|\bpublic\s+(abstract\s+)?(class|interface|enum|record)\b|^\s*@[A-Z]\w+(\(|\s*$)|\bsynchronized\s*\(|^\s*[A-Z]\w+(<[^>]*>)?\s+\w+\s*=\s*new\b/m.test(noComments)) return "java";
+  if (/System\.out|^\s*import\s+(java|javax|org|com|static)\b|^\s*package\s+[\w.]+;|@(Autowired|Override|Service|Component|Repository|RestController|Controller|SpringBootApplication|Test|Bean|Entity|Id|GetMapping|PostMapping|Transactional|Value|Configuration|BeforeEach|Given|When|Then)\b|\b(public|private|protected)\s+(static\s+|final\s+|abstract\s+)*[\w<>[\],\s]+\s+\w+\s*[(;=]|\bString\s+\w+|\b(int|long|double|float|char|boolean)\s+\w+\s*[=;]|\b(List|Map|Set|Optional)<\w+>\s+\w+|^\s*(interface|enum)\s+\w+|\bfinal\s+\w|\bpublic\s+(abstract\s+)?(class|interface|enum|record)\b|^\s*@[A-Z]\w+(\(|\s*$)|\bsynchronized\s*\(|^\s*[A-Z]\w+(<[^>]*>)?\s+\w+\s*=\s*new\b|\b[A-Z][a-z]\w*\s*\(\s*(final\s+)?[A-Z][a-z]\w*(<[^>()]*>)?\s+[a-z]\w*\s*[,)]|\b[A-Z]\w*::[a-z]\w*/m.test(noComments)) return "java";
   // TypeScript
   if (/:\s*(string|number|boolean|any|unknown|void)\b|\binterface\s+\w+\s*\{|\btype\s+\w+\s*=/.test(noComments) && /\b(const|let|function|interface|type|export)\b/.test(c)) return "typescript";
   // SQL (not C# LINQ query syntax, which also says from/where/select)
@@ -139,6 +147,8 @@ function guessOther(c: string, noComments: string): DisplayLang | null {
   if (/\bspark\.|\bdf\.\w+\(|\bF\.col\(|\bboto3\b|\bfor \w+ in \w+( if .*)?[\]}]/.test(c) && !/[;{]\s*$/m.test(c)) return "python";
   // Shell
   if (/^\s*(\$ |#!|sudo |ls\b|grep |cd |chmod |chown |aws |az |kubectl |docker |git |npm |npx |mvn |gradle|dotnet |curl |pip |find |ssh |scp |ps |kill |top\b|tail |head |cat |echo |export |systemctl |jmeter |helm |terraform |wget |java -|vmstat|iostat|jstat |jcmd |jmap |jstack |amqs\w+ |kafka-\w+|bin\/|for \w+ in .*; do|if \[)/m.test(c)) return "bash";
+  if (/^\s*(echo|cat|cp|mv|rm|rmdir|mkdir|touch|find|tar|gzip|gunzip|printf|sed|awk|cut|tr|pwd|truncate|sort|uniq|wc|head|tail|ps|pgrep|pkill|kill|jobs|fg|bg|nohup|chmod|chown)\s+(?![=(:.])/m.test(c) && !/\b(const|let|function|public|class \w+ \{)\b|=>|console\./.test(c)) return "bash";
+  if (/^\s*(if|while|until|elif)\s+\[\s|;\s*(do|then)\s*$|^\s*(done|fi)\s*$|\$\(\(/m.test(c) && !/\b(const|let|function|public)\b|=>|console\./.test(c)) return "bash";
   if (/(^|\s)# /m.test(c) && !/\/\//.test(c) && !/[{};]\s*$/m.test(c)) return "bash";
   // Gherkin (BDD feature files)
   if (/^\s*(Feature|Scenario|Scenario Outline|Background|Examples):/m.test(c) || /^\s*(Given|When|Then|And|But) .+/m.test(c) && !/[;{}]\s*$/m.test(c)) return "gherkin";

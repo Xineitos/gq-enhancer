@@ -53,7 +53,7 @@ export default function PoolQuestionCard({
         {q.options.map((opt, oi) => (
           <p
             key={oi}
-            className={`text-xs px-3 py-2 rounded-control border ${
+            className={`text-xs px-3 py-2 rounded-control border whitespace-pre-line ${
               oi === q.correct ? "border-success/40 bg-success-tint text-success" : "border-line text-ink-muted"
             }`}
           >

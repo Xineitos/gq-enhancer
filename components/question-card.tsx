@@ -131,7 +131,7 @@ export default function QuestionCard({
                 >
                   {String.fromCharCode(65 + oi)}
                 </span>
-                <span className="relative text-sm text-ink">{opt}</span>
+                <span className="relative text-sm text-ink whitespace-pre-line">{opt}</span>
               </button>
             );
           })}
