@@ -1,0 +1,105 @@
+[
+  {
+    "takeaways": [
+      "`useCallback` controls when a function's reference changes.",
+      "Stable references stop `memo` children re-rendering for nothing.",
+      "They also stop effects that depend on a function re-running every render."
+    ],
+    "check": {
+      "q": "A `useEffect` lists `fetchData` as a dependency, and `fetchData` is a plain function in the component. How often does the effect run?",
+      "a": "After every render — `fetchData` is a new function each time, so the dependency always looks changed."
+    },
+    "context": [
+      {
+        "term": "Function reference",
+        "explain": "A variable holding a function points at one specific function object. Writing the same function again creates a new object, so `===` says they're different — even with identical code. React compares functions this way.",
+        "code": "const a = () => console.log(\"hi\");\nconst b = () => console.log(\"hi\");\nconst c = a;\n\nconsole.log(a === b); // false — same code, two different functions\nconsole.log(a === c); // true  — the same function"
+      },
+      {
+        "term": "Memoize",
+        "explain": "Remember a result so it can be reused instead of being made again. A memoized function is kept from one render to the next, so its reference stays the same until its inputs change.",
+        "code": "const cache = {};\nfunction slowSquare(n) {\n  if (n in cache) return cache[n] + \" (from cache)\";\n  cache[n] = n * n;                // pretend this took a long time\n  return cache[n] + \" (calculated)\";\n}\n\nconsole.log(slowSquare(9)); // 81 (calculated)\nconsole.log(slowSquare(9)); // 81 (from cache)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useCallback` returns the same function until a dependency changes.",
+      "Without it, every render creates a new function reference.",
+      "It matters for `React.memo` children and `useEffect` dependencies."
+    ],
+    "check": {
+      "q": "`stableClick` uses `[count]`. `Parent` re-renders but `count` didn't change. Is `stableClick` the same function as last render?",
+      "a": "Yes — no dependency changed, so `useCallback` hands back the previous reference."
+    },
+    "context": [
+      {
+        "term": "`React.memo`",
+        "explain": "Wrapping a component in `React.memo` tells React to skip re-rendering it when its props are the same as last time. Functions passed as props must keep the same reference for this to work — that's where `useCallback` comes in.",
+        "code": "const Child = React.memo(function Child({ label }) {\n  console.log(\"Child rendered\");\n  return <p>{label}</p>;\n});\n\nfunction App() {\n  const [count, setCount] = useState(0);\n  return (\n    <div>\n      <button onClick={() => setCount(count + 1)}>Parent: {count}</button>\n      <Child label=\"I only render once\" />\n    </div>\n  );\n}\n// Clicking re-renders App, but Child's prop never changes, so it's skipped"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The dependency array works exactly like `useEffect`'s.",
+      "The callback is recreated when any listed dependency changes.",
+      "Every component value used inside must be listed, or it goes stale."
+    ],
+    "check": {
+      "q": "`handleSearch` uses `query` and `onSearch` but lists only `[query]`. What goes wrong when `onSearch` changes?",
+      "a": "The callback keeps calling the old `onSearch` — it wasn't recreated, so it's stale."
+    },
+    "watchOut": "Leaving a value out of the deps doesn't throw — the callback just quietly uses an old value.",
+    "context": [
+      {
+        "term": "Stale value",
+        "explain": "An out-of-date value. A function remembers the variables from the render it was created in. If it's never recreated, it keeps using those old values even after the real ones have moved on.",
+        "code": "function render(count) {\n  return () => console.log(\"count is\", count);\n}\n\nconst cached = render(0); // created once and never recreated\nconst latest = render(3); // what a fresh function would see\n\ncached(); // count is 0 — stale\nlatest(); // count is 3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A changed dependency gives a new function reference.",
+      "An unchanged dependency gives the same reference back.",
+      "An effect depending on the callback re-runs only when the reference changes."
+    ],
+    "check": {
+      "q": "`fetchUser` depends on `[userId]`; the effect depends on `[fetchUser]`. The parent re-renders with the same `userId`. Does the effect run?",
+      "a": "No — same `userId`, same `fetchUser` reference, so the effect is skipped."
+    },
+    "context": [
+      {
+        "term": "`async` / `await`",
+        "explain": "`async` marks a function that does slow work, like a network request. Inside it, `await` pauses until that work finishes and hands back the result, so the next line can use it.",
+        "code": "function getUser(id) {\n  return new Promise(resolve => setTimeout(() => resolve({ id, name: \"Ana\" }), 100));\n}\n\nasync function fetchUser(userId) {\n  console.log(\"fetching...\");\n  const data = await getUser(userId); // waits ~100ms\n  console.log(\"got\", data.name);\n}\n\nfetchUser(1); // fetching... then got Ana"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useCallback` alone doesn't stop a child re-rendering.",
+      "Only `React.memo` compares props; without it, children always re-render with the parent.",
+      "Pair them: `React.memo` on the child, `useCallback` on the function passed down."
+    ],
+    "check": {
+      "q": "`Child` isn't wrapped in `React.memo`, but its `onClick` comes from `useCallback`. Parent re-renders. Does `Child`?",
+      "a": "Yes — nothing compares the props, so the stable reference is never checked."
+    },
+    "watchOut": "Without `React.memo`, `useCallback` only helps when the function is a `useEffect` dependency.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "`useMemo` caches a computed value until its dependencies change.",
+      "`useCallback(fn, deps)` is the same as `useMemo(() => fn, deps)`.",
+      "Use it for expensive work, or to keep object props stable for `memo` children."
+    ],
+    "check": {
+      "q": "`config` is `useMemo(() => ({ userId, theme: \"dark\" }), [userId])`. The parent re-renders with the same `userId`. Is `config` a new object?",
+      "a": "No — same `userId`, so `useMemo` returns the cached object and the `memo` child can skip."
+    },
+    "context": []
+  }
+]

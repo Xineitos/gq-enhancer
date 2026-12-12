@@ -1,0 +1,174 @@
+[
+  {
+    "takeaways": [
+      "Logs answer \"what exactly happened?\" but are often the biggest monitoring cost.",
+      "Exclusion filters stop paying to index noise like health checks.",
+      "Pipeline: collect, parse and enrich, choose what to index, then search and alert."
+    ],
+    "check": {
+      "q": "Health-check logs are 40% of your volume and nobody reads them. What cuts that cost?",
+      "a": "An exclusion filter — it stops those logs being indexed."
+    },
+    "context": [
+      {
+        "term": "Health check",
+        "explain": "A tiny endpoint (like `/health`) that load balancers or Kubernetes call every few seconds to confirm a service is alive. Each call can write a log line nobody needs.",
+        "example": "A load balancer checks `/actuator/health` every 5 seconds on 10 instances: 2 calls a second, about 172,800 log lines a day saying \"OK\"."
+      },
+      {
+        "term": "Enrich",
+        "explain": "Adding useful extra information to a log after it's collected — for example tags like `env` and `service`, or a team name looked up from a host.",
+        "example": "A raw line `Payment failed` arrives from host `ip-10-0-1-5`. Enrichment adds `service:payment`, `env:prod` and `team:payments`, so you can filter and route it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Ingesting a log costs money; indexing it (making it searchable) costs more.",
+      "Exclusion filters drop noisy logs from the index.",
+      "Excluded logs can still be turned into metrics."
+    ],
+    "check": {
+      "q": "You exclude debug logs from the index. Can you still chart how many debug logs arrive per minute?",
+      "a": "Yes — exclusion only skips indexing; you can still generate metrics from those logs."
+    },
+    "context": [
+      {
+        "term": "Ingest",
+        "explain": "To receive and accept data into Datadog. Every log sent is ingested and billed by volume, whether or not you later keep it searchable.",
+        "example": "Your apps send 50 GB of logs a day. All 50 GB is ingested. You index only 10 GB of it; the other 40 GB is processed but not searchable."
+      },
+      {
+        "term": "Index",
+        "explain": "Storing logs so they can be searched and filtered in Log Explorer. It's the expensive part, which is why you choose what goes in.",
+        "example": "An indexed error log can be found in seconds by searching `service:payment status:error`. An excluded health-check log can't be searched at all."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A pipeline picks logs with a filter, e.g. `source:java`.",
+      "Processors parse and transform; the Grok parser turns text into attributes.",
+      "JSON logs need almost no parsing — use structured logging."
+    ],
+    "check": {
+      "q": "Why do JSON logs need almost no pipeline work compared with plain text?",
+      "a": "They already arrive as named fields, so there's no Grok parsing needed to extract attributes."
+    },
+    "context": [
+      {
+        "term": "Attribute",
+        "explain": "A named field on a log, like `order_id` or `duration`. Attributes can be searched, filtered, grouped and graphed; plain text can only be searched as words.",
+        "example": "With `duration` as an attribute you can search `@duration:>500` to find all slow payments. If it's only inside the text, you can't compare it as a number."
+      },
+      {
+        "term": "Structured logging",
+        "explain": "Writing logs as data (usually JSON) with named fields, rather than free sentences. Machines can read every field without guessing.",
+        "code": "import json\n\nprint(\"Payment failed for order 1234 in 812 ms\")  # plain text\nprint(json.dumps({\"msg\": \"Payment failed\", \"order_id\": 1234, \"duration\": 812}))\n# {\"msg\": \"Payment failed\", \"order_id\": 1234, \"duration\": 812}"
+      },
+      {
+        "term": "Remapper",
+        "explain": "A processor that tells Datadog which field holds a standard value — the log's real time, its severity, and so on — or renames a field.",
+        "example": "Your logs store the time in `ts` and severity in `level`. A date remapper on `ts` and a status remapper on `level` make Datadog use them, so an `ERROR` shows red."
+      },
+      {
+        "term": "Logback",
+        "explain": "A common logging library for Java. Add the `logstash-logback-encoder` dependency and set it as the encoder in `logback.xml`, and each log line is written as JSON instead of plain text.",
+        "code": "<dependency>\n  <groupId>net.logstash.logback</groupId>\n  <artifactId>logstash-logback-encoder</artifactId>\n  <version>7.4</version>\n</dependency>\n<!-- log.info(\"Order placed\") now writes:\n{\"@timestamp\":\"2026-01-05T10:00:00Z\",\"level\":\"INFO\",\"message\":\"Order placed\"} -->"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`dd.logs.injection=true` adds trace and span IDs to every log line.",
+      "Restriction queries and roles control who sees which logs.",
+      "Logs-to-metrics keeps trends 15 months while raw logs expire in 15 days."
+    ],
+    "check": {
+      "q": "You want a year-long trend of error counts without keeping a year of raw logs. How?",
+      "a": "Generate a metric from the logs — metrics are kept 15 months, raw logs only 15 days."
+    },
+    "watchOut": "Without `dd.logs.injection=true`, logs lack the trace ID and you can't jump from a trace to its logs.",
+    "context": [
+      {
+        "term": "Trace ID in logs",
+        "explain": "A unique ID for one request, written into each log line it produces. Datadog matches it to the trace, linking the two.",
+        "code": "# two log lines from the same request share dd.trace_id\n{\"msg\": \"Order received\", \"dd.trace_id\": \"8847120458\", \"dd.span_id\": \"113\"}\n{\"msg\": \"Payment failed\", \"dd.trace_id\": \"8847120458\", \"dd.span_id\": \"271\"}"
+      },
+      {
+        "term": "Masking",
+        "explain": "Replacing sensitive text with placeholders so it can't be read. Sensitive Data Scanner does it as logs arrive, before anyone sees them.",
+        "code": "import re\n\nline = \"Card 4111111111111111 declined for ana@example.com\"\nline = re.sub(r\"\\b\\d{16}\\b\", \"[CARD]\", line)\nline = re.sub(r\"\\S+@\\S+\", \"[EMAIL]\", line)\nprint(line)  # Card [CARD] declined for [EMAIL]"
+      },
+      {
+        "term": "Archive and rehydrate",
+        "explain": "Archiving copies logs to cheap storage like S3 for the long term. Rehydrating loads a chosen slice back into Datadog when you need to search it.",
+        "example": "An auditor asks about a payment from 8 months ago. The raw logs expired from the index, but they're archived in S3; you rehydrate that one day's logs and search them."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Configure log tailing in `conf.d/java.d/conf.yaml`.",
+      "`path` can use a wildcard, like `/var/log/shop/*.log`.",
+      "Set `service` and `source` so logs are tagged and parsed correctly."
+    ],
+    "check": {
+      "q": "The config is right, but no logs arrive. What does the section say the `dd-agent` user needs?",
+      "a": "Read access to the log folder — otherwise the Agent can't open the files."
+    },
+    "context": [
+      {
+        "term": "Tail a file",
+        "explain": "To keep reading a file as new lines are added to its end, like watching it live. The Agent tails log files and ships each new line.",
+        "code": "# watch new lines arrive in a log file (Ctrl+C to stop)\ntail -f /var/log/shop/order-service.log"
+      },
+      {
+        "term": "Wildcard `*`",
+        "explain": "In a file path, `*` matches any characters, so one pattern covers many files.",
+        "code": "import fnmatch\n\nfiles = [\"order.log\", \"payment.log\", \"order.log.gz\", \"notes.txt\"]\nprint(fnmatch.filter(files, \"*.log\"))  # ['order.log', 'payment.log']"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Grok rule has a name followed by a pattern.",
+      "`%{integer:order_id}` matches a number and saves it as `order_id`.",
+      "Fixed words in the rule must match the log text exactly."
+    ],
+    "check": {
+      "q": "What attributes does the rule extract from \"Payment failed for order 77 in 1200 ms\"?",
+      "a": "`order_id` = 77 and `duration` = 1200."
+    },
+    "context": [
+      {
+        "term": "Grok matcher",
+        "explain": "In Grok, `%{matcher:name}` means \"match this kind of value here and store it under this name\". It's a friendlier form of a regular expression.",
+        "code": "import re\n\n# the same rule written as a Python regular expression\nrule = r\"Payment failed for order (?P<order_id>\\d+) in (?P<duration>\\d+) ms\"\nm = re.match(rule, \"Payment failed for order 1234 in 812 ms\")\nprint(m.groupdict())  # {'order_id': '1234', 'duration': '812'}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Switch services to JSON logs and tail them with the Agent.",
+      "Use View Trace from a log, and build a Grok pipeline for plain text.",
+      "Exclude health-check logs, generate an error metric, add a restriction query."
+    ],
+    "check": {
+      "q": "Your category processor labels `duration > 500` as slow. Is a 500 ms request slow?",
+      "a": "No — 500 isn't greater than 500, so only 501 ms and up are labelled slow."
+    },
+    "context": [
+      {
+        "term": "Category processor",
+        "explain": "A pipeline processor that adds a new attribute based on rules — for example labelling each log \"slow\" or \"fast\" depending on its duration.",
+        "code": "def category(log):\n    return \"slow\" if log[\"duration\"] > 500 else \"fast\"\n\nfor d in [120, 500, 812]:\n    print(d, category({\"duration\": d}))\n# 120 fast\n# 500 fast\n# 812 slow"
+      },
+      {
+        "term": "Restriction query",
+        "explain": "A rule that limits which logs a role can see, written as a log search. Users with that role only ever see logs matching it.",
+        "example": "Restriction query `env:lab` on the role \"Lab Viewer\". A user with only that role searching `status:error` sees errors from lab, never from prod."
+      }
+    ]
+  }
+]

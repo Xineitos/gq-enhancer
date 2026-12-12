@@ -1,0 +1,178 @@
+[
+  {
+    "takeaways": [
+      "Real apps connect to databases, identity providers and third-party services.",
+      "Each connection can fail in its own way.",
+      "Handling, mocking and tracing those failures is the core skill."
+    ],
+    "check": {
+      "q": "The payment provider is down. What should a well-integrated app do?",
+      "a": "Show the user a clear message instead of crashing, because the failure was expected and handled."
+    },
+    "context": [
+      {
+        "term": "Identity provider",
+        "explain": "A service that handles logging people in and confirming who they are, so each application doesn't have to build that itself.",
+        "example": "A staff portal offers \"Sign in with Microsoft\". Microsoft checks the password and multi-factor code, then tells the portal \"this is ana@clinic.example\". Microsoft is the identity provider."
+      },
+      {
+        "term": "Token",
+        "explain": "A string the caller sends with each request to prove it's already logged in. Tokens usually expire after a set time, after which requests are rejected.",
+        "example": "At 09:00 an app receives a token valid for 60 minutes. At 10:05 it still sends the same token, and the API replies `401`. The app must get a new token and retry."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An API specification defines endpoints, formats, status codes and errors.",
+      "It's often written in OpenAPI.",
+      "Agreeing it first lets frontend and backend teams work in parallel."
+    ],
+    "check": {
+      "q": "The backend isn't built yet. How can the frontend team start work?",
+      "a": "Agree the API specification first; the frontend builds against it while the backend implements it."
+    },
+    "context": [
+      {
+        "term": "OpenAPI",
+        "explain": "A standard format (usually YAML or JSON) for describing an HTTP API: its endpoints, inputs, outputs and errors. Tools can turn it into docs, test requests and client code.",
+        "example": "A spec says `POST /bookings` takes a `date` and `patientId` and returns `201` with the new booking, or `400` if the date is in the past. Both teams build to exactly that."
+      },
+      {
+        "term": "In parallel",
+        "explain": "At the same time, rather than one after the other. A shared contract removes the need to wait.",
+        "example": "Without a spec, the frontend waits 3 weeks for the backend, then spends 2 weeks building: 5 weeks. With an agreed spec, both work for 3 weeks at once, then spend a few days connecting."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Authentication proves who is calling.",
+      "Authorization decides what that caller may do.",
+      "Integrations must pass credentials securely and handle expired or invalid ones."
+    ],
+    "check": {
+      "q": "A logged-in receptionist tries to open the payroll page and is refused. Authentication or authorization?",
+      "a": "Authorization — she's proven who she is, but isn't allowed to do that."
+    },
+    "watchOut": "Mixing up the two: being logged in (authenticated) doesn't mean being allowed (authorized).",
+    "context": [
+      {
+        "term": "Credentials",
+        "explain": "The information used to prove identity, such as a username and password, an API key or a token.",
+        "example": "A backend calls a maps service with the API key `mk_live_...` in a header. If the key is revoked or mistyped, the maps service rejects every request."
+      },
+      {
+        "term": "Session",
+        "explain": "The period after logging in during which the system remembers who you are, so you don't have to log in on every page.",
+        "example": "A user logs in once at 09:00 and browses ten pages without retyping the password. After 30 minutes of inactivity the session ends and the next click asks them to log in again."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Database integration: connecting, querying and handling connection failures.",
+      "Third-party integration: external services like payments, email or maps.",
+      "You don't control external services — they may be slow, change or fail."
+    ],
+    "check": {
+      "q": "Why plan for an email provider being slow, when your own code is fine?",
+      "a": "You don't control it; external services can be slow, change or fail at any time."
+    },
+    "context": [
+      {
+        "term": "Query",
+        "explain": "A request sent to a database to read or change data, such as \"find all bookings for tomorrow\".",
+        "example": "When the receptionist opens tomorrow's diary, the backend queries the database for every booking dated tomorrow and gets back 34 rows to display."
+      },
+      {
+        "term": "Connection failure",
+        "explain": "When the application can't reach the database or service at all — because it's down, the network dropped, or the address or password is wrong.",
+        "example": "The database restarts for maintenance for 20 seconds. Requests in that window can't connect; a well-built backend returns a clear error and reconnects afterwards instead of crashing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`200` OK and `201` Created mean success.",
+      "`400` invalid input, `401` not authenticated, `403` not allowed, `404` not found.",
+      "`500` the server failed; `503` the service is temporarily down."
+    ],
+    "check": {
+      "q": "A logged-in user requests another customer's invoice and is refused. `401` or `403`?",
+      "a": "`403` — they're authenticated but not allowed; `401` would mean not authenticated at all."
+    },
+    "watchOut": "Despite its name, `401` Unauthorized means \"not authenticated\"; \"not allowed\" is `403`.",
+    "context": [
+      {
+        "term": "Resource",
+        "explain": "Any item an API manages and can identify, such as a booking, a customer or an invoice. `201` Created means a new one was made.",
+        "example": "`POST /bookings` creates booking 42 and returns `201`. `GET /bookings/42` returns it with `200`. `GET /bookings/999` returns `404` because that resource doesn't exist."
+      },
+      {
+        "term": "4xx vs 5xx",
+        "explain": "Codes starting with 4 mean the caller made a mistake, so retrying the same request won't help. Codes starting with 5 mean the server failed, so a later retry might succeed.",
+        "example": "A booking with date \"31 February\" returns `400` — fix the input, don't retry. A booking returning `503` during a deployment may succeed if retried 30 seconds later."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Mocking replaces an external dependency with a predictable fake.",
+      "It lets you test without the real service.",
+      "Configuration management keeps versions and settings consistent across environments."
+    ],
+    "check": {
+      "q": "How do you test the \"payment declined\" path without a real card being declined?",
+      "a": "Mock the payment service so it returns \"declined\" on demand."
+    },
+    "context": [
+      {
+        "term": "Mock",
+        "explain": "A stand-in for a real service that returns answers you choose. It makes tests fast, repeatable and free of side effects like real emails or charges.",
+        "example": "In tests, the email service is replaced by a mock that sends nothing and just records \"would send confirmation to ana@example.com\". The test checks that record instead of a real inbox."
+      },
+      {
+        "term": "Dependency version",
+        "explain": "The exact release of a library or service your app uses. Different versions in different environments can make the same code behave differently.",
+        "example": "Staging uses version 2.3 of a PDF library and production uses 2.1. Invoices render fine in staging but break in production. Pinning 2.3 everywhere fixes it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Work from the outside in.",
+      "Check the request, then the response status and body.",
+      "Read logs on both sides, compare configs, test the external service alone."
+    ],
+    "check": {
+      "q": "An integration fails only in staging, and the request and response look normal. What's the next step?",
+      "a": "Read the logs on both sides and compare configuration between environments."
+    },
+    "context": [
+      {
+        "term": "Both sides",
+        "explain": "The caller and the service being called each keep their own logs. The cause is often visible on one side but not the other.",
+        "example": "The frontend log only says \"request failed\". The backend log for the same minute says \"database password rejected\" — the real cause, invisible from the frontend alone."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Integrate frontend, backend, database and an external service into one app.",
+      "It must work as one system.",
+      "It must handle the external service being unavailable gracefully."
+    ],
+    "check": {
+      "q": "The external service goes down during your demo. What counts as \"graceful\"?",
+      "a": "The app stays up and tells the user clearly what's unavailable, rather than crashing or hanging."
+    },
+    "context": [
+      {
+        "term": "Gracefully",
+        "explain": "Failing in a controlled, user-friendly way: the rest of the app keeps working and the user gets a clear message.",
+        "example": "The maps service is down. Instead of a blank screen, the booking page still works and shows \"Map unavailable — clinic address: 12 High Street\"."
+      }
+    ]
+  }
+]

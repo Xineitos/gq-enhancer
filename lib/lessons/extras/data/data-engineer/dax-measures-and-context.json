@@ -1,0 +1,146 @@
+[
+  {
+    "takeaways": [
+      "DAX is the formula language behind every Power BI number.",
+      "Filter context and row context decide whether a measure is right everywhere.",
+      "A measure can look right in one visual and wrong in another."
+    ],
+    "check": {
+      "q": "\"% of all products\" needs a denominator that ignores the product filter. Which concept makes that possible?",
+      "a": "Filter context — the measure removes the product filter for the denominator only."
+    },
+    "context": [
+      {
+        "term": "Slicer",
+        "explain": "A clickable filter control on a Power BI report page, like a list of years or regions. Picking a value filters every visual on the page.",
+        "example": "A page has a Region slicer and a Total Sales card showing £10m. Click \"North\" in the slicer and the card changes to £2.5m — the measure recalculated for the North filter."
+      },
+      {
+        "term": "Visual",
+        "explain": "One chart, table or card on a Power BI report. Each cell or bar in a visual is calculated separately with its own filters.",
+        "example": "A table visual has a row per year: 2023 shows £8m, 2024 shows £10m. The same Total Sales measure runs twice, once filtered to 2023 and once to 2024."
+      },
+      {
+        "term": "Denominator",
+        "explain": "The number you divide by — the bottom of a fraction. In a percent-of-total, it's the total.",
+        "code": "bikes = 400\nall_products = 1000          # denominator\nprint(bikes / all_products)  # 0.4 -> bikes are 40% of all products"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Calculated columns are computed per row at refresh and stored in memory.",
+      "Measures are computed at query time for each cell, and not stored.",
+      "Columns for values to slice by; measures for totals, ratios and averages."
+    ],
+    "check": {
+      "q": "You want to slice sales by \"Low / Mid / High\" price band. Calculated column or measure?",
+      "a": "Calculated column — you slice by stored per-row values; measures can't be used as slicer categories."
+    },
+    "context": [
+      {
+        "term": "Refresh",
+        "explain": "Reloading the model's data from its sources. Calculated columns are recalculated then; between refreshes they don't change.",
+        "example": "The model refreshes at 6am. A price band column is calculated for all 2 million rows at that moment and stored. A price change at 10am isn't reflected until tomorrow's 6am refresh."
+      },
+      {
+        "term": "Query time",
+        "explain": "The moment a visual asks for a number — when a page opens or someone clicks a slicer. Measures are computed then, for exactly the filters in effect.",
+        "example": "Clicking \"2024\" in a slicer sends a query; Total Sales is computed right then for 2024 and returns £10m. Clicking \"2023\" computes it again and returns £8m."
+      },
+      {
+        "term": "Aggregation",
+        "explain": "Combining many values into one — a sum, count, average, min or max.",
+        "code": "amounts = [120, 80, 200]\nprint(sum(amounts))                 # 400  (SUM)\nprint(len(amounts))                 # 3    (COUNT)\nprint(sum(amounts) / len(amounts))  # 133.33... (AVERAGE)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Filter context is every filter on a calculation: slicers, rows, columns, report filters.",
+      "`CALCULATE` evaluates an expression with modified filters.",
+      "`ALL` / `REMOVEFILTERS` remove filters — the basis of percent-of-total."
+    ],
+    "check": {
+      "q": "In a visual filtered to Bikes, what does `[All Product Sales]` show?",
+      "a": "Sales for all products — `REMOVEFILTERS(DimProduct)` removes the Bikes filter."
+    },
+    "watchOut": "A filter argument on a column already filtered replaces that filter rather than combining with it.",
+    "context": [
+      {
+        "term": "Filter argument",
+        "explain": "Each extra input to `CALCULATE` after the expression. It says which filter to add, replace or remove before the expression is evaluated.",
+        "example": "A visual cell is filtered to Color = Blue and Year = 2024. Red Sales = CALCULATE([Total Sales], DimProduct[Color] = \"Red\") replaces Blue with Red but keeps 2024, so it shows 2024 red sales."
+      },
+      {
+        "term": "`DIVIDE`",
+        "explain": "A DAX function that divides two numbers but returns blank (or a value you choose) instead of an error when the bottom number is zero.",
+        "code": "def divide(a, b, alt=None):\n    return alt if b == 0 else a / b\n\nprint(divide(50, 200))  # 0.25\nprint(divide(50, 0))    # None -> blank instead of an error\nprint(50 / 0)           # ZeroDivisionError — what plain / does"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Row context means \"the current row\" — in calculated columns and iterators.",
+      "Row context alone doesn't filter other tables.",
+      "`CALCULATE` or a measure reference in row context causes context transition."
+    ],
+    "check": {
+      "q": "Inside `FILTER(DimCustomer, [Total Sales] > 10000)`, why is `[Total Sales]` per customer, not the grand total?",
+      "a": "A measure reference has an implicit `CALCULATE`, so context transition turns the current customer row into a filter."
+    },
+    "context": [
+      {
+        "term": "Iterator (`SUMX`, `FILTER`)",
+        "explain": "A function that walks through a table row by row, computing something for each row, then combines the results. The X functions sum, average and so on what they computed.",
+        "code": "rows = [{\"qty\": 2, \"price\": 10}, {\"qty\": 1, \"price\": 50}]\n\n# SUMX(FactSales, Quantity * UnitPrice)\nrevenue = sum(r[\"qty\"] * r[\"price\"] for r in rows)\nprint(revenue)  # 70  (2*10 + 1*50)"
+      },
+      {
+        "term": "Context transition",
+        "explain": "When `CALCULATE` runs inside a row context, the values of the current row become filters. That's how a measure evaluated \"for each customer\" gives that customer's total.",
+        "code": "sales = [(\"ana\", 8000), (\"bo\", 6000), (\"ana\", 4000)]\ncustomers = [\"ana\", \"bo\"]\n\n# for each customer row, filter sales to that customer\nfor c in customers:\n    print(c, sum(a for who, a in sales if who == c))\n# ana 12000   -> counted as over 10k\n# bo 6000"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Time intelligence needs a marked, contiguous Date table.",
+      "`TOTALYTD` gives year-to-date; `SAMEPERIODLASTYEAR` and `DATEADD` shift periods.",
+      "`VAR` names intermediate results for readability and avoids repeat work."
+    ],
+    "check": {
+      "q": "This year £120k, last year £100k. What does `YoY Growth %` return?",
+      "a": "`0.2` (20%) — `DIVIDE(120k − 100k, 100k)`."
+    },
+    "context": [
+      {
+        "term": "Year-to-date (YTD)",
+        "explain": "The running total from the start of the year up to the date being looked at.",
+        "example": "Monthly sales: January £10k, February £12k, March £8k. YTD at the end of March is £30k; at the end of February it's £22k."
+      },
+      {
+        "term": "Year-over-year (YoY)",
+        "explain": "Comparing a period with the same period one year earlier, usually as a percentage change.",
+        "code": "current, last_year = 120_000, 100_000\nprint((current - last_year) / last_year)  # 0.2 -> 20% growth"
+      },
+      {
+        "term": "Variable (`VAR`)",
+        "explain": "A name given to an intermediate result inside a measure, used later after `RETURN`. It's calculated once, even if referenced several times.",
+        "code": "Margin % =\nVAR Revenue = [Total Sales]\nVAR Cost = [Total Cost]\nRETURN DIVIDE(Revenue - Cost, Revenue)\n-- Revenue is computed once but used twice"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Prefer simple column filters in `CALCULATE` over `FILTER` on a whole table.",
+      "Measures, not calculated columns, for aggregations — they save memory.",
+      "Gaps in an unmarked Date table make time intelligence return blanks."
+    ],
+    "check": {
+      "q": "Which is cheaper: `CALCULATE([Total Sales], DimProduct[Color] = \"Red\")` or `CALCULATE([Total Sales], FILTER(DimProduct, DimProduct[Color] = \"Red\"))`?",
+      "a": "The first — a simple column filter; `FILTER` iterates every row of the table."
+    },
+    "watchOut": "Use `DIVIDE`, not `/` — `/` errors when the denominator is zero.",
+    "context": []
+  }
+]

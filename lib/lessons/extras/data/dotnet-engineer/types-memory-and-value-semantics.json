@@ -1,0 +1,199 @@
+[
+  {
+    "takeaways": [
+      "Every C# variable is either a value type or a reference type.",
+      "That choice decides what assigning, passing and comparing actually do.",
+      "Mistakes show up as changes that don't stick, or leak somewhere unexpected."
+    ],
+    "check": {
+      "q": "You pass a `Point` struct to a method that moves it. Why might the original not move?",
+      "a": "A struct is a value type, so the method received and moved a copy."
+    },
+    "context": [
+      {
+        "term": "Type",
+        "explain": "A type says what kind of data a variable holds and what you can do with it — `int` for whole numbers, `string` for text, `bool` for true/false. C# checks types when you compile, so you can't put text into an `int`.",
+        "code": "int age = 30;          // whole number\nstring name = \"Ana\";   // text\nbool active = true;    // true or false\n\nConsole.WriteLine($\"{name} is {age}, active: {active}\");\n// Ana is 30, active: True"
+      },
+      {
+        "term": "Hot loop",
+        "explain": "A loop that runs a huge number of times, often in performance-critical code. A small cost per iteration, like an extra memory allocation, gets multiplied millions of times and becomes noticeable.",
+        "code": "long total = 0;\nfor (int i = 0; i < 10_000_000; i++)\n{\n    total += i;   // runs ten million times — keep this cheap\n}\nConsole.WriteLine(total);   // 49999995000000"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Value types (numbers, `bool`, structs, enums) hold their data directly.",
+      "Assigning a value type copies the whole value.",
+      "Assigning a reference type copies the reference — both variables share one object."
+    ],
+    "check": {
+      "q": "`var a = new List<int>(); var b = a; b.Add(1);` — what is `a.Count`?",
+      "a": "`1`. `List<int>` is a reference type, so `a` and `b` point to the same list."
+    },
+    "watchOut": "`string` is a reference type even though it often behaves like a value.",
+    "context": [
+      {
+        "term": "Reference",
+        "explain": "A reference is like an address that tells C# where an object lives in memory. A reference-type variable stores that address, not the object itself, so copying the variable gives you a second address pointing at the same object.",
+        "code": "var a = new int[] { 1, 2, 3 };\nvar b = a;        // b gets the same address as a\nb[0] = 99;\nConsole.WriteLine(a[0]);   // 99 — one array, two variables"
+      },
+      {
+        "term": "Struct",
+        "explain": "A struct is a custom value type you define yourself, written like a class but with the `struct` keyword. Copying a struct copies all of its fields.",
+        "code": "var p1 = new Point { X = 1, Y = 2 };\nvar p2 = p1;     // full copy\np2.X = 50;\nConsole.WriteLine(p1.X);   // 1 — p1 is untouched\n\nstruct Point\n{\n    public int X;\n    public int Y;\n}"
+      },
+      {
+        "term": "Enum",
+        "explain": "An enum is a value type that gives names to a fixed set of numbers, so code reads `Status.Paid` instead of a mystery `2`.",
+        "code": "var s = Status.Paid;\nConsole.WriteLine(s);        // Paid\nConsole.WriteLine((int)s);   // 1\n\nenum Status\n{\n    Pending,   // 0\n    Paid,      // 1\n    Shipped    // 2\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Reference-type objects always live on the managed heap.",
+      "Value types live where they're declared — a local on the stack, a field inside its object.",
+      "The rule that matters: value types are copied, reference types are shared."
+    ],
+    "check": {
+      "q": "An `Order` class has an `int Quantity` field. Where does `Quantity` live?",
+      "a": "On the heap, inside the `Order` object — value types live wherever they're declared."
+    },
+    "watchOut": "\"Value types live on the stack\" is a myth — a value-type field of a class lives on the heap.",
+    "context": [
+      {
+        "term": "Stack",
+        "explain": "A small, fast area of memory each method call uses for its local variables. When the method returns, its slice of the stack is thrown away automatically — no cleanup needed.",
+        "code": "void Add()\n{\n    int a = 2;   // locals for this call\n    int b = 3;\n    Console.WriteLine(a + b);   // 5\n}   // a and b disappear here\n\nAdd();"
+      },
+      {
+        "term": "Managed heap",
+        "explain": "A larger area of memory where objects created with `new` live. \"Managed\" means .NET looks after it for you: objects stay there for as long as something still refers to them.",
+        "code": "var order = CreateOrder();      // the object outlives the method that made it\nConsole.WriteLine(order.Name);   // Laptop\n\nOrder CreateOrder()\n{\n    return new Order { Name = \"Laptop\" };   // allocated on the heap\n}\n\nclass Order\n{\n    public string Name = \"\";\n}"
+      },
+      {
+        "term": "Garbage collector (GC)",
+        "explain": "The part of .NET that frees heap memory for you. Every so often it finds objects nothing refers to any more and reclaims their space, so you never delete objects by hand.",
+        "code": "var list = new List<int> { 1, 2, 3 };\nlist = new List<int>();   // nothing refers to the first list now\n// the GC will reclaim the first list's memory later\n\nConsole.WriteLine(list.Count);   // 0"
+      },
+      {
+        "term": "Field",
+        "explain": "A variable that belongs to a class or struct rather than to a method. Each object gets its own copy of its fields, stored inside that object.",
+        "code": "var a = new Order { Quantity = 3 };\nvar b = new Order { Quantity = 7 };\nConsole.WriteLine(a.Quantity);   // 3 — each object has its own field\nConsole.WriteLine(b.Quantity);   // 7\n\nclass Order\n{\n    public int Quantity;   // a field\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Passing or assigning a struct creates a copy.",
+      "Use `ref` to change the caller's struct; `in` passes by reference read-only.",
+      "Small immutable values suit structs; entities with identity suit classes."
+    ],
+    "check": {
+      "q": "`Move(pt)` adds 10 to `p.X` inside the method. If `pt.X` was 1, what is it afterwards?",
+      "a": "Still `1` — `Move` changed its own copy. Only `MoveRef(ref pt)` changes the original."
+    },
+    "watchOut": "Forgetting a struct is copied: changes made inside a method silently vanish unless you pass it by `ref`.",
+    "context": [
+      {
+        "term": "Pass by value vs pass by reference",
+        "explain": "By default C# passes a method a copy of each argument (by value). Adding `ref` passes the caller's variable itself (by reference), so changes made in the method are visible to the caller.",
+        "code": "int n = 1;\nAddOne(n);\nConsole.WriteLine(n);   // 1 — the method got a copy\nAddOneRef(ref n);\nConsole.WriteLine(n);   // 2 — the method changed n itself\n\nvoid AddOne(int x)\n{\n    x++;\n}\n\nvoid AddOneRef(ref int x)\n{\n    x++;\n}"
+      },
+      {
+        "term": "Immutable",
+        "explain": "Immutable means it can't be changed after it's created. A `readonly struct` is immutable: its fields are fixed by the constructor, and to get a different value you create a new one.",
+        "code": "var price = new Money(10m);\n// price.Amount = 20m;   // compile error: Amount has no setter\nvar raised = new Money(price.Amount + 5m);   // make a new value instead\nConsole.WriteLine(raised.Amount);   // 15\n\npublic readonly struct Money\n{\n    public decimal Amount { get; }\n    public Money(decimal amount) => Amount = amount;\n}"
+      },
+      {
+        "term": "Identity",
+        "explain": "An object has identity when it is a particular thing, not just a value — customer #42 stays the same customer even if their name changes. Two equal amounts of money are interchangeable; two customers with the same name are not.",
+        "code": "var a = new Customer { Id = 42, Name = \"Ana\" };\nvar b = new Customer { Id = 43, Name = \"Ana\" };\nConsole.WriteLine(a == b);   // False — same name, different customers\n\nclass Customer\n{\n    public int Id;\n    public string Name = \"\";\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Boxing wraps a value type in a heap object so it can be used as `object`.",
+      "Unboxing needs an explicit cast to the exact original type.",
+      "Generic collections like `List<int>` avoid boxing; `ArrayList` boxes every value."
+    ],
+    "check": {
+      "q": "`object boxed = 42;` — what does `(long)boxed` do?",
+      "a": "Throws `InvalidCastException`. It was boxed as `int`, so unbox to `int` first, then convert to `long`."
+    },
+    "watchOut": "Boxing allocates a new heap object each time — costly inside a hot loop.",
+    "context": [
+      {
+        "term": "`object`",
+        "explain": "`object` is the base type of every C# type, so a variable of type `object` can hold anything. To put a value type like `int` into one, C# has to box it.",
+        "code": "object a = 42;         // boxed int\nobject b = \"hello\";    // string — already a reference type\nobject c = true;       // boxed bool\n\nConsole.WriteLine(a.GetType());   // System.Int32\nConsole.WriteLine(c.GetType());   // System.Boolean"
+      },
+      {
+        "term": "Explicit cast",
+        "explain": "Writing the target type in brackets, like `(int)x`, to tell the compiler \"treat this as an `int`\". It's required when the conversion could fail, and it throws at runtime if the value isn't really that type.",
+        "code": "object boxed = 42;\nint n = (int)boxed;      // explicit cast — works\nConsole.WriteLine(n);    // 42\n\nobject text = \"hi\";\nint bad = (int)text;     // InvalidCastException: a string isn't an int"
+      },
+      {
+        "term": "Generics",
+        "explain": "Generics let a class work with a type you choose when you use it, written in angle brackets: `List<int>`, `List<string>`. The collection stores that exact type, so an `int` stays an `int` — no boxing, and no casting when you read it back.",
+        "code": "var numbers = new List<int> { 1, 2, 3 };\nint first = numbers[0];        // no cast needed\nConsole.WriteLine(first + 1);  // 2\n\n// numbers.Add(\"four\");        // compile error: only ints allowed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`string` is a reference type, but immutable.",
+      "`==` on strings compares their text, so they feel like values.",
+      "Build big strings in loops with `StringBuilder`, not `+`."
+    ],
+    "check": {
+      "q": "`string s = \"hi\"; string t = s; t += \"!\";` — what is `s`?",
+      "a": "`\"hi\"`. `+=` built a new string for `t`; strings can't be changed in place."
+    },
+    "watchOut": "Using `+=` in a loop of thousands of items creates a new string every iteration.",
+    "context": [
+      {
+        "term": "Immutable string",
+        "explain": "Once created, a string's characters can never change. Methods like `ToUpper()` or `Replace()` return a brand-new string and leave the original alone, so you must use the returned value.",
+        "code": "string name = \"ana\";\nname.ToUpper();             // result thrown away\nConsole.WriteLine(name);    // ana\n\nname = name.ToUpper();      // keep the new string\nConsole.WriteLine(name);    // ANA"
+      },
+      {
+        "term": "`StringBuilder`",
+        "explain": "A class (in `System.Text`) holding a text buffer you can append to in place. You add pieces with `Append` and call `ToString()` once at the end, avoiding a new string per step.",
+        "code": "var sb = new StringBuilder();\nfor (int i = 1; i <= 3; i++)\n{\n    sb.Append(\"item\").Append(i).Append(' ');\n}\nConsole.WriteLine(sb.ToString());   // item1 item2 item3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A struct from a property or `List` indexer is a copy — change it, then write it back.",
+      "Make structs `readonly`, and unbox only to the exact original type.",
+      "`==` on two class instances checks reference equality unless overridden."
+    ],
+    "check": {
+      "q": "Why won't `points[0].X = 5;` compile when `points` is a `List<Point>` of structs?",
+      "a": "`points[0]` returns a copy, so the change would be lost. Copy it out, change it, assign it back."
+    },
+    "watchOut": "Two different objects with identical data are not `==` unless the class overrides equality.",
+    "context": [
+      {
+        "term": "Indexer",
+        "explain": "The `[ ]` access on a collection, like `list[0]`. On a `List<T>` it's really a method call that returns the item — so for a struct, you get a copy back, not the stored item.",
+        "code": "var scores = new List<int> { 10, 20 };\nint first = scores[0];   // indexer get\nscores[1] = 25;          // indexer set\nConsole.WriteLine(first + scores[1]);   // 35"
+      },
+      {
+        "term": "Reference equality",
+        "explain": "Checking whether two variables point to the very same object, rather than whether their contents match. It's the default meaning of `==` for classes.",
+        "code": "var a = new Box { Size = 1 };\nvar b = new Box { Size = 1 };\nvar c = a;\nConsole.WriteLine(a == b);   // False — two separate objects\nConsole.WriteLine(a == c);   // True — the same object\n\nclass Box\n{\n    public int Size;\n}"
+      },
+      {
+        "term": "Override",
+        "explain": "Replacing behaviour a type inherits with your own version. A class can override `Equals` (and the `==` operator) so instances count as equal when their data matches, as `string` does.",
+        "code": "var a = new Tag(\"vip\");\nvar b = new Tag(\"vip\");\nConsole.WriteLine(a.Equals(b));   // True — uses the override\n\nclass Tag\n{\n    public string Name;\n    public Tag(string name) => Name = name;\n    public override bool Equals(object? o) => o is Tag t && t.Name == Name;\n    public override int GetHashCode() => Name.GetHashCode();\n}"
+      }
+    ]
+  }
+]

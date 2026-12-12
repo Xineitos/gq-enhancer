@@ -1,0 +1,140 @@
+[
+  {
+    "takeaways": [
+      "Tracing renders tells you whether a component re-ran and with which values.",
+      "It shows which components re-render needlessly and slow things down.",
+      "It lets you predict a component's output from its props and state."
+    ],
+    "check": {
+      "q": "The screen shows old data after you update state. What's the first thing tracing renders tells you?",
+      "a": "Whether the component actually re-rendered, and with what values."
+    },
+    "context": [
+      {
+        "term": "Stale data",
+        "explain": "\"Stale\" means out of date: a value that was correct when it was read but has since changed somewhere else. The screen shows stale data when it's still drawn from an old copy.",
+        "code": "const item = { price: 10 };\nconst shownPrice = item.price; // copy read at this moment\n\nitem.price = 20;               // the real value changes later\nconsole.log(shownPrice);       // 10 — stale\nconsole.log(item.price);       // 20 — current"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A re-render is React calling your component function again, top to bottom.",
+      "It's not a page reload and not necessarily a visible change.",
+      "React diffs the new output and updates only what changed in the DOM."
+    ],
+    "check": {
+      "q": "A component re-renders but returns exactly the same JSX as before. What changes on screen?",
+      "a": "Nothing — React's diff finds no differences, so the DOM isn't touched."
+    },
+    "context": [
+      {
+        "term": "DOM",
+        "explain": "The Document Object Model: the browser's live version of the page, one object per element (`<p>`, `<button>`…). It's what the user actually sees. React keeps it in sync with what your components return.",
+        "code": "function App() {\n  // React turns this JSX into real DOM elements:\n  // one <div> containing one <p> and one <button>\n  return (\n    <div>\n      <p>Hello</p>\n      <button>OK</button>\n    </div>\n  );\n}"
+      },
+      {
+        "term": "Event handler",
+        "explain": "A function that runs when the user does something — a click, a keypress, typing. You pass it to an element as a prop like `onClick`. Because it's written inside the component, a new copy is created on every render.",
+        "code": "function App() {\n  function handleClick() {\n    console.log(\"clicked!\"); // runs on each click\n  }\n  return <button onClick={handleClick}>Click me</button>;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Re-render triggers: own state change, parent re-render, consumed context change, or a hook.",
+      "Children re-render whenever their parent does, by default.",
+      "New props alone don't cause a re-render — the parent re-rendering does."
+    ],
+    "check": {
+      "q": "`Parent` updates its own `count` state. `Child` only gets `value=\"static\"`. Does `Child` re-render?",
+      "a": "Yes — children re-render whenever their parent re-renders, even if their props didn't change."
+    },
+    "watchOut": "Unchanged props don't protect a child — it re-renders anyway unless you add `React.memo`.",
+    "context": [
+      {
+        "term": "State setter",
+        "explain": "The second item `useState` gives you, like `setCount`. Calling it with a new value is how you tell React the state changed — and that's what makes the component re-render.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"rendered with\", count);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}\n// Each click calls setCount → App renders again"
+      },
+      {
+        "term": "Context",
+        "explain": "A way to share a value with many components without passing it down as props. A component \"consumes\" a context by reading it with `useContext`, and re-renders whenever that value changes.",
+        "code": "const ThemeContext = createContext(\"light\");\n\nfunction Label() {\n  const theme = useContext(ThemeContext); // consumes the context\n  console.log(\"Label rendered with\", theme);\n  return <p>Theme: {theme}</p>;\n}\n\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  return (\n    <ThemeContext.Provider value={theme}>\n      <button onClick={() => setTheme(theme === \"light\" ? \"dark\" : \"light\")}>Switch</button>\n      <Label />\n    </ThemeContext.Provider>\n  );\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each render sees fixed state values that don't change mid-render.",
+      "Calling a setter schedules a new render; it doesn't change the current variable.",
+      "A handler reads state from the render it was created in."
+    ],
+    "check": {
+      "q": "`count` is 0. The handler logs `count`, calls `setCount(count + 1)`, then logs `count` again. What are the two logs?",
+      "a": "`0` and `0` — this render's `count` never changes; only the next render gets 1."
+    },
+    "watchOut": "Logging state right after calling its setter shows the old value — that's expected, not a bug.",
+    "context": [
+      {
+        "term": "Why a handler remembers its render's values",
+        "explain": "Each render runs your component function again, creating new local variables and new handlers. A handler keeps using the variables from the call that created it — a closure — so it sees that render's values, frozen.",
+        "code": "function render(count) {\n  return function handleClick() {\n    console.log(\"count is\", count);\n  };\n}\n\nconst handlerFromRender0 = render(0);\nconst handlerFromRender1 = render(1);\nhandlerFromRender0(); // count is 0\nhandlerFromRender1(); // count is 1"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Plug in the current props and state values.",
+      "Work out every expression in the function body, top to bottom.",
+      "Read the returned JSX — that's the render output."
+    ],
+    "check": {
+      "q": "`Message` gets `name=\"ana\"` and `count={5}`. What does it render?",
+      "a": "`<p>ANA: 10</p>` — `name.toUpperCase()` is `\"ANA\"` and `count * 2` is `10`."
+    },
+    "context": [
+      {
+        "term": "Synchronously",
+        "explain": "In order, one line after another, with nothing else running in between. The whole component body finishes before React moves on — no line is postponed until later.",
+        "code": "function Message(name, count) {\n  console.log(\"1: start\");\n  const doubled = count * 2;\n  console.log(\"2: doubled is\", doubled);\n  return name.toUpperCase() + \": \" + doubled;\n}\n\nconsole.log(\"3: result\", Message(\"jason\", 3));\n// 1: start\n// 2: doubled is 6\n// 3: result JASON: 6"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A re-render calls your function; it doesn't mean the DOM changes.",
+      "React diffs new output against old and updates only what changed.",
+      "Re-renders cost a little CPU, not a full page update."
+    ],
+    "check": {
+      "q": "A list of 10 items re-renders and only item 3's text changed. What does React touch in the real DOM?",
+      "a": "Just item 3's text — diffing finds the one difference and updates only that."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "`React.memo` skips a re-render when all props are shallowly equal to last time.",
+      "A new object or function prop breaks `memo`, even with identical content.",
+      "Only worth it for expensive, frequently re-rendered components with stable props."
+    ],
+    "check": {
+      "q": "`Child` is wrapped in `React.memo` and rendered as `<Child user={{ id: 1 }} />`. Does it skip re-renders?",
+      "a": "No — `{ id: 1 }` is a new object every render, so the shallow comparison fails."
+    },
+    "watchOut": "Don't wrap everything in `memo` — the prop comparison has its own cost and rarely pays off for cheap components.",
+    "context": [
+      {
+        "term": "Shallowly equal",
+        "explain": "Comparing two sets of props one level deep: each prop is checked with `===`. Numbers and strings compare by value, but objects and functions compare by reference — two separately created objects are never equal, even if they look the same.",
+        "code": "function shallowEqual(a, b) {\n  const keys = Object.keys(a);\n  return keys.length === Object.keys(b).length &&\n    keys.every(k => a[k] === b[k]);\n}\n\nconsole.log(shallowEqual({ name: \"Jason\" }, { name: \"Jason\" })); // true\nconsole.log(shallowEqual({ user: { id: 1 } }, { user: { id: 1 } })); // false — two different objects"
+      },
+      {
+        "term": "`useMemo` and `useCallback`",
+        "explain": "Hooks that keep the same value between renders until their dependencies change. `useMemo` caches a computed value (like an object); `useCallback` caches a function. They give `memo` children the same references each render.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  const square = useMemo(() => count * count, [count]);   // a cached value\n  const add = useCallback(() => setCount(c => c + 1), []); // a cached function\n  return <button onClick={add}>{count} squared is {square}</button>;\n}"
+      }
+    ]
+  }
+]

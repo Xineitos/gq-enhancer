@@ -1,0 +1,170 @@
+[
+  {
+    "takeaways": [
+      "Entra ID answers \"who are you?\" for every pipeline and user.",
+      "RBAC answers \"what are you allowed to do?\".",
+      "Managed identities let pipelines reach data with no stored passwords or keys."
+    ],
+    "check": {
+      "q": "An analyst should read the curated zone but not write to raw. Which half of the system decides that: Entra ID or RBAC?",
+      "a": "RBAC — Entra ID proves who the analyst is; RBAC decides what they may do."
+    },
+    "context": [
+      {
+        "term": "Identity",
+        "explain": "The account something uses to prove who it is — a person signing in, or a program like a pipeline. Azure checks the identity first, then checks what that identity is allowed to touch.",
+        "example": "You sign in as ana@contoso.com — that is your identity. A Data Factory pipeline also has an identity of its own, so storage can tell \"the pipeline is asking\" apart from \"Ana is asking\" and grant each different access."
+      },
+      {
+        "term": "RBAC (Role-Based Access Control)",
+        "explain": "Instead of granting permissions one by one, you hand out named roles (like Reader) that bundle a set of permissions. Whoever holds the role gets everything in it.",
+        "example": "The team has 12 analysts. Rather than ticking \"read blob\", \"list blob\" and so on for each person, you give the Analysts group the Storage Blob Data Reader role once. A new hire added to the group gets the same read access automatically."
+      },
+      {
+        "term": "403 error",
+        "explain": "An HTTP status code meaning \"Forbidden\": the service knows who you are, but you aren't allowed to do this. It's different from 401, which means it couldn't confirm who you are at all.",
+        "example": "Bo signs in successfully, then tries to open a file in the lake. Storage recognises Bo but finds no role allowing him to read blobs, so it answers 403 AuthorizationPermissionMismatch instead of the file."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A security principal is anything you can grant access to.",
+      "Managed identities: Azure creates and rotates the credentials, so no secrets in code.",
+      "System-assigned dies with its resource; user-assigned is standalone and shareable."
+    ],
+    "check": {
+      "q": "Three Function Apps must all use the same identity. System-assigned or user-assigned?",
+      "a": "User-assigned — it's a standalone resource you can attach to many services; system-assigned belongs to one resource."
+    },
+    "watchOut": "Delete a resource and its system-assigned identity goes with it — and any access granted to it.",
+    "context": [
+      {
+        "term": "Service principal / app registration",
+        "explain": "An app registration is how you tell Entra ID about an application. The service principal is that application's identity in your tenant — the thing you actually grant roles to. Unlike a managed identity, you usually manage its secret yourself.",
+        "example": "A reporting tool hosted outside Azure needs to read your lake. You register it in Entra ID, which creates a service principal with a client secret. The tool signs in with that secret, and you must replace it before it expires."
+      },
+      {
+        "term": "Credentials and rotation",
+        "explain": "Credentials are whatever proves an identity — a password, key or certificate. Rotation means replacing them regularly so a leaked one stops working. With managed identities Azure does this for you, so nobody ever sees or stores the secret.",
+        "example": "A storage key pasted into a config file in 2023 still works today if nobody rotated it, and anyone who copied the file can use it. A managed identity's token is short-lived and renewed by Azure, so there is nothing to leak."
+      },
+      {
+        "term": "`DefaultAzureCredential`",
+        "explain": "A helper from the Azure SDK that tries several sign-in methods in order and uses the first that works. In Azure it finds the managed identity; on your laptop it uses your `az login`. The same code works in both places.",
+        "code": "from azure.identity import DefaultAzureCredential\n\ncred = DefaultAzureCredential()\n# In Azure  -> signs in as the resource's managed identity\n# Laptop    -> signs in as you (from `az login`)\ntoken = cred.get_token(\"https://storage.azure.com/.default\")\nprint(token.expires_on)  # tokens are short-lived; the SDK renews them"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A role assignment = who (principal) + what (role) + where (scope).",
+      "Scope hierarchy: management group > subscription > resource group > resource.",
+      "Owner can grant access; Contributor can manage but not grant; Reader only views."
+    ],
+    "check": {
+      "q": "You assign Reader on resource group `rg-data`. Can that identity view a storage account inside it?",
+      "a": "Yes — assignments are inherited by everything below the scope they're made at."
+    },
+    "watchOut": "Contributor can't give anyone else access — only Owner (or an access-admin role) can.",
+    "context": [
+      {
+        "term": "Scope",
+        "explain": "The level in Azure where a role assignment applies. It can be a whole subscription, one resource group, or a single resource. The wider the scope, the more resources the role reaches.",
+        "example": "Giving Reader at subscription scope lets someone view all 40 resource groups in it. Giving the same role on just the lakeprod storage account lets them view that one account and nothing else."
+      },
+      {
+        "term": "Subscription and resource group",
+        "explain": "A subscription is a billing and access boundary that holds Azure resources. A resource group is a folder inside a subscription that groups related resources so they can be managed, secured and deleted together.",
+        "example": "The \"Data-Prod\" subscription holds two resource groups: rg-data (a storage account, a Data Factory, a SQL database) and rg-monitoring (dashboards). Deleting rg-monitoring removes the dashboards but leaves rg-data untouched."
+      },
+      {
+        "term": "Role definition",
+        "explain": "The list of actions a role allows, such as \"read storage account settings\" or \"write blobs\". Azure ships built-in roles; a role assignment points at one of these definitions.",
+        "code": "# Show which actions the built-in Reader role allows\naz role definition list --name \"Reader\" \\\n  --query \"[].permissions[].actions\" -o tsv\n# */read   -> read anything, change nothing"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Control-plane roles manage the resource: create, configure, delete.",
+      "Data-plane roles grant access to the data inside the resource.",
+      "Contributor on a storage account still can't read its blobs via Entra ID."
+    ],
+    "check": {
+      "q": "A user is Owner of a Key Vault but gets denied reading a secret. Why?",
+      "a": "Owner is a control-plane role. Reading secrets needs a data-plane role such as Key Vault Secrets User."
+    },
+    "watchOut": "`403 AuthorizationPermissionMismatch` with Contributor almost always means a missing data-plane role.",
+    "context": [
+      {
+        "term": "Control plane vs data plane",
+        "explain": "Two separate doors on every Azure service. The control plane is the management door (settings, creating, deleting). The data plane is the door to what's stored inside (files, secrets, rows). Each door has its own roles.",
+        "example": "Think of a warehouse. The facilities manager (control plane) can repaint it, change the locks or knock it down, but has no key to open the boxes. A stock picker (data plane) can open boxes but can't change the building."
+      },
+      {
+        "term": "Blob / ADLS Gen2",
+        "explain": "A blob is a file stored in Azure Storage. ADLS Gen2 (Azure Data Lake Storage) is Azure Storage with real folders turned on, built for big analytics workloads. Both use the same Storage Blob Data roles.",
+        "example": "The file raw/sales/2024-05-01.csv in the lakeprod account is one blob. With ADLS Gen2, raw and sales are real folders you can rename or secure as a unit."
+      },
+      {
+        "term": "Key Vault",
+        "explain": "An Azure service for storing secrets, keys and certificates safely. Apps fetch a secret at runtime instead of keeping it in their code or config.",
+        "example": "A pipeline needs a partner's API key. It's saved once in Key Vault as \"partner-api-key\". The pipeline's managed identity has Key Vault Secrets User, so it reads the key at runtime and nobody pastes it into a config file."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Grant the smallest role at the narrowest scope that does the job.",
+      "Assign roles to groups, not individual users.",
+      "Debug access: right principal, right role type, right scope, then wait for propagation."
+    ],
+    "check": {
+      "q": "You add the correct data-plane role and it still fails seconds later. What's the likely cause?",
+      "a": "Propagation — new role assignments can take a few minutes to take effect."
+    },
+    "watchOut": "Granting the role to the system-assigned identity when the service actually uses a user-assigned one (or the reverse).",
+    "context": [
+      {
+        "term": "Least privilege",
+        "explain": "The security rule of giving each identity only the access it needs, and nothing extra. If that identity is ever misused, the damage is limited to that small slice.",
+        "example": "An ingest function only reads files from one storage account. Least privilege means Storage Blob Data Reader on that account — not Contributor on the whole subscription, which would also let it delete databases."
+      },
+      {
+        "term": "Propagation",
+        "explain": "The delay while a change spreads through Azure's systems. A role assignment is saved instantly, but services may keep using cached permissions for a few minutes.",
+        "example": "At 10:00 you grant Storage Blob Data Reader. The pipeline run at 10:01 still gets 403. The run at 10:06 succeeds — nothing was wrong except the wait."
+      },
+      {
+        "term": "POSIX-style ACLs",
+        "explain": "An Access Control List is a per-folder or per-file permission list. POSIX-style means read, write and execute for an owner, a group and everyone else, like on Linux. In ADLS Gen2 they let you secure individual folders.",
+        "example": "Both teams have no lake-wide role. The ACL on /curated gives the Analysts group read and execute; the ACL on /raw gives only the Engineers group read, write and execute. Analysts can browse curated data but can't even list /raw."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use managed identities, not storage keys or SAS tokens in configs.",
+      "Owner or Contributor doesn't imply data access.",
+      "A recreated resource gets a new system-assigned identity; old assignments don't follow."
+    ],
+    "check": {
+      "q": "A Function App is deleted and recreated with the same name. Do its old role assignments still work?",
+      "a": "No — it gets a new system-assigned identity, so the roles must be assigned again."
+    },
+    "watchOut": "Subscription-wide roles \"to make it work\" quietly expose every resource in that subscription.",
+    "context": [
+      {
+        "term": "SAS token",
+        "explain": "A Shared Access Signature is a signed string added to a storage URL that grants access to whoever holds it, until it expires. It isn't tied to an identity, so a leaked token works for anyone.",
+        "example": "https://lakeprod.blob.core.windows.net/raw/file.csv?sv=2022-11-02&se=2025-01-31&sp=r&sig=... — anyone with this link can read file.csv until 31 January 2025, and Azure can't tell who used it."
+      },
+      {
+        "term": "Storage account key",
+        "explain": "A master key for a storage account that gives full access to all its data. Anyone holding it bypasses RBAC entirely, which is why storing it in configs is a trap.",
+        "example": "A key is copied into a pipeline config in a shared repo. A contractor who later leaves the project still has a copy and can read, overwrite or delete every file in the account until someone regenerates the key."
+      }
+    ]
+  }
+]

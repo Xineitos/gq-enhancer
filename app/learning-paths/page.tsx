@@ -230,7 +230,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
 
       {/* No domain picked: one card per skill domain. */}
       {!openDomain && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
           {visibleDomains.map((domain, i) => {
             const keys = [
               ...domain.areas.flatMap((a) => a.topics.map((t) => `${t.link?.subject ?? active.id}/${t.link?.slug ?? t.slug}`)),
@@ -325,7 +325,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                 {area.notCovered && <NotCoveredBadge />}
               </div>
               {/* Cards in study order, numbered. */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
                 {(() => {
                   const extras = area.extras.filter((l) => getTopicBySlug(l.subject, l.slug));
                   const count = area.topics.length + extras.length;
@@ -434,9 +434,10 @@ function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    // The whole page — title included — is the zoom root, so nothing is left behind when it zooms.
+    <div key={viewKey ?? activeId} data-zoom-root className="zoom-enter max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
       {!hideTabs && <PathSwitcher tabs={tabs} activeId={activeId} />}
-      <div key={viewKey ?? activeId} data-zoom-root className="zoom-enter">
+      <div>
         {children}
       </div>
     </div>

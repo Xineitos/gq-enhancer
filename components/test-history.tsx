@@ -1,0 +1,126 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+export interface HistoryRow {
+  key: string;
+  kind: "Topic" | "Master";
+  title: string;
+  /** Path label (or subject) the test belongs to */
+  sub: string;
+  score: number;
+  total: number;
+  /** ISO date */
+  at: string;
+}
+
+const PAGE = 20;
+const tone = (p: number) => (p === 100 ? "text-success" : p >= 80 ? "text-warning" : "text-danger");
+
+/** Every test the student has taken, newest first: search, filter by type, and load 20 at a time. */
+export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState<"all" | "Topic" | "Master">("all");
+  const [shown, setShown] = useState(PAGE);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter((r) => (kind === "all" || r.kind === kind) && (!needle || `${r.title} ${r.sub}`.toLowerCase().includes(needle)));
+  }, [rows, q, kind]);
+  const visible = filtered.slice(0, shown);
+
+  return (
+    <section className="rounded-[22px] border border-line bg-panel p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[15px] font-semibold text-ink">Test history</h2>
+          <p className="text-[12px] text-ink-muted mt-0.5">Every test you&apos;ve taken, newest first.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setShown(PAGE);
+            }}
+            placeholder="Search tests"
+            aria-label="Search tests"
+            className="h-9 w-56 px-3.5 rounded-full border border-line bg-panel text-[13px] text-ink placeholder:text-ink-soft focus:outline-none focus:border-primary"
+          />
+          <div className="inline-flex rounded-full bg-tint p-0.5 text-[12px]" role="tablist" aria-label="Test type">
+            {(["all", "Topic", "Master"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                onClick={() => {
+                  setKind(k);
+                  setShown(PAGE);
+                }}
+                className={`h-8 px-3.5 rounded-full transition-colors ${kind === k ? "bg-panel text-ink font-semibold shadow-sm" : "text-ink-muted hover:text-ink"}`}
+              >
+                {k === "all" ? "All" : k}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="mt-5 text-[13px] text-ink-muted">{rows.length === 0 ? "No tests taken yet." : "No tests match."}</p>
+      ) : (
+        <>
+          <div className="mt-5 hidden sm:grid grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 px-3 pb-2 text-[11px] text-ink-soft border-b border-line">
+            <span>Test</span>
+            <span>Path</span>
+            <span className="text-right">Score</span>
+            <span className="text-right">Date</span>
+          </div>
+          <ul>
+            {visible.map((r) => {
+              const p = Math.round((r.score / Math.max(1, r.total)) * 100);
+              return (
+                <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 items-center px-3 py-2.5 border-b border-line last:border-0">
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-7 h-7 shrink-0 rounded-[8px] inline-flex items-center justify-center text-[10px] font-semibold ${
+                        r.kind === "Master" ? "bg-primary text-on-solid" : "bg-tint text-ink-muted"
+                      }`}
+                      title={`${r.kind} test`}
+                    >
+                      {r.kind === "Master" ? "M" : "T"}
+                    </span>
+                    <span className="text-[13px] text-ink truncate">{r.title}</span>
+                  </span>
+                  <span className="hidden sm:block text-[12px] text-ink-muted truncate">{r.sub}</span>
+                  <span className={`text-right text-[13px] font-semibold tabular-nums ${tone(p)}`}>
+                    {p}% <span className="font-normal text-ink-soft">({r.score}/{r.total})</span>
+                  </span>
+                  <span className="hidden sm:block text-right text-[12px] text-ink-soft">
+                    {new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 flex items-center justify-between text-[12px] text-ink-muted">
+            <span>
+              Showing {visible.length} of {filtered.length}
+            </span>
+            {visible.length < filtered.length && (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + PAGE)}
+                className="h-8 px-4 rounded-full border border-line text-ink hover:bg-subtle transition-colors"
+              >
+                Show {Math.min(PAGE, filtered.length - visible.length)} more
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

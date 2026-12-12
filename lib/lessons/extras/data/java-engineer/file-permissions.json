@@ -1,0 +1,126 @@
+[
+  {
+    "takeaways": [
+      "Permissions decide who can read, change or run each file.",
+      "They protect secrets and cause the common \"Permission denied\" error.",
+      "`chmod +x` makes scripts runnable; `chmod 600` locks down credentials."
+    ],
+    "check": {
+      "q": "A file holds database credentials. Which `chmod` lets only its owner read and write it?",
+      "a": "`chmod 600` — `rw-` for the owner, nothing for group or others."
+    },
+    "context": [
+      {
+        "term": "Service account",
+        "explain": "A user account created for a program rather than a person — e.g. `appuser` runs the Java app. Giving it its own account limits what the app can touch if it's compromised.",
+        "code": "# on the server, the Java app runs as appuser, not as a person:\nps -o user,cmd -C java\n# USER     CMD\n# appuser  java -jar /opt/app/app.jar"
+      },
+      {
+        "term": "\"Permission denied\"",
+        "explain": "The error you get when your user lacks the permission an action needs — reading a protected file, running a script without the execute bit, writing into someone else's folder.",
+        "code": "echo 'echo hi' > run.sh\n./run.sh          # bash: ./run.sh: Permission denied\nchmod +x run.sh\n./run.sh          # hi"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The first character is the type: `-` file, `d` directory, `l` link.",
+      "Then three `rwx` groups: owner, group, others.",
+      "On a directory, `r` lists it and `x` lets you enter it."
+    ],
+    "check": {
+      "q": "What does `drwxr-x---` tell you?",
+      "a": "A directory: owner has full access, group can list and enter it, others get nothing."
+    },
+    "context": [
+      {
+        "term": "Owner, group, others",
+        "explain": "Every file has one owner (a user) and one group. \"Others\" is everyone else. Each of the three gets its own set of `rwx` permissions.",
+        "code": "touch report.txt\nchmod 640 report.txt\nls -l report.txt | cut -d' ' -f1   # -rw-r-----\n# owner: rw-   group: r--   others: ---"
+      },
+      {
+        "term": "Execute (`x`)",
+        "explain": "For a file, `x` means it can be run as a program. For a directory it means you can enter it (`cd` into it) and reach the files inside.",
+        "code": "mkdir box && touch box/f.txt\nchmod 644 box          # r but no x on the directory\ncd box                 # bash: cd: box: Permission denied\nchmod 755 box\ncd box && ls           # f.txt"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`r` = 4, `w` = 2, `x` = 1; add them per group.",
+      "Three digits: owner, group, others.",
+      "755 for scripts and folders, 644 for files, 600 for private files."
+    ],
+    "check": {
+      "q": "What permission string does `chmod 640` give?",
+      "a": "`rw-r-----` — 6 (4+2) for owner, 4 for group, 0 for others."
+    },
+    "context": [
+      {
+        "term": "Octal",
+        "explain": "A number system using digits 0–7. Each digit fits exactly one `rwx` group, because the largest combination, 4 + 2 + 1, is 7.",
+        "code": "touch a b c\nchmod 754 a; ls -l a | cut -d' ' -f1   # -rwxr-xr--\nchmod 600 b; ls -l b | cut -d' ' -f1   # -rw-------\nchmod 711 c; ls -l c | cut -d' ' -f1   # -rwx--x--x"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Symbolic mode changes specific bits without restating everything.",
+      "Who: `u`, `g`, `o`, `a`; operator: `+`, `-`, `=`.",
+      "`chmod +x` with no \"who\" adds execute for everyone."
+    ],
+    "check": {
+      "q": "A file is `rw-rw-r--`. What is it after `chmod g-w,o=`?",
+      "a": "`rw-r-----` — the group loses write, and `o=` sets others to nothing."
+    },
+    "context": [
+      {
+        "term": "`+`/`-` vs `=`",
+        "explain": "`+` and `-` add or remove only the listed permissions and leave the rest alone. `=` sets that group to exactly what you list, wiping anything else.",
+        "code": "touch f; chmod 666 f                    # -rw-rw-rw-\nchmod g-w f; ls -l f | cut -d' ' -f1    # -rw-r--rw-\nchmod o=r f; ls -l f | cut -d' ' -f1    # -rw-r--r--"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`chown user:group` changes owner and group; `-R` recurses.",
+      "Changing ownership usually needs `sudo`.",
+      "`umask` removes permissions from new files: with 022, files get 644, folders 755."
+    ],
+    "check": {
+      "q": "With `umask 077`, what permissions does a new file get?",
+      "a": "`rw-------` (600) — 666 minus 077 leaves read and write for the owner only."
+    },
+    "context": [
+      {
+        "term": "`sudo`",
+        "explain": "\"Superuser do\" — runs one command with administrator (root) rights. Needed for system-level changes such as giving a file to another user.",
+        "code": "touch app.jar\nchown root app.jar        # chown: changing ownership of 'app.jar': Operation not permitted\nsudo chown root app.jar   # works — asks for your password, then runs as root"
+      },
+      {
+        "term": "`umask`",
+        "explain": "A mask of permissions to take away from every new file and folder you create. New files start from 666 and folders from 777, minus the mask.",
+        "code": "umask 077\ntouch secret.txt; mkdir private\nls -ld secret.txt private | cut -d' ' -f1\n# drwx------   (private)\n# -rw-------   (secret.txt)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`chmod 777` lets anyone change the file — never in production.",
+      "A script without `x` fails even for its owner; `bash script.sh` works around it.",
+      "`umask` subtracts permissions; it doesn't set them."
+    ],
+    "check": {
+      "q": "You own `deploy.sh` but `./deploy.sh` says \"Permission denied\". Why, and what are two fixes?",
+      "a": "The execute bit is missing. Run `chmod +x deploy.sh`, or run it with `bash deploy.sh`."
+    },
+    "watchOut": "`chmod 777` makes the error go away by letting anyone rewrite the file — fix the owner or group instead.",
+    "context": [
+      {
+        "term": "Why 777 is a security hole",
+        "explain": "777 gives every user on the machine write access. Any compromised account or process could change the file — for a script that runs as a service, that means running an attacker's code.",
+        "code": "touch deploy.sh; chmod 777 deploy.sh\nls -l deploy.sh | cut -d' ' -f1   # -rwxrwxrwx  ← anyone can edit and run it\nchmod 750 deploy.sh\nls -l deploy.sh | cut -d' ' -f1   # -rwxr-x---  ← owner edits, group runs"
+      }
+    ]
+  }
+]

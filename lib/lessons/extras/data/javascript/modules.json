@@ -1,0 +1,154 @@
+[
+  {
+    "takeaways": [
+      "Modules split code into files that import only what they need.",
+      "Bundlers use named exports to drop unused code (tree-shaking).",
+      "`import()` lets a page's code load only when it's visited."
+    ],
+    "check": {
+      "q": "How does `React.lazy` keep a rarely visited page from slowing the first load?",
+      "a": "It uses dynamic `import()`, so that page's code goes in a separate chunk loaded only when needed."
+    },
+    "context": [
+      {
+        "term": "Bundler",
+        "explain": "A build tool (like Webpack or Vite) that takes all your module files and combines them into a few optimised files the browser can download quickly.",
+        "example": "Your app has 300 small files. Without a bundler the browser would request all 300 separately. Vite combines them into, say, 3 files — one shared, two for separate pages — so the page loads with a handful of downloads."
+      },
+      {
+        "term": "Tree-shaking",
+        "explain": "A bundler step that removes exported code nobody imports, so it never reaches the user. Like shaking a tree so dead leaves fall off.",
+        "example": "A `utils.js` file exports 20 functions, but your app only imports `formatDate`. Tree-shaking keeps `formatDate` and drops the other 19 from the final bundle, so users download less."
+      },
+      {
+        "term": "Chunk / code-splitting",
+        "explain": "Code-splitting means breaking the bundle into separate files (chunks) that load at different times, instead of one huge file up front.",
+        "example": "The admin settings page is visited by 1 in 100 users. Split into its own chunk, the other 99 never download it; the 1 who opens it gets it fetched at that moment."
+      },
+      {
+        "term": "Static analysis",
+        "explain": "Working out facts about code by reading it, without running it. Plain `import` / `export` lines can be read this way, so tools know exactly what is used.",
+        "example": "A tool reads `import { add } from \"./math.js\"` and knows, without running anything, that only `add` is used from `math.js`. But with `import(fileName)`, where `fileName` is a variable, the tool can't know which file loads until the code actually runs."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A module can have many named exports.",
+      "Import them by exact name inside `{ }`; rename with `as`.",
+      "Named exports can be tree-shaken when unused."
+    ],
+    "check": {
+      "q": "`math.js` exports `add`. What happens with `import { Add } from './math.js'`?",
+      "a": "It fails — named imports must match the exported name exactly, including capitals."
+    },
+    "watchOut": "Named imports need the exact name; use `as` if you want a different local name.",
+    "context": [
+      {
+        "term": "Export / import",
+        "explain": "`export` marks what a file shares with other files. `import` pulls those shared things into another file. Anything not exported stays private to its file.",
+        "example": "`greet.js` contains `export function greet(name) {…}` and a plain `const secret = 42`. In `app.js`, `import { greet } from \"./greet.js\"` works and `greet(\"Ana\")` can be called. `import { secret }` fails — it was never exported, so it stays private to `greet.js`."
+      },
+      {
+        "term": "Binding",
+        "explain": "A name connected to a value. Each exported name — a constant, function or class — is a binding other files can import.",
+        "example": "`shapes.js` writes `export const SIDES = 4`, `export function area(w, h) {…}` and `export class Square {}`. That's three bindings — `SIDES`, `area` and `Square` — and another file can import any of them by those exact names."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each module can have one default export.",
+      "Import it without braces, under any name you like.",
+      "Default and named exports can live in the same file."
+    ],
+    "check": {
+      "q": "In `import User, { VERSION } from './user.js'`, which import is the default?",
+      "a": "`User` — no braces. `VERSION` is a named import, so it's in `{ }`."
+    },
+    "watchOut": "Putting a default import in braces, `import { User }`, looks for a named export instead.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "A module runs once, the first time it's imported.",
+      "Every importer shares that same instance — a singleton.",
+      "Exports are live: importers see updated values."
+    ],
+    "check": {
+      "q": "`a.js` calls `increment()`. Then `b.js` calls `getCount()`. Why is it `1`, not `0`?",
+      "a": "Both import the same single instance of `counter.js`, so they share one `count`."
+    },
+    "watchOut": "Module-level variables are shared by every file that imports them — not copied per file.",
+    "context": [
+      {
+        "term": "Evaluated",
+        "explain": "Run. Evaluating a module means executing its top-level code — creating its variables and functions. That happens once; later imports reuse the result.",
+        "example": "`config.js` starts with `console.log(\"config running\")`. Both `header.js` and `footer.js` import from it. When the app starts, \"config running\" is printed once, not twice: the first import runs the file, the second reuses the result."
+      },
+      {
+        "term": "Singleton",
+        "explain": "Something that exists exactly once in the whole app, so everyone using it gets the same copy.",
+        "example": "An app has one `settings.js` module holding `theme = \"dark\"`. The header and the sidebar both import it. When the user switches to light mode, both see the change, because there was only ever one `settings` instance."
+      },
+      {
+        "term": "Live binding",
+        "explain": "An import isn't a snapshot copy — it stays connected to the exporting module's variable, so when that variable changes, the importer sees the new value.",
+        "example": "`counter.js` has `export let count = 0` and `export function increment() { count++ }`. `main.js` imports both, logs `count` → `0`, calls `increment()`, then logs `count` again → `1`. The import followed the change instead of keeping the old value."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`import()` loads a module later and returns a Promise.",
+      "It can be called anywhere, not just at the top of a file.",
+      "It powers lazy loading and `React.lazy`."
+    ],
+    "check": {
+      "q": "Why does `loadEditor` need `await` before `import('./Editor.js')`?",
+      "a": "`import()` returns a Promise — the module arrives later, so you wait for it."
+    },
+    "watchOut": "`import()` gives a Promise of the module, not the module itself.",
+    "context": [
+      {
+        "term": "Lazy loading",
+        "explain": "Loading something only when it's first needed rather than at start-up. It makes the first page load faster.",
+        "example": "A blog's rich-text editor is 500 KB but only authors use it. With lazy loading, readers never download it; when an author clicks \"Write\", the editor's code is fetched then, adding a short delay just for them."
+      },
+      {
+        "term": "Top level",
+        "explain": "Code that isn't inside any function or block — the outermost layer of a file. Normal `import` statements must be there; `import()` can go anywhere.",
+        "example": "`import { a } from \"./a.js\"` must be written at the top level — outside every function and block. But inside a click handler you can write `const { b } = await import(\"./b.js\")`, because `import()` works anywhere."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A module can re-export another module's exports directly.",
+      "A barrel file (`index.ts`) re-exports a whole folder in one place.",
+      "Barrels tidy imports but can slow bundlers if overused."
+    ],
+    "check": {
+      "q": "With a barrel in `components/index.ts`, how do you import `Button` and `Input`?",
+      "a": "`import { Button, Input } from '@/components'` — one import from the folder instead of one per file."
+    },
+    "watchOut": "Importing one thing from a big barrel can make the bundler process every re-exported module.",
+    "context": [
+      {
+        "term": "Public API",
+        "explain": "The parts of some code that others are meant to use. Whatever the barrel re-exports is the folder's public API; everything else is internal.",
+        "code": "// components/index.ts\nexport { Button } from \"./Button\"; // public — others may use it\n// helpers.ts isn't re-exported, so it stays internal to the folder"
+      },
+      {
+        "term": "`@/` path alias",
+        "explain": "A shortcut set up in the project's config so `@/` means \"the project's source root\". It saves writing long relative paths like `../../../components`.",
+        "code": "// Without the alias, from a deeply nested file:\nimport { Button } from \"../../../components\";\n// With it — same folder, from anywhere:\nimport { Button } from \"@/components\";"
+      },
+      {
+        "term": "`export *`",
+        "explain": "Re-exports every named export of another module in one line, without listing them.",
+        "example": "`Card.ts` exports `Card` and `CardTitle`. In `components/index.ts`, the one line `export * from \"./Card\"` re-exports both, so other files can write `import { Card, CardTitle } from \"@/components\"`."
+      }
+    ]
+  }
+]

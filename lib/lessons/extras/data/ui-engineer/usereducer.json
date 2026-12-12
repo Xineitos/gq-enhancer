@@ -1,0 +1,159 @@
+[
+  {
+    "takeaways": [
+      "Scattered `useState` calls get hard to keep in sync when values change together.",
+      "`useReducer` puts every state change in one function.",
+      "Updates become predictable, testable and easy to follow."
+    ],
+    "check": {
+      "q": "A fetch component has `isLoading`, `data` and `error` in three `useState` calls. What impossible combination can happen?",
+      "a": "e.g. `isLoading` true and `error` set at once — nothing forces them to change together. A reducer sets them in one step."
+    },
+    "context": [
+      {
+        "term": "State",
+        "explain": "Data a component remembers between renders — a counter's value, a form's fields, a cart's items. When state changes, React re-renders the component to show the new value.",
+        "code": "// state is a snapshot of \"what the UI should show right now\"\nlet state = { items: [], isSubmitting: false };\nstate = { ...state, isSubmitting: true };\nconsole.log(state); // { items: [], isSubmitting: true }"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A reducer is a pure function: `(state, action) => newState`.",
+      "An action is a plain object with a `type` and optional `payload`.",
+      "`dispatch(action)` runs the reducer and re-renders with the result."
+    ],
+    "check": {
+      "q": "State is `{ count: 4 }`. What does `counterReducer` return for `{ type: \"decrement\" }`?",
+      "a": "`{ count: 3 }` — a new object, built from the old state."
+    },
+    "watchOut": "Calling `fetch` or changing a variable outside the reducer from inside it — reducers only calculate.",
+    "context": [
+      {
+        "term": "Pure function",
+        "explain": "A function whose result depends only on its inputs and that changes nothing outside itself. Same inputs, same output, every time — which is what makes reducers predictable.",
+        "code": "const add = (a, b) => a + b;          // pure\nconsole.log(add(2, 3), add(2, 3));    // 5 5\n\nlet total = 0;\nconst addToTotal = (n) => (total += n); // impure: changes outside state\nconsole.log(addToTotal(2), addToTotal(2)); // 2 4 — same input, different result"
+      },
+      {
+        "term": "Reducer without React",
+        "explain": "A reducer is plain JavaScript, so you can call it directly. `dispatch` just does this for you and re-renders with the result.",
+        "code": "function counterReducer(state, action) {\n  switch (action.type) {\n    case \"increment\": return { count: state.count + 1 };\n    case \"reset\":     return { count: 0 };\n    default: throw new Error(\"Unknown action: \" + action.type);\n  }\n}\nlet state = { count: 0 };\nstate = counterReducer(state, { type: \"increment\" });\nstate = counterReducer(state, { type: \"increment\" });\nconsole.log(state); // { count: 2 }\ncounterReducer(state, { type: \"oops\" }); // Error: Unknown action: oops"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useState` for simple, independent values.",
+      "`useReducer` when values change together or the next state depends on the last.",
+      "`dispatch` is stable across renders — safe to pass down."
+    ],
+    "check": {
+      "q": "A single dark-mode toggle. `useState` or `useReducer`?",
+      "a": "`useState` — it's one simple, independent value with no complex update logic."
+    },
+    "context": [
+      {
+        "term": "Unit test",
+        "explain": "A small automated check that one function gives the right output for a given input. Reducers are easy to unit test because you just call them — no rendering needed.",
+        "code": "const reducer = (s, a) => a.type === \"add\" ? { n: s.n + a.by } : s;\n\nconst result = reducer({ n: 1 }, { type: \"add\", by: 2 });\nconsole.assert(result.n === 3, \"add should sum\");\nconsole.log(result.n === 3 ? \"test passed\" : \"test failed\"); // test passed"
+      },
+      {
+        "term": "Dependency array",
+        "explain": "The list at the end of `useEffect`, `useCallback` or `useMemo` telling React when to re-run. A value that never changes (like `dispatch`) never causes a re-run.",
+        "code": "// React: re-run only when userId changes\nuseEffect(() => {\n  dispatch({ type: \"load_started\" });\n}, [userId, dispatch]); // dispatch is stable, so it never triggers a re-run"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Actions carry their data in a `payload`.",
+      "Name actions after what happened, like `\"item_added\"`.",
+      "The reducer always gets the latest state — no stale values."
+    ],
+    "check": {
+      "q": "Two `item_added` actions are dispatched in one click handler. How many items are added?",
+      "a": "Two — each reducer call receives the state produced by the previous one."
+    },
+    "context": [
+      {
+        "term": "Spread syntax (`...`)",
+        "explain": "Copies the contents of an object or array into a new one. `{ ...state, items: x }` keeps every other field and replaces just `items`.",
+        "code": "const state = { user: \"Ana\", items: [\"Pen\"] };\nconst next = { ...state, items: [...state.items, \"Book\"] };\n\nconsole.log(next);   // { user: 'Ana', items: [ 'Pen', 'Book' ] }\nconsole.log(state);  // { user: 'Ana', items: [ 'Pen' ] } — untouched"
+      },
+      {
+        "term": "Stale state",
+        "explain": "An out-of-date value captured earlier. With `useState`, writing `setCount(count + 1)` twice uses the same old `count`; a reducer always receives the current state instead.",
+        "code": "let count = 0;\nconst stale = [count + 1, count + 1]; // both computed from 0\nconsole.log(stale.at(-1));            // 1, not 2\n\nconst reducer = (s) => s + 1;\nconsole.log(reducer(reducer(0)));     // 2 — each call gets the latest"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Return a new object or array when something changes.",
+      "Return the same state when nothing changes — React skips the re-render.",
+      "`push` then `return state` leaves the reference unchanged."
+    ],
+    "check": {
+      "q": "A reducer does `state.items.push(x); return state;`. Why might the UI not update?",
+      "a": "It returns the same object, so React sees no change and may skip re-rendering."
+    },
+    "context": [
+      {
+        "term": "Reference equality",
+        "explain": "React checks whether state changed by asking \"is this the same object?\" (`Object.is`), not by comparing contents. Mutating keeps the same object, so it looks unchanged.",
+        "code": "const state = { items: [1] };\n\nstate.items.push(2);\nconst mutated = state;\nconsole.log(Object.is(state, mutated)); // true — React: \"no change\"\n\nconst copied = { ...state, items: [...state.items, 3] };\nconsole.log(Object.is(state, copied));  // false — React re-renders"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useReducer(reducer, arg, init)` builds the initial state once with `init(arg)`.",
+      "Share `state` and `dispatch` app-wide through context.",
+      "Separate contexts mean dispatch-only components don't re-render on state changes."
+    ],
+    "check": {
+      "q": "A button only dispatches `cleared`. Why put `dispatch` in its own context?",
+      "a": "The button reads only the dispatch context, which never changes, so it doesn't re-render whenever cart state changes."
+    },
+    "context": [
+      {
+        "term": "Context",
+        "explain": "React's way of making a value available to every component below a provider, without passing it through each level as a prop.",
+        "code": "const ThemeContext = createContext(\"light\");\n\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\"><Page /></ThemeContext.Provider>;\n}\nfunction Button() {\n  const theme = useContext(ThemeContext); // \"dark\" — no props passed down\n  return <button className={theme}>Save</button>;\n}"
+      },
+      {
+        "term": "Prop drilling",
+        "explain": "Passing a value through several components that don't use it, just so a deeply nested one can. Context removes the need.",
+        "example": "`App` holds `dispatch`. It passes it to `Layout`, which passes it to `Sidebar`, which passes it to `CartButton` — the only one that uses it. `Layout` and `Sidebar` are just carrying it."
+      },
+      {
+        "term": "`localStorage`",
+        "explain": "Browser storage that keeps small text values between visits. Reading and parsing it is slow enough that you only want to do it once — hence lazy initialisation.",
+        "code": "// browser: save, then read back on the next visit\nlocalStorage.setItem(\"cart\", JSON.stringify({ items: [7] }));\nconst init = (key) => JSON.parse(localStorage.getItem(key)) ?? { items: [] };\n// useReducer(cartReducer, \"cart\", init) — init runs once"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Side effects in a reducer break purity; Strict Mode calls it twice to expose them.",
+      "Without a `default` case, unknown actions return `undefined`.",
+      "Reading `state` right after `dispatch` gives the old value."
+    ],
+    "check": {
+      "q": "A reducer has no `default` case and receives `{ type: \"typo\" }`. What happens to state?",
+      "a": "It becomes `undefined` — the function falls off the end of the `switch` without returning."
+    },
+    "context": [
+      {
+        "term": "Strict Mode",
+        "explain": "A React development setting that deliberately runs some code (like reducers and component bodies) twice to reveal hidden side effects. It does nothing in production.",
+        "code": "let logs = 0;\nconst reducer = (s, a) => { logs++; return s + 1; }; // side effect: logs++\n\n// Strict Mode calls it twice and keeps one result\nreducer(0, {}); const result = reducer(0, {});\nconsole.log(result, logs); // 1 2 — result is fine, but the side effect ran twice"
+      },
+      {
+        "term": "Missing `default` case",
+        "explain": "A function that reaches its end without `return` gives `undefined`. In a reducer, that becomes the new state.",
+        "code": "function reducer(state, action) {\n  switch (action.type) {\n    case \"increment\": return { count: state.count + 1 };\n  }\n}\nconsole.log(reducer({ count: 1 }, { type: \"typo\" })); // undefined — state wiped"
+      }
+    ]
+  }
+]

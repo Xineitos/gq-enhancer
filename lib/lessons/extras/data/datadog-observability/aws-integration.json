@@ -1,0 +1,174 @@
+[
+  {
+    "takeaways": [
+      "The AWS integration collects data from 90+ AWS services with nothing installed on them.",
+      "Managed services like RDS and Lambda can't run the Agent, so you need it.",
+      "Enabling every namespace by default can blow up the bill."
+    ],
+    "check": {
+      "q": "Why can't you just install the Agent to monitor an RDS database or a Lambda function?",
+      "a": "They're managed services — you can't install anything on them, so their metrics come through the AWS integration."
+    },
+    "context": [
+      {
+        "term": "Managed service",
+        "explain": "A cloud service AWS runs for you — you use it, but you don't get a server to log into. RDS (databases), Lambda (functions) and load balancers are managed.",
+        "example": "With RDS you click \"create PostgreSQL database\" and get a connection address. AWS patches and backs it up; you never SSH into the machine, so you can't install the Agent on it."
+      },
+      {
+        "term": "CloudWatch",
+        "explain": "AWS's own built-in monitoring service. Every AWS service reports its metrics and logs there; Datadog's integration reads them from CloudWatch.",
+        "example": "An RDS database automatically publishes `CPUUtilization` and `DatabaseConnections` to CloudWatch every minute. Datadog reads those and shows them as `aws.rds.cpuutilization`."
+      },
+      {
+        "term": "Lambda",
+        "explain": "AWS's \"serverless\" functions: you upload code and AWS runs it when triggered (an HTTP call, a file upload), billing per run. There's no server for you to manage.",
+        "example": "A Lambda resizes every photo uploaded to S3. It runs 5,000 times a day, each run lasting 200 ms, and you pay only for those runs."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The integration reads CloudWatch through an IAM role — no install needed.",
+      "The Agent runs inside a VM and gives richer, per-second data.",
+      "Use both: integration for managed services, Agent for your VMs."
+    ],
+    "check": {
+      "q": "You need per-second CPU detail for an EC2 VM. Integration or Agent?",
+      "a": "The Agent — it runs inside the VM and collects much richer, per-second data."
+    },
+    "context": [
+      {
+        "term": "IAM role",
+        "explain": "In AWS, IAM (Identity and Access Management) controls who may do what. A role is a set of permissions that a trusted party can temporarily take on, without needing a password or stored key.",
+        "example": "You create a role \"DatadogIntegrationRole\" allowed to read CloudWatch metrics only. Datadog assumes it to read your metrics, but it can't delete a database because the role doesn't permit that."
+      },
+      {
+        "term": "Agentless",
+        "explain": "Collecting data without installing any software on the thing being monitored — here, by reading what AWS already reports to CloudWatch.",
+        "example": "Your S3 bucket's size and request count appear in Datadog even though S3 is just storage with no place to run a program."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Datadog's CloudFormation template creates an IAM role in your account.",
+      "Datadog's own AWS account is allowed to assume that role.",
+      "No access keys are handed over, so none can leak."
+    ],
+    "check": {
+      "q": "Why is the IAM role approach safer than giving Datadog an access key?",
+      "a": "There's no long-lived key to leak — Datadog only gets temporary access by assuming the role."
+    },
+    "context": [
+      {
+        "term": "CloudFormation",
+        "explain": "AWS's tool for creating resources from a template file instead of clicking through the console. Datadog provides a template that builds the role for you in one go.",
+        "code": "# a tiny CloudFormation template (YAML) creating one S3 bucket\nResources:\n  LabBucket:\n    Type: AWS::S3::Bucket\n    Properties:\n      BucketName: dd-lab-bucket-12345"
+      },
+      {
+        "term": "Assume a role",
+        "explain": "Taking on a role's permissions for a short time. AWS hands back temporary credentials that expire, typically after an hour, so there's nothing permanent to steal.",
+        "example": "Every few minutes Datadog asks AWS \"let me act as DatadogIntegrationRole in account 123456789012\". AWS checks the trust rule, gives credentials valid for 1 hour, and Datadog reads CloudWatch."
+      },
+      {
+        "term": "Long-lived access key",
+        "explain": "A permanent username-and-secret pair for AWS that works until someone deletes it. If it leaks — say, pushed to GitHub — attackers can use it indefinitely.",
+        "example": "An engineer commits an access key to a public repo. Within minutes bots find it and start expensive VMs. With a role there is no such key to commit."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "By default Datadog polls CloudWatch about every 10 minutes.",
+      "Metric Streams push metrics through Kinesis Firehose in 2 to 3 minutes.",
+      "Streams cost more on the AWS side, so skip them in labs."
+    ],
+    "check": {
+      "q": "An RDS CPU spike starts at 10:00. Using default polling, roughly when could it show in Datadog?",
+      "a": "Up to about 10 minutes later — polling runs about every 10 minutes. Metric Streams would cut that to 2 to 3 minutes."
+    },
+    "context": [
+      {
+        "term": "Polling vs pushing",
+        "explain": "Polling means Datadog repeatedly asks \"anything new?\" on a timer. Pushing means AWS sends data as soon as it has it. Pushing is faster but here costs more.",
+        "example": "Polling: Datadog checks CloudWatch at 10:00, 10:10, 10:20. A spike at 10:01 appears after the 10:10 check. Pushing: it's sent within 2 to 3 minutes, around 10:03."
+      },
+      {
+        "term": "Kinesis Firehose",
+        "explain": "An AWS service that takes a continuous stream of data and delivers it to a destination — here, Datadog. Metric Streams use it as the pipe.",
+        "example": "CloudWatch streams every new metric value into Firehose; Firehose batches them for a minute or so and delivers them to Datadog's intake address."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every enabled namespace creates metrics, and Datadog bills for them.",
+      "Turn off namespaces you don't use.",
+      "Limit collection by tag, e.g. only instances tagged `datadog:monitored`."
+    ],
+    "check": {
+      "q": "You only want 3 of 40 EC2 instances in Datadog. What do you configure?",
+      "a": "A tag filter — tag those 3 (e.g. `datadog:monitored`) and collect only instances with that tag."
+    },
+    "watchOut": "Leaving every AWS namespace on \"just in case\" is how bills jump — enable only what you watch.",
+    "context": [
+      {
+        "term": "Namespace",
+        "explain": "In CloudWatch, a group of metrics belonging to one AWS service, like `AWS/EC2` or `AWS/Lambda`. In Datadog you switch collection on or off per namespace.",
+        "example": "`AWS/RDS` holds all database metrics, `AWS/SQS` all queue metrics. If you run no queues, turning off `AWS/SQS` costs you nothing."
+      },
+      {
+        "term": "Custom metrics",
+        "explain": "Metrics beyond Datadog's standard included set, billed separately. Each unique combination of metric name and tag values counts as one.",
+        "example": "`orders.placed` tagged with 3 regions and 4 payment types is 3 × 4 = 12 custom metrics, not 1."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "AWS writes service logs to CloudWatch log groups.",
+      "The Datadog Forwarder Lambda subscribes to those log groups.",
+      "A Firehose delivery stream is the alternative way to ship them."
+    ],
+    "check": {
+      "q": "What does the Forwarder Lambda actually do with a CloudWatch log group?",
+      "a": "It subscribes to the group and ships each new log line to Datadog."
+    },
+    "context": [
+      {
+        "term": "Log group",
+        "explain": "A named folder of logs in CloudWatch, usually one per application or function. Lambda functions write to `/aws/lambda/<function-name>` automatically.",
+        "example": "A function called `resize-image` writes every `print` line to the log group `/aws/lambda/resize-image`."
+      },
+      {
+        "term": "Subscribe",
+        "explain": "Registering to be told about new data automatically. A subscription filter makes CloudWatch send each new log line on to the Forwarder as it arrives.",
+        "example": "You subscribe the Forwarder to `/aws/lambda/checkout`. When checkout logs \"Payment failed\", CloudWatch hands that line to the Forwarder within seconds, which sends it to Datadog."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Connect AWS with the CloudFormation quick-create option and your API key.",
+      "Disable unused services and add an `env:lab` tag filter.",
+      "Ship Lambda logs with the Forwarder and search them with `source:lambda`."
+    ],
+    "check": {
+      "q": "You launched the stack 2 minutes ago and your VM isn't in the Host Map. Problem?",
+      "a": "Not yet — data takes 10 to 15 minutes to appear after connecting."
+    },
+    "context": [
+      {
+        "term": "Host Map",
+        "explain": "A Datadog page showing every host as a hexagon, coloured by a metric like CPU. It's the quickest way to confirm a host is reporting.",
+        "example": "Five lab VMs appear as five hexagons; the one at 92% CPU is red, the rest green. Filtering by `env:lab` hides everything else."
+      },
+      {
+        "term": "Python hello-world Lambda",
+        "explain": "The smallest possible Lambda: a Python function AWS calls with an event. Whatever it prints goes to its CloudWatch log group.",
+        "code": "def lambda_handler(event, context):\n    print(\"hello from lambda\")\n    return {\"statusCode\": 200}\n\n# locally, call it like AWS would:\nprint(lambda_handler({}, None))\n# hello from lambda\n# {'statusCode': 200}"
+      }
+    ]
+  }
+]

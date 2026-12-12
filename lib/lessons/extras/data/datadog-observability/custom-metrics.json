@@ -1,0 +1,128 @@
+[
+  {
+    "takeaways": [
+      "System metrics say the servers are fine; business metrics say the business is.",
+      "A high-cardinality tag like `user_id` can add thousands of billable metrics.",
+      "The Agent can scrape existing Prometheus metrics with no code changes."
+    ],
+    "check": {
+      "q": "CPU and latency look normal, but no one is buying. Which kind of metric catches this?",
+      "a": "A custom business metric like `orders.placed` — system metrics stay healthy while orders drop to zero."
+    },
+    "context": [
+      {
+        "term": "Prometheus",
+        "explain": "A popular open-source monitoring system. Apps expose their metrics as plain text at a `/metrics` web address, and a collector reads (\"scrapes\") them on a timer.",
+        "code": "# what an app's /metrics page looks like\n# TYPE http_requests_total counter\nhttp_requests_total{method=\"GET\",status=\"200\"} 1027\nhttp_requests_total{method=\"POST\",status=\"500\"} 3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Count = things that happened; gauge = a value right now; distribution = spread with percentiles.",
+      "Send via DogStatsD, the HTTP API, or OpenMetrics scraping.",
+      "Each unique name + tag-value combination is one billable custom metric."
+    ],
+    "check": {
+      "q": "`orders.placed` tagged with 2 `env` values and 3 `payment_method` values. How many custom metrics, at most?",
+      "a": "6 — each unique combination (2 × 3) counts as one."
+    },
+    "watchOut": "Never tag by `user_id` or `order_id` — each new value creates a new billable metric.",
+    "context": [
+      {
+        "term": "Cardinality",
+        "explain": "The number of distinct values a tag can have. `env` has a few (low cardinality); `user_id` can have millions (high cardinality), and cost grows with it.",
+        "code": "orders = [(\"card\", \"u1\"), (\"card\", \"u2\"), (\"paypal\", \"u3\"), (\"card\", \"u4\")]\n\nby_method = {m for m, _ in orders}\nby_user = {u for _, u in orders}\nprint(len(by_method))  # 2 metrics if tagged by payment_method\nprint(len(by_user))    # 4 metrics if tagged by user_id — one per user"
+      },
+      {
+        "term": "Count vs gauge",
+        "explain": "A count adds up events in each interval (orders placed). A gauge records the current level, where only the latest value matters (items in a cart, queue length).",
+        "code": "events = [\"order\", \"order\", \"order\"]   # in one 10 s interval\nprint(\"count:\", len(events))           # count: 3\n\nqueue_sizes = [12, 15, 9]              # readings in the same interval\nprint(\"gauge:\", queue_sizes[-1])       # gauge: 9 — the latest value"
+      },
+      {
+        "term": "Distribution",
+        "explain": "A metric type that keeps the full spread of values sent from all hosts, so Datadog can compute accurate percentiles like p95 across everything. That's why it suits latencies.",
+        "code": "latencies = [120, 95, 300, 110, 2400, 130, 105, 98, 115, 125]\nlatencies.sort()\nprint(\"avg:\", sum(latencies) / len(latencies))  # avg: 359.8\nprint(\"p50:\", latencies[4])                     # p50: 115\nprint(\"max:\", latencies[-1])                    # max: 2400"
+      },
+      {
+        "term": "Scrape",
+        "explain": "To fetch metrics by reading them from an app's endpoint on a timer, instead of the app pushing them. The Agent scrapes OpenMetrics/Prometheus endpoints.",
+        "example": "Every 15 seconds the Agent requests `http://localhost:8080/actuator/prometheus`, reads the numbers on that page, and forwards them to Datadog. The app doesn't know Datadog exists."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Add `java-dogstatsd-client` and build a client pointing at port 8125.",
+      "Send a counter, a gauge and a distribution, each with tags.",
+      "The `shop` prefix makes the metric `shop.orders.placed`."
+    ],
+    "check": {
+      "q": "With prefix `shop`, what's the full name of `statsd.gauge(\"cart.items\", ...)` in Metrics Explorer?",
+      "a": "`shop.cart.items` — the prefix is added in front of every metric name."
+    },
+    "context": [
+      {
+        "term": "Dependency",
+        "explain": "An external library your project uses. In Maven you list it in `pom.xml` and Maven downloads it for you.",
+        "code": "<dependency>\n  <groupId>com.datadoghq</groupId>\n  <artifactId>java-dogstatsd-client</artifactId>\n  <version>4.4.3</version>\n</dependency>"
+      },
+      {
+        "term": "DogStatsD message format",
+        "explain": "Under the hood the client sends tiny text messages over UDP: name, value, type and tags. Seeing one makes the Java calls less magical.",
+        "code": "def statsd_line(name, value, kind, tags):\n    return f\"{name}:{value}|{kind}|#{','.join(tags)}\"\n\nprint(statsd_line(\"shop.orders.placed\", 1, \"c\", [\"payment_method:card\", \"env:lab\"]))\n# shop.orders.placed:1|c|#payment_method:card,env:lab\nprint(statsd_line(\"shop.cart.items\", 3, \"g\", [\"env:lab\"]))\n# shop.cart.items:3|g|#env:lab"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The v2 series API accepts metrics as JSON over HTTPS.",
+      "Authenticate with the `DD-API-KEY` header.",
+      "`type: 3` means gauge."
+    ],
+    "check": {
+      "q": "In the curl command, what does `$(date +%s)` put into the payload?",
+      "a": "The current time as a Unix timestamp — so the value `42` is recorded at the moment you run it."
+    },
+    "context": [
+      {
+        "term": "Unix timestamp",
+        "explain": "A time written as the number of seconds since 1 January 1970 (UTC). APIs use it because it's one plain number with no time zone confusion.",
+        "code": "from datetime import datetime, timezone\n\nts = 1767225600\nprint(datetime.fromtimestamp(ts, tz=timezone.utc))\n# 2026-01-01 00:00:00+00:00"
+      },
+      {
+        "term": "JSON payload",
+        "explain": "The data sent in the body of an API request, written as JSON. Here it's a list of series, each with a metric name, type, points and tags.",
+        "code": "import json\n\npayload = {\"series\": [{\n    \"metric\": \"lab.api.test\", \"type\": 3,\n    \"points\": [{\"timestamp\": 1767225600, \"value\": 42}],\n    \"tags\": [\"env:lab\"]}]}\nprint(json.dumps(payload))\n# {\"series\": [{\"metric\": \"lab.api.test\", \"type\": 3, ...}]}"
+      },
+      {
+        "term": "Serverless",
+        "explain": "Code that runs on demand (like AWS Lambda) without a server you manage — so there's no local Agent to send DogStatsD to, which is when the HTTP API is handy.",
+        "example": "A nightly Lambda totals yesterday's refunds and sends `finance.refunds.total = 1830` straight to the API, because no Agent runs where it does."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Send metrics three ways: DogStatsD, the API and OpenMetrics.",
+      "Expose `/actuator/prometheus` and point the openmetrics check at it.",
+      "Check Metrics > Summary, then add `user_id` and watch the count jump."
+    ],
+    "check": {
+      "q": "Why narrow `metrics: [\".*\"]` in real life?",
+      "a": "`.*` matches every metric the endpoint exposes, so you'd pay for many custom metrics you never use."
+    },
+    "context": [
+      {
+        "term": "Regular expression `.*`",
+        "explain": "A pattern language for matching text. `.` means any character and `*` means \"any number of them\", so `.*` matches every name.",
+        "code": "import re\n\nnames = [\"http_requests_total\", \"jvm_memory_used\", \"orders_placed\"]\nprint([n for n in names if re.fullmatch(\".*\", n)])        # all three\nprint([n for n in names if re.fullmatch(\"orders_.*\", n)]) # ['orders_placed']"
+      },
+      {
+        "term": "Spring Boot Actuator",
+        "explain": "A Spring Boot add-on that exposes ready-made operational endpoints. With Micrometer's Prometheus registry it publishes app metrics at `/actuator/prometheus`.",
+        "code": "# application.properties\nmanagement.endpoints.web.exposure.include=health,prometheus\n# then: curl localhost:8080/actuator/prometheus"
+      }
+    ]
+  }
+]

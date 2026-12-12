@@ -1,0 +1,158 @@
+[
+  {
+    "takeaways": [
+      "A recorded script replays old values, so it passes for 1 user and fails for many.",
+      "Values the server creates must be captured from responses and sent back.",
+      "Correlation turns a recording into a script many users can run."
+    ],
+    "check": {
+      "q": "User 1 logs in fine, but users 2 to 50 get \"invalid CSRF token\". What's the likely cause?",
+      "a": "The token was hard-coded from the recording. Each user needs its own, extracted from the server's response."
+    },
+    "context": [
+      {
+        "term": "CSRF token",
+        "explain": "A random code the server puts in a form and expects back when the form is submitted. It proves the request came from the real page, which blocks a type of attack called cross-site request forgery. It changes per session.",
+        "example": "The login page contains a hidden field with value 7f3a9c. Submitting the form must send 7f3a9c back. A replayed recording sends last week's 9b21e0 instead, and the server rejects it."
+      },
+      {
+        "term": "Hard-coded value",
+        "explain": "A value typed directly into the script that never changes, instead of being read or generated at run time. Fine for a fixed path such as /login; wrong for anything the server generates.",
+        "example": "A recorded request sends orderId=5521 because that was the order created during recording. Every virtual user then tries to pay for order 5521, which belongs to someone else or is already paid."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Session IDs, CSRF tokens, view state and order IDs must be correlated.",
+      "Record twice and compare to find the values that change.",
+      "Extract each value where it first appears, then use a variable like `${token}`."
+    ],
+    "check": {
+      "q": "A value differs between your two recordings of the same flow. What are the next three steps?",
+      "a": "Find the response where it first appears, extract it there, then replace the hard-coded value with a variable."
+    },
+    "context": [
+      {
+        "term": "Session ID",
+        "explain": "An ID the server hands out when you start using a site, so it can recognise your later requests as yours. Each user gets a different one, often in a cookie or the URL.",
+        "example": "Ana's browser gets JSESSIONID=A91F and Bo's gets JSESSIONID=C07B. When a request with A91F arrives, the server knows it's Ana and shows her basket, not Bo's."
+      },
+      {
+        "term": "`${token}` (JMeter variable)",
+        "explain": "In any JMeter field, `${name}` is replaced by the current value of the variable called name just before the request is sent. Each virtual user has its own copy of its variables.",
+        "code": "Recorded body:     csrf=7f3a9c&user=ana\nAfter correlation: csrf=${token}&user=ana\n\nUser 1 sends: csrf=d41e07&user=ana\nUser 2 sends: csrf=88b2fa&user=ana"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Regex suits HTML, headers and text; JSON Extractor suits JSON APIs.",
+      "Boundary Extractor is fast and needs only left and right text.",
+      "CSS Selector reads HTML attributes; XPath2 handles XML and SOAP."
+    ],
+    "check": {
+      "q": "A login API returns `{\"data\": {\"token\": \"a1b2c3\"}}`. Which extractor and expression would you use?",
+      "a": "A JSON Extractor with `$.data.token`. It's the clearest, safest choice for JSON bodies."
+    },
+    "context": [
+      {
+        "term": "JSON and JSONPath",
+        "explain": "JSON is the text format most APIs reply in: named fields in `{ }`, possibly nested. JSONPath is a way to point at one field: `$` is the top, and each `.name` steps one level down.",
+        "code": "import json\nbody = '{\"data\": {\"token\": \"a1b2c3\", \"user\": \"ana\"}}'\ndoc = json.loads(body)\n\n# $.data.token = from the top ($), into data, then token\nprint(doc[\"data\"][\"token\"])  # a1b2c3"
+      },
+      {
+        "term": "XML, SOAP and XPath",
+        "explain": "XML is an older data format built from tags like `<orderId>`. SOAP is a style of web service that sends XML. XPath is how you point at a tag inside XML, much like JSONPath does for JSON.",
+        "example": "A SOAP reply contains `<orderId>A42</orderId>` deep inside it. The XPath `//orderId/text()` means \"any orderId tag, anywhere; give me its text\", so the extractor returns A42."
+      },
+      {
+        "term": "CSS selector",
+        "explain": "A short pattern that picks elements on an HTML page by tag name and attributes, the same way web designers target elements for styling. The extractor then reads one attribute of the element it finds.",
+        "example": "The page has `<input name=\"csrf\" value=\"7f3a9c\">`. The selector `input[name=csrf]` finds that input, and with attribute set to value the extractor returns 7f3a9c."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`(.+?)` is a lazy capture group, the most used pattern.",
+      "Match No.: 1 is the first, 0 random, -1 all (`var_1`, `var_2`, `var_matchNr`).",
+      "Set a default like TOKEN_NOT_FOUND and test patterns in the RegExp Tester."
+    ],
+    "check": {
+      "q": "Pattern `id=(\\d+)` runs on `id=7&id=42` with Match No. -1 and name `pid`. Which variables are created?",
+      "a": "`pid_1` = 7, `pid_2` = 42 and `pid_matchNr` = 2."
+    },
+    "watchOut": "Greedy `(.+)` runs on to the last possible match and swallows extra text. Use lazy `(.+?)`.",
+    "context": [
+      {
+        "term": "Capture group and `$1$`",
+        "explain": "Brackets in a regex mark the part you want to keep: a capture group. The whole pattern must match, but only the bracketed bit is saved. In JMeter's template, `$1$` means \"the first group\".",
+        "code": "import re\nm = re.search(r\"order_id=(\\d+)\", \"ok&order_id=5521&x=1\")\nprint(m.group(0))  # order_id=5521  the whole match\nprint(m.group(1))  # 5521           group 1, what $1$ saves"
+      },
+      {
+        "term": "Lazy vs greedy",
+        "explain": "Greedy `.+` grabs as much text as it can, then backs off to the last place the pattern still fits. Lazy `.+?` stops at the first place it fits. With repeated attributes, only lazy gives the value you meant.",
+        "code": "import re\nhtml = '<input name=\"csrf\" value=\"abc123\"><input name=\"cart\" value=\"9\">'\n\nprint(re.findall(r'value=\"(.+?)\"', html))  # ['abc123', '9']  lazy\nprint(re.findall(r'value=\"(.+)\"', html))\n# ['abc123\"><input name=\"cart\" value=\"9']  greedy overshoots"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A JSR223 PostProcessor can run the regex itself in Groovy.",
+      "Found: save it with `vars.put`. Missing: fail the sample with a clear message.",
+      "A loud failure is easier to debug than an empty variable."
+    ],
+    "check": {
+      "q": "The CSRF token is missing from a response. What does this script do that a plain extractor with no default wouldn't?",
+      "a": "It fails the sample with \"CSRF token not found\" and logs the user number, instead of quietly leaving the variable empty."
+    },
+    "context": [
+      {
+        "term": "`=~` and `m.group(1)`",
+        "explain": "In Groovy, `text =~ /pattern/` creates a matcher for that regex. `find()` looks for the next match and returns true or false; `group(1)` then gives the first capture group.",
+        "code": "def body = 'name=\"csrf\" value=\"7f3a9c\"'\ndef m = (body =~ /value=\"(.+?)\"/)\nif (m.find()) {\n    println m.group(1)   // 7f3a9c\n}"
+      },
+      {
+        "term": "`vars.put` and `vars.get`",
+        "explain": "`vars` holds the current virtual user's variables. `vars.put(\"csrf\", value)` saves one, and later fields can use it as `${csrf}`. Other users never see it.",
+        "code": "vars.put(\"csrf\", \"7f3a9c\")\nlog.info(vars.get(\"csrf\"))   // 7f3a9c\n// In the next HTTP Request body: csrf=${csrf}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Match No. -1 creates `productId_1` to `productId_N` plus `productId_matchNr`.",
+      "Pick a random number from 1 to N and read that variable.",
+      "Each user then opens a different product."
+    ],
+    "check": {
+      "q": "`productId_matchNr` is 0 because the page listed no products. What does this script do?",
+      "a": "Nothing. `if (n > 0)` skips the pick, so `pickedProduct` is never set and there's no error from `nextInt(0)`."
+    },
+    "context": [
+      {
+        "term": "`as int`",
+        "explain": "JMeter variables are always stored as text. `as int` converts the text \"30\" into the number 30 so you can do maths with it.",
+        "code": "String text = \"30\"\nint n = text as int\nprintln n + 1        // 31 - a real number now\nprintln text + 1     // 301 - text joined, not added"
+      },
+      {
+        "term": "`nextInt(n) + 1`",
+        "explain": "`nextInt(n)` returns a random whole number from 0 up to n - 1. Extractor variables start at `_1`, so adding 1 shifts the range to 1..n.",
+        "code": "Random r = new Random()\nprintln r.nextInt(3)       // 0, 1 or 2 - never 3\nprintln r.nextInt(3) + 1   // 1, 2 or 3 - matches productId_1..productId_3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Record twice, compare, then extract each changing value where it first appears.",
+      "JSON Extractor for JSON; regex for HTML or mixed text; Boundary for speed.",
+      "Scripts fail beyond 1 user when sessions and tokens are hard-coded."
+    ],
+    "check": {
+      "q": "A script runs cleanly for 1 user but fails with session errors at 10. What do you suspect first?",
+      "a": "Dynamic values such as session IDs or tokens hard-coded from the recording, which need correlating."
+    },
+    "context": []
+  }
+]

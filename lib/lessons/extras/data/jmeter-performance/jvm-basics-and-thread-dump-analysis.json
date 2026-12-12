@@ -1,0 +1,187 @@
+[
+  {
+    "takeaways": [
+      "Thread dumps take you from \"it's slow\" to \"this lock is why\".",
+      "They expose contended locks, deadlocks and the code behind high CPU.",
+      "They're the fastest way to see what a slow Java app is doing."
+    ],
+    "check": {
+      "q": "Throughput caps at 5 TPS however many users you add, and every thread is BLOCKED on one synchronized method. Why exactly 5?",
+      "a": "Only one thread can run it at a time. If each holds it for about 200 ms, at most `1 ÷ 0.2 = 5` requests per second get through."
+    },
+    "context": [
+      {
+        "term": "`synchronized`",
+        "explain": "A Java keyword that lets only one thread at a time run a block of code, guarded by a lock. Other threads that arrive must wait their turn, in the BLOCKED state.",
+        "code": "static final Object LOCK = new Object();\n\nvoid update() {\n    synchronized (LOCK) {   // one thread at a time in here\n        // ... change shared data ...\n    }                       // lock released; next waiting thread enters\n}"
+      },
+      {
+        "term": "Deadlock",
+        "explain": "Two threads each hold a lock the other needs, so both wait forever. Nothing crashes; the affected requests simply never finish.",
+        "example": "Thread A locks the Orders table and then wants Stock. At the same moment thread B locks Stock and then wants Orders. Each waits for the other to let go, and neither ever does, so both requests hang until the app is restarted."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The heap has a young generation for new objects and an old one for long-lived objects.",
+      "Minor GC is quick; major or full GC is slower and may pause the app.",
+      "Requests run on pooled threads; when all are busy, new requests queue."
+    ],
+    "check": {
+      "q": "Tomcat has `maxThreads=200` and 260 requests arrive at once. What happens to the other 60?",
+      "a": "They queue until a thread becomes free, so their response time includes the wait."
+    },
+    "context": [
+      {
+        "term": "JVM",
+        "explain": "The Java Virtual Machine is the program that runs Java applications. It manages their memory (the heap), runs garbage collection and runs their threads, so its settings directly affect performance.",
+        "example": "A Spring Boot shop starts with `java -Xmx512m -jar shop.jar`. That launches one JVM that may use up to 512 MB of heap, runs Tomcat's 200 request threads, and pauses briefly whenever GC runs."
+      },
+      {
+        "term": "Thread pool and `maxThreads`",
+        "explain": "A fixed set of threads kept ready to handle requests, instead of creating a new one each time. `maxThreads` caps the pool, so it also caps how many requests run at once.",
+        "code": "max_threads = 200\nservice_time_s = 0.5   # each request keeps a thread for 0.5 s\n\nprint(max_threads / service_time_s)  # 400.0 requests per second at most\n# beyond that, new requests wait in the queue"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A thread dump shows every thread's state and stack at one moment.",
+      "Get the pid with `jps -l`, then use `jcmd`, `jstack`, `kill -3`, VisualVM or JMC.",
+      "Take 3 to 5 dumps, 5 to 10 seconds apart, during the slowdown."
+    ],
+    "check": {
+      "q": "One thread shows the same stack in all 4 dumps, taken 10 seconds apart. What does that suggest?",
+      "a": "It's been stuck in the same place for at least 30 seconds, not just passing through."
+    },
+    "context": [
+      {
+        "term": "Stack trace",
+        "explain": "The list of method calls a thread is in the middle of, newest at the top. Read it top-down: the first line is exactly where the thread is now, and each line below called the one above it.",
+        "code": "\"http-nio-8080-exec-12\" nid=0x1a2b waiting for monitor entry\n   java.lang.Thread.State: BLOCKED (on object monitor)\n        at com.shop.PriceCache.get(PriceCache.java:31)\n        - waiting to lock <0x000000071a2b3c40> (a java.lang.Object)\n        at com.shop.ProductController.show(ProductController.java:52)"
+      },
+      {
+        "term": "`kill -3`",
+        "explain": "Despite the name, `kill -3` doesn't stop the program. It sends signal 3 (QUIT), which tells the JVM to print a thread dump to its standard output, usually the app's console or log file.",
+        "code": "kill -3 4123\n# the app keeps running\n# the dump appears in the app's own output, e.g.\ntail -n 200 /var/log/shop/stdout.log"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "RUNNABLE: running or ready, including socket reads.",
+      "BLOCKED: waiting to enter a `synchronized` lock.",
+      "WAITING and TIMED_WAITING: waiting with no limit, or with a timeout."
+    ],
+    "check": {
+      "q": "40 threads are WAITING in `HikariPool.getConnection`. Normal idle threads, or a problem?",
+      "a": "A problem. They're waiting for a database connection, not idle, so the connection pool is exhausted."
+    },
+    "watchOut": "WAITING isn't automatically bad: idle pool threads wait too. What matters is what they wait for.",
+    "context": [
+      {
+        "term": "`wait` and `park`",
+        "explain": "Two ways a Java thread pauses until something wakes it: another thread signals it, or a timeout passes. Idle pool threads park while there's no work; threads waiting for a resource park too.",
+        "example": "A Tomcat thread with no request to handle shows WAITING (parking) inside the pool's task queue: normal. A request thread showing WAITING in HikariPool.getConnection is waiting for a database connection: a problem."
+      },
+      {
+        "term": "Hot loop",
+        "explain": "Code that keeps running round a loop without pausing, burning CPU. In dumps it appears as a RUNNABLE thread whose stack sits in the same loop every time.",
+        "example": "A retry loop calls an unavailable service again immediately after each failure, with no sleep. One core sits at 100% CPU, and all 4 dumps show that thread RUNNABLE at the same line."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Many BLOCKED threads on one monitor mean lock contention.",
+      "A deadlock is printed; pool waits mean exhaustion; socket reads mean slow downstreams.",
+      "For high CPU, convert the busiest thread id to hex and find its `nid`."
+    ],
+    "check": {
+      "q": "`top -H -p <pid>` shows thread 6699 using the most CPU. What do you search for in the dump?",
+      "a": "`nid=0x1a2b`, because 6699 in hexadecimal is 1a2b."
+    },
+    "watchOut": "Raising the connection pool size hides slow queries. Fix the slow queries first, then size the pool.",
+    "context": [
+      {
+        "term": "Thread id to hex",
+        "explain": "`top` shows thread ids in ordinary (decimal) numbers, but thread dumps label them as `nid` in hexadecimal (base 16, digits 0-9 and a-f). You convert one to the other to match them.",
+        "code": "tid = 6699                 # from top -H\nprint(format(tid, \"x\"))    # 1a2b\nprint(\"nid=0x\" + format(tid, \"x\"))  # nid=0x1a2b  <- search the dump for this\nprint(int(\"1a2b\", 16))     # 6699 - and back again"
+      },
+      {
+        "term": "Concurrent collection",
+        "explain": "A Java collection built so many threads can safely use it at once without one big lock, such as `ConcurrentHashMap`. Swapping a synchronized map for one removes the queue of BLOCKED threads.",
+        "code": "// before: every thread queues for one lock\nMap<String, Price> cache = Collections.synchronizedMap(new HashMap<>());\n\n// after: threads mostly work in parallel\nMap<String, Price> cache = new ConcurrentHashMap<>();"
+      },
+      {
+        "term": "Downstream service",
+        "explain": "Another system your app calls to do its job, such as a payment provider or another team's API. If it's slow, your request threads sit waiting on it.",
+        "example": "Checkout calls a payment API that normally answers in 150 ms. Under load it takes 8 s. Dumps show 120 threads RUNNABLE in `SocketInputStream.read`, all to the payment host, so Tomcat's pool fills up."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use fastThread, IBM TMDA, VisualVM, JMC or plain grep to analyse dumps.",
+      "The Groovy script counts threads by state and shows the most contended locks.",
+      "It also flags \"Found one Java-level deadlock\"."
+    ],
+    "check": {
+      "q": "38 threads wait to lock `<0x7a1>` and 2 wait for `<0x7b2>`. Which lock line prints first?",
+      "a": "`Lock 0x7a1: 38 threads waiting`. The script sorts locks by most waiting threads."
+    },
+    "context": [
+      {
+        "term": "`countBy { it }`",
+        "explain": "A Groovy method that counts how many times each value appears in a list and returns a map of value to count. `it` is the default name for the current item inside a closure.",
+        "code": "def states = [\"BLOCKED\", \"RUNNABLE\", \"BLOCKED\", \"WAITING\", \"BLOCKED\"]\nprintln states.countBy { it }\n// [BLOCKED:3, RUNNABLE:1, WAITING:1]"
+      },
+      {
+        "term": "`(text =~ /.../).collect { it[1] }`",
+        "explain": "`=~` finds every match of the regex. Each match is a list: item 0 is the whole match, item 1 the first capture group. `collect` builds a new list from them.",
+        "code": "def text = \"waiting to lock <0x7a1> ... waiting to lock <0x7b2>\"\ndef locks = (text =~ /waiting to lock <(0x[0-9a-f]+)>/).collect { it[1] }\nprintln locks   // [0x7a1, 0x7b2]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The /lock endpoint caps throughput by holding one lock for 200 ms.",
+      "Dumps show the BLOCKED threads and the one holding the lock.",
+      "The /db endpoint shows pool waits; write an RCA for each."
+    ],
+    "check": {
+      "q": "Why won't raising the pool size from 5 to 50 really fix /db?",
+      "a": "The slow query is the root cause. More connections just send more slow queries to the database at once."
+    },
+    "context": [
+      {
+        "term": "The TPS cap, with Little's Law",
+        "explain": "With one lock held for 200 ms per request, throughput can't pass 5 per second. Little's Law then says any extra users can only add waiting time.",
+        "code": "lock_hold_s = 0.2\nmax_tps = 1 / lock_hold_s\nusers = 50             # no think time: N = X x R\n\nprint(max_tps)          # 5.0 requests per second\nprint(users / max_tps)  # 10.0 s average response time"
+      },
+      {
+        "term": "RCA (root cause analysis)",
+        "explain": "A short write-up that traces a problem back to its real cause, with evidence, rather than its symptoms. It ends with the fix and proof that the fix worked.",
+        "example": "Symptom: p95 10 s, throughput stuck at 5 TPS. Evidence: 49 of 50 threads BLOCKED on one lock in 3 dumps. Root cause: a synchronized block sleeping 200 ms. Fix: removed the lock. Result: 240 TPS, p95 230 ms."
+      },
+      {
+        "term": "HikariCP (Hikari pool)",
+        "explain": "The database connection pool most Spring Boot apps use. `maximumPoolSize` caps its connections; when all are in use, threads wait in `getConnection`.",
+        "example": "With `maximumPoolSize=5` and a query taking 1 s, the pool serves at most 5 queries per second. At 30 users, 25 threads at a time wait in `HikariPool.getConnection`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Take several dumps, group by state, look for locks, deadlocks, pool waits and repeated stacks.",
+      "One dump can't show whether a thread is stuck or passing through.",
+      "Map high-CPU OS threads with `top -H`, hex, and the dump's `nid`."
+    ],
+    "check": {
+      "q": "`top -H` shows thread 4660 burning CPU. Which `nid` do you look for?",
+      "a": "`nid=0x1234`, because 4660 in hexadecimal is 1234."
+    },
+    "context": []
+  }
+]

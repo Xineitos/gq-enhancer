@@ -1,0 +1,129 @@
+[
+  {
+    "takeaways": [
+      "Performance problems are cheapest to fix the day they're introduced.",
+      "Short smoke tests on every push; the full load test nightly.",
+      "Trends across builds show slow, creeping slowdowns."
+    ],
+    "check": {
+      "q": "Why run a 2-minute test on every push but the 1-hour load test only nightly?",
+      "a": "Every push needs fast, cheap feedback. The full test needs time and a production-like environment."
+    },
+    "context": [
+      {
+        "term": "CI/CD pipeline",
+        "explain": "Continuous integration and continuous delivery: an automated sequence that builds, tests and deploys the code every time someone pushes a change. If a step fails, the pipeline stops and the change goes no further.",
+        "example": "A developer pushes at 10:00. The pipeline compiles the code, runs unit tests, runs a 2-minute JMeter smoke test and, if all pass, deploys to staging by 10:12. If p95 breaks the limit, it stops at the JMeter step."
+      },
+      {
+        "term": "N+1 query",
+        "explain": "A database mistake where code runs one query to get a list, then one extra query for every item in it, instead of fetching everything together. It's fast with little data and slow with a lot.",
+        "example": "A page lists 50 orders. The code runs 1 query for the orders, then 50 more for each order's customer: 51 queries instead of 1 or 2. At 5 ms each that's 255 ms per page, and far worse under load."
+      },
+      {
+        "term": "Smoke test",
+        "explain": "A short, light test that checks nothing is badly broken, rather than measuring full capacity. In performance work it's a few users for a few minutes.",
+        "example": "10 users for 2 minutes against the main API calls. If p95 jumps from 300 ms to 2 s after a change, the smoke test catches it in the pipeline, long before the nightly 1-hour test runs."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Keep the .jmx, CSV data and properties in Git.",
+      "Run JMeter in Docker, with jmeter-maven-plugin or with Taurus (bzt).",
+      "Gate on NFRs, publish the HTML report and trend results over builds."
+    ],
+    "check": {
+      "q": "Name a way to turn \"p95 under 1,500 ms\" into a build that passes or fails.",
+      "a": "Taurus passfail rules, the JMeter Maven analysis plugin, or a small script that reads statistics.json and fails on a breach."
+    },
+    "context": [
+      {
+        "term": "Taurus (bzt)",
+        "explain": "An open-source tool that wraps JMeter (and other tools) with a simple YAML config. It runs the test and can fail it automatically when pass/fail criteria are broken.",
+        "code": "execution:\n- executor: jmeter\n  scenario:\n    script: api.jmx\n\nreporting:\n- module: passfail\n  criteria:\n  - p95>1500ms for 30s, stop as failed"
+      },
+      {
+        "term": "Trend over builds",
+        "explain": "Plotting the same metric from each pipeline run, side by side. One run can look fine on its own; a trend shows a steady decline that no single run reveals.",
+        "example": "Checkout p95 over ten builds: 410, 420, 445, 460, 490, 510, 540, 575, 600, 640 ms. Each build is under the 1,500 ms limit and passes, but the trend shows a 56% slowdown worth investigating now."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The workflow runs on every push.",
+      "It installs Java and JMeter, then runs 10 users for 120 s in CLI mode.",
+      "It gates on NFRs, then uploads the HTML report as an artifact."
+    ],
+    "check": {
+      "q": "Which step makes the build fail when an NFR is missed, and how?",
+      "a": "\"Gate on NFRs\": the Groovy script exits with code 1 when a limit is broken, and a non-zero exit fails the job."
+    },
+    "context": [
+      {
+        "term": "Workflow, job, step",
+        "explain": "A GitHub Actions workflow is a YAML file in .github/workflows. It holds jobs, each running on a fresh virtual machine, and each job runs its steps in order. `uses:` runs a ready-made action; `run:` runs shell commands.",
+        "example": "Workflow perf-smoke, triggered `on: [push]`, has one job, jmeter, on ubuntu-latest. Its 6 steps run in order: check out code, set up Java, install JMeter, run the test, gate on NFRs, upload the report."
+      },
+      {
+        "term": "Build artifact",
+        "explain": "A file or folder a pipeline run saves so people can download it after the run, because the machine itself is thrown away when the job ends.",
+        "example": "The run uploads the report folder as jmeter-report. A day later, a tester opens that pipeline run in GitHub, downloads jmeter-report and opens index.html to see the full dashboard."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The gate reads statistics.json from the HTML report.",
+      "It fails on Total error rate over 1% or any transaction's p95 over 1,500 ms.",
+      "`pct2ResTime` is the 95th percentile by default."
+    ],
+    "check": {
+      "q": "Total `errorPct` is 0.8 and Search's `pct2ResTime` is 1,620. Does the gate pass?",
+      "a": "No. 0.8% errors is fine, but Search's p95 is over 1,500 ms, so it prints FAIL and exits with code 1."
+    },
+    "context": [
+      {
+        "term": "statistics.json",
+        "explain": "A file in the HTML report folder with one entry per transaction plus Total: sample count, error %, mean and percentile times. `pct1`, `pct2` and `pct3` are the 90th, 95th and 99th percentiles by default.",
+        "code": "stats = {\n    \"Total\":     {\"errorPct\": 0.4, \"pct2ResTime\": 980.0},\n    \"01_Login\":  {\"errorPct\": 0.0, \"pct2ResTime\": 640.0},\n    \"02_Search\": {\"errorPct\": 1.2, \"pct2ResTime\": 1720.0},\n}\nfailures = []\nfor name, s in stats.items():   # same rules as the gate script\n    if name == \"Total\":\n        if s[\"errorPct\"] > 1.0:\n            failures.append(f\"Error rate {s['errorPct']}% > 1%\")\n    elif s[\"pct2ResTime\"] > 1500:\n        failures.append(f\"{name} p95 {s['pct2ResTime']} ms > 1500 ms\")\nprint(failures)  # ['02_Search p95 1720.0 ms > 1500 ms']\n# Search's own 1.2% errors aren't checked: only Total's rate is"
+      },
+      {
+        "term": "Exit code",
+        "explain": "The number a program returns when it ends. 0 means success; anything else means failure. Pipelines check it after every step, which is why `System.exit(1)` fails the build.",
+        "code": "groovy gate.groovy report/statistics.json\n# FAIL: 02_Search p95 1720.0 ms > 1500 ms\necho $?\n# 1  -> the pipeline marks this step, and the build, as failed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Log in once in a setUp group and share the token through a property.",
+      "Run full CRUD with JSON and Duration assertions, parameterized with `__P()`.",
+      "Break the gate on purpose to prove it really fails builds."
+    ],
+    "check": {
+      "q": "Why lower the threshold on purpose until the build fails?",
+      "a": "To prove the gate works. A gate that has never failed might not be wired up correctly."
+    },
+    "context": [
+      {
+        "term": "json-server",
+        "explain": "A small tool that turns a JSON file into a working fake REST API in seconds, with GET, POST, PUT and DELETE. Handy as a safe target you control for practice.",
+        "code": "echo '{ \"items\": [ { \"id\": 1, \"name\": \"Mug\" } ] }' > db.json\nnpx json-server db.json\n# GET http://localhost:3000/items    -> [{\"id\":1,\"name\":\"Mug\"}]\n# POST /items creates one, DELETE /items/1 removes it"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Version scripts, smoke-test every build, gate on errors and percentiles, publish reports.",
+      "Keep CI tests short; run full load tests nightly or before release.",
+      "Run JMeter via CLI in Docker, jmeter-maven-plugin or Taurus."
+    ],
+    "check": {
+      "q": "A team runs the full 1-hour load test on every push. What would you change?",
+      "a": "Run a short smoke test per build and move the full test to nightly or pre-release. CI needs fast, cheap feedback."
+    },
+    "context": []
+  }
+]

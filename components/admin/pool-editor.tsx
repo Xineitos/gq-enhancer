@@ -124,7 +124,7 @@ export default function PoolEditor({ subject, topic, rows }: { subject: string; 
   return (
     <div>
       {/* Toolbar */}
-      <div className="sticky top-16 z-20 -mx-2 px-2 py-3 mb-4 bg-ground flex flex-wrap items-center gap-3">
+      <div className="sticky top-16 lg:top-0 z-20 -mx-2 px-2 py-3 mb-4 bg-ground flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => setEditing({ id: null, fields: { ...EMPTY, options: ["", "", "", ""] } })} className="inline-flex items-center h-[39px] px-3 rounded-control border border-line bg-panel text-sm font-semibold text-ink hover:bg-subtle">
           + New question
         </button>

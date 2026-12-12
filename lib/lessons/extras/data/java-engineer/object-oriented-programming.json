@@ -1,0 +1,193 @@
+[
+  {
+    "takeaways": [
+      "Four OOP principles: encapsulation, inheritance, polymorphism and abstraction.",
+      "They decide how maintainable a codebase stays as it grows.",
+      "Polymorphism is about predicting which method runs at runtime."
+    ],
+    "check": {
+      "q": "A new wallet payment type is added without touching the checkout code. Which principle makes that possible?",
+      "a": "Polymorphism — checkout calls the shared interface, and each payment type supplies its own version."
+    },
+    "context": [
+      {
+        "term": "Compile time vs runtime",
+        "explain": "Compile time is when the compiler checks and builds your code; runtime is when the program actually runs. Some decisions, like which overridden method to call, can only be made at runtime because they depend on the real object.",
+        "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\n\nclass Dog extends Animal {\n    @Override\n    String sound() {\n        return \"Woof\";\n    }\n}\n\nAnimal a = new Dog();          // the compiler only knows \"Animal\"\nSystem.out.println(a.sound()); // Woof — decided at runtime"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A class is a blueprint; `new` creates an object from it.",
+      "Java adds a no-argument constructor only if you write none yourself.",
+      "`this` is the current object; `this(...)` calls another constructor in the class."
+    ],
+    "check": {
+      "q": "`Account` defines only `Account(String owner)`. Does `new Account()` compile?",
+      "a": "No — once you write any constructor, Java stops providing the default no-argument one."
+    },
+    "watchOut": "Adding your first constructor quietly breaks every `new Account()` elsewhere in the code.",
+    "context": [
+      {
+        "term": "Parameter vs argument",
+        "explain": "A parameter is the named input in a method or constructor's definition, like `owner`. An argument is the actual value passed in when it's called, like `\"Ana\"`.",
+        "code": "class Greeter {\n    void greet(String name) {             // name is a parameter\n        System.out.println(\"Hi \" + name);\n    }\n}\n\nnew Greeter().greet(\"Ana\"); // \"Ana\" is the argument — Hi Ana"
+      },
+      {
+        "term": "Return type",
+        "explain": "The type of value a method hands back, written before its name: `double getBalance()` returns a `double`, and `void` means nothing is returned. A constructor has no return type at all — not even `void`.",
+        "code": "class Account {\n    private double balance = 50.0;\n\n    Account() {                     // constructor: no return type\n        System.out.println(\"created\");\n    }\n\n    double getBalance() {           // method: returns a double\n        return balance;\n    }\n}\n\nSystem.out.println(new Account().getBalance()); // created, then 50.0"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Keep fields `private` and expose behaviour through methods.",
+      "Methods like `deposit` validate changes, so the object enforces its own rules.",
+      "Visibility widens from `private` to package-private, `protected`, then `public`."
+    ],
+    "check": {
+      "q": "Why can't other code set `balance` to `-500`?",
+      "a": "`balance` is `private`; the only way to change it is `deposit`, which rejects amounts that aren't positive."
+    },
+    "watchOut": "No modifier doesn't mean `public` — it's package-private, visible only inside the same package.",
+    "context": [
+      {
+        "term": "Package",
+        "explain": "A named group of related classes, like a folder, such as `com.shop.payments`. Package-private members can be used by any class in the same package, but not from outside it.",
+        "code": "// file: com/shop/payments/Fees.java\npackage com.shop.payments;\n\npublic class Fees {\n    static double rate = 0.02;   // package-private\n}\n\n// file: com/shop/orders/Checkout.java\n// Fees.rate  -> compile error: rate is not public in Fees"
+      },
+      {
+        "term": "Getter",
+        "explain": "A method that returns a private field's value, by convention named `getX()`. It gives read access without letting outside code change the field.",
+        "code": "class Account {\n    private double balance = 100.0;\n\n    public double getBalance() {\n        return balance;\n    }\n}\n\nAccount acc = new Account();\nSystem.out.println(acc.getBalance()); // 100.0\n// acc.balance = -5;                  // compile error: balance has private access"
+      },
+      {
+        "term": "`throw`",
+        "explain": "`throw` stops the method immediately and hands an error (an exception) back to the caller. `IllegalArgumentException` is the standard one for \"you gave me a bad value\".",
+        "code": "class Account {\n    private double balance;\n\n    public void deposit(double amount) {\n        if (amount <= 0) {\n            throw new IllegalArgumentException(\"Deposit must be positive\");\n        }\n        balance += amount;\n    }\n}\n\nnew Account().deposit(-5); // IllegalArgumentException: Deposit must be positive"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A class `extends` exactly one parent and inherits its non-private members.",
+      "A subclass constructor always calls a parent constructor first, explicitly or as `super()`.",
+      "`super.method()` runs the parent's version of an overridden method."
+    ],
+    "check": {
+      "q": "`Animal` has only `Animal(String name)`. Does `Dog(String name) { }` compile without `super(name)`?",
+      "a": "No — Java inserts `super()`, but `Animal` has no no-argument constructor to call."
+    },
+    "watchOut": "`super(...)` must be the very first statement in the constructor.",
+    "context": [
+      {
+        "term": "Subclass and parent class",
+        "explain": "The class that `extends` is the subclass (or child); the class it extends is the parent (or superclass). The child gets the parent's fields and methods and can add its own or change inherited ones.",
+        "code": "class Animal {\n    String name = \"generic\";\n\n    String move() {\n        return \"moves\";\n    }\n}\n\nclass Bird extends Animal {\n    String fly() {\n        return \"flies\";\n    }\n}\n\nBird b = new Bird();\nSystem.out.println(b.name + \" \" + b.move() + \", \" + b.fly()); // generic moves, flies"
+      },
+      {
+        "term": "Member",
+        "explain": "Anything declared inside a class — its fields and methods. A subclass inherits the members that aren't `private`.",
+        "code": "class Account {\n    private String pin = \"1234\";   // member — not inherited\n    double balance = 10;           // member — inherited\n\n    double getBalance() {          // member — inherited\n        return balance;\n    }\n}\n\nclass Savings extends Account {\n}\n\nSystem.out.println(new Savings().getBalance()); // 10.0"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Overriding: a subclass replaces an inherited method with the same signature.",
+      "The actual object picks the overridden method at runtime — dynamic dispatch.",
+      "Overloading: same name, different parameters, chosen at compile time from argument types."
+    ],
+    "check": {
+      "q": "`Object o = \"hi\"; p.print(o);` — which `Printer` overload runs?",
+      "a": "`print(Object)` — overloads are picked at compile time from the declared type, and `o` is declared `Object`."
+    },
+    "watchOut": "Misspell an overriding method's name or parameters and you've made a new method; `@Override` turns that into a compile error.",
+    "context": [
+      {
+        "term": "Method signature",
+        "explain": "A method's name plus its parameter types, like `print(int)`. Overriding needs the same signature; overloading needs the same name with a different parameter list.",
+        "code": "class Printer {\n    void print(int x) {          // signature: print(int)\n        System.out.println(\"int \" + x);\n    }\n\n    void print(String s) {       // signature: print(String)\n        System.out.println(\"text \" + s);\n    }\n}\n\nPrinter p = new Printer();\np.print(3);     // int 3\np.print(\"3\");   // text 3"
+      },
+      {
+        "term": "Declared type vs actual type",
+        "explain": "The declared type is what the variable says (`Animal a`); the actual type is the object really created (`new Dog()`). The compiler only allows what the declared type has, but an overridden method runs from the actual type.",
+        "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\nclass Dog extends Animal {\n    @Override\n    String sound() {\n        return \"Woof\";\n    }\n    void fetch() {\n    }\n}\nAnimal a = new Dog();\nSystem.out.println(a.sound()); // Woof — the actual type decides\n// a.fetch();                  // compile error: Animal has no fetch()"
+      },
+      {
+        "term": "Annotation",
+        "explain": "A tag starting with `@` that gives extra information to the compiler or a framework. `@Override` changes nothing when the program runs; it just asks the compiler to confirm the method really overrides one.",
+        "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\n\nclass Cat extends Animal {\n    @Override\n    String sound() {        // fine — matches Animal's sound()\n        return \"Meow\";\n    }\n\n    // @Override\n    // String sound(int times)  -> compile error: method does not override\n}\n\nSystem.out.println(new Cat().sound()); // Meow"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An abstract class can't be instantiated and can mix abstract and normal methods.",
+      "A class can implement many interfaces but extend only one class.",
+      "Abstract class for shared code and state; interface for a shared capability."
+    ],
+    "check": {
+      "q": "`Circle` extends `Shape` but has no `area()` method. What happens?",
+      "a": "Compile error — a non-abstract subclass must implement every abstract method it inherits."
+    },
+    "watchOut": "`new Shape()` won't compile for an abstract class, but `Shape s = new Circle(2);` is fine.",
+    "context": [
+      {
+        "term": "Contract (`implements`)",
+        "explain": "An interface is a promise about which methods exist, without saying how they work. A class that `implements Payable` guarantees it has `amountDue()`, so other code can call it without knowing the class.",
+        "code": "interface Payable {\n    double amountDue();\n}\n\nclass Invoice implements Payable {\n    @Override\n    public double amountDue() {\n        return 120.0;\n    }\n}\n\nPayable p = new Invoice();\nSystem.out.println(p.amountDue()); // 120.0"
+      },
+      {
+        "term": "State",
+        "explain": "The data an object holds in its fields at a given moment, like an account's balance. Abstract classes can have fields that hold state; interfaces can't hold per-object data.",
+        "code": "class Counter {\n    private int count;          // state: data in a field\n\n    void increment() {\n        count++;                // behaviour changes the state\n    }\n\n    int get() {\n        return count;\n    }\n}\n\nCounter c = new Counter();\nc.increment();\nc.increment();\nSystem.out.println(c.get());   // 2"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`static` members belong to the class and are shared by every instance.",
+      "Static methods and fields aren't polymorphic — the declared type decides.",
+      "A `final` method can't be overridden; a `final` class can't be extended."
+    ],
+    "check": {
+      "q": "In the example, what does `((Child) p).name` print?",
+      "a": "`child` — the cast makes the declared type `Child`, and fields follow the declared type."
+    },
+    "watchOut": "Calling a static method through an object, like `p.kind()`, is misleading — write `Parent.kind()`.",
+    "context": [
+      {
+        "term": "Static vs instance field",
+        "explain": "An instance field gets a separate copy in every object. A `static` field has one copy for the whole class, shared by every object — so a change is seen by all of them.",
+        "code": "class Visitor {\n    static int total = 0;   // one copy, shared by all\n    String name;            // one copy per object\n\n    Visitor(String name) {\n        this.name = name;\n        total++;\n    }\n}\n\nnew Visitor(\"Ana\");\nnew Visitor(\"Bo\");\nSystem.out.println(Visitor.total); // 2"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An overridable method called from a parent constructor runs before the child's fields are set.",
+      "If you override `equals()`, you must override `hashCode()` too.",
+      "Overrides can't reduce visibility; overloading prefers widening over boxing."
+    ],
+    "check": {
+      "q": "A class has only `print(long)` and `print(Integer)`. Which runs for `print(5)`?",
+      "a": "`print(long)` — widening `int` to `long` is preferred over boxing it to `Integer`."
+    },
+    "watchOut": "Don't call overridable methods from a constructor — the subclass's version sees its fields still at default values.",
+    "context": [
+      {
+        "term": "`equals()` and `hashCode()`",
+        "explain": "`equals()` decides whether two objects count as equal. `hashCode()` gives a number that `HashMap` and `HashSet` use to find an object quickly. Equal objects must return the same hash code, or the collection looks in the wrong place.",
+        "code": "class Point {\n    final int x;\n\n    Point(int x) {\n        this.x = x;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        return o instanceof Point && ((Point) o).x == x;\n    }\n    // no hashCode() override!\n}\n\nSet<Point> set = new HashSet<>();\nset.add(new Point(1));\nSystem.out.println(set.contains(new Point(1))); // false — hash codes differ"
+      },
+      {
+        "term": "Widening vs boxing",
+        "explain": "Widening turns a smaller primitive into a bigger one (`int` to `long`). Boxing wraps a primitive in its object type (`int` to `Integer`). When choosing between overloads, Java tries widening first.",
+        "code": "class Printer {\n    void print(long x) {\n        System.out.println(\"long\");\n    }\n\n    void print(Integer x) {\n        System.out.println(\"Integer\");\n    }\n}\n\nnew Printer().print(5);                  // long — widening wins\nnew Printer().print(Integer.valueOf(5)); // Integer — exact match"
+      }
+    ]
+  }
+]

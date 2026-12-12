@@ -1,0 +1,145 @@
+[
+  {
+    "takeaways": [
+      "Closures power callbacks, event handlers, hooks, debouncing and memoisation.",
+      "They explain why a timer can log an old value.",
+      "They give private state without classes."
+    ],
+    "check": {
+      "q": "A counter module exposes `increment()` but hides `count`. What JavaScript feature keeps `count` private?",
+      "a": "A closure — `increment` remembers `count`, but nothing outside can reach it directly."
+    },
+    "context": [
+      {
+        "term": "Callback",
+        "explain": "A function you hand to other code to call later — when a timer fires, a button is clicked or data arrives.",
+        "code": "function whenReady(callback) {\n  console.log(\"loading...\");\n  callback(\"done\");          // the other code calls your function\n}\nwhenReady((result) => console.log(\"callback got:\", result));\n// loading... | callback got: done"
+      },
+      {
+        "term": "Debounce",
+        "explain": "Waiting until calls stop for a set time, then running once. Used for search boxes so you don't send a request on every keystroke.",
+        "example": "A user types \"shoes\" in 5 quick keystrokes. Without debounce: 5 searches. With a 300ms debounce, each keystroke restarts the timer, so only one search runs — 300ms after the final \"s\"."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Which variables a function sees depends on where it's written.",
+      "Inner functions read every enclosing scope out to global.",
+      "Outer code can't see inside inner functions."
+    ],
+    "check": {
+      "q": "`inner` is called from somewhere far away in the code. Can it still read `name`?",
+      "a": "Yes — scope comes from where `inner` was written (inside `outer`), not where it's called."
+    },
+    "context": [
+      {
+        "term": "Enclosing and global scope",
+        "explain": "An enclosing scope is any function or block that wraps another. The global scope is the outermost level — variables there are visible everywhere.",
+        "code": "const app = \"Shop\";               // global scope\nfunction page() {\n  const title = \"Cart\";           // page's scope encloses section\n  function section() {\n    console.log(app, title);       // reads both\n  }\n  section();\n}\npage();                            // Shop Cart\nconsole.log(typeof title);         // undefined — can't see inside page"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A closure is a function plus the variables of the scope it was made in.",
+      "It keeps those variables alive after the outer function returns.",
+      "It captures the variable itself, not a snapshot of its value."
+    ],
+    "check": {
+      "q": "`let x = 1; const show = () => x; x = 5;` What does `show()` return?",
+      "a": "`5` — the closure reads `x` when it runs, not when it was created."
+    },
+    "watchOut": "Expecting a closure to freeze a value — it always reads the variable's current value.",
+    "context": [
+      {
+        "term": "Captured variable",
+        "explain": "A variable from an outer scope that a closure uses. Several closures from the same call share it, so a change through one is seen by the others.",
+        "code": "function makeTimer() {\n  let seconds = 0;\n  return {\n    tick: () => seconds++,\n    read: () => seconds         // same captured variable\n  };\n}\nconst t = makeTimer();\nt.tick(); t.tick();\nconsole.log(t.read()); // 2 — read sees tick's changes"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Only the returned functions can reach captured variables — true privacy.",
+      "A factory returns functions pre-configured with its arguments.",
+      "Each factory call creates an independent closure."
+    ],
+    "check": {
+      "q": "`double` and `triple` come from `makeMultiplier`. Does creating `triple` change `double`'s `factor`?",
+      "a": "No — each call creates its own closure with its own `factor`."
+    },
+    "context": [
+      {
+        "term": "Module pattern",
+        "explain": "Using a function's closure to bundle private data with a small set of public functions, returned as an object. Only those functions can touch the data.",
+        "code": "const counter = (() => {\n  let count = 0;                    // private\n  return { increment: () => ++count, get: () => count };\n})();\n\ncounter.increment();\ncounter.count = 99;                 // adds an unrelated property\nconsole.log(counter.get());         // 1 — the private count is untouched"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Partial application fixes some arguments now, the rest later.",
+      "Currying turns `f(a, b, c)` into `f(a)(b)(c)`.",
+      "Memoisation keeps a private cache in a closure."
+    ],
+    "check": {
+      "q": "`const add = a => b => a + b;` What is `add(2)(10)`?",
+      "a": "`12` — `add(2)` returns a function that remembers `a` is 2."
+    },
+    "context": [
+      {
+        "term": "Cache",
+        "explain": "A store of results already worked out, so the same question isn't answered twice. A `Map` inside a closure is a common, private cache.",
+        "code": "let calls = 0;\nconst square = (n) => { calls++; return n * n; };\n\nfunction memoize(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fastSquare = memoize(square);\nconsole.log(fastSquare(9), fastSquare(9), calls); // 81 81 1"
+      },
+      {
+        "term": "Partial application",
+        "explain": "Creating a new function by fixing some of an existing function's arguments in advance.",
+        "code": "const price = (taxRate, amount) => +(amount * (1 + taxRate)).toFixed(2);\nconst ukPrice = (amount) => price(0.2, amount);  // tax fixed at 20%\n\nconsole.log(ukPrice(10)); // 12\nconsole.log(ukPrice(25)); // 30"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Async callbacks read their closed-over variables when they run.",
+      "With `var`, every iteration shares one variable — callbacks see its final value.",
+      "`let` gives each iteration a fresh binding."
+    ],
+    "check": {
+      "q": "In `debounce`, why is `timer` declared outside the returned function?",
+      "a": "So every call shares the same `timer` and can cancel the previous pending one."
+    },
+    "context": [
+      {
+        "term": "Debounce in action",
+        "explain": "The returned function closes over `timer`, so each call can clear the last scheduled run. Only the final call within the wait actually fires.",
+        "code": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst search = debounce((q) => console.log(\"search:\", q), 50);\nsearch(\"s\"); search(\"sh\"); search(\"shoes\");\n// search: shoes — only once"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each render's functions close over that render's props and state.",
+      "A callback created once keeps seeing old values — a stale closure.",
+      "Fix with functional updates, correct dependencies or a ref."
+    ],
+    "check": {
+      "q": "In the interval, `setCount(count + 1)` runs every second from 0. What does the screen show after 5 seconds?",
+      "a": "`1` — `count` is always the first render's `0`, so it keeps setting `0 + 1`."
+    },
+    "watchOut": "An empty dependency array `[]` freezes every value the effect reads at the first render.",
+    "context": [
+      {
+        "term": "Stale closure",
+        "explain": "A function still holding variables from an earlier moment, so it works with out-of-date values. In React, each render has its own `count`; a callback from render 1 only knows render 1's.",
+        "code": "function render(count) {\n  return () => console.log(\"sees count =\", count);\n}\nconst fromFirstRender = render(0);\nconst fromLaterRender = render(5);\nfromFirstRender(); // sees count = 0 — stale\nfromLaterRender(); // sees count = 5"
+      },
+      {
+        "term": "Functional update",
+        "explain": "Passing a function to a state setter: `setCount(c => c + 1)`. React calls it with the latest value, so it doesn't matter that the closure's `count` is old.",
+        "code": "let state = 0;\nconst setCount = (next) => { state = typeof next === \"function\" ? next(state) : next; };\n\nconst count = state;                 // captured once: 0\nsetCount(count + 1); setCount(count + 1);\nconsole.log(state);                  // 1 — both used the stale 0\n\nsetCount(c => c + 1); setCount(c => c + 1);\nconsole.log(state);                  // 3 — each used the latest"
+      }
+    ]
+  }
+]

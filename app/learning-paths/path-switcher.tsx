@@ -20,6 +20,8 @@ export interface PathTab {
  */
 export default function PathSwitcher({ tabs, activeId }: { tabs: PathTab[]; activeId: string }) {
   const [open, setOpen] = useState(false);
+  // Bumped on every open so the pills' pop-in plays again.
+  const [opened, setOpened] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const active = tabs.find((t) => t.id === activeId);
 
@@ -40,14 +42,18 @@ export default function PathSwitcher({ tabs, activeId }: { tabs: PathTab[]; acti
   const title = <span className={`text-3xl font-bold tracking-tight ${active?.text ?? "text-ink"}`}>{active?.label ?? "Learning Paths"}</span>;
   if (tabs.length <= 1) return <h1 className="mb-2">{title}</h1>;
 
+  const others = tabs.filter((t) => t.id !== activeId);
   return (
-    <div ref={box} className="relative mb-2 inline-block">
+    <div ref={box} className="mb-2 min-w-0">
       <h1>
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            if (!open) setOpened((n) => n + 1);
+            setOpen((o) => !o);
+          }}
           aria-expanded={open}
-          aria-haspopup="menu"
+          aria-controls="path-strip"
           className="group inline-flex items-center gap-2.5 text-left rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
         >
           {title}
@@ -59,37 +65,31 @@ export default function PathSwitcher({ tabs, activeId }: { tabs: PathTab[]; acti
         </button>
       </h1>
 
+      {/* The other paths pop up just below the title, wrapping onto a new line when they don't fit. */}
+      {/* Height eases open/closed (grid rows 0fr → 1fr) so the page below glides instead of jumping; on close
+          the pills fade out first (last one first), then the row folds away. */}
       <div
-        role="menu"
-        className={`absolute left-0 top-full mt-2 z-40 w-80 max-h-[70vh] overflow-y-auto rounded-card border border-line bg-panel shadow-lg p-1.5 origin-top-left transition-[opacity,transform] duration-150 ${
-          open ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
-        }`}
+        className={`grid transition-[grid-template-rows] ease-in-out ${open ? "grid-rows-[1fr] duration-300" : "grid-rows-[0fr] duration-500 delay-200"}`}
         inert={!open}
       >
-        <p className="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Your learning paths</p>
-        {tabs.map((t) => {
-          const on = t.id === activeId;
-          return (
-            <Link
-              key={t.id}
-              href={t.href}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              aria-current={on ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-control px-2.5 py-2 text-[14px] transition-colors ${on ? "bg-tint" : "hover:bg-subtle"}`}
-            >
-              <span className={`w-8 h-8 shrink-0 rounded-control border inline-flex items-center justify-center ${t.badge} ${t.text}`} aria-hidden>
-                <TopicIcon icon={t.icon} className="w-4 h-4" />
-              </span>
-              <span className={`flex-1 truncate ${on ? "font-semibold text-ink" : "text-ink"}`}>{t.label}</span>
-              {on && (
-                <svg viewBox="0 0 16 16" className="w-4 h-4 text-ink" aria-hidden>
-                  <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </Link>
-          );
-        })}
+        <div className="overflow-hidden">
+          <nav id="path-strip" aria-label="Switch learning path" className="pt-3 pb-1 flex flex-wrap items-center gap-2 max-w-full">
+            {others.map((t, i) => (
+              <Link
+                key={`${t.id}-${opened}`}
+                href={t.href}
+                onClick={() => setOpen(false)}
+                className={`${open ? "path-chip" : opened > 0 ? "path-chip-out" : "opacity-0"} inline-flex items-center gap-2 h-10 max-w-full pl-1.5 pr-3.5 rounded-full border border-line bg-panel text-[13px] font-medium text-ink whitespace-nowrap hover:border-primary/40 hover:bg-subtle transition-colors`}
+                style={{ animationDelay: `${open ? i * 30 : (others.length - 1 - i) * 25}ms` }}
+              >
+                <span className={`w-7 h-7 rounded-full border inline-flex items-center justify-center ${t.badge} ${t.text}`} aria-hidden>
+                  <TopicIcon icon={t.icon} className="w-3.5 h-3.5" />
+                </span>
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
     </div>
   );

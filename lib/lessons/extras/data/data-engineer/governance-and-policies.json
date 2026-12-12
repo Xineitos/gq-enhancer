@@ -1,0 +1,147 @@
+[
+  {
+    "takeaways": [
+      "At scale, rules must be enforced automatically, not remembered.",
+      "Azure Policy can block public blob access, require tags and enforce naming.",
+      "Tags like cost-center let finance charge costs back to teams."
+    ],
+    "check": {
+      "q": "Someone creates a storage account allowing public blob access. With the right policy in place, what happens?",
+      "a": "The creation is denied, so the misconfiguration never exists to expose data."
+    },
+    "context": [
+      {
+        "term": "Tag",
+        "explain": "A name–value label you attach to an Azure resource, such as `cost-center: 4410`. Tags don't change how a resource works; they let you search, group and report on resources.",
+        "example": "Every resource the marketing data team creates carries cost-center: 4410 and owner: maria. At month end, finance filters the bill by that tag and sees the team spent £3,200, then charges it to their budget."
+      },
+      {
+        "term": "Naming convention",
+        "explain": "An agreed pattern for resource names so anyone can tell what a resource is from its name alone. In `st<env><app>`, `st` means storage account, then the environment, then the app.",
+        "example": "stprodsales is the production storage account for the sales app; stdevsales is its development twin. Seeing \"stprod...\" in an alert tells you immediately it's a production storage account."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "RBAC controls who can do things.",
+      "Policy controls what the resulting resources may look like.",
+      "Even an Owner is blocked by a Deny policy."
+    ],
+    "check": {
+      "q": "An Owner tries to create a storage account that breaks a Deny policy. Does Owner win?",
+      "a": "No — Policy applies regardless of who creates the resource, so the request is blocked."
+    },
+    "context": [
+      {
+        "term": "Compliance",
+        "explain": "Meeting a set of rules — your company's own standards or an outside regulation. In Azure Policy, a resource is \"compliant\" when it follows every policy assigned to it.",
+        "example": "The rule is \"every storage account must have public blob access off\". Of 50 accounts, 47 have it off and 3 have it on. The dashboard shows 94% compliance and lists the 3 non-compliant accounts."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A definition is a JSON rule: an `if` condition and a `then` effect.",
+      "An initiative groups related definitions, such as a regulatory standard.",
+      "An assignment applies one to a scope, optionally excluding child scopes."
+    ],
+    "check": {
+      "q": "In the example rule, which two conditions must both be true for `deny` to fire?",
+      "a": "The resource is a storage account AND `allowBlobPublicAccess` is `true` — `allOf` needs every condition to match."
+    },
+    "context": [
+      {
+        "term": "JSON",
+        "explain": "A plain-text format for structured data, built from `{ }` objects of `\"key\": value` pairs and `[ ]` lists. Azure policy rules are written in it.",
+        "code": "const rule = JSON.parse('{\"then\": {\"effect\": \"deny\"}, \"tags\": [\"a\", \"b\"]}');\nconsole.log(rule.then.effect); // deny\nconsole.log(rule.tags.length); // 2"
+      },
+      {
+        "term": "`allOf`",
+        "explain": "A policy operator meaning \"every condition in this list must be true\". Its partner `anyOf` means at least one must be true.",
+        "code": "const isStorage = true;\nconst publicAccess = false;\n\n// allOf behaves like && across the list\nconsole.log([isStorage, publicAccess].every(Boolean)); // false -> no deny\n// anyOf behaves like || across the list\nconsole.log([isStorage, publicAccess].some(Boolean));  // true"
+      },
+      {
+        "term": "Parameter",
+        "explain": "A blank in a definition that gets filled in when you assign it. One definition can then be reused with different values instead of copying it.",
+        "example": "One definition says \"resources must carry the tag [tagName]\". Assigned to the finance subscription with tagName = cost-center, and to the security subscription with tagName = data-classification — one rule, two uses."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`Deny` blocks the request; `Audit` allows it but flags it non-compliant.",
+      "`Append` and `Modify` change requests; `Modify` can also fix existing resources.",
+      "`DeployIfNotExists` adds a missing related resource; `AuditIfNotExists` just flags it."
+    ],
+    "check": {
+      "q": "You want every new resource to automatically get diagnostic settings sending logs to Log Analytics. Which effect?",
+      "a": "`DeployIfNotExists` — it deploys the related resource when it's missing."
+    },
+    "context": [
+      {
+        "term": "Effect",
+        "explain": "The action a policy takes when its `if` condition matches — block it, flag it, change it, or deploy something alongside it.",
+        "example": "A rule matches \"storage account with no cost-center tag\". With effect deny, the creation fails. With effect audit, it's created but listed as non-compliant. Same condition, different outcome."
+      },
+      {
+        "term": "Diagnostic settings / Log Analytics",
+        "explain": "Diagnostic settings tell a resource where to send its logs and metrics. Log Analytics is an Azure service that stores those logs so you can search and alert on them.",
+        "example": "A Data Factory's diagnostic setting sends every pipeline run log to a Log Analytics workspace. When a run fails at 3am, you search the workspace for that run ID and find the error message."
+      },
+      {
+        "term": "`notLike`",
+        "explain": "A policy condition that matches when a value does NOT fit a pattern, where `*` stands for any characters. `name notLike st*` matches every name that doesn't start with `st`.",
+        "code": "const startsWithSt = (name) => /^st/.test(name); // like \"st*\"\nconsole.log(!startsWithSt(\"stprodsales\")); // false -> allowed\nconsole.log(!startsWithSt(\"salesdata\"));   // true  -> denied"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Policies check on create/change and periodically for existing resources.",
+      "A new `Deny` doesn't fix existing resources; remediation tasks do.",
+      "Locks: `CanNotDelete` stops deletion, `ReadOnly` stops any change."
+    ],
+    "check": {
+      "q": "You add a Deny policy for missing tags. What happens to the 30 untagged resources that already exist?",
+      "a": "Nothing — they show as non-compliant. A remediation task with `Modify` is needed to fix them."
+    },
+    "watchOut": "Locks are separate from Policy — a lock protects one resource or group; it doesn't enforce standards.",
+    "context": [
+      {
+        "term": "Remediation task",
+        "explain": "A job that goes back over existing non-compliant resources and fixes them using a `Modify` or `DeployIfNotExists` policy. Without it, those policies only act on new or changed resources.",
+        "example": "A Modify policy adds env: prod to resources, but 120 existing ones lack the tag. You start a remediation task; it works through all 120 and adds the tag, and the compliance dashboard moves from 40% to 100%."
+      },
+      {
+        "term": "Resource lock",
+        "explain": "A setting on a subscription, resource group or resource that stops it being deleted or changed, even by an Owner, until the lock is removed. It guards against accidents.",
+        "example": "An engineer runs a cleanup script that tries to delete rg-data-prod by mistake. The CanNotDelete lock makes the delete fail, and the production lake survives."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Roll out new rules as `Audit` first, then switch to `Deny`.",
+      "Assign at a high enough scope that new subscriptions are covered.",
+      "Tag names in conditions are case-sensitive: `CostCenter` isn't `cost-center`."
+    ],
+    "check": {
+      "q": "A policy is assigned to one subscription. A new subscription is created next week. Is it covered?",
+      "a": "No — the assignment only covers its own scope. Assigning at the management group would cover it."
+    },
+    "watchOut": "Going straight to `Deny` can break deployment pipelines that relied on the old behaviour.",
+    "context": [
+      {
+        "term": "Management group",
+        "explain": "A container above subscriptions. Policies and roles assigned to it flow down to every subscription inside, including ones added later.",
+        "example": "The \"Data Platform\" management group holds Dev, Test and Prod subscriptions. A tag policy assigned there covers all three, and when a fourth \"Sandbox\" subscription is moved in, it's covered with no extra work."
+      },
+      {
+        "term": "Deployment pipeline",
+        "explain": "An automated process that creates or updates Azure resources from code each time a change is approved, instead of someone clicking in the portal.",
+        "example": "Every merge to main runs a pipeline that creates a storage account without tags. A new Deny-missing-tags policy goes live on Monday, and every deployment fails until the template is updated to include tags."
+      }
+    ]
+  }
+]

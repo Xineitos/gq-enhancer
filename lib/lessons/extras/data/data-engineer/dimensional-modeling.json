@@ -1,0 +1,153 @@
+[
+  {
+    "takeaways": [
+      "Dimensional modeling (Kimball) organises analytics data to be fast and easy to understand.",
+      "Analysts slice measures by date, product, store and customer.",
+      "The GQ covers facts vs dimensions, grain, SCD types and conformed dimensions."
+    ],
+    "check": {
+      "q": "A customer moved region this year. How do last year's sales still report under their old region?",
+      "a": "A Type 2 slowly changing dimension keeps a history row per region, so old sales keep pointing at the old one."
+    },
+    "context": [
+      {
+        "term": "Slicing",
+        "explain": "Breaking a total down by some descriptive attribute — revenue by region, by month, by product. Dimensional models are designed to make this a simple `GROUP BY`.",
+        "code": "SELECT region, SUM(amount) AS revenue\nFROM orders\nGROUP BY region\nORDER BY region;\n-- one revenue figure per region: EU, UK, US"
+      },
+      {
+        "term": "Kimball method",
+        "explain": "An approach to designing warehouses, from Ralph Kimball's books, built around fact tables of business events surrounded by dimension tables describing them. Most analytics models still follow it.",
+        "example": "A retailer models sales the Kimball way: one `fact_sales` table of order lines, joined to `dim_date`, `dim_product`, `dim_store` and `dim_customer`. An analyst asks \"revenue by store in December\" with two joins and a `GROUP BY`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Fact tables hold business events: numeric measures plus keys to dimensions.",
+      "Dimension tables hold descriptive context: who, what, where, when.",
+      "Declare the grain — what one fact row means — before anything else."
+    ],
+    "check": {
+      "q": "The grain is \"one row per order line\". Can you add an `order_total` column to it?",
+      "a": "Not safely — it's an order-level value repeated on every line, so summing it double-counts. Every measure must match the grain."
+    },
+    "context": [
+      {
+        "term": "Measure",
+        "explain": "A number in a fact table that you add up or average — quantity, sales amount. Dimensions give the words to group by; measures give the numbers.",
+        "code": "SELECT product_id,\n       SUM(quantity) AS units,     -- measure\n       SUM(amount)   AS revenue    -- measure\nFROM orders\nGROUP BY product_id             -- grouped by a dimension attribute\nORDER BY product_id;"
+      },
+      {
+        "term": "Foreign key (FK)",
+        "explain": "A column holding the key of a row in another table. In a fact table, `product_key` points at one row in `dim_product`, which is where the product's name and category live.",
+        "example": "A fact row has `product_key = 42`. In `dim_product`, key 42 is \"Laptop, Electronics\". The fact row stores just the number 42; the join fetches the description."
+      },
+      {
+        "term": "Degenerate dimension",
+        "explain": "An identifier kept in the fact table that has no dimension table of its own because there's nothing else to describe — typically an order or invoice number.",
+        "example": "`order_number = 'SO-1001'` sits on each order-line row. There's no `dim_order` table — everything about the order is already in other dimensions — but it still lets you group lines back into their order."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Additive measures sum across everything; semi-additive ones not across time; non-additive ones never.",
+      "Store numerator and denominator instead of a ratio.",
+      "Fact tables: transaction, periodic snapshot, accumulating snapshot."
+    ],
+    "check": {
+      "q": "An account holds £100 on Monday and £100 on Tuesday. What's the right weekly figure — £200?",
+      "a": "No — balance is semi-additive. Take the last value (£100) or the average over time, not the sum."
+    },
+    "watchOut": "Averaging stored percentages gives the wrong answer — recompute the ratio from summed numerator and denominator.",
+    "context": [
+      {
+        "term": "Why ratios can't be summed",
+        "explain": "A ratio like a conversion rate depends on the sizes behind it. Adding or averaging rates ignores those sizes; summing the parts first and dividing gives the right answer.",
+        "code": "days = [(\"Mon\", 1, 10), (\"Tue\", 90, 100)]   # (day, buyers, visitors)\n\nrates = [b / v for _, b, v in days]\nprint(sum(rates) / len(rates))     # 0.5  — averaged rates: wrong\n\nbuyers = sum(b for _, b, _ in days)\nvisitors = sum(v for _, _, v in days)\nprint(round(buyers / visitors, 3))  # 0.827 — 91 / 110: right"
+      },
+      {
+        "term": "Semi-additive",
+        "explain": "A measure that can be added across some dimensions but not across time. Balances and stock levels are snapshots of a moment, so adding days together counts the same money twice.",
+        "code": "balances = {\"Mon\": {\"acct1\": 100, \"acct2\": 50},\n            \"Tue\": {\"acct1\": 100, \"acct2\": 70}}\n\nprint(sum(balances[\"Tue\"].values()))   # 170 — across accounts: fine\nprint(sum(d[\"acct1\"] for d in balances.values()))  # 200 — across days: meaningless\nprint(balances[\"Tue\"][\"acct1\"])        # 100 — use the last value instead"
+      },
+      {
+        "term": "Milestone (accumulating snapshot)",
+        "explain": "A step in a process, like ordered, paid, shipped, delivered. An accumulating snapshot keeps one row per process and fills in each milestone's date as it happens.",
+        "example": "Order 1001 gets one row on 1 Dec with `ordered_date` filled and the rest empty. On 2 Dec the same row gets `paid_date`; on 4 Dec `shipped_date`. You can then measure \"order to ship\" as 3 days."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Dimensions use warehouse-generated surrogate keys, not source natural keys.",
+      "Type 1 overwrites; Type 2 adds a new row with dates and a current flag.",
+      "Type 3 keeps only the previous value in an extra column."
+    ],
+    "check": {
+      "q": "Customer C42 moves from Lisbon to Porto on 1 July 2026. Under Type 2, which key does a March 2026 sale point to?",
+      "a": "1001 (Lisbon) — old facts keep the old surrogate key; only new sales use 1187."
+    },
+    "watchOut": "Type 1 erases history — fine for fixing a typo, wrong when reports need the old value.",
+    "context": [
+      {
+        "term": "Natural key vs surrogate key",
+        "explain": "A natural key is the ID from the source system (`C42`). A surrogate key is a plain number the warehouse makes up (`1001`). Type 2 needs surrogates because one customer can have several rows, each needing its own key.",
+        "example": "Customer `C42` has two rows in `dim_customer`: key 1001 for Lisbon and key 1187 for Porto. The natural key `C42` is the same on both, so it can't tell them apart; the surrogate keys can."
+      },
+      {
+        "term": "Effective dates and current flag",
+        "explain": "`valid_from` and `valid_to` say when each version was true; `is_current` marks the latest one. A far-future `valid_to` like `9999-12-31` means \"still true\".",
+        "code": "WITH dim_customer AS (\n  SELECT * FROM (VALUES\n    (1001, 'C42', 'Lisbon', DATE '2023-01-01', DATE '2026-06-30', 0),\n    (1187, 'C42', 'Porto',  DATE '2026-07-01', DATE '9999-12-31', 1)\n  ) t(customer_key, customer_id, city, valid_from, valid_to, is_current)\n)\nSELECT customer_key, city FROM dim_customer\nWHERE customer_id = 'C42'\n  AND DATE '2026-03-15' BETWEEN valid_from AND valid_to;\n-- 1001, Lisbon — where C42 lived on 15 March\n\n-- WHERE is_current = 1 would give 1187, Porto"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A conformed dimension is shared, with the same keys and meaning, by several fact tables.",
+      "It's what makes cross-process reports agree (Kimball's \"bus matrix\").",
+      "Star: one table per dimension, fewer joins — preferred over snowflake."
+    ],
+    "check": {
+      "q": "Sales and inventory each build their own product table, with different category names. What goes wrong?",
+      "a": "Their reports disagree — \"Electronics\" in one isn't the same as in the other. A conformed `dim_product` fixes this."
+    },
+    "context": [
+      {
+        "term": "Normalised vs denormalised",
+        "explain": "Normalised data is split into many tables so each fact is stored once. Denormalised data repeats some values in one wider table so queries need fewer joins. Stars are denormalised; snowflakes are normalised.",
+        "example": "Star: `dim_product` has columns `name`, `category`, `department` — \"Electronics\" is repeated on 500 rows. Snowflake: `dim_product` → `dim_category` → `dim_department`, each name stored once, but a query by department needs three joins."
+      },
+      {
+        "term": "Bus matrix",
+        "explain": "A grid with business processes as rows and dimensions as columns, ticking which dimensions each process uses. It shows which dimensions must be conformed across processes.",
+        "example": "Rows: Sales, Returns, Inventory. Columns: Date, Product, Store, Customer. Sales ticks all four; Returns ticks all four; Inventory ticks Date, Product, Store. So Date, Product and Store must be shared by all three."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Mixing grains in one fact table causes double counting.",
+      "Natural keys in facts make Type 2 history impossible.",
+      "Add an \"Unknown\" dimension row so facts with missing references aren't dropped."
+    ],
+    "check": {
+      "q": "Why add a dimension row with key `-1`, \"Unknown\"?",
+      "a": "Facts with a missing reference point to `-1` instead of `NULL`, so inner joins keep them rather than silently dropping them."
+    },
+    "watchOut": "Don't sum a balance over time — it's semi-additive.",
+    "context": [
+      {
+        "term": "Double counting",
+        "explain": "Counting the same amount more than once. Putting order headers (with the order total) and order lines in one table means a `SUM` adds the order once as a header and again through its lines.",
+        "code": "SELECT SUM(amount) AS total\nFROM (VALUES\n  ('header', 'SO-1', 100),   -- the order total\n  ('line',   'SO-1', 60),\n  ('line',   'SO-1', 40)\n) t(row_type, order_no, amount);\n-- 200 — the real order is 100"
+      },
+      {
+        "term": "\"Unknown\" member",
+        "explain": "A special dimension row, often key `-1`, for facts whose reference is missing or unmatched. Pointing them there keeps them in inner joins and makes the gap visible as \"Unknown\".",
+        "code": "WITH dim_customer AS (SELECT * FROM (VALUES (-1, 'Unknown'), (1, 'Ana')) t(customer_key, name)),\n     fact AS (SELECT * FROM (VALUES (1, 50), (-1, 30)) t(customer_key, amount))\nSELECT c.name, SUM(f.amount) AS revenue\nFROM fact f JOIN dim_customer c ON c.customer_key = f.customer_key\nGROUP BY c.name\nORDER BY c.name;\n-- Ana 50, Unknown 30 — nothing dropped"
+      }
+    ]
+  }
+]

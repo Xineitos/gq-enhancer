@@ -1,0 +1,143 @@
+[
+  {
+    "takeaways": [
+      "APM shows how long each request takes, where the time goes and what fails.",
+      "Unified service tagging lets you compare releases, like 1.0 vs 1.1.",
+      "Tracing turns \"the app is slow\" into \"this service and method are slow\"."
+    ],
+    "check": {
+      "q": "Checkout takes 3 s and 2.6 s of it is the payment service's database call. What showed you that?",
+      "a": "The trace's flame graph — it shows where the time in one request went."
+    },
+    "context": [
+      {
+        "term": "p99 latency",
+        "explain": "The 99th percentile: 99% of requests are faster than this, 1% slower. It describes what your slowest users experience, which an average hides.",
+        "code": "times = sorted([100] * 98 + [2000, 3000])  # 100 request times in ms\np99 = times[98]  # value that 99 of 100 requests are at or under\nprint(sum(times) / len(times))  # 148.0 — the average looks fine\nprint(p99)                      # 2000 — the slow tail users feel"
+      },
+      {
+        "term": "Downstream / upstream",
+        "explain": "When service A calls service B, B is downstream of A and A is upstream of B — like water flowing from caller to callee.",
+        "example": "order-service calls payment-service, which calls the bank API. The bank API is downstream of both; when it errors, the error shows inside order-service's trace upstream."
+      },
+      {
+        "term": "Stack trace",
+        "explain": "The list of method calls that were running when an error happened, from the failing line back to where the request started. It points you to the exact line of code.",
+        "code": "def charge():\n    raise ValueError(\"card declined\")\n\ndef checkout():\n    charge()\n\ncheckout()\n# Traceback lists checkout() -> charge(), then:\n# ValueError: card declined"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A trace is one request end to end.",
+      "A span is one operation inside it: an HTTP call, SQL query or method.",
+      "Spans nest like a family tree, drawn as a flame graph."
+    ],
+    "check": {
+      "q": "A checkout request calls payment over HTTP, and payment runs a SQL query. Draw the spans as a family tree.",
+      "a": "Request span → HTTP call span → SQL query span: each operation nests under the one that started it."
+    },
+    "context": [
+      {
+        "term": "Flame graph",
+        "explain": "A chart where each span is a horizontal bar, its width showing how long it took. Child spans sit beneath their parent, so the widest bars show where the time went.",
+        "code": "# one 3 s request, children below their parent\n# |---------- GET /checkout  3000 ms ----------|\n#   |-- validate 200 ms --|\n#                         |---- POST /pay 2700 ms ----|\n#                            |-- SELECT ... 2600 ms --|"
+      },
+      {
+        "term": "Nested spans",
+        "explain": "A span started inside another span becomes its child. The parent's time includes all its children's time.",
+        "code": "trace = {\"name\": \"GET /order\", \"ms\": 900, \"children\": [\n    {\"name\": \"POST /pay\", \"ms\": 700, \"children\": [\n        {\"name\": \"SELECT payments\", \"ms\": 650, \"children\": []}]}]}\n\ndef show(span, depth=0):\n    print(\"  \" * depth + f\"{span['name']} {span['ms']} ms\")\n    for child in span[\"children\"]:\n        show(child, depth + 1)\n\nshow(trace)\n# GET /order 900 ms\n#   POST /pay 700 ms\n#     SELECT payments 650 ms"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`dd-java-agent.jar` attaches with `-javaagent` and traces Spring, JDBC and more with no code changes.",
+      "Context propagation adds headers so service B's spans join A's trace.",
+      "Three ways: auto-instrumentation, custom spans with `@Trace`, or OpenTelemetry."
+    ],
+    "check": {
+      "q": "Service B's spans show up as a separate trace instead of under A's. What's missing?",
+      "a": "Context propagation — the trace headers aren't reaching B, so it can't join A's trace."
+    },
+    "context": [
+      {
+        "term": "Instrumentation",
+        "explain": "Adding measurement to code so it reports what it does — timings, errors, calls. Auto-instrumentation does this for well-known libraries without you editing code.",
+        "example": "With the tracer attached, every JDBC query your app runs becomes a span showing the SQL and its duration — you wrote zero tracing code."
+      },
+      {
+        "term": "HTTP headers",
+        "explain": "Extra key-value lines sent with every web request, invisible to users. The tracer adds the trace ID as a header so the next service knows which trace it belongs to.",
+        "code": "# request from order-service to payment-service\nGET /pay HTTP/1.1\nHost: payment-service:8081\ntraceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+      },
+      {
+        "term": "OpenTelemetry and OTLP",
+        "explain": "OpenTelemetry is a vendor-neutral, open standard SDK for producing traces, metrics and logs. OTLP is its protocol for sending them. Datadog accepts OTLP, so you aren't locked to Datadog's own tracer.",
+        "example": "A team instruments its Go service with OpenTelemetry. Today it sends OTLP data to Datadog; if they switch vendor next year, the code stays the same and only the destination changes."
+      },
+      {
+        "term": "Annotation (`@Trace`)",
+        "explain": "In Java, a label starting with `@` placed above a method that tools read to add behaviour. `@Trace` tells the tracer to create a span every time that method runs.",
+        "code": "import datadog.trace.api.Trace;\n\nclass PaymentService {\n  @Trace(operationName = \"payment.validate\")\n  void validate(Order order) {\n    // each call now appears as its own span\n  }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Set `DD_ENV`, `DD_SERVICE` and `DD_VERSION` on every service.",
+      "RED metrics: Requests, Errors, Duration — watch p99, not the average.",
+      "High-traffic services keep a sample of traces, favouring errors and slow ones."
+    ],
+    "check": {
+      "q": "Average latency is 120 ms but users complain. Which number should you look at, and why?",
+      "a": "p99 — averages hide the slow requests real users feel."
+    },
+    "watchOut": "Missing `DD_VERSION` means you can't compare releases when a deploy makes things slower.",
+    "context": [
+      {
+        "term": "Percentiles: p50, p95, p99",
+        "explain": "pXX is the value that XX% of requests are at or under. p50 is the typical request; p95 and p99 show the slow tail.",
+        "code": "times = list(range(10, 1010, 10))  # 100 requests: 10, 20 ... 1000 ms\n\ndef pct(p):\n    return times[int(len(times) * p / 100) - 1]\n\nprint(pct(50), pct(95), pct(99))  # 500 950 990"
+      },
+      {
+        "term": "Sampling",
+        "explain": "Keeping only some traces instead of every one, to control volume and cost. Datadog's rules favour keeping errors and slow requests, since those are the ones you investigate.",
+        "example": "A service handles 1,000,000 requests a day. Keeping 10% gives 100,000 traces, but all 2,000 errored traces are kept, so every failure can still be investigated."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Run each Spring Boot service with the tracer and its `dd.service`, `dd.env`, `dd.version`.",
+      "Check the Service Map shows `order-service` calling `payment-service`.",
+      "Add a custom span with `@Trace` and find it in the trace."
+    ],
+    "check": {
+      "q": "In your lab, 10% of payment calls throw. Where do you read the error's stack trace?",
+      "a": "Open an error trace in APM — the failing span carries the stack trace."
+    },
+    "context": [
+      {
+        "term": "`-javaagent`",
+        "explain": "A Java command-line option that loads a helper `.jar` before your app starts, letting it hook into the app's code. That's how the Datadog tracer instruments without code changes.",
+        "code": "# without tracing\njava -jar order-service.jar\n# with the Datadog tracer attached\njava -javaagent:./dd-java-agent.jar -jar order-service.jar"
+      },
+      {
+        "term": "`-D` system properties",
+        "explain": "`-Dname=value` passes a setting into a Java program at startup. `-Ddd.service=order-service` is the same as setting `DD_SERVICE` as an environment variable.",
+        "code": "java -javaagent:./dd-java-agent.jar \\\n  -Ddd.service=order-service -Ddd.env=lab -Ddd.version=1.0.0 \\\n  -jar order-service.jar"
+      },
+      {
+        "term": "Service Map",
+        "explain": "A Datadog page drawing each service as a node and each call between them as an arrow, built automatically from traces.",
+        "example": "After traffic flows, the map shows a circle for `order-service` with an arrow to `payment-service`; payment's circle turns red because 10% of its calls fail."
+      },
+      {
+        "term": "A `curl` loop to generate traffic",
+        "explain": "A shell `for` loop that calls your service repeatedly, so APM has hundreds of requests to show instead of one or two.",
+        "code": "# send 500 requests, throwing away each response body\nfor i in $(seq 1 500); do\n  curl -s localhost:8080/order > /dev/null\ndone"
+      }
+    ]
+  }
+]

@@ -36,10 +36,11 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 
 const control =
-  "h-9 px-3 rounded-control border border-line-input bg-panel text-sm text-ink focus:outline-none focus:border-primary";
+  "h-10 px-3.5 rounded-full border border-line bg-panel text-[13px] text-ink focus:outline-none focus:border-primary";
 
 /** Admin user list with a filter bar. Filters live in the URL so a filtered view can be bookmarked or shared. */
 export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow[]; paths: Option[]; customPaths: Option[] }) {
+  const pathLabel = new Map(paths.map((p) => [p.id, p.label]));
   const pathname = usePathname();
   const params = useSearchParams();
   const DEFAULTS: Record<string, string> = { q: "", role: "all", activity: "all", score: "all", lp: "all", cmp: "all", sort: "active" };
@@ -100,23 +101,17 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
   return (
     <>
       {/* Filters */}
-      <section className="bg-panel border border-line rounded-card p-4 mb-4 space-y-3" aria-label="Filter users">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <section className="mb-5 space-y-2.5" aria-label="Filter users">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="search"
             value={q}
             onChange={(e) => set("q", e.target.value)}
             placeholder="Search name or email"
             aria-label="Search name or email"
-            className={`${control} flex-1 placeholder:text-ink-soft`}
+            className={`${control} flex-1 min-w-[240px] placeholder:text-ink-soft`}
           />
-          <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort" className={`${control} sm:w-48`}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+
           <select value={role} onChange={(e) => set("role", e.target.value)} aria-label="Role" className={control}>
             <option value="all">All roles</option>
             <option value="students">Students</option>
@@ -152,8 +147,13 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>
+          <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort" className={`${control} font-medium`}>
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>Sort: {s.label}</option>
+            ))}
+          </select>
         </div>
-        <div className="flex items-center justify-between text-xs text-ink-muted">
+        <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
           <span>
             Showing {shown.length} of {rows.length} users
             {path !== "all" && " · learning path = took a test in it"}
@@ -167,13 +167,14 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
       </section>
 
       {/* Table */}
-      <div className="rounded-card border border-line overflow-hidden">
-        <div className="grid grid-cols-12 px-5 py-3 border-b border-line bg-panel">
-          <span className="col-span-4 text-xs text-ink-muted uppercase tracking-wide">User</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Topic Tests</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Master Tests</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-center">Avg Score</span>
-          <span className="col-span-2 text-xs text-ink-muted uppercase tracking-wide text-right">Joined</span>
+      <div className="rounded-card border border-line bg-panel overflow-hidden">
+        <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 border-b border-line text-[11px] text-ink-soft uppercase tracking-wide">
+          <span className="col-span-4">User</span>
+          <span className="col-span-3">Paths</span>
+          <span className="col-span-1 text-center">Topic tests</span>
+          <span className="col-span-1 text-center">Master tests</span>
+          <span className="col-span-2">Avg score</span>
+          <span className="col-span-1 text-right">Joined</span>
         </div>
 
         {shown.length === 0 && (
@@ -182,46 +183,60 @@ export default function UsersTable({ rows, paths, customPaths }: { rows: UserRow
           </div>
         )}
 
-        {shown.map((u, i) => (
-          <Link
-            key={u.id}
-            href={`/admin/users/${u.id}`}
-            className={`grid grid-cols-12 px-5 py-3.5 hover:bg-subtle transition-colors ${i < shown.length - 1 ? "border-b border-line" : ""}`}
-          >
-            <div className="col-span-4 min-w-0">
-              {u.name && (
-                <p className="text-sm text-ink truncate">
-                  {u.name}
-                  {u.admin && <span className="ml-2 text-[11px] text-ink-muted">Admin</span>}
-                </p>
-              )}
-              <p className={`text-xs truncate ${u.name ? "text-ink-muted" : "text-ink"}`}>
-                {u.email}
-                {!u.name && u.admin && <span className="ml-2 text-[11px] text-ink-muted">Admin</span>}
-              </p>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-ink">{u.topicTests > 0 ? u.topicTests : "—"}</span>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              <span className="text-sm text-ink">{u.masterTests > 0 ? u.masterTests : "—"}</span>
-            </div>
-            <div className="col-span-2 flex items-center justify-center">
-              {u.avg !== null ? (
-                <span className={`text-sm font-semibold ${u.avg >= 80 ? "text-success" : u.avg >= 60 ? "text-warning" : "text-danger"}`}>
-                  {u.avg}%
+        {shown.map((u, i) => {
+          const display = u.name ?? u.email;
+          const initials = display.replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+          const userPaths = u.paths.map((id) => pathLabel.get(id) ?? id);
+          return (
+            <Link
+              key={u.id}
+              href={`/admin/users/${u.id}`}
+              className={`grid grid-cols-2 md:grid-cols-12 gap-4 items-center px-5 py-3.5 hover:bg-subtle transition-colors ${i < shown.length - 1 ? "border-b border-line" : ""}`}
+            >
+              <div className="col-span-2 md:col-span-4 min-w-0 flex items-center gap-3">
+                <span className={`w-9 h-9 shrink-0 rounded-full inline-flex items-center justify-center text-[12px] font-semibold ${u.admin ? "bg-primary text-on-solid" : "bg-tint text-ink"}`} aria-hidden>
+                  {initials}
                 </span>
-              ) : (
-                <span className="text-sm text-ink-soft">—</span>
-              )}
-            </div>
-            <div className="col-span-2 flex items-center justify-end">
-              <span className="text-xs text-ink-soft">
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2">
+                    <span className="text-[14px] font-medium text-ink truncate">{display}</span>
+                    {u.admin && <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-tint text-ink-muted">Admin</span>}
+                  </span>
+                  {u.name && <span className="block text-[12px] text-ink-muted truncate">{u.email}</span>}
+                </span>
+              </div>
+              <div className="hidden md:flex md:col-span-3 flex-wrap gap-1 min-w-0">
+                {userPaths.length === 0 ? (
+                  <span className="text-[12px] text-ink-soft">—</span>
+                ) : (
+                  <>
+                    {userPaths.slice(0, 2).map((p) => (
+                      <span key={p} className="text-[11px] px-2 py-0.5 rounded-full border border-line text-ink-muted truncate max-w-[160px]">{p}</span>
+                    ))}
+                    {userPaths.length > 2 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-tint text-ink-muted">+{userPaths.length - 2}</span>}
+                  </>
+                )}
+              </div>
+              <div className="hidden md:block md:col-span-1 text-center text-[14px] text-ink tabular-nums">{u.topicTests > 0 ? u.topicTests : "—"}</div>
+              <div className="hidden md:block md:col-span-1 text-center text-[14px] text-ink tabular-nums">{u.masterTests > 0 ? u.masterTests : "—"}</div>
+              <div className="md:col-span-2 flex items-center gap-3">
+                {u.avg !== null ? (
+                  <>
+                    <span className={`w-11 text-[14px] font-semibold tabular-nums ${u.avg >= 80 ? "text-success" : u.avg >= 60 ? "text-warning" : "text-danger"}`}>{u.avg}%</span>
+                    <span className="flex-1 max-w-[120px] h-1.5 rounded-full bg-tint overflow-hidden" aria-hidden>
+                      <span className={`block h-full ${u.avg >= 80 ? "bg-success" : u.avg >= 60 ? "bg-warning" : "bg-danger"}`} style={{ width: `${u.avg}%` }} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[13px] text-ink-soft">No score yet</span>
+                )}
+              </div>
+              <div className="md:col-span-1 text-right text-[12px] text-ink-soft">
                 {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-              </span>
-            </div>
-          </Link>
-        ))}
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </>
   );

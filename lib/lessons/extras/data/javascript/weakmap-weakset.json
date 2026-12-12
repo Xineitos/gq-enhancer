@@ -1,0 +1,133 @@
+[
+  {
+    "takeaways": [
+      "`WeakMap` and `WeakSet` attach data to objects without keeping them alive.",
+      "When the object goes, its entry is cleaned up automatically.",
+      "They matter most in long-running apps where leaks build up."
+    ],
+    "check": {
+      "q": "A cache is keyed by DOM nodes. Why use a `WeakMap` instead of a `Map`?",
+      "a": "When a node is removed from the page, its cache entry can disappear too — a `Map` would keep it forever."
+    },
+    "context": [
+      {
+        "term": "Garbage collection",
+        "explain": "JavaScript's automatic memory clean-up. Every so often the engine finds objects that no part of your program can reach any more and frees the memory they used. You never call it yourself.",
+        "code": "let user = { name: \"Ana\" }; // the object is reachable through user\nuser = null;                  // nothing points to it now\n// The garbage collector may free that object at some later moment.\nconsole.log(user);            // null"
+      },
+      {
+        "term": "Memory leak",
+        "explain": "Memory a program keeps holding even though it no longer needs it, usually because something still points at old data. In a long-running app it grows until things slow down or crash.",
+        "example": "A chat app stores every message element in a `Map` to track read status. Old messages scroll off and are removed from the page, but the `Map` still holds them. After a day open, thousands of dead elements sit in memory and the tab slows to a crawl."
+      },
+      {
+        "term": "Graph traversal",
+        "explain": "A graph is a set of items (nodes) linked to each other, like people and their friendships. Traversal means visiting the nodes by following the links — you must remember which you've visited, or loops make you go round forever.",
+        "code": "const a = { name: \"A\" }, b = { name: \"B\" };\na.links = [b];\nb.links = [a]; // a loop: A → B → A\n\nconst visited = new WeakSet();\nfunction visit(node) {\n  if (visited.has(node)) return;\n  visited.add(node);\n  console.log(node.name);\n  node.links.forEach(visit);\n}\nvisit(a); // A, B — then stops"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`WeakMap` holds its keys weakly; `WeakSet` holds its values weakly.",
+      "If a weak collection is the only thing pointing at an object, it can be collected.",
+      "The entry then vanishes on its own — no leak."
+    ],
+    "check": {
+      "q": "After `obj = null`, is the `WeakMap` entry gone straight away?",
+      "a": "Not necessarily — it becomes eligible; the garbage collector removes it whenever it next runs."
+    },
+    "watchOut": "\"Eligible for collection\" doesn't mean \"collected now\" — you can't control when it happens.",
+    "context": [
+      {
+        "term": "Strong vs weak reference",
+        "explain": "A strong reference keeps an object alive — while it exists, the object can't be cleaned up. A weak reference doesn't count: if weak references are all that's left, the object can still be collected.",
+        "example": "A photo is pinned to the board (strong) and also listed in an index card (weak). While pinned, it stays. Unpin it, and the cleaner may throw it away even though the index card still mentions it — the card's entry is then removed too."
+      },
+      {
+        "term": "Dereferenced",
+        "explain": "No longer pointed to. Setting a variable to `null` drops that variable's reference to the object; if nothing else points to it, the object becomes unreachable.",
+        "code": "let a = { id: 1 };\nlet b = a;     // two references to one object\na = null;      // one dropped\nconsole.log(b.id); // 1 — still reachable through b\nb = null;      // now fully dereferenced — eligible for GC"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`WeakMap` keys must be objects, not primitives.",
+      "No `.size` and no looping — only `get`, `set`, `has`, `delete`.",
+      "These limits exist because you can't know when entries are collected."
+    ],
+    "check": {
+      "q": "Why can't you loop over a `WeakMap`?",
+      "a": "Entries can vanish whenever the garbage collector runs, so a list of them would be unreliable."
+    },
+    "watchOut": "`wm.set(1, x)` throws a `TypeError` — keys must be objects.",
+    "context": [
+      {
+        "term": "Non-deterministic",
+        "explain": "Not predictable — you can't say in advance exactly when it will happen. Garbage collection runs whenever the engine decides, so two identical runs may clean up at different moments.",
+        "example": "You drop your last reference to an object at 10:00:00. In one run the garbage collector frees it 2 ms later; in another, 3 seconds later. If `WeakMap` had a `.size`, the same code could print 5 one time and 4 the next."
+      },
+      {
+        "term": "Iterable",
+        "explain": "Something you can loop over with `for...of` or spread with `...`. `Map` is iterable; `WeakMap` deliberately isn't.",
+        "code": "const m = new Map([[{}, \"a\"]]);\nconsole.log([...m].length); // 1 — Map is iterable\n\nconst wm = new WeakMap([[{}, \"a\"]]);\nconsole.log(typeof wm[Symbol.iterator]); // undefined\n[...wm]; // TypeError: wm is not iterable"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`WeakSet` stores objects only.",
+      "No `.size`, no looping — just `add`, `has`, `delete`.",
+      "Use it to mark objects as \"done\" without keeping them alive."
+    ],
+    "check": {
+      "q": "`process(item)` is called twice with the same object. What happens the second time?",
+      "a": "It returns early — `processed.has(item)` is already `true`."
+    },
+    "watchOut": "A `WeakSet` can tell you if an object is in it, but never list what's in it.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "`WeakMap` can hold private data keyed by the instance itself.",
+      "It can cache results that should live only as long as their object.",
+      "`WeakSet` tracks which objects were visited or processed."
+    ],
+    "check": {
+      "q": "In the `Person` example, why can't outside code read `name` from `p`?",
+      "a": "The data lives in `_private`, not on `p` — only code that can reach `_private` can look it up."
+    },
+    "context": [
+      {
+        "term": "Per-instance data",
+        "explain": "Data that belongs to one particular object. Using `this` as the `WeakMap` key gives each instance its own separate entry.",
+        "code": "const _private = new WeakMap();\nclass Person {\n  constructor(name) { _private.set(this, { name }); }\n  getName() { return _private.get(this).name; }\n}\nconst a = new Person(\"Ana\");\nconst b = new Person(\"Bo\");\nconsole.log(a.getName(), b.getName()); // Ana Bo\nconsole.log(a.name);                   // undefined — not on the object"
+      },
+      {
+        "term": "Object's lifetime",
+        "explain": "The span from when an object is created until it's garbage collected. A `WeakMap` entry lives exactly as long as its key object does.",
+        "example": "A form object is created when the user opens a dialog and dropped when they close it. A validation result cached in a `WeakMap` under that form lives only while the dialog is open; once the form is collected, the cached result goes too."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A `Map` holds strong references, so its keys can never be collected.",
+      "Objects used as `Map` keys stay in memory until removed — a leak.",
+      "Use `WeakMap` to tag objects without controlling their lifetime."
+    ],
+    "check": {
+      "q": "`element = null` after `cache.set(element, …)` with a regular `Map`. Can the element be collected?",
+      "a": "No — the `Map` still holds a strong reference to it as a key."
+    },
+    "watchOut": "Setting your variable to `null` doesn't free an object a `Map` still holds.",
+    "context": [
+      {
+        "term": "Metadata",
+        "explain": "Extra information about something, stored alongside it rather than being the thing itself — like a click count or a \"last seen\" time attached to a button.",
+        "code": "const clicks = new WeakMap();\nconst button = { id: \"save\" }; // stands in for a page element\nclicks.set(button, { clickCount: 0 });\nclicks.get(button).clickCount++;\nconsole.log(clicks.get(button)); // { clickCount: 1 }"
+      }
+    ]
+  }
+]

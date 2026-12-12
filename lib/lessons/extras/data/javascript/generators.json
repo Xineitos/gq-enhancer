@@ -1,0 +1,138 @@
+[
+  {
+    "takeaways": [
+      "Generators produce values lazily — one at a time, only when asked.",
+      "They remember where they stopped, like a page cursor between calls.",
+      "Redux Saga is built on generators."
+    ],
+    "check": {
+      "q": "A feed has 1,000 items but the user only sees 20. Why does a generator help?",
+      "a": "It creates items on demand, so you only ever produce the ones actually requested."
+    },
+    "context": [
+      {
+        "term": "Lazy (on demand)",
+        "explain": "Doing work only at the moment the result is needed, instead of all up front. A lazy list doesn't exist in memory — each value is made when someone asks for it.",
+        "code": "function* lazyNumbers() {\n  console.log(\"making 1\");\n  yield 1;\n  console.log(\"making 2\");\n  yield 2;\n}\nconst g = lazyNumbers();\nconsole.log(g.next().value); // making 1, then 1 — 2 isn't made yet"
+      },
+      {
+        "term": "Pagination / cursor",
+        "explain": "Pagination means fetching a big list in pages (say 20 items at a time). A cursor is a marker of where the last page ended, so the next request carries on from there.",
+        "example": "A shop has 95 products. Page 1 returns items 1–20 and a cursor saying \"after item 20\". When the user scrolls down, you send that cursor and get items 21–40. After five requests, all 95 items have been loaded."
+      },
+      {
+        "term": "Side effect",
+        "explain": "Anything a piece of code does beyond returning a value — calling a server, writing to storage, changing a variable outside itself. Redux Saga is a library for organising these in React apps.",
+        "code": "let saved = [];\nfunction pure(a, b) { return a + b; }               // no side effects\nfunction save(item) { saved.push(item); return true; } // side effect: changes saved\n\nconsole.log(pure(2, 3)); // 5\nsave(\"x\");\nconsole.log(saved);      // [ 'x' ]"
+      },
+      {
+        "term": "Iterator",
+        "explain": "An object that hands out values one at a time through a `.next()` method, each call returning `{ value, done }`. Generators are the easiest way to make one.",
+        "code": "const it = [\"a\", \"b\"][Symbol.iterator](); // arrays can give you an iterator\nconsole.log(it.next()); // { value: 'a', done: false }\nconsole.log(it.next()); // { value: 'b', done: false }\nconsole.log(it.next()); // { value: undefined, done: true }"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`function*` defines a generator; calling it returns a generator object.",
+      "Each `.next()` runs to the next `yield` and pauses.",
+      "`.next()` returns `{ value, done }`; `done` is `true` once finished."
+    ],
+    "check": {
+      "q": "`counter()` has three `yield`s. What does the fourth `gen.next()` return?",
+      "a": "`{ value: undefined, done: true }` — there's nothing left to yield."
+    },
+    "watchOut": "The last `yield` still reports `done: false` — `done` only turns `true` on the call after it.",
+    "context": [
+      {
+        "term": "`yield`",
+        "explain": "A keyword usable only inside a generator. It hands a value out to whoever called `.next()` and pauses the generator right there until `.next()` is called again.",
+        "code": "function* steps() {\n  yield \"first\";\n  yield \"second\";\n}\nconst s = steps();\nconsole.log(s.next().value); // first\nconsole.log(s.next().value); // second"
+      },
+      {
+        "term": "Iterable protocol",
+        "explain": "A \"protocol\" is an agreed set of rules. An object is iterable if it has a `[Symbol.iterator]` method that returns an iterator — that's what lets `for...of` and `...` spread loop over it.",
+        "code": "function* abc() { yield \"a\"; yield \"b\"; yield \"c\"; }\nconst g = abc();\nconsole.log(typeof g[Symbol.iterator]); // function — so it's iterable\nconsole.log([...g]);                    // [ 'a', 'b', 'c' ]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`yield` sends a value out of the generator.",
+      "The value passed to `.next(value)` comes back in as the `yield`'s result.",
+      "That gives a two-way conversation between generator and caller."
+    ],
+    "check": {
+      "q": "Why does the first `gen.next()` take no argument in the `dialogue` example?",
+      "a": "Nothing is waiting for it yet — the first `.next()` just runs up to the first `yield`."
+    },
+    "context": [
+      {
+        "term": "Consumer",
+        "explain": "The code that uses the generator by calling `.next()` on it. The generator produces values; the consumer takes them and can send values back.",
+        "code": "function* askAge() {\n  const age = yield \"How old are you?\";\n  yield age >= 18 ? \"adult\" : \"minor\";\n}\nconst g = askAge();                 // the consumer is the code below\nconsole.log(g.next().value);        // How old are you?\nconsole.log(g.next(21).value);      // adult"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Lazy generation means a sequence can be infinite.",
+      "`while (true)` is safe inside a generator — it pauses at each `yield`.",
+      "Just stop calling `.next()` when you have enough."
+    ],
+    "check": {
+      "q": "`naturals()` loops forever. Why doesn't calling `nums.next()` freeze the program?",
+      "a": "Each `.next()` runs only to the next `yield`, then pauses — the loop never runs ahead."
+    },
+    "watchOut": "Never spread or `for...of` an infinite generator without a stop — it never ends.",
+    "context": [
+      {
+        "term": "`start++` (post-increment)",
+        "explain": "`start++` gives back the current value of `start`, then adds 1 to it. So `yield start++` yields 1, and `start` becomes 2 ready for next time.",
+        "code": "let n = 1;\nconsole.log(n++); // 1 — old value returned\nconsole.log(n);   // 2 — then increased"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Generators are iterable, so `for...of` and spread work on them.",
+      "`yield*` passes along every value from another iterable.",
+      "Use `yield*` to build bigger generators out of smaller ones."
+    ],
+    "check": {
+      "q": "What does `[...combined()]` give, and why?",
+      "a": "`[1, 2, 5, 6]` — `yield*` yields every value of `range(1, 2)`, then every value of `range(5, 6)`."
+    },
+    "watchOut": "Spread and `for...of` only make sense on finite generators.",
+    "context": [
+      {
+        "term": "`for...of`",
+        "explain": "A loop that walks through each value of an iterable — an array, string, Set, Map or generator — one at a time.",
+        "code": "for (const letter of \"hey\") {\n  console.log(letter); // h, e, y\n}"
+      },
+      {
+        "term": "Spread (`...`)",
+        "explain": "`...x` unpacks every value of an iterable in place. `[...gen]` runs the generator to the end and collects everything into an array.",
+        "code": "function* three() { yield 1; yield 2; yield 3; }\nconsole.log([...three()]);         // [ 1, 2, 3 ]\nconsole.log(Math.max(...three())); // 3"
+      },
+      {
+        "term": "Delegation",
+        "explain": "Handing part of the job to someone else. With `yield*`, the outer generator lets another iterable produce values until it runs out, then carries on itself.",
+        "code": "function* inner() { yield \"b\"; yield \"c\"; }\nfunction* outer() {\n  yield \"a\";\n  yield* inner(); // inner takes over for a while\n  yield \"d\";\n}\nconsole.log([...outer()]); // [ 'a', 'b', 'c', 'd' ]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Calling a generator function runs none of its body.",
+      "You get a generator object paused at the very start.",
+      "Each `.next()` runs up to the next `yield`, then stops again."
+    ],
+    "check": {
+      "q": "After `const gen = example();`, how many times has `\"Step 1\"` been logged?",
+      "a": "Zero — the body only starts on the first `gen.next()`."
+    },
+    "watchOut": "Calling `example()` alone does nothing visible — you must call `.next()` (or loop it).",
+    "context": []
+  }
+]

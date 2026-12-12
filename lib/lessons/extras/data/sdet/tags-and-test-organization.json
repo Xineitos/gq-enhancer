@@ -1,0 +1,113 @@
+[
+  {
+    "takeaways": [
+      "Large suites need subsets: smoke on every commit, full regression nightly.",
+      "Tagging work in progress `@wip` keeps unfinished scenarios out of the build.",
+      "Tagged hooks run expensive setup only where it's needed."
+    ],
+    "check": {
+      "q": "CI must finish in 5 minutes, but the full suite takes 2 hours. How do tags help?",
+      "a": "Tag the critical scenarios `@smoke` and run only those on each commit; run everything nightly."
+    },
+    "context": [
+      {
+        "term": "CI (continuous integration)",
+        "explain": "An automated system that builds the code and runs tests every time someone pushes a change, so problems are caught within minutes.",
+        "example": "A developer pushes a change at 10:02. The CI server builds the app, runs the 40 `@smoke` scenarios, and at 10:07 marks the change green. A failure would have blocked the merge."
+      },
+      {
+        "term": "Work in progress (WIP)",
+        "explain": "Scenarios for features still being built. They're expected to fail for now, so they're tagged and left out of normal runs.",
+        "example": "On Monday a tester writes 6 scenarios for a feature developers finish on Thursday. Tagged `@wip`, they don't turn the build red all week; the tag comes off once the feature works."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Tags start with `@` and sit on the line above the element they tag.",
+      "Several tags can go on one line.",
+      "Tags are inherited: a Feature tag applies to every scenario in it."
+    ],
+    "check": {
+      "q": "In the example, which tags does a row in the 'invalid coupons' Examples block have?",
+      "a": "`@checkout`, `@regression` and `@negative` — inherited from the Feature and Outline, plus its Examples block's own."
+    },
+    "context": [
+      {
+        "term": "Tag inheritance",
+        "explain": "A tag placed on a containing element is passed down to everything inside it. You only need to tag a feature once for all its scenarios to carry that tag.",
+        "code": "@payments\nFeature: Refunds\n\n  Scenario: Full refund          # tags: @payments\n    ...\n\n  @slow\n  Scenario: Refund to old card   # tags: @payments @slow\n    ..."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Combine tags with `and`, `or`, `not` and parentheses.",
+      "`not @wip` excludes work-in-progress scenarios.",
+      "Pass expressions via `@CucumberOptions`, `cucumber.filter.tags` or the command line."
+    ],
+    "check": {
+      "q": "A scenario is tagged `@regression @slow`. Does `(@smoke or @regression) and not @slow` select it?",
+      "a": "No — it matches `@regression`, but `not @slow` excludes it."
+    },
+    "context": [
+      {
+        "term": "Boolean logic (and, or, not)",
+        "explain": "Rules for combining yes/no conditions. `and` needs both to be true, `or` needs at least one, `not` flips the answer. Parentheses decide what's grouped first.",
+        "example": "Scenarios: A `@smoke`, B `@smoke @slow`, C `@regression`. \"@smoke and not @slow\" selects A only. \"@smoke or @regression\" selects A, B and C."
+      },
+      {
+        "term": "System property (`-D`)",
+        "explain": "A setting passed to a Java program when you start it, written `-Dname=value`. It lets you choose which tags to run without changing any code.",
+        "code": "mvn test -Dcucumber.filter.tags=\"@smoke and not @wip\""
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Hooks can be limited to scenarios with a given tag.",
+      "`@Before(\"@requires-db\")` runs only before scenarios tagged `@requires-db`.",
+      "This keeps expensive setup off scenarios that don't need it."
+    ],
+    "check": {
+      "q": "Of 200 scenarios, 30 are tagged `@requires-db`. How many times does `@Before(\"@requires-db\")` run?",
+      "a": "30 — only before scenarios carrying that tag."
+    },
+    "context": [
+      {
+        "term": "Seeding a database",
+        "explain": "Loading a known set of test data into a database before tests run, so every test starts from the same predictable state.",
+        "example": "Before each `@requires-db` scenario, the hook empties the orders table and loads 3 known orders. A test expecting \"3 orders in history\" then passes every time, whatever earlier scenarios did."
+      },
+      {
+        "term": "Mock server",
+        "explain": "A fake version of an external service that returns pre-set responses. It lets tests run without the real service, and is often started only for scenarios that need it.",
+        "example": "Scenarios tagged `@payments` need a card processor. A hook starts a mock server that always answers \"approved\" for card 4111 1111 1111 1111 and \"declined\" for anything else."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Common tag families: suite, priority, type, status and traceability.",
+      "Keep a documented tag vocabulary so tags stay consistent.",
+      "Quarantine flaky tests with a tag and fix them — don't silently delete them."
+    ],
+    "check": {
+      "q": "What does a tag like `@JIRA-1234` give you?",
+      "a": "Traceability — it links the scenario to story JIRA-1234, so you can see which tests cover it."
+    },
+    "watchOut": "Without an agreed tag list, `@smoke`, `@Smoke` and `@smoke-test` appear and filters silently miss scenarios.",
+    "context": [
+      {
+        "term": "Quarantine",
+        "explain": "Moving a flaky test out of the main run, usually with a tag like `@flaky`, so it stops blocking builds while someone fixes it. It's still visible and tracked.",
+        "example": "\"Pay with saved card\" fails randomly 1 run in 10. It's tagged `@flaky`, CI runs \"not @flaky\", and a ticket is raised. Two days later the timing issue is fixed and the tag is removed."
+      },
+      {
+        "term": "Parallel execution",
+        "explain": "Running several scenarios at the same time instead of one after another, to finish the suite faster. Scenarios must be independent for this to work.",
+        "example": "A suite of 400 scenarios takes 80 minutes in sequence. Run across 4 parallel threads, it takes about 20 minutes — if no scenario depends on another's data."
+      }
+    ]
+  }
+]

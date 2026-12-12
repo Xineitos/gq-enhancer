@@ -1,0 +1,135 @@
+[
+  {
+    "takeaways": [
+      "Most modern performance work happens at the API level.",
+      "APIs stay stable when the UI changes, and isolate the backend.",
+      "Long tests must refresh tokens before they expire."
+    ],
+    "check": {
+      "q": "A load test runs fine, then fails with 401 errors after exactly 60 minutes. What's the likely cause?",
+      "a": "The OAuth token expired and the script never refreshed it."
+    },
+    "context": [
+      {
+        "term": "API (REST API)",
+        "explain": "An API is how one program asks another for data or actions, without a screen in between. A REST API does this over HTTP: you call a URL with a method such as GET or POST and get data back, usually JSON.",
+        "example": "The shop's web page shows a product by calling `GET /api/products/42`, which returns `{\"id\": 42, \"name\": \"Mug\", \"price\": 8.5}`. Testing that call directly measures the backend without the browser."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Set the HTTP method, path and raw JSON in the Body Data tab.",
+      "Header Manager: Content-Type, Accept and `Authorization: Bearer ${token}`.",
+      "Import from cURL, Postman or Swagger, then clean up."
+    ],
+    "check": {
+      "q": "For a POST that creates an order, where does the JSON go, and which header says it's JSON?",
+      "a": "The Body Data tab holds the JSON; `Content-Type: application/json` in an HTTP Header Manager labels it."
+    },
+    "context": [
+      {
+        "term": "HTTP methods",
+        "explain": "The verb at the start of every HTTP request, saying what you want to do with the resource at that path.",
+        "code": "GET    /items/7   read item 7\nPOST   /items     create a new item (body has its data)\nPUT    /items/7   replace item 7 completely\nPATCH  /items/7   change some fields of item 7\nDELETE /items/7   remove item 7"
+      },
+      {
+        "term": "`Content-Type` vs `Accept`",
+        "explain": "`Content-Type` describes the body you're sending. `Accept` says what format you want back. For JSON APIs both are usually `application/json`.",
+        "code": "POST /api/orders HTTP/1.1\nContent-Type: application/json   <- my body is JSON\nAccept: application/json         <- please reply in JSON\n\n{\"productId\": \"p11\", \"qty\": 2}"
+      },
+      {
+        "term": "cURL",
+        "explain": "A command-line tool for sending HTTP requests. Browsers and API docs can copy any request as a cURL command, which JMeter can import as a ready-made HTTP Request.",
+        "code": "curl -X POST https://localhost:3000/api/orders \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"productId\": \"p11\", \"qty\": 2}'"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Basic auth, bearer tokens, OAuth2 client credentials and API keys all appear in tests.",
+      "Shared token: setUp group plus property. Per-user token: Once Only Controller.",
+      "Tokens expire, so refresh on a 401 or on a timer."
+    ],
+    "check": {
+      "q": "Every user needs its own login token. Where do you fetch it so each user logs in only once?",
+      "a": "In a Once Only Controller, which runs the login call on each user's first iteration only."
+    },
+    "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before the soak test finds it.",
+    "context": [
+      {
+        "term": "HTTP 401",
+        "explain": "A response code meaning \"unauthorised\": the server doesn't accept your credentials, often because the token is missing or has expired. Codes in the 200s mean success; 400s mean a problem with the request.",
+        "example": "A token is valid for 60 minutes. At minute 59, `GET /api/orders` returns 200 OK. At minute 61 the same call returns 401, so the script must log in again and retry with the new token."
+      },
+      {
+        "term": "OAuth2 client credentials",
+        "explain": "A way for a program (not a person) to log in: it sends its client ID and secret to a token server and gets a short-lived access token back, which it then sends with each API call.",
+        "example": "The test sends client_id=perf-tests and its secret to /oauth/token and receives an access token that expires in 3,600 seconds. Every API call then carries `Authorization: Bearer <that token>`."
+      },
+      {
+        "term": "API key",
+        "explain": "A fixed secret string that identifies the calling application, sent in a header with each request. Unlike a login token, it usually doesn't expire quickly.",
+        "code": "GET /api/products HTTP/1.1\nX-API-Key: 9f8e7d6c5b4a\n# header name varies by API: check its docs"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Check APIs with Response Code, JSON, JSON Schema, Duration and Size assertions.",
+      "Chain create, read, update, delete so each user cleans up after itself.",
+      "Or clean up in a tearDown Thread Group."
+    ],
+    "check": {
+      "q": "Why chain POST, GET, PUT and DELETE on the same record within one user's flow?",
+      "a": "The user removes what it created, so test data stays clean and repeated runs don't pile up records."
+    },
+    "context": [
+      {
+        "term": "200 vs 201",
+        "explain": "Both are success codes. 200 OK means the request worked; 201 Created means it worked and a new record was made, which is what a create (POST) usually returns.",
+        "example": "`POST /items` returns 201 with `{\"id\": 77}`. `GET /items/77` then returns 200 with the item. A Response Code Assertion expecting 200 on the POST would wrongly fail it."
+      },
+      {
+        "term": "JSON Schema",
+        "explain": "A description of the shape a JSON response must have: which fields exist, their types and which are required. Checking against it catches broken responses that still return 200.",
+        "code": "{\n  \"type\": \"object\",\n  \"required\": [\"id\", \"name\"],\n  \"properties\": {\n    \"id\":   { \"type\": \"integer\" },\n    \"name\": { \"type\": \"string\" }\n  }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "SOAP: an HTTP Request with an XML body and an XPath2 Extractor.",
+      "JDBC Request puts load directly on a database.",
+      "gRPC and WebSocket need plugins; JMS covers message queues."
+    ],
+    "check": {
+      "q": "You want to load the database directly, bypassing the app servers. Which sampler do you use?",
+      "a": "A JDBC Request, which sends SQL queries straight to the database."
+    },
+    "context": [
+      {
+        "term": "Message queue (JMS)",
+        "explain": "A message queue holds messages from one system until another picks them up, so the sender doesn't have to wait. JMS is the Java standard for talking to queues.",
+        "example": "Checkout puts an \"order placed\" message on a queue and replies to the user straight away. A separate service reads the queue and sends the confirmation email a few seconds later. A JMS test loads that queue directly."
+      },
+      {
+        "term": "gRPC and WebSocket",
+        "explain": "gRPC is a fast, compact way for services to call each other, common between backend services. WebSocket keeps one connection open so server and browser can push messages both ways, as in chat or live prices.",
+        "example": "A price service answers 5,000 gRPC calls a second from other services. A trading page opens one WebSocket and receives a price update every 200 ms without asking again."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "API tests are faster to script, stable to UI changes and isolate the backend.",
+      "Fetch OAuth tokens once, send them in headers, refresh on 401 or expiry.",
+      "Keep data clean by chaining CRUD calls or using a tearDown group."
+    ],
+    "check": {
+      "q": "The UI is redesigned every sprint and your recorded scripts keep breaking. What do you change?",
+      "a": "Move most of the load to the API level. APIs stay stable across UI changes and still exercise the backend."
+    },
+    "context": []
+  }
+]

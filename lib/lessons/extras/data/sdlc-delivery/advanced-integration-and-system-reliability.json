@@ -1,0 +1,170 @@
+[
+  {
+    "takeaways": [
+      "In distributed systems, other services will be slow, fail or repeat messages.",
+      "Reliable integrations handle this without corrupting data.",
+      "Idempotency, circuit breakers and tracing are the tools for it."
+    ],
+    "check": {
+      "q": "A payment webhook arrives twice. What stops the customer being charged twice?",
+      "a": "Idempotency — processing the same message again has no extra effect."
+    },
+    "context": [
+      {
+        "term": "Distributed system",
+        "explain": "A system made of several programs running on different machines that work together by sending messages over a network. Any of those messages can be delayed, lost or repeated.",
+        "example": "An online shop runs orders, payments, stock and email as four separate services. Placing one order involves messages between all four; if the network drops one, the others must cope."
+      },
+      {
+        "term": "Downstream service",
+        "explain": "A service your system calls to get its own work done. If it slows down, your system slows down too unless you protect against it.",
+        "example": "The checkout service calls the stock service before confirming an order. The stock service is downstream of checkout. When stock takes 20 seconds to answer, every checkout takes 20 seconds."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A monolith is one application: simpler to build and deploy.",
+      "Distributed architecture splits it into services talking over the network.",
+      "That allows independent scaling and deploys, but adds network failures and complexity."
+    ],
+    "check": {
+      "q": "A small team with one product wants the simplest thing to deploy. Monolith or distributed?",
+      "a": "A monolith — it's simpler to build and deploy; distributed systems add network failures and complexity."
+    },
+    "watchOut": "Splitting into services by default — the independence costs network failures and complexity.",
+    "context": [
+      {
+        "term": "Scale",
+        "explain": "Increase capacity to handle more work, usually by running more copies of a service. In a distributed system you can scale just the busy part.",
+        "example": "On Black Friday, searches jump tenfold but payments only double. The shop runs 10 copies of the search service and 2 of payments, instead of 10 copies of everything."
+      },
+      {
+        "term": "Deploy independently",
+        "explain": "Release a new version of one service without releasing or restarting the others.",
+        "example": "The payments team fixes a bug and releases the payments service at 11:00. The search and orders services keep running untouched; in a monolith the whole application would be redeployed."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Synchronous calls wait for a response, like an HTTP call.",
+      "Asynchronous messages are sent via queues while the sender carries on.",
+      "Event-driven: services publish events and others react; webhooks notify you over HTTP."
+    ],
+    "check": {
+      "q": "The order service publishes \"order placed\", and email and stock services each react. Which style is that?",
+      "a": "Event-driven integration — the publisher doesn't call each service; they react to the event."
+    },
+    "context": [
+      {
+        "term": "Publish an event",
+        "explain": "Announce that something happened, without knowing or caring who's listening. Any interested service can subscribe and react.",
+        "example": "The order service publishes \"order 812 placed\". The email service sends a confirmation, stock reserves the items and analytics counts a sale. Adding a fourth listener needs no change to orders."
+      },
+      {
+        "term": "Webhook",
+        "explain": "An HTTP request a provider sends to a URL you registered, to tell you something happened — instead of you asking again and again.",
+        "example": "You register `https://shop.example/hooks/payments` with the payment provider. When a customer's payment succeeds, the provider sends a `POST` there with the payment ID and status."
+      },
+      {
+        "term": "Callback",
+        "explain": "A call made back to you later, once something is finished, rather than you waiting for the answer.",
+        "example": "A bank transfer takes minutes to settle. Instead of holding the request open, the provider replies \"pending\" at once and calls your webhook URL back when the transfer completes."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "API versioning lets you change an API without breaking existing clients.",
+      "Backward compatibility: new versions still accept what old clients send.",
+      "Contract testing (e.g. Pact) checks the provider still meets each consumer's expectations."
+    ],
+    "check": {
+      "q": "A new API version makes a previously optional field required. Is it backward compatible?",
+      "a": "No — old clients that don't send the field will now be rejected."
+    },
+    "watchOut": "Removing or renaming a field in place — keep the old shape working or release a new version.",
+    "context": [
+      {
+        "term": "Provider and consumer",
+        "explain": "The provider is the service offering the API; the consumer is any client calling it. One provider often has several consumers.",
+        "example": "The bookings API (provider) is used by the website, the mobile app and the reminders service (three consumers). A change that suits the website could still break the mobile app."
+      },
+      {
+        "term": "API versioning",
+        "explain": "Offering changed behaviour under a new version, often in the URL like `/v2/`, while the old version keeps working for existing clients.",
+        "example": "`/v1/bookings` returns `name`. `/v2/bookings` splits it into `firstName` and `lastName`. The old mobile app keeps calling v1 until users update."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Timeouts: never wait forever for a response.",
+      "Retries with increasing delays; circuit breakers pause calls to a failing service.",
+      "Idempotency makes repeated requests safe, so retries don't duplicate effects."
+    ],
+    "check": {
+      "q": "Why must a payment request be idempotent before you add retries?",
+      "a": "A retry may repeat a request that actually succeeded; without idempotency that charges the customer twice."
+    },
+    "watchOut": "Adding retries without idempotency turns a temporary failure into duplicate orders or charges.",
+    "context": [
+      {
+        "term": "Increasing delays (backoff)",
+        "explain": "Waiting longer before each retry, so a struggling service gets time to recover instead of being hammered.",
+        "example": "A call fails. Retry after 1 second, then 2, then 4. That's three retries over 7 seconds of waiting; if all fail, give up and report the error."
+      },
+      {
+        "term": "Circuit breaker",
+        "explain": "A guard that counts failures to a service and, past a limit, stops calling it for a while and fails fast instead. After the pause it lets a test call through.",
+        "example": "After 5 failed calls in a row to the stock service, the breaker opens: for the next 30 seconds checkout replies \"stock check unavailable\" instantly instead of waiting. Then one trial call is allowed."
+      },
+      {
+        "term": "Idempotency key",
+        "explain": "A unique ID sent with a request so the server can recognise a repeat and return the first result instead of doing the work again.",
+        "example": "The app sends \"charge £40, key `a7f3`\". The response is lost, so it retries with the same key. The server sees `a7f3` was already processed and returns the original result: one charge."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Logging records events; monitoring tracks metrics and raises alerts.",
+      "Distributed tracing follows one request across all services.",
+      "Integration security: authenticate callers, encrypt traffic, validate every input."
+    ],
+    "check": {
+      "q": "A checkout takes 9 seconds and you need to know which of five services caused it. Which tool?",
+      "a": "Distributed tracing — it follows the one request across services and shows how long each step took."
+    },
+    "context": [
+      {
+        "term": "Metric",
+        "explain": "A number measured over time, such as requests per second, error rate or response time. Monitoring watches metrics and alerts when they cross a threshold.",
+        "example": "Normally 0.2% of checkout requests fail. At 14:10 the rate jumps to 6%, above the 2% alert threshold, and the on-call engineer's phone rings."
+      },
+      {
+        "term": "Trace",
+        "explain": "The recorded path of one request through every service it touches, with the time spent in each. Services pass along a shared trace ID to link the pieces.",
+        "example": "Trace `t-91c`: frontend 0.1 s → orders 0.3 s → stock 8.2 s → payments 0.4 s. Total 9.0 s, and stock clearly caused the delay."
+      },
+      {
+        "term": "Encrypt traffic",
+        "explain": "Scramble data sent over the network so only the intended receiver can read it, usually with HTTPS (TLS).",
+        "example": "A service sends card details over plain HTTP; anyone on the network path could read them. Over HTTPS, an eavesdropper sees only unreadable scrambled bytes."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Build an integration that survives service failures.",
+      "It must not corrupt data or duplicate transactions.",
+      "Use timeouts, retries, idempotency and clear logging."
+    ],
+    "check": {
+      "q": "Your integration retries failed payments. What else must it have to avoid duplicates?",
+      "a": "Idempotency, so a retried request that already succeeded isn't processed twice."
+    },
+    "context": []
+  }
+]

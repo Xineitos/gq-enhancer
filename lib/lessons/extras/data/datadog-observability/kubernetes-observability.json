@@ -1,0 +1,121 @@
+[
+  {
+    "takeaways": [
+      "In Kubernetes, pods come and go every minute.",
+      "The Agent runs as a DaemonSet plus one Cluster Agent.",
+      "The Java tracer can be injected with a label — no image rebuild."
+    ],
+    "check": {
+      "q": "Fifty node Agents are overloading the Kubernetes API. What fixes it?",
+      "a": "The Cluster Agent — it talks to the API once on their behalf."
+    },
+    "context": [
+      {
+        "term": "Kubernetes",
+        "explain": "A system that runs containers across a group of machines, restarting and moving them automatically. You describe what should run; it keeps it that way.",
+        "example": "You ask for 3 copies of `order-service`. A machine dies, taking one copy with it; Kubernetes notices within seconds and starts a replacement on another machine."
+      },
+      {
+        "term": "Pod",
+        "explain": "The smallest unit Kubernetes runs: one or more containers started together on one machine. Pods are disposable — replaced, not repaired — so their names keep changing.",
+        "example": "`order-service-7d9f8-x2kq` crashes and is replaced by `order-service-7d9f8-p4lm`. Monitoring by pod name breaks; monitoring by the `service` tag doesn't."
+      },
+      {
+        "term": "Node",
+        "explain": "One machine (physical or VM) in a Kubernetes cluster. Pods are scheduled onto nodes.",
+        "example": "A cluster of 5 nodes runs 60 pods. The DaemonSet puts exactly one Datadog Agent pod on each node — 5 Agent pods in total."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A DaemonSet puts one node Agent on every node; one Cluster Agent serves the cluster.",
+      "Install with the Datadog Operator or the Helm chart — learn both.",
+      "Autodiscovery configures checks from pod annotations or labels."
+    ],
+    "check": {
+      "q": "A Redis pod starts on a new node. How does the Agent know to run the Redis check on it?",
+      "a": "Autodiscovery — it reads the pod's annotations or labels and configures the check automatically."
+    },
+    "context": [
+      {
+        "term": "DaemonSet",
+        "explain": "A Kubernetes rule that runs exactly one copy of a pod on every node — including nodes added later. Ideal for per-machine agents.",
+        "example": "The cluster grows from 5 to 8 nodes during a sale. The DaemonSet automatically starts 3 more Agent pods, so the new nodes are monitored."
+      },
+      {
+        "term": "Kubernetes API",
+        "explain": "The central service every tool talks to in order to read or change the cluster — list pods, read events, deploy apps. Too many callers can overload it.",
+        "code": "# kubectl itself is just a client of the Kubernetes API\nkubectl get pods -n default\nkubectl get events --sort-by=.lastTimestamp"
+      },
+      {
+        "term": "Helm chart",
+        "explain": "A packaged, configurable Kubernetes app. Helm installs it with your settings from a `values.yaml` file, instead of you writing dozens of YAML files.",
+        "code": "helm repo add datadog https://helm.datadoghq.com\nhelm install datadog-agent -f values.yaml datadog/datadog\nhelm list   # shows the datadog-agent release"
+      },
+      {
+        "term": "Operator and custom resource",
+        "explain": "An Operator is a program in the cluster that manages an app for you. You give it a custom resource — a YAML object of a new type like `DatadogAgent` — describing what you want.",
+        "code": "apiVersion: datadoghq.com/v2alpha1\nkind: DatadogAgent\nmetadata:\n  name: datadog\nspec:\n  global:\n    clusterName: dd-lab\n    credentials:\n      apiSecret:\n        secretName: datadog-secret\n        keyName: api-key"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`values.yaml` holds your Helm settings: secret, site, cluster name, logs, APM.",
+      "The API key comes from a secret, not plain text.",
+      "`kubelet: { tlsVerify: false }` is only for kind and minikube."
+    ],
+    "check": {
+      "q": "You copy this `values.yaml` to a real production cluster. Which line should you remove?",
+      "a": "`tlsVerify: false` — it's only needed for kind and minikube."
+    },
+    "watchOut": "Turning off TLS verification in production weakens security — keep it for local clusters only.",
+    "context": [
+      {
+        "term": "Kubernetes secret",
+        "explain": "A Kubernetes object that stores sensitive values like API keys, kept separate from normal config. Pods read it at runtime, so the key never sits in `values.yaml`.",
+        "code": "kubectl create secret generic datadog-secret \\\n  --from-literal api-key=<KEY>\nkubectl get secret datadog-secret   # exists; value not shown"
+      },
+      {
+        "term": "Kubelet",
+        "explain": "The Kubernetes program running on every node that starts pods and reports their stats. The Agent reads container metrics from it.",
+        "example": "The Agent on node-2 asks node-2's kubelet \"what pods are you running and how much CPU are they using?\" every 15 seconds."
+      },
+      {
+        "term": "TLS verification",
+        "explain": "Checking that a server's security certificate is genuine before trusting the connection. Local test clusters use self-made certificates that fail this check, hence `tlsVerify: false` there.",
+        "example": "Your browser warns \"certificate not trusted\" on a home router page — that's TLS verification failing. kind's kubelet looks the same to the Agent, so verification is switched off for the lab."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Create a kind cluster, store the API key as a secret and install the chart.",
+      "Label pods with `tags.datadoghq.com/*` and `admission.datadoghq.com/enabled: \"true\"`.",
+      "Traces should arrive tagged with `kube_namespace` and `pod_name`."
+    ],
+    "check": {
+      "q": "Which annotation chooses the Java tracer version, and what should production use instead of `latest`?",
+      "a": "`admission.datadoghq.com/java-lib.version` — pin a specific version in real life."
+    },
+    "watchOut": "`latest` can change under you on any restart — pin the tracer version outside the lab.",
+    "context": [
+      {
+        "term": "Labels vs annotations",
+        "explain": "Both are key-value notes attached to Kubernetes objects. Labels are for selecting and grouping; annotations hold extra settings tools read. Datadog uses both.",
+        "code": "metadata:\n  labels:\n    tags.datadoghq.com/service: order-service\n    tags.datadoghq.com/env: lab\n    admission.datadoghq.com/enabled: \"true\"\n  annotations:\n    admission.datadoghq.com/java-lib.version: \"latest\""
+      },
+      {
+        "term": "Container image",
+        "explain": "A packaged snapshot of an app and everything it needs to run. `kind load docker-image` copies an image from your laptop into the kind cluster, since kind can't see your local images otherwise.",
+        "code": "docker build -t order-service:1.0.0 .\nkind load docker-image order-service:1.0.0 --name dd-lab"
+      },
+      {
+        "term": "Namespace (Kubernetes)",
+        "explain": "A named section of a cluster used to separate teams or apps. Datadog tags every pod's data with `kube_namespace` so you can filter by it.",
+        "code": "kubectl create namespace shop\nkubectl get pods -n shop   # only pods in the shop namespace"
+      }
+    ]
+  }
+]

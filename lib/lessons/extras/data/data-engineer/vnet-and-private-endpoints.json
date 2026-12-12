@@ -1,0 +1,158 @@
+[
+  {
+    "takeaways": [
+      "Azure Storage and SQL have public internet endpoints by default.",
+      "Most organisations require data to stay on private networks.",
+      "Pipelines failing after public access is turned off is usually DNS."
+    ],
+    "check": {
+      "q": "Public access on a lake is switched off and a pipeline starts failing. What's the usual culprit?",
+      "a": "DNS — the name still resolves to the public address, which is now closed."
+    },
+    "context": [
+      {
+        "term": "Endpoint",
+        "explain": "The network address a client connects to in order to reach a service. A public endpoint is reachable from the internet; a private one only from inside your network.",
+        "example": "lakeprod.blob.core.windows.net is the storage account's endpoint. By default anyone on the internet can reach that address (though they still need permission to read data). Making it private means only machines on your network can even connect."
+      },
+      {
+        "term": "DNS",
+        "explain": "The Domain Name System turns names people use, like `lakeprod.blob.core.windows.net`, into the IP addresses computers connect to. If it returns the wrong address, you connect to the wrong place.",
+        "example": "Your pipeline asks DNS for lakeprod.blob.core.windows.net. DNS answers 20.60.1.10 (public) or 10.0.1.4 (private). The pipeline connects to whichever address it's given."
+      },
+      {
+        "term": "Databricks / Synapse",
+        "explain": "Two Azure analytics platforms for processing large amounts of data with Spark and SQL. They're common consumers of a data lake and of Azure SQL.",
+        "example": "A Databricks job runs every night, reads 50 GB of raw sales files from the lake, cleans them, and writes a summary table to Azure SQL for reporting."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A VNet is your private network in Azure, split into subnets.",
+      "Resources in the same VNet talk privately; peering connects two VNets.",
+      "Address ranges must not overlap to peer or connect on-premises."
+    ],
+    "check": {
+      "q": "VNet A uses `10.0.0.0/16` and VNet B uses `10.0.0.0/16`. Can you peer them?",
+      "a": "No — their address ranges overlap, which blocks peering."
+    },
+    "context": [
+      {
+        "term": "CIDR notation (`/16`, `/24`)",
+        "explain": "A way of writing an IP range. The number after `/` says how many leading bits are fixed; the rest are free for addresses. Smaller number means a bigger range.",
+        "code": "const size = (prefix) => 2 ** (32 - prefix);\nconsole.log(size(16)); // 65536 addresses: 10.0.0.0 - 10.0.255.255\nconsole.log(size(24)); // 256 addresses:   10.0.1.0 - 10.0.1.255"
+      },
+      {
+        "term": "Subnet",
+        "explain": "A slice of a VNet's address range, used to group resources and apply rules to them. Each subnet's range must fit inside the VNet's and not overlap other subnets.",
+        "example": "vnet-data is 10.0.0.0/16. snet-private-endpoints takes 10.0.1.0/24 for private endpoints, snet-vms takes 10.0.2.0/24 for virtual machines. A VM gets 10.0.2.5; an endpoint gets 10.0.1.4."
+      },
+      {
+        "term": "On-premises",
+        "explain": "Your organisation's own buildings and data centres, as opposed to the cloud. Connecting them to Azure links your office network to your VNets.",
+        "example": "The office network uses 10.0.0.0/16. If the Azure VNet also uses 10.0.0.0/16, a computer couldn't tell whether 10.0.1.4 is in the office or in Azure — so the overlapping networks can't be connected."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A service endpoint carries a subnet's identity to an Azure service.",
+      "The service firewall can then allow \"only this subnet\".",
+      "The service still uses its public IP and public endpoint."
+    ],
+    "check": {
+      "q": "With a service endpoint in place, does the storage account get a private IP?",
+      "a": "No — it keeps its public IP. Traffic just travels the Azure backbone and is recognised as from your subnet."
+    },
+    "watchOut": "The firewall rule only works for traffic from that VNet — peered VNets and on-premises aren't covered.",
+    "context": [
+      {
+        "term": "Azure backbone",
+        "explain": "Microsoft's own private global network connecting its data centres. Traffic on it doesn't cross the public internet.",
+        "example": "A VM in West Europe calls a storage account in the same region. With a service endpoint, the request travels across Microsoft's network directly, rather than going out to the internet and back in."
+      },
+      {
+        "term": "Service firewall",
+        "explain": "Network rules on an Azure service listing which sources may connect. Anything not on the list is refused before permissions are even checked.",
+        "example": "The lakeprod firewall allows only snet-etl. A pipeline in snet-etl connects; a laptop at home is refused at the network level, even if its user has the Storage Blob Data Reader role."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A private endpoint gives one resource a private IP inside your subnet.",
+      "Traffic stays on private IPs, so public access can be fully disabled.",
+      "Each sub-resource (blob, dfs, file, sql) needs its own private endpoint."
+    ],
+    "check": {
+      "q": "Which reaches a resource from on-premises over VPN: a service endpoint or a private endpoint?",
+      "a": "A private endpoint — it works from peered VNets and on-premises; a service endpoint only covers its own VNet."
+    },
+    "context": [
+      {
+        "term": "Network interface (NIC)",
+        "explain": "The virtual network card that connects something to a subnet and holds its IP address. A private endpoint is essentially a NIC standing in for the Azure service.",
+        "example": "Creating pe-lake-blob adds a NIC with IP 10.0.1.4 in snet-private-endpoints. Anything sent to 10.0.1.4 arrives at lakeprod's blob service."
+      },
+      {
+        "term": "VPN / ExpressRoute",
+        "explain": "Two ways to connect an on-premises network to Azure. A VPN sends encrypted traffic over the internet; ExpressRoute is a dedicated private line from a provider.",
+        "example": "An analyst in the London office opens a report reading from the lake. The request goes over the office's VPN tunnel into the VNet, reaches the private endpoint at 10.0.1.4, and never touches the public storage address."
+      },
+      {
+        "term": "Sub-resource (blob, dfs)",
+        "explain": "One storage account offers several services, each at its own address: `blob` for the Blob API, `dfs` for the ADLS Gen2 Data Lake API, `file` for file shares. A private endpoint covers only the one it's created for.",
+        "example": "lakeprod.blob.core.windows.net and lakeprod.dfs.core.windows.net are two addresses for the same account. A private endpoint with group-id blob makes only the first private."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Clients still use the normal name, like `lakeprod.blob.core.windows.net`.",
+      "A linked Private DNS zone makes that name resolve to the private IP.",
+      "If DNS returns the public IP, connections fail once public access is off."
+    ],
+    "check": {
+      "q": "`nslookup` from inside the VNet returns a public IP. What's wrong?",
+      "a": "The Private DNS zone isn't linked to the VNet, so the name still resolves publicly."
+    },
+    "watchOut": "Don't change connection strings to the private IP — fix DNS so the normal name resolves privately.",
+    "context": [
+      {
+        "term": "Private DNS zone",
+        "explain": "A DNS zone that only answers for the VNets it's linked to. It holds records like `lakeprod → 10.0.1.4`, so machines inside the VNet get the private address while the internet still sees the public one.",
+        "example": "The zone privatelink.blob.core.windows.net, linked to vnet-data, has a record lakeprod → 10.0.1.4. A VM in vnet-data resolves lakeprod to 10.0.1.4; your laptop at home still gets the public IP."
+      },
+      {
+        "term": "`nslookup`",
+        "explain": "A command-line tool that asks DNS what IP address a name resolves to. It's the quickest way to check whether a private endpoint's DNS is working.",
+        "code": "nslookup lakeprod.blob.core.windows.net\n# Name:    lakeprod.privatelink.blob.core.windows.net\n# Address: 10.0.1.4      <- private IP: DNS is working"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Get DNS working before disabling public access.",
+      "Create private endpoints for both `blob` and `dfs` when using ADLS Gen2.",
+      "Data Factory needs managed private endpoints or a self-hosted runtime to reach private resources."
+    ],
+    "check": {
+      "q": "Only a `blob` private endpoint exists. A Spark job uses the ADLS Gen2 (`dfs`) address. Where does its traffic go?",
+      "a": "Over the public endpoint — `dfs` has no private endpoint of its own."
+    },
+    "watchOut": "Disabling public access first breaks every pipeline until DNS is fixed.",
+    "context": [
+      {
+        "term": "Managed virtual network",
+        "explain": "A VNet that Azure creates and runs for a managed service like Data Factory. You don't see its subnets, but you can add managed private endpoints from it to your private resources.",
+        "example": "Data Factory runs in Microsoft's network, not your VNet, so it can't reach lakeprod once public access is off. Enabling a managed virtual network and adding a managed private endpoint to lakeprod lets the pipeline read it privately again."
+      },
+      {
+        "term": "Self-hosted integration runtime",
+        "explain": "Data Factory software you install on your own machine. Because it sits inside your VNet or office network, Data Factory can use it to reach private resources.",
+        "example": "You install the runtime on a VM at 10.0.2.10 in vnet-data. A copy pipeline runs its work on that VM, which can reach the lake's private endpoint at 10.0.1.4."
+      }
+    ]
+  }
+]

@@ -1,0 +1,123 @@
+[
+  {
+    "takeaways": [
+      "A hung or CPU-hungry service means finding its process and dealing with it.",
+      "`ps` finds the PID; `kill` stops it gracefully.",
+      "`nohup` keeps a long job running after you log out."
+    ],
+    "check": {
+      "q": "A Java app is pinning the CPU at 100% during an incident. Which tool shows that live?",
+      "a": "`top` — a live view of processes, sortable by CPU usage."
+    },
+    "context": [
+      {
+        "term": "Port",
+        "explain": "A numbered endpoint a server program listens on for network connections — e.g. 8080 for a Spring Boot app. Only one process can hold a port at a time, so a stuck old process blocks a restart.",
+        "code": "python3 -m http.server 8080 > /dev/null 2>&1 &   # first server takes port 8080\nsleep 1\npython3 -m http.server 8080\n# OSError: [Errno 98] Address already in use\nkill %1"
+      },
+      {
+        "term": "Graceful shutdown",
+        "explain": "Stopping a program in an orderly way — finishing in-flight requests, closing database connections, flushing files — instead of cutting it off mid-work.",
+        "code": "sleep 300 &        # stand-in for a running service\nkill $!            # ask it to stop (SIGTERM)\nwait $!; echo $?   # 143 — ended by signal 15 (128 + 15)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every running program is a process with a PID.",
+      "`ps aux` lists all processes; `top` shows a live, sorted view.",
+      "`pgrep` returns matching PIDs — handy in scripts."
+    ],
+    "check": {
+      "q": "What does `pgrep -f \"orders-service\"` print?",
+      "a": "The PID(s) of processes whose full command line contains `orders-service`."
+    },
+    "context": [
+      {
+        "term": "PID",
+        "explain": "Process ID — the unique number the operating system gives each running process. Commands like `kill` need it to know which process you mean. `$!` holds the PID of the last background command.",
+        "code": "sleep 300 &\necho $!                 # 4821  (your number will differ)\nps -p $! -o pid,comm    #   PID COMMAND\n                        #  4821 sleep\nkill $!"
+      },
+      {
+        "term": "Full command line (`-f`)",
+        "explain": "A process's name is just the program (`java`), but its command line includes the arguments (`java -jar orders-service.jar`). `pgrep -f` searches the whole command line, so it can tell Java apps apart.",
+        "code": "sleep 301 & sleep 302 &\npgrep sleep | wc -l     # 2  (both are named sleep)\npgrep -f \"sleep 302\"    # only the second one's PID\nkill %1 %2"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`kill` sends a signal; the default SIGTERM (15) asks for a clean shutdown.",
+      "SIGKILL (9) ends a process instantly with no cleanup — a last resort.",
+      "Ctrl+C sends SIGINT (2); `pkill` and `killall` signal by name."
+    ],
+    "check": {
+      "q": "Which signal lets a Spring Boot app run its shutdown hooks — `kill 4821` or `kill -9 4821`?",
+      "a": "`kill 4821` sends SIGTERM, which allows cleanup. `kill -9` sends SIGKILL, which can't be caught."
+    },
+    "context": [
+      {
+        "term": "Signal",
+        "explain": "A short message the operating system delivers to a process — \"please stop\", \"stop now\", \"interrupted\". A program can catch most signals and react; SIGKILL can't be caught.",
+        "code": "sleep 300 & kill -15 $!; wait $!; echo $?   # 143 (128 + 15, SIGTERM)\nsleep 300 & kill -9 $!;  wait $!; echo $?   # 137 (128 + 9, SIGKILL)"
+      },
+      {
+        "term": "Shutdown hook",
+        "explain": "Code a Java program registers to run when the JVM shuts down normally — including on SIGTERM. It's where cleanup happens. SIGKILL skips it.",
+        "code": "Runtime.getRuntime().addShutdownHook(new Thread(() -> {\n    System.out.println(\"Closing DB connections...\");\n}));\n// kill <pid>     → prints \"Closing DB connections...\"\n// kill -9 <pid>  → prints nothing; the JVM just stops"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`&` runs a command in the background and returns your prompt.",
+      "Ctrl+Z suspends; `bg` resumes in background, `fg` brings it forward, `jobs` lists them.",
+      "`nohup` keeps a job alive after logout, writing output to `nohup.out`."
+    ],
+    "check": {
+      "q": "You start `java -jar app.jar &` over SSH, then log out. What happens to the app?",
+      "a": "It's killed — background jobs die with the session. Use `nohup` or a service."
+    },
+    "context": [
+      {
+        "term": "Job",
+        "explain": "A command started from your current shell, tracked by a small job number (`%1`, `%2`) instead of its PID. Jobs belong to that shell session.",
+        "code": "sleep 300 &\nsleep 400 &\njobs\n# [1]-  Running    sleep 300 &\n# [2]+  Running    sleep 400 &\nkill %1 %2"
+      },
+      {
+        "term": "`> app.log 2>&1`",
+        "explain": "`> app.log` sends normal output (stream 1) to a file; `2>&1` sends error output (stream 2) to the same place. Together they capture everything the program prints.",
+        "code": "ls missing.txt > out.log 2>&1\ncat out.log\n# ls: cannot access 'missing.txt': No such file or directory"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Using `kill -9` first skips cleanup and can leave half-written files.",
+      "`ps aux | grep java` also matches the `grep` itself.",
+      "Over SSH, use `nohup`, `screen`/`tmux` or a `systemd` service."
+    ],
+    "check": {
+      "q": "Why does `ps aux | grep java` show a line even when no Java app is running?",
+      "a": "It matches the `grep java` process itself. Use `pgrep java` or `grep [j]ava`."
+    },
+    "watchOut": "Always try plain `kill` and wait a few seconds before reaching for `kill -9`.",
+    "context": [
+      {
+        "term": "The `[j]ava` trick",
+        "explain": "The pattern `[j]ava` still matches the text java, but the `grep` process's own command line now contains `[j]ava`, which doesn't match — so it drops out of the results.",
+        "code": "ps aux | grep java | wc -l      # 1 — only the \"grep java\" line itself\nps aux | grep \"[j]ava\" | wc -l  # 0 — no Java process is running"
+      },
+      {
+        "term": "`systemd` service",
+        "explain": "`systemd` is the program most Linux servers use to start and supervise long-running services. A service keeps running after logout, starts at boot and can restart on crash.",
+        "code": "sudo systemctl start orders-service    # start it\nsudo systemctl status orders-service   # Active: active (running)\nsudo systemctl stop orders-service     # sends SIGTERM, like kill"
+      },
+      {
+        "term": "`screen` / `tmux`",
+        "explain": "Tools that keep a terminal session running on the server after you disconnect. You can reconnect later and find your commands still running.",
+        "code": "tmux new -s batch        # open a named session\n./run-import.sh          # start the long job\n# press Ctrl+B then D to detach, then log out\ntmux attach -t batch     # later: reconnect, the job is still running"
+      }
+    ]
+  }
+]

@@ -1,0 +1,157 @@
+[
+  {
+    "takeaways": [
+      "Power Query (M) cleans and shapes data before it reaches the model.",
+      "Pushing work to the source makes refreshes fast.",
+      "One custom function can clean dozens of identically shaped files."
+    ],
+    "check": {
+      "q": "A 200-million-row table only needs the last two years. Where should that filter ideally run?",
+      "a": "At the source — so only the needed rows are transferred and imported."
+    },
+    "context": [
+      {
+        "term": "Scheduled refresh",
+        "explain": "Power BI reloading a model's data automatically at set times, such as every morning. If any query step fails, the whole refresh fails and reports show stale data.",
+        "example": "Refresh runs at 06:00 daily. On Tuesday one row's Amount is \"N/A\", the conversion to number fails, the refresh stops, and every report still shows Monday's figures until someone fixes it."
+      },
+      {
+        "term": "Source",
+        "explain": "The system the data comes from — a SQL database, a folder of files, an API. Databases can do heavy filtering themselves; plain files can't.",
+        "example": "Asking a SQL Server to return only 2024–2025 orders sends back 30 million rows. Downloading all 200 million and filtering in Power BI moves almost seven times as much data."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every query is a `let ... in` expression.",
+      "Each step is a named variable that transforms the previous one; `in` returns the final step.",
+      "M is case-sensitive."
+    ],
+    "check": {
+      "q": "In the example, what would the query return if `in` said `Recent` instead of `Typed`?",
+      "a": "The filtered rows with all columns and original types — `in` returns whichever step it names."
+    },
+    "watchOut": "`Table.selectRows` fails — M is case-sensitive, it must be `Table.SelectRows`.",
+    "context": [
+      {
+        "term": "Step",
+        "explain": "One transformation in a query, like \"filter rows\" or \"remove columns\". Each step takes the previous step's result as its input.",
+        "code": "orders = [{\"id\": 1, \"year\": 2024}, {\"id\": 2, \"year\": 2025}]\n\n# each step uses the previous one, like M's let ... in\nrecent = [o for o in orders if o[\"year\"] >= 2025]\nids = [o[\"id\"] for o in recent]\nprint(ids)  # [2] -> the final step is the result"
+      },
+      {
+        "term": "`each`",
+        "explain": "M shorthand for a small function that runs once per row. Inside it, `[OrderDate]` means \"this row's OrderDate\".",
+        "code": "rows = [{\"OrderDate\": 2024}, {\"OrderDate\": 2025}]\n\n# each [OrderDate] >= 2025  is like  lambda row: row[\"OrderDate\"] >= 2025\nkeep = lambda row: row[\"OrderDate\"] >= 2025\nprint([r for r in rows if keep(r)])  # [{'OrderDate': 2025}]"
+      },
+      {
+        "term": "Case-sensitive",
+        "explain": "Upper and lower case letters count as different. `Amount` and `amount` are two different names.",
+        "code": "row = {\"Amount\": 100}\nprint(row[\"Amount\"])  # 100\nprint(row[\"amount\"])  # KeyError: 'amount'"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Query folding turns your steps into one native query run at the source.",
+      "Filtering, removing columns, renaming, grouping and joining usually fold.",
+      "After a non-folding step, every later step runs locally on all the data."
+    ],
+    "check": {
+      "q": "Right-click a step and View Native Query is greyed out. What does that tell you?",
+      "a": "That step doesn't fold — it and the steps after it run locally."
+    },
+    "context": [
+      {
+        "term": "Native query",
+        "explain": "A query in the source's own language — SQL for a database. Folding writes it for you from your Power Query steps.",
+        "code": "-- Your steps: filter OrderDate >= 2025-01-01, keep 4 columns\n-- Folded into one native query:\nSELECT OrderID, CustomerID, Amount, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= '2025-01-01'"
+      },
+      {
+        "term": "Running locally",
+        "explain": "Power BI itself doing the work after downloading the data, instead of the source doing it. Slow for large tables, because everything must be transferred first.",
+        "example": "Folded: the database filters 200 million rows down to 30 million and sends those. Not folded: all 200 million rows are downloaded, then Power BI throws away 170 million of them."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Put folding-friendly steps (filter, remove columns, group) as early as possible.",
+      "Index columns, `Table.Buffer` and mixing sources commonly break folding.",
+      "Needed a breaking step? Do it after reductions, or use a SQL view."
+    ],
+    "check": {
+      "q": "Steps: add index column, then filter to 2025. Which order is better, and why?",
+      "a": "Filter first — the index column breaks folding, so filtering after it runs locally on every row."
+    },
+    "context": [
+      {
+        "term": "Index column",
+        "explain": "A new column numbering rows 0, 1, 2… (or from 1). The source database usually can't produce it as part of the query, so it stops folding.",
+        "code": "rows = [\"ana\", \"bo\", \"cy\"]\nfor i, name in enumerate(rows):\n    print(i, name)\n# 0 ana\n# 1 bo\n# 2 cy"
+      },
+      {
+        "term": "`Table.Buffer`",
+        "explain": "An M function that loads a whole table into memory at that point. Useful in rare cases, but everything after it works on that local copy, so folding stops.",
+        "example": "Buffering the Orders table at step 2 pulls all 200 million rows into memory. The filter at step 3 then can't be sent to SQL Server, so the refresh downloads everything."
+      },
+      {
+        "term": "SQL view",
+        "explain": "A saved query in the database that looks and behaves like a table. Putting complex logic in a view means the database does the work, and Power Query just reads the result.",
+        "code": "CREATE VIEW dbo.RecentOrders AS\nSELECT OrderID, Amount,\n       ROW_NUMBER() OVER (ORDER BY OrderDate) AS RowNum\nFROM dbo.Orders\nWHERE OrderDate >= '2025-01-01';"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Parameters make queries reusable, like a server name per environment.",
+      "`RangeStart` / `RangeEnd` drive incremental refresh and must filter a date/time column.",
+      "A custom function takes arguments and can be applied to every row or file."
+    ],
+    "check": {
+      "q": "Why must the `RangeStart` / `RangeEnd` filter be on a date/time column that folds?",
+      "a": "Incremental refresh relies on that filter running at the source, so only each date range's rows are loaded."
+    },
+    "context": [
+      {
+        "term": "Incremental refresh",
+        "explain": "Refreshing only recent data instead of reloading the whole table each time. Power BI splits the table into date ranges and only reloads the newest ones.",
+        "example": "A table holds 5 years of orders. With incremental refresh set to \"refresh last 3 days\", each night only those 3 days are reloaded; the other 1,822 days stay as they are, so refresh takes minutes instead of hours."
+      },
+      {
+        "term": "Environment",
+        "explain": "A separate copy of a system for a stage of work — development, test, production — usually with its own servers and data.",
+        "example": "A ServerName parameter is sql-dev in the development copy of the report and sql-prod in the published one. The query itself is identical; only the parameter value changes."
+      },
+      {
+        "term": "Arguments",
+        "explain": "The values you pass into a function when you call it. The function's code uses them as inputs.",
+        "code": "def clean(name):          # name is the argument\n    return name.strip().title()\n\nfiles = [\"  ana \", \"BO\"]\nprint([clean(f) for f in files])  # ['Ana', 'Bo']"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`try ... otherwise` returns a fallback instead of failing the refresh.",
+      "Keep a separate errors query so bad rows stay visible.",
+      "Incremental refresh filters: `>=` start and `<` end, never `>=` on both."
+    ],
+    "check": {
+      "q": "Ranges use `>= RangeStart and <= RangeEnd`. What happens to a row stamped exactly at a boundary?",
+      "a": "It loads twice — it matches the end of one range and the start of the next."
+    },
+    "watchOut": "Converting types too early on raw text turns odd values into errors before you've cleaned them.",
+    "context": [
+      {
+        "term": "Fallback value",
+        "explain": "A safe value used when the real one can't be produced, so the process carries on instead of stopping.",
+        "code": "def to_number(text):\n    try:\n        return float(text)\n    except ValueError:\n        return None      # fallback, like M's otherwise null\n\nprint([to_number(v) for v in [\"12.5\", \"N/A\", \"3\"]])  # [12.5, None, 3.0]"
+      },
+      {
+        "term": "Boundary (half-open range)",
+        "explain": "A range that includes its start but not its end, written `>=` start and `<` end. Back-to-back ranges then never overlap, so every row lands in exactly one.",
+        "code": "ranges = [(1, 5), (5, 9)]\nvalue = 5\nprint(sum(1 for s, e in ranges if s <= value <= e))  # 2 -> loaded twice\nprint(sum(1 for s, e in ranges if s <= value < e))   # 1 -> loaded once"
+      }
+    ]
+  }
+]

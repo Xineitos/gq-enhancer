@@ -1,0 +1,120 @@
+[
+  {
+    "takeaways": [
+      "The profiler shows which methods burn CPU, allocate memory or sit blocked.",
+      "It runs all the time in production, at low overhead.",
+      "Better than timing logs: always on, covers every method, no guessing."
+    ],
+    "check": {
+      "q": "A service crashes with `OutOfMemoryError` every few hours. Which profile shows what's holding the memory?",
+      "a": "The live heap profile — it shows which class is holding the memory."
+    },
+    "context": [
+      {
+        "term": "Overhead",
+        "explain": "The extra CPU and memory a tool itself uses while measuring. Low overhead is what makes it safe to keep the profiler on in production.",
+        "example": "A service normally uses 50% CPU. With the profiler on it uses about 51% — roughly 1 percentage point of overhead, small enough to leave running permanently."
+      },
+      {
+        "term": "`OutOfMemoryError`",
+        "explain": "The error Java throws when its memory area (the heap) is full and nothing more can be freed. The app usually crashes and restarts.",
+        "code": "import java.util.*;\n\nclass Leak {\n  static List<byte[]> keep = new ArrayList<>();\n  public static void main(String[] args) {\n    while (true) keep.add(new byte[1_000_000]); // 1 MB each, never freed\n  }\n}\n// run with -Xmx256m → java.lang.OutOfMemoryError: Java heap space"
+      },
+      {
+        "term": "Heap",
+        "explain": "The area of memory where a Java program stores its objects. Objects nothing refers to are cleaned up automatically; objects still referenced stay — which is how leaks build up.",
+        "example": "A service has a 512 MB heap. After each request, temporary objects are cleared and usage falls back to 200 MB. With a leak it ends at 210, then 220, and so on until it hits 512 MB."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Detect a symptom, then scope it by service, version, host and time using tags.",
+      "Correlate metrics, traces, logs and deploys on one time range.",
+      "Find the root cause, fix it, then compare before vs after."
+    ],
+    "check": {
+      "q": "p99 jumped at 14:05 and a deploy marker sits at 14:04. Which step of the loop are you in?",
+      "a": "Correlate — lining up metrics and deploy markers on one time range."
+    },
+    "context": [
+      {
+        "term": "SRE",
+        "explain": "Site Reliability Engineering: the practice (and job title) of keeping production systems reliable using engineering — monitoring, automation and structured debugging.",
+        "example": "An SRE on the payments team owns its alerts, runs the debugging loop when p99 spikes, and writes the automation so the same failure fixes itself next time."
+      },
+      {
+        "term": "Root cause",
+        "explain": "The underlying reason a problem happened, as opposed to its symptoms. Fixing only the symptom means it comes back.",
+        "example": "Symptom: CPU at 95%. Restarting brings it down for an hour. Root cause: a new regex in `parseOrder()` that runs on every request. Fixing the regex ends the spikes for good."
+      },
+      {
+        "term": "Deploy marker",
+        "explain": "A vertical line on a graph showing when a new version was released, so you can see whether a change in the data started right after it.",
+        "example": "Error rate is flat at 0.2% until a deploy marker at 14:04, then jumps to 5%. The timing points straight at that release."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "CPU profiles catch hot loops; allocation profiles catch object-heavy code.",
+      "Live heap finds leaks; lock profiles find threads waiting on each other.",
+      "High latency but low CPU? Check wall time or locks first."
+    ],
+    "check": {
+      "q": "Latency is high but CPU is only 10%. Which profiles do you open first?",
+      "a": "Wall time or lock — the service is waiting, not computing."
+    },
+    "context": [
+      {
+        "term": "Wall time vs CPU time",
+        "explain": "Wall time is real elapsed time, as a wall clock would measure. CPU time counts only time actually computing. Waiting for a network call adds wall time but almost no CPU time.",
+        "code": "import time\n\nstart_wall, start_cpu = time.time(), time.process_time()\ntime.sleep(0.5)  # waiting, like a slow downstream call\nwall = time.time() - start_wall\ncpu = time.process_time() - start_cpu\nprint(round(wall, 1), round(cpu, 1))  # 0.5 0.0"
+      },
+      {
+        "term": "Memory leak",
+        "explain": "Memory that a program keeps holding even though it no longer needs it. Usage climbs steadily until the program runs out.",
+        "code": "cache = {}  # never cleared — an unbounded cache\n\ndef handle(request_id):\n    cache[request_id] = \"x\" * 1000  # 1 KB kept per request\n\nfor i in range(5000):\n    handle(i)\nprint(len(cache))  # 5000 — grows forever with traffic"
+      },
+      {
+        "term": "Lock and `synchronized`",
+        "explain": "A lock lets only one thread run a piece of code at a time. In Java, `synchronized` adds one. If that code is slow, every other thread queues behind it.",
+        "code": "import threading, time\n\nlock = threading.Lock()\n\ndef pay():\n    with lock:  # like Java's synchronized: one thread at a time\n        time.sleep(0.1)\n\nstart = time.time()\nthreads = [threading.Thread(target=pay) for _ in range(5)]\nfor t in threads: t.start()\nfor t in threads: t.join()\nprint(round(time.time() - start, 1))  # 0.5 — 5 threads queued, 0.1 s each"
+      },
+      {
+        "term": "Thread pool",
+        "explain": "A fixed set of worker threads that handle requests. When all are busy, new requests wait for one to free up — an \"exhausted\" pool.",
+        "example": "A server has 200 worker threads. If a slow downstream call holds each thread for 10 s and 250 requests arrive, 50 must wait — users see latency even though CPU is low."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Turn profiling on with `-Ddd.profiling.enabled=true`.",
+      "Break the service on purpose: CPU loop, memory leak, blocked threads.",
+      "Ship the fix as a new `dd.version` and use the Comparison view."
+    ],
+    "check": {
+      "q": "20 requests share one `synchronized` method that sleeps 500 ms. Roughly how long does the last one wait?",
+      "a": "About 9.5 s — they run one at a time, so the 20th waits for 19 × 500 ms."
+    },
+    "watchOut": "Without a new `dd.version` tag on the fix, the Comparison view can't separate before and after.",
+    "context": [
+      {
+        "term": "`-Xmx256m`",
+        "explain": "A Java startup option setting the maximum heap size — here 256 MB. A small limit makes the lab's leak crash quickly instead of after hours.",
+        "code": "# leak 1 MB per call; with a 256 MB heap it crashes after ~200 calls\njava -Xmx256m -javaagent:./dd-java-agent.jar \\\n  -Ddd.profiling.enabled=true -jar order-service.jar"
+      },
+      {
+        "term": "Endpoint Profiling",
+        "explain": "A profiler view that splits CPU and wall time by API endpoint, so you can tie a CPU spike to the URL causing it.",
+        "example": "Endpoint Profiling shows `/cpu` using 78% of CPU time, `/order` 15%, others 7%. Clicking `/cpu` reveals `isPrime()` as the hot method."
+      },
+      {
+        "term": "Static `List` leak",
+        "explain": "A `static` field lives as long as the program, so anything added to a static list is never freed. Adding to it on every call is a classic leak.",
+        "code": "class LeakController {\n  static List<byte[]> store = new ArrayList<>();\n\n  @GetMapping(\"/leak\")\n  String leak() {\n    store.add(new byte[1024 * 1024]); // 1 MB kept forever\n    return \"stored \" + store.size() + \" MB\";\n  }\n}"
+      }
+    ]
+  }
+]

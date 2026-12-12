@@ -1,0 +1,105 @@
+[
+  {
+    "takeaways": [
+      "Context shares state across the app without passing props through every level.",
+      "Typical uses: the logged-in user, the theme, a shopping cart.",
+      "Any component can read it, and with a setter, update it."
+    ],
+    "check": {
+      "q": "The navbar shows the cart count and a product page adds items. How do both stay in sync without passing props everywhere?",
+      "a": "Keep the cart in a context — one shared source both components read and update."
+    },
+    "context": [
+      {
+        "term": "Single source of truth",
+        "explain": "Keeping a piece of data in exactly one place, which everything reads from. Nothing holds its own copy, so nothing can drift out of date.",
+        "code": "const cart = { items: [] };              // the one source of truth\n\nfunction addItem(name) { cart.items.push(name); }  // product page\nfunction navbarCount() { return cart.items.length; } // navbar\n\naddItem(\"Mug\");\naddItem(\"Tea\");\nconsole.log(navbarCount()); // 2 — the navbar sees every change"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Prop drilling: passing a prop through components that don't use it.",
+      "It makes code harder to maintain.",
+      "Context broadcasts a value; any component below can read it directly."
+    ],
+    "check": {
+      "q": "With context, what do the middle components between the Provider and a deep `Button` need to pass along?",
+      "a": "Nothing — `Button` reads the value straight from the context."
+    },
+    "context": [
+      {
+        "term": "Subtree",
+        "explain": "A component plus everything rendered inside it, all the way down. Every component in a Provider's subtree can read its value, however deep.",
+        "code": "function Button() { return <button>Deep button</button>; }\nfunction Toolbar() { return <div><Button /></div>; }\nfunction Page() { return <main><Toolbar /></main>; }\n\nfunction App() {\n  return <Page />;\n}\n// Page's subtree: Page → Toolbar → Button"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`createContext(defaultValue)` creates a context.",
+      "The default is used only when no Provider is above the consumer.",
+      "It is not the Provider's starting value."
+    ],
+    "check": {
+      "q": "`createContext(\"light\")`, and a component reads it with no Provider anywhere above. What does it get?",
+      "a": "`\"light\"` — with no Provider, the default value is the fallback."
+    },
+    "watchOut": "The default is a fallback for consumers outside any Provider — it never sets the Provider's value.",
+    "context": [
+      {
+        "term": "Consumer",
+        "explain": "Any component that reads a context with `useContext`. It gets the value of the nearest Provider above it, or the default if there isn't one.",
+        "code": "const ThemeContext = createContext(\"light\");\n\nfunction Badge() {\n  const theme = useContext(ThemeContext); // Badge is a consumer\n  return <p>Badge sees: {theme}</p>;\n}\n\nfunction App() {\n  return (\n    <div>\n      <Badge />  {/* no Provider above → default \"light\" */}\n      <ThemeContext.Provider value=\"dark\">\n        <Badge />  {/* inside a Provider → \"dark\" */}\n      </ThemeContext.Provider>\n    </div>\n  );\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Provider supplies a value to every component below it.",
+      "Any of them reads it with `useContext` — no prop drilling.",
+      "When the Provider's `value` changes, all consumers re-render."
+    ],
+    "check": {
+      "q": "`App` holds `theme` in state and passes it to the Provider. `setTheme(\"light\")` runs. What happens to `Toolbar`?",
+      "a": "It re-renders with `\"light\"` — every consumer re-renders when the Provider's value changes."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "An inline object as `value` is a new reference every render.",
+      "React compares context values by reference, so every consumer re-renders.",
+      "Wrap the value in `useMemo` so it changes only when the data does."
+    ],
+    "check": {
+      "q": "`value={{ user, setUser }}` and `App` re-renders for an unrelated reason. Do consumers re-render?",
+      "a": "Yes — the object is new, so React treats the value as changed even though `user` is the same."
+    },
+    "watchOut": "Same contents isn't the same value — `{ user } !== { user }` when built twice.",
+    "context": [
+      {
+        "term": "Compared by reference",
+        "explain": "For objects, `===` checks whether both sides are the very same object, not whether they hold the same data. Two objects built separately are never equal.",
+        "code": "const user = { name: \"Ana\" };\n\nconst valueA = { user };\nconst valueB = { user };\nconst valueC = valueA;\n\nconsole.log(valueA === valueB); // false — same contents, different objects\nconsole.log(valueA === valueC); // true  — the very same object"
+      },
+      {
+        "term": "`useMemo`",
+        "explain": "A hook that remembers a computed value between renders and only rebuilds it when something in its dependency array changes — so the Provider gets the same object until `user` changes.",
+        "code": "function App() {\n  const [user, setUser] = useState(\"Ana\");\n  const [clicks, setClicks] = useState(0);\n  const value = useMemo(() => {\n    console.log(\"building a new value object\");\n    return { user, setUser };\n  }, [user]);\n  return <button onClick={() => setClicks(clicks + 1)}>Re-render ({clicks})</button>;\n}\n// Clicking re-renders App, but the value object is only built once"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Provider's value fully replaces the `createContext` default below it.",
+      "With nested Providers, the nearest one wins.",
+      "The default only applies where no Provider exists at all."
+    ],
+    "check": {
+      "q": "`createContext(\"en\")`, an outer Provider with `\"de\"`, an inner one with `\"fr\"`. What does a component inside both read?",
+      "a": "`\"fr\"` — the nearest Provider wins over the outer one and the default."
+    },
+    "context": []
+  }
+]

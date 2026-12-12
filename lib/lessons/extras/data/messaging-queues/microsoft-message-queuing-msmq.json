@@ -1,0 +1,190 @@
+[
+  {
+    "takeaways": [
+      "Many existing Windows enterprise applications still depend on MSMQ.",
+      "\"Access denied\" on a queue points to its security permissions.",
+      "Treat MSMQ as something to support, not a default for new designs."
+    ],
+    "check": {
+      "q": "A team asks you to use MSMQ for a brand-new cloud system. What does this lesson suggest?",
+      "a": "Push back — MSMQ is for supporting existing Windows systems, not an automatic choice for new architectures."
+    },
+    "context": [
+      {
+        "term": "Windows service",
+        "explain": "A program that runs in the background on a Windows server, with no window, usually starting automatically when the machine boots. Queue consumers are often written as services so they're always running.",
+        "code": "# PowerShell: check and start a background service\nGet-Service OrderProcessor     # Status: Stopped\nStart-Service OrderProcessor\nGet-Service OrderProcessor     # Status: Running"
+      },
+      {
+        "term": "Migration",
+        "explain": "Moving a system from one platform or technology to another — for example off an old Windows server, or from MSMQ to a newer broker — without losing what it does.",
+        "example": "A team must retire a Windows Server 2012 box. Before switching it off, they list every app that sends to or reads from its MSMQ queues, so each one can be moved to a new server or broker first."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "MSMQ is Microsoft's messaging technology for Windows applications.",
+      "Applications send to queues and retrieve messages later — asynchronously.",
+      "It matters most when supporting older Windows enterprise applications."
+    ],
+    "check": {
+      "q": "Does a sending application need the receiving application running at the same moment?",
+      "a": "No — MSMQ is asynchronous; the message waits in the queue until the receiver retrieves it."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "The Message Queuing service and queue manager run MSMQ on each machine.",
+      "Sending and receiving applications use queues the manager looks after.",
+      "Message storage, transactions and acknowledgements keep messages safe."
+    ],
+    "check": {
+      "q": "The Message Queuing service is stopped. Can applications on that machine send messages?",
+      "a": "No — the service is what runs MSMQ, so with it stopped there's nothing to accept or store messages."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Private queues are local and not registered in Active Directory.",
+      "Public queues are registered in Active Directory for enterprise-wide use.",
+      "Transactional queues commit or roll back messages as part of a transaction."
+    ],
+    "check": {
+      "q": "What does the `Private$` in `.\\Private$\\OrderQueue` tell you, and what does the leading `.` mean?",
+      "a": "It's a private queue, not registered in Active Directory; `.` means this local machine."
+    },
+    "context": [
+      {
+        "term": "Active Directory",
+        "explain": "Microsoft's company-wide directory of users, computers and resources on a Windows network. Registering a public queue there lets applications on other machines look it up by name.",
+        "example": "A firm has 200 Windows servers. A public queue `Invoices` is registered in Active Directory, so any server's application can find it by name. A private queue on server `APP01` is known only to apps that use its exact path."
+      },
+      {
+        "term": "Rolled back",
+        "explain": "Undone. If a transaction fails partway, every step in it is reversed, so a message isn't half-sent or half-processed.",
+        "example": "An app reads an order from a transactional queue and writes it to the database. The database write fails, so the transaction rolls back: the order goes back on the queue, and nothing was saved."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The application creates a message and names the destination queue.",
+      "MSMQ stores and routes the message.",
+      "The receiver retrieves and processes it."
+    ],
+    "check": {
+      "q": "A message was submitted but never retrieved. Which component was last responsible for it?",
+      "a": "MSMQ itself — it stores and routes the message until a receiver retrieves it."
+    },
+    "context": [
+      {
+        "term": "Routing",
+        "explain": "Working out the path a message takes to reach its destination queue, which may be on another machine. MSMQ does this for you; a routing problem means the message can't find its way there.",
+        "example": "An app on `WEB01` sends to a queue on `APP02`. MSMQ holds it in a local outgoing queue on `WEB01` and forwards it once `APP02` is reachable. If a firewall blocks the connection, it sits in that outgoing queue."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`New-MsmqQueue` creates a queue; `Get-MsmqQueue` lists or fetches queues.",
+      "`Get-Service MSMQ` checks the Windows service is running.",
+      "MSMQ and its PowerShell module must be installed first."
+    ],
+    "check": {
+      "q": "`Get-MsmqQueue` fails with \"command not found\". What's the likely cause?",
+      "a": "MSMQ or its PowerShell module isn't installed on this machine."
+    },
+    "context": [
+      {
+        "term": "PowerShell",
+        "explain": "Windows' command-line shell and scripting language. Its commands (cmdlets) are named verb-noun, like `Get-Service` or `New-MsmqQueue`, so the name says what it does.",
+        "code": "Get-Service MSMQ\n# Status   Name   DisplayName\n# Running  MSMQ   Message Queuing"
+      },
+      {
+        "term": "Module",
+        "explain": "A package of extra PowerShell commands. The MSMQ cmdlets only exist once the MSMQ module is installed — otherwise PowerShell doesn't recognise them.",
+        "code": "Get-Module -ListAvailable MSMQ   # empty if not installed\nImport-Module MSMQ               # load its cmdlets\nGet-Command -Module MSMQ         # New-MsmqQueue, Get-MsmqQueue, ..."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`System.Messaging` is the .NET Framework library for MSMQ.",
+      "Check `MessageQueue.Exists` before calling `MessageQueue.Create`.",
+      "`queue.Send(...)` puts a message on the queue."
+    ],
+    "check": {
+      "q": "Why check `MessageQueue.Exists(path)` before `Create`?",
+      "a": "Creating a queue that already exists fails, so the code only creates it the first time."
+    },
+    "context": [
+      {
+        "term": ".NET Framework",
+        "explain": "Microsoft's original platform for building Windows applications in C#. `System.Messaging` only exists there — the newer cross-platform .NET doesn't include it, which is one reason MSMQ is a legacy technology.",
+        "example": "An order system built in 2012 on .NET Framework 4.5 uses `System.Messaging` happily. When the team ports it to .NET 8, that code no longer compiles, and they must switch to a different messaging library."
+      },
+      {
+        "term": "`using` directive",
+        "explain": "The `using System.Messaging;` line at the top lets the code write `MessageQueue` instead of the full name `System.Messaging.MessageQueue`.",
+        "code": "// without the using line you'd write the full name every time:\nvar q = new System.Messaging.MessageQueue(@\".\\Private$\\OrderQueue\");\n\n// with it:\nusing System.Messaging;\nvar q2 = new MessageQueue(@\".\\Private$\\OrderQueue\");"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A formatter tells .NET how to turn the message body back into a type.",
+      "`Receive()` takes the message off the queue.",
+      "Production code needs error handling, security, transactions and timeouts."
+    ],
+    "check": {
+      "q": "The queue is empty and `queue.Receive()` is called with no timeout. What happens?",
+      "a": "It waits until a message arrives — which is why production code sets a timeout."
+    },
+    "watchOut": "Forget to set the formatter and reading `message.Body` fails — .NET doesn't know what type the body is.",
+    "context": [
+      {
+        "term": "Formatter",
+        "explain": "The piece that converts the message body between bytes and a .NET type. `XmlMessageFormatter` with `System.String` says \"the body is a string stored as XML\" — sender and receiver must agree.",
+        "code": "queue.Formatter = new XmlMessageFormatter(new[] { typeof(string) });\nvar msg = queue.Receive();\nstring text = (string)msg.Body;   // \"Order 1001 created\""
+      },
+      {
+        "term": "Timeout",
+        "explain": "A limit on how long to wait. Passing one to `Receive` makes it give up after that time instead of blocking forever.",
+        "code": "try {\n    var msg = queue.Receive(TimeSpan.FromSeconds(5));\n} catch (MessageQueueException) {\n    Console.WriteLine(\"No message within 5 seconds\");\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Can't connect: check the queue path; queue not found: check it's installed.",
+      "Not received: is the consumer running? Access denied: check permissions.",
+      "Processing failures come from bad payloads or application errors."
+    ],
+    "check": {
+      "q": "The sender works, but the receiving app logs \"access denied\". What do you check?",
+      "a": "The queue's security permissions — the receiving app's account isn't allowed to read it."
+    },
+    "context": [
+      {
+        "term": "Queue path",
+        "explain": "The address of a queue: machine name, then queue type, then queue name. One wrong character and MSMQ can't find it.",
+        "example": "`.\\Private$\\OrderQueue` means the private queue `OrderQueue` on this machine. An app configured with `.\\Private$\\OrdersQueue` (extra s) or `APP02\\Private$\\OrderQueue` (wrong machine) won't connect to it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Goal: create a private queue and prove messages are delivered.",
+      "Check MSMQ is installed and its service is running first.",
+      "After retrieving, confirm the message has left the queue."
+    ],
+    "check": {
+      "q": "Why is exercise 7 — confirming the message is gone — important?",
+      "a": "It proves `Receive` actually removed the message, so it won't be processed twice."
+    },
+    "context": []
+  }
+]

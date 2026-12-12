@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { scrollPanel } from "@/lib/scroller";
 
 const ZOOM_MS = 480;
 
@@ -31,6 +32,12 @@ export default function ZoomLink({
     () => () => {
       if (timer.current) clearTimeout(timer.current);
       document.documentElement.style.overflow = "";
+      const panel = scrollPanel();
+      if (panel) {
+        panel.style.overflow = "";
+        panel.scrollLeft = 0; // the scaled-up page can nudge the panel sideways; put it back
+      }
+      document.documentElement.scrollLeft = 0;
     },
     []
   );
@@ -49,7 +56,10 @@ export default function ZoomLink({
     const r = root.getBoundingClientRect();
     const c = card.getBoundingClientRect();
     root.style.transformOrigin = `${c.left + c.width / 2 - r.left}px ${c.top + c.height / 2 - r.top}px`;
-    document.documentElement.style.overflow = "hidden"; // no scrollbars while the page is scaled up
+    // No scrollbars while the page is scaled up.
+    document.documentElement.style.overflow = "hidden";
+    const panel = scrollPanel();
+    if (panel) panel.style.overflow = "hidden";
     router.prefetch(href);
     root.animate(
       [

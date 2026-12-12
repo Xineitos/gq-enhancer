@@ -1,0 +1,114 @@
+[
+  {
+    "takeaways": [
+      "Slow apps are very often slow databases.",
+      "Sort queries by total time — a cheap query run a million times can cost most.",
+      "DBM shows the slow queries, their explain plans and which service sent them."
+    ],
+    "check": {
+      "q": "Query A takes 2 s and runs 10 times a day; query B takes 5 ms and runs 1,000,000 times. Which costs more total time?",
+      "a": "B — 5,000 s a day versus A's 20 s. That's why you sort by total time."
+    },
+    "context": [
+      {
+        "term": "Explain plan",
+        "explain": "The database's description of how it will run a query — which tables it reads, in what order, and whether it uses an index or scans every row.",
+        "code": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE orders (id INTEGER, email TEXT)\")\nplan = db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM orders WHERE email = 'a@b.com'\")\nprint(plan.fetchall()[0][-1])  # SCAN orders — reads every row"
+      },
+      {
+        "term": "Index and sequential scan",
+        "explain": "A sequential scan reads every row to find matches — slow on big tables. An index is a sorted lookup structure on a column that lets the database jump straight to matching rows.",
+        "code": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE orders (id INTEGER, email TEXT)\")\nq = \"EXPLAIN QUERY PLAN SELECT * FROM orders WHERE email = 'a@b.com'\"\nprint(db.execute(q).fetchall()[0][-1])  # SCAN orders\n\ndb.execute(\"CREATE INDEX idx_email ON orders (email)\")\nprint(db.execute(q).fetchall()[0][-1])\n# SEARCH orders USING INDEX idx_email (email=?)"
+      },
+      {
+        "term": "`LIKE` query",
+        "explain": "SQL's pattern match on text. `%` means \"any characters\", so `LIKE '%x%'` finds values containing `x` anywhere — which forces the database to check every row.",
+        "code": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE products (name TEXT)\")\ndb.executemany(\"INSERT INTO products VALUES (?)\", [(\"box\",), (\"lamp\",), (\"axe\",)])\nrows = db.execute(\"SELECT name FROM products WHERE name LIKE '%x%'\").fetchall()\nprint(rows)  # [('box',), ('axe',)]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The basic integration gives health metrics; DBM adds query-level detail.",
+      "The Agent reads views like `pg_stat_statements` as a read-only `datadog` user.",
+      "`DD_DBM_PROPAGATION_MODE=full` links each SQL query to its trace."
+    ],
+    "check": {
+      "q": "A query returns 10 rows but examines 100,000. What does that suggest?",
+      "a": "It's scanning far more than it needs — a sign of a missing index or a poorly filtered query."
+    },
+    "context": [
+      {
+        "term": "Cache hit rate",
+        "explain": "The share of data reads served from memory instead of disk. Memory is far faster, so a falling hit rate usually means slower queries.",
+        "example": "Out of 10,000 reads, 9,900 come from memory and 100 from disk: a 99% cache hit rate. If it drops to 80%, 2,000 reads hit the slow disk."
+      },
+      {
+        "term": "Replication lag",
+        "explain": "How far behind a copy (replica) of the database is compared to the main one. Users reading from a lagging replica see stale data.",
+        "example": "A customer updates their address on the primary at 10:00:00. The replica applies it at 10:00:05 — 5 seconds of lag. A page reading the replica at 10:00:02 still shows the old address."
+      },
+      {
+        "term": "Normalized query",
+        "explain": "A query with its literal values replaced by placeholders, so identical queries with different values are grouped and counted together.",
+        "example": "`SELECT * FROM users WHERE id = 7` and `... WHERE id = 42` both become `SELECT * FROM users WHERE id = ?` — one row in DBM showing 2 calls."
+      },
+      {
+        "term": "Lock wait",
+        "explain": "Time a query spends waiting because another transaction holds a lock on the same rows. The query isn't working — it's queuing.",
+        "example": "Transaction A updates order 55 and hasn't committed. Transaction B tries to update order 55 too and waits 3 seconds until A finishes — 3 s of lock wait."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The Postgres check lives in `conf.d/postgres.d/conf.yaml`.",
+      "`dbm: true` turns on Database Monitoring for that instance.",
+      "Tag the database, e.g. `env:lab` and `service:orders-db`."
+    ],
+    "check": {
+      "q": "Postgres health metrics arrive but there are no query samples. Which line is probably missing?",
+      "a": "`dbm: true` — without it you only get the basic integration's metrics."
+    },
+    "context": [
+      {
+        "term": "`instances` list",
+        "explain": "In an Agent check config, each item under `instances:` (starting with `-`) is one thing to monitor. Two databases means two items.",
+        "code": "instances:\n  - host: localhost\n    port: 5432\n    dbm: true\n  - host: reports-db.internal\n    port: 5432\n    dbm: true"
+      },
+      {
+        "term": "Port 5432",
+        "explain": "The default network port PostgreSQL listens on. The Agent connects to the database there, just like an application would.",
+        "code": "# check Postgres is listening locally\npg_isready -h localhost -p 5432\n# localhost:5432 - accepting connections"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Enable `pg_stat_statements` via `shared_preload_libraries`, then restart Postgres.",
+      "Create the `datadog` user with the exact SQL from Datadog's setup page.",
+      "Find the bad query, read its explain plan, add an index, watch duration drop."
+    ],
+    "check": {
+      "q": "The explain plan for your bad `LIKE` query shows a sequential scan over 100,000 rows. What does that tell you?",
+      "a": "The database reads every row to find matches — there's no usable index."
+    },
+    "context": [
+      {
+        "term": "`pg_stat_statements`",
+        "explain": "A Postgres extension that records statistics for every query: how often it ran and how long it took. DBM reads it, so it must be loaded at startup.",
+        "code": "-- after enabling it, the slowest queries by total time\nSELECT query, calls, total_exec_time\nFROM pg_stat_statements\nORDER BY total_exec_time DESC\nLIMIT 5;\n-- query                                 | calls  | total_exec_time\n-- SELECT * FROM orders WHERE id = $1    | 980000 | 41200.5"
+      },
+      {
+        "term": "`GRANT pg_monitor`",
+        "explain": "`pg_monitor` is a built-in Postgres role that may read monitoring statistics but not change data. Granting it gives the `datadog` user just enough access.",
+        "code": "CREATE USER datadog WITH PASSWORD '<password>';\nGRANT pg_monitor TO datadog;"
+      },
+      {
+        "term": "Spring Data JPA",
+        "explain": "A Java library that turns method names and annotations into SQL queries, so you work with Java objects instead of writing SQL by hand.",
+        "code": "interface OrderRepository extends JpaRepository<Order, Long> {\n  // becomes: SELECT ... FROM orders WHERE note LIKE ?\n  List<Order> findByNoteContaining(String text);\n}"
+      }
+    ]
+  }
+]

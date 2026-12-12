@@ -1,0 +1,152 @@
+[
+  {
+    "takeaways": [
+      "AWS has several ways to run data code; there's no single best one.",
+      "Pick by job length, data volume and how much you want to manage.",
+      "The GQ asks you to match a workload to a service and weigh cost."
+    ],
+    "check": {
+      "q": "A Spark job processes 5 TB every night. Lambda, ECS on Fargate or EMR?",
+      "a": "EMR (or Glue) — it's large-scale distributed processing, far beyond what Lambda or a single container handles."
+    },
+    "context": [
+      {
+        "term": "Container",
+        "explain": "A package holding an app plus everything it needs to run — code, libraries, settings — so it runs the same on any machine. Docker is the usual tool for building and running them.",
+        "example": "An ingestion tool needs Python 3.12 and a specific database driver. Packed into a container image, it runs identically on a laptop, a test server and AWS — no \"works on my machine\" surprises."
+      },
+      {
+        "term": "Apache Spark",
+        "explain": "An engine that processes huge datasets by splitting the work across many machines that run in parallel. Glue and EMR both run Spark jobs.",
+        "example": "A 5 TB job is split into 40,000 chunks of about 125 MB. Twenty machines work through the chunks at the same time, so the job finishes in a fraction of the time one machine would take."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Lambda runs a function when an event happens — no servers to manage.",
+      "Billed per request and per millisecond of run time.",
+      "Limits: 15 minutes per run, up to 10 GB memory — short tasks only."
+    ],
+    "check": {
+      "q": "A transformation takes about 40 minutes per file. Is Lambda a good fit?",
+      "a": "No — a Lambda invocation is capped at 15 minutes, so the job would be cut off."
+    },
+    "watchOut": "CPU scales with memory — a slow Lambda may simply need more memory configured.",
+    "context": [
+      {
+        "term": "Event and handler",
+        "explain": "An event is a message describing something that happened, like a file landing in S3. Lambda passes it as a dict to your handler — the function it calls each time.",
+        "code": "def handler(event, context):\n    s3 = event[\"Records\"][0][\"s3\"]\n    return s3[\"bucket\"][\"name\"] + \"/\" + s3[\"object\"][\"key\"]\n\n# roughly what S3 sends when a file is uploaded\nevent = {\"Records\": [{\"s3\": {\n    \"bucket\": {\"name\": \"acme-raw\"},\n    \"object\": {\"key\": \"orders/day1.csv\"}}}]}\n\nprint(handler(event, None))   # acme-raw/orders/day1.csv"
+      },
+      {
+        "term": "Invocation",
+        "explain": "One run of a Lambda function. Each event triggers its own invocation, and each is billed separately.",
+        "example": "300 files land in S3 in a day, so Lambda is invoked 300 times. If each run takes 2 seconds, you pay for 300 requests plus 600 seconds of run time — and nothing for the rest of the day."
+      },
+      {
+        "term": "SQS and EventBridge",
+        "explain": "Two common sources of events. SQS is a queue that holds messages until something processes them. EventBridge routes events between services and can also fire on a schedule, like a timer.",
+        "example": "An order app drops each new order into an SQS queue; Lambda picks them up and processes them. Separately, an EventBridge rule fires at 06:00 every day and invokes a Lambda that builds the morning report."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "EC2 gives you virtual machines with full control of the operating system.",
+      "Families: `m` general, `c` compute, `r` memory, `i`/`d` storage.",
+      "On-Demand is flexible, Reserved/Savings Plans cheaper for steady use, Spot cheapest but interruptible."
+    ],
+    "check": {
+      "q": "A batch job can safely restart if a machine disappears mid-run. Which pricing option saves the most?",
+      "a": "Spot — up to ~90% cheaper, and interruptions don't matter for fault-tolerant work."
+    },
+    "watchOut": "With EC2, patching and scaling are your job — AWS doesn't do them for you.",
+    "context": [
+      {
+        "term": "Virtual machine (instance)",
+        "explain": "A computer simulated in software on AWS's hardware. You choose its size, install what you like and run it like your own server. EC2 calls each one an instance.",
+        "example": "You launch an `r` instance with 128 GB of memory to load a large dataset into RAM. It boots in about a minute, you log in and install your tools as if it were a physical server — then shut it down when done."
+      },
+      {
+        "term": "Fault-tolerant",
+        "explain": "Able to survive part of it failing — for example by saving progress so a stopped piece can be rerun without starting over.",
+        "example": "A batch job processes 1,000 files and records each one when it's done. Spot reclaims the machine after 600 files. A new machine starts, sees 600 are finished, and processes only the remaining 400."
+      },
+      {
+        "term": "Patching",
+        "explain": "Installing updates to the operating system and software, mostly to fix security holes. On EC2 you own the operating system, so keeping it patched is your responsibility.",
+        "example": "A security flaw is announced in a Linux library on Monday. Lambda and Fargate users do nothing — AWS updates the underlying machines. Teams running EC2 must update and restart each of their own instances."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "ECS runs Docker containers; Fargate removes the servers entirely.",
+      "You set CPU and memory per task and pay for what tasks use.",
+      "Good for long-running services, custom dependencies and jobs over 15 minutes."
+    ],
+    "check": {
+      "q": "An ingestion service must run continuously for hours with a custom library. Lambda or ECS on Fargate?",
+      "a": "ECS on Fargate — containers can run for hours and bundle any dependency; Lambda stops at 15 minutes."
+    },
+    "context": [
+      {
+        "term": "Task",
+        "explain": "One running copy of your container (or a few containers together) on ECS, with the CPU and memory you asked for. You can run one task or many side by side.",
+        "example": "An ingestion task is defined with 1 vCPU and 2 GB of memory. On a busy day ECS runs 4 copies of it in parallel; on a quiet day, 1. With Fargate you pay only for the CPU and memory each running task uses."
+      },
+      {
+        "term": "Dependencies",
+        "explain": "The other software your code needs to run: libraries, drivers, command-line tools. A container image bundles them with your code.",
+        "example": "A tool needs a vendor's database driver and a PDF library that are hard to install. In a Lambda they're awkward to fit; in a container image you install them once while building it, and every task has them."
+      },
+      {
+        "term": "Step Functions",
+        "explain": "An AWS service that runs a workflow: a series of steps, such as starting tasks and jobs, in order, with retries and branches when something fails.",
+        "example": "A workflow starts an ECS task to download files, waits for it to finish, runs a Glue job to transform them, then sends a success email. If the Glue job fails, it retries once before alerting the team."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "EMR runs Spark, Hive, Presto/Trino and Hadoop on a cluster of EC2 instances.",
+      "Built for distributed processing of terabytes; EMR Serverless removes cluster management.",
+      "Use transient clusters and Spot task nodes; Glue is the serverless Spark alternative."
+    ],
+    "check": {
+      "q": "What does `--auto-terminate` do in the example command, and why does it matter?",
+      "a": "It shuts the cluster down after its steps finish — a transient cluster, so you don't pay for idle machines."
+    },
+    "context": [
+      {
+        "term": "Distributed processing",
+        "explain": "Splitting a big job into pieces, handing each piece to a different machine to work on at the same time, then combining the results.",
+        "code": "data = list(range(1, 101))                       # 100 rows\nchunks = [data[i:i + 25] for i in range(0, 100, 25)]  # 4 \"machines\"\n\npartials = [sum(c) for c in chunks]             # each sums its own chunk\nprint(partials)       # [325, 950, 1575, 2200]\nprint(sum(partials))  # 5050 — results combined"
+      },
+      {
+        "term": "Transient cluster",
+        "explain": "A cluster created for one job and shut down as soon as the job finishes, so you only pay while it's working.",
+        "example": "A 5-node cluster costs $1.25 an hour. Left running all day, that's $30 a day. A transient cluster that starts for the nightly 2-hour job and then terminates costs $2.50."
+      },
+      {
+        "term": "Task nodes",
+        "explain": "Extra worker machines in an EMR cluster that only do computing and store no important data. Losing one just slows the job, which makes them safe to run on cheap Spot instances.",
+        "example": "A cluster has 3 core nodes on On-Demand and 10 task nodes on Spot. AWS reclaims 2 task nodes mid-job; Spark reruns their unfinished work on the other machines and the job still completes."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Short, event-driven, small data → Lambda; long-running or containerised → ECS/Fargate.",
+      "Large distributed processing → EMR or Glue; full control or special hardware → EC2.",
+      "Traps: Lambda timeouts, idle EMR clusters, Spot for fragile work, oversized always-on EC2."
+    ],
+    "check": {
+      "q": "A job runs one hour a day on a large EC2 instance that's always on. What's the trap?",
+      "a": "You pay for 24 hours to use 1 — the instance sits idle 23 hours a day."
+    },
+    "watchOut": "Don't force big jobs into Lambda — they hit the 15-minute timeout and fail.",
+    "context": []
+  }
+]

@@ -1,0 +1,190 @@
+[
+  {
+    "takeaways": [
+      "In financial systems a bug can move money twice or lose it.",
+      "Idempotency keys stop a double tap charging twice.",
+      "Concurrent withdrawals must never push a balance negative."
+    ],
+    "check": {
+      "q": "A transfer debits the sender, then fails before crediting the recipient. What puts things right?",
+      "a": "A compensating transaction — or completing the credit — so no money is lost."
+    },
+    "context": [
+      {
+        "term": "Compensating transaction",
+        "explain": "A new transaction that undoes the effect of an earlier one, used when you can't simply cancel or delete the original. The history keeps both.",
+        "example": "A $100 transfer debits Ana, then the credit to Ben fails. The system posts a compensating $100 credit back to Ana. Her history shows −$100 then +$100, and her balance is back where it started."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Atomic: all of it happens or none does.",
+      "Consistent: data moves from one valid state to another; isolated: no peeking at partial work.",
+      "Durable: once committed, it survives crashes."
+    ],
+    "check": {
+      "q": "The server loses power one second after a transfer is committed. Is the transfer still there on restart?",
+      "a": "Yes — durability means committed changes survive crashes."
+    },
+    "context": [
+      {
+        "term": "Database transaction",
+        "explain": "A group of database changes treated as one unit of work. It's either committed (saved together) or rolled back (thrown away together). Not the same as a payment, though one payment usually uses one.",
+        "example": "A $200 transfer is one database transaction with two changes: Ana −$200 and Ben +$200. If the second change fails, the first is rolled back too."
+      },
+      {
+        "term": "Concurrent",
+        "explain": "Happening at the same time. A bank's systems handle many requests at once, so two requests can try to change the same account in the same instant.",
+        "example": "At 12:00:00.150 a card payment and a direct debit both try to take money from the same account. Both are running concurrently, and the database must keep them from interfering."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A race condition's result depends on the timing of two operations.",
+      "Two $80 withdrawals can both read $100 and both succeed.",
+      "Isolation levels, row locks or optimistic checks make the second see the update or fail."
+    ],
+    "check": {
+      "q": "With a row lock, what happens to the second $80 withdrawal on a $100 balance?",
+      "a": "It waits, then sees the $20 balance and is rejected for insufficient funds."
+    },
+    "context": [
+      {
+        "term": "Isolation level",
+        "explain": "A database setting for how strictly simultaneous transactions are kept apart. Stricter levels prevent more timing problems but can make the system slower.",
+        "example": "At a loose level, two withdrawals both read a $100 balance. At a strict level, the database makes them behave as if they ran one after the other, so the second sees $20."
+      },
+      {
+        "term": "Row lock",
+        "explain": "A database lock on one record, such as one account's balance row. While one transaction holds it, others wanting to change that row must wait their turn.",
+        "example": "Withdrawal 1 locks Ana's account row, reads $100, writes $20 and releases the lock. Withdrawal 2 was waiting; it now reads $20 and is declined for the $80 it wanted."
+      },
+      {
+        "term": "Optimistic concurrency check",
+        "explain": "Instead of locking, each record carries a version number. An update only succeeds if the version is unchanged since it was read; otherwise it's rejected and must retry with fresh data.",
+        "example": "Both withdrawals read balance $100, version 7. The first writes $20 and bumps the version to 8. The second tries 'update if version is 7', finds 8, and is rejected."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Double spending is the same money spent twice.",
+      "The client sends a unique idempotency key with each request.",
+      "A retried key returns the original result instead of debiting again."
+    ],
+    "check": {
+      "q": "A request with key K-42 succeeds, and the client retries with K-42. What should happen?",
+      "a": "The server returns the original result without debiting again — it has already processed K-42."
+    },
+    "watchOut": "A new key on every retry defeats the point — the retry must reuse the original key.",
+    "context": [
+      {
+        "term": "Client and server",
+        "explain": "The client is the program making a request, such as a mobile app; the server is the system that receives and carries it out, such as the bank's payment service.",
+        "example": "You tap 'Pay $30'. Your phone's app (the client) sends the request; the bank's payment service (the server) debits your account and replies 'done'."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Transactions move through defined states with only certain transitions allowed.",
+      "Validating leads to rejected, authorized or declined; posted leads to completed.",
+      "Enforcing transitions prevents impossible states, like posting a declined payment."
+    ],
+    "check": {
+      "q": "A bug tries to move a declined payment to posted. What should the state machine do?",
+      "a": "Refuse it — declined to posted isn't an allowed transition."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Declined means authorization denied; rejected means validation failed.",
+      "Posted means entries recorded; settled means obligations discharged.",
+      "Reversed, refunded, disputed and expired describe what happened afterwards."
+    ],
+    "check": {
+      "q": "A payment's entries are in the ledger but the banks haven't yet moved funds. Posted or settled?",
+      "a": "Posted — settled only once the obligations between institutions are discharged."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "One database transaction can't span several services.",
+      "A saga splits the work into steps, each with a compensating step.",
+      "The outbox saves the change and its event together, then publishes the event."
+    ],
+    "check": {
+      "q": "Without an outbox, the ledger saves a posting but the app crashes before publishing 'payment posted'. What goes wrong?",
+      "a": "The event is lost, so other systems never learn of the posting."
+    },
+    "context": [
+      {
+        "term": "Service",
+        "explain": "A separate program, with its own data, responsible for one job — for example an account service, a ledger service and a notification service. A single payment often passes through several.",
+        "example": "Sending $50 touches the account service (check limits), the ledger service (post entries) and the notification service (send a text). Each runs and saves data independently."
+      },
+      {
+        "term": "Saga in practice",
+        "explain": "A worked view of the pattern: each step commits on its own, and if a later step fails, earlier steps are undone by their compensating steps in reverse order.",
+        "example": "Step 1: reserve $50 in Ana's account. Step 2: debit Ana. Step 3: credit Ben — fails. Compensate step 2 by crediting Ana $50, then release the step 1 reservation. Everything is back as it was."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Retries are only safe with idempotency.",
+      "After a timeout, check the status before deciding what happened.",
+      "Some operations must stay in order; many systems agree only after a short delay."
+    ],
+    "check": {
+      "q": "A reversal arrives before the debit it reverses. Why is that a problem?",
+      "a": "Order matters — the reversal has nothing to offset yet, so it must wait for the debit."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Never store money in floating-point numbers.",
+      "Use integer minor units or decimal types like `Decimal` or `BigDecimal`.",
+      "Define rounding rules, and always store the currency with the amount."
+    ],
+    "check": {
+      "q": "Why store $12.34 as `1234` cents rather than `12.34` as a float?",
+      "a": "Integers are exact; floats can't represent many decimals exactly, so totals drift."
+    },
+    "watchOut": "Storing an amount without its currency makes `1000` ambiguous — it could be US$10.00 or ¥1,000.",
+    "context": [
+      {
+        "term": "Floating-point number",
+        "explain": "The usual way computers store numbers with decimals. It works in binary, so many simple decimal values like 0.1 can only be stored approximately, and tiny errors creep into sums.",
+        "example": "In JavaScript, 0.1 + 0.2 gives 0.30000000000000004, and 1.10 + 2.20 gives 3.3000000000000003. Over millions of transactions such errors make ledgers fail to balance."
+      },
+      {
+        "term": "Minor units",
+        "explain": "The smallest unit of a currency, stored as a whole number. Different currencies have different numbers of decimal places, so you need the currency to read the amount.",
+        "example": "US$12.34 is stored as 1234 (cents). Japanese yen has no decimals, so ¥1,234 is stored as 1234. Kuwaiti dinar has three decimals, so KWD 1.234 is also 1234. Same number, three different amounts."
+      },
+      {
+        "term": "Rounding rule",
+        "explain": "The agreed method for turning a calculated amount with extra decimals into a payable amount. Different rules give different results at the halfway point, so the rule must be written down.",
+        "example": "A fee works out to $0.125. 'Round half up' gives $0.13. 'Round half to even' (banker's rounding) gives $0.12. Over 100,000 such fees, that's a $1,000 difference."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Prevent duplicate debits with idempotency keys.",
+      "Handle concurrent transfers without balances going negative.",
+      "Recover a half-done transfer by completing or compensating it."
+    ],
+    "check": {
+      "q": "Your service crashes after debiting but before crediting. What must it do on restart?",
+      "a": "Detect the half-done transfer and either complete the credit or compensate the debit."
+    },
+    "context": []
+  }
+]

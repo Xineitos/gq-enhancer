@@ -1,0 +1,147 @@
+[
+  {
+    "takeaways": [
+      "Gherkin only becomes a test when each step is glued to code.",
+      "An undefined step makes Cucumber print a snippet you can paste in.",
+      "Hooks handle setup and teardown, like launching a browser or screenshotting failures."
+    ],
+    "check": {
+      "q": "Two step definitions match the same step text. What happens when the scenario runs?",
+      "a": "It fails with an ambiguous step error — Cucumber can't choose which method to run."
+    },
+    "context": [
+      {
+        "term": "Cucumber",
+        "explain": "The tool that reads Gherkin feature files, matches each step to a piece of code, and runs it. In Java projects it usually runs through JUnit.",
+        "example": "Cucumber reads \"When she signs in with ana@test.com and Secret123\", finds the Java method whose expression matches that text, and calls it with the email and password as arguments."
+      },
+      {
+        "term": "Snippet",
+        "explain": "A ready-made empty step definition that Cucumber prints when a step has no matching code. You paste it into a step class and fill in the body.",
+        "code": "@Given(\"the cart is empty\")\npublic void theCartIsEmpty() {\n    // Write code here that turns the phrase above into concrete actions\n    throw new io.cucumber.java.PendingException();\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Feature files live under `src/test/resources/features`, grouped by capability.",
+      "Step definition classes live under `src/test/java` in the glue package.",
+      "Organise step classes by domain, not by feature file, so steps are reused."
+    ],
+    "check": {
+      "q": "Both `login.feature` and `checkout.feature` use 'Given a registered user'. Where should its step definition live?",
+      "a": "Once, in a domain step class such as `UserSteps`, shared by both features."
+    },
+    "context": [
+      {
+        "term": "Maven/Gradle layout",
+        "explain": "Maven and Gradle are Java build tools. They expect a standard folder layout: test code in `src/test/java`, and test files that aren't code in `src/test/resources`.",
+        "code": "src/test/java/com/acme/steps/LoginSteps.java\nsrc/test/java/com/acme/steps/CartSteps.java\nsrc/test/resources/features/login/sign_in.feature\nsrc/test/resources/features/checkout/pay.feature"
+      },
+      {
+        "term": "Glue",
+        "explain": "The Java package (or packages) Cucumber searches for step definitions and hooks. Steps outside the glue path won't be found, and show as undefined.",
+        "example": "Glue is set to com.acme.steps. A new class saved in com.acme.helpers contains the step \"the cart is empty\", so Cucumber still reports it as undefined until the class moves into com.acme.steps."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A step definition is a method annotated `@Given`, `@When` or `@Then`.",
+      "Only the step text is matched; the keyword doesn't matter.",
+      "Parameter types like `{string}` and `{int}` become method arguments."
+    ],
+    "check": {
+      "q": "A step definition uses `@Given(\"she sees her dashboard\")`, but the feature has 'Then she sees her dashboard'. Does it match?",
+      "a": "Yes — the keyword is ignored when matching; only the text counts."
+    },
+    "context": [
+      {
+        "term": "Annotation",
+        "explain": "A label starting with `@` placed above a Java method or class. It doesn't change the code itself, but tools read it — here it tells Cucumber which step text a method handles.",
+        "code": "public class CartSteps {\n    @When(\"I add {int} items to the cart\")   // annotation read by Cucumber\n    public void addItems(int count) {\n        cart.add(\"Laptop\", count);\n    }\n}"
+      },
+      {
+        "term": "Cucumber Expression parameter types",
+        "explain": "Placeholders in a step expression that capture part of the step text and convert it. `{string}` captures quoted text, `{int}` a whole number, `{double}` a decimal, `{word}` a single word.",
+        "code": "// Step: When I buy 3 \"Mouse\" at 19.99 in GBP\n@When(\"I buy {int} {string} at {double} in {word}\")\npublic void buy(int qty, String product, double price, String currency) {\n    // qty = 3, product = \"Mouse\", price = 19.99, currency = \"GBP\"\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Undefined: no matching definition — remaining steps skipped, snippet printed.",
+      "Ambiguous: more than one match — the run errors.",
+      "Pending: the definition throws `PendingException` as a placeholder."
+    ],
+    "check": {
+      "q": "Step 2 of 4 fails its assertion. What happens to steps 3 and 4?",
+      "a": "They're skipped — once a step fails, Cucumber doesn't run the rest of that scenario."
+    },
+    "watchOut": "Fix ambiguous steps by making expressions more specific, not by deleting one at random.",
+    "context": [
+      {
+        "term": "Ambiguous match",
+        "explain": "When a step's text matches two or more step definitions. Cucumber refuses to guess and stops with an error.",
+        "code": "@When(\"I search for {string}\")\npublic void search(String term) { }\n\n@When(\"I search for {word}\")\npublic void searchWord(String term) { }\n\n// Step: When I search for \"laptop\" — both match: ambiguous step error"
+      },
+      {
+        "term": "Assertion",
+        "explain": "A line in a test that checks a condition and fails the test if it's false. A `Then` step usually contains one.",
+        "code": "@Then(\"my cart has {int} items\")\npublic void cartHas(int expected) {\n    int actual = cartPage.itemCount();          // e.g. 1\n    assertEquals(expected, actual);             // fails if expected is 2: expected 2 but was 1\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "JUnit 5 uses `@Suite`, `@IncludeEngines(\"cucumber\")` and `@SelectClasspathResource`.",
+      "JUnit 4 uses `@RunWith(Cucumber.class)` with `@CucumberOptions`.",
+      "Plugins produce reports: pretty, html, json, junit."
+    ],
+    "check": {
+      "q": "In the JUnit 4 runner shown, which scenarios run?",
+      "a": "Scenarios tagged `@smoke` that aren't also tagged `@wip`."
+    },
+    "context": [
+      {
+        "term": "JUnit",
+        "explain": "The most widely used Java test framework. It finds and runs tests and reports pass or fail. Cucumber plugs into it, so build tools and CI run scenarios like any other tests.",
+        "code": "public class PriceTest {\n    @Test\n    void addsTax() {\n        assertEquals(120, Price.withTax(100));   // passes if withTax returns 120\n    }\n}"
+      },
+      {
+        "term": "JUnit 5 Cucumber runner",
+        "explain": "The modern way to run Cucumber, using the JUnit Platform Suite annotations instead of `@RunWith`. Glue and plugins are set as configuration parameters.",
+        "code": "@Suite\n@IncludeEngines(\"cucumber\")\n@SelectClasspathResource(\"features\")\n@ConfigurationParameter(key = \"cucumber.glue\", value = \"com.acme.steps\")\n@ConfigurationParameter(key = \"cucumber.plugin\", value = \"pretty, html:target/cucumber.html\")\npublic class RunCucumberTest {}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@Before` and `@After` run around each scenario; `@BeforeStep`/`@AfterStep` around each step.",
+      "`@BeforeAll`/`@AfterAll` run once per run and must be static.",
+      "Share state with dependency injection — never static fields."
+    ],
+    "check": {
+      "q": "A feature has 4 scenarios. How many times does an `@After` hook run?",
+      "a": "4 — once after each scenario, whether it passed or failed."
+    },
+    "watchOut": "Step classes are recreated for every scenario, so instance fields reset — use dependency injection to share state between them.",
+    "context": [
+      {
+        "term": "Hook",
+        "explain": "A method Cucumber runs automatically at a set moment — before or after each scenario or step — without it being written in the feature file. It's used for setup and cleanup.",
+        "code": "public class Hooks {\n    private WebDriver driver;\n\n    @Before\n    public void openBrowser() { driver = new ChromeDriver(); }  // before every scenario\n\n    @After\n    public void closeBrowser() { driver.quit(); }              // after every scenario\n}"
+      },
+      {
+        "term": "Dependency injection (DI)",
+        "explain": "A pattern where an object receives what it needs through its constructor instead of creating it. With cucumber-picocontainer, Cucumber builds one shared object per scenario and hands it to every step class.",
+        "code": "public class TestContext {          // one instance per scenario\n    public WebDriver driver;\n}\n\npublic class LoginSteps {\n    private final TestContext ctx;\n    public LoginSteps(TestContext ctx) { this.ctx = ctx; }  // injected\n}\n\npublic class CartSteps {\n    private final TestContext ctx;\n    public CartSteps(TestContext ctx) { this.ctx = ctx; }   // same object\n}"
+      },
+      {
+        "term": "Why not static fields",
+        "explain": "A static field belongs to the class, not to one scenario, so its value carries over into the next scenario. That leaks state between scenarios and breaks parallel runs.",
+        "code": "public class CartSteps {\n    static int itemsAdded = 0;    // shared across ALL scenarios\n\n    @When(\"I add an item\")\n    public void add() { itemsAdded++; }\n}\n// Scenario 1 adds 1 item: itemsAdded = 1\n// Scenario 2 adds 1 item: itemsAdded = 2 — leaked from scenario 1"
+      }
+    ]
+  }
+]

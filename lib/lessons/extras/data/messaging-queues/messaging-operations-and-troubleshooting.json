@@ -1,0 +1,140 @@
+[
+  {
+    "takeaways": [
+      "Messaging failures are often silent: the producer reports success anyway.",
+      "Retry limits plus a dead-letter queue stop poison messages blocking others.",
+      "Sent successfully does not mean processed successfully."
+    ],
+    "check": {
+      "q": "The order app logs \"message sent\" for every order, yet customers get no confirmations. Why can both be true?",
+      "a": "Sending only means the broker accepted it — the consumer may have crashed or be failing, so nothing gets processed."
+    },
+    "watchOut": "Trusting the producer's \"sent OK\" log as proof the business process worked.",
+    "context": [
+      {
+        "term": "Application support engineer",
+        "explain": "The person who keeps live systems running: watches alerts, investigates incidents and gets things working again, usually without changing the code itself.",
+        "example": "At 9am an alert says `ORDERS.IN` depth is 4,000 and rising. The support engineer checks the consumer, finds it crashed at 8am, restarts it, and watches the depth fall back to zero by 9:20."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Rising depth or lag: check consumers and processing rate.",
+      "Duplicates: check retry and acknowledgement logic; poison messages: check payload and errors.",
+      "Channel stopped, access denied and serialization errors each have their own first check."
+    ],
+    "check": {
+      "q": "A consumer logs \"cannot parse message body\" after a producer release. Which issue is it, and what do you investigate?",
+      "a": "A serialization error — check the message schema and format the new producer is sending."
+    },
+    "context": [
+      {
+        "term": "Processing rate",
+        "explain": "How many messages a consumer gets through per minute. If messages arrive faster than that, depth rises even though the consumer is running.",
+        "code": "let depth = 0;\nconst arrivals = 50, processed = 40; // per minute\nfor (let min = 1; min <= 3; min++) {\n  depth += arrivals - processed;\n  console.log(\"minute\", min, \"depth\", depth);\n}\n// minute 1 depth 10 | minute 2 depth 20 | minute 3 depth 30"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A dead-letter queue holds messages that couldn't go the normal route.",
+      "Read the error or reason code, then fix the underlying cause.",
+      "Only then decide to reprocess or discard — and record the outcome."
+    ],
+    "check": {
+      "q": "You find 20 payments in the dead-letter queue. Why fix the cause before reprocessing them?",
+      "a": "Reprocessing before the fix would just send them straight back to the dead-letter queue."
+    },
+    "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were partly handled.",
+    "context": [
+      {
+        "term": "Reprocess",
+        "explain": "Sending a dead-lettered message back to its normal queue so it's processed again — only safe once the cause is fixed and you're sure it won't duplicate work.",
+        "code": "const dlq = [{ id: \"PAY-1\", to: \"PAYMENTS.IN\" }];\nconst queues = { \"PAYMENTS.IN\": [] };\n\n// after fixing the cause, move it back to where it belongs\nconst msg = dlq.shift();\nqueues[msg.to].push(msg);\nconsole.log(dlq.length, queues[\"PAYMENTS.IN\"]); // 0 [ { id: 'PAY-1', to: 'PAYMENTS.IN' } ]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Retries handle temporary failures without losing messages.",
+      "Start with a short delay, then grow it each attempt.",
+      "Cap the retries, dead-letter what still fails, and alert support."
+    ],
+    "check": {
+      "q": "Why increase the delay between retries rather than retrying instantly?",
+      "a": "Temporary problems need time to clear; instant retries hammer the failing system and loop uselessly."
+    },
+    "watchOut": "Unlimited retries turn one bad message into an endless processing loop.",
+    "context": [
+      {
+        "term": "Backoff",
+        "explain": "Waiting longer after each failed attempt — often doubling the delay — so a struggling system gets breathing room. Combined with a maximum number of tries.",
+        "code": "const MAX = 4;\nlet delay = 1;                         // seconds\nfor (let attempt = 1; attempt <= MAX; attempt++) {\n  console.log(`attempt ${attempt} failed, wait ${delay}s`);\n  delay *= 2;\n}\nconsole.log(\"give up: send to dead-letter queue, alert support\");\n// waits 1s, 2s, 4s, 8s, then dead-letters"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "IBM MQ: queue depth, channel status, connection failures, uncommitted messages.",
+      "MSMQ: message count and age, service status, journal and dead-letter activity.",
+      "Kafka: consumer lag, broker and partition health, under-replicated partitions, throughput."
+    ],
+    "check": {
+      "q": "MSMQ message count is steady but the oldest message is 6 hours old. What does that suggest?",
+      "a": "Something is stuck — new messages flow, but that one isn't being processed. Message age catches what count alone hides."
+    },
+    "context": [
+      {
+        "term": "Metric",
+        "explain": "A number measured regularly over time, like queue depth every minute. Monitoring tools graph metrics and raise alerts when one crosses a threshold.",
+        "example": "Queue depth is normally under 50. An alert is set for depth above 1,000 for 5 minutes. At 8:15 it reaches 1,200 and stays there, so support is paged before customers notice."
+      },
+      {
+        "term": "Uncommitted messages",
+        "explain": "Messages put or got inside a transaction that hasn't committed or backed out yet. If they stay uncommitted for long, an application is probably stuck mid-transaction.",
+        "example": "A consumer gets 10 messages in one transaction, then hangs on a database call. Those 10 stay uncommitted — not processed, but not available to other consumers either — until it commits, backs out or is killed."
+      },
+      {
+        "term": "Under-replicated partition",
+        "explain": "A Kafka partition with fewer up-to-date copies than its replication factor asks for — usually because a broker is down or slow. One more failure could lose data.",
+        "example": "A partition should have 3 copies. Broker 2 goes down, so only 2 copies are current. Kafka reports it as under-replicated until broker 2 returns and catches up."
+      },
+      {
+        "term": "MSMQ journal",
+        "explain": "An optional MSMQ queue that keeps a copy of messages sent or received, for auditing. If left on and never cleared, it fills up storage.",
+        "example": "Journaling is switched on for `OrderQueue` during an investigation and forgotten. Six months later the server's message storage limit is reached and new orders can't be queued."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The scenario: the consumer is down but orders keep arriving.",
+      "Think about where messages go and how you'd see them build up.",
+      "Plan for capacity limits, recovery checks and repeated failures."
+    ],
+    "check": {
+      "q": "How would you tell whether messages are building up?",
+      "a": "Watch queue depth (or consumer lag in Kafka) — a rising number means they're accumulating."
+    },
+    "context": [
+      {
+        "term": "Capacity",
+        "explain": "The most a queue can hold — set as a maximum depth or storage size. Hitting it changes behaviour, so it's part of any outage plan.",
+        "example": "A queue's maximum depth is 50,000 and orders arrive at 500 a minute. With the consumer down, it fills in 100 minutes; after that, new orders are rejected unless overflow is configured."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Persistent messages wait; rising depth or lag shows the build-up.",
+      "At capacity, puts fail or are redirected, depending on configuration.",
+      "Recovery shows as falling depth; repeat failures go to the dead-letter queue."
+    ],
+    "check": {
+      "q": "The consumer restarts. Depth stops rising but doesn't fall. Has processing resumed?",
+      "a": "Not convincingly — recovery means depth falling as the backlog is worked off; flat depth means it's only keeping pace or stuck."
+    },
+    "context": []
+  }
+]

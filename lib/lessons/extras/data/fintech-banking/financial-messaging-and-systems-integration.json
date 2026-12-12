@@ -1,0 +1,127 @@
+[
+  {
+    "takeaways": [
+      "Banks and networks communicate in standard message formats.",
+      "Integrations fail when messages are malformed, mapped wrongly or lost.",
+      "One correlation ID lets you trace a payment across systems."
+    ],
+    "check": {
+      "q": "A provider's webhook arrives twice for the same payment. How many times should your handler act on it?",
+      "a": "Once — duplicate notifications must not cause duplicate effects."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "ISO 8583 is the long-standing standard for card messages.",
+      "ISO 20022 is the modern, data-rich XML standard for payments.",
+      "SWIFT MX messages are ISO 20022-based and are replacing the older MT."
+    ],
+    "check": {
+      "q": "You're integrating a card authorization feed. Which standard do you expect?",
+      "a": "ISO 8583 — it's the long-standing standard for card transaction messages."
+    },
+    "context": [
+      {
+        "term": "XML",
+        "explain": "A text format that wraps each piece of data in named tags, so both people and programs can tell what every value means. ISO 20022 messages are written in it.",
+        "example": "An amount in an ISO 20022 message looks like `<InstdAmt Ccy=\"USD\">250.00</InstdAmt>` — the tag says it's the instructed amount, the attribute says the currency is US dollars, and the value is 250.00."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A contract defines each message's fields, formats and rules.",
+      "Validate incoming messages against the contract before processing.",
+      "Mapping converts formats without losing or misreading data."
+    ],
+    "check": {
+      "q": "A message's amount field contains 'twelve'. When should that be caught?",
+      "a": "At validation, against the contract — before any processing happens."
+    },
+    "context": [
+      {
+        "term": "Internal payment model",
+        "explain": "Your own system's standard shape for a payment — the fields and names your code uses everywhere. Incoming messages in any external format are mapped into it, so the rest of the system only deals with one shape.",
+        "example": "An ISO 20022 message carries the debtor's name in one tag and the creditor's in another. Your mapper copies them into your model's `payer.name` and `payee.name` fields; swapping them would send money the wrong way."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Many providers reply later, through webhooks or callbacks.",
+      "Handlers must be idempotent, because notifications can repeat.",
+      "Verify that each notification really came from the provider."
+    ],
+    "check": {
+      "q": "Anyone on the internet can call your webhook URL. What must the handler check first?",
+      "a": "That the notification genuinely came from the provider, before trusting it."
+    },
+    "watchOut": "Trusting an unverified webhook lets an attacker mark unpaid orders as paid.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "A correlation ID links every message and log entry for one payment.",
+      "It lets you follow a payment end to end across systems.",
+      "Handle errors explicitly and record enough detail to investigate."
+    ],
+    "check": {
+      "q": "A payment failed somewhere across three systems. What's the fastest way to find its log lines?",
+      "a": "Search all three systems' logs for its correlation ID."
+    },
+    "context": [
+      {
+        "term": "Log entry",
+        "explain": "A line a system writes to record something it did or something that went wrong, with a timestamp. Engineers search logs to work out what happened.",
+        "example": "'2026-03-04 10:15:02 payment-hub corr=PAY-8812 routed to ACH' and '10:15:03 ledger corr=PAY-8812 posted 2 entries'. Searching for PAY-8812 shows the payment's whole journey."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Partner connections use encrypted channels.",
+      "Connections are authenticated with keys or certificates.",
+      "Signed payloads let the receiver check nothing was altered."
+    ],
+    "check": {
+      "q": "An attacker changes the amount in a signed message from $100 to $1,000. What happens at the receiver?",
+      "a": "The signature check fails, so the receiver knows the message was altered and rejects it."
+    },
+    "context": [
+      {
+        "term": "Encrypted channel",
+        "explain": "A connection where data is scrambled so that only the two ends can read it. Anyone intercepting the traffic in between sees meaningless bytes.",
+        "example": "A bank sends a payment file to its processor over an encrypted connection. Someone tapping the network sees only scrambled data, not the account numbers or amounts."
+      },
+      {
+        "term": "Certificate",
+        "explain": "A digital document, issued by a trusted authority, that proves a server or partner is who it claims to be. Systems check it before trusting a connection.",
+        "example": "Your service connects to a payment provider. The provider presents a certificate showing its name, signed by a trusted authority. Your service checks it and refuses to connect to an impostor without one."
+      },
+      {
+        "term": "Signed payload",
+        "explain": "A message sent with a digital signature calculated from its exact contents using the sender's secret key. Any change to the contents makes the signature stop matching.",
+        "example": "A provider signs 'payment 7781 settled, $100'. If anyone changes it to '$1,000', the receiver's signature check fails and the message is rejected."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Validate each simulated message and reject invalid ones with clear errors.",
+      "Transform valid messages into your internal format.",
+      "Route them to the right destination, logging a correlation ID throughout."
+    ],
+    "check": {
+      "q": "A message fails validation. Should it be transformed and routed anyway?",
+      "a": "No — reject it with a clear error; only valid messages go on to be transformed and routed."
+    },
+    "context": [
+      {
+        "term": "Pipeline",
+        "explain": "A series of steps that each message passes through in order, where each step's output is the next step's input.",
+        "example": "A message enters: step 1 validates it, step 2 converts it to the internal format, step 3 sends card payments to the card service and transfers to the payment hub. An invalid message stops at step 1."
+      }
+    ]
+  }
+]

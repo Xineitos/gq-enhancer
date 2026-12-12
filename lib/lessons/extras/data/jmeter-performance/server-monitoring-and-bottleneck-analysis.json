@@ -1,0 +1,182 @@
+[
+  {
+    "takeaways": [
+      "A load test shows that something is slow; monitoring shows why.",
+      "Check the load generator too: an overloaded JMeter machine invalidates the result.",
+      "Find the knee, then name the first resource to run out."
+    ],
+    "check": {
+      "q": "At 120 users response time jumps, and at that exact moment the database connection pool graph hits its maximum. What's the bottleneck?",
+      "a": "The database connection pool. It saturated at the same moment response time jumped."
+    },
+    "context": [
+      {
+        "term": "Old generation and full GC",
+        "explain": "Java splits its memory: new objects start in the young generation, and ones that survive a while move to the old generation. A full GC cleans the old generation. If old gen still climbs after each one, objects are being kept that shouldn't be.",
+        "example": "In a 6-hour soak test, old gen after each full GC reads 300, 380, 460 and 540 MB. Normal apps fall back to roughly the same level each time; this one never does, which points to a leak."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Watch CPU, memory, JVM, disk, network, app-server threads and the database.",
+      "Warning signs: CPU over 70 to 80% sustained, swapping, old gen climbing after full GC.",
+      "Full thread pools, exhausted DB pools and lock waits mean queueing."
+    ],
+    "check": {
+      "q": "Over a soak test, a server's memory used never drops and it starts swapping. Healthy or a warning sign?",
+      "a": "A warning sign. Swapping and steady growth that never drops are both listed red flags for memory."
+    },
+    "context": [
+      {
+        "term": "Load average and run queue",
+        "explain": "The run queue is the number of threads ready to use the CPU right now. Load average is that number averaged over 1, 5 and 15 minutes. If it's well above the number of CPU cores, work is waiting for CPU.",
+        "example": "A 4-core server shows load average 12. About 4 threads are running and roughly 8 are waiting their turn, so requests slow down even if each one needs little CPU."
+      },
+      {
+        "term": "Swap",
+        "explain": "When RAM runs out, the operating system moves some memory onto disk (swap) to make room. Disk is far slower than RAM, so a swapping server slows down badly.",
+        "example": "A server with 8 GB RAM runs an app that needs 9 GB. About 1 GB lives on disk. Every time the app touches that part, it waits for the disk, and response times jump from 200 ms to several seconds."
+      },
+      {
+        "term": "Disk IOPS, await and utilization",
+        "explain": "IOPS is disk reads and writes per second. Await is how long, on average, each one takes including time waiting in line. Utilization is how much of the time the disk is busy.",
+        "example": "At 20 users the database disk shows await 2 ms and 30% utilization. At 150 users await is 90 ms and utilization 99%: requests now queue for the disk, and every query waits."
+      },
+      {
+        "term": "Cache hit ratio",
+        "explain": "The share of reads answered from memory instead of disk. Databases keep hot data in memory; a falling ratio means more slow disk reads.",
+        "example": "Out of 10,000 reads, 9,900 come from memory: a 99% hit ratio. If the data grows and only 9,000 do (90%), disk reads rise from 100 to 1,000, ten times as many."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "OS tools: top, vmstat, iostat, sar, netstat and ss.",
+      "JDK tools: `jstat -gcutil` and `jcmd`; APM tools add code-level detail.",
+      "Prometheus, node_exporter and Grafana form the open monitoring stack."
+    ],
+    "check": {
+      "q": "In `jstat -gcutil <pid> 5000`, what does 5000 mean?",
+      "a": "The sampling interval in milliseconds: it prints a new line of GC statistics every 5 seconds."
+    },
+    "context": [
+      {
+        "term": "`<pid>` (process ID)",
+        "explain": "Every running program gets a number from the operating system, its process ID. Tools like `jstat` need it to know which Java program to inspect. `<pid>` is a placeholder for that number.",
+        "code": "jps -l\n# 4123 org.springframework.boot.loader.JarLauncher\n# 5870 jdk.jcmd/sun.tools.jps.Jps\njstat -gcutil 4123 5000   # 4123 replaces <pid>"
+      },
+      {
+        "term": "APM (application performance monitoring)",
+        "explain": "Tools that sit inside the running app and record how long each request spends in each part of the code, database call or outside service. They show where time goes, not just that it's slow.",
+        "example": "An APM trace for one slow checkout shows 1,900 ms in total: 60 ms in the controller, 40 ms in pricing and 1,800 ms in one database query. You now know exactly what to fix."
+      },
+      {
+        "term": "Prometheus, node_exporter, Grafana",
+        "explain": "node_exporter publishes a server's metrics (CPU, memory, disk). Prometheus collects and stores them every few seconds. Grafana draws them as dashboards. All three are free and open source.",
+        "example": "node_exporter runs on the app server. Prometheus collects its CPU figure every 15 seconds. During the test, a Grafana panel shows CPU climbing from 30% to 95% as users go from 50 to 150."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Backend Listener streams JMeter results into InfluxDB.",
+      "Import a JMeter dashboard into Grafana to draw them.",
+      "Results and server graphs then share one timeline."
+    ],
+    "check": {
+      "q": "What does seeing JMeter results and server graphs on one timeline let you do?",
+      "a": "Line up the moment response time jumps with the server metric that saturated at that same moment."
+    },
+    "context": [
+      {
+        "term": "Grafana",
+        "explain": "A free dashboard tool that reads metrics from data stores such as InfluxDB or Prometheus and draws live graphs. Ready-made JMeter dashboards can be imported instead of built by hand.",
+        "example": "One Grafana screen shows p95 response time from InfluxDB on top and database CPU from Prometheus below. At 14:32 p95 jumps from 400 ms to 3 s, and database CPU hits 100% at 14:32 too."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Start with the Statistics table: p90, p95, p99 and errors per transaction.",
+      "Then Errors and Top 5 errors.",
+      "Then the over-time graphs, ending with Response Time vs Threads."
+    ],
+    "check": {
+      "q": "The Statistics table shows 3% errors on checkout. Which part of the report do you open next?",
+      "a": "Errors and Top 5 errors, to see which error types and codes make up that 3%."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "As users rise, throughput rises then flattens.",
+      "Response time stays flat, then climbs sharply: that's the knee.",
+      "Match the knee's time to server graphs to find the saturated resource."
+    ],
+    "check": {
+      "q": "Throughput flattens at 50 TPS. Think time is 4 s. What's the response time at 400 users?",
+      "a": "4 s. `400 = 50 × (R + 4)`, so `R + 4 = 8` and `R = 4`."
+    },
+    "context": [
+      {
+        "term": "Saturation and the knee",
+        "explain": "A resource is saturated when it's 100% busy and can't do more. Throughput can't rise past its limit, so by Little's Law extra users can only add waiting time, and response time climbs.",
+        "code": "think, base_r, max_tps = 4, 1, 50.0\nfor users in [100, 200, 250, 300, 400]:\n    tps = min(users / (base_r + think), max_tps)\n    r = users / tps - think          # Little's Law solved for R\n    print(users, tps, r)\n# 100 20.0 1.0\n# 200 40.0 1.0\n# 250 50.0 1.0   <- the knee: max throughput reached\n# 300 50.0 2.0\n# 400 50.0 4.0   more users only means more waiting"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "First check the test was valid: healthy generator, no script errors.",
+      "Compare against NFRs, find the knee and correlate with server metrics.",
+      "Drill in, state one hypothesis, change one thing and retest."
+    ],
+    "check": {
+      "q": "You add an index and double the thread pool, then retest and it's faster. What can't you say?",
+      "a": "Which change helped. Change one thing at a time so the retest proves its effect."
+    },
+    "context": [
+      {
+        "term": "Trace (APM trace)",
+        "explain": "A record of one request's journey through the system, broken into timed pieces: each method, database query and call to another service. It points to the exact slow part.",
+        "example": "A trace for GET /checkout totals 2,100 ms: auth 30 ms, basket service 70 ms, payment API 1,950 ms, rendering 50 ms. The slow part is the payment call, not your code."
+      },
+      {
+        "term": "Database slow log",
+        "explain": "A log the database writes for every query that takes longer than a set limit, with the query text and its time. It shows which queries to fix first.",
+        "example": "With the limit at 500 ms, the slow log shows the same product-search query 1,240 times during the test, each taking 800 to 1,200 ms, because it scans the whole products table."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Stream results to InfluxDB and Grafana and monitor the app host.",
+      "Step 10, 25, 50, 100, 150 users for 3 minutes each.",
+      "Record users, TPS and p95 at the knee, and the resource that saturated."
+    ],
+    "check": {
+      "q": "Steps of 10, 25, 50, 100 and 150 users, 3 minutes each. Roughly how long does the test run?",
+      "a": "About 15 minutes: 5 steps × 3 minutes."
+    },
+    "context": [
+      {
+        "term": "Docker Compose",
+        "explain": "A way to start several containers together from one YAML file, with one command, instead of a separate `docker run` for each.",
+        "code": "services:\n  influxdb:\n    image: influxdb:1.8\n    ports: [\"8086:8086\"]\n  grafana:\n    image: grafana/grafana\n    ports: [\"3001:3000\"]   # 3001 so it doesn't clash with the app on 3000\n\n# start both: docker compose up -d"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Step the load, find the knee, match it to server metrics, then drill in.",
+      "Keep the JMeter machine under about 70% CPU, in CLI mode or distributed.",
+      "Before trusting a result, check generator health, errors, applied load and environment."
+    ],
+    "check": {
+      "q": "During a test, the JMeter machine sat at 95% CPU. Do you trust the response times?",
+      "a": "No. The generator was overloaded, so its own delays are in the numbers. Fix it (CLI mode, more generators) and rerun."
+    },
+    "context": []
+  }
+]

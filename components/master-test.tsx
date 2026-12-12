@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { TestQuestion, MasterTestSet } from "@/lib/tests/types";
 import { createClient } from "@/lib/supabase/client";
 import QuestionCard from "@/components/question-card";
+import { scrollToY } from "@/lib/scroller";
 import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 
 interface Props {
@@ -166,7 +167,7 @@ export default function MasterTest({ testSet }: Props) {
     setPhase("answering");
     setSaved(false);
     setFlagged(new Set());
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToY(0, true);
   }
 
   if (questions.length === 0) {

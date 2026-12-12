@@ -1,0 +1,110 @@
+[
+  {
+    "takeaways": [
+      "Knowing how JavaScript runs your code turns timing bugs into something you can reason about.",
+      "Long synchronous code freezes the page until it finishes.",
+      "Promise callbacks always wait for the current synchronous code."
+    ],
+    "check": {
+      "q": "A click handler updates the screen, then runs a slow loop. When does the update appear?",
+      "a": "Only after the handler finishes — synchronous code blocks rendering until it's done."
+    },
+    "context": [
+      {
+        "term": "Render",
+        "explain": "When the browser redraws the page so changes become visible. It can only do this between pieces of your code, never in the middle of one running function.",
+        "example": "A button handler sets the text to \"Saving…\", then runs a calculation that takes 3 seconds. The user never sees \"Saving…\": the browser can't redraw until the handler returns, and by then the text has already changed to \"Saved\"."
+      },
+      {
+        "term": "Task queue",
+        "explain": "A waiting line of jobs — like timer callbacks — that are ready to run but must wait until the code currently running has finished.",
+        "code": "setTimeout(() => console.log(\"job 1\"), 0); // joins the queue\nsetTimeout(() => console.log(\"job 2\"), 0); // joins behind it\nconsole.log(\"current code first\");\n// current code first, job 1, job 2"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "JavaScript has one thread and one call stack.",
+      "Calling a function pushes a frame; returning pops it off.",
+      "Too many nested calls fill the stack — a stack overflow."
+    ],
+    "check": {
+      "q": "`a()` calls `b()`, which calls `c()`. While `c` runs, what's on the stack?",
+      "a": "`a`, `b`, `c` — each frame stays until its function returns."
+    },
+    "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow.",
+    "context": [
+      {
+        "term": "Single-threaded",
+        "explain": "Able to do only one thing at a time. JavaScript runs one piece of your code at a time; everything else waits its turn.",
+        "code": "function slow() {\n  const end = Date.now() + 200;\n  while (Date.now() < end) {} // busy for 200ms\n  console.log(\"slow done\");\n}\nsetTimeout(() => console.log(\"timer (asked for 0ms)\"), 0);\nslow();\n// slow done, timer (asked for 0ms) — it had to wait"
+      },
+      {
+        "term": "Frame (push / pop)",
+        "explain": "A frame is one function call's entry on the stack: which function and its local variables. Push adds one on top; pop removes the top one. The top frame is the one running.",
+        "code": "function inner() {\n  console.log(new Error().stack.split(\"\\n\").slice(1, 3).join(\"\\n\"));\n}\nfunction outer() { inner(); }\nouter();\n// at inner ... — top frame\n// at outer ... — the frame below it"
+      },
+      {
+        "term": "Stack overflow",
+        "explain": "The error you get when the call stack runs out of room, usually because a function keeps calling itself without stopping. JavaScript reports it as a `RangeError`.",
+        "code": "function forever() { return forever(); }\ntry {\n  forever();\n} catch (e) {\n  console.log(e.name, \"-\", e.message); // RangeError - Maximum call stack size exceeded\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The event loop waits for an empty call stack.",
+      "Then it runs the next queued task, one at a time.",
+      "Long synchronous code blocks it — nothing else can run."
+    ],
+    "check": {
+      "q": "`setTimeout(log, 0)` is followed by a loop that takes 2 seconds. When does `log` run?",
+      "a": "After about 2 seconds — the event loop can't start a queued task until the stack is empty."
+    },
+    "watchOut": "A `0` delay is a minimum wait, not a promise to run immediately.",
+    "context": [
+      {
+        "term": "Event loop",
+        "explain": "The built-in loop that keeps asking: \"Is the call stack empty? Then run the next waiting task.\" It's how timers, clicks and network replies get their turn on the single thread.",
+        "code": "console.log(\"1: sync\");\nsetTimeout(() => console.log(\"3: task picked up by the event loop\"), 0);\nconsole.log(\"2: sync — stack empties after this\");"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Macrotasks: `setTimeout`, `setInterval`, I/O events.",
+      "Microtasks: Promise callbacks and `queueMicrotask`.",
+      "After each macrotask, every pending microtask runs before the next macrotask."
+    ],
+    "check": {
+      "q": "Why does `\"promise 2\"` still log before `\"setTimeout\"`, though it's queued later?",
+      "a": "It's a microtask, and all microtasks drain before the next macrotask runs."
+    },
+    "watchOut": "A chained `.then()` is queued only when the previous one finishes — but still before any macrotask.",
+    "context": [
+      {
+        "term": "I/O events",
+        "explain": "I/O means Input/Output: reading files, network replies, mouse clicks, key presses. When one finishes or happens, its callback is queued as a macrotask.",
+        "example": "You click \"Load\": the click is an input event, so its handler is queued. The handler requests data from a server; when the reply arrives (network input), that callback is queued too. Each waits its turn in the macrotask queue."
+      },
+      {
+        "term": "`queueMicrotask`",
+        "explain": "A built-in function that puts a callback straight into the microtask queue — the same line Promise callbacks use — without creating a Promise.",
+        "code": "setTimeout(() => console.log(\"macrotask\"), 0);\nqueueMicrotask(() => console.log(\"microtask\"));\nconsole.log(\"sync\");\n// sync, microtask, macrotask"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Order: all sync code, then all microtasks, then one macrotask.",
+      "Then repeat: microtasks again, next macrotask…",
+      "Microtasks created inside a macrotask run before the next macrotask."
+    ],
+    "check": {
+      "q": "In the example, why does `C` log right after `B` and not at the very end?",
+      "a": "`C` is a microtask queued inside the `B` macrotask, so it drains before any later macrotask."
+    },
+    "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",
+    "context": []
+  }
+]

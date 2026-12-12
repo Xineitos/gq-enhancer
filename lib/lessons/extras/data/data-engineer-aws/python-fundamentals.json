@@ -1,0 +1,208 @@
+[
+  {
+    "takeaways": [
+      "Python is the everyday language of data pipelines: Glue, Lambda, Airflow and PySpark.",
+      "Good fundamentals keep pipelines readable and stop small bugs corrupting data.",
+      "The GQ covers control flow, exceptions, file I/O and basic OOP."
+    ],
+    "check": {
+      "q": "One malformed row arrives in a batch of 10,000. Which Python feature stops it crashing the whole job?",
+      "a": "`try` / `except` — catch the error for that row and carry on with the rest."
+    },
+    "context": [
+      {
+        "term": "Data pipeline",
+        "explain": "A chain of steps that moves data from where it starts (an app, a file, an API) to where it's used (a warehouse, a report), cleaning and reshaping it on the way. Each step's output is the next step's input.",
+        "code": "raw = [\" 10 \", \"abc\", \"25\"]                       # extract\nclean = [int(x) for x in raw if x.strip().isdigit()]  # transform\nprint(clean)                                        # [10, 25]\nprint(sum(clean))                                   # 35 — load / report"
+      },
+      {
+        "term": "AWS Lambda and AWS Glue",
+        "explain": "Two Amazon Web Services that run your Python code without you managing a server. Lambda runs a short function when something happens (like a file landing in storage). Glue runs bigger data-processing jobs, often on a schedule.",
+        "example": "A shop uploads `orders.csv` to S3 at 2am. That upload triggers a Lambda function that checks every row in a few seconds. At 3am a scheduled Glue job reads all of the day's files and loads them into the warehouse."
+      },
+      {
+        "term": "Airflow DAG",
+        "explain": "Apache Airflow is a tool that schedules and runs pipeline steps in the right order. A DAG (Directed Acyclic Graph) is the list of those steps and which one must finish before the next starts — with no loops back.",
+        "example": "A nightly DAG has three tasks: `extract_orders` → `clean_orders` → `load_warehouse`. If `clean_orders` fails, Airflow doesn't run `load_warehouse`, so half-cleaned data never reaches the reports."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A variable is just a name; the object it points to carries the type.",
+      "`0`, `\"\"`, `None` and empty collections are all falsy.",
+      "`/` always gives a float; `//` floors, even for negatives."
+    ],
+    "check": {
+      "q": "What does `-7 // 2` print?",
+      "a": "`-4` — `//` floors toward negative infinity, so -3.5 rounds down to -4, not up to -3."
+    },
+    "watchOut": "`if not value:` treats `0` and `None` the same. Use `value is None` to check specifically for missing.",
+    "context": [
+      {
+        "term": "Dynamically typed",
+        "explain": "You never declare a variable's type. Python works it out from the value, and the same name can later point to a value of a different type.",
+        "code": "x = 10\nprint(type(x))   # <class 'int'>\nx = \"ten\"\nprint(type(x))   # <class 'str'> — same name, new type"
+      },
+      {
+        "term": "`None`",
+        "explain": "Python's value for \"nothing here\" — like an empty field. It's what a function returns when it doesn't return anything, and it's the usual marker for a missing value in data.",
+        "code": "def log(msg):\n    print(msg)        # no return statement\n\nresult = log(\"hi\")  # hi\nprint(result)       # None\nprint(result is None)  # True"
+      },
+      {
+        "term": "Floor division",
+        "explain": "Division that rounds the answer down to the whole number below it. \"Down\" means toward negative infinity, which is why negative results look one bigger than you'd expect.",
+        "code": "print(7 / 2)    # 3.5\nprint(7 // 2)   # 3\nprint(-7 // 2)  # -4 — rounds down, not toward zero\nprint(int(-7 / 2))  # -3 — int() cuts toward zero instead"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Indentation, not braces, marks where a block starts and ends.",
+      "`continue` skips to the next item; `break` leaves the loop.",
+      "A loop's `else` runs only if the loop finished without `break`."
+    ],
+    "check": {
+      "q": "A `for` loop hits `break` on its third row. Does its `else` block run?",
+      "a": "No — `else` on a loop only runs when the loop ends naturally, without `break`."
+    },
+    "watchOut": "Loop `else` doesn't mean \"if the loop didn't run\" — it means \"if no `break` happened\".",
+    "context": [
+      {
+        "term": "Iterable",
+        "explain": "Anything a `for` loop can walk through one item at a time: a list, a string, a dict (its keys), a file (its lines) or `range()`.",
+        "code": "for ch in \"abc\":\n    print(ch)            # a, b, c\nfor key in {\"id\": 1, \"qty\": 2}:\n    print(key)           # id, qty\nprint(list(range(3)))    # [0, 1, 2]"
+      },
+      {
+        "term": "`enumerate()`",
+        "explain": "Wraps an iterable so each step gives you a counter as well as the item. Saves you keeping a separate `i = i + 1` variable.",
+        "code": "for i, fruit in enumerate([\"apple\", \"pear\"]):\n    print(i, fruit)\n# 0 apple\n# 1 pear"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Wrap risky code in `try` / `except` so one bad record doesn't stop everything.",
+      "Catch specific exceptions; `else` runs on success, `finally` always runs.",
+      "Custom exceptions are classes that subclass `Exception`."
+    ],
+    "check": {
+      "q": "In the example, why do `\"abc\"` and `\"-3\"` end up in `bad` instead of crashing the loop?",
+      "a": "Both make `parse_amount` raise `InvalidRecord`, which the loop's `except` catches and records."
+    },
+    "watchOut": "A bare `except:` catches everything — including real bugs you wanted to see. Name the exception you expect.",
+    "context": [
+      {
+        "term": "Exception",
+        "explain": "An error raised while the program runs, like `ValueError` for `float(\"abc\")`. If nothing catches it, the program stops and prints it.",
+        "code": "try:\n    float(\"abc\")\nexcept ValueError as e:\n    print(\"caught:\", e)   # caught: could not convert string to float: 'abc'\n\nfloat(\"abc\")  # ValueError — uncaught, so the program stops here"
+      },
+      {
+        "term": "Subclass",
+        "explain": "A class built on top of another one, inheriting everything it does. `class InvalidRecord(Exception)` makes a new error type that behaves like any other exception but can be caught by its own name.",
+        "code": "class InvalidRecord(Exception):\n    pass\n\ntry:\n    raise InvalidRecord(\"missing id\")\nexcept InvalidRecord as e:\n    print(\"bad row:\", e)              # bad row: missing id\nprint(issubclass(InvalidRecord, Exception))  # True"
+      },
+      {
+        "term": "`finally`",
+        "explain": "A block that runs whether the `try` succeeded or failed. Used for cleanup that must always happen, like closing a connection.",
+        "code": "def risky(n):\n    try:\n        return 10 / n\n    finally:\n        print(\"cleanup done\")\n\nprint(risky(2))  # cleanup done, then 5.0\nrisky(0)         # cleanup done, then ZeroDivisionError"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Always open files in a `with` block so they close even on errors.",
+      "`\"r\"` reads, `\"w\"` overwrites, `\"a\"` appends, `\"b\"` means binary.",
+      "Looping over a file streams it; use `csv` and `json` modules, not manual splitting."
+    ],
+    "check": {
+      "q": "You open an existing report with mode `\"w\"` to add one line. What happens to the old contents?",
+      "a": "They're wiped — `\"w\"` overwrites the file. Use `\"a\"` to append."
+    },
+    "watchOut": "`line.split(\",\")` breaks on quoted values like `\"Smith, John\"`. Let the `csv` module parse it.",
+    "context": [
+      {
+        "term": "Context manager (`with`)",
+        "explain": "An object that sets something up at the start of a `with` block and tidies it up at the end — automatically, even if an error happens inside. For files, the tidy-up is closing the file.",
+        "code": "class Step:\n    def __enter__(self):\n        print(\"open\")\n        return self\n    def __exit__(self, *exc):\n        print(\"close\")\n\nwith Step():\n    print(\"working\")\n# open, working, close"
+      },
+      {
+        "term": "CSV quoting",
+        "explain": "In CSV, a value that contains a comma is wrapped in double quotes so the comma isn't read as a column break. The `csv` module understands this; splitting on commas yourself doesn't.",
+        "code": "import csv, io\n\nline = 'A1,\"Smith, John\",50'\nprint(line.split(\",\"))                   # ['A1', '\"Smith', ' John\"', '50'] — wrong\nprint(next(csv.reader(io.StringIO(line))))  # ['A1', 'Smith, John', '50']"
+      },
+      {
+        "term": "JSON",
+        "explain": "JavaScript Object Notation — a text format for structured data that looks like Python dicts and lists. `json.dumps` turns Python data into JSON text; `json.loads` turns it back.",
+        "code": "import json\n\nrow = {\"id\": 1, \"paid\": True, \"tags\": [\"vip\"]}\ntext = json.dumps(row)\nprint(text)                    # {\"id\": 1, \"paid\": true, \"tags\": [\"vip\"]}\nprint(json.loads(text)[\"tags\"])  # ['vip']"
+      },
+      {
+        "term": "Binary mode",
+        "explain": "Opening a file with `\"b\"` reads raw bytes instead of text. Use it for images, zip or Parquet files — anything that isn't plain text.",
+        "code": "data = \"café\".encode(\"utf-8\")  # what a file opened with \"rb\" gives you\nprint(data)        # b'caf\\xc3\\xa9' — raw bytes\nprint(len(data))   # 5 — é takes two bytes\nprint(data.decode(\"utf-8\"))  # café"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A class bundles data and behaviour; `self` is the current object.",
+      "Subclasses reuse a parent's behaviour; `super()` calls the parent's version.",
+      "`@dataclass` writes `__init__`, `__repr__` and `__eq__` for you."
+    ],
+    "check": {
+      "q": "What does `Extractor(\"x\").extract()` do in the example, and why?",
+      "a": "Raises `NotImplementedError` — the base class only defines the shape; subclasses like `S3Extractor` supply the real code."
+    },
+    "context": [
+      {
+        "term": "Instance and `self`",
+        "explain": "A class is the blueprint; an instance is one object made from it. Inside a method, `self` is the particular instance the method was called on.",
+        "code": "class Table:\n    def __init__(self, name):\n        self.name = name\n    def describe(self):\n        return \"table \" + self.name\n\norders = Table(\"orders\")\nusers = Table(\"users\")\nprint(orders.describe())  # table orders\nprint(users.describe())   # table users"
+      },
+      {
+        "term": "Dunder methods",
+        "explain": "\"Double underscore\" methods like `__init__` and `__repr__`. You don't call them directly — Python calls them for you: `__init__` when an object is created, `__repr__` when it's printed, `__eq__` when you use `==`.",
+        "code": "class Money:\n    def __init__(self, amount):\n        self.amount = amount\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n\nprint(Money(5))   # Money(5) — Python called __repr__"
+      },
+      {
+        "term": "Decorator (`@`)",
+        "explain": "A line starting with `@` above a function or class. It hands that function or class to another piece of code that adds behaviour to it. `@dataclass` adds the boilerplate methods.",
+        "code": "from dataclasses import dataclass\n\n@dataclass\nclass Order:\n    order_id: str\n    amount: float\n\nprint(Order(\"A1\", 25.0))                         # Order(order_id='A1', amount=25.0)\nprint(Order(\"A1\", 25.0) == Order(\"A1\", 25.0))  # True — __eq__ was generated"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A default like `items=[]` is created once and shared by every call.",
+      "Use `==` for values and `is` only for `None`.",
+      "Floats are approximate — use `Decimal` for money; always pass `encoding=\"utf-8\"`."
+    ],
+    "check": {
+      "q": "Why does the second call `add_item(\"b\")` return `['a', 'b']`?",
+      "a": "The default list was created once when the function was defined, so both calls append to the same list."
+    },
+    "watchOut": "The fix is `items=None`, then create a new list inside the function.",
+    "context": [
+      {
+        "term": "Mutable",
+        "explain": "Able to be changed in place after it's created. Lists, dicts and sets are mutable; numbers, strings and tuples aren't. Mutable defaults are dangerous because every call sees the same changed object.",
+        "code": "nums = [1, 2]\nnums.append(3)      # changes the same list\nprint(nums)         # [1, 2, 3]\n\nword = \"hi\"\nloud = word.upper() # makes a NEW string\nprint(word, loud)   # hi HI — the original is untouched"
+      },
+      {
+        "term": "Identity vs equality",
+        "explain": "`==` asks \"do these have the same value?\". `is` asks \"are these the very same object in memory?\". Two separate lists can be equal without being the same object.",
+        "code": "a = [1, 2]\nb = [1, 2]\nprint(a == b)  # True  — same values\nprint(a is b)  # False — two different lists\nprint(None is None)  # True — there's only one None"
+      },
+      {
+        "term": "`decimal.Decimal`",
+        "explain": "A number type that stores decimals exactly, the way you'd write them on paper. Floats store binary approximations, so tiny errors creep into sums of money.",
+        "code": "from decimal import Decimal\n\nprint(0.1 + 0.2)                        # 0.30000000000000004\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3"
+      },
+      {
+        "term": "Encoding (UTF-8)",
+        "explain": "The rule for turning text into bytes on disk. If you don't say which one, Python uses the machine's default, so a file with `é` or `£` can read fine on one computer and garble on another.",
+        "code": "text = \"£5\"\nprint(text.encode(\"utf-8\"))    # b'\\xc2\\xa35'\nprint(text.encode(\"cp1252\"))   # b'\\xa35' — different bytes for the same text\nprint(b'\\xc2\\xa35'.decode(\"cp1252\"))  # Â£5 — read with the wrong encoding"
+      }
+    ]
+  }
+]

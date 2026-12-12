@@ -1,0 +1,198 @@
+[
+  {
+    "takeaways": [
+      "Services spend their day holding, searching and transforming groups of objects.",
+      "The right collection decides both correctness and speed.",
+      "Streams turn a page of loops into a few readable lines."
+    ],
+    "check": {
+      "q": "You need to drop duplicate email addresses from an import file. Which kind of collection does it for you?",
+      "a": "A `Set` — it rejects duplicates by design."
+    },
+    "context": [
+      {
+        "term": "Cache",
+        "explain": "A fast store of data you've already fetched, kept so you don't fetch it again. Caching users by ID in a `HashMap` means one quick lookup instead of a database call or a scan through a list.",
+        "code": "Map<Integer, String> userCache = new HashMap<>();\nuserCache.put(42, \"Ana\");              // stored once\nSystem.out.println(userCache.get(42)); // Ana — instant lookup\nSystem.out.println(userCache.get(7));  // null — not cached yet"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`List` keeps insertion order and allows duplicates.",
+      "`Set` rejects duplicates: `HashSet` unordered, `LinkedHashSet` insertion order, `TreeSet` sorted.",
+      "`Map` links unique keys to values, and doesn't extend `Collection`."
+    ],
+    "check": {
+      "q": "What does `new LinkedHashSet<>(List.of(\"b\", \"a\", \"b\"))` print?",
+      "a": "`[b, a]` — the duplicate is dropped and insertion order is kept."
+    },
+    "watchOut": "`put` with an existing key silently replaces the old value — it never adds a second entry.",
+    "context": [
+      {
+        "term": "Key–value pair",
+        "explain": "A map entry links a key (what you look up by, like a product name) to a value (what you get back, like its stock count). Keys are unique; values can repeat.",
+        "code": "Map<String, Integer> stock = new HashMap<>();\nstock.put(\"apple\", 3);   // key \"apple\" -> value 3\nstock.put(\"pear\", 3);    // values may repeat\nSystem.out.println(stock.get(\"apple\"));        // 3\nSystem.out.println(stock.containsKey(\"kiwi\")); // false"
+      },
+      {
+        "term": "Index",
+        "explain": "An element's position number in a list, starting at 0. An `ArrayList` jumps straight to any index, which is what \"fast index access\" means.",
+        "code": "List<String> letters = new ArrayList<>(List.of(\"a\", \"b\", \"c\"));\nSystem.out.println(letters.get(2)); // c — index 2 is the third element\nletters.add(0, \"z\");                // insert at index 0\nSystem.out.println(letters);        // [z, a, b, c]"
+      },
+      {
+        "term": "Insertion order",
+        "explain": "The order items were added in. A `List`, `LinkedHashSet` or `LinkedHashMap` gives them back in that order; a `HashSet` or `HashMap` makes no promise.",
+        "code": "Set<String> linked = new LinkedHashSet<>(List.of(\"banana\", \"apple\", \"cherry\"));\nSet<String> hash = new HashSet<>(List.of(\"banana\", \"apple\", \"cherry\"));\nSystem.out.println(linked); // [banana, apple, cherry] — insertion order\nSystem.out.println(hash);   // some order — not guaranteed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`List.of`, `Set.of` and `Map.of` are unmodifiable and reject `null`.",
+      "`Arrays.asList()` is fixed-size: `set()` works, `add()` and `remove()` don't.",
+      "`merge` and `computeIfAbsent` update maps without manual null checks."
+    ],
+    "check": {
+      "q": "`counts.merge(\"hi\", 1, Integer::sum)` runs three times on an empty map. What is `counts.get(\"hi\")`?",
+      "a": "`3` — the first call stores `1`; each later call adds `1` to the existing value."
+    },
+    "watchOut": "`Arrays.asList(...).add(x)` compiles fine, then throws `UnsupportedOperationException` when it runs.",
+    "context": [
+      {
+        "term": "Unmodifiable",
+        "explain": "A collection that can't be changed after it's created — no adding, removing or replacing. Trying throws an exception when the code runs; the compiler doesn't warn you.",
+        "code": "List<String> fixed = List.of(\"a\", \"b\");\nSystem.out.println(fixed.contains(\"a\")); // true — reading is fine\nfixed.add(\"c\");                          // UnsupportedOperationException"
+      },
+      {
+        "term": "`Integer::sum`",
+        "explain": "A method reference to `Integer.sum(a, b)`, which adds two numbers. `merge` uses it to combine the value already in the map with the new one.",
+        "code": "BinaryOperator<Integer> add = Integer::sum;\nSystem.out.println(add.apply(2, 3)); // 5\n\nMap<String, Integer> counts = new HashMap<>();\ncounts.merge(\"hi\", 1, Integer::sum); // no value yet: stores 1\ncounts.merge(\"hi\", 1, Integer::sum); // old 1 + new 1\nSystem.out.println(counts);          // {hi=2}"
+      },
+      {
+        "term": "`computeIfAbsent`",
+        "explain": "\"Give me the value for this key — and if there isn't one, create it with this function and store it first.\" It's the standard way to build a map of lists.",
+        "code": "Map<String, List<String>> teams = new HashMap<>();\nteams.computeIfAbsent(\"red\", k -> new ArrayList<>()).add(\"Ana\"); // creates the list\nteams.computeIfAbsent(\"red\", k -> new ArrayList<>()).add(\"Bo\");  // reuses it\nSystem.out.println(teams); // {red=[Ana, Bo]}"
+      },
+      {
+        "term": "Fixed-size list",
+        "explain": "A list whose length can't change, though its elements can be replaced. `Arrays.asList` returns one because it's backed by an array, and arrays can't grow.",
+        "code": "List<String> list = Arrays.asList(\"a\", \"b\");\nlist.set(0, \"z\");         // allowed — replaces an element\nSystem.out.println(list); // [z, b]\nlist.add(\"c\");            // UnsupportedOperationException"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A stream is a source, intermediate operations, then one terminal operation.",
+      "Intermediate operations are lazy — nothing runs until the terminal operation.",
+      "A stream can be used only once, and it never changes its source."
+    ],
+    "check": {
+      "q": "After the example pipeline runs, what does `nums` contain?",
+      "a": "Still `[5, 2, 8, 1, 9]` — streams produce new results and leave the source alone."
+    },
+    "watchOut": "Using the same stream variable twice throws `IllegalStateException` — call `nums.stream()` again for a fresh one.",
+    "context": [
+      {
+        "term": "Pipeline",
+        "explain": "A chain of steps where each step's output feeds the next, like an assembly line. In a stream: source, then `filter`, then `map`, then a terminal step such as `toList()`.",
+        "code": "List<String> names = List.of(\"ana\", \"bo\", \"cy\");\nList<String> result = names.stream() // source\n    .filter(n -> n.length() == 2)    // keep \"bo\", \"cy\"\n    .map(String::toUpperCase)        // \"BO\", \"CY\"\n    .toList();                       // terminal: collect\nSystem.out.println(result);          // [BO, CY]"
+      },
+      {
+        "term": "Lazy",
+        "explain": "Doing no work until the result is actually needed. `filter` and `map` only describe the work; the terminal operation makes it happen.",
+        "code": "Stream<Integer> s = Stream.of(1, 2, 3).map(n -> {\n    System.out.println(\"mapping \" + n);\n    return n * 2;\n});\nSystem.out.println(\"nothing yet\");\nSystem.out.println(s.toList());\n// nothing yet\n// mapping 1\n// mapping 2\n// mapping 3\n// [2, 4, 6]"
+      },
+      {
+        "term": "`filter` vs `map`",
+        "explain": "`filter` keeps only the elements that pass a test, so the stream can get shorter. `map` changes every element into something else, so the stream keeps its length.",
+        "code": "List<Integer> nums = List.of(1, 2, 3, 4);\nSystem.out.println(nums.stream().filter(n -> n % 2 == 0).toList()); // [2, 4]\nSystem.out.println(nums.stream().map(n -> n * n).toList());         // [1, 4, 9, 16]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`reduce` combines all elements into one value, starting from an identity value.",
+      "`collect` gathers results with a `Collector`: `toList()`, `joining`, `toMap`, `groupingBy`…",
+      "`groupingBy` can take a downstream collector like `counting()` or `summingInt()`."
+    ],
+    "check": {
+      "q": "With the example orders, what does `groupingBy(Order::region, Collectors.counting())` produce?",
+      "a": "`EU=2` and `US=1` — orders are grouped by region, then each group is counted."
+    },
+    "context": [
+      {
+        "term": "Identity value",
+        "explain": "The starting value for `reduce` that changes nothing: `0` for adding, `1` for multiplying. It's also the result when the stream is empty.",
+        "code": "int sum = Stream.of(1, 2, 3).reduce(0, Integer::sum);        // 0+1+2+3\nint product = Stream.of(1, 2, 3).reduce(1, (a, b) -> a * b); // 1*1*2*3\nint empty = Stream.<Integer>empty().reduce(0, Integer::sum);\nSystem.out.println(sum + \" \" + product + \" \" + empty);       // 6 6 0"
+      },
+      {
+        "term": "`record`",
+        "explain": "A short way to declare a class that just holds data. `record Order(String region, int amount)` creates the fields, constructor, accessors like `region()`, plus `equals`, `hashCode` and `toString`.",
+        "code": "record Order(String region, int amount) {\n}\n\nOrder o = new Order(\"EU\", 100);\nSystem.out.println(o.region());                     // EU\nSystem.out.println(o);                              // Order[region=EU, amount=100]\nSystem.out.println(o.equals(new Order(\"EU\", 100))); // true"
+      },
+      {
+        "term": "Downstream collector",
+        "explain": "A second collector applied to each group after `groupingBy` has split the items up. Without one you get a list per group; with `counting()` you get a count per group.",
+        "code": "List<String> words = List.of(\"apple\", \"avocado\", \"banana\");\nMap<Character, List<String>> lists = words.stream()\n    .collect(Collectors.groupingBy(w -> w.charAt(0)));\nMap<Character, Long> counts = words.stream()\n    .collect(Collectors.groupingBy(w -> w.charAt(0), Collectors.counting()));\nSystem.out.println(lists);  // {a=[apple, avocado], b=[banana]}\nSystem.out.println(counts); // {a=2, b=1}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`findFirst`, `findAny`, `min` and `max` return an `Optional` — the stream may be empty.",
+      "Handle it with `orElse`, `orElseGet`, `orElseThrow` or `ifPresent`, not a blind `get()`.",
+      "`anyMatch`, `allMatch`, `noneMatch`, `findFirst` and `limit` stop once they know the answer."
+    ],
+    "check": {
+      "q": "`Stream.of(\"kiwi\", \"fig\").filter(s -> s.startsWith(\"a\")).findFirst().orElse(\"none\")` — what's the result?",
+      "a": "`\"none\"` — nothing matches, so the `Optional` is empty and `orElse` supplies the fallback."
+    },
+    "watchOut": "`get()` on an empty `Optional` throws `NoSuchElementException` — always handle the empty case.",
+    "context": [
+      {
+        "term": "`Optional`",
+        "explain": "A box that holds either one value or nothing. It makes you decide what happens when there's no result, instead of getting a surprise `null`.",
+        "code": "Optional<String> found = Optional.of(\"apple\");\nOptional<String> missing = Optional.empty();\nSystem.out.println(found.isPresent());      // true\nSystem.out.println(missing.orElse(\"none\")); // none\nfound.ifPresent(s -> System.out.println(\"Got \" + s)); // Got apple"
+      },
+      {
+        "term": "Short-circuiting",
+        "explain": "Stopping early once the answer is known. `anyMatch` stops at the first match, so later elements are never even looked at.",
+        "code": "boolean found = Stream.of(1, 2, 3, 4)\n    .peek(n -> System.out.println(\"checking \" + n))\n    .anyMatch(n -> n == 2);\nSystem.out.println(found);\n// checking 1\n// checking 2\n// true"
+      },
+      {
+        "term": "`orElse` vs `orElseGet`",
+        "explain": "`orElse(x)` always works out `x`, even when the value is present and `x` isn't needed. `orElseGet(() -> x)` only runs its function when the `Optional` is empty — better for expensive defaults.",
+        "code": "static String slowDefault() {\n    System.out.println(\"computing default\");\n    return \"default\";\n}\n\nOptional<String> name = Optional.of(\"Ana\");\nSystem.out.println(name.orElse(slowDefault()));          // computing default, then Ana\nSystem.out.println(name.orElseGet(() -> slowDefault())); // Ana — never computed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Removing items inside a for-each loop throws `ConcurrentModificationException`; use `removeIf()`.",
+      "`HashMap` allows one `null` key; `TreeMap` and `Map.of()` don't.",
+      "`toMap` throws on duplicate keys without a merge function; lazy side effects may never run."
+    ],
+    "check": {
+      "q": "In the example, why does the `map` containing `println` never print?",
+      "a": "Streams are lazy, and there's no terminal operation, so the pipeline never runs."
+    },
+    "watchOut": "`Collectors.toMap` with a repeated key throws `IllegalStateException` — pass a merge function such as `(a, b) -> a + b`.",
+    "context": [
+      {
+        "term": "Side effect",
+        "explain": "Anything a function does besides returning a value — printing, saving to a file, changing a variable outside it. In a lazy stream, side effects only happen when a terminal operation pulls the data through.",
+        "code": "List<Integer> seen = new ArrayList<>();\nStream<Integer> s = Stream.of(1, 2).peek(seen::add); // side effect: adds to seen\nSystem.out.println(seen); // [] — nothing has run yet\ns.toList();               // terminal operation\nSystem.out.println(seen); // [1, 2]"
+      },
+      {
+        "term": "Iterator",
+        "explain": "An object that walks through a collection one element at a time — a for-each loop uses one behind the scenes. The iterator's own `remove()` deletes the current element safely.",
+        "code": "List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4));\nIterator<Integer> it = list.iterator();\nwhile (it.hasNext()) {\n    if (it.next() % 2 == 0) {\n        it.remove();      // safe removal while looping\n    }\n}\nSystem.out.println(list); // [1, 3]"
+      },
+      {
+        "term": "Merge function",
+        "explain": "A function that tells `toMap` what to do when two items produce the same key — for example keep the first, or add the values together.",
+        "code": "List<String> words = List.of(\"hi\", \"yo\", \"hi\");\nMap<String, Integer> counts = words.stream()\n    .collect(Collectors.toMap(w -> w, w -> 1, (a, b) -> a + b));\nSystem.out.println(counts.get(\"hi\")); // 2\n// without (a, b) -> a + b: IllegalStateException: Duplicate key hi"
+      }
+    ]
+  }
+]

@@ -1,0 +1,170 @@
+[
+  {
+    "takeaways": [
+      "Turn \"make it fast\" into pass/fail numbers everyone agrees on.",
+      "Little's Law gives the number of virtual users instead of a guess.",
+      "A test must follow what real users actually do, or its result is meaningless."
+    ],
+    "check": {
+      "q": "A test passed, but production fell over. The test mostly hit the home page. What went wrong?",
+      "a": "The workload model. Real users mostly searched and checked out, so the test never loaded the parts that broke."
+    },
+    "context": [
+      {
+        "term": "Virtual user (VU)",
+        "explain": "A simulated user that the load tool runs, following a script of requests with pauses between them. Running many at once creates the load. In JMeter each virtual user is one thread.",
+        "example": "A script logs in, searches, opens a product and logs out. Running it with 250 virtual users means 250 copies of that journey running side by side, each with its own login."
+      },
+      {
+        "term": "NFR (non-functional requirement)",
+        "explain": "A requirement about how well the system works (speed, capacity, reliability) rather than what it does. For performance, a good NFR is a number you can pass or fail.",
+        "example": "Functional: \"A user can log in.\" Non-functional: \"Login p95 is under 2 s at 250 concurrent users, with under 1% errors.\" The second one can be measured in a test and marked pass or fail."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Little's Law: `N = X × (R + Z)`.",
+      "N is users, X throughput per second, R response time, Z think time, in seconds.",
+      "50 TPS with 1 s response and 4 s think time needs 250 virtual users."
+    ],
+    "check": {
+      "q": "The target is 20 TPS, with 0.5 s response time and 9.5 s think time. How many virtual users do you need?",
+      "a": "200. `N = 20 × (0.5 + 9.5) = 20 × 10 = 200`."
+    },
+    "watchOut": "Mix up the units and the answer is wrong. Convert response and think time to seconds before multiplying by TPS.",
+    "context": [
+      {
+        "term": "Think time",
+        "explain": "The pause a real user takes between actions: reading a page, typing, deciding. Load tests add it so each virtual user sends requests at a human pace. It hugely changes how many users you need.",
+        "code": "def users_needed(tps, response_s, think_s):\n    return tps * (response_s + think_s)\n\nprint(users_needed(50, 1, 0))  # 50  - no think time, robot pace\nprint(users_needed(50, 1, 4))  # 250 - realistic human pace"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Mix the top business flows in their real proportions.",
+      "Gather peak-hour volume, flows, mix, think times and data needs.",
+      "Concurrent users = peak-hour sessions × session minutes ÷ 60."
+    ],
+    "check": {
+      "q": "The peak hour has 1,200 sessions averaging 10 minutes each. How many concurrent users is that?",
+      "a": "200. `1,200 × 10 ÷ 60 = 200` users active at the same time."
+    },
+    "context": [
+      {
+        "term": "Session",
+        "explain": "One visit by one user, from arriving on the site to leaving. Analytics tools count sessions and their average length, which is the raw material for a workload model.",
+        "example": "Ana opens the shop at 12:00, searches, views two products and leaves at 12:06. That's one session lasting 6 minutes. If she comes back at 18:00, that's a second session."
+      },
+      {
+        "term": "Peak hour",
+        "explain": "The busiest hour of traffic in a typical day or season. Tests are sized for it, because a system that survives the peak survives the quieter hours too.",
+        "code": "sessions_per_hour = [400, 1100, 3000, 1800]  # 09:00, 12:00, 13:00, 18:00\npeak = max(sessions_per_hour)\navg_minutes = 5\nprint(peak)                     # 3000\nprint(peak * avg_minutes / 60)  # 250.0 concurrent users"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An NFR must be able to pass or fail.",
+      "\"The site should be fast\" can't be tested; numbers can.",
+      "Include a metric, a threshold, a load level and, where it matters, a resource limit."
+    ],
+    "check": {
+      "q": "\"Checkout should stay quick under load.\" What's missing to make it testable?",
+      "a": "A metric, threshold and load level, e.g. \"checkout p95 under 2 s at 250 concurrent users, errors under 1%\"."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Agree NFRs and the workload model before writing any script.",
+      "Test in a production-like environment, with monitoring running during execution.",
+      "Analyse against NFRs, fix the biggest problem, then retest to prove it."
+    ],
+    "check": {
+      "q": "Why does the workload model come before scripting in the life cycle?",
+      "a": "The model says which flows, mix and rates to simulate. Script first and you may build the wrong journeys."
+    },
+    "context": [
+      {
+        "term": "Production-like environment",
+        "explain": "A test system set up as close as possible to the real live one: similar servers, settings and amount of data. Results from a much smaller environment don't predict how production behaves.",
+        "example": "Production runs 4 app servers and a database with 10 million orders. A test on 1 server with 1,000 orders shows fast searches that would be slow on the real data, so the result is misleading."
+      },
+      {
+        "term": "Correlate and parameterize",
+        "explain": "Correlate: capture values the server generates (like a session ID) and send them back in later requests. Parameterize: give each virtual user different data. Both are covered in later weeks.",
+        "example": "A recording contains session ID abc123 and user ana@test.com. Correlation swaps abc123 for whatever ID the server gives each user; parameterization feeds each user a different email from a list of 20 test accounts."
+      },
+      {
+        "term": "Bottleneck",
+        "explain": "The single part of the system that limits everything else, like the narrow neck of a bottle. Finding and fixing it is the goal of analysis.",
+        "example": "Web servers sit at 30% CPU while the database runs at 100% CPU. Adding more web servers won't help; the database is the bottleneck."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Groovy is Java with less typing and is JMeter's scripting language.",
+      "`${...}` inside double quotes inserts a value into a string.",
+      "`assert` stops the script when a condition is false."
+    ],
+    "check": {
+      "q": "In the script, the flow percentages are changed so they add up to 95. What happens?",
+      "a": "`assert flows.values().sum() == 100` fails, so the script stops with an assertion error instead of running a wrong mix."
+    },
+    "context": [
+      {
+        "term": "String template `${...}`",
+        "explain": "In a double-quoted Groovy string, anything inside `${ }` is worked out and its value dropped into the text. Single-quoted strings print it literally.",
+        "code": "def tps = 50\nprintln \"Users needed: ${tps * 5}\"   // Users needed: 250\nprintln 'Users needed: ${tps * 5}'   // Users needed: ${tps * 5}"
+      },
+      {
+        "term": "Map",
+        "explain": "A collection of key-value pairs, written in Groovy as `[key: value]`. Here each flow name is a key and its percentage is the value.",
+        "code": "def flows = [browse: 60, search: 25]\nprintln flows.browse          // 60\nprintln flows.values().sum()  // 85\nprintln flows.keySet()        // [browse, search]"
+      },
+      {
+        "term": "Closure",
+        "explain": "A block of code in `{ }` that you pass to a method like `each`. The names before `->` receive each item in turn.",
+        "code": "def flows = [browse: 60, search: 25]\nflows.each { name, pct -> println \"${name}: ${pct}%\" }\n// browse: 60%\n// search: 25%"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "List 5 flows and convert peak-hour sessions into concurrent users.",
+      "Give each flow a mix percentage, think times and pass/fail NFRs.",
+      "Pick test types (at least load, stress, soak) and justify each."
+    ],
+    "check": {
+      "q": "In step 3, where does 250 concurrent users come from?",
+      "a": "3,000 peak-hour sessions × 5 minutes ÷ 60 minutes = 250 users active at once."
+    },
+    "context": [
+      {
+        "term": "`docker run -d -p 3000:3000`",
+        "explain": "`-d` runs the container in the background so your terminal stays free. `-p 3000:3000` connects port 3000 on your machine to port 3000 inside the container, so your browser can reach the app.",
+        "code": "docker run -d -p 3000:3000 bkimminich/juice-shop\n# open http://localhost:3000 in your browser\ndocker ps    # lists running containers\ndocker stop <container-id>   # stops it when you're done"
+      },
+      {
+        "term": "Markdown (.md file)",
+        "explain": "A plain-text format where simple symbols add formatting: `#` for headings, `-` for bullet points. GitHub displays .md files nicely, so they're ideal for notes kept in a repo.",
+        "code": "# Week 1 test strategy\n\n## NFRs\n- Login p95 under 2 s at 250 users\n- Error rate under 1%"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Size virtual users from the workload model and Little's Law, never by guessing.",
+      "Before scripting: NFRs, flows and mix, a realistic environment, data and monitoring.",
+      "Concurrent users are active at once; total users span the whole period."
+    ],
+    "check": {
+      "q": "A site gets 20,000 visitors a day. Should you run 20,000 virtual users?",
+      "a": "No. That's total users. Size from concurrent users at peak, using peak-hour volume, response time and think time."
+    },
+    "context": []
+  }
+]

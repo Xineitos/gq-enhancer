@@ -1,0 +1,98 @@
+[
+  {
+    "takeaways": [
+      "The functional updater keeps rapid or async state updates correct.",
+      "`setLikes(prev => prev + 1)` makes every click count, even when batched.",
+      "The updater always gets the real current value, not a stale snapshot."
+    ],
+    "check": {
+      "q": "Inside a `setTimeout`, why is `setCount(prev => prev + 1)` safer than `setCount(count + 1)`?",
+      "a": "The callback may hold an old `count`; the updater receives the actual current value when it runs."
+    },
+    "context": [
+      {
+        "term": "Batching",
+        "explain": "React collects all the state updates made in one event handler and applies them together in a single re-render, after the handler finishes — instead of re-rendering once per update.",
+        "code": "function App() {\n  const [a, setA] = useState(0);\n  const [b, setB] = useState(0);\n  console.log(\"render\");\n  function handleClick() {\n    setA(a + 1);\n    setB(b + 1);\n    console.log(\"handler finished\");\n  }\n  return <button onClick={handleClick}>a={a} b={b}</button>;\n}\n// Click → \"handler finished\", then ONE \"render\""
+      },
+      {
+        "term": "Closure",
+        "explain": "A function remembers the variables that existed where it was created. A click handler made during one render keeps that render's state values — even if they're out of date by the time it runs.",
+        "code": "function makeHandler(count) {\n  return () => console.log(\"handler sees count =\", count);\n}\n\nconst handler = makeHandler(0); // created when count was 0\n// ...state has since moved on to 5...\nhandler(); // handler sees count = 0"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A handler reads state from the render it was created in.",
+      "Calling `setCount(count + 1)` twice uses the same old `count` both times.",
+      "So two updates can collapse into one."
+    ],
+    "check": {
+      "q": "`count` is 5. A handler calls `setCount(count + 1)` three times. What's the next `count`?",
+      "a": "`6` — all three calls compute `5 + 1` from the same render."
+    },
+    "watchOut": "Calling the setter doesn't change `count` straight away — the next line still sees the old value.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Pass a function to the setter instead of a value.",
+      "React calls it with the latest state, including earlier queued updates.",
+      "Two `prev => prev + 1` calls give +2, not +1."
+    ],
+    "check": {
+      "q": "`count` is 0. A handler calls `setCount(prev => prev + 1)` then `setCount(count + 1)`. What's the result?",
+      "a": "`1` — the updater makes it 1, then `count + 1` sets it to `0 + 1` = 1 again."
+    },
+    "context": [
+      {
+        "term": "How React applies queued updates",
+        "explain": "Each setter call is added to a queue. On the next render, React works through the queue in order: a value just replaces the state, while an updater function is called with the result so far.",
+        "code": "function applyQueue(start, queue) {\n  let state = start;\n  for (const update of queue) {\n    state = typeof update === \"function\" ? update(state) : update;\n  }\n  return state;\n}\n\nconst count = 0;\nconsole.log(applyQueue(0, [count + 1, count + 1]));                 // 1\nconsole.log(applyQueue(0, [prev => prev + 1, prev => prev + 1]));   // 2"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use the updater when the new state depends on the previous one.",
+      "Use it when one handler makes several updates.",
+      "Use it after `await` or inside effects, where captured state may be stale."
+    ],
+    "check": {
+      "q": "A handler `await`s a save, then updates `count`. Which form should it use, and why?",
+      "a": "`setCount(prev => prev + 1)` — after the `await`, the captured `count` may be stale."
+    },
+    "context": [
+      {
+        "term": "`async` / `await`",
+        "explain": "An `async` function can pause at `await` until slow work (like a network request) finishes. Other things — like more clicks and state changes — can happen during that pause, so values captured before it may be out of date.",
+        "code": "function save() {\n  return new Promise(resolve => setTimeout(resolve, 100));\n}\n\nasync function handleClick() {\n  console.log(\"saving...\");\n  await save();            // pauses here for ~100ms\n  console.log(\"saved\");    // runs after the pause\n}\n\nhandleClick();\nconsole.log(\"meanwhile, other code keeps running\");\n// saving... → meanwhile, other code keeps running → saved"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useState(expensive())` runs `expensive()` on every render, then throws the result away.",
+      "`useState(() => expensive())` runs it only once, on mount.",
+      "Pass the function — don't call it and pass the result."
+    ],
+    "check": {
+      "q": "`useState(readSettings())` — how often does `readSettings` run if the component renders 10 times?",
+      "a": "10 times — the call happens each render; React just ignores the result after the first."
+    },
+    "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render — you need the `() =>` wrapper.",
+    "context": [
+      {
+        "term": "`localStorage`",
+        "explain": "Simple storage built into the browser that keeps text values under names (keys), even after the page is closed. Reading it is synchronous and relatively slow, so you don't want to do it on every render.",
+        "example": "A user logs in and the app runs `localStorage.setItem(\"token\", \"abc123\")`. They close the tab and come back tomorrow: `localStorage.getItem(\"token\")` still returns `\"abc123\"`, so the app can start them logged in — reading it once, as the initial state."
+      },
+      {
+        "term": "Lazy initializer in action",
+        "explain": "Passing a function means React calls it only when it needs the initial value — on the first render. Passing a call's result means the call happens on every render, even though React ignores it after the first.",
+        "code": "function loadSaved(label) {\n  console.log(label + \" initializer ran\");\n  return 0;\n}\n\nfunction App() {\n  const [eager, setEager] = useState(loadSaved(\"eager\"));     // runs every render\n  const [saved, setSaved] = useState(() => loadSaved(\"lazy\")); // runs once\n  return <button onClick={() => setEager(eager + 1)}>Re-render ({eager})</button>;\n}\n// First render: eager + lazy. Each click after: only eager"
+      }
+    ]
+  }
+]

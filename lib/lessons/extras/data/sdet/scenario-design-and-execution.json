@@ -1,0 +1,142 @@
+[
+  {
+    "takeaways": [
+      "Scripts simulate one user; scenarios set how many users, doing what, for how long.",
+      "A slow ramp-up shows the load where response times start climbing.",
+      "Analysis links slow transactions to server resources, like a saturated database CPU."
+    ],
+    "check": {
+      "q": "Checkout's 90th percentile breaches its 3-second SLA at 400 users, exactly when DB CPU hits 95%. What's the likely bottleneck?",
+      "a": "The database server — response times degrade as its CPU saturates."
+    },
+    "context": [
+      {
+        "term": "SLA (service level agreement)",
+        "explain": "An agreed, measurable promise about how a system performs, such as response time or uptime. Performance tests check results against it.",
+        "example": "The SLA says: \"95% of checkout requests complete within 3 seconds at 400 concurrent users.\" The test measures 2.6 s at 300 users (pass) and 3.8 s at 400 users (fail)."
+      },
+      {
+        "term": "Transactions per second (TPS)",
+        "explain": "How many complete business transactions (like a search or a checkout) the system finishes each second. It's a common load target.",
+        "example": "In one minute the system completes 12,000 search transactions. That's 12,000 ÷ 60 = 200 transactions per second."
+      },
+      {
+        "term": "Bottleneck",
+        "explain": "The single part of the system that limits overall performance, like the narrow neck of a bottle. Speeding up anything else won't help until it's fixed.",
+        "example": "Web servers sit at 30% CPU while the database sits at 95%. Adding more web servers changes nothing; adding a database index cuts checkout time from 4 s to 1 s."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Manual scenarios: you set Vuser numbers and schedule, optionally split by script percentage.",
+      "Goal-oriented scenarios: you set a target and the Controller adjusts load.",
+      "Targets include Vusers, hits, transactions per second and response time."
+    ],
+    "check": {
+      "q": "You need to find how many Vusers it takes to reach 200 transactions per second. Which scenario type?",
+      "a": "Goal-oriented — set 200 TPS as the target and the Controller adjusts the Vusers to reach it."
+    },
+    "context": [
+      {
+        "term": "Hits per second",
+        "explain": "The number of HTTP requests the Vusers send to the server each second. One page view can be many hits, because images and scripts are separate requests.",
+        "example": "100 Vusers each load a page every 10 s, and each page makes 15 requests. That's 10 pages per second × 15 = 150 hits per second."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Ramp up gradually, hold a steady state to measure, then ramp down.",
+      "Load = expected peak; stress = beyond peak; spike = sudden jumps; soak = hours.",
+      "Rendezvous points make Vusers hit one step at the same moment."
+    ],
+    "check": {
+      "q": "In the example schedule, how long does it take to reach 200 Vusers?",
+      "a": "10 minutes — 20 Vusers are added every minute, and 200 ÷ 20 = 10."
+    },
+    "watchOut": "Measure during the steady state, not the ramp-up — results while users are still arriving are misleading.",
+    "context": [
+      {
+        "term": "Steady state",
+        "explain": "The part of the test where the number of Vusers stays constant. The system has settled, so measurements reflect how it performs at that load.",
+        "example": "Vusers ramp from 0 to 200 over 10 minutes, then stay at 200 for 60 minutes. Only those 60 minutes are used to judge whether the 3-second SLA was met."
+      },
+      {
+        "term": "Rendezvous point",
+        "explain": "A point in the script where each Vuser waits until a set number of others arrive, then all continue together. It creates a burst of simultaneous requests.",
+        "example": "A rendezvous before \"Buy ticket\" holds Vusers until 100 are waiting, then releases them at once. The server gets 100 purchase requests in the same instant, as on sale-opening day."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The Controller spreads Vuser groups across Load Generators.",
+      "Keep generator CPU and memory below about 70–80%, or the generator becomes the bottleneck.",
+      "Monitor response times, throughput, errors and server resources during the run."
+    ],
+    "check": {
+      "q": "Response times rise, but the load generator is at 98% CPU. Can you blame the application?",
+      "a": "No — the generator itself may be slowing the test. Add generators and re-run."
+    },
+    "context": [
+      {
+        "term": "Monitor (server resources)",
+        "explain": "A tool that records server measurements — CPU, memory, disk and network use — while the test runs, so slow responses can be matched to what the servers were doing.",
+        "example": "At minute 25, checkout jumps from 1.5 s to 4 s. The monitor shows the app server's memory reached 100% at minute 24, pointing at memory, not the network."
+      },
+      {
+        "term": "APM tool",
+        "explain": "Application performance monitoring tools (such as Dynatrace, AppDynamics or Datadog) watch the application from the inside, showing which code, database query or service is slow.",
+        "example": "LoadRunner shows checkout is slow. The APM tool shows 80% of that time is one database query that scans 2 million rows — so developers know exactly what to fix."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Look at 90th/95th percentile response times, not just the average.",
+      "Read graphs together, e.g. response times rising as CPU saturates.",
+      "Throughput flat while hits keep rising points to a bottleneck."
+    ],
+    "check": {
+      "q": "Hits per second keep rising, but throughput levels off. What does that suggest?",
+      "a": "A bottleneck — the server can't return more data, even though more requests arrive."
+    },
+    "context": [
+      {
+        "term": "Baseline",
+        "explain": "A set of results from an earlier, known-good test run, used as the reference point. New results are compared with it to spot improvements or regressions.",
+        "example": "Last release's baseline: search 90th percentile = 1.4 s at 300 users. This release measures 2.2 s at the same load — a 57% slowdown to investigate before release."
+      },
+      {
+        "term": "Correlated graphs",
+        "explain": "Two or more graphs laid over the same time axis, so you can see whether changes in one happen at the same moment as changes in another.",
+        "example": "Overlay response time and DB CPU. Both stay flat until minute 18, then rise together. That timing strongly suggests the database is causing the slowdown."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Agree measurable non-functional requirements before testing.",
+      "Use production-like environments and data volumes.",
+      "Run a baseline first, change one thing at a time, and repeat runs."
+    ],
+    "check": {
+      "q": "Between runs you add a cache and double the database memory, and it gets faster. What can't you tell?",
+      "a": "Which change helped — two changes at once hide the effect of each."
+    },
+    "watchOut": "A test database with 1,000 rows can be fast where production's 10 million rows are slow — match data volumes.",
+    "context": [
+      {
+        "term": "Production-like environment",
+        "explain": "A test setup that matches the live system in the ways that affect performance: server sizes, configuration, network and amount of data.",
+        "example": "Production has 4 app servers and a 500 GB database. A test on 1 server with a 2 GB database shows 0.5 s searches; in production the same searches take 3 s."
+      },
+      {
+        "term": "Repeatable results",
+        "explain": "Running the same test again and getting similar numbers. If results vary a lot between identical runs, you can't trust any single run.",
+        "example": "Three identical runs show 1.9 s, 2.0 s and 2.1 s — repeatable. Three runs showing 1.2 s, 3.5 s and 2.0 s mean something uncontrolled is interfering, such as another team using the environment."
+      }
+    ]
+  }
+]

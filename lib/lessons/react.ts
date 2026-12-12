@@ -985,7 +985,7 @@ items.map(item => <Item key={item.id} {...item} />)
       },
       {
         heading: "Commit Phase and Effect Timing",
-        content: "After rendering, React commits changes to the DOM (commit phase). After the DOM is updated, useEffect callbacks run. Effects always run after the DOM is painted. The order: child effects run before parent effects on mount. Cleanups run before the next effect fires.",
+        content: "After rendering, React commits changes to the DOM (commit phase). After the DOM is updated, useEffect callbacks run. Effects always run after the DOM is painted. The order: child effects run before parent effects on mount. Cleanups run before the next effect fires. When the whole tree unmounts, the order flips: the parent's cleanup runs first, then the child's.",
         code: `function Parent() {
   useEffect(() => {
     console.log("parent effect");
@@ -1002,7 +1002,7 @@ function Child() {
 }
 
 // Mount:   child effect → parent effect
-// Unmount: child cleanup → parent cleanup`,
+// Unmount: parent cleanup → child cleanup`,
       },
       {
         heading: "Render and Effect Order for GQ",

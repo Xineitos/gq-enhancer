@@ -1,0 +1,105 @@
+[
+  {
+    "takeaways": [
+      "Developers often write `>` where they meant `>=` — bugs live at the edges.",
+      "For 8–20 characters, test lengths 7, 8, 20 and 21.",
+      "Dates have boundaries too: month ends and leap years."
+    ],
+    "check": {
+      "q": "Free shipping applies at $50 or more. Why won't a test at $70 catch a bug that charges shipping at exactly $50.00?",
+      "a": "$70 is far from the edge, so it passes whether the code uses `>` or `>=`."
+    },
+    "context": [
+      {
+        "term": "Leap year",
+        "explain": "A year with 366 days, where February has a 29th day. It happens every 4 years (with some century exceptions), so date code that assumes February always has 28 days breaks.",
+        "example": "A subscription renews \"one year after 29 February 2024\". 2025 has no 29 February, so the system must pick 28 February or 1 March. Testers check this boundary on purpose."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "BVA tests values at and immediately around each partition's edges.",
+      "It builds on EP: find the partitions first, then test their boundaries.",
+      "It only applies to ordered data: numbers, lengths, dates, counts."
+    ],
+    "check": {
+      "q": "Can you apply BVA to a field choosing between 'Red', 'Green' and 'Blue'?",
+      "a": "No — the colours have no order, so there are no edges. Use EP: one test per colour."
+    },
+    "context": [
+      {
+        "term": "Ordered data",
+        "explain": "Values that can be ranked from smaller to larger, so \"just below\" and \"just above\" make sense. Numbers, lengths and dates are ordered; categories like colours or country names aren't.",
+        "example": "Ages are ordered: 17 comes just before 18, so 17 is the value just below the boundary. Payment methods (card, PayPal, bank transfer) aren't ordered — there's nothing \"just below\" PayPal."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Two-value BVA: each boundary plus its neighbour outside — 17, 18, 65, 66.",
+      "Three-value BVA adds the neighbour inside: 17, 18, 19 and 64, 65, 66.",
+      "Three-value is more thorough and catches `==` instead of `>=`."
+    ],
+    "check": {
+      "q": "Valid range 1–10 (integers). List the three-value BVA values.",
+      "a": "0, 1, 2 and 9, 10, 11 — six tests, each boundary with its neighbours on both sides."
+    },
+    "context": [
+      {
+        "term": "Why `==` slips past two-value BVA",
+        "explain": "If code wrongly checks \"equal to 18\" instead of \"at least 18\", the values 17 and 18 still give the right answers. Only 19, the inside neighbour, reveals the bug.",
+        "code": "def is_adult(age):\n    return age == 18      # bug: should be age >= 18\n\nprint(is_adult(17))  # False — correct, so 2-value BVA misses it\nprint(is_adult(18))  # True  — correct\nprint(is_adult(19))  # False — wrong! 3-value BVA catches it"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The neighbour depends on the field's precision.",
+      "Integers ±1, money ±0.01, string length ±1 character, dates ±1 day.",
+      "Always ask what precision the field actually stores."
+    ],
+    "check": {
+      "q": "A price field stores cents and the limit is $100.00. What's the value just above the boundary?",
+      "a": "$100.01 — the step for money with cents is 0.01, not 1."
+    },
+    "watchOut": "Using ±1 on a money field ($99 and $101) skips the real edge values $99.99 and $100.01.",
+    "context": [
+      {
+        "term": "Precision",
+        "explain": "The smallest step a value can change by, given how it's stored. It decides which value counts as \"just next to\" a boundary.",
+        "example": "A weight field stores grams as whole numbers, with a 2,000 g limit. Neighbours are 1,999 and 2,001. If it stored kilograms to 1 decimal place, they'd be 1.9 kg and 2.1 kg."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Username 3–15 characters: two-value BVA lengths are 2, 3, 15, 16.",
+      "Add EP representatives, like length 8 and empty, for a compact set.",
+      "A single 'at least $50' threshold gives boundaries $49.99 and $50.00."
+    ],
+    "check": {
+      "q": "A comment box allows up to 500 characters. Using two-value BVA, which lengths do you test at the top?",
+      "a": "500 and 501 — the boundary and its nearest neighbour outside the valid range."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "BVA only works when values have an order.",
+      "It doesn't cover combinations of conditions — use decision tables for those.",
+      "Look for hidden limits, like a 255-character database column."
+    ],
+    "check": {
+      "q": "The UI allows 300-character names, but saving one fails. What hidden boundary might be the cause?",
+      "a": "A storage limit, such as a 255-character database column — smaller than the UI rule."
+    },
+    "context": [
+      {
+        "term": "Database column limit",
+        "explain": "Each column in a database table has a defined size. Text longer than the column allows is rejected or cut off, even if the screen accepted it.",
+        "example": "The `name` column is defined as 255 characters. A user types a 260-character company name, the form accepts it, but saving fails with \"value too long\" — a boundary nobody tested."
+      }
+    ]
+  }
+]

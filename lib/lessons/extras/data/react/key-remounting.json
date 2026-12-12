@@ -1,0 +1,78 @@
+[
+  {
+    "takeaways": [
+      "Changing a component's `key` is the standard way to reset its state from outside.",
+      "Use it when switching records, restarting a player, or moving to the next question.",
+      "It replaces messy \"reset everything\" logic inside the child."
+    ],
+    "check": {
+      "q": "A quiz shows one `<Question>` at a time and the chosen answer carries over to the next question. What's the fix?",
+      "a": "Give it `key={questionIndex}` — a new key remounts `Question` with fresh state."
+    },
+    "context": [
+      {
+        "term": "Idiomatic",
+        "explain": "The natural, expected way to do something in a particular language or library — what experienced developers would recognise straight away. Other approaches may work, but the idiomatic one is clearer to everyone reading it.",
+        "code": "// Works, but not idiomatic: the child has to watch for changes and reset itself\n// <Form userId={userId} />  +  reset logic inside Form\n\n// Idiomatic React: let the key do the reset\nfunction App() {\n  const userId = 7;\n  return <Form key={userId} userId={userId} />;\n}\nfunction Form({ userId }) {\n  return <p>Editing user {userId}</p>;\n}"
+      },
+      {
+        "term": "CRM",
+        "explain": "Customer Relationship Management: software a business uses to keep track of its customers — contact details, notes, calls, sales. Each customer is a record you can open and edit.",
+        "example": "A salesperson opens customer #12 in the CRM and starts typing a note, then clicks customer #47. With `key={customerId}` on the form, the half-typed note for #12 disappears and #47's form starts empty, instead of the note wrongly showing on #47."
+      },
+      {
+        "term": "Remount",
+        "explain": "React throws the component away and builds a brand-new one, so every piece of state goes back to its starting value. Changing the `key` is one way to trigger it.",
+        "code": "function Form() {\n  const [text, setText] = useState(\"\");\n  return <input value={text} placeholder=\"Type, then switch user\" onChange={e => setText(e.target.value)} />;\n}\n\nfunction App() {\n  const [userId, setUserId] = useState(1);\n  return (\n    <div>\n      <button onClick={() => setUserId(userId === 1 ? 2 : 1)}>Switch to user {userId === 1 ? 2 : 1}</button>\n      <Form key={userId} />  {/* new key → brand-new Form, text cleared */}\n    </div>\n  );\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`key` tells React which component is which across renders.",
+      "A new key means a different component to React.",
+      "The old one unmounts and a fresh one mounts, with all state reset."
+    ],
+    "check": {
+      "q": "`<Profile key={userId} userId={userId} />` — `userId` goes from 1 to 2. Is `Profile` updated or replaced?",
+      "a": "Replaced — the key changed, so React unmounts the old `Profile` and mounts a new one."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "A changed key is the standard way to reset a child's state from outside.",
+      "It's cleaner than writing reset logic inside the child.",
+      "Classic case: a form that must clear when you switch records."
+    ],
+    "check": {
+      "q": "Without `key={selectedId}`, the user types into the form and then clicks \"User 2\". What does the form show?",
+      "a": "The text typed for user 1 — same type, same position, so its state is kept."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "List keys let React tell which items changed, were added or were removed.",
+      "Keys must be stable and unique among siblings.",
+      "Don't use the array index as a key if the list can reorder."
+    ],
+    "check": {
+      "q": "A reorderable list uses `key={i}`. You tick item A, then move it to the bottom. Which row shows the tick?",
+      "a": "Whichever item is now at A's old position — state follows the index, not the item."
+    },
+    "watchOut": "Index keys work fine only if the list never reorders, inserts or deletes items.",
+    "context": [
+      {
+        "term": "`.map()`",
+        "explain": "An array method that runs a function on every item and returns a new array of the results. In React it's how you turn an array of data into a list of elements — each one needing a `key`.",
+        "code": "const items = [{ id: 7, name: \"Tea\" }, { id: 9, name: \"Cake\" }];\n\nconst labels = items.map(item => item.id + \": \" + item.name);\nconsole.log(labels); // [ '7: Tea', '9: Cake' ]"
+      },
+      {
+        "term": "Why index keys break on reorder",
+        "explain": "With `key={i}`, a key belongs to a position, not to an item. After reordering, React matches the same keys and keeps each position's state — so state ends up on the wrong items.",
+        "code": "function Row({ name }) {\n  const [done, setDone] = useState(false); // each Row's own state\n  return <li><button onClick={() => setDone(!done)}>{name}: {done ? \"done\" : \"todo\"}</button></li>;\n}\n\nfunction App() {\n  const [names, setNames] = useState([\"Ana\", \"Bo\"]);\n  return (\n    <div>\n      <button onClick={() => setNames([...names].reverse())}>Reverse</button>\n      <ul>{names.map((n, i) => <Row key={i} name={n} />)}</ul>  {/* index keys */}\n      <ul>{names.map(n => <Row key={n} name={n} />)}</ul>       {/* stable keys */}\n    </div>\n  );\n}\n// Mark \"Ana\" done in both lists, then Reverse:\n// the index list now says \"Bo: done\"; the stable list keeps \"Ana: done\""
+      }
+    ]
+  }
+]

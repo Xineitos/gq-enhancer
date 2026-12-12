@@ -1,0 +1,133 @@
+[
+  {
+    "takeaways": [
+      "Every API receives bad input sooner or later.",
+      "Validating at the edge stops bad data before it reaches the database.",
+      "Clients get a clear 400 with field messages instead of a 500."
+    ],
+    "check": {
+      "q": "Why is a 400 that names the bad field better than letting the bad data cause a 500 later?",
+      "a": "The client learns exactly what to fix, and the bad data never reaches the database."
+    },
+    "context": [
+      {
+        "term": "At the edge",
+        "explain": "At the point where data first enters your system — the API controller — before any business logic or database code touches it.",
+        "example": "A sign-up request arrives with an empty email. Checked at the edge, the controller rejects it straight away: `400 — email must not be blank`. Unchecked, it travels through the service and fails deep in the database with a confusing `500`."
+      },
+      {
+        "term": "Field-level message",
+        "explain": "An error that names the exact field that failed and why, so the client — for example a sign-up form — can show it next to the right box.",
+        "code": "{\n  \"status\": 400,\n  \"errors\": [\n    \"email: must not be blank\",\n    \"age: must be greater than or equal to 18\"\n  ]\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Annotations on a request class's fields describe its rules.",
+      "`@NotNull` allows `\"\"`; `@NotEmpty` rejects it; `@NotBlank` also rejects `\"   \"`.",
+      "`@Size` checks length, `@Min`/`@Max` check numbers, `@Email`/`@Pattern` check format."
+    ],
+    "check": {
+      "q": "Which of `@NotNull`, `@NotEmpty` and `@NotBlank` accept a name of `\"   \"` (three spaces)?",
+      "a": "`@NotNull` and `@NotEmpty` — only `@NotBlank` rejects a whitespace-only string."
+    },
+    "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name.",
+    "context": [
+      {
+        "term": "Bean Validation (Jakarta)",
+        "explain": "The standard Java specification that defines these annotations. Jakarta is the current name for Java's enterprise standards (formerly Java EE), which is why the annotations live in `jakarta.validation`.",
+        "code": "import jakarta.validation.constraints.Email;\nimport jakarta.validation.constraints.NotBlank;\n\npublic record ContactRequest(\n    @NotBlank @Email String email\n) {\n}"
+      },
+      {
+        "term": "Whitespace",
+        "explain": "Characters you can't see: spaces, tabs and line breaks. A name of `\"   \"` isn't empty — it has three characters — but it's still useless.",
+        "code": "String name = \"   \";\nSystem.out.println(name.isEmpty()); // false — it has 3 characters\nSystem.out.println(name.isBlank()); // true — they're all whitespace"
+      },
+      {
+        "term": "Regex (regular expression)",
+        "explain": "A mini-language for describing text patterns. `@Pattern(regexp = \"[A-Z]{3}\")` accepts exactly three capital letters, like a currency code.",
+        "code": "String pattern = \"[A-Z]{3}\";                 // exactly three capital letters\nSystem.out.println(\"GBP\".matches(pattern));  // true\nSystem.out.println(\"gbp\".matches(pattern));  // false\nSystem.out.println(\"GBPX\".matches(pattern)); // false"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Constraint annotations do nothing on their own.",
+      "`@Valid` on a `@RequestBody` makes Spring validate it before your method runs.",
+      "Failure throws `MethodArgumentNotValidException` (400 by default); `@Valid` on a field cascades."
+    ],
+    "check": {
+      "q": "A request with a blank `name` reaches `signUp`. Does `service.register` run?",
+      "a": "No — validation fails first, so the method is never called and the client gets a 400."
+    },
+    "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are skipped.",
+    "context": [
+      {
+        "term": "Cascading validation",
+        "explain": "Passing validation on to the objects inside. Spring checks the outer object's rules, then each nested object's own rules too — but only where `@Valid` marks it.",
+        "code": "public record OrderLine(\n    @NotBlank String sku,\n    @Min(1) int quantity\n) {\n}\n\npublic record OrderRequest(\n    @NotEmpty List<@Valid OrderLine> lines   // each OrderLine is checked as well\n) {\n}\n// {\"lines\": [{\"sku\": \"A1\", \"quantity\": 0}]}  ->  400: quantity 0 breaks @Min(1)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Validating simple parameters needs `@Validated` on the controller class.",
+      "Put constraints directly on the `@PathVariable` or `@RequestParam`.",
+      "Violations throw `ConstraintViolationException`, which you usually map to 400 yourself."
+    ],
+    "check": {
+      "q": "`GET /products?pageSize=500` arrives. Does `list` run?",
+      "a": "No — `500` breaks `@Max(100)`, so a `ConstraintViolationException` is thrown first."
+    },
+    "context": [
+      {
+        "term": "Mapping an exception to a status",
+        "explain": "Deciding which HTTP status the client sees when a particular exception is thrown, usually in an exception handler. Without one, an unexpected exception typically becomes a `500`.",
+        "code": "@ExceptionHandler(ConstraintViolationException.class)\n@ResponseStatus(HttpStatus.BAD_REQUEST)\npublic Map<String, String> invalid(ConstraintViolationException ex) {\n    return Map.of(\"error\", ex.getMessage());   // the client gets 400, not 500\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A custom rule is a `@Constraint` annotation plus a `ConstraintValidator` class.",
+      "Put it on a field for single-field rules.",
+      "Put it on the class for cross-field rules, like \"end after start\"."
+    ],
+    "check": {
+      "q": "Why does `@ValidDateRange` target the `Booking` class instead of its `end` field?",
+      "a": "The rule compares two fields; a class-level validator receives the whole object, so it sees both `start` and `end`."
+    },
+    "context": [
+      {
+        "term": "Cross-field rule",
+        "explain": "A rule about how two or more fields relate, rather than about one field on its own.",
+        "example": "A booking has start `2026-05-10` and end `2026-05-08`. Each date is valid by itself, but together they're wrong. A check on `end` alone can't see `start`, so the rule has to run on the whole `Booking`."
+      },
+      {
+        "term": "`@Target` and `@Retention`",
+        "explain": "Settings for an annotation you define. `@Target(ElementType.TYPE)` says it can be placed on classes; `@Retention(RetentionPolicy.RUNTIME)` keeps it in the compiled code so it can be found while the app runs.",
+        "code": "import java.lang.annotation.*;\n\n@Target(ElementType.TYPE)\n@Retention(RetentionPolicy.RUNTIME)\n@interface Audited {\n}\n\n@Audited\nclass Invoice {\n}\n\nSystem.out.println(Invoice.class.isAnnotationPresent(Audited.class)); // true\n// with RetentionPolicy.SOURCE it would print false"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Forget `@Valid` and every constraint is silently ignored.",
+      "`@Size` and `@Email` treat `null` as valid — pair them with `@NotNull` or `@NotBlank`.",
+      "An `int` can never be `null`, so use `Integer` when \"missing\" must be detectable."
+    ],
+    "check": {
+      "q": "A field has only `@Email`, and the request leaves it out. Does validation pass?",
+      "a": "Yes — `@Email` treats `null` as valid. Add `@NotBlank` if the email is required."
+    },
+    "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value.",
+    "context": [
+      {
+        "term": "Primitive default value",
+        "explain": "A primitive like `int` always holds a number. If the JSON leaves the field out, it gets the default `0`, so you can't tell \"missing\" from a real zero. A wrapper like `Integer` stays `null` instead.",
+        "code": "class Form {\n    int age;          // primitive: defaults to 0\n    Integer height;   // wrapper: defaults to null\n}\n\nForm f = new Form();          // like JSON that sent neither field\nSystem.out.println(f.age);    // 0 — looks like a real value\nSystem.out.println(f.height); // null — clearly missing"
+      }
+    ]
+  }
+]

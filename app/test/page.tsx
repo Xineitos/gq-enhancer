@@ -7,6 +7,7 @@ import { learningPaths } from "@/lib/paths/data";
 import { SUBJECTS } from "@/lib/subjects";
 import { masterSpecsForPath, MASTER_ATTEMPTS, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import { masterAttempts, poolUsage } from "@/lib/pools/remaining";
+import { TopicIcon, pathIcon } from "@/components/topic-icon";
 
 // Tests tab: every learning path's master tests, one per skill area (e.g. UI Engineer → JavaScript,
 // React, HTML & CSS). Each test is 40 questions drawn from that area's master pool; students get
@@ -57,73 +58,94 @@ export default async function TestsPage() {
       return score(b) - score(a);
     });
 
+  const scoreTone = (v: number) => (v === 100 ? "text-success" : v >= 80 ? "text-warning" : "text-danger");
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold text-ink">Master Tests</h1>
-        <p className="text-ink-muted mt-2 text-sm">
-          Each area of a learning path has its own master test: {MASTER_TEST_SIZE} questions mixing every topic in the
-          area, like the real GQ. You get {MASTER_ATTEMPTS} different tests per area (never repeating a question), and your results show a score for
-          each topic.
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
+      <div className="mb-10 max-w-3xl">
+        <h1 className="text-3xl font-bold tracking-tight text-ink">Master Tests</h1>
+        <p className="text-ink-muted mt-2 text-sm leading-relaxed">
+          Each area of a learning path has its own master test: {MASTER_TEST_SIZE} questions mixing every topic in the area, like the real GQ.
+          You get {MASTER_ATTEMPTS} different tests per area (never repeating a question), and your results show a score for each topic.
         </p>
       </div>
 
-      <div className="space-y-10">
+      <div className="space-y-12">
         {paths.map(({ path, tests }) => {
           const meta = SUBJECTS[path.id];
           return (
             <section key={path.id}>
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <h2 className={`text-lg font-semibold ${meta.text}`}>{path.label}</h2>
-                <Link href={`/learning-paths?path=${path.id}`} className="text-xs text-ink-muted hover:text-ink transition-colors">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="flex items-center gap-3">
+                  <span className={`w-10 h-10 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                    <TopicIcon icon={pathIcon(path.id, path.label)} />
+                  </span>
+                  <h2 className="text-xl font-semibold text-ink">{path.label}</h2>
+                </div>
+                <Link href={`/learning-paths?path=${path.id}`} className="text-[12px] px-3.5 py-1.5 rounded-full bg-tint text-ink-muted hover:text-ink transition-colors">
                   View path →
                 </Link>
               </div>
 
               {tests.length === 0 ? (
-                <p className="rounded-card border border-line bg-subtle px-5 py-4 text-sm text-ink-muted">
+                <p className="rounded-card border border-line bg-panel px-5 py-4 text-sm text-ink-muted">
                   Master tests will appear here once this path&apos;s lessons are written.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
                   {tests.map(({ spec, ready, taken, left: remaining }) => {
+                    const total = remaining?.total ?? MASTER_ATTEMPTS;
                     const testsLeft = remaining?.left ?? MASTER_ATTEMPTS;
-                    const card = (
+                    const body = (
                       <>
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badge}`}>
-                            {MASTER_TEST_SIZE} questions
+                        <span className={`pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-2xl opacity-60 ${meta.pill}`} aria-hidden />
+                        <div className="relative flex items-start justify-between gap-3">
+                          <span className={`w-11 h-11 rounded-control border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
+                            <TopicIcon name={spec.domain.name} />
                           </span>
-                          <span className="text-[11px] text-ink-muted">{spec.topics.length} topics</span>
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{MASTER_TEST_SIZE} questions</span>
+                            <span className="text-[11px] text-ink-muted border border-line bg-panel rounded-full px-2 py-0.5">{spec.topics.length} topics</span>
+                            {taken && (
+                              <span className={`text-[11px] font-semibold border border-line bg-panel rounded-full px-2 py-0.5 ${scoreTone(taken.best)}`}>Best {taken.best}%</span>
+                            )}
+                          </div>
                         </div>
-                        <h3 className="text-ink font-semibold">{spec.domain.name} Master Test</h3>
-                        <p className="text-xs text-ink-muted mt-1 line-clamp-2">
-                          {spec.topics.map((t) => t.title).join(" · ")}
-                        </p>
-                        <div className="mt-3 flex items-center justify-between text-xs">
+                        <h3 className="relative mt-5 text-[17px] font-semibold text-ink">{spec.domain.name} Master Test</h3>
+                        <p className="relative mt-1.5 text-[13px] leading-relaxed text-ink-muted line-clamp-2">{spec.topics.map((t) => t.title).join(" · ")}</p>
+                        <div className="relative mt-auto pt-5 flex items-center justify-between gap-3">
                           {ready ? (
-                            <span className="text-ink-muted">
-                              {testsLeft} of {remaining?.total ?? MASTER_ATTEMPTS} tests left
-                              {taken && <span className="text-success"> · best {taken.best}%</span>}
+                            <span className="flex items-center gap-2 text-[12px] text-ink-muted" title={`${testsLeft} of ${total} tests left`}>
+                              <span className="flex gap-1" aria-hidden>
+                                {Array.from({ length: total }, (_, i) => (
+                                  <span key={i} className={`w-2 h-2 rounded-full ${i < total - testsLeft ? "bg-ink/20" : "bg-primary"}`} />
+                                ))}
+                              </span>
+                              {testsLeft} of {total} left
                             </span>
                           ) : (
-                            <span className="text-ink-soft">Not available yet</span>
+                            <span className="text-[12px] text-ink-soft">Not available yet</span>
                           )}
-                          {ready && <span className={meta.text}>{testsLeft === 0 ? "View →" : "Start →"}</span>}
+                          {ready && (
+                            <span className="inline-flex items-center h-9 px-4 rounded-full bg-primary text-on-solid text-[13px] font-semibold group-hover:bg-primary-hover transition-colors">
+                              {testsLeft === 0 ? "View results" : taken ? "Retake" : "Start"}
+                            </span>
+                          )}
                         </div>
                       </>
                     );
+                    const cls = "group relative flex flex-col min-h-[230px] rounded-card border border-line bg-panel p-5 overflow-hidden transition-all";
                     return ready ? (
                       <Link
                         key={spec.key}
                         href={`/learning-paths/${path.id}/master/${spec.domainSlug}`}
-                        className="rounded-card border border-line hover:border-primary/40 bg-subtle p-5 transition-colors"
+                        className={`${cls} hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm`}
                       >
-                        {card}
+                        {body}
                       </Link>
                     ) : (
-                      <div key={spec.key} className="rounded-card border border-line bg-subtle p-5 opacity-70">
-                        {card}
+                      <div key={spec.key} className={`${cls} opacity-70`}>
+                        {body}
                       </div>
                     );
                   })}
@@ -132,13 +154,6 @@ export default async function TestsPage() {
             </section>
           );
         })}
-      </div>
-
-      <div className="mt-12 pt-8 border-t border-line">
-        <p className="text-ink-muted text-sm mb-3">Want to review a topic first?</p>
-        <Link href="/learning-paths" className="text-primary hover:text-primary text-sm transition-colors">
-          ← Back to Learning Paths
-        </Link>
       </div>
     </div>
   );

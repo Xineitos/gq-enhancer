@@ -1,0 +1,130 @@
+[
+  {
+    "takeaways": [
+      "Delegates let you pass behaviour around as a value.",
+      "Events let a component announce something without knowing who's listening.",
+      "LINQ's `Where` and `Select` take delegates — you use them constantly."
+    ],
+    "check": {
+      "q": "Email, analytics and inventory all react to `PaymentCompleted`. Does the payment code need to know about them?",
+      "a": "No — each subscribes to the event, so the publisher stays unaware of its listeners."
+    },
+    "context": [
+      {
+        "term": "Decoupled",
+        "explain": "Two components are decoupled when one doesn't depend on the details of the other. You can add, remove or change a listener without touching the code that raises the event.",
+        "code": "var shop = new Shop();\nshop.Sold += item => Console.WriteLine($\"Email: {item}\");\nshop.Sold += item => Console.WriteLine($\"Stock: {item}\");   // added without editing Shop\nshop.Sell(\"lamp\");   // Email: lamp, Stock: lamp\n\nclass Shop\n{\n    public event Action<string>? Sold;\n\n    public void Sell(string item)\n    {\n        Sold?.Invoke(item);   // Shop doesn't know who's listening\n    }\n}"
+      },
+      {
+        "term": "Subscribe",
+        "explain": "To register a method to be called whenever an event happens. In C# you subscribe with `+=` and stop listening with `-=`.",
+        "code": "Action<string>? onAlert = null;\nonAlert += msg => Console.WriteLine($\"Got: {msg}\");   // subscribe\nonAlert?.Invoke(\"disk full\");   // Got: disk full"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A delegate is a type-safe reference to a method with a specific signature.",
+      "`Action` returns `void`; `Func`'s last type is the return type; `Predicate<T>` returns `bool`.",
+      "Lambdas and method groups can be assigned to delegates."
+    ],
+    "check": {
+      "q": "What does `Func<string, int>` take and return?",
+      "a": "It takes a `string` and returns an `int` — the last type parameter is always the return type."
+    },
+    "context": [
+      {
+        "term": "Signature",
+        "explain": "A method's parameter types and return type. A delegate only accepts methods whose signature matches — `Func<int, int, int>` needs two `int` inputs and an `int` result.",
+        "code": "Func<int, int, int> op = Multiply;   // matches: (int, int) -> int\nConsole.WriteLine(op(4, 5));   // 20\n\n// Func<int, int, int> bad = Shout;  // compile error: wrong signature\n\nint Multiply(int a, int b) => a * b;\nstring Shout(string s) => s.ToUpper();"
+      },
+      {
+        "term": "Lambda",
+        "explain": "A short, unnamed function written inline with `=>`: inputs on the left, the result on the right. `n => n * 2` means \"take `n`, give back `n * 2`\".",
+        "code": "Func<int, int> twice = n => n * 2;\nFunc<int, int, int> add = (a, b) => a + b;\n\nConsole.WriteLine(twice(5));    // 10\nConsole.WriteLine(add(2, 3));   // 5"
+      },
+      {
+        "term": "Method group",
+        "explain": "Using a method's name without brackets, like `IsEven` instead of `IsEven(4)`. It refers to the method itself, so you can hand it to a delegate instead of writing a lambda.",
+        "code": "var numbers = new List<int> { 1, 2, 3, 4 };\nvar evens = numbers.Where(IsEven);   // method group — no ( )\nConsole.WriteLine(string.Join(\",\", evens));   // 2,4\n\nbool IsEven(int n) => n % 2 == 0;"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`+=` adds a method to a delegate's invocation list; `-=` removes one.",
+      "Invoking it calls every method in the order they were added.",
+      "With a return value, you only get the last method's result."
+    ],
+    "check": {
+      "q": "`Func<int> f = () => 1; f += () => 2;` — what does `f()` return?",
+      "a": "`2`. Both run, but a multicast delegate returns only the last method's result."
+    },
+    "watchOut": "Invoking a `null` delegate throws — use `?.Invoke()` when it might be empty.",
+    "context": [
+      {
+        "term": "Invocation list",
+        "explain": "The ordered list of methods a delegate will call. `GetInvocationList()` shows it; an empty delegate is simply `null`.",
+        "code": "Action a = () => Console.WriteLine(\"one\");\na += () => Console.WriteLine(\"two\");\nConsole.WriteLine(a.GetInvocationList().Length);   // 2\na();   // one, two"
+      },
+      {
+        "term": "Invoke",
+        "explain": "To call a delegate — run the methods it holds. `notify()` and `notify.Invoke()` do the same thing; the `.Invoke` form is needed with `?.` to skip the call when the delegate is `null`.",
+        "code": "Action<string>? log = null;\nlog?.Invoke(\"ignored\");   // log is null — nothing happens\n\nlog = msg => Console.WriteLine(msg);\nlog.Invoke(\"hello\");      // hello\nlog(\"hi\");                // hi — same thing"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`event` lets outside code only subscribe and unsubscribe.",
+      "Only the declaring class can raise the event or replace its subscribers.",
+      "Standard pattern: `EventHandler<TEventArgs>`, a sender and data, raised via `protected virtual OnXxx`."
+    ],
+    "check": {
+      "q": "Outside `PaymentService`, can code write `payments.PaymentCompleted = null;`?",
+      "a": "No — compile error. An event only allows `+=` and `-=` from outside its class."
+    },
+    "watchOut": "A public delegate field instead of an `event` lets any caller wipe or raise it.",
+    "context": [
+      {
+        "term": "Raise an event",
+        "explain": "To fire it — calling every subscribed handler. The class does this when the thing happens, usually with `Event?.Invoke(this, args)`.",
+        "code": "var door = new Door();\ndoor.Opened += (s, e) => Console.WriteLine(\"Light on\");\ndoor.Open();   // Light on\n\nclass Door\n{\n    public event EventHandler? Opened;\n\n    public void Open()\n    {\n        Opened?.Invoke(this, EventArgs.Empty);   // raise it\n    }\n}"
+      },
+      {
+        "term": "`sender` and `EventArgs`",
+        "explain": "The two arguments of a standard handler. `sender` is the object that raised the event; the `EventArgs` subclass carries the details, like an order ID and amount.",
+        "code": "var t = new Thermostat();\nt.TooHot += (sender, e) => Console.WriteLine($\"{e.Degrees} from {sender}\");\nt.Read(31);   // 31 from Thermostat\n\nclass HeatArgs : EventArgs\n{\n    public int Degrees { get; init; }\n}\n\nclass Thermostat\n{\n    public event EventHandler<HeatArgs>? TooHot;\n    public void Read(int d) => TooHot?.Invoke(this, new HeatArgs { Degrees = d });\n}"
+      },
+      {
+        "term": "`protected virtual`",
+        "explain": "`protected` means only this class and classes that inherit from it can call the method. `virtual` means a subclass may override it — for example to add logging before the event is raised.",
+        "code": "new LoudAlarm().Trigger();   // LOUD, then ring\n\nclass Alarm\n{\n    public void Trigger() => OnRing();\n    protected virtual void OnRing() => Console.WriteLine(\"ring\");\n}\n\nclass LoudAlarm : Alarm\n{\n    protected override void OnRing()\n    {\n        Console.WriteLine(\"LOUD\");\n        base.OnRing();\n    }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An unremoved subscriber is kept alive by the publisher — a memory leak.",
+      "`-=` with a new lambda removes nothing; keep a reference to the handler.",
+      "A throwing subscriber stops the rest; raising with no null check throws."
+    ],
+    "check": {
+      "q": "Why does `-= (s, e) => Console.WriteLine(e.OrderId)` not unsubscribe an identical lambda added earlier?",
+      "a": "Each lambda is a new delegate instance; `-=` only removes the exact instance that was added."
+    },
+    "watchOut": "Short-lived objects subscribed to a long-lived publisher's event never get garbage collected until they unsubscribe.",
+    "context": [
+      {
+        "term": "Memory leak",
+        "explain": "Memory that stays in use after it's no longer needed. The garbage collector can't free an object while something still refers to it — and a publisher's event holds a reference to every subscriber.",
+        "code": "var publisher = new Clock();   // lives for the whole app\nfor (int i = 0; i < 3; i++)\n{\n    var screen = new Screen();\n    publisher.Tick += screen.Refresh;   // never removed\n}\nConsole.WriteLine(publisher.Count);   // 3 — Tick still keeps all 3 screens alive\n\nclass Clock\n{\n    public event Action? Tick;\n    public int Count => Tick?.GetInvocationList().Length ?? 0;\n}\n\nclass Screen\n{\n    public void Refresh() => Console.WriteLine(\"redraw\");\n}"
+      },
+      {
+        "term": "Delegate instance",
+        "explain": "Each time a lambda expression runs, it can produce a separate delegate object. Two lambdas with identical code are not the same instance, so `-=` can't match one against the other.",
+        "code": "Action a = () => Console.WriteLine(\"hi\");\nAction b = () => Console.WriteLine(\"hi\");\nConsole.WriteLine(a == b);   // False — different instances\n\nAction c = a;\nConsole.WriteLine(a == c);   // True — same instance"
+      }
+    ]
+  }
+]

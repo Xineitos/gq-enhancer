@@ -1,0 +1,146 @@
+[
+  {
+    "takeaways": [
+      "Server time is often under 20% of what users wait for.",
+      "The rest is the browser downloading, parsing, running JavaScript and rendering.",
+      "Protocol-level tools like JMeter can't see that part."
+    ],
+    "check": {
+      "q": "JMeter shows 300 ms responses, but users say the page takes 4 seconds. Where did the other 3.7 seconds go?",
+      "a": "Into the browser: downloading, parsing, running JavaScript and rendering, none of which JMeter does."
+    },
+    "context": [
+      {
+        "term": "Rendering",
+        "explain": "The browser's work of turning HTML, CSS and images into the page you see: laying out every element and painting the pixels. Heavy pages and scripts make it slow.",
+        "example": "The server sends a product page's HTML in 300 ms. The browser then fetches 2 MB of images and scripts, runs the scripts and lays out the page. The product photo finally appears at 2.8 s."
+      },
+      {
+        "term": "Third-party tag",
+        "explain": "A script from another company added to your page, such as analytics, ads, chat widgets or marketing trackers. It runs in your users' browsers, so a slow one slows your page.",
+        "example": "A marketing team adds a tracking script. It downloads 400 KB from another server and runs for 2 seconds before the page responds to clicks. Server times are unchanged, so only a browser-side test such as Lighthouse shows it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Lighthouse runs from Chrome DevTools or the command line.",
+      "Good: LCP under 2.5 s, INP under 200 ms, CLS under 0.1.",
+      "Also watch TTFB, FCP and Total Blocking Time."
+    ],
+    "check": {
+      "q": "A page scores LCP 3.1 s, INP 150 ms and CLS 0.05. Which Core Web Vital needs work?",
+      "a": "LCP. It's over the 2.5 s good limit; INP and CLS are both within theirs."
+    },
+    "context": [
+      {
+        "term": "LCP, INP and CLS",
+        "explain": "LCP: when the biggest thing on screen (often the main image or heading) has appeared. INP: how quickly the page reacts visibly after a click or key press. CLS: how much the layout jumps around while loading.",
+        "code": "limits = {\"LCP_s\": 2.5, \"INP_ms\": 200, \"CLS\": 0.1}\npage = {\"LCP_s\": 3.1, \"INP_ms\": 150, \"CLS\": 0.05}\n\nfor k in limits:\n    print(k, \"good\" if page[k] <= limits[k] else \"needs work\")\n# LCP_s needs work\n# INP_ms good\n# CLS good"
+      },
+      {
+        "term": "TTFB, FCP and TBT",
+        "explain": "TTFB (time to first byte): how long until the server's reply starts arriving. FCP (first contentful paint): when anything first appears. TBT (total blocking time): how long scripts kept the page from responding to input while it loaded.",
+        "example": "A page shows TTFB 0.3 s, FCP 1.1 s and LCP 2.9 s, with TBT 900 ms. The server is quick; the delay is in the browser, mostly scripts blocking the page for nearly a second."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Compress and resize images; lazy load what's below the fold.",
+      "Cache headers and a CDN cut repeat and distant downloads.",
+      "Minify, split and defer JavaScript, and reduce third-party tags."
+    ],
+    "check": {
+      "q": "The hero image is a 4 MB photo shown at 800 pixels wide. Which of the listed fixes apply?",
+      "a": "Compress and resize it, then serve it with cache headers, ideally from a CDN."
+    },
+    "context": [
+      {
+        "term": "CDN (content delivery network)",
+        "explain": "A network of servers around the world that keep copies of your static files (images, scripts). Users download from the nearest one, which is faster and takes load off your own servers.",
+        "example": "Your server is in Frankfurt. A user in Sydney downloads images from it at about 300 ms per round trip. With a CDN, the same images come from a Sydney server at about 20 ms."
+      },
+      {
+        "term": "Lazy loading (below the fold)",
+        "explain": "\"Below the fold\" means further down the page than the screen first shows. Lazy loading waits to download those images until the user scrolls near them, so the visible part loads first.",
+        "code": "<img src=\"hero.jpg\" alt=\"Hero\">\n<img src=\"review-1.jpg\" alt=\"Review\" loading=\"lazy\">\n<img src=\"review-2.jpg\" alt=\"Review\" loading=\"lazy\">"
+      },
+      {
+        "term": "Cache headers",
+        "explain": "Response headers that tell the browser how long it may reuse a file without downloading it again. Files that rarely change can be cached for a long time.",
+        "code": "HTTP/1.1 200 OK\nContent-Type: image/png\nCache-Control: public, max-age=86400\n# the browser reuses logo.png for 86,400 s (1 day) without asking again"
+      },
+      {
+        "term": "Minify and split bundles",
+        "explain": "Minifying strips spaces, comments and long names from code so files are smaller. Splitting breaks one huge JavaScript file into pieces, so each page downloads only what it needs.",
+        "example": "One 1.2 MB app.js loads on every page. After minifying it's 700 KB; after splitting, the home page needs only a 180 KB piece, and the checkout code loads only on checkout."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The WebDriver Sampler drives a real browser with Selenium inside JMeter.",
+      "A few browser users alongside hundreds of protocol users measure real page time.",
+      "Newer plugin versions support Groovy; older ones use JavaScript."
+    ],
+    "check": {
+      "q": "Why run only a few WebDriver users rather than hundreds?",
+      "a": "Each one is a real browser, which is heavy. A few give real page times; the protocol users create the load."
+    },
+    "context": [
+      {
+        "term": "Selenium",
+        "explain": "A tool that controls a real web browser from code: open pages, click, type, read the screen. It's best known for automated UI testing; the WebDriver Sampler borrows it to time real page loads.",
+        "example": "A script opens Chrome, goes to the shop, clicks the first product card and waits for its page. Each run takes about 2 s of real browser time and uses far more CPU and memory than one JMeter protocol user."
+      },
+      {
+        "term": "`sampleStart()` and `sampleEnd()`",
+        "explain": "These mark where the timer starts and stops for the WebDriver sample. Only the steps between them count towards the reported time.",
+        "code": "WDS.browser.get(\"http://localhost:3000/login\")   // not timed\nWDS.sampleResult.sampleStart()                     // timer starts\nWDS.browser.findElement(By.cssSelector(\"mat-card\")).click()\nWDS.sampleResult.sampleEnd()                       // timer stops\n// reported time = just the click and the page it opens"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Some apps report server-side timings in a Server-Timing header.",
+      "A JSR223 PostProcessor can read it with a regex.",
+      "That gives database time per request, logged by label."
+    ],
+    "check": {
+      "q": "The header is `Server-Timing: cache;dur=2, db;dur=340`. What does the script log?",
+      "a": "The sample label then \"db time 340 ms\". The regex finds `db;dur=` and captures 340."
+    },
+    "context": [
+      {
+        "term": "Server-Timing header",
+        "explain": "A standard response header where the server reports how long parts of its work took, each as a name and a duration in milliseconds. Browsers' DevTools show it too.",
+        "code": "HTTP/1.1 200 OK\nContent-Type: application/json\nServer-Timing: cache;dur=2, db;dur=340, app;dur=95\n# cache 2 ms, database 340 ms, application code 95 ms"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Run Lighthouse with no load and record LCP and Total Blocking Time.",
+      "Run it again during the 100-user step and compare.",
+      "Compare 2 WebDriver users' page time with protocol-level time."
+    ],
+    "check": {
+      "q": "LCP is 1.8 s with no load and 4.2 s during the 100-user step. What does that tell you?",
+      "a": "Server load is hurting what users see: LCP goes from good to well past the 2.5 s limit."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Server-side: producing the response under load. Client-side: what the browser does after.",
+      "JMeter can look fast because it doesn't render or run JavaScript.",
+      "Core Web Vitals: LCP under 2.5 s, INP under 200 ms, CLS under 0.1."
+    ],
+    "check": {
+      "q": "Server p95 is 300 ms, yet users report 4-second pages. Which tools help you measure what they see?",
+      "a": "Lighthouse for Core Web Vitals, or a WebDriver Sampler for real browser time under load."
+    },
+    "context": []
+  }
+]

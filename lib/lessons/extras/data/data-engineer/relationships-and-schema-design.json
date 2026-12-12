@@ -1,0 +1,166 @@
+[
+  {
+    "takeaways": [
+      "A Power BI report is only as good as its model.",
+      "A clean star schema gives fast reports and trustworthy numbers.",
+      "Tangled models produce wrong totals that nobody notices."
+    ],
+    "check": {
+      "q": "A fact table has both an order date and a ship date. How can one Date table serve both?",
+      "a": "One relationship is active, the other inactive — and measures switch to it when needed."
+    },
+    "context": [
+      {
+        "term": "Power BI",
+        "explain": "Microsoft's reporting tool. You load data into a model of related tables, then build charts and dashboards on top. The model decides how filters and totals behave.",
+        "example": "A sales manager clicks \"2024\" and \"Bikes\" in a report. Power BI uses the model's relationships to filter the Sales table to just 2024 bike sales and shows a total of £1.2m."
+      },
+      {
+        "term": "Slice",
+        "explain": "To break a number down or filter it by some attribute — by month, by region, by product. Dimensions are what you slice by.",
+        "example": "Total sales are £10m. Sliced by store: London £4m, Leeds £3m, Bristol £3m. Sliced by month instead: January £0.7m, February £0.9m, and so on."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Fact tables hold numeric events plus foreign keys.",
+      "Dimension tables hold descriptive attributes like product name.",
+      "Power BI works best with a star; flatten snowflakes in Power Query."
+    ],
+    "check": {
+      "q": "Product links to Subcategory, which links to Category. Star or snowflake?",
+      "a": "Snowflake — the dimension is normalised into sub-tables. Flatten it into one Product table for a star."
+    },
+    "context": [
+      {
+        "term": "Foreign key",
+        "explain": "A column in one table that holds the ID of a row in another table, linking the two. In a star schema the fact table holds a foreign key to each dimension.",
+        "code": "products = {7: \"Road Bike\", 9: \"Helmet\"}           # dimension: key -> name\nsales = [{\"ProductKey\": 7, \"Amount\": 900},          # fact rows hold the key\n         {\"ProductKey\": 9, \"Amount\": 40}]\n\nfor s in sales:\n    print(products[s[\"ProductKey\"]], s[\"Amount\"])\n# Road Bike 900\n# Helmet 40"
+      },
+      {
+        "term": "Normalise",
+        "explain": "Splitting data into separate tables so each fact is stored once. It saves duplication but adds joins — which slows Power BI down, so flatten for reporting.",
+        "example": "Normalised: Product (Road Bike, SubcatID 3) → Subcategory (3, Bikes, CatID 1) → Category (1, Cycling). Flattened: one Product row reading Road Bike | Bikes | Cycling. Same information, two fewer tables to join."
+      },
+      {
+        "term": "Join",
+        "explain": "Combining rows from two tables by matching a key column. Each extra table between a filter and the facts is one more join for the engine to do.",
+        "code": "subcats = {3: \"Bikes\"}\nproducts = {7: {\"name\": \"Road Bike\", \"subcat\": 3}}\n\np = products[7]\nprint(p[\"name\"], \"->\", subcats[p[\"subcat\"]])  # Road Bike -> Bikes (one join)"
+      },
+      {
+        "term": "Power Query",
+        "explain": "The data-preparation tool inside Power BI where you clean and reshape tables before they load into the model, such as merging sub-tables into one dimension.",
+        "example": "In Power Query you merge Product with Subcategory and Category on their IDs, keep the name columns, and load one flat Product table. The model never sees the three separate tables."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "One-to-many is normal: one product, many sales rows.",
+      "The \"one\" side must have unique key values.",
+      "Prefer a bridge table over a direct many-to-many relationship."
+    ],
+    "check": {
+      "q": "Two tables have a one-to-one relationship. What does that usually suggest?",
+      "a": "They should probably be merged into one table."
+    },
+    "context": [
+      {
+        "term": "Cardinality",
+        "explain": "How many rows on each side of a relationship can match each other: one-to-one, one-to-many, or many-to-many.",
+        "example": "Each product (Road Bike, key 7) appears once in DimProduct, but key 7 appears in 3,000 FactSales rows — one-to-many. Each customer has exactly one loyalty card record — one-to-one."
+      },
+      {
+        "term": "Bridge table",
+        "explain": "A small table that sits between two tables with a many-to-many link, holding one row per pairing. It turns one confusing many-to-many into two clear one-to-many relationships.",
+        "example": "A bank account can have two holders, and a customer can hold three accounts. A bridge table AccountHolder lists (Account 101, Ana), (Account 101, Bo), (Account 205, Ana)... Customer → AccountHolder ← Account are both one-to-many."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Single direction: the dimension filters the fact table, not the reverse.",
+      "Bi-directional filters risk ambiguity, odd totals and slower queries.",
+      "Need it once? Use `CROSSFILTER` in that measure, not on the model."
+    ],
+    "check": {
+      "q": "With a single-direction relationship, does filtering FactSales filter DimCustomer?",
+      "a": "No — filters flow from the dimension (one side) to the fact (many side) only."
+    },
+    "context": [
+      {
+        "term": "Filter direction",
+        "explain": "Which way a filter travels along a relationship. Normally picking a value in a dimension narrows the fact rows; the fact table doesn't narrow the dimension back.",
+        "example": "Picking Category = Helmets filters FactSales to helmet sales. But a visual listing customers still shows all 5,000 customers, not just the 800 who bought helmets — unless the filter can flow back from FactSales to DimCustomer."
+      },
+      {
+        "term": "DAX measure",
+        "explain": "A named formula written in DAX (Power BI's formula language) that calculates a value, like a total or a count, based on whatever filters the report applies.",
+        "code": "Total Sales = SUM(FactSales[Amount])\n-- Shows £10m overall, £4m when the report is filtered to London"
+      },
+      {
+        "term": "`DISTINCTCOUNT`",
+        "explain": "A DAX function that counts unique values in a column, ignoring repeats.",
+        "code": "orders = [\"ana\", \"bo\", \"ana\", \"cy\", \"bo\"]   # customer per order\nprint(len(orders))        # 5 orders\nprint(len(set(orders)))   # 3 -> what DISTINCTCOUNT returns"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Only one active relationship may exist along any path between two tables.",
+      "Extra date links are inactive; `USERELATIONSHIP` switches one on in a measure.",
+      "Ambiguity means more than one active filter path between two tables."
+    ],
+    "check": {
+      "q": "`OrderDate` is active; `ShipDate` is inactive. What does a plain `SUM(FactSales[Amount])` by month use?",
+      "a": "Order date — only the active relationship applies unless `USERELATIONSHIP` is used."
+    },
+    "context": [
+      {
+        "term": "Active vs inactive relationship",
+        "explain": "An active relationship (solid line) is used automatically by every calculation. An inactive one (dotted line) exists but is ignored unless a measure explicitly turns it on.",
+        "example": "An order placed on 30 January and shipped on 2 February is £100. By order date (active) it counts in January. The Sales by Ship Date measure uses the inactive link and counts it in February."
+      },
+      {
+        "term": "Filter path",
+        "explain": "The chain of relationships a filter follows from one table to another. If there are two routes, Power BI can't know which to use, so it blocks one.",
+        "example": "Store → FactSales and also Store → Region → FactSales. Filtering Store = Leeds could reach the sales via either route, possibly giving different answers — that's ambiguity."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Mark a contiguous Date table, one row per day, for time intelligence.",
+      "Cut unused columns, use integer keys, split timestamps into date and time.",
+      "Import for speed; DirectQuery only for real-time or very large data."
+    ],
+    "check": {
+      "q": "A report shows a \"(Blank)\" row in its product breakdown. What's the usual cause?",
+      "a": "Fact rows whose product key has no matching row in the dimension."
+    },
+    "watchOut": "Auto date/time creates hidden date tables that bloat the model — use your own Date table.",
+    "context": [
+      {
+        "term": "Time intelligence",
+        "explain": "Calculations that compare periods — year-to-date, same month last year, rolling 12 months. They need a complete Date table to work correctly.",
+        "example": "Sales YTD on 15 March adds up every day from 1 January to 15 March. If the Date table is missing 2–8 February, those days' sales are silently left out."
+      },
+      {
+        "term": "Surrogate key",
+        "explain": "A simple made-up ID (usually an integer) used as a table's key instead of a natural value like a long product code. Integers compress better and join faster.",
+        "example": "Instead of joining on \"BIKE-ROAD-CARBON-2024-RED-56CM\", DimProduct gets ProductKey 7 and FactSales stores 7 in every matching row — much smaller across millions of rows."
+      },
+      {
+        "term": "High cardinality column",
+        "explain": "A column with a huge number of different values. Power BI compresses repeated values well, so a column where almost every value is unique takes a lot of memory.",
+        "example": "A timestamp to the second over a year has up to 31,536,000 different values. Split it into Date (365 values) and Time (86,400 values) and each column compresses far better."
+      },
+      {
+        "term": "Import vs DirectQuery",
+        "explain": "Import copies the data into Power BI's fast in-memory engine on a refresh schedule. DirectQuery leaves data in the source and queries it live on every click — always current, but slower.",
+        "example": "A sales model refreshed at 6am with Import answers clicks in milliseconds but shows nothing after 6am. A DirectQuery stock-level report shows the warehouse count as of this second, but each click waits for the database."
+      }
+    ]
+  }
+]

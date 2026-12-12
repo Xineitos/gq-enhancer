@@ -1,0 +1,153 @@
+[
+  {
+    "takeaways": [
+      "Not every workload fits a function: long-running APIs and full OS control need more.",
+      "App Service vs VMs affects cost, reliability and maintenance effort.",
+      "Deployment slots let you release new versions with zero downtime."
+    ],
+    "check": {
+      "q": "A legacy ETL tool needs a specific operating system and drivers. App Service or a VM?",
+      "a": "A VM — it gives full control of the operating system and installed drivers."
+    },
+    "context": [
+      {
+        "term": "API",
+        "explain": "An Application Programming Interface: a set of addresses other programs call to get or send data, instead of a person clicking through a website.",
+        "example": "The finance team's dashboard calls GET https://data-api-prod.azurewebsites.net/sales?month=2024-05 and receives the curated May sales figures as JSON. No one opens the lake directly."
+      },
+      {
+        "term": "ETL",
+        "explain": "Extract, Transform, Load: pull data out of a source, reshape or clean it, then load it into a destination such as a warehouse. It's the core of most data pipelines.",
+        "example": "Extract: read yesterday's 40,000 orders from the shop database. Transform: drop test orders and convert prices to GBP. Load: insert the remaining 39,800 rows into the sales table in the warehouse."
+      },
+      {
+        "term": "Zero downtime",
+        "explain": "Releasing a new version without any moment where users get errors or a \"site unavailable\" page.",
+        "example": "Version 2 of the data API goes live at 11:00 while 30 dashboards are calling it. Every request before 11:00 hits version 1, every request after hits version 2, and none fail during the switch."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "App Service runs web apps and APIs on a managed platform; no OS patching.",
+      "The App Service plan sets region, tier and instance size.",
+      "Several apps can share one plan — and its cost."
+    ],
+    "check": {
+      "q": "You need deployment slots and autoscale. What's the lowest tier that has them?",
+      "a": "Standard — slots and autoscale start there."
+    },
+    "context": [
+      {
+        "term": "Managed platform (PaaS)",
+        "explain": "Platform as a Service: the provider runs the servers, operating system and runtime; you only deploy your code. You trade some control for much less maintenance.",
+        "example": "A security patch for Linux is released. On App Service, Microsoft applies it for you. On your own VM, you have to schedule the update, reboot, and check the app still works."
+      },
+      {
+        "term": "Instance / SKU",
+        "explain": "An instance is one machine running your app. The SKU (like `P1v3`) is the product code for a tier and size, which sets its CPU, memory and price.",
+        "example": "Plan plan-data-api uses SKU P1v3 with 2 instances. Both data-api-prod and a second small app run on those same 2 machines, so you pay for 2 P1v3 instances in total, not per app."
+      },
+      {
+        "term": "Runtime",
+        "explain": "The language environment your code runs in, such as Python 3.12 or Node 20. App Service installs and maintains it; you choose which one.",
+        "code": "import sys\nprint(sys.version_info[:2])  # e.g. (3, 12) -> the Python runtime in use"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Scale up = a bigger instance; scale out = more instances.",
+      "Autoscale adds or removes instances based on metrics like CPU.",
+      "Always set a minimum, maximum and cooldown to prevent flapping."
+    ],
+    "check": {
+      "q": "With the rule \"add one when CPU > 70% for 10 minutes\", min 2 and max 6, how many instances can CPU spikes ever create?",
+      "a": "At most 6 — the maximum caps scale-out however high CPU goes."
+    },
+    "context": [
+      {
+        "term": "Metric",
+        "explain": "A number measured regularly about a running system, like CPU percentage, memory used or requests per second. Autoscale rules watch metrics to decide when to act.",
+        "example": "Every minute Azure records the plan's average CPU: 45%, 52%, 78%, 81%... If the 10-minute average goes above 70%, the scale-out rule fires and adds an instance."
+      },
+      {
+        "term": "Flapping",
+        "explain": "Scaling out and back in again and again in quick succession, because each change immediately pushes the metric across the other threshold. It wastes money and destabilises the app.",
+        "example": "CPU is 72% so a third instance is added. Load spreads and CPU drops to 48%. Without a cooldown it's removed at once, CPU jumps back to 72%, and the cycle repeats every few minutes."
+      },
+      {
+        "term": "Cooldown",
+        "explain": "A waiting period after a scale action during which no further scaling happens, giving the metric time to settle.",
+        "example": "With a 10-minute cooldown, the third instance added at 14:00 stays until at least 14:10. By then CPU has steadied at 48%, so the app keeps 3 instances instead of bouncing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A slot is a live copy of your app with its own URL.",
+      "Deploy to staging, test it, then swap into production near-instantly.",
+      "Roll back by swapping again; slot settings stay with their slot."
+    ],
+    "check": {
+      "q": "After a swap, a bug appears in production. What's the fastest rollback?",
+      "a": "Swap again — the previous version is still sitting in the staging slot."
+    },
+    "watchOut": "Mark the staging database connection string as a slot setting, or it moves into production on swap.",
+    "context": [
+      {
+        "term": "Warm up",
+        "explain": "Sending a few requests to a freshly deployed app so it loads code, opens connections and fills caches before real users arrive. A cold app is slow on its first requests.",
+        "example": "Version 2 is deployed to staging. A script calls its /health and /sales endpoints a few times; the first call takes 4 seconds, the later ones 80 ms. Only then is it swapped into production."
+      },
+      {
+        "term": "Swap",
+        "explain": "Exchanging which version sits in which slot. Production gets the staging version and staging gets the old production version, so the old one is kept ready for rollback.",
+        "example": "Before: production runs v1, staging runs v2. After swap: production runs v2, staging runs v1. If v2 misbehaves, swapping again puts v1 back in production within seconds."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "VMs give full OS control — and you own patching, backups and security.",
+      "Scale Sets run many identical VMs with autoscale.",
+      "Deallocate to stop compute charges; stopping inside the OS keeps billing."
+    ],
+    "check": {
+      "q": "You shut a VM down from inside Windows. Are you still paying for its compute?",
+      "a": "Yes — only deallocating (portal stop or `az vm deallocate`) stops compute charges."
+    },
+    "watchOut": "Don't store credentials on a VM's disk — give it a managed identity.",
+    "context": [
+      {
+        "term": "Deallocate",
+        "explain": "Releasing the VM's hardware back to Azure. The disks are kept, so you can start it again, but you stop paying for CPU and memory. Disk storage is still billed.",
+        "example": "A D4s VM costs about £0.20 an hour to run. Shut down from inside Windows, it still reserves its hardware and is billed for compute. Deallocated, compute charges stop, though its disks keep being billed."
+      },
+      {
+        "term": "Driver",
+        "explain": "Software that lets a program or the operating system talk to a specific piece of hardware or another system, like a database. Legacy tools often need particular driver versions installed.",
+        "example": "An old ETL tool connects to an Oracle database only through Oracle's ODBC driver version 12. App Service doesn't let you install it, so the tool runs on a VM where you can."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Functions for short events, App Service for APIs, VMs for full OS control.",
+      "Large-scale data processing goes to Databricks, Synapse or Data Factory.",
+      "Scale out, not up, when the problem is concurrency."
+    ],
+    "check": {
+      "q": "An API slows down only when many users call it at once. Scale up or scale out?",
+      "a": "Scale out — the problem is concurrency, so more instances help more than a bigger one."
+    },
+    "watchOut": "Autoscale without a maximum can produce a surprise bill.",
+    "context": [
+      {
+        "term": "Concurrency",
+        "explain": "How many requests or tasks are being handled at the same time. A concurrency problem is about volume of simultaneous work, not how heavy each request is.",
+        "example": "Each API call takes 200 ms alone. At 9am, 500 dashboards refresh at once and calls queue up for 8 seconds. Adding instances spreads the 500 calls out; a bigger single instance still queues many of them."
+      }
+    ]
+  }
+]

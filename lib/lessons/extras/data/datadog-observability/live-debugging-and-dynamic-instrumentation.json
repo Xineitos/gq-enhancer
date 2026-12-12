@@ -1,0 +1,82 @@
+[
+  {
+    "takeaways": [
+      "Dynamic Instrumentation adds logs, spans and metrics to running Java code.",
+      "No redeploy and no restart are needed.",
+      "Use it when you need one more log line in production, right now."
+    ],
+    "check": {
+      "q": "Payments over $500 fail now and then, and a redeploy takes an hour. How do you see the arguments today?",
+      "a": "Add a log probe with Dynamic Instrumentation — it captures them in the running code without a restart."
+    },
+    "context": [
+      {
+        "term": "Redeploy",
+        "explain": "Building and releasing a new version of an app to production. It usually goes through review, build, tests and rollout, which can take an hour or more.",
+        "example": "To add one log line the normal way: edit code (5 min), review (20 min), build and test (25 min), roll out to 10 servers (15 min) — over an hour before you see a single log."
+      },
+      {
+        "term": "Intermittent",
+        "explain": "Happening only some of the time, with no obvious pattern. Intermittent bugs are hard to catch because you can't reproduce them on demand.",
+        "example": "3 out of every 1,000 payments fail, at random times. Running the payment once on your laptop works fine, so you need to observe the failures in production."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A probe is a temporary hook the tracer adds at a method or line.",
+      "Probe types: log, metric, span and span tag.",
+      "Link your Git repo and commit SHA so probes show real source lines."
+    ],
+    "check": {
+      "q": "You enabled Dynamic Instrumentation on the tracer but probes never activate. What else is required?",
+      "a": "Remote Configuration enabled on the Agent — both are needed."
+    },
+    "watchOut": "Redaction is on by default, but never set a probe to capture passwords or card data.",
+    "context": [
+      {
+        "term": "Commit SHA",
+        "explain": "The unique ID Git gives every commit — a long hexadecimal string. Telling Datadog the SHA lets it show the exact version of the source file that's running.",
+        "code": "git rev-parse HEAD\n# 3f9c2a7b1e8d4c6a9f0b2e5d7c1a3b4e6f8d0a2c\nexport DD_GIT_COMMIT_SHA=$(git rev-parse HEAD)"
+      },
+      {
+        "term": "Local variables (locals)",
+        "explain": "Variables created inside a method that exist only while it runs. A log probe can capture their values at that moment — normally invisible from outside.",
+        "code": "def charge(amount):\n    fee = round(amount * 0.03, 2)  # local variable\n    total = amount + fee           # another local\n    # a probe here would capture: amount=600, fee=18.0, total=618.0\n    return total\n\nprint(charge(600))  # 618.0"
+      },
+      {
+        "term": "Remote Configuration",
+        "explain": "An Agent feature that lets Datadog send settings changes to the Agent (and tracer) from the UI, without you editing files. Probes reach your running app this way.",
+        "example": "You click \"Create probe\" in the Datadog UI at 10:00. Remote Configuration delivers it to the Agent on your VM, which passes it to the Java tracer, and it's active within seconds."
+      },
+      {
+        "term": "Rate-limited",
+        "explain": "Capped at a maximum number of times per second. A probe on a busy method won't flood your logs or slow the app.",
+        "example": "A method runs 5,000 times a second. The log probe is limited to 1 snapshot per second, so you get 60 snapshots a minute, not 300,000."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Restart payment-service once with `-Ddd.dynamic.instrumentation.enabled=true`.",
+      "Add a log probe with the condition `amount > 500` to capture arguments.",
+      "Add a metric probe to count exceptions, then delete the probes."
+    ],
+    "check": {
+      "q": "With the condition `amount > 500`, which of these calls produce snapshots: 120, 500, 750?",
+      "a": "Only 750 — 500 isn't greater than 500."
+    },
+    "context": [
+      {
+        "term": "Snapshot",
+        "explain": "What a log probe records each time it fires: the values of arguments and variables at that exact moment, like a photo of the method's state.",
+        "example": "A call `pay(amount=750, currency=\"USD\")` hits the probe. The snapshot shows `amount = 750`, `currency = \"USD\"`, the time, and the trace it belongs to."
+      },
+      {
+        "term": "Probe condition",
+        "explain": "An expression that must be true for the probe to fire. It filters captures down to the cases you care about.",
+        "code": "calls = [120, 500, 750, 999]\nfor amount in calls:\n    if amount > 500:  # the probe condition\n        print(\"snapshot:\", amount)\n# snapshot: 750\n# snapshot: 999"
+      }
+    ]
+  }
+]

@@ -1,0 +1,169 @@
+[
+  {
+    "takeaways": [
+      "Code against a contract, so implementations can be swapped without changing callers.",
+      "Default methods let an interface grow without breaking the classes that implement it.",
+      "Lambdas only work because of functional interfaces."
+    ],
+    "check": {
+      "q": "The order service holds a `NotificationSender`. What changes inside it when you switch from email to SMS?",
+      "a": "Nothing — it still just calls `send()`; it's handed a different implementation."
+    },
+    "context": [
+      {
+        "term": "Implementation",
+        "explain": "A class that provides the real code for an interface's methods. `EmailSender` and `SmsSender` are two implementations of `NotificationSender`, and either can be used wherever a `NotificationSender` is expected.",
+        "code": "interface NotificationSender {\n    void send(String msg);\n}\nclass EmailSender implements NotificationSender {\n    @Override\n    public void send(String msg) {\n        System.out.println(\"Email: \" + msg);\n    }\n}\n\nclass SmsSender implements NotificationSender {\n    @Override\n    public void send(String msg) {\n        System.out.println(\"SMS: \" + msg);\n    }\n}\nNotificationSender sender = new SmsSender();   // swap freely\nsender.send(\"Order shipped\");                  // SMS: Order shipped"
+      },
+      {
+        "term": "Lambda",
+        "explain": "A short way to write a function inline, like `(a, b) -> a + b`: parameters on the left of `->`, the result on the right. Java turns it into an object that implements a functional interface such as `Comparator`.",
+        "code": "Comparator<String> byLength = (a, b) -> a.length() - b.length();\nList<String> names = new ArrayList<>(List.of(\"Christina\", \"Bo\", \"Ana\"));\nnames.sort(byLength);\nSystem.out.println(names); // [Bo, Ana, Christina]"
+      },
+      {
+        "term": "Backward compatibility",
+        "explain": "Changing something without breaking code that already uses it. Adding a plain abstract method to an interface breaks every class that implements it; adding a default method doesn't, because the method arrives with a working body.",
+        "code": "interface Shape {\n    double area();\n\n    default String describe() {   // added later — old classes still compile\n        return \"Area \" + area();\n    }\n}\n\nclass Square implements Shape {   // written before describe() existed\n    @Override\n    public double area() {\n        return 4.0;\n    }\n}\n\nSystem.out.println(new Square().describe()); // Area 4.0"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Interface methods without a body are implicitly `public abstract`.",
+      "Interface fields are implicitly `public static final` constants.",
+      "A class can implement many interfaces but must supply every abstract method."
+    ],
+    "check": {
+      "q": "Could `Circle` declare `double area()` without `public`?",
+      "a": "No — interface methods are `public`, and an implementation can't make access weaker."
+    },
+    "watchOut": "Missing even one abstract method is a compile error, unless the class itself is declared `abstract`.",
+    "context": [
+      {
+        "term": "Implicitly",
+        "explain": "Applied automatically even though you didn't write it. In an interface, `double area();` is treated exactly as `public abstract double area();`, and a field is treated as a `public static final` constant.",
+        "code": "interface Shape {\n    double PI = 3.14159;   // really: public static final double PI\n    double area();         // really: public abstract double area();\n}\n\nSystem.out.println(Shape.PI); // 3.14159\n// Shape.PI = 3;              // compile error: cannot assign a value to final variable PI"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A `default` method has a body inside the interface.",
+      "Implementing classes inherit it automatically and may override it.",
+      "Its main purpose: add behaviour without breaking existing implementations."
+    ],
+    "check": {
+      "q": "`English` never defines `greet()`. Why does `new English().greet()` work?",
+      "a": "It inherits the interface's `default greet()`, which calls `English`'s own `name()`."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Static interface methods are called on the interface: `Validator.notEmpty()`.",
+      "They aren't inherited — not callable on an instance or the implementing class.",
+      "Private interface methods (Java 9+) share helper code between default methods."
+    ],
+    "check": {
+      "q": "`class Email implements Validator`. Does `Email.notEmpty()` compile?",
+      "a": "No — static interface methods aren't inherited; you must call `Validator.notEmpty()`."
+    },
+    "context": [
+      {
+        "term": "Factory method",
+        "explain": "A method whose job is to create and return a ready-made object, so callers don't build it themselves. `Validator.notEmpty()` hands back a validator that's already set up.",
+        "code": "interface Validator {\n    boolean isValid(String s);\n\n    static Validator minLength(int n) {      // factory method\n        return s -> s.length() >= n;\n    }\n}\n\nValidator atLeast3 = Validator.minLength(3);\nSystem.out.println(atLeast3.isValid(\"ab\"));  // false\nSystem.out.println(atLeast3.isValid(\"abc\")); // true"
+      },
+      {
+        "term": "Helper method",
+        "explain": "A small method that does part of the job for other methods, so the same code isn't repeated. Making it `private` keeps it an internal detail that outside code can't call.",
+        "code": "interface Greeter {\n    default String hello(String name) {\n        return wrap(\"Hello \" + name);\n    }\n\n    default String bye(String name) {\n        return wrap(\"Bye \" + name);\n    }\n\n    private String wrap(String text) {   // shared helper, hidden from callers\n        return \"<\" + text + \">\";\n    }\n}\n\nclass Bot implements Greeter {\n}\n\nSystem.out.println(new Bot().hello(\"Ana\")); // <Hello Ana>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Two interfaces with the same default method force the class to override it.",
+      "Inside the override, `A.super.hello()` calls one interface's version.",
+      "A class's method beats an interface default; a more specific interface beats its parent."
+    ],
+    "check": {
+      "q": "`class C extends Base implements A`. `Base` has a public `hello()`; `A` has a default `hello()`. Which runs?",
+      "a": "`Base`'s — a method from a class always wins over an interface default."
+    },
+    "watchOut": "Without the override, class `C` won't compile — even if nothing ever calls `hello()`.",
+    "context": [
+      {
+        "term": "Diamond problem",
+        "explain": "The clash when a class inherits the same method from two parents and Java can't tell which one to use. It's named after the diamond shape the classes make when drawn as a diagram.",
+        "example": "Interface `Top` has two sub-interfaces, `A` and `B`, and each gives its own default `hello()`. Class `C` implements both. Drawn out, `Top` is at the top, `A` and `B` sit either side, and `C` is at the bottom — a diamond. Java can't pick between `A`'s and `B`'s `hello()`, so `C` must override it and choose."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A functional interface has exactly one abstract method.",
+      "Any functional interface can be implemented with a lambda or a method reference.",
+      "`java.util.function` supplies `Function`, `Predicate`, `Consumer`, `Supplier` and `BiFunction`."
+    ],
+    "check": {
+      "q": "An interface has one abstract method and two `default` methods. Can a lambda implement it?",
+      "a": "Yes — default and static methods don't count; only the single abstract method matters."
+    },
+    "watchOut": "Adding a second abstract method breaks every lambda for that interface — `@FunctionalInterface` catches it at compile time.",
+    "context": [
+      {
+        "term": "Method reference (`::`)",
+        "explain": "A shortcut for a lambda that only calls one existing method. `String::length` means the same as `s -> s.length()`.",
+        "code": "Function<String, Integer> viaLambda = s -> s.length();\nFunction<String, Integer> viaRef = String::length;\nSystem.out.println(viaLambda.apply(\"Java\")); // 4\nSystem.out.println(viaRef.apply(\"Java\"));    // 4\n\nList.of(\"a\", \"b\").forEach(System.out::println); // a, then b"
+      },
+      {
+        "term": "`Function`, `Predicate`, `Consumer`, `Supplier`",
+        "explain": "Ready-made functional interfaces. A `Function` takes a value and returns one; a `Predicate` takes a value and returns `true` or `false`; a `Consumer` takes a value and returns nothing; a `Supplier` takes nothing and returns a value.",
+        "code": "Function<Integer, Integer> doubleIt = n -> n * 2;\nPredicate<Integer> isEven = n -> n % 2 == 0;\nConsumer<String> shout = s -> System.out.println(s.toUpperCase());\nSupplier<String> greeting = () -> \"hi\";\n\nSystem.out.println(doubleIt.apply(4)); // 8\nSystem.out.println(isEven.test(7));    // false\nshout.accept(\"hey\");                   // HEY\nSystem.out.println(greeting.get());    // hi"
+      },
+      {
+        "term": "Type parameters like `<T, R>`",
+        "explain": "The letters in angle brackets are placeholders for types. In `Function<T, R>`, `T` is the input type and `R` the result type, so `Function<String, Integer>` takes a `String` and returns an `Integer`.",
+        "code": "Function<String, Integer> length = s -> s.length();          // String in, Integer out\nBiFunction<Integer, Integer, Integer> add = (a, b) -> a + b; // two in, one out\nSystem.out.println(length.apply(\"hello\")); // 5\nSystem.out.println(add.apply(2, 3));       // 5"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Interface: a capability unrelated classes share; a class can implement many.",
+      "Abstract class: shared state and constructor logic; a class can extend only one.",
+      "Interfaces have no instance fields or constructors; abstract classes can have both."
+    ],
+    "check": {
+      "q": "Every `Vehicle` subclass needs a `wheels` field set by a constructor. Interface or abstract class?",
+      "a": "Abstract class — interfaces can't have instance fields or constructors."
+    },
+    "context": [
+      {
+        "term": "`Comparable`, `Runnable`, `Serializable`",
+        "explain": "Built-in interfaces that each describe one capability: `Comparable` means \"can be put in order\", `Runnable` means \"can be run as a task\", `Serializable` means \"can be turned into bytes to save or send\". Unrelated classes like `String` and `Integer` share them.",
+        "code": "System.out.println(\"apple\".compareTo(\"banana\"));      // -1 — \"apple\" sorts first\nSystem.out.println(Integer.valueOf(5).compareTo(3)); // 1 — 5 is bigger\n\nRunnable task = () -> System.out.println(\"running\");\ntask.run();                                          // running"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Implementing an interface method without `public` is a compile error.",
+      "Interface constants are `static final`, so they can't be reassigned.",
+      "Static interface methods aren't callable through implementing classes; conflicting defaults force an override."
+    ],
+    "check": {
+      "q": "Why does `void speak() { }` in `Quiet` fail to compile?",
+      "a": "No modifier means package-private, which is weaker than the interface method's implicit `public`."
+    },
+    "watchOut": "You may leave out `public` in the interface, but never in the implementing class.",
+    "context": [
+      {
+        "term": "Weaker access",
+        "explain": "Access modifiers rank from most open to most closed: `public`, `protected`, package-private (no modifier), `private`. An implementing or overriding method may keep the same access or open it up, but never narrow it.",
+        "code": "interface Speaker {\n    void speak();          // implicitly public\n}\n\nclass Loud implements Speaker {\n    @Override\n    public void speak() {  // must stay public\n        System.out.println(\"HELLO\");\n    }\n}\n\nnew Loud().speak(); // HELLO"
+      }
+    ]
+  }
+]

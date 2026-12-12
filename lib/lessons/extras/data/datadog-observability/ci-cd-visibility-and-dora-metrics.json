@@ -1,0 +1,104 @@
+[
+  {
+    "takeaways": [
+      "Datadog can watch build pipelines and measure how fast and safely you ship.",
+      "CI Visibility finds the slow step; Test Optimization flags flaky tests.",
+      "DORA metrics answer \"are we shipping faster?\" with data."
+    ],
+    "check": {
+      "q": "A test fails one run in ten with no code change. What should Datadog call it, instead of blaming the last commit?",
+      "a": "Flaky — Test Optimization flags tests that pass and fail unpredictably."
+    },
+    "context": [
+      {
+        "term": "CI/CD pipeline",
+        "explain": "Continuous Integration / Continuous Delivery: an automated sequence that builds, tests and deploys code every time someone pushes a change.",
+        "example": "A developer pushes at 10:00. The pipeline compiles (2 min), runs tests (6 min), builds a JAR (1 min) and deploys to staging (3 min). By 10:12 the change is live in staging."
+      },
+      {
+        "term": "Flaky test",
+        "explain": "A test that sometimes passes and sometimes fails with the same code — often due to timing, ordering or network issues. It erodes trust in the test suite.",
+        "code": "import random\n\ndef flaky_test():\n    reply_ms = random.choice([200, 200, 200, 200, 200, 200, 200, 200, 200, 1200])\n    return reply_ms < 1000  # fails when the network is slow\n\nresults = [flaky_test() for _ in range(1000)]\nprint(results.count(False) > 0)  # True — fails ~1 run in 10, same code"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "CI Visibility shows every pipeline, job and step with duration and failure rate.",
+      "It works with GitHub Actions, GitLab, Jenkins and others.",
+      "Test Optimization tracks each test's results and flakiness across runs."
+    ],
+    "check": {
+      "q": "Builds take 25 minutes. What does CI Visibility let you find?",
+      "a": "Which step is slow — e.g. one integration step taking 18 of the 25 minutes."
+    },
+    "context": [
+      {
+        "term": "Pipeline, job and step",
+        "explain": "A pipeline is the whole run; it's made of jobs (groups of work, often in parallel); each job is made of steps (single commands).",
+        "code": "# GitHub Actions: 1 pipeline (workflow) → 1 job → 3 steps\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: mvn test\n      - run: mvn package"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Four DORA metrics: deployment frequency, lead time, change failure rate, time to restore.",
+      "Elite teams: deploy on demand, lead time under a day, restore under an hour.",
+      "Change failure rate needs both deployment events and incidents."
+    ],
+    "check": {
+      "q": "20 deploys this month; 3 caused incidents. What's the change failure rate, and is it in the elite range?",
+      "a": "15% (3 ÷ 20) — right at the top of the roughly 0 to 15% elite range."
+    },
+    "context": [
+      {
+        "term": "DORA",
+        "explain": "DevOps Research and Assessment — a research group that identified four metrics that best predict how well software teams deliver. They're now an industry standard.",
+        "example": "A team deploys 3 times a day, changes reach production 6 hours after commit, 5% of deploys cause incidents, and they recover in 40 minutes — elite on all four."
+      },
+      {
+        "term": "Lead time for changes",
+        "explain": "The time from a code commit until that change is running in production.",
+        "code": "from datetime import datetime\n\ncommitted = datetime(2026, 3, 2, 9, 30)\ndeployed = datetime(2026, 3, 2, 15, 0)\nprint(deployed - committed)  # 5:30:00 — under a day: elite"
+      },
+      {
+        "term": "Incident",
+        "explain": "An unplanned event that disrupts or degrades a service for users, tracked from start to recovery. Incident tools record when it began and ended.",
+        "example": "A deploy at 14:00 breaks login. An incident is opened at 14:05 and closed at 14:45 after a rollback — 40 minutes to restore, and the deploy counts as a change failure."
+      },
+      {
+        "term": "PagerDuty",
+        "explain": "A popular on-call and incident management tool that pages engineers and records incidents. Datadog can read its incidents to calculate DORA metrics.",
+        "example": "PagerDuty logs incident #482 from 03:10 to 03:55. Datadog pulls it in and counts 45 minutes toward time to restore service."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Add a GitHub Actions workflow that runs `mvn test` and builds a JAR.",
+      "Connect the repo under Software Delivery > CI Visibility.",
+      "Mark deployments with `datadog-ci dora deployment` to feed the DORA page."
+    ],
+    "check": {
+      "q": "Why put `DD_API_KEY` in repository secrets instead of the workflow file?",
+      "a": "The workflow file is committed and visible to anyone with repo access; secrets keep the key hidden."
+    },
+    "context": [
+      {
+        "term": "GitHub Actions workflow",
+        "explain": "A YAML file in `.github/workflows/` that tells GitHub what to run automatically — for example, on every push.",
+        "code": "# .github/workflows/build.yml\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: mvn test"
+      },
+      {
+        "term": "Repository secrets",
+        "explain": "Encrypted values stored in GitHub's repo settings and made available to workflows at runtime. Logs hide their values, so keys never appear in code.",
+        "code": "      - run: |\n          datadog-ci dora deployment --service order-service --env lab \\\n            --started-at $DEPLOY_START\n        env:\n          DD_API_KEY: ${{ secrets.DD_API_KEY }}"
+      },
+      {
+        "term": "JAR",
+        "explain": "Java ARchive: a single file bundling a Java app's compiled code (and often its libraries). `java -jar app.jar` runs it.",
+        "code": "mvn package                       # builds target/order-service.jar\njava -jar target/order-service.jar"
+      }
+    ]
+  }
+]

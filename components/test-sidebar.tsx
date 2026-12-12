@@ -1,5 +1,7 @@
 "use client";
 
+import { scrollGap, scrollPanel, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
+
 import Link from "next/link";
 
 /** State of each question for the navigator grid. */
@@ -19,7 +21,6 @@ interface Props {
 }
 
 // Gentle eased scroll (the native smooth scroll moves too fast over long distances).
-const HEADER_OFFSET = 96; // matches scroll-mt-24 under the sticky navbar
 let cancelScroll: (() => void) | null = null;
 
 function easeInOutCubic(t: number) {
@@ -29,13 +30,13 @@ function easeInOutCubic(t: number) {
 function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const start = window.scrollY;
-  const target = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+  const start = scrollTop();
+  const target = scrollYOf(el) - scrollGap();
   const distance = target - start;
   if (Math.abs(distance) < 2) return;
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    window.scrollTo(0, target);
+    scrollToY(target);
     return;
   }
 
@@ -61,7 +62,7 @@ function scrollToId(id: string) {
   const step = (now: number) => {
     if (startTime === null) startTime = now;
     const t = Math.min(1, (now - startTime) / duration);
-    window.scrollTo(0, start + distance * easeInOutCubic(t));
+    scrollToY(start + distance * easeInOutCubic(t));
     if (t < 1) frame = requestAnimationFrame(step);
     else stop();
   };
@@ -70,7 +71,8 @@ function scrollToId(id: string) {
 
 /** The first wrong question below the one currently at the top of the screen (wraps to the first). */
 function nextMistake(mistakes: number[]): number {
-  const line = HEADER_OFFSET + 8;
+  const panel = scrollPanel();
+  const line = (panel ? panel.getBoundingClientRect().top : 0) + scrollGap() + 8;
   const next = mistakes.find((i) => (document.getElementById(`q-${i}`)?.getBoundingClientRect().top ?? 0) > line);
   return next ?? mistakes[0];
 }

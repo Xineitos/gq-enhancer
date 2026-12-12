@@ -1,0 +1,150 @@
+[
+  {
+    "takeaways": [
+      "A JMeter script is a tree of elements.",
+      "Where an element sits in the tree changes what it affects.",
+      "The run order of timers, pre-processors and assertions is a classic interview question."
+    ],
+    "check": {
+      "q": "A timer meant for one request is placed under the Thread Group instead. What happens to the test?",
+      "a": "It delays every request in the group, not just one, so throughput can drop sharply (the lesson's example: it halves)."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "JMeter sends protocol-level requests: HTTP, JDBC, JMS, FTP and more.",
+      "It doesn't render pages or run JavaScript, so browser time isn't measured.",
+      "Each virtual user is one Java thread."
+    ],
+    "check": {
+      "q": "A page's JavaScript takes 2 seconds to run in the browser. Is that included in JMeter's response time?",
+      "a": "No. JMeter only sends the requests and times the responses; it never runs JavaScript or draws the page."
+    },
+    "context": [
+      {
+        "term": "Thread",
+        "explain": "A thread is one independent line of work inside a running program. A program can run many threads at once. JMeter gives each virtual user its own thread, so 100 users means 100 threads in one Java process.",
+        "example": "With 3 threads, user 1 can be waiting for the login page while user 2 is searching and user 3 is paying. All three run at the same time inside the same JMeter program."
+      },
+      {
+        "term": "JDBC, JMS, FTP",
+        "explain": "Other ways systems talk, besides web pages. JDBC is how Java programs query a database. JMS sends messages through a message queue. FTP transfers files. JMeter can load-test all of them directly.",
+        "example": "A JDBC Request sampler runs `SELECT * FROM orders WHERE id = 42` straight against the database, so you can load the database without going through the website at all."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Thread Groups set the users; Samplers send the requests.",
+      "Config, Pre-Processors and Timers prepare; Post-Processors and Assertions read and judge responses.",
+      "Listeners show results; Logic Controllers control the flow."
+    ],
+    "check": {
+      "q": "You need the test to fail when the response doesn't contain \"Order confirmed\". Which element type do you add?",
+      "a": "An Assertion, such as a Response Assertion. Assertions pass or fail a response."
+    },
+    "context": [
+      {
+        "term": "Cookie",
+        "explain": "A small piece of data a website asks the browser to store and send back on every later request. It's how a site remembers you're logged in. JMeter's Cookie Manager does this job for each virtual user.",
+        "example": "After login the server replies with `Set-Cookie: session=abc123`. Every later request sends `Cookie: session=abc123`, so the server knows it's still you. Without a Cookie Manager, the next request arrives without it and you're logged out."
+      },
+      {
+        "term": "CSV file",
+        "explain": "Comma-separated values: a plain-text table where each line is a row and commas separate the columns. JMeter's CSV Data Set Config reads one row at a time to give users different data.",
+        "code": "username,password\nana@test.com,Secret1\nbo@test.com,Secret2\ncy@test.com,Secret3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Order: Config, Pre-Processors, Timers, Sampler, Post-Processors, Assertions, Listeners.",
+      "An element applies to its parent and all of its children.",
+      "A timer under one sampler affects only it; under a Thread Group, every sampler."
+    ],
+    "check": {
+      "q": "A Constant Timer sits directly under a Thread Group that has 3 samplers. How many delays per iteration?",
+      "a": "3. A timer applies before every sampler in its scope, and all 3 samplers are in it."
+    },
+    "watchOut": "Timers run before the sampler, not after it, wherever they appear in the tree.",
+    "context": [
+      {
+        "term": "Parent and child (in the tree)",
+        "explain": "In JMeter's tree, an element nested under another is its child; the one above is the parent. Scope follows this nesting, so an element reaches everything below its parent.",
+        "code": "Thread Group                  <- parent of everything below\n├── Constant Timer            <- delays BOTH requests\n├── HTTP Request: Home\n└── HTTP Request: Login\n    └── Response Assertion    <- child of Login: checks Login only"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Number of threads = number of virtual users.",
+      "Ramp-up is the seconds taken to start all of them.",
+      "Then set a loop count or a duration, plus an optional startup delay."
+    ],
+    "check": {
+      "q": "A Thread Group has 200 threads and a 50-second ramp-up. How many users start per second?",
+      "a": "4 users per second (200 ÷ 50)."
+    },
+    "context": [
+      {
+        "term": "Loop count vs duration",
+        "explain": "Two ways to decide when a user stops. Loop count: run the script a fixed number of times. Duration: keep repeating it until a set time has passed. Load tests usually use duration so the test length is predictable.",
+        "example": "Loop count 10: each user runs the journey 10 times, however long that takes. Duration 600 s: each user keeps repeating the journey until 10 minutes are up, whether that's 8 or 80 times."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A sampler is one request.",
+      "A Transaction Controller groups samplers and reports their combined time.",
+      "Wrap each business step so reports read like the user journey."
+    ],
+    "check": {
+      "q": "A checkout step makes 3 requests taking 200, 300 and 500 ms. What time does its Transaction Controller report?",
+      "a": "1,000 ms. It reports the combined time of its samplers as one business step."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "A JSR223 PostProcessor runs Groovy right after its sampler.",
+      "`prev` is the result of the sample that just finished.",
+      "A script can mark a sample failed and set a clear message."
+    ],
+    "check": {
+      "q": "A page returns HTTP 200 with 650,000 bytes. Does the sample pass with this script attached?",
+      "a": "No. It's over 500,000 bytes, so the script fails it with \"Page too large: 650000 bytes\"."
+    },
+    "watchOut": "Without a check like this, a 200 response counts as a pass even when the page is wrong.",
+    "context": [
+      {
+        "term": "SampleResult",
+        "explain": "The object JMeter creates for each request it sends, holding the label, time taken, response code, size and whether it passed. In a PostProcessor, `prev` points to it.",
+        "code": "// JSR223 PostProcessor (Groovy)\nlog.info(\"label: \" + prev.getSampleLabel())      // 01_Home\nlog.info(\"time: \" + prev.getTime())             // 245 (ms)\nlog.info(\"code: \" + prev.getResponseCode())     // 200\nlog.info(\"passed: \" + prev.isSuccessful())      // true"
+      },
+      {
+        "term": "`log.info` and jmeter.log",
+        "explain": "`log` writes messages to JMeter's log file, jmeter.log, in the folder you started JMeter from. In the GUI you can also see them in the Log Viewer panel.",
+        "code": "log.info(\"Login done\")     // normal message\nlog.warn(\"Slow response\")  // warning\nlog.error(\"Token missing\") // error\n// each line lands in jmeter.log with a time and its level (INFO, WARN, ERROR)"
+      },
+      {
+        "term": "`500_000`",
+        "explain": "Underscores in a number are only there to make it easier to read, like a thousands separator. Groovy ignores them.",
+        "code": "println 500_000 == 500000   // true\nprintln 500_000 + 1         // 500001"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A sampler is one request; a Transaction Controller is one business step.",
+      "Pre-Processors, Timers, Sampler, Post-Processors, Assertions, then Listeners.",
+      "The HTTP Cookie Manager keeps each user's session cookies."
+    ],
+    "check": {
+      "q": "Put these in run order: Assertion, Timer, Sampler, Pre-Processor, Post-Processor.",
+      "a": "Pre-Processor, Timer, Sampler, Post-Processor, Assertion (then Listeners see the result)."
+    },
+    "context": []
+  }
+]

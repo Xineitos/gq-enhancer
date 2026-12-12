@@ -1,0 +1,116 @@
+[
+  {
+    "takeaways": [
+      "Most data products are summaries — revenue per day, orders per customer.",
+      "`GROUP BY` and `HAVING` build and filter those summaries.",
+      "Window functions handle latest-per-customer and running totals."
+    ],
+    "check": {
+      "q": "Finance wants customers with more than 5 orders this month. Which clause filters on that count?",
+      "a": "`HAVING` — the count only exists after grouping, so it can't go in `WHERE`."
+    },
+    "context": [
+      {
+        "term": "Aggregation",
+        "explain": "Turning many rows into one summary value — a total, a count, an average. It's how raw order lines become \"revenue per day\".",
+        "code": "SELECT COUNT(*) AS orders, SUM(quantity) AS items\nFROM orders\nWHERE customer_id = 'C1';\n-- 15 orders, 24 items — 15 rows collapsed into one"
+      },
+      {
+        "term": "Running total",
+        "explain": "A total that keeps adding as you move through the rows in order, so each row shows the sum so far rather than just its own value.",
+        "example": "Sales: Monday £100, Tuesday £50, Wednesday £80. The running total is Monday £100, Tuesday £150, Wednesday £230 — each day adds its own sales to everything before it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`COUNT`, `SUM`, `AVG`, `MIN`, `MAX` turn many rows into one value.",
+      "`COUNT(*)` counts rows; `COUNT(column)` counts non-`NULL` values; add `DISTINCT` for unique ones.",
+      "Every aggregate except `COUNT(*)` ignores `NULL`s."
+    ],
+    "check": {
+      "q": "10 orders; 4 have a discount of 10, the rest `NULL`. What is `AVG(discount)`?",
+      "a": "10 — `AVG` only averages the 4 non-`NULL` rows, not all 10."
+    },
+    "watchOut": "`COUNT(customer_id)` and `COUNT(*)` differ whenever `customer_id` has `NULL`s.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "`GROUP BY` gives one row per distinct combination of the grouping columns.",
+      "Every `SELECT` column must be grouped or inside an aggregate.",
+      "All `NULL` values land in a single group."
+    ],
+    "check": {
+      "q": "Why does `SELECT region, customer_name, SUM(amount) ... GROUP BY region` fail?",
+      "a": "`customer_name` is neither grouped nor aggregated — SQL can't pick one name for a whole region."
+    },
+    "context": [
+      {
+        "term": "Grouping columns",
+        "explain": "The columns listed in `GROUP BY`. Rows with the same values in all of them form one group, and each group becomes one result row.",
+        "code": "SELECT region, status, COUNT(*) AS orders\nFROM orders\nWHERE region = 'UK'\nGROUP BY region, status\nORDER BY status;\n-- one row per (region, status) pair: UK CANCELLED 3, UK PAID 6, ..."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`WHERE` filters rows before grouping and can't use aggregates.",
+      "`HAVING` filters groups after aggregation, e.g. `SUM(amount) > 1000`.",
+      "Filter in `WHERE` where you can — fewer rows to group is faster."
+    ],
+    "check": {
+      "q": "In the example, which clause removes orders from before 1 December, and which removes customers with 5 or fewer orders?",
+      "a": "`WHERE` removes the old orders (rows); `HAVING` removes the small customers (groups)."
+    },
+    "watchOut": "A row-level condition like `status = 'PAID'` belongs in `WHERE`, even though `HAVING` would accept it.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Window functions calculate across related rows but keep every row.",
+      "`OVER (PARTITION BY ... ORDER BY ...)` defines the window.",
+      "`ROW_NUMBER` is unique; `RANK` leaves gaps after ties; `DENSE_RANK` doesn't."
+    ],
+    "check": {
+      "q": "Scores 90, 90, 80. What does each get from `RANK` and from `DENSE_RANK`?",
+      "a": "`RANK`: 1, 1, 3. `DENSE_RANK`: 1, 1, 2 — no gap after the tie."
+    },
+    "context": [
+      {
+        "term": "Partition",
+        "explain": "A group of rows a window function works within. `PARTITION BY customer_id` restarts the numbering for each customer, but — unlike `GROUP BY` — every row stays in the result.",
+        "code": "SELECT customer_id, order_date,\n       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) AS rn\nFROM orders\nWHERE customer_id IN ('C2', 'C3')\nORDER BY customer_id, rn;\n-- numbering restarts at 1 for C3"
+      },
+      {
+        "term": "Ties",
+        "explain": "Rows with the same value in the `ORDER BY` of the window. The three ranking functions differ only in how they number tied rows.",
+        "code": "SELECT name, score,\n       ROW_NUMBER() OVER (ORDER BY score DESC, name) AS row_num,\n       RANK()       OVER (ORDER BY score DESC) AS rnk,\n       DENSE_RANK() OVER (ORDER BY score DESC) AS dense\nFROM (VALUES ('Ana', 90), ('Bo', 90), ('Cy', 80)) t(name, score)\nORDER BY row_num;\n-- Ana 90: 1, 1, 1\n-- Bo  90: 2, 1, 1\n-- Cy  80: 3, 3, 2"
+      },
+      {
+        "term": "`LAG` / `LEAD`",
+        "explain": "`LAG(col)` reads `col` from the previous row in the window's order; `LEAD(col)` from the next row. The first row has no previous row, so `LAG` gives `NULL` there.",
+        "code": "SELECT day, revenue,\n       LAG(revenue) OVER (ORDER BY day) AS prev_day,\n       revenue - LAG(revenue) OVER (ORDER BY day) AS change\nFROM (VALUES (1, 100), (2, 150), (3, 120)) t(day, revenue)\nORDER BY day;\n-- day 1: prev NULL, change NULL\n-- day 2: prev 100, change 50\n-- day 3: prev 150, change -30"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Aggregates in `WHERE` are an error — use `HAVING`.",
+      "Window functions can't go in `WHERE` either — wrap them in a subquery or CTE.",
+      "For exactly one row per group, use `ROW_NUMBER`, not `RANK`."
+    ],
+    "check": {
+      "q": "You pick each customer's latest order with `RANK() ... WHERE rnk = 1`. A customer placed two orders on the same latest date. What happens?",
+      "a": "Both rows get rank 1, so that customer appears twice. `ROW_NUMBER` guarantees one row."
+    },
+    "watchOut": "`AVG` and `COUNT(column)` silently skip `NULL`s — check that matches what the business means.",
+    "context": [
+      {
+        "term": "Wrapping in a subquery",
+        "explain": "Running the window function in an inner query so its result becomes an ordinary column. The outer query's `WHERE` can then filter on it.",
+        "code": "WITH ranked AS (\n    SELECT customer_id, order_id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) AS rn\n    FROM orders\n)\nSELECT customer_id, order_id\nFROM ranked\nWHERE rn = 1;   -- one latest order per customer"
+      }
+    ]
+  }
+]

@@ -1,0 +1,172 @@
+[
+  {
+    "takeaways": [
+      "Error boundaries stop one broken widget from crashing the whole app.",
+      "Custom hooks let you write stateful logic once and reuse it.",
+      "Custom hooks share logic, not state."
+    ],
+    "check": {
+      "q": "Two components both call `useFetch`. Do they share the same `data`?",
+      "a": "No — each component gets its own independent state; only the logic is shared."
+    },
+    "context": [
+      {
+        "term": "Stateful logic",
+        "explain": "Code that remembers values between renders — loading flags, fetched data, user preferences — along with the code that updates them.",
+        "example": "Every page that loads data needs the same three things: a loading flag, the result, and an error. Written by hand that's ~15 lines per page; extracted into useFetch it's one line per page."
+      },
+      {
+        "term": "`localStorage`",
+        "explain": "A small key–value store built into the browser. Values are saved as strings and survive page reloads and browser restarts.",
+        "example": "A user picks the dark theme. The app runs localStorage.setItem(\"theme\", \"dark\"). Next week they open the site again; localStorage.getItem(\"theme\") returns \"dark\", so the page starts dark without asking. Only this site, in this browser, can read it."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An error boundary catches render errors in its child tree and shows a fallback.",
+      "Without one, a render error unmounts the whole app — a blank page.",
+      "It must be a class: `getDerivedStateFromError` shows the fallback, `componentDidCatch` logs."
+    ],
+    "check": {
+      "q": "Where should the call to your logging service go: `getDerivedStateFromError` or `componentDidCatch`?",
+      "a": "`componentDidCatch` — side effects belong there; `getDerivedStateFromError` just returns new state."
+    },
+    "watchOut": "There's no hook for this — a function component can't be an error boundary by itself.",
+    "context": [
+      {
+        "term": "Class component",
+        "explain": "The older way to write React components, as a JavaScript class with a `render()` method and `this.state`. Most code now uses function components, but error boundaries still need a class.",
+        "code": "class Hello extends React.Component {\n  render() {\n    return <p>Hello, {this.props.name}</p>;\n  }\n}\n// same result as: function Hello({ name }) { return <p>Hello, {name}</p>; }"
+      },
+      {
+        "term": "Child tree",
+        "explain": "All the components rendered inside a component — its children, their children, and so on down. A boundary protects everything below it, not things beside or above it.",
+        "example": "Page renders Sidebar and an ErrorBoundary wrapping Dashboard; Dashboard renders Chart and Table. If Chart throws, the boundary catches it. If Sidebar throws, this boundary can't help — Sidebar isn't inside it."
+      },
+      {
+        "term": "Fallback UI",
+        "explain": "Replacement content shown when the real content can't be displayed, such as \"Something went wrong\" in place of a crashed widget.",
+        "example": "The revenue chart's data is malformed and rendering throws. Instead of a blank page, that box shows \"Chart unavailable\" while the orders list and sidebar keep working."
+      },
+      {
+        "term": "`static` method",
+        "explain": "A method that belongs to the class itself rather than to each object made from it, so it can't use `this`. React calls `getDerivedStateFromError` on the class.",
+        "code": "class Temp {\n  static fromF(f) { return Math.round((f - 32) * 5 / 9); }\n}\nconsole.log(Temp.fromF(212));        // 100 — called on the class\nconsole.log(typeof new Temp().fromF); // undefined — not on instances"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Wrap independent sections — a sidebar, each widget, a route.",
+      "One top-level boundary replaces the whole app; one per tiny component adds noise.",
+      "`react-error-boundary` provides a ready-made component with a reset option."
+    ],
+    "check": {
+      "q": "In the example, `RevenueChart` throws while rendering. What happens to `RecentOrders`?",
+      "a": "It keeps working — only the chart's boundary shows \"Chart unavailable\"."
+    },
+    "context": [
+      {
+        "term": "Package",
+        "explain": "A ready-made library of code someone else published, installed with a tool like npm, so you don't have to write it yourself.",
+        "code": "// npm install react-error-boundary\nimport { ErrorBoundary } from \"react-error-boundary\";\n\n<ErrorBoundary fallback={<p>Chart unavailable</p>}>\n  <RevenueChart />\n</ErrorBoundary>"
+      },
+      {
+        "term": "Reset",
+        "explain": "Clearing the boundary's error state so it tries rendering its children again — usually from a \"Try again\" button after the problem may have gone away.",
+        "example": "The orders widget fails because the network dropped. Its fallback shows \"Orders unavailable — Try again\". The user clicks once the connection returns; the boundary resets and the orders render normally."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Boundaries catch errors in rendering, lifecycle methods and constructors only.",
+      "They miss event handlers, async code, server-side rendering and their own errors.",
+      "To route an async error to a boundary, store it in state and throw during render."
+    ],
+    "check": {
+      "q": "A click handler throws. Will the nearest error boundary show its fallback?",
+      "a": "No — event-handler errors aren't caught by boundaries. Use `try/catch` there."
+    },
+    "context": [
+      {
+        "term": "`try` / `catch`",
+        "explain": "Run code in `try`; if it throws, execution jumps to `catch` with the error instead of crashing. Used for errors boundaries can't see.",
+        "code": "try {\n  JSON.parse(\"not json\");\n  console.log(\"never reached\");\n} catch (e) {\n  console.log(\"caught:\", e.name); // caught: SyntaxError\n}"
+      },
+      {
+        "term": "Asynchronous (`async` / `await`)",
+        "explain": "Code that finishes later, like a network request. `await` pauses an `async` function until the result arrives. By then React has finished rendering, so a boundary can't catch the error.",
+        "code": "async function load() {\n  const value = await new Promise(r => setTimeout(() => r(42), 10));\n  console.log(\"loaded\", value);\n}\nload();\nconsole.log(\"render finished\");\n// render finished\n// loaded 42"
+      },
+      {
+        "term": "Lifecycle methods",
+        "explain": "Methods React calls on class components at set moments — after the component first appears (`componentDidMount`), after updates, before removal.",
+        "code": "class Clock extends React.Component {\n  componentDidMount() { console.log(\"on screen\"); }\n  componentWillUnmount() { console.log(\"removed\"); }\n  render() { return <p>Tick</p>; }\n}"
+      },
+      {
+        "term": "Server-side rendering (SSR)",
+        "explain": "Running React on the server to produce the page's HTML before it's sent to the browser, so it appears faster. Error boundaries don't catch errors there.",
+        "example": "A user opens /dashboard. The server runs the components, sends finished HTML, and the page appears before any JavaScript has loaded in the browser. React then takes over in the browser."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A custom hook is a function starting with `use` that calls other hooks.",
+      "Each calling component gets its own independent state.",
+      "Custom hooks follow the same rules of hooks."
+    ],
+    "check": {
+      "q": "In `useFetch`, why does the cleanup set `ignore = true`?",
+      "a": "So a response for an old `url` is ignored if `url` changed or the component unmounted first."
+    },
+    "context": [
+      {
+        "term": "`res.ok`",
+        "explain": "`fetch` only rejects on network failure — a 404 or 500 response still \"succeeds\". `res.ok` is `true` only for 200–299 statuses, so you check it and throw yourself.",
+        "code": "const responses = [{ status: 200 }, { status: 404 }];\nfor (const r of responses) {\n  const ok = r.status >= 200 && r.status <= 299; // what res.ok means\n  console.log(r.status, ok);\n}\n// 200 true\n// 404 false"
+      },
+      {
+        "term": "`.finally`",
+        "explain": "A promise step that runs whether the chain succeeded or failed — the right place to switch off a loading flag.",
+        "code": "Promise.reject(new Error(\"down\"))\n  .catch(e => console.log(\"error:\", e.message))\n  .finally(() => console.log(\"loading = false\"));\n// error: down\n// loading = false"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Custom hooks can wrap browser APIs such as `localStorage`.",
+      "Without the `use` prefix, the linter can't check the rules of hooks.",
+      "For truly shared state, use context or a store — not a custom hook alone."
+    ],
+    "check": {
+      "q": "`localStorage` already holds `\"light\"` for `theme`. What does `useLocalStorage(\"theme\", \"dark\")` start with?",
+      "a": "`\"light\"` — the saved value wins; `\"dark\"` is used only when nothing is stored."
+    },
+    "watchOut": "Two components calling `useLocalStorage(\"theme\")` don't see each other's updates until they re-read storage.",
+    "context": [
+      {
+        "term": "Linter",
+        "explain": "A tool that reads your code without running it and flags likely mistakes. React's linter rules spot hook misuse — but only in functions whose names start with `use`.",
+        "example": "You call useState inside an if in a function named useCart. The linter underlines it: \"React Hook useState is called conditionally\". Rename the function fetchCart and the same bug goes unflagged."
+      },
+      {
+        "term": "Context / store",
+        "explain": "Ways to hold one piece of state in a single place that many components read. React context is built in; a store is a library (like Redux or Zustand) doing the same job.",
+        "example": "The header and settings page both show the theme. With a ThemeContext, the settings page switches it to \"dark\" and the header updates instantly, because both read the same single value."
+      },
+      {
+        "term": "`JSON.stringify` / `JSON.parse`",
+        "explain": "`localStorage` only stores strings. `JSON.stringify` turns a value into a string to save; `JSON.parse` turns it back into the original value when reading.",
+        "code": "const prefs = { theme: \"dark\", size: 14 };\nconst saved = JSON.stringify(prefs);\nconsole.log(saved);                  // {\"theme\":\"dark\",\"size\":14}\nconsole.log(JSON.parse(saved).size); // 14 — a number again"
+      },
+      {
+        "term": "Lazy initial state",
+        "explain": "Passing a function to `useState` instead of a value. React calls it only on the first render, so expensive setup (like reading storage) isn't repeated every render.",
+        "code": "let reads = 0;\nconst readStorage = () => { reads++; return \"dark\"; };\n\n// useState(() => readStorage()) — React runs the function on render 1 only\nconst init = () => readStorage();\ninit();                 // render 1\nconsole.log(reads);     // 1 — renders 2, 3... don't call it again"
+      }
+    ]
+  }
+]

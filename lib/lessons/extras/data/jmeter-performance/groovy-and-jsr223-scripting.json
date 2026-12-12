@@ -1,0 +1,156 @@
+[
+  {
+    "takeaways": [
+      "Some logic is impossible or messy with GUI elements alone.",
+      "Groovy builds dynamic bodies and runs combined checks in one place.",
+      "BeanShell can bottleneck JMeter itself; cached Groovy fixes it."
+    ],
+    "check": {
+      "q": "An old script full of BeanShell slows JMeter down at 50 users. What's the fix?",
+      "a": "Replace the BeanShell elements with JSR223 elements using Groovy, with the compiled script cached."
+    },
+    "context": [
+      {
+        "term": "JSR223",
+        "explain": "The name of a Java standard that lets Java programs run scripts in other languages. In JMeter, \"JSR223\" elements (Sampler, PreProcessor, PostProcessor, Assertion, Listener) run a script you write, usually in Groovy.",
+        "example": "You add a JSR223 PreProcessor under the Create Order request, choose Groovy as the language, and type 5 lines that build the JSON body. JMeter runs those lines just before every Create Order request is sent."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "BeanShell is interpreted on every call and bottlenecks under load.",
+      "Use JSR223 with Groovy and tick \"Cache compiled script\".",
+      "Read values with `vars.get(\"var\")`, never by pasting `${var}` into the script."
+    ],
+    "check": {
+      "q": "Why does `def user = \"${username}\"` inside a cached Groovy script cause trouble?",
+      "a": "JMeter pastes the value in before compiling, so each value creates a new script text. Caching stops working, and odd values can inject code."
+    },
+    "watchOut": "`${var}` in the script body looks harmless and works for 1 user; the cost only shows under load.",
+    "context": [
+      {
+        "term": "Interpreted vs compiled and cached",
+        "explain": "Interpreted means the script text is read and worked out again every time it runs. Compiled means it's turned into fast machine-ready code once; caching keeps that result to reuse on every later run.",
+        "example": "100 users each run a script 5 times a second: 500 runs a second. BeanShell re-reads the text 500 times a second. Cached Groovy compiles it once, then runs the ready version 500 times, using far less CPU."
+      },
+      {
+        "term": "Why `${var}` breaks caching",
+        "explain": "JMeter replaces `${...}` in the script text before Groovy sees it. Different users have different values, so Groovy receives a different script each time and must compile it again.",
+        "code": "// BAD: the value is pasted into the script text\ndef user = \"${username}\"\n// user 1's script: def user = \"ana\"\n// user 2's script: def user = \"bo\"   -> a different script, compiled again\n\n// GOOD: one script text, compiled once\ndef user = vars.get(\"username\")"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`vars` are per user; `props` are shared by every thread.",
+      "`ctx`, `prev` and `sampler` expose the context, previous result and current request.",
+      "`log` writes to jmeter.log; `AssertionResult` fails an assertion."
+    ],
+    "check": {
+      "q": "A setUp Thread Group saves a token with `vars.put`. Can the main Thread Group read it with `vars.get`?",
+      "a": "No. Variables belong to one thread. Share it with `props.put` and read it with `props.get`."
+    },
+    "watchOut": "`props` is shared by everyone, so a per-user value stored there gets overwritten by other users.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Build the body as a Groovy map in a JSR223 PreProcessor.",
+      "`JsonOutput.toJson` turns the map into JSON text.",
+      "Store it with `vars.put` and use `${orderBody}` in Body Data."
+    ],
+    "check": {
+      "q": "What values can `qty` take from `new Random().nextInt(5) + 1`?",
+      "a": "1, 2, 3, 4 or 5. `nextInt(5)` gives 0 to 4, and adding 1 shifts it."
+    },
+    "context": [
+      {
+        "term": "`JsonOutput.toJson`",
+        "explain": "A Groovy helper that turns a map or list into JSON text, adding the quotes, colons and commas for you. Building JSON by hand with string joining is easy to get wrong.",
+        "code": "import groovy.json.JsonOutput\n\ndef body = [orderId: \"a1\", qty: 3, user: \"ana\"]\nprintln JsonOutput.toJson(body)\n// {\"orderId\":\"a1\",\"qty\":3,\"user\":\"ana\"}"
+      },
+      {
+        "term": "Date pattern `yyyy-MM-dd`",
+        "explain": "Letters in the pattern stand for parts of the date: `yyyy` the year, `MM` the month, `dd` the day. Case matters: `mm` means minutes, not months.",
+        "code": "Date d = new Date()\nprintln d.format(\"yyyy-MM-dd\")   // 2026-12-12\nprintln d.format(\"yyyy-mm-dd\")   // 2026-37-12  (37 = minutes!)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A JSR223 Assertion can parse the response with `JsonSlurper`.",
+      "Fail with `AssertionResult.setFailure(true)` and a clear message.",
+      "One assertion can check both a JSON field and the response time."
+    ],
+    "check": {
+      "q": "The response is `{\"status\":\"OK\"}` but took 2,400 ms. Does the sample pass?",
+      "a": "No. The status check passes, but `prev.getTime() > 2000` fails it with \"Too slow: 2400 ms\"."
+    },
+    "context": [
+      {
+        "term": "`JsonSlurper`",
+        "explain": "A Groovy class that reads JSON text and turns it into maps and lists, so you can reach a field with a dot, such as `json.status`.",
+        "code": "import groovy.json.JsonSlurper\n\ndef json = new JsonSlurper().parseText('{\"status\":\"OK\",\"items\":[{\"id\":7}]}')\nprintln json.status        // OK\nprintln json.items[0].id   // 7"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "In a JSR223 PreProcessor, `sampler` is the request about to be sent.",
+      "You can add headers or change the path at run time.",
+      "Here the token comes from a property, shared by all threads."
+    ],
+    "check": {
+      "q": "`pickedProduct` is p11. What path does this request call?",
+      "a": "`/api/orders/p11`, because `setPath` joins the fixed text with the variable's value."
+    },
+    "context": [
+      {
+        "term": "HTTP header",
+        "explain": "A labelled line of extra information sent with a request or response, separate from the body. Headers carry things like the content type, cookies and login credentials.",
+        "code": "GET /api/orders/p11 HTTP/1.1\nHost: localhost:3000\nAccept: application/json\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
+      },
+      {
+        "term": "Bearer token",
+        "explain": "A login pass the server gives you after you sign in. You send it in the `Authorization` header as `Bearer <token>` on every later request, and whoever bears it is treated as logged in.",
+        "example": "POST /login returns token eyJhbGci.... Every later call sends `Authorization: Bearer eyJhbGci...`. Without the header, the API replies 401 Unauthorized."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A JSR223 Listener can save failed responses to a file.",
+      "One file per thread keeps users from writing over each other.",
+      "Keep only the first 500 characters of each body."
+    ],
+    "check": {
+      "q": "User 3's request fails. Which file is written, and what goes in it?",
+      "a": "`errors_3.log` gets the time, label, response code and the first 500 characters of the response."
+    },
+    "context": [
+      {
+        "term": "`<<` on a File",
+        "explain": "In Groovy, `file << text` appends text to the end of a file, creating it if needed. Earlier content stays.",
+        "code": "File f = new File(\"errors_3.log\")\nf << \"first line\\n\"\nf << \"second line\\n\"\nprintln f.text\n// first line\n// second line"
+      },
+      {
+        "term": "`take(500)`",
+        "explain": "Returns only the first 500 characters of a string (or the whole string if it's shorter). It stops a huge error page from filling the disk.",
+        "code": "def body = \"x\" * 2000\nprintln body.take(500).length()   // 500\nprintln \"short\".take(500)          // short"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Share data between thread groups with properties; variables can't cross.",
+      "Script only what the GUI can't do cleanly, and keep scripts short and cached.",
+      "JSR223 Groovy is compiled and cached, so it's far faster than BeanShell."
+    ],
+    "check": {
+      "q": "A Response Assertion could check for \"Order confirmed\". Should you write a Groovy assertion instead?",
+      "a": "No. Use the GUI element when it does the job cleanly; script only logic it can't handle."
+    },
+    "context": []
+  }
+]

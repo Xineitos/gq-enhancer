@@ -1,0 +1,118 @@
+[
+  {
+    "takeaways": [
+      "An API should return a consistent, useful error with the right status code.",
+      "Never a raw stack trace and a 500 for problems you can predict.",
+      "Centralised handling puts all of that in one place."
+    ],
+    "check": {
+      "q": "A client asks for order 999, which doesn't exist. What should the API return?",
+      "a": "A `404` with a clear message — not a `500` and a stack trace."
+    },
+    "context": [
+      {
+        "term": "Stack trace",
+        "explain": "The error report Java prints when an exception isn't handled: the exception's type and message, then the chain of method calls that led to it. Useful to developers, confusing — and revealing — to API clients.",
+        "code": "static void load() {\n    throw new IllegalStateException(\"Order 999 not found\");\n}\n\nload();\n// Exception in thread \"main\" java.lang.IllegalStateException: Order 999 not found\n//     at Main.load(Main.java:...)\n//     at Main.main(Main.java:...)"
+      },
+      {
+        "term": "Logging",
+        "explain": "Writing messages about what the application is doing to a log file or system that the team can search later. Unexpected errors are logged in full, while the client gets only a safe summary.",
+        "example": "A database timeout hits one request. The server logs `ERROR Unhandled error` with the full stack trace and the order ID for the team to investigate. The client just receives `500 — Something went wrong`, with no internal details."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An `@ExceptionHandler` method runs when a handler throws that exception or a subclass.",
+      "Its return value and `@ResponseStatus` shape the error response.",
+      "Placed inside a controller, it only covers that controller."
+    ],
+    "check": {
+      "q": "`GET /orders/7` and order 7 doesn't exist. What does the client receive?",
+      "a": "`404 Not Found` with a body like `{\"error\": \"...\"}` from the `notFound` handler."
+    },
+    "context": [
+      {
+        "term": "Custom exception",
+        "explain": "Your own exception class, usually extending `RuntimeException`, named after a specific problem. A clear name like `OrderNotFoundException` lets a handler react to exactly that case.",
+        "code": "class OrderNotFoundException extends RuntimeException {\n    OrderNotFoundException(long id) {\n        super(\"Order \" + id + \" not found\");   // the message\n    }\n}\n\ntry {\n    throw new OrderNotFoundException(7);\n} catch (OrderNotFoundException e) {\n    System.out.println(e.getMessage());   // Order 7 not found\n}"
+      },
+      {
+        "term": "`orElseThrow`",
+        "explain": "An `Optional` method: give back the value if there is one, otherwise throw the exception you supply. It turns \"not found\" into an exception in one line.",
+        "code": "Optional<String> found = Optional.of(\"Order 1\");\nOptional<String> missing = Optional.empty();\nSystem.out.println(found.orElseThrow(() -> new IllegalArgumentException(\"none\"))); // Order 1\nmissing.orElseThrow(() -> new IllegalArgumentException(\"none\")); // IllegalArgumentException: none"
+      },
+      {
+        "term": "Subclass of an exception",
+        "explain": "Exceptions form a family tree. A handler for `RuntimeException` also catches every exception that extends it, such as `IllegalArgumentException`.",
+        "code": "try {\n    throw new IllegalArgumentException(\"bad id\");\n} catch (RuntimeException e) {   // parent type catches the child\n    System.out.println(\"caught \" + e.getClass().getSimpleName()); // caught IllegalArgumentException\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@RestControllerAdvice` holds `@ExceptionHandler` methods that apply to every controller.",
+      "It gives the whole API one consistent error format.",
+      "When several handlers match, Spring picks the most specific exception type."
+    ],
+    "check": {
+      "q": "An `OrderNotFoundException` is thrown. Both its handler and the `Exception` handler match. Which runs?",
+      "a": "The `OrderNotFoundException` handler — it's the more specific type, so it beats the catch-all."
+    },
+    "context": [
+      {
+        "term": "Catch-all handler",
+        "explain": "A handler for `Exception`, the parent of almost every exception, so it catches anything no more specific handler dealt with. It's the safety net for errors you didn't predict.",
+        "example": "A bug causes a `NullPointerException` in the checkout code. No handler names that type, so the `Exception` handler runs: it logs the full error for the team and sends the client `500` with `Something went wrong`."
+      },
+      {
+        "term": "`ApiError` (error body)",
+        "explain": "A small class describing an error response, so every failure has the same shape and clients can read errors the same way everywhere.",
+        "code": "public record ApiError(String code, String message) {\n}\n\n// new ApiError(\"NOT_FOUND\", \"Order 7 not found\") is sent as:\n// {\"code\": \"NOT_FOUND\", \"message\": \"Order 7 not found\"}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@ResponseStatus` on an exception class sets the status used when it isn't handled elsewhere.",
+      "For a quick one-off, throw `ResponseStatusException` with a status and message.",
+      "Spring Boot can also format errors as RFC 7807 `ProblemDetail` responses."
+    ],
+    "check": {
+      "q": "Sign-up finds the email is already registered. What's the quickest way to return `409 Conflict`?",
+      "a": "`throw new ResponseStatusException(HttpStatus.CONFLICT, \"Email already registered\")` — no custom class needed."
+    },
+    "context": [
+      {
+        "term": "`409 Conflict`",
+        "explain": "The status for a request that clashes with the current state of the data — the request itself is well-formed, but it can't be done as things stand.",
+        "example": "`ana@example.com` already has an account. A second sign-up with the same email is valid JSON with every field filled in, so it isn't a `400`. It conflicts with existing data, so the API answers `409 Conflict`."
+      },
+      {
+        "term": "RFC 7807 `ProblemDetail`",
+        "explain": "A published standard (RFC 7807) for the shape of error responses in HTTP APIs. Spring's `ProblemDetail` class produces it, so clients get a familiar format.",
+        "code": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"Order 7 not found\",\n  \"instance\": \"/orders/7\"\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A catch-all handler that returns `200` hides real failures from clients and monitoring.",
+      "Sending internal messages or stack traces can leak sensitive details.",
+      "A handler in one controller doesn't cover others — use `@ControllerAdvice`."
+    ],
+    "check": {
+      "q": "Why shouldn't the catch-all handler return `ex.getMessage()` to the client?",
+      "a": "The message can reveal internal details, like table names or SQL; log it and send a generic message."
+    },
+    "watchOut": "An error answered with `200` looks like success to dashboards and alerts, so outages go unnoticed.",
+    "context": [
+      {
+        "term": "Monitoring",
+        "explain": "Tools that watch a running system — counting errors, response times and status codes — and alert the team when something looks wrong.",
+        "example": "Monitoring alerts the team when more than 1% of responses are `5xx`. One night the database fails and every checkout errors. If the catch-all returns `200`, the error rate stays at 0%, no alert fires, and nobody notices until customers complain."
+      }
+    ]
+  }
+]

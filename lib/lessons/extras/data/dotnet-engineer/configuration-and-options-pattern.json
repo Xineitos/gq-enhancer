@@ -1,0 +1,147 @@
+[
+  {
+    "takeaways": [
+      "One app runs locally, in staging and in production with different settings.",
+      "ASP.NET Core's configuration merges settings from many sources — no code changes between environments.",
+      "The options pattern turns settings into typed, validated classes."
+    ],
+    "check": {
+      "q": "A required API key is missing in production. When should the app find out?",
+      "a": "At startup — failing fast beats failing on the first request that needs the key."
+    },
+    "context": [
+      {
+        "term": "Environment (Development, Staging, Production)",
+        "explain": "The stage an app is running in. ASP.NET Core reads it from the `ASPNETCORE_ENVIRONMENT` variable and uses it to pick settings, such as which `appsettings.{Environment}.json` to load.",
+        "example": "On a developer's laptop `ASPNETCORE_ENVIRONMENT=Development`, so the app loads `appsettings.Development.json` with a local database. On the live server it's `Production`, so it loads `appsettings.Production.json` instead. The same compiled app behaves correctly in both places."
+      },
+      {
+        "term": "Connection string",
+        "explain": "A single text value telling the app how to reach a database: which server, which database, and how to log in. It differs per environment and often contains a password, so it's kept out of code.",
+        "code": "// appsettings.Development.json\n{\n  \"ConnectionStrings\": {\n    \"Shop\": \"Server=localhost;Database=Shop;Trusted_Connection=True\"\n  }\n}"
+      },
+      {
+        "term": "Azure Key Vault",
+        "explain": "A Microsoft Azure service for storing secrets — passwords, API keys, connection strings — securely in the cloud. The app reads them at startup, so secrets never sit in files or source control.",
+        "example": "Locally, the shop's connection string lives in `appsettings.Development.json` and points to `localhost`. In production, a Key Vault secret named `ConnectionStrings--Shop` holds the real one. The app adds Key Vault as a configuration source, and `GetConnectionString(\"Shop\")` returns the production value with no code change."
+      },
+      {
+        "term": "Fail fast",
+        "explain": "Checking for problems as early as possible and stopping with a clear error, instead of carrying on and failing later in a confusing way.",
+        "example": "The `Payments:ApiKey` setting is missing. Without validation, the app starts fine and the first customer to pay at 9:14am gets an error. With validation at startup, the deployment fails at 9:00 with \"ApiKey is required\", before any customer is affected."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Configuration loads from several sources; later ones override earlier ones.",
+      "Order: `appsettings.json`, `appsettings.{Environment}.json`, user secrets, environment variables, command-line arguments.",
+      "Nested keys use `:` in code and `__` in environment variables."
+    ],
+    "check": {
+      "q": "`appsettings.json` sets `Payments:ApiUrl`, and the environment variable `Payments__ApiUrl` is also set. Which wins?",
+      "a": "The environment variable — it's loaded later, so it overrides the JSON file."
+    },
+    "context": [
+      {
+        "term": "Environment variable",
+        "explain": "A named value set on the machine or container where a program runs, outside its code and files. Hosting platforms use them to give each deployment its own settings.",
+        "code": "Environment.SetEnvironmentVariable(\"Payments__ApiUrl\", \"https://api.pay.example\");\n\nstring? url = Environment.GetEnvironmentVariable(\"Payments__ApiUrl\");\nConsole.WriteLine(url);   // https://api.pay.example"
+      },
+      {
+        "term": "Hierarchical keys",
+        "explain": "Settings nested inside sections, like `ApiUrl` inside `Payments`. The full key joins the levels: `Payments:ApiUrl` in code. Environment variable names can't always contain `:`, so they use `__` instead.",
+        "code": "// appsettings.json\n{\n  \"Payments\": {\n    \"ApiUrl\": \"https://sandbox.pay.example\"\n  }\n}\n// code key:              Payments:ApiUrl\n// environment variable:  Payments__ApiUrl"
+      },
+      {
+        "term": "User secrets",
+        "explain": "A development-only store for secrets, kept in a file in your user profile — outside the project folder — so they're never committed to source control.",
+        "code": "dotnet user-secrets init\ndotnet user-secrets set \"Payments:ApiKey\" \"sk_test_123\"\n# stored in your user profile, read only when running in Development"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Bind a configuration section to a plain class instead of reading strings everywhere.",
+      "Register with `Configure<T>(section)` or `AddOptions<T>().Bind(section)`.",
+      "Inject `IOptions<T>` and read `.Value` — typed, grouped and easy to fake."
+    ],
+    "check": {
+      "q": "How does `PaymentClient` get its settings after `Configure<PaymentOptions>(...)`?",
+      "a": "It injects `IOptions<PaymentOptions>` and reads `options.Value`."
+    },
+    "context": [
+      {
+        "term": "Binding configuration",
+        "explain": "Copying values from a configuration section into a class's properties, matching keys to property names. `\"TimeoutSeconds\": 10` in JSON becomes `TimeoutSeconds = 10` on the object, converted to the right type.",
+        "code": "// \"Payments\": { \"ApiUrl\": \"https://sandbox.pay.example\", \"TimeoutSeconds\": 10 }\n\nvar options = builder.Configuration\n    .GetSection(\"Payments\")\n    .Get<PaymentOptions>()!;\n\nConsole.WriteLine(options.TimeoutSeconds);   // 10 — an int, not a string"
+      },
+      {
+        "term": "Faking options in tests",
+        "explain": "Because the class only needs an `IOptions<T>`, a test can build one directly with `Options.Create` — no JSON files or configuration system involved.",
+        "code": "var options = Options.Create(new PaymentOptions\n{\n    ApiUrl = \"https://fake.test\",\n    TimeoutSeconds = 1\n});\n\nvar client = new PaymentClient(options);   // tested with exact settings"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`IOptions<T>` is a singleton read once — later file changes aren't seen.",
+      "`IOptionsSnapshot<T>` is scoped and re-reads per request; it can't go into singletons.",
+      "`IOptionsMonitor<T>` is a singleton with live `CurrentValue` and `OnChange`."
+    ],
+    "check": {
+      "q": "A singleton service must react when a feature flag changes in `appsettings.json`. Which interface?",
+      "a": "`IOptionsMonitor<T>` — `IOptionsSnapshot` can't be injected into a singleton, and `IOptions` never updates."
+    },
+    "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and storing it loses the live updates.",
+    "context": [
+      {
+        "term": "Feature flag",
+        "explain": "A setting that turns a feature on or off without redeploying the app. Changing configuration changes behaviour, so features can be released gradually or switched off quickly.",
+        "code": "// appsettings.json\n{\n  \"Features\": {\n    \"Enabled\": [ \"NewCheckout\", \"Reviews\" ]\n  }\n}\n\n// in code:\n// if (features.IsEnabled(\"NewCheckout\")) { show the new checkout }"
+      },
+      {
+        "term": "Reload on change",
+        "explain": "ASP.NET Core watches `appsettings.json` and reloads it when the file is saved. `IOptionsMonitor` and `IOptionsSnapshot` see the new values; `IOptions` keeps the values from startup.",
+        "example": "The app starts with `TimeoutSeconds: 10`. An operator edits `appsettings.json` to `30` on the server. A service using `IOptions` still sees `10` until restart. A service using `IOptionsMonitor` sees `30` on its next `CurrentValue` read, and its `OnChange` callback fires."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Put data annotations on the options class and call `ValidateDataAnnotations()`.",
+      "Add custom rules with `Validate()`.",
+      "`ValidateOnStart()` fails at startup instead of on the first request that uses the setting."
+    ],
+    "check": {
+      "q": "Without `ValidateOnStart()`, when would an invalid `ApiUrl` be detected?",
+      "a": "Only when something first reads the options — possibly mid-request, long after deployment."
+    },
+    "context": [
+      {
+        "term": "Options validation failure",
+        "explain": "When a bound value breaks a rule, reading the options throws `OptionsValidationException` listing every failure. With `ValidateOnStart`, that happens while the app starts, so it never begins serving requests.",
+        "code": "// appsettings.json: \"Payments\": { \"ApiUrl\": \"\", \"TimeoutSeconds\": 500 }\n\nvar app = builder.Build();\napp.Run();\n// OptionsValidationException at startup:\n//   The ApiUrl field is required.\n//   The field TimeoutSeconds must be between 1 and 120."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Never commit secrets to `appsettings.json` — use user secrets, Key Vault or environment variables.",
+      "Environment variables need `__`, not `_`; `IOptionsSnapshot` doesn't belong in singletons.",
+      "Mismatched property names silently keep defaults — validation catches this."
+    ],
+    "check": {
+      "q": "The class has `ApiUrl` but the JSON key is `ApiURI`. What happens?",
+      "a": "Nothing binds, so `ApiUrl` silently keeps its default `\"\"` — `[Required]` validation would catch it."
+    },
+    "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key — it must be `Payments__ApiUrl`.",
+    "context": [
+      {
+        "term": "Source control",
+        "explain": "A system like Git that stores every version of the code, shared with the whole team and often other services. Anything committed stays in its history, so a leaked secret must be revoked, not just deleted.",
+        "example": "A developer commits `appsettings.json` with a live payment API key, then deletes it in the next commit. The key is still in the Git history, visible to anyone with repository access. The only safe fix is to revoke that key with the payment provider and issue a new one."
+      }
+    ]
+  }
+]

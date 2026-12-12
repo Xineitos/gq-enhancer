@@ -1,0 +1,147 @@
+[
+  {
+    "takeaways": [
+      "Razor views turn your models into HTML.",
+      "Layouts, partials, view components and tag helpers keep markup consistent and reusable.",
+      "Write shared pieces once and use them across hundreds of pages."
+    ],
+    "check": {
+      "q": "The header, navigation and footer must appear on every page. Which Razor feature provides them once?",
+      "a": "A layout — `_Layout.cshtml` wraps every view in the shared page shell."
+    },
+    "context": [
+      {
+        "term": "Markup",
+        "explain": "The HTML tags that describe a page's structure — headings, lists, forms, links. A Razor view is mostly markup with a little C# mixed in to fill in the data.",
+        "code": "<h1>Products</h1>\n<ul>\n    <li>Headphones</li>\n    <li>Keyboard</li>\n</ul>"
+      },
+      {
+        "term": "Model (in a view)",
+        "explain": "The object a controller hands to a view, holding the data the page shows. The view reads it to fill in names, prices and lists.",
+        "code": "// Controller: pass the model to the view\npublic IActionResult Details(int id)\n{\n    var product = new Product { Name = \"Headphones\", Price = 59m };\n    return View(product);   // the view's Model is now this product\n}\n\n@* Details.cshtml *@\n<h1>@Model.Name</h1>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Razor mixes C# into HTML with `@`; `@model` declares the view's model type.",
+      "`@expression` writes a value; `@{ }` holds code; `@if` and `@foreach` control markup.",
+      "Output is HTML-encoded by default, protecting against XSS."
+    ],
+    "check": {
+      "q": "A product name is `<b>Sale</b>`. What does `@p.Name` show on the page?",
+      "a": "The literal text `<b>Sale</b>` — Razor encodes it, so it isn't treated as HTML."
+    },
+    "context": [
+      {
+        "term": "Strongly typed view",
+        "explain": "A view that declares its model's type with `@model`. The compiler then knows what `Model` contains, so typos like `@Model.Nmae` become build errors and the editor offers IntelliSense suggestions.",
+        "code": "@model Product\n\n<h1>@Model.Name</h1>     @* checked at compile time *@\n@* <p>@Model.Nmae</p>   would be an error: no such property *@"
+      },
+      {
+        "term": "HTML encoding",
+        "explain": "Replacing characters with special meaning in HTML, like `<` and `>`, with safe codes like `&lt;` and `&gt;`. The browser then shows them as text instead of running them as tags or scripts.",
+        "code": "using System.Net;\n\nstring name = \"<script>alert('hi')</script>\";\nConsole.WriteLine(WebUtility.HtmlEncode(name));\n// &lt;script&gt;alert(&#39;hi&#39;)&lt;/script&gt;"
+      },
+      {
+        "term": "XSS (cross-site scripting)",
+        "explain": "An attack where someone gets their own JavaScript to run in other users' browsers, usually by saving it as text — a review, a username — that a page outputs without encoding. It can steal sessions or act as the victim.",
+        "example": "An attacker posts a product review containing `<script>` that sends `document.cookie` to their server. If the review page outputs it unencoded, every shopper who reads that review runs the script. With Razor's default encoding, they just see the script as harmless text."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A layout holds the shared page shell; `@RenderBody()` marks where each view goes.",
+      "`_ViewStart` sets the default layout; `_ViewImports` holds shared `@using`s and tag helper registrations.",
+      "Views fill named slots, like page-specific scripts, with `@section`."
+    ],
+    "check": {
+      "q": "Only the gallery page needs `gallery.js`. How does it get into the layout's `Scripts` slot?",
+      "a": "The view puts the `<script>` inside `@section Scripts { }`; the layout renders it with `RenderSectionAsync`."
+    },
+    "watchOut": "`required: false` matters — without it, every view lacking that section throws an error.",
+    "context": [
+      {
+        "term": "Page shell",
+        "explain": "The parts of the HTML that stay the same on every page — `<head>`, header, navigation, footer. Only the main content in the middle changes from page to page.",
+        "code": "<!-- _Layout.cshtml -->\n<html>\n<head><title>Shop</title></head>\n<body>\n    <nav>Home | Products | Cart</nav>   <!-- same everywhere -->\n    <main>@RenderBody()</main>          <!-- each view's content -->\n    <footer>© Shop</footer>              <!-- same everywhere -->\n</body>\n</html>"
+      },
+      {
+        "term": "`@using` directive",
+        "explain": "Imports a namespace so its types can be used by short name, like `using` at the top of a C# file. Putting it in `_ViewImports.cshtml` applies it to every view in the folder.",
+        "code": "@* _ViewImports.cshtml *@\n@using MyShop.Models\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n\n@* now any view can write @model Product instead of MyShop.Models.Product *@"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A partial view is reusable markup rendered with data you pass in.",
+      "A view component is a mini controller with its own logic, injected services and view.",
+      "Use view components for self-contained widgets that need their own data."
+    ],
+    "check": {
+      "q": "A cart summary in the header needs data the page's model doesn't have. Partial or view component?",
+      "a": "A view component — it can inject a service and load its own data."
+    },
+    "context": [
+      {
+        "term": "Dependency injection (DI)",
+        "explain": "Instead of a class creating the services it needs, it lists them in its constructor and ASP.NET Core supplies them. This is how a view component gets an `ICartService` without building one itself.",
+        "code": "public class CartSummaryViewComponent : ViewComponent\n{\n    private readonly ICartService _cart;\n\n    // ASP.NET Core passes in the registered ICartService\n    public CartSummaryViewComponent(ICartService cart)\n    {\n        _cart = cart;\n    }\n}"
+      },
+      {
+        "term": "Widget",
+        "explain": "A small, self-contained part of a page that does one job — a cart summary, a \"recent posts\" list, a weather box. It can appear on many pages regardless of what each page is about.",
+        "example": "The header shows \"Cart: 3 items, £45.00\" on every page — the home page, a product page, the help page. None of those pages' models contain cart data, so a cart-summary view component looks up the current user's cart itself each time it's rendered."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Tag helpers let server code shape HTML elements through normal-looking attributes.",
+      "`asp-for` binds a field to a model property; `asp-action` and `asp-route-*` build URLs from routes.",
+      "`<form asp-action>` adds the anti-forgery token automatically."
+    ],
+    "check": {
+      "q": "Why use `asp-action=\"Details\" asp-route-id=\"42\"` instead of typing `href=\"/products/42\"`?",
+      "a": "The URL is generated from your routes, so it stays correct if the routes change."
+    },
+    "context": [
+      {
+        "term": "What `asp-for` generates",
+        "explain": "`asp-for` reads the model property — its name, type, current value and validation attributes — and writes the matching HTML attributes for you.",
+        "code": "@* model property: [Required] public string Name { get; set; } = \"Lamp\" *@\n<input asp-for=\"Name\" />\n\n<!-- rendered HTML (simplified): -->\n<input type=\"text\" id=\"Name\" name=\"Name\" value=\"Lamp\"\n       data-val=\"true\" data-val-required=\"The Name field is required.\" />"
+      },
+      {
+        "term": "Anti-forgery token",
+        "explain": "A secret hidden value placed in each form so the server can check that a submitted form really came from its own page, not from another site. It's covered fully in the security lesson.",
+        "code": "<!-- <form asp-action=\"Create\" method=\"post\"> renders roughly: -->\n<form action=\"/products/create\" method=\"post\">\n    <!-- your fields ... -->\n    <input name=\"__RequestVerificationToken\" type=\"hidden\" value=\"CfDJ8...\" />\n</form>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@Html.Raw()` skips encoding — never use it with user input.",
+      "Keep business logic and database calls out of views.",
+      "Prefer a view model over `ViewBag`; use `asp-action` over hard-coded URLs."
+    ],
+    "check": {
+      "q": "A review is shown with `@Html.Raw(review.Text)`. What can a malicious reviewer do?",
+      "a": "Inject a `<script>` that runs in every reader's browser — XSS, because `Raw` skips encoding."
+    },
+    "watchOut": "A custom tag helper does nothing until it's registered with `@addTagHelper` in `_ViewImports.cshtml`.",
+    "context": [
+      {
+        "term": "`ViewBag` / `ViewData`",
+        "explain": "Loose bags of values a controller can pass to a view by name. Nothing checks the names or types, so a typo just gives `null` at runtime instead of a compile error.",
+        "code": "// Controller\nViewBag.Title = \"Products\";\n\n@* View *@\n<h1>@ViewBag.Title</h1>   @* works *@\n<h1>@ViewBag.Titel</h1>   @* typo: renders nothing, no error *@"
+      },
+      {
+        "term": "Type safety",
+        "explain": "The compiler checking that you use values as their declared types and only access members that exist. With a typed view model, mistakes fail the build instead of showing up as blank or broken pages.",
+        "code": "public class ProductPageViewModel\n{\n    public string Title { get; set; } = \"\";\n    public List<Product> Products { get; set; } = new();\n}\n\n// @model ProductPageViewModel\n// @Model.Titel  → compile error, caught before release"
+      }
+    ]
+  }
+]

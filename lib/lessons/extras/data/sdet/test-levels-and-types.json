@@ -1,0 +1,169 @@
+[
+  {
+    "takeaways": [
+      "Every test has a level: how much of the system it exercises.",
+      "Every test has a type: which quality it checks.",
+      "Relying only on slow end-to-end tests lets bugs slip through."
+    ],
+    "check": {
+      "q": "A release passes every functional test, then crashes under Black Friday traffic. Which kind of testing was missing?",
+      "a": "Non-functional (performance) testing. Functional tests check what the system does, not how it copes under load."
+    },
+    "context": [
+      {
+        "term": "End-to-end (E2E) test",
+        "explain": "A test that drives the whole application the way a user would, usually through the browser, from the first click to the final result. It checks everything works together, but it's slow and breaks easily.",
+        "example": "An E2E checkout test opens the shop in Chrome, searches for \"laptop\", adds it to the cart, pays with a test card and checks the confirmation page. It touches the UI, the API, the database and the payment stub, and takes about 40 seconds."
+      },
+      {
+        "term": "Flaky test",
+        "explain": "A test that sometimes passes and sometimes fails without any change to the code. Teams stop trusting flaky tests, so real failures get ignored.",
+        "example": "A login test clicks \"Sign in\" before the page has finished loading. On a fast machine it passes; on a busy CI server it fails about 1 run in 5. Nothing in the app changed between those runs."
+      },
+      {
+        "term": "Test strategy",
+        "explain": "The overall plan for how a product will be tested: which levels and types of testing, roughly how much of each, which tools, and who does what.",
+        "example": "For a banking app: unit tests on every build, API integration tests on every merge, a short UI smoke suite before each deploy, a load test before each major release, and UAT signed off by the product owner."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Unit: smallest piece in isolation. Integration: pieces working together.",
+      "System: the whole app against requirements, in a production-like environment.",
+      "Acceptance (UAT): business sign-off. Alpha is in-house, beta is real users."
+    ],
+    "check": {
+      "q": "A test checks that `OrderRepository` saves and reloads an order from a real database. Which level is it?",
+      "a": "Integration — it checks a unit working with a real database, not the unit alone."
+    },
+    "watchOut": "A test that hits a real database or another service is no longer a unit test, even if it's written in a unit-test framework.",
+    "context": [
+      {
+        "term": "In isolation",
+        "explain": "Testing a piece of code on its own, with everything it depends on (database, network, other classes) replaced by simple fakes. A failure then points straight at that piece.",
+        "example": "To unit test a `PriceCalculator`, you give it a fake tax service that always returns 20%. If the test fails, the bug is in the calculator, because the tax service can't be the cause."
+      },
+      {
+        "term": "Microservices",
+        "explain": "An architecture where an application is split into many small, separate services, each doing one job and talking to the others over the network. Integration tests check those conversations.",
+        "example": "A shop has an Orders service and a Payments service. When an order is placed, Orders sends Payments a message saying \"charge £30\". An integration test checks Payments receives it and replies \"paid\"."
+      },
+      {
+        "term": "Product owner",
+        "explain": "The person who represents the business and the customers on a team. They decide what gets built and in what order, and they usually accept or reject finished work.",
+        "example": "During UAT, the product owner tries the new refund feature with three real-looking orders, confirms it matches what customers asked for, and signs it off for release."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Many unit tests at the bottom, some integration tests, few UI tests at top.",
+      "Lower tests are cheaper, faster and point straight at the broken code.",
+      "Mostly-UI suites form the 'ice-cream cone' anti-pattern."
+    ],
+    "check": {
+      "q": "A team has 400 UI tests, 50 API tests and 20 unit tests. What shape is that, and what will they suffer?",
+      "a": "An ice-cream cone (inverted pyramid) — slow feedback and flaky suites."
+    },
+    "watchOut": "The pyramid is about proportions, not a ban — you still need a few end-to-end tests for critical journeys.",
+    "context": [
+      {
+        "term": "Anti-pattern",
+        "explain": "A common way of doing something that looks reasonable but reliably causes problems. Naming it helps teams spot and avoid it.",
+        "example": "A team automates every manual test case through the browser. After a year the suite takes 3 hours, fails randomly twice a week, and developers ignore it — the ice-cream cone anti-pattern."
+      },
+      {
+        "term": "Brittle test",
+        "explain": "A test that breaks when something unimportant changes, even though the feature still works. UI tests are often brittle because they depend on page layout and element names.",
+        "example": "A designer renames a button's id from `submit-btn` to `checkout-btn`. Checkout still works perfectly, but 30 UI tests that looked for `submit-btn` now fail."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Functional: what the system does. Non-functional: how well it does it.",
+      "Load = expected traffic; stress = beyond capacity, to find the breaking point.",
+      "Soak runs normal load for hours to find leaks."
+    ],
+    "check": {
+      "q": "You run 500 users for 8 hours and memory climbs steadily until the server crashes. Which test type found this?",
+      "a": "A soak (endurance) test — normal load held for hours exposes leaks."
+    },
+    "watchOut": "Load and stress are not the same: load uses expected traffic, stress deliberately goes past capacity.",
+    "context": [
+      {
+        "term": "Spike test",
+        "explain": "A performance test where traffic jumps suddenly from low to very high, then drops again. It checks the system copes with, and recovers from, a sudden rush.",
+        "example": "A ticket site normally has 200 users. At 9:00 sales open and it jumps to 5,000 users within a minute. The spike test checks pages still load and the site returns to normal once the rush ends."
+      },
+      {
+        "term": "Memory leak",
+        "explain": "A bug where a program keeps holding on to memory it no longer needs, so its memory use grows over time until it slows down or crashes. Short tests rarely show it.",
+        "example": "A server saves every user's search results in a list and never clears it. After 1 hour it uses 1 GB, after 6 hours 6 GB, and at hour 8 it runs out of memory and crashes."
+      },
+      {
+        "term": "Recoverability",
+        "explain": "How well a system gets back to working after a failure, such as a crash or a lost connection, and whether it loses data on the way.",
+        "example": "Testers switch off the database mid-payment. A recoverable system shows an error, keeps the order as \"pending\", and completes it automatically when the database is back, without charging twice."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Smoke: quick, shallow check of a build's critical paths. Sanity: one specific fix.",
+      "Regression re-runs old tests to catch new breakage — the main automation target.",
+      "Black-box ignores the code, white-box uses it, grey-box mixes both."
+    ],
+    "check": {
+      "q": "A developer fixes a currency-rounding bug. You check only that rounding now works. Is that smoke or sanity testing?",
+      "a": "Sanity testing — a narrow check that a specific fix works. Smoke testing would broadly check the build's critical paths."
+    },
+    "watchOut": "Smoke and sanity are both quick — the difference is breadth: smoke covers critical paths, sanity targets one change.",
+    "context": [
+      {
+        "term": "Build",
+        "explain": "A version of the software produced from the code at a point in time, ready to be deployed and tested. Each new build usually includes the latest changes.",
+        "example": "Build 4.2.1 is created at 10:00 from the morning's code. Testers deploy it to the test environment and run the smoke tests before starting deeper testing on it."
+      },
+      {
+        "term": "Branch coverage",
+        "explain": "A white-box measure of how many of the code's decision paths your tests have run. Every `if` has two branches: condition true and condition false.",
+        "example": "A function says: if the order total is £50 or more, shipping is free; otherwise it's £4. A test with a £60 order covers 1 of the 2 branches — 50% branch coverage. Add a £20 order and it's 100%."
+      },
+      {
+        "term": "Scripted test case",
+        "explain": "A test written down in advance with fixed steps and an expected result, so anyone can run it the same way. Exploratory testing is the opposite: no fixed script.",
+        "example": "Scripted: \"1. Open /login 2. Enter ana@test.com and a wrong password 3. Click Sign in. Expected: error message.\" Exploratory: \"Spend 30 minutes trying to break the login page\" — the tester decides each step as they go."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Dynamic testing runs the software; static testing examines it without running it.",
+      "Reviews, walkthroughs, inspections and linters are all static testing.",
+      "Static testing finds defects earliest, when they're cheapest — the 'shift-left' idea."
+    ],
+    "check": {
+      "q": "SonarQube flags an unused variable and a possible null access without running the app. Static or dynamic testing?",
+      "a": "Static — the code was analysed, not executed."
+    },
+    "context": [
+      {
+        "term": "Artifact",
+        "explain": "Any piece of work produced while building software — requirements documents, designs, code, test cases. Static testing reviews these artifacts directly.",
+        "example": "Before coding starts, the team reviews the requirements artifact for a new loyalty scheme and notices one page says points expire after 12 months and another says 24."
+      },
+      {
+        "term": "Linter / static analysis tool",
+        "explain": "A program that reads source code and reports likely bugs, risky patterns or style problems without running it. It's static testing done automatically on every change.",
+        "example": "A developer pushes code that compares two strings with `==` in Java. The static analysis tool flags it in the pull request within a minute, before any test runs."
+      },
+      {
+        "term": "Shift-left",
+        "explain": "Moving testing earlier in the project timeline (to the \"left\" on a timeline diagram). Defects found earlier are cheaper to fix because less has been built on top of them.",
+        "example": "A missing rule found in a requirements review costs a 10-minute edit. The same gap found after release could mean a code fix, retesting, a redeploy and customer complaints — days of work."
+      }
+    ]
+  }
+]

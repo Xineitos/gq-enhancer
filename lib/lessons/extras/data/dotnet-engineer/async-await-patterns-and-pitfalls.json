@@ -1,0 +1,184 @@
+[
+  {
+    "takeaways": [
+      "Servers have a limited thread pool; `async`/`await` frees threads while waiting.",
+      "Freed threads let the same server handle far more load.",
+      "Done wrong, async causes deadlocks, thread-pool starvation and lost exceptions."
+    ],
+    "check": {
+      "q": "Why does awaiting a database call let a server handle more requests?",
+      "a": "The thread is released while waiting, so it can serve other requests instead of sitting idle."
+    },
+    "context": [
+      {
+        "term": "Thread",
+        "explain": "A thread is a worker that runs your code one step at a time. A program can have several running at once. A thread that's stuck waiting for a slow database reply is doing nothing useful.",
+        "code": "var t = new Thread(() => Console.WriteLine(\"on a second thread\"));\nt.Start();\nt.Join();   // wait for it to finish\nConsole.WriteLine(\"back on the main thread\");\n// on a second thread\n// back on the main thread"
+      },
+      {
+        "term": "Thread pool",
+        "explain": "A shared set of ready-made threads that .NET reuses for short pieces of work, such as handling web requests, because creating a new thread each time is slow. It is limited, so threads that sit blocked are threads other requests can't use.",
+        "code": "await Task.Run(() =>\n{\n    // borrowed from the pool, returned when done\n    Console.WriteLine(Thread.CurrentThread.IsThreadPoolThread);   // True\n});"
+      },
+      {
+        "term": "Thread-pool starvation",
+        "explain": "When every pool thread is blocked waiting, new work has no thread to run on and queues up. Requests slow to a crawl even though the CPU is mostly idle.",
+        "example": "A server's pool has 50 threads. Each request blocks a thread for 2 seconds waiting on a slow API with `.Result`. When 50 requests arrive at once, all 50 threads are blocked; request 51 waits about 2 seconds before it even starts. With `await`, those threads would be free while the API call is in flight."
+      },
+      {
+        "term": "Deadlock",
+        "explain": "Two pieces of work each waiting for the other to finish, so neither ever does. The program doesn't crash — it simply hangs.",
+        "example": "A button handler blocks the UI thread with `.Result`, waiting for a download task. The download finishes, but its remaining code is set to continue on the UI thread — which is busy waiting for it. The handler waits for the task, the task waits for the thread, and the window freezes forever."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Async methods return `Task`, `Task<T>` or `ValueTask<T>`.",
+      "`await` pauses the method without blocking the thread; exceptions resurface at the `await`.",
+      "Name them `...Async`; use `async void` only for event handlers."
+    ],
+    "check": {
+      "q": "Why shouldn't a normal method be `async void`?",
+      "a": "Callers can't await it or catch its exceptions — they're only acceptable for event handlers."
+    },
+    "watchOut": "`async void` exceptions can't be caught by the caller and can crash the process.",
+    "context": [
+      {
+        "term": "`Task` and `Task<T>`",
+        "explain": "A `Task` represents work that will finish later — a promise of completion. `Task<T>` also promises a result of type `T`. `await` waits for it without blocking and hands you the result.",
+        "code": "Task<int> pending = GetCountAsync();   // started, not finished yet\nint count = await pending;             // wait for the result\nConsole.WriteLine(count);              // 42\n\nasync Task<int> GetCountAsync()\n{\n    await Task.Delay(100);   // pretend to call a database\n    return 42;\n}"
+      },
+      {
+        "term": "Allocation",
+        "explain": "Creating a new object on the heap. Each one costs a little time and later work for the garbage collector. `ValueTask<T>` can avoid allocating a `Task` when the result is already available, such as a cache hit.",
+        "code": "var cache = new Dictionary<int, string> { [1] = \"Ana\" };\nConsole.WriteLine(await GetNameAsync(1));   // Ana — from cache, no Task allocated\n\nasync ValueTask<string> GetNameAsync(int id)\n{\n    if (cache.TryGetValue(id, out var name))\n    {\n        return name;   // completes synchronously\n    }\n    await Task.Delay(50);   // slow path: real async work\n    return \"unknown\";\n}"
+      },
+      {
+        "term": "Synchronously",
+        "explain": "Finishing straight away, on the current thread, without waiting for anything. An `async` method that never reaches a real wait completes synchronously.",
+        "code": "Console.WriteLine(\"1\");\nTask t = DoAsync();\nConsole.WriteLine(\"3\");\nawait t;\n\nasync Task DoAsync()\n{\n    Console.WriteLine(\"2\");   // runs synchronously, before \"3\"\n    await Task.Delay(10);\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Awaiting one task after another runs them sequentially.",
+      "Start independent tasks first, then `await Task.WhenAll` — total time is the slowest call.",
+      "`WhenAny` returns on the first finish; `Task.Run` is for CPU-bound work, not I/O."
+    ],
+    "check": {
+      "q": "Three independent calls take 100ms each. Roughly how long with sequential awaits, and with `Task.WhenAll`?",
+      "a": "About 300ms sequentially, about 100ms with `WhenAll` — they wait in parallel."
+    },
+    "watchOut": "Writing `await` on each call as you start it makes them sequential again.",
+    "context": [
+      {
+        "term": "Concurrent",
+        "explain": "Several operations in progress over the same period of time. Three web calls can all be waiting for replies at once, even if no thread is busy with any of them.",
+        "code": "var watch = System.Diagnostics.Stopwatch.StartNew();\nTask a = Task.Delay(100);   // all three start now\nTask b = Task.Delay(100);\nTask c = Task.Delay(100);\nawait Task.WhenAll(a, b, c);\nConsole.WriteLine(watch.ElapsedMilliseconds < 200);   // True — about 100ms, not 300"
+      },
+      {
+        "term": "CPU-bound vs I/O-bound",
+        "explain": "CPU-bound work keeps the processor busy, like resizing an image. I/O-bound work mostly waits on something outside — a disk, a database, a web API. `Task.Run` helps CPU-bound work; I/O already waits without a thread.",
+        "code": "// CPU-bound: the processor is busy the whole time\nlong sum = await Task.Run(() =>\n{\n    long s = 0;\n    for (int i = 0; i < 1_000_000; i++)\n    {\n        s += i;\n    }\n    return s;\n});\nConsole.WriteLine(sum);   // 499999500000\n\n// I/O-bound: just await it, no Task.Run needed\nawait Task.Delay(50);   // stands in for a database call"
+      },
+      {
+        "term": "`Task.WhenAny` for timeouts",
+        "explain": "`WhenAny` finishes as soon as the first of its tasks does and returns that task. Racing real work against `Task.Delay` tells you whether it finished in time.",
+        "code": "Task work = Task.Delay(500);      // slow work\nTask timeout = Task.Delay(100);   // our limit\nTask first = await Task.WhenAny(work, timeout);\nConsole.WriteLine(first == timeout ? \"timed out\" : \"done\");   // timed out"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A `CancellationToken` lets callers ask an operation to stop.",
+      "Take it as the last parameter, pass it down, and check it in long loops.",
+      "Cancelled operations throw `OperationCanceledException`."
+    ],
+    "check": {
+      "q": "A user closes the page mid-report. How does an ASP.NET Core action find out?",
+      "a": "Its `CancellationToken` (or `HttpContext.RequestAborted`) fires when the client disconnects."
+    },
+    "watchOut": "Accepting a token but not passing it to the async calls inside means nothing actually stops.",
+    "context": [
+      {
+        "term": "`CancellationTokenSource`",
+        "explain": "The object that does the cancelling. You hand its `.Token` to the work, then call `Cancel()` — or give it a timeout — and every operation holding the token sees the request.",
+        "code": "using var cts = new CancellationTokenSource();\ncts.Cancel();   // request cancellation\n\ntry\n{\n    await Task.Delay(1000, cts.Token);\n}\ncatch (OperationCanceledException)\n{\n    Console.WriteLine(\"cancelled\");   // cancelled\n}"
+      },
+      {
+        "term": "`ThrowIfCancellationRequested`",
+        "explain": "A token method you call inside your own loops: if cancellation has been requested, it throws `OperationCanceledException` straight away; otherwise it does nothing.",
+        "code": "using var cts = new CancellationTokenSource();\ntry\n{\n    for (int i = 1; i <= 5; i++)\n    {\n        cts.Token.ThrowIfCancellationRequested();\n        Console.WriteLine($\"row {i}\");   // row 1, row 2\n        if (i == 2)\n        {\n            cts.Cancel();   // user gave up\n        }\n    }\n}\ncatch (OperationCanceledException)\n{\n    Console.WriteLine(\"stopped\");   // stopped\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`.Result`, `.Wait()` and `.GetAwaiter().GetResult()` block the current thread.",
+      "With a synchronization context, blocking can deadlock: thread and task wait on each other.",
+      "In ASP.NET Core it causes starvation instead — go async all the way."
+    ],
+    "check": {
+      "q": "ASP.NET Core has no synchronization context. Is calling `.Result` there harmless?",
+      "a": "No — it won't deadlock, but it ties up pool threads and causes starvation under load."
+    },
+    "watchOut": "One blocking `.Result` deep in a call chain can freeze a UI or classic ASP.NET app.",
+    "context": [
+      {
+        "term": "Synchronization context",
+        "explain": "A rule some apps set for where code continues after an `await` — in WPF or WinForms, \"back on the UI thread\", because only that thread may update the screen. ASP.NET Core and console apps don't have one.",
+        "code": "// Console app: no synchronization context\nConsole.WriteLine(SynchronizationContext.Current == null);   // True\n\n// In a WPF button handler it would be a DispatcherSynchronizationContext,\n// so code after await resumes on the UI thread."
+      },
+      {
+        "term": "Continuation",
+        "explain": "The rest of an async method after an `await` — the code that runs once the awaited task finishes. It needs a thread to run on, which is why a blocked thread can cause a deadlock.",
+        "code": "Console.WriteLine(\"before\");   // runs now\nawait Task.Delay(100);\nConsole.WriteLine(\"after\");    // the continuation — runs once the delay ends"
+      },
+      {
+        "term": "Async all the way",
+        "explain": "If a method awaits something, its caller should be async and await it too, up to the top (the controller action or event handler). Mixing in a single blocking call breaks the chain.",
+        "code": "Console.WriteLine(await GetTotalAsync());   // 30 — awaited at the top too\n\nasync Task<int> GetTotalAsync()\n{\n    int a = await GetPriceAsync();   // awaited, not .Result\n    return a * 3;\n}\n\nasync Task<int> GetPriceAsync()\n{\n    await Task.Delay(10);\n    return 10;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "By default, `await` resumes on the captured synchronization context, like the UI thread.",
+      "`ConfigureAwait(false)` resumes on any pool thread instead — recommended in library code.",
+      "After it, don't touch UI elements; it matters little in ASP.NET Core."
+    ],
+    "check": {
+      "q": "Why use `ConfigureAwait(false)` inside a reusable library?",
+      "a": "It avoids hopping back to the caller's context and prevents deadlocks if a caller blocks on the task."
+    },
+    "watchOut": "Code after `ConfigureAwait(false)` may run on a background thread — updating a UI control there fails.",
+    "context": [
+      {
+        "term": "Library code",
+        "explain": "Reusable code packaged for other apps to call, like a NuGet package. The author doesn't know whether it'll run in a UI, a web server or a console app, so it shouldn't depend on any of their contexts.",
+        "code": "// In a shared library — no idea who the caller is\npublic static class PriceClient\n{\n    public static async Task<decimal> GetAsync()\n    {\n        await Task.Delay(10).ConfigureAwait(false);   // don't need the caller's context\n        return 9.99m;\n    }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An un-awaited task loses its exceptions and may never finish.",
+      "`async void` outside event handlers crashes on exceptions; `Task.Run` around I/O wastes a thread.",
+      "Pass the `CancellationToken` down; use `Task.WhenAll`, not `.Result` in a loop."
+    ],
+    "check": {
+      "q": "`SaveAuditAsync(entry);` is called without `await` and throws. What does the caller see?",
+      "a": "Nothing — the exception sits in the ignored task, so the failure vanishes silently."
+    },
+    "watchOut": "The compiler warns (CS4014) about an un-awaited call — don't ignore that warning.",
+    "context": [
+      {
+        "term": "Fire-and-forget",
+        "explain": "Starting an operation and not waiting for it or checking how it went. Any exception it throws is stored in a task nobody looks at, so failures are never noticed.",
+        "code": "_ = FailAsync();   // fire-and-forget: nobody awaits it\nawait Task.Delay(50);\nConsole.WriteLine(\"carried on — the error was never seen\");\n\nasync Task FailAsync()\n{\n    await Task.Delay(10);\n    throw new InvalidOperationException(\"audit failed\");\n}"
+      }
+    ]
+  }
+]

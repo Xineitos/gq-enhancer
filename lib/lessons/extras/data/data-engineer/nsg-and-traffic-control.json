@@ -1,0 +1,148 @@
+[
+  {
+    "takeaways": [
+      "NSGs are Azure's basic firewall for subnets and VMs.",
+      "When a job can't reach a database, check NSG rules early.",
+      "They can block internet while still allowing Azure Storage."
+    ],
+    "check": {
+      "q": "A data job suddenly can't reach SQL Server. Name one Azure place to look early.",
+      "a": "The NSG rules on the subnet or VM — a rule may be blocking port `1433`."
+    },
+    "context": [
+      {
+        "term": "Firewall",
+        "explain": "A filter that sits in front of machines and decides which network traffic is let through and which is blocked, based on rules.",
+        "example": "A rule says \"allow traffic to the database only from 10.0.2.0/24\". A request from 10.0.2.7 gets through; one from 10.0.5.3 is dropped before it reaches the database."
+      },
+      {
+        "term": "Port",
+        "explain": "A number that says which service on a machine a connection is meant for. One server can run many services, each listening on its own port. SQL Server uses `1433`; HTTPS uses `443`.",
+        "example": "A server at 10.0.3.4 runs both a website and SQL Server. A browser connects to 10.0.3.4:443 and gets the website; a pipeline connects to 10.0.3.4:1433 and gets the database. An NSG can allow one port and block the other."
+      },
+      {
+        "term": "Inbound vs outbound",
+        "explain": "Inbound traffic is arriving at a resource; outbound traffic is leaving it. NSGs have separate rule lists for each direction.",
+        "example": "A pipeline VM calling Azure SQL is outbound from the VM's point of view and inbound from the database's. Blocking outbound internet on the VM stops it downloading files from public websites."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each rule has a priority, source, destination, port, protocol and action.",
+      "Lowest priority number is checked first; the first match wins.",
+      "NSGs are stateful: allowed connections automatically get their replies back."
+    ],
+    "check": {
+      "q": "Rule 100 allows `10.0.2.0/24` on `1433`; rule 200 denies everyone on `1433`. Is `10.0.2.8` allowed?",
+      "a": "Yes — it matches priority 100 first, and evaluation stops there."
+    },
+    "watchOut": "Priority is \"lower number wins\", not \"higher number wins\".",
+    "context": [
+      {
+        "term": "Stateful",
+        "explain": "The firewall remembers connections it has allowed. Replies on an allowed connection are let back through automatically, so you don't need a second rule for return traffic.",
+        "example": "An inbound rule allows a client to connect to SQL on port 1433. When SQL sends query results back to the client, no outbound rule is needed — the NSG knows those packets belong to the allowed connection."
+      },
+      {
+        "term": "Protocol (TCP)",
+        "explain": "The set of rules two machines use to exchange data. TCP is the most common: it sets up a connection and guarantees data arrives in order. Database and web traffic use TCP.",
+        "example": "A pipeline connecting to SQL Server on port 1433 uses TCP. An NSG rule with protocol Tcp on port 1433 matches it; a rule with protocol Udp on the same port would not."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Default rules sit at priority 65000+ and can't be deleted.",
+      "By default: inbound from internet denied; outbound to internet allowed.",
+      "Your own rules use lower numbers, so they override the defaults."
+    ],
+    "check": {
+      "q": "A brand-new NSG has no custom rules. Can a VM in its subnet download from the internet?",
+      "a": "Yes — default rule `AllowInternetOutBound` allows outbound internet traffic."
+    },
+    "watchOut": "Traffic within the VNet is allowed by default — an empty NSG doesn't isolate subnets from each other.",
+    "context": [
+      {
+        "term": "Load balancer",
+        "explain": "A service that spreads incoming traffic across several machines and checks which are healthy. Azure's load balancer sends health checks, which is why a default rule lets its traffic in.",
+        "example": "Three VMs run the same API. The load balancer sends each new request to whichever VM is healthy and least busy. If VM 2 stops answering health checks, it stops receiving requests."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Service tags stand in for Microsoft's changing IP ranges, like `Storage` or `Sql`.",
+      "Tags can be region-scoped, like `Storage.WestEurope`.",
+      "Application security groups let rules target VMs by role, not IP."
+    ],
+    "check": {
+      "q": "In the example, why does Storage still work although `Internet` is denied?",
+      "a": "The `Storage` allow is priority 100, checked before the deny at 200 — first match wins."
+    },
+    "context": [
+      {
+        "term": "Service tag",
+        "explain": "A named group of IP addresses that Microsoft maintains for a service. When the service's addresses change, the tag updates itself, so your rules keep working.",
+        "example": "Azure Storage uses thousands of IP ranges that change over time. Instead of listing them all in a rule and updating them monthly, you write destination = Storage and Microsoft keeps that list current."
+      },
+      {
+        "term": "Application security group (ASG)",
+        "explain": "A label you put on VMs' network interfaces so rules can say \"from these VMs\" instead of listing IP addresses. Adding a VM to the group brings it under the rules.",
+        "example": "VMs are tagged into asg-web and asg-data. One rule allows asg-web → asg-data on 1433. A fourth web VM added to asg-web can reach the database immediately, no rule edits needed."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An NSG can be on a subnet, a NIC, or both.",
+      "With both, traffic must be allowed by both NSGs.",
+      "Inbound: subnet then NIC. Outbound: NIC then subnet."
+    ],
+    "check": {
+      "q": "The NIC NSG allows inbound `1433`; the subnet NSG denies it. Does the traffic arrive?",
+      "a": "No — inbound passes the subnet NSG first and is denied there; both must allow it."
+    },
+    "context": [
+      {
+        "term": "Network Watcher / IP flow verify",
+        "explain": "Network Watcher is Azure's network-troubleshooting toolkit. IP flow verify is one of its tools: give it a source, destination and port, and it tells you whether traffic is allowed and which rule decided.",
+        "example": "You ask: can VM 10.0.2.5 reach 10.0.3.4 on port 1433 outbound? It answers: Denied, by rule deny-sql-all in nsg-data. You now know exactly which rule to fix."
+      },
+      {
+        "term": "Effective security rules",
+        "explain": "The combined list of rules actually applied to a NIC, merging its own NSG, its subnet's NSG and the default rules. It shows what the VM really experiences.",
+        "example": "A VM's NIC NSG has 3 rules and its subnet NSG has 5. The effective rules view shows all of them, plus the defaults, in one list — revealing that a subnet rule you forgot about is the one blocking traffic."
+      },
+      {
+        "term": "Flow logs",
+        "explain": "Records of the traffic that passed through an NSG or VNet: source, destination, port, and whether it was allowed or denied. They show real traffic rather than what rules suggest should happen.",
+        "example": "A flow log line shows 10.0.2.5 → 10.0.3.4:1433 TCP Denied at 09:14. That proves the pipeline's connection attempts are being blocked, and when they started."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An Allow with a higher number than a matching Deny never gets reached.",
+      "NSGs filter by IP and port — not by URL or hostname.",
+      "Denying all outbound can break agents that need tags like `AzureMonitor`."
+    ],
+    "check": {
+      "q": "You need to allow only `api.partner.com` outbound. Can an NSG rule do that?",
+      "a": "No — NSGs filter by IP and port, not hostname. Azure Firewall handles FQDN filtering."
+    },
+    "watchOut": "Remember to check both the NIC NSG and the subnet NSG.",
+    "context": [
+      {
+        "term": "FQDN",
+        "explain": "Fully Qualified Domain Name: a complete hostname like `api.partner.com`. FQDN filtering means allowing or blocking traffic by name, which NSGs can't do because they only see IP addresses.",
+        "example": "api.partner.com currently resolves to 52.1.2.3 but may move to 52.9.8.7 next week. An NSG rule on 52.1.2.3 would silently stop working; an Azure Firewall rule on the name keeps working."
+      },
+      {
+        "term": "Azure Firewall",
+        "explain": "A separate, fully managed Azure firewall service with more features than an NSG, including filtering by hostname. It's usually placed centrally so many VNets route through it.",
+        "example": "All outbound traffic from vnet-data is routed through Azure Firewall, which allows *.partner.com and blocks every other website, while NSGs still control traffic between subnets."
+      }
+    ]
+  }
+]

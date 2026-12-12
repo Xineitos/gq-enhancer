@@ -74,15 +74,17 @@ export default async function AdminUsersPage() {
   });
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
       <div className="flex items-center gap-3 mb-2">
         <Link href="/admin" className="text-xs text-ink-soft hover:text-ink-muted transition-colors">Admin</Link>
         <span className="text-ink-soft">/</span>
         <span className="text-xs text-ink-muted">Users</span>
       </div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-ink">Users</h1>
-        <span className="text-xs text-ink-soft">{rows.length} total</span>
+        <h1 className="text-3xl font-bold tracking-tight text-ink">Users</h1>
+        <span className="text-[13px] text-ink-muted">
+          {rows.length} total · {rows.filter((r) => !r.admin).length} students · {rows.filter((r) => r.topicTests + r.masterTests > 0).length} active
+        </span>
       </div>
       {(topicRes.error || masterRes.error) && (
         <p className="mb-4 text-xs text-danger">Couldn&apos;t load every test result: {topicRes.error?.message ?? masterRes.error?.message}</p>

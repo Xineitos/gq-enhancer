@@ -1,0 +1,151 @@
+[
+  {
+    "takeaways": [
+      "The Agent collects a host's metrics, logs and traces and sends them over HTTPS.",
+      "A missing host is usually the API key, the site or the firewall.",
+      "Almost every Datadog feature depends on a healthy Agent."
+    ],
+    "check": {
+      "q": "An integration stopped reporting right after someone edited its config. What's a likely cause from this section?",
+      "a": "Wrong indentation in the YAML file — the Agent can no longer read the config."
+    },
+    "context": [
+      {
+        "term": "YAML",
+        "explain": "A text format for configuration files. Nesting is shown by indentation with spaces, so one wrongly indented line changes the meaning or breaks the file.",
+        "code": "# correct: enabled belongs to process_config\nprocess_config:\n  enabled: true\n\n# broken: enabled is no longer inside process_config\nprocess_config:\nenabled: true"
+      },
+      {
+        "term": "Flare",
+        "explain": "A bundle of the Agent's logs and config (with secrets removed) that you send to Datadog support so they can diagnose a problem.",
+        "code": "# collect a flare and attach it to support case 1234567\nsudo datadog-agent flare 1234567"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The core collector runs metrics and checks.",
+      "The trace agent receives APM data on port 8126.",
+      "DogStatsD receives custom metrics on UDP port 8125."
+    ],
+    "check": {
+      "q": "Your app sends custom metrics but nothing arrives. Which Agent part and port should you check?",
+      "a": "DogStatsD on UDP port 8125 — it's the part that receives custom metrics."
+    },
+    "context": [
+      {
+        "term": "Port",
+        "explain": "A numbered door on a computer that a network program listens on. Apps reach a specific Agent part by sending to its port on the same host.",
+        "example": "The Agent listens on 8126 for traces and 8125 for custom metrics. A Java app sends its traces to `localhost:8126`, so they reach the trace agent and not DogStatsD."
+      },
+      {
+        "term": "UDP",
+        "explain": "A fast \"fire and forget\" network protocol: the sender doesn't wait for a reply or confirmation. DogStatsD uses it so sending a metric never slows your app down.",
+        "example": "Your app sends `page.views:1|c` over UDP. If the Agent is down, the packet is simply lost — but your app carries on without waiting or crashing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Main Linux config: `/etc/datadog-agent/datadog.yaml`.",
+      "Each integration is a check with its own `conf.d/<name>.d/conf.yaml`, run every 15 seconds.",
+      "Real companies install the Agent with automation, never by hand."
+    ],
+    "check": {
+      "q": "Where would the nginx integration's config live on Linux?",
+      "a": "`/etc/datadog-agent/conf.d/nginx.d/conf.yaml` — each check gets its own `<name>.d` folder."
+    },
+    "context": [
+      {
+        "term": "Check",
+        "explain": "A small piece of Agent code that collects metrics from one technology. The Agent runs each enabled check on a timer — every 15 seconds by default.",
+        "code": "# /etc/datadog-agent/conf.d/nginx.d/conf.yaml\ninit_config:\n\ninstances:\n  - nginx_status_url: http://localhost:81/nginx_status/"
+      },
+      {
+        "term": "Ansible, Chef, Puppet, Terraform",
+        "explain": "Configuration management and infrastructure-as-code tools. You describe the desired setup once in files, and the tool applies it to hundreds of servers identically.",
+        "example": "An Ansible playbook says \"install the Datadog Agent with these tags\". Running it once installs and configures the Agent on all 500 servers in minutes, identically."
+      },
+      {
+        "term": "Golden image",
+        "explain": "A pre-built VM template with standard software (like the Agent) already installed. Every new server is launched from it, so it starts monitored.",
+        "example": "The platform team bakes an Ubuntu image with the Agent already in it. Autoscaling launches 20 new servers from it at peak time, and all 20 report to Datadog from minute one."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Install with the one-line command using your API key and site.",
+      "`sudo datadog-agent status` shows the Collector, Forwarder and APM health.",
+      "A wrong API key shows up as a 403 in status and `agent.log`."
+    ],
+    "check": {
+      "q": "You put a wrong API key in `datadog.yaml` and restart. What error do you look for?",
+      "a": "A 403 — it appears in the status output and in `/var/log/datadog/agent.log`."
+    },
+    "context": [
+      {
+        "term": "403 error",
+        "explain": "An HTTP status code meaning \"Forbidden\": the server understood the request but refuses it. Datadog returns it when the API key is invalid.",
+        "example": "The Agent sends metrics with key `abc123` (a typo). Datadog replies `403 Forbidden`, so the Forwarder section of the status output shows failed transactions."
+      },
+      {
+        "term": "`curl`",
+        "explain": "A command-line tool that downloads a web address. The install command uses it to fetch Datadog's install script, which `bash` then runs.",
+        "code": "# print a web page's content in the terminal\ncurl -L https://example.com\n# -L follows redirects to the final address"
+      },
+      {
+        "term": "Environment variable",
+        "explain": "A named value passed to a program from outside. `DD_API_KEY=... DD_SITE=...` in front of a command hands those settings to the installer without editing a file.",
+        "code": "GREETING=hello bash -c 'echo $GREETING world'\n# hello world"
+      },
+      {
+        "term": "MSI",
+        "explain": "The standard Windows installer file format (`.msi`). The Windows Agent ships as one, and you can pass your API key to it during install.",
+        "code": "# PowerShell: silent install with the API key\nmsiexec /qn /i datadog-agent-7-latest.amd64.msi APIKEY=\"<key>\""
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Host tags, log collection and process collection are set in `datadog.yaml`.",
+      "Restart the Agent after every config change.",
+      "Forgetting to restart is the top reason a change does nothing."
+    ],
+    "check": {
+      "q": "You set `logs_enabled: true` but no logs arrive, and the file is correct. What did you probably forget?",
+      "a": "To restart the Agent — config changes only take effect after a restart."
+    },
+    "watchOut": "Edited `datadog.yaml`? Run `sudo systemctl restart datadog-agent`, or nothing changes.",
+    "context": [
+      {
+        "term": "`systemctl restart`",
+        "explain": "On most Linux systems, `systemctl` manages background services. `restart` stops and starts one, which makes it re-read its config files.",
+        "code": "sudo systemctl restart datadog-agent\nsudo systemctl status datadog-agent   # Active: active (running)"
+      },
+      {
+        "term": "Process collection",
+        "explain": "Sending the list of running programs on the host — with their CPU and memory — to Datadog, like a remote `top`. It powers Infrastructure > Processes.",
+        "example": "After enabling it, you see that `java -jar order-service.jar` uses 1.2 GB of memory and 35% CPU on `lab-vm`, without logging in."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Host missing: check API key, site and outbound port 443.",
+      "No logs: check `logs_enabled: true` and file permissions for `dd-agent`.",
+      "No traces: check APM is enabled and the app sends to port 8126."
+    ],
+    "check": {
+      "q": "Logs are enabled but one app's log file never shows up. What's the next thing to check?",
+      "a": "File permissions — the `dd-agent` user must be able to read that log file."
+    },
+    "context": [
+      {
+        "term": "File permissions and the `dd-agent` user",
+        "explain": "Linux controls who can read each file. The Agent runs as its own user, `dd-agent`, so a log file only readable by root or another user is invisible to it.",
+        "code": "ls -l /var/log/myapp/app.log\n# -rw------- 1 root root ... app.log   (only root can read)\nsudo chmod o+r /var/log/myapp/app.log\n# -rw----r-- ... now dd-agent can read it"
+      }
+    ]
+  }
+]

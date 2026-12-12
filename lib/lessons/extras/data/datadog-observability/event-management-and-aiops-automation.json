@@ -1,0 +1,110 @@
+[
+  {
+    "takeaways": [
+      "AIOps here means correlating related events and automating common fixes.",
+      "One bad deploy's 40 alerts can become a single case.",
+      "Automation keeps humans for the decisions only they can make."
+    ],
+    "check": {
+      "q": "A memory leak fires a monitor at 3 am. What could handle it before a human wakes up?",
+      "a": "A workflow — it can reboot the instance and post the result to Slack."
+    },
+    "context": [
+      {
+        "term": "AIOps",
+        "explain": "\"AI for IT operations\": using automation and machine learning to sort through floods of alerts and events and to act on them, so people only handle what needs judgment.",
+        "example": "A network blip fires 40 alerts across 12 services. AIOps groups them into 1 case labelled \"network issue in eu-west-1\", and an AI step suggests checking the load balancer."
+      },
+      {
+        "term": "Signal",
+        "explain": "Any piece of monitoring data that might mean something — an alert, an event, a metric change, an error log. Too many signals and people miss the important ones.",
+        "example": "In one hour a team receives 300 signals: 250 info events, 40 warnings and 10 alerts. Only 1 alert matters — correlation helps it stand out."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Event Management collects alerts from Datadog and third-party tools.",
+      "Deduplication merges identical alerts.",
+      "Correlation groups different but related alerts into one case."
+    ],
+    "check": {
+      "q": "\"DB latency high\" and \"checkout errors\" fire together after a deploy. Deduplication or correlation?",
+      "a": "Correlation — they're different alerts that are related, so they're grouped into one case."
+    },
+    "context": [
+      {
+        "term": "Deduplicate",
+        "explain": "Remove repeat copies so each distinct thing appears once.",
+        "code": "alerts = [\"disk full web-1\", \"disk full web-1\", \"disk full web-1\", \"5xx on checkout\"]\nunique = list(dict.fromkeys(alerts))  # keeps order, drops repeats\nprint(unique)  # ['disk full web-1', '5xx on checkout']"
+      },
+      {
+        "term": "Case",
+        "explain": "A single item that groups related alerts and events so one person can own and resolve it, instead of chasing each alert separately.",
+        "example": "Case #57 \"Deploy 1.4.2 regression\" holds 40 alerts: payment errors, checkout latency and 38 host warnings. One engineer works it, and closing the case closes them all."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Workflows have triggers (monitor, schedule, button) and actions (AWS, Kubernetes, Slack, AI…).",
+      "Automate safe, reversible fixes first; keep human approval for destructive ones.",
+      "Always notify humans, and never send secrets or personal data to external AI."
+    ],
+    "check": {
+      "q": "Restarting a service vs deleting a database: which can be fully automated, and why?",
+      "a": "Restarting — it's safe and reversible. Deleting is destructive, so it needs a human approval step."
+    },
+    "watchOut": "Never send secrets, credentials or customer personal data to an external AI model.",
+    "context": [
+      {
+        "term": "Trigger and action",
+        "explain": "A trigger is the event that starts a workflow; actions are the steps it then performs, in order.",
+        "example": "Trigger: monitor \"heap > 85% on host-3\" fires. Actions: get host-3's instance ID → reboot it → wait 3 minutes → post \"host-3 rebooted, heap now 40%\" to Slack."
+      },
+      {
+        "term": "Reversible vs destructive",
+        "explain": "A reversible action can be undone easily (restart, scale up). A destructive one loses something permanently (delete data, terminate a server), so a mistake can't be taken back.",
+        "example": "Scaling from 3 to 6 pods by mistake costs a little and is undone by scaling back. Deleting the wrong database table loses data that may never come back."
+      },
+      {
+        "term": "Connection (credentials)",
+        "explain": "A saved, secured login a workflow uses to call another system, like AWS or GitHub, so credentials aren't pasted into each workflow.",
+        "example": "You create one AWS connection using an IAM role. Five different workflows reuse it to reboot instances, and nobody ever sees or copies the underlying credentials."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Route alerts to a channel with `@slack-<channel>` or `@teams-<channel>`.",
+      "Limit the reboot role to `ec2:RebootInstances` on lab-tagged instances only.",
+      "Self-heal pods with `kubectl rollout restart`, behind an approval step in production."
+    ],
+    "check": {
+      "q": "How does the heap monitor start the auto-restart workflow?",
+      "a": "Its message includes `@workflow-<name>`, so when the monitor fires it triggers that workflow."
+    },
+    "context": [
+      {
+        "term": "Least privilege",
+        "explain": "Giving a role only the exact permissions it needs and nothing more. Restricting the reboot role limits the damage if the workflow misbehaves.",
+        "code": "{\n  \"Effect\": \"Allow\",\n  \"Action\": \"ec2:RebootInstances\",\n  \"Resource\": \"*\",\n  \"Condition\": {\"StringEquals\": {\"aws:ResourceTag/env\": \"lab\"}}\n}"
+      },
+      {
+        "term": "LLM API",
+        "explain": "A web API for a large language model (an AI that reads and writes text). You send it text, it sends back generated text — here, a likely cause and next step.",
+        "example": "The workflow sends: \"Alert: payment errors 12%. Top error log: connection timeout to bank-api. Top endpoint: POST /pay.\" The reply: \"Likely cause: bank-api slow. Next: check its status page.\""
+      },
+      {
+        "term": "`CrashLoopBackOff`",
+        "explain": "A Kubernetes pod status meaning the container keeps crashing right after starting, and Kubernetes is waiting longer and longer before each retry.",
+        "code": "kubectl get pods\n# NAME                     READY  STATUS            RESTARTS\n# order-7d9f8-x2kq         0/1    CrashLoopBackOff  6"
+      },
+      {
+        "term": "`kubectl rollout restart`",
+        "explain": "Restarts all pods in a deployment gradually, replacing them one by one so the service stays up. It's a safe, reversible fix.",
+        "code": "kubectl rollout restart deployment/order-service\nkubectl rollout status deployment/order-service\n# deployment \"order-service\" successfully rolled out"
+      }
+    ]
+  }
+]

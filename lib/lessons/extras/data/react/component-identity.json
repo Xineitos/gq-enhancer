@@ -1,0 +1,119 @@
+[
+  {
+    "takeaways": [
+      "Identity decides whether React keeps a component's state or resets it.",
+      "Same component type in the same place keeps its state, even when props change.",
+      "Changing the `key` forces a fresh component with reset state."
+    ],
+    "check": {
+      "q": "You switch a profile editor from user A to user B, but A's half-typed edits are still showing. Why?",
+      "a": "Same component type at the same position, so React kept its state — only the props changed."
+    },
+    "context": [
+      {
+        "term": "State",
+        "explain": "A component's own memory — values it keeps between renders, created with `useState`. When state changes, React redraws the component with the new value. Whether that memory survives or is wiped is what this lesson is about.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0); // state: starts at 0\n  return (\n    <button onClick={() => setCount(count + 1)}>\n      Clicked {count} times\n    </button>\n  );\n}"
+      },
+      {
+        "term": "Props",
+        "explain": "Short for \"properties\": the values a parent passes into a component, written like HTML attributes. The component reads them but doesn't own them — the parent can send new ones on any render.",
+        "code": "function Greeting({ name }) {   // name is a prop\n  return <p>Hello, {name}</p>;\n}\n\nfunction App() {\n  return <Greeting name=\"Ana\" />; // shows: Hello, Ana\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "React compares component type at the same tree position.",
+      "Same type: React updates the existing component.",
+      "Different type: React unmounts the old one and mounts a new one."
+    ],
+    "check": {
+      "q": "`isLoggedIn ? <Dashboard /> : <Login />` — what happens to `Login`'s state when `isLoggedIn` becomes `true`?",
+      "a": "It's thrown away. The type changed at that position, so `Login` unmounts and `Dashboard` mounts fresh."
+    },
+    "context": [
+      {
+        "term": "Component tree",
+        "explain": "Components render other components, which render others — like a family tree. React tracks every component by where it sits in that tree (its position), and that position is part of how it recognises a component on the next render.",
+        "code": "function Header() { return <h3>Header</h3>; }\nfunction Counter() { return <button>0</button>; }\nfunction Page({ children }) { return <main>{children}</main>; }\n\nfunction App() {\n  return (\n    <Page>          {/* child of App */}\n      <Header />    {/* first child of Page */}\n      <Counter />   {/* second child of Page */}\n    </Page>\n  );\n}\n// Tree: App → Page → Header, Counter"
+      },
+      {
+        "term": "Type (function reference)",
+        "explain": "A component's \"type\" is the actual function (or class) behind it, like `Counter`. React checks it with `===`, so two functions with identical code are still different types.",
+        "code": "function Counter() { return null; }\nconst sameRef = Counter;\nconst copy = function Counter() { return null; };\n\nconsole.log(sameRef === Counter); // true  — same function\nconsole.log(copy === Counter);    // false — same code, different function"
+      },
+      {
+        "term": "Mount / unmount",
+        "explain": "Mount: React creates a component and puts it on the page for the first time, with fresh state. Unmount: React removes it from the page and throws its state away.",
+        "code": "function App() {\n  const [show, setShow] = useState(true);\n  return (\n    <div>\n      <button onClick={() => setShow(!show)}>Toggle</button>\n      {show && <p>I mount when shown, unmount when hidden</p>}\n    </div>\n  );\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A component defined inside another is a brand-new function every render.",
+      "React sees a new type each time, so the child remounts and loses state.",
+      "Define components at the top level of the file."
+    ],
+    "check": {
+      "q": "`Inner` is declared inside `Parent` and has a `useState` counter. What happens to the count whenever `Parent` re-renders?",
+      "a": "It resets to its initial value — `Inner` is a new function each render, so React remounts it."
+    },
+    "watchOut": "No error or warning appears — the child just silently loses its state on every parent render.",
+    "context": [
+      {
+        "term": "New function on every call",
+        "explain": "A function written inside another function is created again each time the outer one runs. Every call gives a new function object, so `===` says they're different — that's why React treats `Inner` as a new type.",
+        "code": "function Parent() {\n  function Inner() { return \"hello\"; }\n  return Inner;\n}\n\nconst first = Parent();\nconst second = Parent();\nconsole.log(first === second); // false — a new Inner each call"
+      },
+      {
+        "term": "Module level",
+        "explain": "The top level of a file, outside every function. Code there runs once when the file loads, so a component defined there is the same function for the life of the app.",
+        "code": "// module level — created once\nfunction Inner() {\n  return <div>hello</div>;\n}\n\nfunction Parent() {\n  // inside Parent — would be recreated every render\n  return <Inner />;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "React tracks components by their position in the JSX tree.",
+      "Same type at the same position keeps its state when props change.",
+      "Swapping between two `<Counter>`s with different props doesn't reset the count."
+    ],
+    "check": {
+      "q": "`isAdmin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />` — the count is 5. Toggle `isAdmin`. What's the count?",
+      "a": "Still 5. Same type at the same position, so only the `color` prop changes."
+    },
+    "watchOut": "Two different JSX lines don't mean two components — if type and position match, React treats them as one.",
+    "context": [
+      {
+        "term": "Conditional rendering",
+        "explain": "Choosing what to show based on a condition, usually with the `? :` (ternary) operator inside JSX. Both branches end up at the same spot in the tree, which is why their types are compared.",
+        "code": "function Counter({ color }) {\n  const [count, setCount] = useState(0);\n  return <button style={{ color }} onClick={() => setCount(count + 1)}>Clicks: {count}</button>;\n}\n\nfunction App() {\n  const [isAdmin, setIsAdmin] = useState(false);\n  return (\n    <div>\n      <button onClick={() => setIsAdmin(!isAdmin)}>Toggle admin</button>\n      {isAdmin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />}\n    </div>\n  );\n}\n// Click \"Clicks\" a few times, then toggle: the colour changes, the count stays"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "State preserved: same component kept alive, `useState` values untouched.",
+      "Remounted: component destroyed and rebuilt, all state back to initial values.",
+      "Remounting also runs effect cleanups and starts every effect fresh."
+    ],
+    "check": {
+      "q": "A counter at 7 is hidden with `if (!show) return <p>Hidden</p>` and then shown again. What does it show?",
+      "a": "0 — hiding unmounted it, so showing it again is a fresh mount with initial state."
+    },
+    "context": [
+      {
+        "term": "DOM",
+        "explain": "The Document Object Model: the browser's live version of the page, one object per element (`<p>`, `<button>`…). React's job is to keep the DOM matching what your components return.",
+        "code": "function App() {\n  // React turns this JSX into real DOM elements:\n  // one <div> containing one <p> and one <button>\n  return (\n    <div>\n      <p>Hello</p>\n      <button>OK</button>\n    </div>\n  );\n}"
+      },
+      {
+        "term": "Effect cleanup",
+        "explain": "A `useEffect` can return a function. React calls it when the component unmounts (and before the effect runs again) so you can undo what the effect set up — like stopping a timer.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    console.log(\"Counter mounted\");\n    return () => console.log(\"Counter unmounted (cleanup ran)\");\n  }, []);\n  return <button onClick={() => setCount(count + 1)}>Clicks: {count}</button>;\n}\n\nfunction App() {\n  const [show, setShow] = useState(true);\n  return (\n    <div>\n      <button onClick={() => setShow(!show)}>Show / hide</button>\n      {show ? <Counter /> : <p>Hidden</p>}\n    </div>\n  );\n}"
+      }
+    ]
+  }
+]

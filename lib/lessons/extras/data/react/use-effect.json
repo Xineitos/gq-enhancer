@@ -1,0 +1,175 @@
+[
+  {
+    "takeaways": [
+      "`useEffect` keeps a component in sync with something outside React.",
+      "Typical jobs: fetching data, subscriptions, timers, browser APIs.",
+      "Its cleanup function tears things down when the component unmounts."
+    ],
+    "check": {
+      "q": "A chat component opens a WebSocket in `useEffect`. Where should it close the connection?",
+      "a": "In the cleanup function the effect returns — React runs it when the component unmounts."
+    },
+    "context": [
+      {
+        "term": "Mount / unmount",
+        "explain": "Mount: a component appears on the page for the first time. Unmount: it's removed from the page. Effects usually set things up after mount and tear them down on unmount.",
+        "code": "function Profile() {\n  useEffect(() => {\n    console.log(\"mounted\");\n    return () => console.log(\"unmounted\");\n  }, []);\n  return <p>Profile</p>;\n}\n\nfunction App() {\n  const [show, setShow] = useState(true);\n  return (\n    <div>\n      <button onClick={() => setShow(!show)}>Toggle</button>\n      {show && <Profile />}\n    </div>\n  );\n}"
+      },
+      {
+        "term": "Subscription",
+        "explain": "Asking something outside your code (a WebSocket, a chat channel) to notify you whenever new data arrives. You get a way to unsubscribe — and must use it, or messages keep coming after the component is gone.",
+        "code": "const listeners = [];\nfunction subscribe(fn) {\n  listeners.push(fn);\n  return () => listeners.splice(listeners.indexOf(fn), 1); // unsubscribe\n}\nfunction send(msg) { listeners.forEach(fn => fn(msg)); }\n\nconst unsubscribe = subscribe(msg => console.log(\"new message:\", msg));\nsend(\"Hi!\");      // new message: Hi!\nunsubscribe();\nsend(\"Hello?\");   // nothing — no longer subscribed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "With no dependency array, an effect runs after every render.",
+      "React updates the DOM first, then runs effects.",
+      "Effects never run during server-side rendering."
+    ],
+    "check": {
+      "q": "Can an effect safely read an element React just rendered?",
+      "a": "Yes — effects run after the DOM is committed, so the element is already on the page."
+    },
+    "context": [
+      {
+        "term": "Committed DOM",
+        "explain": "\"Committing\" is React applying a render's changes to the real page. By the time an effect runs, that's done, so everything the component returned exists in the DOM and can be read.",
+        "code": "function App() {\n  useEffect(() => {\n    // runs after React has put the <p> on the page\n    console.log(document.getElementById(\"msg\").textContent); // Hello\n  }, []);\n  return <p id=\"msg\">Hello</p>;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`[]`: runs once, after the first render.",
+      "`[a, b]`: runs after the first render and whenever `a` or `b` changes.",
+      "No array: runs after every render."
+    ],
+    "check": {
+      "q": "An effect has `[userId]`. The component re-renders because other state changed, but `userId` is the same. Does the effect run?",
+      "a": "No — it only re-runs when a listed value changes."
+    },
+    "watchOut": "`[]` and no array look similar but are opposites: once versus every render.",
+    "context": [
+      {
+        "term": "`componentDidMount`",
+        "explain": "The class-component method React calls once, right after the component first appears on the page. An effect with `[]` does the same job in a function component.",
+        "code": "class Profile extends React.Component {\n  componentDidMount() {\n    console.log(\"on the page — fetch data here\"); // runs once\n  }\n  render() {\n    return <p>Profile</p>;\n  }\n}\n\n// Function-component equivalent:\n// useEffect(() => { ... }, []);"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Return a function from the effect to clean up.",
+      "React runs it before the effect re-runs, and before unmount.",
+      "Use it to unsubscribe, clear timers and remove listeners."
+    ],
+    "check": {
+      "q": "The `setTimeout` effect has no cleanup and the component unmounts after 500ms. What happens at 1000ms?",
+      "a": "The timer still fires and calls `setDone` on a component that's gone — the cleanup would have cancelled it."
+    },
+    "context": [
+      {
+        "term": "`clearTimeout`",
+        "explain": "`setTimeout` schedules a function and returns an ID for that timer. Passing the ID to `clearTimeout` cancels it before it fires — exactly what the cleanup does.",
+        "code": "const timer = setTimeout(() => console.log(\"done!\"), 1000);\nclearTimeout(timer); // cancelled before it fired\nconsole.log(\"timer cancelled — 'done!' never prints\");"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A listed dependency that never changes means the effect runs once.",
+      "A stable function reference counts as unchanged.",
+      "Wrap callbacks in `useCallback` to keep them stable."
+    ],
+    "check": {
+      "q": "The parent passes `onLoad={() => console.log(\"loaded\")}` without `useCallback`. How often does the child's `[onLoad]` effect run?",
+      "a": "After every parent render — the inline arrow is a new function each time."
+    },
+    "context": [
+      {
+        "term": "Stable reference",
+        "explain": "A value that is the very same object or function from one render to the next. React compares dependencies with `===`, so a stable function counts as unchanged; a freshly created one never does.",
+        "code": "const handleLoad = () => console.log(\"loaded\"); // created once\n\nfunction renderWithStable() { return handleLoad; }\nfunction renderWithInline() { return () => console.log(\"loaded\"); }\n\nconsole.log(renderWithStable() === renderWithStable()); // true  — same function\nconsole.log(renderWithInline() === renderWithInline()); // false — new function each render"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Leaving a value out of deps doesn't make the effect run less — it makes it stale.",
+      "Fix: add the dependency, then stabilise it (`useCallback`, `useMemo`, or move it outside).",
+      "An inline object dependency is new every render, so the effect runs every render."
+    ],
+    "check": {
+      "q": "The effect uses `query` but lists `[]`. The `query` prop changes from `\"cats\"` to `\"dogs\"`. What is fetched?",
+      "a": "Nothing new — the effect never re-runs, so only the first `query` was ever fetched."
+    },
+    "watchOut": "Never silence the `exhaustive-deps` warning by dropping a dependency — stabilise the value instead.",
+    "context": [
+      {
+        "term": "Stale (frozen) value",
+        "explain": "An effect remembers the variables from the render it was created in. If it's never set up again, it keeps those old values forever, even after props change.",
+        "code": "function setupEffect(query) {\n  return () => console.log(\"fetching\", query);\n}\n\nconst effect = setupEffect(\"cats\"); // set up once, on first mount\n// ...later the query prop becomes \"dogs\", but the effect isn't re-created\neffect(); // fetching cats — stale"
+      },
+      {
+        "term": "ESLint `exhaustive-deps` rule",
+        "explain": "ESLint is a tool that reads your code and flags likely mistakes. Its React hooks plugin includes `exhaustive-deps`, which warns when an effect uses a value that's missing from its dependency array.",
+        "code": "function SearchResults({ query }) {\n  useEffect(() => {\n    console.log(\"searching\", query);\n  }, []);\n  // ESLint: React Hook useEffect has a missing dependency: 'query'.\n  return <p>Results for {query}</p>;\n}"
+      },
+      {
+        "term": "Inline object",
+        "explain": "An object written directly in the component body, like `const options = { page: 1 }`. It's built again on every render, and two separately built objects are never `===`, so React sees a \"changed\" dependency every time.",
+        "code": "function render() {\n  const options = { page: 1 }; // built fresh each call\n  return options;\n}\n\nconsole.log(render() === render()); // false — same contents, different objects"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useRef` gives an object `{ current }` that lasts for the component's whole life.",
+      "Use 1: put it on an element to reach the real DOM node.",
+      "Use 2: store values like timer IDs — changing `current` never re-renders."
+    ],
+    "check": {
+      "q": "A component does `countRef.current++` on each click. Does the number shown on screen update?",
+      "a": "Not by itself — writing to a ref never triggers a re-render."
+    },
+    "watchOut": "Don't store anything the screen shows in a ref — use state for that, or the UI won't update.",
+    "context": [
+      {
+        "term": "Mutable",
+        "explain": "Can be changed in place. A ref's `current` is mutable: you can overwrite it at any time, and React doesn't notice or re-render — unlike state.",
+        "code": "function App() {\n  const [text, setText] = useState(\"\");\n  const renders = useRef(0);\n  renders.current = renders.current + 1; // changing a ref doesn't re-render\n  return (\n    <div>\n      <input value={text} onChange={e => setText(e.target.value)} />\n      <p>This component has rendered {renders.current} times</p>\n    </div>\n  );\n}\n// Each keystroke changes state → re-render → the count goes up"
+      },
+      {
+        "term": "Timer ID (`setInterval`)",
+        "explain": "`setInterval` runs a function repeatedly and returns an ID. You need that same ID later to stop it with `clearInterval` — that's why `StopWatch` keeps it in a ref.",
+        "code": "let ticks = 0;\nconst id = setInterval(() => {   // id identifies this timer\n  ticks++;\n  console.log(\"tick\", ticks);\n  if (ticks === 3) clearInterval(id); // stop it using the id\n}, 100);\n// tick 1, tick 2, tick 3 — then it stops"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "In development with Strict Mode, React runs each effect twice on mount.",
+      "Order: effect, cleanup, effect — to expose missing cleanups.",
+      "In production effects run once; fix it with proper cleanup, not by removing Strict Mode."
+    ],
+    "check": {
+      "q": "With a correct cleanup, what's logged on mount in development: `connect`, `disconnect`, or both?",
+      "a": "`connect`, `disconnect`, `connect` — the cleanup runs between the two effect runs."
+    },
+    "watchOut": "Seeing an effect run twice in dev isn't a bug to work around — it's a hint your cleanup is missing.",
+    "context": [
+      {
+        "term": "Strict Mode",
+        "explain": "A wrapper component, `<StrictMode>`, that turns on extra checks in development only. One check runs every effect's setup and cleanup an extra time to catch effects that don't clean up after themselves.",
+        "code": "function Chat() {\n  useEffect(() => {\n    console.log(\"connect\");\n    return () => console.log(\"disconnect\");\n  }, []);\n  return <p>Chat room</p>;\n}\n\nfunction App() {\n  return (\n    <StrictMode>\n      <Chat />\n    </StrictMode>\n  );\n}\n// In development: connect → disconnect → connect"
+      },
+      {
+        "term": "Development vs production",
+        "explain": "Development is the version you run on your own machine while building (`npm run dev`), with extra checks and warnings. Production is the optimised build real users get, with those checks removed.",
+        "example": "You run `npm run dev` and see \"effect ran\" twice in the console. You run `npm run build` and `npm start` (the production version) and see it once. Same code — only development adds the extra Strict Mode run."
+      }
+    ]
+  }
+]

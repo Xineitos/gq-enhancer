@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ConceptExtra } from "@/lib/lessons/extras";
+import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import CodeCard from "@/components/code-card";
 import CodePlayground from "@/components/code-playground";
 import { detectLang } from "@/lib/code-lang";
@@ -43,7 +44,7 @@ export default function LessonSteps({
   const tipsOn = useSyncExternalStore(subscribeTips, readTips, () => true);
   const showTips = Boolean(extras) && tipsOn;
   // With tips available the layout keeps its side columns either way, so the card never changes size.
-  const colMargin = `lg:mx-[80px] ${extras ? "xl:mx-[404px] 2xl:mx-[444px]" : ""}`;
+  const colMargin = `lg:mx-[80px] ${extras ? "xl:ml-0 xl:mr-[392px] 2xl:mr-[432px]" : ""}`;
   const top = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
 
@@ -62,8 +63,8 @@ export default function LessonSteps({
   function go(next: number) {
     if (next < 0 || next >= total || next === step) return;
     setStep(next);
-    const y = (top.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 90;
-    if (window.scrollY > y) window.scrollTo({ top: y, behavior: "smooth" });
+    const y = top.current ? scrollYOf(top.current) - scrollGap() : 0;
+    if (scrollTop() > y) scrollToY(y, true);
   }
 
   useEffect(() => {
@@ -170,21 +171,16 @@ export default function LessonSteps({
       {/* Previous · current concept · Next — round buttons at the sides on large screens */}
       <div
         className={`lg:grid lg:grid-cols-[56px_minmax(0,1fr)_56px] lg:gap-6 lg:items-start ${
-          extras ? "xl:grid-cols-[300px_56px_minmax(0,1fr)_56px_300px] 2xl:grid-cols-[340px_56px_minmax(0,1fr)_56px_340px]" : ""
+          extras ? "xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8" : ""
         }`}
       >
-        {extras && (
-          <aside key={`l${step}`} className="hidden xl:block sticky top-24 lesson-pop" style={{ animationDelay: "120ms" }}>
-            {showTips && extras[step] && <Takeaways extra={extras[step]} />}
-          </aside>
-        )}
           <button
             type="button"
             onClick={() => go(step - 1)}
             disabled={step === 0}
             aria-label="Previous concept"
             title="Previous concept"
-            className="hidden lg:inline-flex sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full border border-line bg-panel text-ink hover:bg-subtle items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none"
+            className={`hidden ${extras ? "lg:inline-flex xl:hidden" : "lg:inline-flex"} sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full border border-line bg-panel text-ink hover:bg-subtle items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none`}
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
               <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -199,21 +195,26 @@ export default function LessonSteps({
             disabled={last}
             aria-label="Next concept"
             title="Next concept"
-            className="hidden lg:inline-flex sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full bg-primary text-on-solid hover:bg-primary-hover shadow-sm items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none"
+            className={`hidden ${extras ? "lg:inline-flex xl:hidden" : "lg:inline-flex"} sticky top-1/2 -translate-y-1/2 mt-40 w-14 h-14 rounded-full bg-primary text-on-solid hover:bg-primary-hover shadow-sm items-center justify-center transition-all disabled:opacity-0 disabled:pointer-events-none`}
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden>
               <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         {extras && (
-          <aside key={`r${step}`} className="hidden xl:block sticky top-24 lesson-pop" style={{ animationDelay: "200ms" }}>
-            {showTips && extras[step] && <QuickCheck extra={extras[step]} />}
+          <aside key={`r${step}`} className="hidden xl:block sticky top-6 lesson-pop" style={{ animationDelay: "160ms" }}>
+            {showTips && extras[step] && (
+              <div className="space-y-3">
+                <Takeaways extra={extras[step]} />
+                <QuickCheck extra={extras[step]} />
+              </div>
+            )}
           </aside>
         )}
       </div>
 
-      {/* Back / Next (small screens) */}
-      <div className="mt-6 flex lg:hidden items-center justify-between gap-3">
+      {/* Back / Next (small screens, and under the card when tips sit on the right) */}
+      <div className={`mt-6 flex ${extras ? "lg:hidden xl:flex xl:mr-[392px] 2xl:mr-[432px]" : "lg:hidden"} items-center justify-between gap-3`}>
         <button
           type="button"
           onClick={() => go(step - 1)}

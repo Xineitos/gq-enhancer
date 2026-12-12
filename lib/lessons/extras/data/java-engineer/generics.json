@@ -1,0 +1,152 @@
+[
+  {
+    "takeaways": [
+      "Write a class or method once and use it safely with many types.",
+      "The compiler catches type mistakes before the code ships.",
+      "Without generics you cast, and wrong types fail at runtime with `ClassCastException`."
+    ],
+    "check": {
+      "q": "Why is `ApiResponse<User>` better than a response whose payload is an `Object`?",
+      "a": "Callers get a `User` directly — no cast — and a wrong type is a compile error, not a runtime crash."
+    },
+    "context": [
+      {
+        "term": "Casting an object / `ClassCastException`",
+        "explain": "Casting an object, like `(String) obj`, tells the compiler \"trust me, this is a String\". If it's really something else, Java throws `ClassCastException` when that line runs — the kind of bug generics prevent.",
+        "code": "Object obj = 42;              // really an Integer\nString s = (String) obj;      // ClassCastException: Integer cannot be cast to String"
+      },
+      {
+        "term": "Repository",
+        "explain": "A class that saves and loads one kind of data, hiding where it's stored. With generics, `Repository<User>` and `Repository<Order>` share exactly the same code.",
+        "code": "class Repository<T> {\n    private final List<T> items = new ArrayList<>();\n\n    void save(T item) {\n        items.add(item);\n    }\n\n    List<T> findAll() {\n        return items;\n    }\n}\n\nRepository<String> users = new Repository<>();\nusers.save(\"Ana\");\nSystem.out.println(users.findAll()); // [Ana]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A type parameter like `T` is a placeholder the caller fills with a real type.",
+      "The diamond `<>` lets the compiler infer the type on the right-hand side.",
+      "Type arguments must be reference types: `Box<Integer>`, not `Box<int>`."
+    ],
+    "check": {
+      "q": "`Box<Integer> b = new Box<>(); b.set(5);` — why is `5` accepted when `int` can't be a type argument?",
+      "a": "Autoboxing converts the `int` `5` into an `Integer` automatically."
+    },
+    "watchOut": "`Box<int>` won't compile — use the wrapper type, `Box<Integer>`.",
+    "context": [
+      {
+        "term": "Reference type",
+        "explain": "Any type whose variables hold a reference to an object — classes like `String`, `Integer` or `List`. The eight primitives (`int`, `double` and so on) aren't reference types, so generics can't use them.",
+        "code": "List<Integer> nums = new ArrayList<>();   // Integer is a reference type\n// List<int> bad;                         // compile error: unexpected type\nnums.add(7);                              // int 7 is autoboxed to Integer\nSystem.out.println(nums);                 // [7]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A method can declare its own type parameters.",
+      "They're written before the return type: `static <T> T firstOrDefault(...)`.",
+      "The compiler usually infers `T` from the arguments."
+    ],
+    "check": {
+      "q": "In `static <T> T firstOrDefault(List<T> list, T fallback)`, what does the first `<T>` do?",
+      "a": "It declares `T` for this method, so the return type and parameters can use it."
+    },
+    "context": [
+      {
+        "term": "`List.of(...)`",
+        "explain": "Creates a small, fixed list in one line. The list can't be changed afterwards — trying to add to it throws an exception.",
+        "code": "List<String> names = List.of(\"Ana\", \"Ben\");\nSystem.out.println(names.get(0)); // Ana\nSystem.out.println(names.size()); // 2\nnames.add(\"Cy\");                  // UnsupportedOperationException"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`<T extends X>` limits `T` to `X` or its subtypes.",
+      "The bound lets you call `X`'s methods, like `compareTo`, on a `T`.",
+      "`extends` covers classes and interfaces; join several bounds with `&`, class first."
+    ],
+    "check": {
+      "q": "Does `sum(List.of(\"a\", \"b\"))` compile, given `<T extends Number>`?",
+      "a": "No — `String` isn't a `Number`, so it's outside the bound."
+    },
+    "watchOut": "Without the bound, `item.compareTo(best)` won't compile — a plain `T` only has `Object`'s methods.",
+    "context": [
+      {
+        "term": "Subtype",
+        "explain": "A more specific kind of another type: `Integer` is a subtype of `Number`, and `String` is a subtype of `Comparable<String>`. Wherever the general type is expected, a subtype can be used instead.",
+        "code": "Number n = 42;                     // Integer is a subtype of Number\nComparable<String> c = \"apple\";    // String implements Comparable<String>\nSystem.out.println(n.doubleValue());       // 42.0\nSystem.out.println(c.compareTo(\"banana\")); // -1"
+      },
+      {
+        "term": "`compareTo`",
+        "explain": "The one method of `Comparable`. `a.compareTo(b)` returns a negative number if `a` comes first, zero if they're equal, and a positive number if `a` comes after.",
+        "code": "System.out.println(Integer.valueOf(3).compareTo(9)); // -1 — 3 comes first\nSystem.out.println(\"z\".compareTo(\"b\"));              // 24 — \"z\" comes after\nSystem.out.println(\"a\".compareTo(\"a\"));              // 0  — equal"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`? extends T`: read items as `T`, but you can't add to the list.",
+      "`? super T`: add `T` values, but reading only gives `Object`.",
+      "PECS — Producer Extends, Consumer Super. `List<Integer>` is not a `List<Number>`."
+    ],
+    "check": {
+      "q": "Could `total` call `nums.add(1)` on its `List<? extends Number>`?",
+      "a": "No — it might really be a `List<Double>`, so the compiler won't let you add anything."
+    },
+    "watchOut": "`Integer` is a `Number`, but `List<Integer>` is not a `List<Number>` — generics are invariant.",
+    "context": [
+      {
+        "term": "Producer and consumer",
+        "explain": "A producer is a collection you only read from — it produces values for you. A consumer is one you only write into — it consumes the values you give it.",
+        "code": "static void copy(List<? extends Number> from, List<? super Number> to) {\n    for (Number n : from) {   // read from the producer\n        to.add(n);            // write into the consumer\n    }\n}\n\nList<Object> out = new ArrayList<>();\ncopy(List.of(1, 2.5), out);\nSystem.out.println(out); // [1, 2.5]"
+      },
+      {
+        "term": "Invariant",
+        "explain": "Two generic types stay unrelated even when their type arguments are related. If a `List<Integer>` counted as a `List<Number>`, you could add a `Double` to a list meant only for integers — so Java forbids it.",
+        "code": "List<Integer> ints = new ArrayList<>();\n// List<Number> nums = ints;       // compile error: incompatible types\n// nums.add(2.5);                  // ...because this would sneak a Double in\nList<? extends Number> ok = ints;  // a wildcard is allowed\nSystem.out.println(ok.size());     // 0"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Generics are compile-time only; type parameters are erased afterwards.",
+      "At runtime, `List<String>` and `List<Integer>` are the same class.",
+      "So no `new T()`, no `new T[10]`, and no overloads differing only by type argument."
+    ],
+    "check": {
+      "q": "Why can't one class have both `print(List<String>)` and `print(List<Integer>)`?",
+      "a": "After erasure both become `print(List)` — the same signature twice."
+    },
+    "context": [
+      {
+        "term": "`getClass()`",
+        "explain": "Returns the actual class of an object while the program runs. For a generic collection it shows only the plain class, like `ArrayList` — the type argument has been erased.",
+        "code": "List<String> a = new ArrayList<>();\nSystem.out.println(a.getClass().getName()); // java.util.ArrayList — no <String>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Raw types like `List` switch off type checking and only give a warning.",
+      "`List<Object>` won't accept a `List<String>`; use `List<?>` for \"any list\".",
+      "Static fields can't use the class's type parameter."
+    ],
+    "check": {
+      "q": "In the raw-type example, which line actually throws?",
+      "a": "`String s = strings.get(1);` — the `42` goes in fine and only fails when read back as a `String`."
+    },
+    "watchOut": "With raw types the crash happens far from the bug: the bad `add` succeeds, and the failure comes later.",
+    "context": [
+      {
+        "term": "Compiler warning",
+        "explain": "A message from the compiler that something looks risky — but the code still builds and runs. Unlike an error, it's easy to ignore, which is why raw types are dangerous.",
+        "code": "List raw = new ArrayList();\nraw.add(\"text\");\n// javac: Note: Main.java uses unchecked or unsafe operations.\n// It still compiles and runs.\nSystem.out.println(raw); // [text]"
+      },
+      {
+        "term": "`List<?>`",
+        "explain": "Means \"a list of some type I don't know\". It accepts any list; you can read its items as `Object`, but you can't add to it (except `null`).",
+        "code": "static void printAll(List<?> list) {\n    for (Object o : list) {\n        System.out.print(o + \" \");\n    }\n}\n\nprintAll(List.of(\"a\", \"b\"));   // a b\nprintAll(List.of(1, 2));       // 1 2"
+      }
+    ]
+  }
+]

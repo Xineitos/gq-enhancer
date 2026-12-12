@@ -1,0 +1,143 @@
+[
+  {
+    "takeaways": [
+      "Refs are React's escape hatch to the real DOM.",
+      "Use them to focus, measure, scroll or plug in a non-React library.",
+      "`forwardRef` lets your own component pass a ref to its inner element."
+    ],
+    "check": {
+      "q": "A form must focus a design-system `TextInput` when validation fails. What does the `TextInput` need?",
+      "a": "To forward the ref to its inner `<input>`, so the form's ref points at a real DOM node it can `.focus()`."
+    },
+    "context": [
+      {
+        "term": "Declarative vs imperative",
+        "explain": "Declarative code describes what the screen should look like and lets React work out the changes. Imperative code gives step-by-step commands to the DOM. Refs are for the rare imperative jobs.",
+        "code": "<div id=\"out\"></div>\n<input id=\"box\">\n<script>\n  // imperative: tell the DOM exactly what to do, step by step\n  out.textContent = \"Hello\";\n  box.focus();\n  // declarative (React): return <div>{greeting}</div> and React updates it\n</script>"
+      },
+      {
+        "term": "DOM",
+        "explain": "The Document Object Model — the browser's live tree of objects for every element on the page. React builds and updates it for you; a ref hands you one of its real objects.",
+        "code": "<button id=\"b\" type=\"button\">Save</button>\n<p id=\"info\"></p>\n<script>\n  const node = document.getElementById(\"b\");  // a real DOM node\n  info.textContent = node.tagName + \" with text: \" + node.textContent;\n</script>"
+      },
+      {
+        "term": "Design system",
+        "explain": "A shared library of reusable UI components (buttons, inputs, modals) and styling rules that a company's apps all use, so they look and behave consistently.",
+        "example": "A bank's design system provides one `TextInput` used in 40 forms across 5 apps. If it doesn't forward refs, none of those forms can focus a field on error — so getting it right once fixes it everywhere."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useRef` returns a `{ current }` object that lasts as long as the component.",
+      "React sets `current` to the DOM node after mounting and `null` on unmount.",
+      "Changing `current` never causes a re-render."
+    ],
+    "check": {
+      "q": "You store a timer id in `timerRef.current`. Does setting it re-render the component?",
+      "a": "No — refs hold mutable values without triggering re-renders; that's why they suit timer ids."
+    },
+    "watchOut": "Reading or writing refs during rendering — do it in effects and event handlers.",
+    "context": [
+      {
+        "term": "Mount / unmount",
+        "explain": "Mounting is when a component's elements are first added to the page; unmounting is when they're removed. A DOM ref is only set between the two.",
+        "code": "const ref = { current: null };        // what useRef(null) gives you\nconsole.log(ref.current);              // null — before mount\nref.current = { tagName: \"INPUT\" };    // React does this after mount\nconsole.log(ref.current.tagName);      // INPUT\nref.current = null;                    // ...and this on unmount\nconsole.log(ref.current);              // null"
+      },
+      {
+        "term": "Mutable",
+        "explain": "Able to be changed in place. A ref's `current` is meant to be overwritten freely, unlike state, which you replace through a setter.",
+        "code": "const timerRef = { current: null };\ntimerRef.current = setTimeout(() => console.log(\"never runs\"), 1000);\nclearTimeout(timerRef.current);   // cancel using the stored id\nconsole.log(\"timer cancelled\");   // timer cancelled"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A ref can be a function: React calls it with the node, then `null`.",
+      "In React 19 a ref callback can return a cleanup function.",
+      "Handy for measuring an element the moment it appears."
+    ],
+    "check": {
+      "q": "When does React call `ref={node => ...}` with `null`?",
+      "a": "When the element unmounts (is removed from the page)."
+    },
+    "context": [
+      {
+        "term": "`getBoundingClientRect()`",
+        "explain": "A DOM method returning an element's size and position on screen in pixels — `width`, `height`, `top`, `left`. It only works on a real, mounted node, which is why a ref is needed.",
+        "code": "<div id=\"box\" style=\"height:60px; padding:10px; background:#bfdbfe\">Box</div>\n<p id=\"out\"></p>\n<script>\n  const r = box.getBoundingClientRect();\n  out.textContent = \"height: \" + r.height + \"px\";   // 80px (60 + 2 × 10 padding)\n</script>"
+      },
+      {
+        "term": "`useCallback`",
+        "explain": "Keeps the same function between renders. For a ref callback this matters: a new function each render makes React detach and re-attach the ref every time.",
+        "code": "// a new function every render — React calls it with null, then the node, each time\n<div ref={node => measure(node)} />\n\n// the same function every render — called only on mount and unmount\nconst refFn = useCallback(node => measure(node), []);\n<div ref={refFn} />"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Before React 19, `ref` wasn't passed to function components as a prop.",
+      "`forwardRef` adds a second `ref` argument to attach to an inner element.",
+      "The component stays reusable while parents can focus or measure it."
+    ],
+    "check": {
+      "q": "Pre-React 19, `<TextInput ref={r} />` without `forwardRef` — what is `r.current`?",
+      "a": "`null` — the ref was never passed through to the inner `<input>`."
+    },
+    "context": [
+      {
+        "term": "Spreading props (`{...props}`)",
+        "explain": "Passes every prop the component received straight onto the inner element, so `placeholder`, `type`, `onChange` and the rest work without listing each one.",
+        "code": "const props = { placeholder: \"Email\", type: \"email\" };\nconst inputAttrs = { className: \"input\", ...props };\nconsole.log(inputAttrs);\n// { className: 'input', placeholder: 'Email', type: 'email' }"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useImperativeHandle` decides what the parent gets through the ref.",
+      "Expose a small API like `play()` or `open()`, not the raw DOM node.",
+      "The component's internals stay private."
+    ],
+    "check": {
+      "q": "With the `VideoPlayer` example, can the parent call `playerRef.current.requestFullscreen()`?",
+      "a": "No — the parent only receives `{ play, pause }`, not the `<video>` DOM node."
+    },
+    "context": [
+      {
+        "term": "API (exposed methods)",
+        "explain": "The set of functions one piece of code offers to another. Exposing only `play` and `pause` means the parent can't depend on internals you might change later.",
+        "code": "function makePlayer() {\n  const video = { playing: false, secretBuffer: [] }; // private\n  return {\n    play: () => { video.playing = true; return \"playing\"; },\n    pause: () => { video.playing = false; return \"paused\"; }\n  };\n}\nconst player = makePlayer();\nconsole.log(player.play());        // playing\nconsole.log(player.secretBuffer);  // undefined — not exposed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "React 19 function components receive `ref` as a regular prop.",
+      "New code can skip `forwardRef`.",
+      "`forwardRef` still works and fills existing codebases — recognise both."
+    ],
+    "check": {
+      "q": "You join a team on React 18. Can you write `function TextInput({ ref })`?",
+      "a": "No — that's React 19 only. On 18, `ref` isn't passed as a prop, so you need `forwardRef`."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Reading `ref.current` during render is `null` at first and impure.",
+      "Changing a ref never re-renders — use state for anything on screen.",
+      "Keep refs for focus, measurement and third-party integrations."
+    ],
+    "check": {
+      "q": "You show a click count from `countRef.current` and increment it on click. Why does the screen not update?",
+      "a": "Changing a ref doesn't re-render. Displayed values belong in state."
+    },
+    "context": [
+      {
+        "term": "Third-party library",
+        "explain": "Code written by someone else that you add to your app — a chart, map or date-picker. Many aren't built for React and need a real DOM node to draw into, which a ref provides.",
+        "example": "A mapping library needs `new Map(element)`. In React you render an empty `<div ref={mapRef} />`, then in an effect call `new Map(mapRef.current)` once the div exists."
+      }
+    ]
+  }
+]

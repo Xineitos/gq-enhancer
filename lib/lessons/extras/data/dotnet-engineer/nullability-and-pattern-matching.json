@@ -1,0 +1,167 @@
+[
+  {
+    "takeaways": [
+      "`NullReferenceException` is the most common runtime error in .NET.",
+      "Modern C# can flag possible nulls at compile time and handle them concisely.",
+      "Pattern matching replaces long chains of type checks and `if`s."
+    ],
+    "check": {
+      "q": "A user has no display name set. Which operator supplies a default in one expression?",
+      "a": "`??` — it returns the right-hand value when the left is `null`."
+    },
+    "context": [
+      {
+        "term": "`null`",
+        "explain": "`null` means \"no object\". A reference-type variable holding `null` points at nothing, so there's nothing to read a property from.",
+        "code": "string? email = null;   // no string at all\nConsole.WriteLine(email == null);   // True\nConsole.WriteLine(email is null);   // True"
+      },
+      {
+        "term": "`NullReferenceException`",
+        "explain": "The error .NET throws when code tries to use a member — a property, a method — of a variable that is `null`. It happens at runtime, so it crashes the request or program unless caught.",
+        "code": "string? name = null;\nConsole.WriteLine(\"before\");   // before\nConsole.WriteLine(name.Length); // NullReferenceException: name is null"
+      },
+      {
+        "term": "Compile time vs runtime",
+        "explain": "Compile time is when the compiler turns your code into a program — problems found here appear as errors or warnings before anything runs. Runtime is when the program is actually running; problems found here are exceptions that users can hit.",
+        "code": "// int x = \"five\";      // compile time: error, won't even build\n\nint[] items = { 1, 2 };\nConsole.WriteLine(items[0]);   // 1\nConsole.WriteLine(items[5]);   // runtime: IndexOutOfRangeException"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Value types can't be `null` unless you write `int?` (`Nullable<int>`).",
+      "Check `HasValue`; `Value` throws when empty, `GetValueOrDefault()` doesn't.",
+      "Handy for optional database columns."
+    ],
+    "check": {
+      "q": "`int? discount = null;` — what do `discount.GetValueOrDefault()` and `discount.Value` give?",
+      "a": "`0`, and an `InvalidOperationException` — `Value` throws when there's no value."
+    },
+    "watchOut": "Reading `.Value` without checking `HasValue` first throws when it's empty.",
+    "context": [
+      {
+        "term": "Optional database column",
+        "explain": "A column that allows `NULL` — a row may simply have no value there, like a customer with no recorded birth date. Mapping it to `int?` or `DateTime?` lets C# say \"no value\" instead of inventing one like `0`.",
+        "code": "DateTime? birthDate = null;   // the column was NULL for this row\nstring shown = birthDate.HasValue\n    ? birthDate.Value.ToString(\"yyyy-MM-dd\")\n    : \"not given\";\nConsole.WriteLine(shown);   // not given"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "With `<Nullable>enable</Nullable>`, `string` means never null and `string?` means maybe null.",
+      "The compiler warns on possible null dereferences — warnings only, runtime is unchanged.",
+      "`!` silences a warning when you know better; use it sparingly."
+    ],
+    "check": {
+      "q": "After `if (c.Email is not null)`, why is there no warning on `c.Email.Length`?",
+      "a": "The compiler tracks null state: inside that `if` it knows `Email` isn't null."
+    },
+    "watchOut": "These checks are compile-time only — a `string` can still be `null` at runtime.",
+    "context": [
+      {
+        "term": "Dereference",
+        "explain": "Using a reference to reach the object behind it — reading a property, calling a method, with a `.`. Dereferencing a `null` reference is exactly what causes a `NullReferenceException`.",
+        "code": "string? word = \"hello\";\nConsole.WriteLine(word.Length);   // 5 — dereferences word\n\nword = null;\nConsole.WriteLine(word.Length);   // NullReferenceException"
+      },
+      {
+        "term": "Project file setting",
+        "explain": "A .NET project has a `.csproj` file of XML settings for the whole project. `<Nullable>enable</Nullable>` inside it turns nullable reference types on for every file.",
+        "code": "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>"
+      },
+      {
+        "term": "Null-forgiving operator `!`",
+        "explain": "Putting `!` after an expression tells the compiler \"trust me, this isn't null\", so it drops the warning. It changes nothing at runtime — if you were wrong, the code still throws.",
+        "code": "string? FindName() => \"Ana\";\n\nstring? name = FindName();\nConsole.WriteLine(name!.Length);   // 3 — no warning, because of !"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`?.` returns `null` instead of throwing when the left side is `null`.",
+      "`??` returns the right side when the left is `null`; `??=` assigns only if `null`.",
+      "Chain them for safe defaults."
+    ],
+    "check": {
+      "q": "`order` is not null but `order.Lines` is. What is `order?.Lines?.Count ?? 0`?",
+      "a": "`0` — `?.` stops at the null `Lines` and gives `null`, then `??` supplies `0`."
+    },
+    "context": [
+      {
+        "term": "Chaining",
+        "explain": "Writing several operations one after another in a single expression, each working on the result of the previous one. With `?.`, the whole chain gives `null` as soon as any link is `null`.",
+        "code": "var order = new Order();   // Customer is null\nstring? city = order?.Customer?.City;\nConsole.WriteLine(city ?? \"unknown\");   // unknown\n\nclass Order\n{\n    public Customer? Customer;\n}\n\nclass Customer\n{\n    public string City = \"Lisbon\";\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`is` tests a value against a pattern and can declare a variable at the same time.",
+      "Patterns include constants, relations like `> 100` and logical `and`/`or`/`not`.",
+      "Property patterns check members: `is { Status: \"PAID\" }`."
+    ],
+    "check": {
+      "q": "`object value = 42;` — does `value is int n && n > 10` succeed, and what is `n`?",
+      "a": "Yes. The type pattern matches an `int` and assigns it to `n`, which is `42`."
+    },
+    "context": [
+      {
+        "term": "Pattern",
+        "explain": "A shape you test a value against — \"is an `int`\", \"is greater than 100\", \"has `Status` equal to `\"PAID\"`\". If the value fits, the test is true, and any variables in the pattern get filled in.",
+        "code": "object x = 150;\nif (x is int n and > 100)\n{\n    Console.WriteLine($\"big int: {n}\");   // big int: 150\n}"
+      },
+      {
+        "term": "Type pattern",
+        "explain": "Checks a value's runtime type and, if it matches, gives you a variable already of that type — replacing an `is` check followed by a separate cast.",
+        "code": "object item = \"hello\";\nif (item is string s)\n{\n    Console.WriteLine(s.ToUpper());   // HELLO — s is already a string\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A switch expression returns the value of the first arm that matches.",
+      "`_` is the discard arm and matches anything — the default case.",
+      "No match at runtime throws `SwitchExpressionException`; put specific arms first."
+    ],
+    "check": {
+      "q": "An order has `Total = 150m` and `Country = \"US\"`. Which shipping cost does `Shipping` return?",
+      "a": "`0m` — arms are tried top to bottom and `{ Total: >= 100m }` matches first."
+    },
+    "watchOut": "A broad arm placed early makes the arms below it unreachable.",
+    "context": [
+      {
+        "term": "Arm",
+        "explain": "One line of a switch expression: a pattern, then `=>`, then the value to return if that pattern matches.",
+        "code": "int code = 404;\nstring text = code switch\n{\n    200 => \"OK\",           // arm 1\n    404 => \"Not Found\",    // arm 2\n    _ => \"Other\"           // arm 3: the default\n};\nConsole.WriteLine(text);   // Not Found"
+      },
+      {
+        "term": "Exhaustive",
+        "explain": "A switch is exhaustive when its arms cover every possible input. If they don't, the compiler warns, and an unmatched value throws at runtime.",
+        "code": "int n = 7;\nstring size = n switch\n{\n    < 5 => \"small\",\n    >= 5 and < 10 => \"medium\"\n};   // warning: not exhaustive (10 and above)\nConsole.WriteLine(size);   // medium"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Nullable annotations are warnings — public APIs still need runtime null checks.",
+      "Overusing `!` hides real bugs; a broad early switch arm hides later ones.",
+      "`is null` always checks for a real null; `== null` can be overridden."
+    ],
+    "check": {
+      "q": "Why is `ArgumentNullException.ThrowIfNull` still needed in a project with nullable enabled?",
+      "a": "The annotations are only compile-time warnings; a caller can still pass `null` at runtime."
+    },
+    "watchOut": "Sprinkling `!` to clear warnings turns compile-time hints back into runtime crashes.",
+    "context": [
+      {
+        "term": "`ArgumentNullException.ThrowIfNull`",
+        "explain": "A one-line guard at the start of a method: if the argument is `null`, it throws an `ArgumentNullException` naming that parameter, so the bug is reported where it entered.",
+        "code": "void Greet(string name)\n{\n    ArgumentNullException.ThrowIfNull(name);\n    Console.WriteLine($\"Hi {name}\");\n}\n\nGreet(\"Ana\");     // Hi Ana\nGreet(null!);     // ArgumentNullException: Value cannot be null. (Parameter 'name')"
+      },
+      {
+        "term": "Public API",
+        "explain": "The methods and types other code is allowed to call — other teams, other projects, other libraries. You can't control what callers pass in, so public methods must validate arguments at runtime.",
+        "code": "public class Mailer\n{\n    // public: any code can call this, so check the input\n    public void Send(string to)\n    {\n        ArgumentNullException.ThrowIfNull(to);\n        Console.WriteLine($\"Sending to {to}\");\n    }\n}"
+      }
+    ]
+  }
+]

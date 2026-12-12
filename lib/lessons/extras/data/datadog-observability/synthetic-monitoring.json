@@ -1,0 +1,106 @@
+[
+  {
+    "takeaways": [
+      "Synthetic tests are robots calling your endpoints or clicking your site on a schedule.",
+      "They find outages before users do — even at 3 am.",
+      "Private locations test internal apps from inside your network."
+    ],
+    "check": {
+      "q": "An internal admin app isn't reachable from the internet. Can Synthetics test it?",
+      "a": "Yes — from a private location running inside your network."
+    },
+    "context": [
+      {
+        "term": "SSL certificate",
+        "explain": "A digital certificate that proves a website is who it claims to be and enables HTTPS encryption. It has an expiry date; once expired, browsers show a security error and users can't get in.",
+        "example": "Your certificate expires on 6 April. With no warning, customers that day see \"Your connection is not private\". An SSL test alerting 30 days before (7 March) gives a month to renew."
+      },
+      {
+        "term": "User journey",
+        "explain": "The sequence of steps a user takes to get something done, like search → add to cart → pay. Critical journeys are the ones the business depends on.",
+        "example": "An online shop's critical journey: home page → search \"lamp\" → open product → add to cart → checkout. If any step breaks, no sales — so a test walks through all five."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "HTTP API tests check status, latency, body and headers.",
+      "Multistep API tests chain calls and pass values between steps.",
+      "Browser tests drive real Chrome through pages; SSL tests watch expiry."
+    ],
+    "check": {
+      "q": "You need to log in, take the token, then create an order with it. Which test type?",
+      "a": "Multistep API — it chains requests and passes values like the token between steps."
+    },
+    "context": [
+      {
+        "term": "Assertion",
+        "explain": "A condition a test checks; if it's false, the test fails. \"Status is 200\" and \"response under 500 ms\" are assertions.",
+        "code": "status, ms = 200, 640  # a test result\n\nchecks = {\"status is 200\": status == 200, \"under 500 ms\": ms < 500}\nfor name, ok in checks.items():\n    print(name, \"PASS\" if ok else \"FAIL\")\n# status is 200 PASS\n# under 500 ms FAIL"
+      },
+      {
+        "term": "HTTP status code",
+        "explain": "A three-digit number every web response carries. 2xx means success (200 OK), 4xx means the request was wrong (404 Not Found), 5xx means the server failed (500).",
+        "example": "`GET /health` returning 200 means healthy. Returning 503 Service Unavailable means the service is up but can't serve — the test fails and alerts."
+      },
+      {
+        "term": "DNS",
+        "explain": "The Domain Name System — the internet's phone book that turns a name like `shop.example.com` into an IP address. If DNS fails, nobody can reach the site even though the servers are fine.",
+        "code": "import socket\nprint(socket.gethostbyname(\"localhost\"))  # 127.0.0.1"
+      },
+      {
+        "term": "Token",
+        "explain": "A string a server gives you after login that proves who you are. Later requests send it instead of your password.",
+        "example": "Step 1 logs in and gets `token = \"eyJhbGc...\"`. Step 2 sends `Authorization: Bearer eyJhbGc...` to create an order; without it, the server answers 401."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use managed public locations, or a private location for internal apps.",
+      "Test critical paths every 1 to 5 minutes; alert after 2 failing locations.",
+      "Billed per run — every minute from 5 locations is about 216,000 runs a month."
+    ],
+    "check": {
+      "q": "A test runs every 5 minutes from 2 locations. Roughly how many runs in a 30-day month?",
+      "a": "17,280 — 288 runs a day per location × 2 locations × 30 days."
+    },
+    "watchOut": "Alerting on a single failing location triggers false alarms from one flaky network path.",
+    "context": [
+      {
+        "term": "False alarm",
+        "explain": "An alert that fires when nothing is actually wrong with your service — here often caused by a temporary network problem near one test location.",
+        "example": "The Sydney location loses connectivity for 2 minutes and the test fails there, while London and Virginia pass. Requiring 2 failing locations means nobody is woken for Sydney's blip."
+      },
+      {
+        "term": "Runs per month",
+        "explain": "Synthetics are billed per test run, so frequency × locations × time decides the bill.",
+        "code": "runs_per_day = 24 * 60  # every minute\nlocations = 5\nprint(runs_per_day * locations * 30)  # 216000\nprint(24 * 4 * 2 * 30)                # 5760 — every 15 min from 2 locations"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Build an HTTP test, a multistep API test, an SSL test and a browser test.",
+      "Extract `orderId` in step 1 and use `{{ orderId }}` in step 2.",
+      "Break the API, open the linked trace, then pause or delete all tests."
+    ],
+    "check": {
+      "q": "The HTTP test runs every 15 minutes from 2 locations. How many runs a day?",
+      "a": "192 — 96 runs per location per day × 2 locations."
+    },
+    "watchOut": "Tests left running after the lab keep billing — pause or delete them.",
+    "context": [
+      {
+        "term": "Extracting a variable",
+        "explain": "Saving a value from one step's response so a later step can use it. Here step 1 reads `orderId` from the JSON and step 2 puts it in the URL.",
+        "code": "import json\n\nstep1_response = '{\"orderId\": \"A-1029\", \"status\": \"created\"}'\norder_id = json.loads(step1_response)[\"orderId\"]  # extract\nprint(f\"GET /order/{order_id}\")  # GET /order/A-1029"
+      },
+      {
+        "term": "Test recorder",
+        "explain": "A Chrome extension that watches what you click and type, and turns it into browser test steps — no code needed.",
+        "example": "You click Record, open the demo shop, search \"mug\", click the first result and press \"Add to cart\". The recorder saves 4 steps that the test replays every run."
+      }
+    ]
+  }
+]

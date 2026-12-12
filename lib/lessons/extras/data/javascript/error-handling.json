@@ -1,0 +1,172 @@
+[
+  {
+    "takeaways": [
+      "Unhandled errors leave users with a blank page or frozen screen.",
+      "`JSON.parse` throws on bad input — catch it and reject the input politely.",
+      "Good handling means the app breaks gracefully, with a clear message."
+    ],
+    "check": {
+      "q": "A user pastes broken JSON into a form. What should your code do with `JSON.parse`?",
+      "a": "Wrap it in `try` / `catch` and show a helpful message — `JSON.parse` throws on malformed input."
+    },
+    "context": [
+      {
+        "term": "Malformed",
+        "explain": "Badly formed — the text doesn't follow the format's rules, so it can't be read. For JSON, a missing quote or a trailing comma is enough.",
+        "code": "const broken = '{\"name\": \"Ana\",}'; // trailing comma — malformed\ntry {\n  JSON.parse(broken);\n} catch (e) {\n  console.log(e.name); // SyntaxError\n}\nconsole.log(JSON.parse('{\"name\": \"Ana\"}').name); // Ana — well-formed"
+      },
+      {
+        "term": "Roll back",
+        "explain": "Undo the steps that already succeeded when a later step in the same job fails, so data isn't left half-changed.",
+        "example": "Transferring £100: step 1 takes £100 from Ana's account, step 2 adds £100 to Bo's. If step 2 fails, you roll back step 1 and put Ana's £100 back. Otherwise £100 would simply vanish."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "If anything in `try` throws, control jumps to `catch`.",
+      "The `catch` parameter holds the error.",
+      "`finally` always runs — even after a `return` — so use it for cleanup."
+    ],
+    "check": {
+      "q": "In `test()`, `try` already says `return \"try\"`. Does the `finally` log still run?",
+      "a": "Yes — `finally` runs before the function actually hands back `\"try\"`."
+    },
+    "watchOut": "A `return` in `try` doesn't skip `finally`.",
+    "context": [
+      {
+        "term": "Throw",
+        "explain": "To signal an error. When something throws, JavaScript stops the current code right there and looks for the nearest `catch` to hand the error to. With no `catch`, the program crashes.",
+        "code": "function divide(a, b) {\n  if (b === 0) throw new Error(\"Can't divide by zero\");\n  return a / b;\n}\ntry {\n  console.log(divide(10, 2)); // 5\n  console.log(divide(1, 0));  // throws — jumps to catch\n} catch (e) {\n  console.log(e.message);     // Can't divide by zero\n}"
+      },
+      {
+        "term": "Cleanup / closing a connection",
+        "explain": "Releasing something you opened — a file, a database connection, a loading spinner — whether the work succeeded or not. Leaving them open wastes resources.",
+        "code": "let loading = true;\ntry {\n  JSON.parse(\"oops\");\n} catch (e) {\n  console.log(\"failed\");\n} finally {\n  loading = false; // cleanup happens either way\n}\nconsole.log(loading); // false"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Errors carry a `name`, a `message` and a `stack` trace.",
+      "Every built-in error type inherits from `Error`.",
+      "Check `err.name` to tell error types apart in code."
+    ],
+    "check": {
+      "q": "`null.property` is caught as `err`. What is `err instanceof Error`?",
+      "a": "`true` — it's a `TypeError`, and every built-in error type inherits from `Error`."
+    },
+    "context": [
+      {
+        "term": "Stack trace",
+        "explain": "A list, stored in `err.stack`, of the function calls that were running when the error happened — with file names and line numbers. It tells you where the error came from.",
+        "code": "function inner() { throw new Error(\"boom\"); }\nfunction outer() { inner(); }\ntry {\n  outer();\n} catch (e) {\n  console.log(e.stack.split(\"\\n\").slice(0, 3).join(\"\\n\"));\n  // Error: boom\n  //     at inner (...)\n  //     at outer (...)\n}"
+      },
+      {
+        "term": "`instanceof`",
+        "explain": "`x instanceof SomeClass` is `true` if `x` was made by that class or by a class that inherits from it.",
+        "code": "const err = new TypeError(\"bad\");\nconsole.log(err instanceof TypeError); // true\nconsole.log(err instanceof Error);     // true — TypeError inherits from Error\nconsole.log(err instanceof RangeError); // false"
+      },
+      {
+        "term": "Programmatically",
+        "explain": "Done by your code rather than by a person reading something. Checking `err.name` in an `if` lets the program react differently to each kind of error.",
+        "code": "try {\n  null.toString();\n} catch (err) {\n  if (err.name === \"TypeError\") console.log(\"Handled a type problem\");\n  else console.log(\"Something else\");\n}\n// Handled a type problem"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`TypeError`: using a value the wrong way, like calling a non-function.",
+      "`ReferenceError`: the variable doesn't exist; `RangeError`: value out of range.",
+      "`SyntaxError`: invalid code, usually caught before it runs."
+    ],
+    "check": {
+      "q": "Which error does `console.log(notDefined)` throw, and why not `TypeError`?",
+      "a": "`ReferenceError` — the name doesn't exist at all. `TypeError` is for values that exist but are misused."
+    },
+    "context": [
+      {
+        "term": "Parse time",
+        "explain": "The moment before running, when JavaScript reads your code to understand its structure. Syntax mistakes are found here, so the code never starts.",
+        "code": "try {\n  // new Function parses the text first — it fails before running anything\n  new Function('console.log(\"hi\"');\n} catch (e) {\n  console.log(e.name); // SyntaxError — nothing was logged\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Extend `Error` to make your own error types.",
+      "Set `this.name` so the type shows up correctly.",
+      "Catch the types you expect; re-throw the rest."
+    ],
+    "check": {
+      "q": "Why does the `catch` block `throw err` in the `else` branch?",
+      "a": "It only knows how to handle `ValidationError`; re-throwing lets unexpected errors reach code that can deal with them."
+    },
+    "watchOut": "Catching every error and doing nothing hides real bugs — re-throw what you don't expect.",
+    "context": [
+      {
+        "term": "Domain-specific",
+        "explain": "Named after a problem in your own app's world (its \"domain\") rather than a general programming problem. `ValidationError` or `PaymentDeclinedError` say exactly what went wrong for your users.",
+        "code": "class PaymentDeclinedError extends Error {\n  constructor(msg) {\n    super(msg);\n    this.name = \"PaymentDeclinedError\";\n  }\n}\nconst e = new PaymentDeclinedError(\"Card expired\");\nconsole.log(e.name + \": \" + e.message); // PaymentDeclinedError: Card expired"
+      },
+      {
+        "term": "Re-throw",
+        "explain": "Throwing a caught error again so it carries on up to the next `catch` further out. You do this when the current code can't properly handle it.",
+        "code": "const data = null;\ntry {\n  try {\n    data.x;\n  } catch (err) {\n    console.log(\"inner: not mine, passing it on\");\n    throw err; // re-throw\n  }\n} catch (err) {\n  console.log(\"outer caught:\", err.name); // outer caught: TypeError\n}"
+      },
+      {
+        "term": "`super(message)`",
+        "explain": "Calls the parent class's constructor — here, `Error`'s — which sets up `message` and `stack`. It must come before using `this`.",
+        "code": "class AppError extends Error {\n  constructor(message) {\n    super(message); // Error sets this.message for us\n    this.name = \"AppError\";\n  }\n}\nconsole.log(new AppError(\"oops\").message); // oops"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "With `await`, a rejected Promise is caught by `try` / `catch`.",
+      "Without a `try` / `catch`, the rejection propagates to the caller.",
+      "Pick one style per `await`: `try` / `catch` or `.catch()`."
+    ],
+    "check": {
+      "q": "`fetchData` gets a 500 response. What does it return?",
+      "a": "`null` — `!res.ok` triggers the `throw`, the `catch` logs it and returns `null`."
+    },
+    "watchOut": "Don't mix `.catch()` and `try` / `catch` on the same `await` — choose one.",
+    "context": [
+      {
+        "term": "Unhandled rejection",
+        "explain": "A rejected Promise that no `.catch()` or `try` / `catch` ever deals with. Browsers log it as an error; Node.js can stop the whole program.",
+        "code": "async function load() {\n  throw new Error(\"no data\");\n}\nload().catch(e => console.log(\"handled:\", e.message)); // handled: no data\n// Calling load() with no .catch() or try/catch would be an unhandled rejection"
+      },
+      {
+        "term": "Propagate",
+        "explain": "To pass upwards. An error not caught in a function travels up to whatever called it, then to its caller, until something catches it.",
+        "code": "async function step() { throw new Error(\"step failed\"); }\nasync function job() { await step(); } // no try/catch — passes it up\n\nasync function main() {\n  try {\n    await job();\n  } catch (e) {\n    console.log(\"caught in main:\", e.message); // caught in main: step failed\n  }\n}\nmain();"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`throw` accepts any value — strings, numbers, objects.",
+      "So a caught value may not have `.message`.",
+      "Check `err instanceof Error` before using Error properties."
+    ],
+    "check": {
+      "q": "Code does `throw 404`. In the `catch`, what is `err.message`?",
+      "a": "`undefined` — a number has no `message`. Check `instanceof Error` first; use `String(err)` otherwise."
+    },
+    "watchOut": "Always throw `Error` instances yourself — but never assume others did.",
+    "context": [
+      {
+        "term": "`unknown` (TypeScript)",
+        "explain": "TypeScript adds types to JavaScript. `unknown` means \"could be anything — prove what it is before using it\". It's how TypeScript types a caught error, forcing an `instanceof` check first.",
+        "code": "const risky = () => { throw \"plain string\"; };\ntry {\n  risky();\n} catch (err) {            // in TypeScript: err is unknown\n  if (err instanceof Error) console.log(err.message);\n  else console.log(\"Not an Error:\", String(err));\n}\n// Not an Error: plain string"
+      },
+      {
+        "term": "Narrowing",
+        "explain": "Using a check like `instanceof` or `typeof` to work out a value's exact type. Inside the `if`, your code (and TypeScript) knows which type it is and what's safe to use.",
+        "code": "function describe(err) {\n  if (err instanceof Error) return \"Error: \" + err.message;\n  if (typeof err === \"number\") return \"Code \" + err;\n  return String(err);\n}\nconsole.log(describe(new Error(\"x\"))); // Error: x\nconsole.log(describe(404));            // Code 404"
+      }
+    ]
+  }
+]

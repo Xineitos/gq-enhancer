@@ -322,14 +322,14 @@ console.log(first, second); // 90 85`,
         heading: "Function Parameter Destructuring",
         content: "Destructure directly in function parameters to make it clear what properties a function uses. This is extremely common with React props and API response objects. Default values work the same way inside parameter destructuring.",
         code: `function greet({ name, role = "member" }) {
-  return \`Hello, \${name}! You are a \${role}.\`;
+  return \`Hello, \${name}! Your role: \${role}.\`;
 }
 
 greet({ name: "Jason", role: "admin" });
-// "Hello, Jason! You are an admin."
+// "Hello, Jason! Your role: admin."
 
 greet({ name: "Sam" });
-// "Hello, Sam! You are a member."`,
+// "Hello, Sam! Your role: member."`,
       },
       {
         heading: "Watch Out: Destructuring null or undefined Throws",

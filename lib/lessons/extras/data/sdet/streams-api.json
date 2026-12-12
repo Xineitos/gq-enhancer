@@ -1,0 +1,162 @@
+[
+  {
+    "takeaways": [
+      "Streams filter, transform and summarise collections in one readable pipeline.",
+      "One stream line can replace a loop full of `if` statements.",
+      "`groupingBy` turns raw results into counts for a report."
+    ],
+    "check": {
+      "q": "You need the names of only the visible products on a page. Which two stream steps do you need?",
+      "a": "`filter` to keep visible ones, then `map` to turn each element into its name."
+    },
+    "context": [
+      {
+        "term": "Collection",
+        "explain": "A Java object that holds a group of values, such as a `List` (ordered, allows duplicates), a `Set` (no duplicates) or a `Map` (key → value pairs). Streams usually start from one.",
+        "code": "List<String> names = List.of(\"Ana\", \"Bo\", \"Ana\");\nSet<String> unique = Set.copyOf(names);\nMap<String, Integer> ages = Map.of(\"Ana\", 30, \"Bo\", 25);\n\nSystem.out.println(names.size());   // 3\nSystem.out.println(unique.size());  // 2 — duplicates removed\nSystem.out.println(ages.get(\"Bo\")); // 25"
+      },
+      {
+        "term": "`WebElement`",
+        "explain": "Selenium's Java type for one element on a web page — a button, a link, a product card. A list of them is a common stream source in test code.",
+        "code": "List<WebElement> cards = driver.findElements(By.cssSelector(\".product\"));\nList<String> visibleNames = cards.stream()\n    .filter(WebElement::isDisplayed)\n    .map(WebElement::getText)\n    .toList();"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A pipeline has a source, zero or more intermediate operations, and one terminal operation.",
+      "Streams don't store data or modify their source.",
+      "A stream can be consumed only once."
+    ],
+    "check": {
+      "q": "You call `.count()` on a stream, then `.toList()` on the same stream variable. What happens?",
+      "a": "`IllegalStateException` — the stream was already consumed by `count()`. Create a new stream from the source."
+    },
+    "watchOut": "Keep the collection, not the stream: call `list.stream()` again whenever you need a new pipeline.",
+    "context": [
+      {
+        "term": "Lambda (`p -> ...`)",
+        "explain": "A short, unnamed function written inline. `p -> p.price() > 20` means \"take `p` and return whether its price is over 20\". Stream operations take lambdas to say what to do with each element.",
+        "code": "List<Integer> prices = List.of(10, 25, 40);\nList<Integer> over20 = prices.stream()\n    .filter(p -> p > 20)       // lambda: keep p if over 20\n    .toList();\nSystem.out.println(over20);    // [25, 40]"
+      },
+      {
+        "term": "Method reference (`Product::name`)",
+        "explain": "A shorter way to write a lambda that just calls one existing method. `Product::name` means the same as `p -> p.name()`.",
+        "code": "List<String> words = List.of(\"ana\", \"bo\");\n\nList<String> a = words.stream().map(w -> w.toUpperCase()).toList();\nList<String> b = words.stream().map(String::toUpperCase).toList();\n\nSystem.out.println(a);  // [ANA, BO]\nSystem.out.println(b);  // [ANA, BO] — same result"
+      },
+      {
+        "term": "`IllegalStateException`",
+        "explain": "A Java exception meaning \"you called this at a time when the object can't allow it\". A stream throws it when you try to use it a second time.",
+        "code": "Stream<String> s = Stream.of(\"a\", \"b\");\nSystem.out.println(s.count());   // 2\ns.toList();   // IllegalStateException: stream has already been operated upon or closed"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Intermediate operations return a new stream and do nothing until a terminal one runs.",
+      "Elements flow through one at a time, so `limit` can stop an infinite stream.",
+      "No terminal operation means the pipeline never executes."
+    ],
+    "check": {
+      "q": "`Stream.of(1, 2, 3).map(n -> n * 10).peek(System.out::println);` — what's printed?",
+      "a": "Nothing. There's no terminal operation, so the pipeline never runs."
+    },
+    "watchOut": "Don't rely on `peek` or `map` for side effects — without a terminal operation they never run.",
+    "context": [
+      {
+        "term": "Lazy",
+        "explain": "Not doing any work until the result is actually needed. Intermediate stream operations are lazy: they only describe the steps, and the terminal operation makes them run.",
+        "code": "Stream<Integer> s = Stream.of(1, 2, 3)\n    .map(n -> {\n        System.out.println(\"mapping \" + n);\n        return n * 2;\n    });\n// nothing printed yet\nList<Integer> out = s.toList();  // now prints: mapping 1, mapping 2, mapping 3\nSystem.out.println(out);         // [2, 4, 6]"
+      },
+      {
+        "term": "Side effect",
+        "explain": "Anything a piece of code does besides returning a value — printing, changing a variable, writing to a file. Stream steps like `map` should just compute a value, not cause side effects.",
+        "code": "List<String> log = new ArrayList<>();\n\n// Side effect hidden inside map — avoid\nList<String> upper = Stream.of(\"a\", \"b\")\n    .map(s -> { log.add(s); return s.toUpperCase(); })\n    .toList();\n\n// Clearer: map only computes\nList<String> upper2 = Stream.of(\"a\", \"b\").map(String::toUpperCase).toList();"
+      },
+      {
+        "term": "Short-circuit",
+        "explain": "Stopping early once the answer is known, without processing the remaining elements. That's why `limit(5)` on an endless stream still finishes.",
+        "code": "Stream.iterate(1, n -> n + 1)          // 1, 2, 3, ... forever\n    .filter(n -> n % 7 == 0)\n    .limit(2)                         // stops after two matches\n    .forEach(System.out::println);    // 7, 14"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`findFirst` and `findAny` return an `Optional`.",
+      "`anyMatch`, `allMatch` and `noneMatch` short-circuit to a boolean.",
+      "`mapToInt` gives an `IntStream` with `sum()` and `average()`."
+    ],
+    "check": {
+      "q": "Why does the price check use `allMatch` rather than `forEach`?",
+      "a": "`allMatch` returns one boolean and stops at the first unsorted pair; `forEach` returns nothing."
+    },
+    "context": [
+      {
+        "term": "`Optional`",
+        "explain": "A box that either holds a value or is empty. Methods like `findFirst` return one so you're forced to handle \"nothing found\" instead of getting `null`.",
+        "code": "List<String> users = List.of(\"ana\", \"bo\");\n\nOptional<String> found = users.stream().filter(u -> u.startsWith(\"z\")).findFirst();\nSystem.out.println(found.isPresent());      // false\nSystem.out.println(found.orElse(\"nobody\")); // nobody"
+      },
+      {
+        "term": "`reduce` (identity and accumulator)",
+        "explain": "`reduce` folds all elements into one value. The identity is the starting value (`0` for a sum), and the accumulator says how to combine the running result with each element.",
+        "code": "List<Integer> qty = List.of(2, 3, 5);\nint total = qty.stream().reduce(0, (sum, n) -> sum + n);\n// 0+2=2, 2+3=5, 5+5=10\nSystem.out.println(total);  // 10"
+      },
+      {
+        "term": "Primitive stream (`IntStream`)",
+        "explain": "A stream of plain `int` values instead of `Integer` objects. It adds number helpers like `sum()` and `average()`, which a normal `Stream` doesn't have.",
+        "code": "List<String> words = List.of(\"cat\", \"horse\", \"ox\");\nint totalLetters = words.stream().mapToInt(String::length).sum();\nSystem.out.println(totalLetters);  // 10 (3 + 5 + 2)\n\nSystem.out.println(IntStream.range(1, 4).sum());  // 6 — 1 + 2 + 3 (4 is excluded)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`groupingBy` builds a map of lists; add `counting()` for counts.",
+      "`partitioningBy` splits into `true` and `false` lists.",
+      "`toMap` throws on duplicate keys unless you pass a merge function."
+    ],
+    "check": {
+      "q": "`toMap(User::country, User::name)` runs on two users from 'PT'. What happens?",
+      "a": "`IllegalStateException` for the duplicate key — pass a merge function such as `(a, b) -> a`."
+    },
+    "context": [
+      {
+        "term": "`Map`",
+        "explain": "A collection of key → value pairs, where each key appears once. `groupingBy` returns one: the key is the group, the value is what's in it.",
+        "code": "Map<String, Long> failures = new HashMap<>();\nfailures.put(\"Timeout\", 3L);\nfailures.put(\"AssertionError\", 5L);\nfailures.put(\"Timeout\", 4L);              // same key: replaces 3\n\nSystem.out.println(failures.get(\"Timeout\")); // 4\nSystem.out.println(failures.size());        // 2"
+      },
+      {
+        "term": "Merge function",
+        "explain": "A small function that `toMap` uses when two elements produce the same key. It decides which value to keep, or how to combine them.",
+        "code": "record User(String country, String name) {}\nList<User> users = List.of(new User(\"PT\", \"Ana\"), new User(\"PT\", \"Bo\"));\n\nMap<String, String> byCountry = users.stream()\n    .collect(Collectors.toMap(User::country, User::name,\n        (first, second) -> first + \", \" + second));\n\nSystem.out.println(byCountry);  // {PT=Ana, Bo}"
+      },
+      {
+        "term": "`partitioningBy`",
+        "explain": "A collector that splits elements into exactly two groups using a yes/no test — the map always has the keys `true` and `false`.",
+        "code": "List<Integer> scores = List.of(45, 80, 62, 30);\nMap<Boolean, List<Integer>> passed = scores.stream()\n    .collect(Collectors.partitioningBy(s -> s >= 50));\n\nSystem.out.println(passed.get(true));   // [80, 62]\nSystem.out.println(passed.get(false));  // [45, 30]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Don't modify the source collection inside a pipeline.",
+      "`flatMap` flattens nested collections into one stream.",
+      "Parallel streams rarely help test code and break with shared mutable state."
+    ],
+    "check": {
+      "q": "You have a `List<List<String>>` of tags per test. How do you get one flat stream of all tags?",
+      "a": "`flatMap(List::stream)` — it turns each inner list into a stream and joins them into one."
+    },
+    "context": [
+      {
+        "term": "`flatMap`",
+        "explain": "Like `map`, but each element turns into a stream of zero or more values, and all of them are merged into one stream. It removes one level of nesting.",
+        "code": "List<List<String>> tagsPerTest = List.of(\n    List.of(\"@smoke\", \"@login\"),\n    List.of(\"@regression\"));\n\nList<String> all = tagsPerTest.stream()\n    .flatMap(List::stream)\n    .toList();\nSystem.out.println(all);  // [@smoke, @login, @regression]"
+      },
+      {
+        "term": "Shared mutable state",
+        "explain": "Data that several pieces of code can change at the same time, like a list outside the stream. With parallel streams, several threads write to it at once and results become wrong or crash.",
+        "code": "List<Integer> out = new ArrayList<>();         // not safe for many threads\nIntStream.range(0, 1000).parallel().forEach(out::add);\nSystem.out.println(out.size());  // often less than 1000, or an exception\n\nList<Integer> safe = IntStream.range(0, 1000).parallel().boxed().toList();\nSystem.out.println(safe.size()); // 1000 — let the stream collect"
+      }
+    ]
+  }
+]

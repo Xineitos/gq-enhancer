@@ -1,0 +1,151 @@
+[
+  {
+    "takeaways": [
+      "Modern platforms pair cheap lake storage with warehouse-style reliability.",
+      "Zone layout and file formats decide whether the platform stays fast and trustworthy.",
+      "The GQ covers lake zones, the medallion architecture and file formats."
+    ],
+    "check": {
+      "q": "Why land raw JSON events untouched in bronze instead of cleaning them on arrival?",
+      "a": "So they can always be reprocessed — if cleaning logic changes or has a bug, the originals are still there."
+    },
+    "context": [
+      {
+        "term": "Reprocessing",
+        "explain": "Running the pipeline again over data you already have, usually because the cleaning or business logic changed or had a bug. It's only possible if the original data was kept unchanged.",
+        "example": "In March you find the silver job has been rounding prices wrongly since January. Because bronze still holds every raw file, you fix the job and rerun it over January–March. Without the originals, those three months would be lost."
+      },
+      {
+        "term": "Deduplicating",
+        "explain": "Removing repeated copies of the same record, usually keeping one row per business key. Raw event feeds often send the same event more than once.",
+        "code": "events = [\n    {\"order_id\": 1, \"amount\": 50},\n    {\"order_id\": 2, \"amount\": 30},\n    {\"order_id\": 1, \"amount\": 50},   # sent twice by the source\n]\n\nunique = {e[\"order_id\"]: e for e in events}\nprint(len(events), len(unique))   # 3 2\nprint(list(unique.values()))\n# [{'order_id': 1, 'amount': 50}, {'order_id': 2, 'amount': 30}]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Warehouse: structured, modelled, fast SQL and ACID — but costly and rigid.",
+      "Lake: any data, cheap object storage — but no transactions or schema enforcement.",
+      "Lakehouse: a table format (Delta, Iceberg, Hudi) adds those guarantees to the lake."
+    ],
+    "check": {
+      "q": "What does a lakehouse add on top of a plain data lake?",
+      "a": "A table format giving ACID transactions, schema enforcement and warehouse-like performance on the lake's files."
+    },
+    "watchOut": "A lake with no rules or ownership becomes a \"data swamp\" — files nobody can find or trust.",
+    "context": [
+      {
+        "term": "ACID transactions",
+        "explain": "Guarantees that a write either fully happens or doesn't happen at all, and that readers never see a half-finished change. ACID stands for Atomic, Consistent, Isolated, Durable.",
+        "example": "A job writes 10 new files to a table and fails after 6. On a plain lake, readers now see 6 files of a half-finished load. With ACID, the write never commits, so readers still see the table exactly as it was before the job started."
+      },
+      {
+        "term": "Schema enforcement",
+        "explain": "Rejecting data that doesn't match the table's defined columns and types, instead of storing it anyway. It stops a bad file from quietly corrupting a table.",
+        "code": "schema = {\"order_id\": int, \"amount\": float}\n\ndef write(row):\n    for col, typ in schema.items():\n        if not isinstance(row.get(col), typ):\n            raise TypeError(f\"{col} must be {typ.__name__}\")\n    print(\"written:\", row)\n\nwrite({\"order_id\": 1, \"amount\": 9.5})      # written (types match)\nwrite({\"order_id\": \"one\", \"amount\": 9.5})  # TypeError: order_id must be int"
+      },
+      {
+        "term": "Semi-structured data",
+        "explain": "Data with some structure but no fixed columns — JSON is the classic case. Records can have different or nested fields, which warehouse tables handle poorly and lakes store easily.",
+        "code": "import json\n\nraw = '[{\"id\": 1, \"tags\": [\"vip\"]}, {\"id\": 2, \"address\": {\"city\": \"Porto\"}}]'\nfor rec in json.loads(raw):\n    print(sorted(rec.keys()))\n# ['id', 'tags']\n# ['address', 'id'] — different fields, one nested"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Bronze: data exactly as received — immutable, append-only, always reprocessable.",
+      "Silver: cleaned, deduplicated, typed, conformed and joined.",
+      "Gold: business-level aggregates and models; each zone has its own access rules."
+    ],
+    "check": {
+      "q": "A finance dashboard needs daily revenue by region. Which zone should it read from?",
+      "a": "Gold — business-level aggregates built for specific reports. Bronze is raw and silver isn't aggregated."
+    },
+    "context": [
+      {
+        "term": "Immutable and append-only",
+        "explain": "Immutable: once written, a file is never changed. Append-only: new data is only ever added, never edited or deleted. Together they guarantee bronze is a faithful record of everything received.",
+        "example": "On 7 December a source resends yesterday's orders with corrections. Bronze doesn't overwrite the 6 December file — it adds a new file under `ingest_date=2026-12-07/`. Both versions stay, and silver decides which one wins."
+      },
+      {
+        "term": "Typed",
+        "explain": "Each column has a defined data type — integer, decimal, date — rather than everything being text, as it is in raw JSON or CSV. Typing in silver makes sums and date filters work properly.",
+        "code": "raw_amounts = [\"10.50\", \"3.25\"]          # text, as received\nprint(raw_amounts[0] + raw_amounts[1])    # 10.503.25 — joined as text\n\nfrom decimal import Decimal\ntyped = [Decimal(a) for a in raw_amounts]\nprint(sum(typed))                         # 13.75"
+      },
+      {
+        "term": "PySpark",
+        "explain": "Spark's Python interface. You describe transformations on a DataFrame (a distributed table) in Python, and Spark runs them across many machines.",
+        "example": "`raw.dropDuplicates([\"order_id\"])` reads like a one-line Python call, but on 2 billion rows Spark splits it across, say, 50 machines, each removing duplicates from its share before the results are combined."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "CSV and JSON are row-based text: readable, but large, untyped and slow.",
+      "Parquet is columnar and compressed; queries read only needed columns and skip row groups.",
+      "Delta adds a transaction log: ACID, `MERGE`/`UPDATE`/`DELETE`, schema evolution, time travel."
+    ],
+    "check": {
+      "q": "What makes a Delta table different from a folder of Parquet files?",
+      "a": "The `_delta_log` transaction log — it adds ACID transactions, updates/deletes, schema rules and time travel."
+    },
+    "context": [
+      {
+        "term": "Row group and predicate pushdown",
+        "explain": "A Parquet file is split into row groups, each storing the min and max of every column. Predicate pushdown means the engine checks your `WHERE` against those min/max values and skips groups that can't match.",
+        "code": "row_groups = [\n    {\"min_date\": \"2026-12-01\", \"max_date\": \"2026-12-03\"},\n    {\"min_date\": \"2026-12-04\", \"max_date\": \"2026-12-06\"},\n    {\"min_date\": \"2026-12-07\", \"max_date\": \"2026-12-09\"},\n]\nwanted = \"2026-12-05\"\n\nto_read = [i for i, g in enumerate(row_groups) if g[\"min_date\"] <= wanted <= g[\"max_date\"]]\nprint(to_read)   # [1] — groups 0 and 2 are skipped without being read"
+      },
+      {
+        "term": "Time travel",
+        "explain": "Querying a table as it was at an earlier version or time. Delta keeps old data files and the log records which files made up each version.",
+        "example": "A bad job overwrites `silver.orders` at 10:00 on 7 December. `SELECT * FROM silver.orders TIMESTAMP AS OF '2026-12-06'` still shows the correct data from the day before, so you can compare and restore it."
+      },
+      {
+        "term": "Schema evolution",
+        "explain": "Changing a table's columns over time — usually adding a new one — in a controlled way, so older data shows `NULL` for the new column and nothing breaks.",
+        "example": "The source starts sending a `discount` column. With schema evolution allowed, the Delta table gains `discount`; rows written before that date show `NULL` for it, and new rows carry the value."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Partition by a column used in filters, usually a date, so queries skip folders.",
+      "Avoid high-cardinality partition columns like `customer_id`.",
+      "Compact small files (`OPTIMIZE`, `Z-ORDER`); aim for hundreds of megabytes each."
+    ],
+    "check": {
+      "q": "A table has 200,000 files of 50 KB each. What should you run, and why?",
+      "a": "`OPTIMIZE` — it compacts them into fewer large files, because many tiny files slow every query."
+    },
+    "context": [
+      {
+        "term": "Compaction",
+        "explain": "Rewriting many small files into a few large ones holding the same data. Each file has a fixed overhead to open and read, so fewer, bigger files make queries much faster.",
+        "example": "A streaming job writes a 1 MB file every minute: 1,440 files a day. `OPTIMIZE` rewrites the day into about six files of roughly 240 MB. Same 1.4 GB of data, but a query opens 6 files instead of 1,440."
+      },
+      {
+        "term": "Z-ORDER",
+        "explain": "A Delta option that, while compacting, stores rows with similar values of a chosen column close together. Min/max statistics then let queries filtering on that column skip most files.",
+        "example": "After `ZORDER BY (customer_id)`, customer C42's rows sit in 2 files instead of being scattered across all 50. A query for C42 reads those 2 files and skips the other 48."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Never modify or delete bronze files — you lose the ability to reprocess.",
+      "Don't let analysts query raw CSV/JSON; don't over-partition.",
+      "Enforce schemas, and build gold from silver, not straight from bronze."
+    ],
+    "check": {
+      "q": "Two gold tables are each built straight from bronze. What goes wrong over time?",
+      "a": "Each repeats the cleaning logic separately, so the copies drift apart and the reports disagree. Silver holds that logic once."
+    },
+    "context": [
+      {
+        "term": "Renamed column becomes `NULL`s",
+        "explain": "Without schema enforcement, a reader looking for a column that's been renamed upstream doesn't fail — it just finds nothing and fills in `NULL`, so the problem goes unnoticed.",
+        "code": "yesterday = {\"order_id\": 1, \"amount\": 50}\ntoday = {\"order_id\": 2, \"total_amount\": 70}   # upstream renamed the column\n\nfor row in (yesterday, today):\n    print(row[\"order_id\"], row.get(\"amount\"))\n# 1 50\n# 2 None — no error, just a missing value"
+      }
+    ]
+  }
+]

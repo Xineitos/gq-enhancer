@@ -1,0 +1,139 @@
+[
+  {
+    "takeaways": [
+      "Custom hooks share logic between components without copying code.",
+      "Write the logic once (auth, debounce, storage) and reuse it everywhere.",
+      "They keep React code DRY and easier to test."
+    ],
+    "check": {
+      "q": "Five pages all need the logged-in user and a redirect if there isn't one. What's the custom-hook approach?",
+      "a": "Write a `useAuth` hook once and call it on every page."
+    },
+    "context": [
+      {
+        "term": "DRY",
+        "explain": "\"Don't Repeat Yourself\": write a piece of logic once and reuse it, instead of copying it into several places. When the logic changes, you fix it in one spot.",
+        "code": "// Repeated — the same rule written twice\nconst priceA = 100 * 1.2;\nconst priceB = 50 * 1.2;\n\n// DRY — the rule lives in one function\nconst withTax = (price) => price * 1.2;\nconsole.log(withTax(100)); // 120\nconsole.log(withTax(50));  // 60"
+      },
+      {
+        "term": "Debounce",
+        "explain": "Waiting until something stops happening before acting. For a search box: don't call the API on every keystroke — wait until the user pauses typing, then search once.",
+        "code": "let timer;\nfunction debounce(fn, ms) {\n  return (text) => {\n    clearTimeout(timer);               // cancel the previous wait\n    timer = setTimeout(() => fn(text), ms);\n  };\n}\n\nconst search = debounce((text) => console.log(\"Searching for\", text), 300);\nsearch(\"r\");\nsearch(\"re\");\nsearch(\"rea\");\nsearch(\"react\"); // only this one survives: Searching for react"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A custom hook is a plain function whose name starts with `use`.",
+      "It calls other hooks, like `useState`, inside it.",
+      "It shares stateful logic without changing the component tree."
+    ],
+    "check": {
+      "q": "`const { count } = useCounter(10);` — what does `count` start at?",
+      "a": "`10` — `initialValue` is passed straight into `useState`."
+    },
+    "context": [
+      {
+        "term": "Hook",
+        "explain": "A React function whose name starts with `use` that gives a component a feature, like memory (`useState`) or side effects (`useEffect`). Hooks can only be called inside components or other hooks.",
+        "code": "function Clicker() {\n  const [clicks, setClicks] = useState(0); // useState is a built-in hook\n  return <button onClick={() => setClicks(clicks + 1)}>{clicks}</button>;\n}"
+      },
+      {
+        "term": "Destructuring",
+        "explain": "Pulling values out of an object (or array) into variables in one line. `const { count, increment } = useCounter()` takes those two properties from the object the hook returns.",
+        "code": "function useCounter() {\n  return { count: 10, increment: () => {}, reset: () => {} };\n}\n\nconst { count, increment } = useCounter(); // take just two properties\nconsole.log(count);            // 10\nconsole.log(typeof increment); // function"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each component calling a hook gets its own separate state.",
+      "Custom hooks share the code, not the data.",
+      "To share data, lift it to a parent's state or a Context."
+    ],
+    "check": {
+      "q": "`CounterA` and `CounterB` both call `useCounter()`. You click A three times. What does B show?",
+      "a": "`0` — each call creates its own state, so A's clicks don't touch B."
+    },
+    "watchOut": "Calling the same hook in two components doesn't sync them — you need a shared parent state or Context.",
+    "context": [
+      {
+        "term": "Component instance",
+        "explain": "Each place a component is used on the page is a separate copy with its own state. `<CounterA />` and `<CounterB />` are separate instances, so each hook call inside them gets separate memory.",
+        "code": "function useCounter() {\n  const [count, setCount] = useState(0);\n  return { count, increment: () => setCount(c => c + 1) };\n}\n\nfunction CounterA() {\n  const { count, increment } = useCounter();\n  return <button onClick={increment}>A: {count}</button>;\n}\nfunction CounterB() {\n  const { count, increment } = useCounter();\n  return <button onClick={increment}>B: {count}</button>;\n}\n\nfunction App() {\n  return <><CounterA /><CounterB /></>;\n}\n// Click A three times: A shows 3, B still shows 0"
+      },
+      {
+        "term": "Module-level variable",
+        "explain": "A variable declared at the top of a file, outside every function. There's only one of it, so every function that uses it sees — and changes — the same value. That's why it IS shared, unlike hook state.",
+        "code": "let clicks = 0; // module level — one copy for everyone\n\nfunction clickA() { clicks++; }\nfunction clickB() { clicks++; }\n\nclickA();\nclickA();\nclickB();\nconsole.log(clicks); // 3 — A and B changed the same variable"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The `use` prefix is how React and its linter spot hook calls.",
+      "Without it, the linter can't warn about hooks in conditions or loops.",
+      "Those mistakes still run, causing silent, hard-to-find state bugs."
+    ],
+    "check": {
+      "q": "`getAuthUser()` calls `useState` and is called inside an `if`. Does the linter warn you?",
+      "a": "No — without the `use` prefix it doesn't know it's a hook, so the violation slips through."
+    },
+    "watchOut": "Hook violations don't crash immediately — they compile, run and corrupt state later.",
+    "context": [
+      {
+        "term": "Linter (ESLint)",
+        "explain": "A tool that reads your code without running it and flags likely mistakes. ESLint is the standard JavaScript linter; the `eslint-plugin-react-hooks` add-on adds checks for the Rules of Hooks, using the `use` prefix to know what's a hook.",
+        "code": "function Profile({ isAdmin }) {\n  if (isAdmin) {\n    const user = useAuthUser();\n    // ESLint: React Hook \"useAuthUser\" is called conditionally.\n  }\n  return null;\n}\n\nfunction useAuthUser() {\n  const [user] = useState(null);\n  return user;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Call hooks only at the top level — not in conditions, loops or nested functions.",
+      "Call hooks only from components or custom hooks.",
+      "React matches state to hooks by call order, so the order must never change."
+    ],
+    "check": {
+      "q": "How do you show `val` only when `show` is true without breaking the rules?",
+      "a": "Always call `useState`, then `return null` early if `!show` — condition the output, not the hook."
+    },
+    "watchOut": "Wrapping `useState` in `if (show)` breaks the rules — put the condition on what you return instead.",
+    "context": [
+      {
+        "term": "Top level",
+        "explain": "Directly in the component's body — not inside an `if`, a loop, or a function defined inside the component. Code at the top level runs on every render, in the same order.",
+        "code": "function Panel({ show }) {\n  const [val] = useState(0);   // top level ✓\n\n  if (show) {\n    // anything in here is NOT top level\n  }\n\n  return show ? <div>{val}</div> : null;\n}"
+      },
+      {
+        "term": "Why call order matters",
+        "explain": "React doesn't know your state variables' names. It stores state in a list and hands out slot 1, slot 2… in the order hooks are called. Skip one hook and every later hook gets the wrong slot.",
+        "code": "const slots = [];\nlet i = 0;\nfunction myUseState(initial) {        // a tiny fake of React's bookkeeping\n  const n = i++;\n  if (!(n in slots)) slots[n] = initial;\n  return slots[n];\n}\n\nfunction render(show) {\n  i = 0;\n  const a = show ? myUseState(\"A\") : null; // conditional hook!\n  const b = myUseState(\"B\");\n  return b;\n}\nconsole.log(render(true));  // B\nconsole.log(render(false)); // A — b got slot 0, which belongs to a"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Start state from the current `window` size.",
+      "Add a `resize` listener in `useEffect` that updates state.",
+      "Return a cleanup that removes the listener; `[]` sets it up once."
+    ],
+    "check": {
+      "q": "What goes wrong if the effect forgets `return () => window.removeEventListener(...)`?",
+      "a": "The listener stays after unmount and keeps calling `setSize` — a leak."
+    },
+    "watchOut": "`removeEventListener` must get the exact same function you added, or nothing is removed.",
+    "context": [
+      {
+        "term": "Event listener",
+        "explain": "A function you register to run whenever a given event happens, with `addEventListener`. It keeps running for every event until you remove it with `removeEventListener` — which is why the hook cleans it up.",
+        "code": "const button = new EventTarget();\nfunction handleClick() { console.log(\"clicked\"); }\n\nbutton.addEventListener(\"click\", handleClick);\nbutton.dispatchEvent(new Event(\"click\")); // clicked\n\nbutton.removeEventListener(\"click\", handleClick);\nbutton.dispatchEvent(new Event(\"click\")); // nothing — no longer listening"
+      },
+      {
+        "term": "`window`",
+        "explain": "The browser's object for the current tab. It holds things like the viewport size (`window.innerWidth`, `window.innerHeight`) and fires a `resize` event when the window changes size. It's \"external data\" because React doesn't control it.",
+        "code": "function App() {\n  return <p>This window is {window.innerWidth}px wide</p>;\n}"
+      }
+    ]
+  }
+]

@@ -1,0 +1,181 @@
+[
+  {
+    "takeaways": [
+      "Full nightly reloads stop working at hundreds of millions of rows.",
+      "Incremental loads move only what changed — and hide subtle bugs.",
+      "Watch for missed updates, lost deletes and duplicates after reruns."
+    ],
+    "check": {
+      "q": "A failed load is rerun and the target now has every row twice. Which property was missing?",
+      "a": "Idempotency — a safe load gives the same result however many times it runs."
+    },
+    "context": [
+      {
+        "term": "Operational database",
+        "explain": "The live database an application uses to run the business — taking orders, updating accounts. It's busy serving users, so pipelines should read from it as lightly as possible.",
+        "example": "The shop's website writes every new order and status change into its PostgreSQL database within milliseconds. That's the operational database. The warehouse gets a copy later, so heavy reporting queries never slow the website down."
+      },
+      {
+        "term": "Idempotent",
+        "explain": "An operation is idempotent if doing it twice has the same effect as doing it once. For loads, it means a rerun can't create duplicates.",
+        "code": "target = {}\n\ndef load(rows):\n    for r in rows:\n        target[r[\"id\"]] = r        # keyed by id: replaces, never duplicates\n\nbatch = [{\"id\": 1, \"amt\": 50}, {\"id\": 2, \"amt\": 30}]\nload(batch)\nload(batch)                          # rerun\nprint(len(target))                   # 2 — same as after one run"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A full load truncates and reloads everything — simple and self-correcting, but slow.",
+      "An incremental (delta) load processes only rows changed since the last successful run.",
+      "Common mix: daily incremental, plus periodic full reload or reconciliation."
+    ],
+    "check": {
+      "q": "Why do teams still run an occasional full reload if incremental loads work?",
+      "a": "To catch drift — small errors incremental loads may have built up that a full reload wipes out."
+    },
+    "context": [
+      {
+        "term": "Truncate",
+        "explain": "Empty a table completely in one fast step, keeping its structure. A full load truncates the target, then inserts everything again.",
+        "code": "CREATE TABLE copy_orders AS SELECT * FROM orders;\nSELECT COUNT(*) FROM copy_orders;   -- 68\n\nTRUNCATE copy_orders;\nSELECT COUNT(*) FROM copy_orders;   -- 0 — empty, ready for a full reload"
+      },
+      {
+        "term": "Drift",
+        "explain": "The target slowly getting out of step with the source through small missed changes — a skipped update here, a lost delete there — that no single run reports.",
+        "example": "Over a month, incremental loads miss 12 deleted customers and 5 late updates. Each night looked fine. A full reload on the 1st of the month rebuilds the table from the source, and all 17 differences disappear."
+      },
+      {
+        "term": "Self-correcting",
+        "explain": "A full load rebuilds the target from scratch every time, so whatever went wrong before is overwritten on the next run.",
+        "example": "Monday's full load accidentally doubles 200 rows. Tuesday's full load truncates the table and reloads it from the source, so the duplicates are gone without anyone touching them."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A watermark is the highest change-tracking value successfully loaded.",
+      "Each run reads rows above it, loads them, and only then moves it.",
+      "Keep watermarks in a control table; update them with or after the load."
+    ],
+    "check": {
+      "q": "Why does the extract also use `last_modified <= :run_started_at`?",
+      "a": "It caps the window so rows being written during the run are left for next time, avoiding a race with in-flight writes."
+    },
+    "watchOut": "Moving the watermark before the load succeeds means a failed run's rows are never picked up again.",
+    "context": [
+      {
+        "term": "Control table",
+        "explain": "A small table the pipeline uses to remember its own state between runs — here, one row per source table holding the last watermark.",
+        "code": "SELECT * FROM etl.watermarks;\n-- orders | 2026-12-06 23:59:58\n\nSELECT COUNT(*) AS changed_rows\nFROM src.orders\nWHERE last_modified > (SELECT last_value FROM etl.watermarks WHERE table_name = 'orders');"
+      },
+      {
+        "term": "Transaction",
+        "explain": "A group of database changes that succeed or fail together. If anything goes wrong, every change in the group is undone, so you never end up with only half of them.",
+        "example": "A run inserts 5,000 orders and moves the watermark inside one transaction. The insert fails on row 4,000. The whole transaction is rolled back: no rows loaded, watermark unchanged — so the next run retries all 5,000."
+      },
+      {
+        "term": "Parameter (`:run_started_at`)",
+        "explain": "A placeholder in a query that the pipeline fills in with a real value when it runs. Here it's the time the current run started.",
+        "example": "A run starts at `2026-12-07 02:00:00`. The query runs as `last_modified <= '2026-12-07 02:00:00'`, and after success that same value becomes the new watermark for tomorrow's run."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Incremental rows may be updates, so plain `INSERT` creates duplicates.",
+      "`MERGE` (upsert) on the business key: update if matched, insert if not.",
+      "Watermarks can't see hard deletes — use soft-delete flags, CDC or key comparison."
+    ],
+    "check": {
+      "q": "In the example `MERGE`, what happens to a customer whose change row has `is_deleted = 1`?",
+      "a": "They're deleted from `dim_customer` — the first `WHEN MATCHED AND s.is_deleted = 1` branch applies."
+    },
+    "context": [
+      {
+        "term": "Upsert",
+        "explain": "Update the row if the key already exists, insert it if it doesn't — \"update\" + \"insert\". `MERGE` is SQL's way of doing it in one statement.",
+        "code": "target = {\"C1\": \"ana@old.com\", \"C2\": \"ben@mail.com\"}\nchanges = {\"C1\": \"ana@new.com\", \"C9\": \"hugo@mail.com\"}\n\nfor key, email in changes.items():\n    target[key] = email     # C1 updated, C9 inserted\n\nprint(target)\n# {'C1': 'ana@new.com', 'C2': 'ben@mail.com', 'C9': 'hugo@mail.com'}"
+      },
+      {
+        "term": "Hard delete vs soft delete",
+        "explain": "A hard delete removes the row, leaving no trace for a watermark to find. A soft delete keeps the row but sets a flag like `is_deleted = 1` and updates `last_modified`, so the change gets picked up.",
+        "code": "SELECT customer_id, is_deleted, last_modified\nFROM staging.customer_changes\nWHERE is_deleted = 1;\n-- C3 — still a row, so the load sees the delete and applies it"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "CDC captures every insert, update and delete, usually from the transaction log.",
+      "Each change carries an operation type, the row values and an ordering value.",
+      "Catches deletes and in-between updates; changes must be applied in order."
+    ],
+    "check": {
+      "q": "A row is updated three times between two watermark runs. What does the watermark load see, and what does CDC see?",
+      "a": "The watermark sees only the final state; CDC captures all three updates in order."
+    },
+    "watchOut": "Apply changes out of order and an older update can overwrite a newer one.",
+    "context": [
+      {
+        "term": "Transaction log",
+        "explain": "A file where the database records every change before applying it, mainly so it can recover after a crash. CDC tools read this log instead of querying the tables, which puts little load on the database.",
+        "example": "At 10:01 a customer's email changes; at 10:05 their row is deleted. The log records both, in order. A CDC tool reading the log sends both changes on, while a query at 10:10 would only see that the row is gone."
+      },
+      {
+        "term": "LSN",
+        "explain": "Log Sequence Number — the position of a change in the transaction log. Higher means later, so sorting changes by LSN gives the exact order they happened.",
+        "example": "Change at LSN 501: set status to `PAID`. Change at LSN 502: set status to `SHIPPED`. Applying 501 then 502 leaves `SHIPPED` — correct. Applying 502 then 501 would leave `PAID`."
+      },
+      {
+        "term": "Applying changes in order",
+        "explain": "CDC records for the same key must be applied oldest first, so the final value is the newest one. Sort by the ordering value before applying.",
+        "code": "changes = [\n    {\"lsn\": 502, \"op\": \"U\", \"id\": 7, \"status\": \"SHIPPED\"},\n    {\"lsn\": 500, \"op\": \"I\", \"id\": 7, \"status\": \"PENDING\"},\n    {\"lsn\": 501, \"op\": \"U\", \"id\": 7, \"status\": \"PAID\"},\n]\n\ntable = {}\nfor c in sorted(changes, key=lambda c: c[\"lsn\"]):\n    table[c[\"id\"]] = c[\"status\"]\n\nprint(table)   # {7: 'SHIPPED'} — newest change wins"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Idempotent: same result whether the load runs once or five times.",
+      "Use `MERGE` on keys, delete-then-insert per partition, and watermarks moved only after success.",
+      "Test reruns, updates, deletes, boundary rows and a run killed halfway."
+    ],
+    "check": {
+      "q": "You run the same batch twice, then run the duplicate-check query. What result proves idempotency?",
+      "a": "Zero rows — no `customer_id` appears more than once after the second run."
+    },
+    "context": [
+      {
+        "term": "Delete-then-insert a partition",
+        "explain": "To reload a slice such as one day, first delete everything for that day in the target, then insert the day's rows. Running it twice leaves exactly one copy.",
+        "code": "CREATE TABLE tgt AS SELECT * FROM (VALUES (DATE '2026-12-06', 1), (DATE '2026-12-07', 2)) t(day, id);\n\n-- reload 7 December (run this pair as often as you like)\nDELETE FROM tgt WHERE day = DATE '2026-12-07';\nINSERT INTO tgt VALUES (DATE '2026-12-07', 2), (DATE '2026-12-07', 3);\n\nSELECT * FROM tgt ORDER BY day, id;\n-- 6 Dec: 1 | 7 Dec: 2, 3 — never duplicated"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`>=` on the watermark reloads boundary rows; `>` with coarse timestamps can skip them.",
+      "Moving the watermark before the load succeeds loses data on failure.",
+      "Late commits and code paths that skip `last_modified` silently miss changes."
+    ],
+    "check": {
+      "q": "A transaction commits at 10:05 with `last_modified` of 09:58, after your run read up to 10:00. What happens without an overlap window?",
+      "a": "The row is never loaded — the next run starts above 10:00 and skips its 09:58 timestamp."
+    },
+    "watchOut": "An overlap window re-reads some rows on purpose, so it only works together with `MERGE`.",
+    "context": [
+      {
+        "term": "Timestamp precision",
+        "explain": "How finely a timestamp records time — to the second, millisecond or microsecond. With whole seconds, many rows can share the exact boundary value, so `>` skips the ones loaded after the cut.",
+        "code": "rows = [(\"A\", \"23:59:58\"), (\"B\", \"23:59:58\"), (\"C\", \"23:59:59\")]\n# last run loaded A; B was written later with the same second\nwatermark = \"23:59:58\"\n\nprint([r for r, t in rows if t > watermark])   # ['C'] — B skipped forever\nprint([r for r, t in rows if t >= watermark])  # ['A', 'B', 'C'] — A reloaded: needs MERGE"
+      },
+      {
+        "term": "Overlap window",
+        "explain": "Starting each run a little before the last watermark — say 10 minutes — so late-committing rows are picked up. The re-read rows are handled safely by `MERGE`.",
+        "example": "The watermark is 10:00. With a 10-minute overlap, the next run reads from 09:50. A row stamped 09:58 that committed late at 10:05 is caught. Rows already loaded from 09:50–10:00 are simply updated in place by `MERGE`."
+      },
+      {
+        "term": "Late-arriving data",
+        "explain": "A row that becomes visible after rows with later timestamps — because its transaction took longer to commit or the source clock was behind.",
+        "example": "Two orders: one stamped 09:58 whose transaction runs slowly and commits at 10:05, another stamped 09:59 that commits at 09:59. A run at 10:00 sees only the second, and moves the watermark past the first."
+      }
+    ]
+  }
+]

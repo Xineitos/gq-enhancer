@@ -1,0 +1,151 @@
+[
+  {
+    "takeaways": [
+      "Event handling is how a UI reacts to what the user does.",
+      "Forms, keyboard shortcuts and file uploads all run through event handlers.",
+      "Without it, the UI is completely static."
+    ],
+    "check": {
+      "q": "Which handler collects a form's values as the user types, and which one sends them off?",
+      "a": "`onChange` collects each value; `onSubmit` validates and sends the request."
+    },
+    "context": [
+      {
+        "term": "Event",
+        "explain": "A signal that something happened — a click, a keypress, a form being submitted, a file being chosen. Each event has a name (`click`, `keydown`, `submit`), and you attach a function that runs when it fires.",
+        "code": "const saveButton = new EventTarget();\n\nsaveButton.addEventListener(\"click\", () => console.log(\"Saving...\"));\n\nsaveButton.dispatchEvent(new Event(\"click\")); // Saving...\nsaveButton.dispatchEvent(new Event(\"click\")); // Saving..."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "React wraps browser events in `SyntheticEvent` objects.",
+      "They behave the same in every browser.",
+      "They have the usual API: `.target`, `.preventDefault()`, `.stopPropagation()`."
+    ],
+    "check": {
+      "q": "`<input onChange={handleChange} />` — how does `handleChange` get the event object?",
+      "a": "React passes it automatically as the first argument — you don't call the handler yourself."
+    },
+    "context": [
+      {
+        "term": "Native event",
+        "explain": "The browser's own event object. Browsers used to differ in small ways, so React wraps the native event in a `SyntheticEvent` that works the same everywhere. The original is still there as `e.nativeEvent`.",
+        "code": "function App() {\n  function handleClick(e) {\n    console.log(e.type);                              // click\n    console.log(e.nativeEvent instanceof MouseEvent); // true — the browser's own event\n  }\n  return <button onClick={handleClick}>Click me</button>;\n}"
+      },
+      {
+        "term": "`e.target`",
+        "explain": "The element the event happened on. For an input's `onChange`, `e.target` is that input, so `e.target.value` is the text currently in it.",
+        "code": "function App() {\n  function handleChange(e) {\n    console.log(e.target.value); // the input's current text\n  }\n  return <input placeholder=\"Type here\" onChange={handleChange} />;\n}\n// Type \"hi\" → logs h, then hi"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Submitting a form makes the browser navigate and reload, wiping all state.",
+      "`e.preventDefault()` stops that built-in reaction; your handler still runs.",
+      "Also used for link clicks, Enter-to-submit and right-click menus."
+    ],
+    "check": {
+      "q": "A login form's `onSubmit` handler forgets `e.preventDefault()`. What does the user see?",
+      "a": "The page reloads (as `?email=...`) and all React state is lost."
+    },
+    "watchOut": "`preventDefault()` only stops the browser's built-in reaction — your own handler still runs normally.",
+    "context": [
+      {
+        "term": "Query string",
+        "explain": "The part of a URL after the `?`, holding `name=value` pairs joined by `&`. A plain HTML form submits by packing its fields into one and navigating to that URL. \"Serializing\" just means turning the fields into that text.",
+        "code": "const fields = new URLSearchParams({ email: \"ana@site.com\", remember: \"on\" });\nconsole.log(\"/login?\" + fields.toString());\n// /login?email=ana%40site.com&remember=on  (@ is encoded as %40)"
+      },
+      {
+        "term": "Client-side router",
+        "explain": "A library (like React Router or the Next.js router) that changes pages inside the already-loaded app instead of asking the server for a new page. Links call `preventDefault()` so the browser doesn't do a full page load first.",
+        "example": "You're on `/inbox` and click a link to `/settings`. Without a router, the browser downloads a whole new page and all state resets. With one, the click is intercepted, the URL changes to `/settings`, and React just swaps the inbox component for the settings component — no reload."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Events bubble up from the clicked element through every ancestor.",
+      "Parents can handle events from their children — event delegation.",
+      "`e.stopPropagation()` stops the event travelling any further up."
+    ],
+    "check": {
+      "q": "In the modal, you remove `stopPropagation` from `.content` and click the text inside. What happens?",
+      "a": "The modal closes — the click bubbles up to the overlay and fires `onClose`."
+    },
+    "context": [
+      {
+        "term": "Ancestor",
+        "explain": "Any element that contains another one — its parent, the parent's parent, and so on up to the page itself. A click on a button counts as a click on every ancestor too, innermost first.",
+        "code": "function App() {\n  return (\n    <div onClick={() => console.log(\"2: the div heard it too\")}>\n      <button onClick={() => console.log(\"1: button clicked\")}>Click me</button>\n    </div>\n  );\n}\n// Click → 1: button clicked, then 2: the div heard it too"
+      },
+      {
+        "term": "Overlay",
+        "explain": "The see-through dark layer stretched over the whole page behind a modal (pop-up). Clicking it usually closes the modal; clicking the modal's own box shouldn't.",
+        "code": "function Modal({ onClose }) {\n  return (\n    <div style={{ background: \"rgba(0,0,0,0.5)\", padding: 40 }} onClick={onClose}>\n      <div style={{ background: \"white\", padding: 16 }} onClick={e => e.stopPropagation()}>\n        Modal content — clicking here stays open\n      </div>\n    </div>\n  );\n}\n\nfunction App() {\n  return <Modal onClose={() => console.log(\"overlay clicked: close\")} />;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Call a state setter inside a handler to trigger a re-render.",
+      "Several updates in one handler are batched into one re-render (React 18+).",
+      "The render happens after the handler finishes."
+    ],
+    "check": {
+      "q": "A click handler calls `setA(1)` and then `setB(2)`. How many re-renders follow?",
+      "a": "One — React batches both updates and renders once after the handler finishes."
+    },
+    "context": [
+      {
+        "term": "Updater function (`prev => !prev`)",
+        "explain": "Instead of a new value, you can pass the setter a function. React calls it with the latest state (`prev`) and uses what it returns. `setOn(prev => !prev)` flips whatever the current value is.",
+        "code": "function App() {\n  const [likes, setLikes] = useState(0);\n  function addThree() {\n    setLikes(prev => prev + 1); // prev = 0 → 1\n    setLikes(prev => prev + 1); // prev = 1 → 2\n    setLikes(prev => prev + 1); // prev = 2 → 3\n  }\n  return <button onClick={addThree}>Likes: {likes}</button>;\n}\n// One click → Likes: 3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Pass handlers to children as props; the parent owns the logic.",
+      "Name handler props with `on`: `onClick`, `onSave`.",
+      "Pass `handleClick`, not `handleClick()` — the brackets call it during render."
+    ],
+    "check": {
+      "q": "`<Button onClick={handleClick()}>` — when does `handleClick` run?",
+      "a": "Immediately, on every render — not on click. `onClick` gets its return value instead."
+    },
+    "watchOut": "It fails silently: `handleClick()` runs on every render, and `onClick` receives its return value (`undefined`).",
+    "context": [
+      {
+        "term": "Function reference vs function call",
+        "explain": "`handleClick` (no brackets) is the function itself, handed over to be run later. `handleClick()` runs it right now and gives you whatever it returns.",
+        "code": "function handleClick() {\n  console.log(\"handler ran\");\n  return undefined;\n}\n\nconst reference = handleClick;   // nothing runs yet\nconst result = handleClick();    // handler ran — runs immediately\nconsole.log(typeof reference);   // function — can be called later\nconsole.log(result);             // undefined — this is what onClick would get"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Uncontrolled: the DOM holds the value; read it when needed, usually via a ref.",
+      "Controlled: React state holds the value; `onChange` updates it on every keystroke.",
+      "`value` without `onChange` makes the input read-only and logs a warning."
+    ],
+    "check": {
+      "q": "`<input value={name} />` with no `onChange`. The user types. What happens?",
+      "a": "Nothing changes — the input is read-only because state drives it and nothing updates state."
+    },
+    "watchOut": "Use `defaultValue` for uncontrolled inputs — `value` without `onChange` freezes the field.",
+    "context": [
+      {
+        "term": "Ref (`useRef`)",
+        "explain": "A box (`{ current: ... }`) that keeps the same object between renders. Put it on an element with `ref={...}` and React fills `ref.current` with the real DOM element, so you can read its value whenever you need.",
+        "code": "function App() {\n  const inputRef = useRef(null); // { current: null } until React fills it in\n  function showValue() {\n    console.log(inputRef.current.value); // reads the real <input> element\n  }\n  return (\n    <div>\n      <input ref={inputRef} defaultValue=\"hello\" />\n      <button onClick={showValue}>Read input</button>\n    </div>\n  );\n}\n// Click → hello"
+      },
+      {
+        "term": "`defaultValue`",
+        "explain": "Sets an uncontrolled input's starting text only. After that the user can type freely and React doesn't track it. `value`, by contrast, pins the text to whatever React says on every render.",
+        "code": "function App() {\n  return (\n    <div>\n      <input defaultValue=\"edit me\" />  {/* starts here, then free to type */}\n      <input value=\"locked\" readOnly />  {/* always shows \"locked\" */}\n    </div>\n  );\n}"
+      }
+    ]
+  }
+]

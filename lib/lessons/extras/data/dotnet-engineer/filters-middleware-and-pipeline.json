@@ -1,0 +1,159 @@
+[
+  {
+    "takeaways": [
+      "Cross-cutting concerns like logging and error handling shouldn't be copied into every action.",
+      "Middleware handles them for the whole HTTP pipeline.",
+      "Filters handle them inside the MVC action pipeline."
+    ],
+    "check": {
+      "q": "You want a correlation ID on every request, including static files. Middleware or filter?",
+      "a": "Middleware — it sees every request, while filters only run for MVC actions."
+    },
+    "context": [
+      {
+        "term": "Cross-cutting concern",
+        "explain": "A job that applies across many parts of an app rather than belonging to one feature — logging, timing, error handling, security checks. Writing it once in a shared place avoids copying it into every action.",
+        "example": "An app has 80 actions and must log how long each one takes. Adding a stopwatch to all 80 by hand means 80 copies to maintain, and a new action can easily forget it. One timing filter registered globally covers all 80, plus any added later."
+      },
+      {
+        "term": "Correlation ID",
+        "explain": "A unique ID attached to a request and written into every log line it produces, including in other services it calls. Searching logs for that one ID shows the request's whole journey.",
+        "example": "A checkout fails. The error page shows `Reference: 7f3a-91c2`. Support searches the logs for `7f3a-91c2` and finds the matching lines from the web app, the payment service and the stock service — the exact sequence for that one customer's request among thousands."
+      },
+      {
+        "term": "Domain exception",
+        "explain": "An exception describing a business rule problem, like `OrderNotFoundException` or `InsufficientStockException`, rather than a technical fault. Because it has a clear meaning, it can be turned into a sensible response.",
+        "code": "try\n{\n    throw new InsufficientStockException(\"Only 2 lamps left\");\n}\ncatch (InsufficientStockException ex)\n{\n    Console.WriteLine($\"Show the user: {ex.Message}\");   // Show the user: Only 2 lamps left\n}\n\nclass InsufficientStockException : Exception\n{\n    public InsufficientStockException(string message) : base(message) { }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every request passes through a chain of middleware set up in `Program.cs`.",
+      "Each can work, call `next()` to pass the request on, then work again on the way back.",
+      "Order matters: in order on the way in, reverse order on the way out."
+    ],
+    "check": {
+      "q": "Why is `UseExceptionHandler` added first?",
+      "a": "It can only catch errors from middleware added after it — first means it wraps everything."
+    },
+    "watchOut": "Middleware that doesn't call `next()` short-circuits — nothing after it runs for that request.",
+    "context": [
+      {
+        "term": "Middleware",
+        "explain": "A small component that every request passes through on its way to your code, and every response passes through on its way back. Each one does one job and hands over to the next.",
+        "code": "// a tiny pipeline built from plain delegates\nFunc<string, string> endpoint = req => $\"page for {req}\";\nFunc<string, string> logging = req =>\n{\n    Console.WriteLine($\"in: {req}\");\n    string res = endpoint(req);   // \"next\"\n    Console.WriteLine(\"out\");\n    return res;\n};\nConsole.WriteLine(logging(\"/home\"));\n// in: /home, out, page for /home"
+      },
+      {
+        "term": "Short-circuit",
+        "explain": "When a middleware writes the response itself and doesn't call `next`, so the rest of the pipeline never runs. Static files do this: a request for `/site.css` is answered before routing or controllers.",
+        "code": "app.Use(async (context, next) =>\n{\n    if (context.Request.Path == \"/ping\")\n    {\n        await context.Response.WriteAsync(\"pong\");   // answered here\n        return;                                      // next() never called\n    }\n    await next(context);\n});"
+      },
+      {
+        "term": "Static files",
+        "explain": "Files sent to the browser exactly as they are on disk — CSS, JavaScript, images — with no code running to build them. ASP.NET Core serves them from the `wwwroot` folder.",
+        "example": "A request for `/css/site.css` reaches `UseStaticFiles()`, which finds `wwwroot/css/site.css` and returns it immediately. Routing, authentication and controllers never see that request, which keeps file serving fast."
+      },
+      {
+        "term": "CORS",
+        "explain": "Cross-Origin Resource Sharing: browser rules about whether JavaScript on one site may call another site's API. The CORS middleware adds response headers saying which other sites are allowed.",
+        "example": "JavaScript on `https://shop.example.com` calls `https://api.example.com/products`. The browser blocks reading the response unless the API replies with `Access-Control-Allow-Origin: https://shop.example.com`. Configuring CORS on the API to allow that origin makes the call work."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Inline middleware uses `app.Use` with a delegate.",
+      "Reusable middleware is a class taking `RequestDelegate next` with an `InvokeAsync(HttpContext)` method.",
+      "Code before `await next(context)` runs on the way in; code after runs on the way out."
+    ],
+    "check": {
+      "q": "In `CorrelationIdMiddleware`, when would a line placed after `await _next(context)` run?",
+      "a": "On the way out — after the rest of the pipeline has produced the response."
+    },
+    "context": [
+      {
+        "term": "`HttpContext`",
+        "explain": "One object holding everything about the current request and its response — URL, headers, body, the logged-in user. Middleware reads and changes it as the request passes through.",
+        "code": "app.Use(async (context, next) =>\n{\n    string path = context.Request.Path;                   // e.g. /products\n    string? agent = context.Request.Headers.UserAgent;    // the browser\n    context.Response.Headers[\"X-Served-By\"] = \"web-1\";\n    await next(context);\n});"
+      },
+      {
+        "term": "`RequestDelegate`",
+        "explain": "A delegate type for \"a function that handles a request\": it takes an `HttpContext` and returns a `Task`. The `next` a middleware receives is one of these — calling it runs the rest of the pipeline.",
+        "code": "// public delegate Task RequestDelegate(HttpContext context);\n\npublic class TimingMiddleware\n{\n    private readonly RequestDelegate _next;   // the rest of the pipeline\n\n    public TimingMiddleware(RequestDelegate next)\n    {\n        _next = next;\n    }\n\n    public async Task InvokeAsync(HttpContext context)\n    {\n        var sw = Stopwatch.StartNew();\n        await _next(context);\n        Console.WriteLine($\"{context.Request.Path} took {sw.ElapsedMilliseconds} ms\");\n    }\n}"
+      },
+      {
+        "term": "GUID",
+        "explain": "A globally unique identifier: a 128-bit random value so large that two generated anywhere will practically never clash. Handy for IDs created without asking a database.",
+        "code": "Guid id = Guid.NewGuid();\nConsole.WriteLine(id);                     // e.g. 3f2504e0-4f89-41d3-9a0c-0305e82c3301\nConsole.WriteLine(id.ToString().Length);   // 36\nConsole.WriteLine(Guid.NewGuid() == id);   // False"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Filters run around action execution and can see MVC context like arguments and results.",
+      "Order: authorization, resource, action, exception, then result filters.",
+      "Apply filters as attributes on actions or controllers, or globally."
+    ],
+    "check": {
+      "q": "You want to cache a response before model binding even runs. Which filter type?",
+      "a": "A resource filter — it runs around model binding, before action filters."
+    },
+    "watchOut": "An authorization filter that short-circuits stops everything after it — later filters and the action never run.",
+    "context": [
+      {
+        "term": "Action arguments",
+        "explain": "The values model binding produced for an action's parameters. An action filter can read or even change them in `OnActionExecuting`, before the action runs.",
+        "code": "public class LogArgsFilter : IActionFilter\n{\n    public void OnActionExecuting(ActionExecutingContext ctx)\n    {\n        foreach (var (name, value) in ctx.ActionArguments)\n        {\n            Console.WriteLine($\"{name} = {value}\");   // e.g. id = 42\n        }\n    }\n\n    public void OnActionExecuted(ActionExecutedContext ctx)\n    {\n    }\n}"
+      },
+      {
+        "term": "`Stopwatch`",
+        "explain": "A .NET class for measuring elapsed time precisely. Start it before some work, read `ElapsedMilliseconds` after.",
+        "code": "using System.Diagnostics;\n\nvar sw = Stopwatch.StartNew();\nThread.Sleep(50);   // some work\nConsole.WriteLine(sw.ElapsedMilliseconds >= 50);   // True"
+      },
+      {
+        "term": "`ILogger<T>`",
+        "explain": "ASP.NET Core's logging interface, received through DI. The `T` names the category (usually the class), and `{Placeholders}` in the message become searchable fields.",
+        "code": "public class OrdersController : Controller\n{\n    private readonly ILogger<OrdersController> _log;\n\n    public OrdersController(ILogger<OrdersController> log)\n    {\n        _log = log;\n    }\n\n    public IActionResult Get(int id)\n    {\n        _log.LogInformation(\"Loading order {OrderId}\", id);\n        return Ok();\n    }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Exception filters handle exceptions thrown by actions — not by middleware or result execution.",
+      "Result filters can change the response just before it's written.",
+      "Setting `context.Result` in an earlier filter short-circuits the rest."
+    ],
+    "check": {
+      "q": "In `DomainExceptionFilter`, what does `context.ExceptionHandled = true` do?",
+      "a": "Marks the exception dealt with, so the `NotFoundResult` is returned instead of the error continuing."
+    },
+    "watchOut": "An exception filter won't catch errors thrown while a view renders — use middleware for those.",
+    "context": [
+      {
+        "term": "`NotFoundResult`",
+        "explain": "The action result object behind `NotFound()` — it produces an empty `404` response. In a filter you create it directly, because filters don't have the controller's helper methods.",
+        "code": "public IActionResult Details(int id)\n{\n    return NotFound();   // controller helper method → 404\n}\n\n// inside a filter there are no helpers, so build the result:\ncontext.Result = new NotFoundResult();   // the same empty 404"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use middleware for concerns that apply to every request, MVC or not.",
+      "Use filters when you need MVC context: the action, its arguments or model state.",
+      "Watch the order, don't write after the response started, and don't expect exception filters to catch middleware errors."
+    ],
+    "check": {
+      "q": "Response compression for every request, including static files. Middleware or filter, and why?",
+      "a": "Middleware — it applies to all requests; filters only run for MVC actions."
+    },
+    "watchOut": "Changing headers after `next()` fails once the response has started being sent to the client.",
+    "context": [
+      {
+        "term": "Response has started",
+        "explain": "Once the first bytes of a response are sent, the status code and headers are fixed. Code after `next()` can't change them any more — trying throws an error. Check `context.Response.HasStarted`.",
+        "code": "app.Use(async (context, next) =>\n{\n    await next(context);   // the endpoint may already have written the body\n    if (!context.Response.HasStarted)\n    {\n        context.Response.Headers[\"X-Late\"] = \"ok\";\n    }\n    // otherwise setting a header here would throw\n});"
+      }
+    ]
+  }
+]

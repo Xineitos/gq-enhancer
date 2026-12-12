@@ -1,0 +1,132 @@
+[
+  {
+    "takeaways": [
+      "A single flat `Controllers` folder gets hard to navigate as an app grows.",
+      "Areas split the app into self-contained sections, like Admin and the public store.",
+      "Controllers with the same name can live in different areas without colliding."
+    ],
+    "check": {
+      "q": "Customers and admins each need a `DashboardController`. How can both exist in one app?",
+      "a": "Put each in a different area — the area name keeps their routes and views apart."
+    },
+    "context": [
+      {
+        "term": "Feature",
+        "explain": "A distinct piece of what an app does for its users — the shop catalogue, checkout, the admin back office. Organising code by feature keeps everything for one job together.",
+        "example": "An online shop has a public catalogue, a checkout and an admin back office. With areas, the admin team works in `Areas/Admin` — its controllers, views and layout — and rarely touches files the checkout team is editing, so their changes don't collide."
+      },
+      {
+        "term": "Name collision",
+        "explain": "Two things with the same name in the same place, so the framework can't tell which one you mean. Two `DashboardController` classes in one flat app would both answer `/Dashboard`.",
+        "example": "Without areas, `/Dashboard` matches both the customer and the admin `DashboardController` — ASP.NET Core can't choose and throws. In separate areas they become `/Dashboard` and `/Admin/Dashboard`, each with its own `Views/Dashboard` folder, so nothing is ambiguous."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An area has its own `Controllers` and `Views` folders under `Areas/{AreaName}`.",
+      "Its controllers are marked with `[Area(\"Name\")]`.",
+      "Each area can have its own `_ViewStart` and `_ViewImports` — and so its own layout."
+    ],
+    "check": {
+      "q": "Where does `View()` in the Admin area's `DashboardController.Index` look for its view?",
+      "a": "In `/Areas/Admin/Views/Dashboard/` — the area's own `Views` folder."
+    },
+    "context": [
+      {
+        "term": "View location convention",
+        "explain": "MVC finds a view by convention, without you giving a path: a folder named after the controller, a file named after the action, then the `Shared` folder. Inside an area, the area's `Views` folder is searched first.",
+        "example": "`DashboardController.Index` in the Admin area calls `View()`. MVC looks for `/Areas/Admin/Views/Dashboard/Index.cshtml`, then `/Areas/Admin/Views/Shared/Index.cshtml`, then `/Views/Shared/Index.cshtml`. The first file found is used; if none exists, you get an error listing every path it tried."
+      },
+      {
+        "term": "`_ViewStart.cshtml`",
+        "explain": "A file that runs before every view in its folder and the folders below. It's usually one line that sets the layout, so an area's `_ViewStart` can switch all its pages to an admin layout.",
+        "code": "@* /Areas/Admin/Views/_ViewStart.cshtml *@\n@{\n    Layout = \"_AdminLayout\";\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Add an area route using the `{area:exists}` constraint.",
+      "Register it before the default route.",
+      "Attribute routes can include the area directly in the template."
+    ],
+    "check": {
+      "q": "With the area route registered first, which action handles `/Admin`?",
+      "a": "`Admin/DashboardController.Index` — `controller` defaults to `Dashboard`, `action` to `Index`."
+    },
+    "watchOut": "Registering the area route after the default route lets the default route grab area URLs first.",
+    "context": [
+      {
+        "term": "`{area:exists}` constraint",
+        "explain": "Makes the first segment match only if an area with that name actually exists. `/Admin/...` matches because there's an Admin area; `/Products/...` doesn't, so it falls through to the default route.",
+        "code": "// pattern: {area:exists}/{controller=Dashboard}/{action=Index}/{id?}\n\n// /Admin/Products/Edit/5 → area \"Admin\" exists     → matches this route\n// /Products/Details/5    → no area called \"Products\" → falls through\n//                          to the default route instead"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Tag helpers and URL helpers keep the current area by default.",
+      "Use `asp-area=\"Admin\"` to link into another area.",
+      "Use `asp-area=\"\"` to link back to the main, non-area site."
+    ],
+    "check": {
+      "q": "On an Admin page, a link has `asp-controller=\"Home\" asp-action=\"Index\"` but no `asp-area`. Where does it go?",
+      "a": "To `Home/Index` inside the Admin area — the current area is kept unless you set `asp-area=\"\"`."
+    },
+    "context": [
+      {
+        "term": "Route values",
+        "explain": "The named pieces a URL is built from or broken into — `area`, `controller`, `action`, `id`. Passing `new { area = \"Admin\" }` supplies the area value when generating a link or redirect.",
+        "code": "public IActionResult Save(int id)\n{\n    // route values: area, controller, action and id → a URL\n    return RedirectToAction(\"Edit\", \"Products\", new { area = \"Admin\", id });\n}\n// with id = 5, redirects to /Admin/Products/Edit/5"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Keep controllers thin; move business logic into services.",
+      "Pass view models to views, not entities; keep shared partials in `Views/Shared`.",
+      "In bigger systems, separate layers so the web project depends on abstractions."
+    ],
+    "check": {
+      "q": "Why should the web project depend on an `IOrderRepository` interface rather than the EF Core data code?",
+      "a": "It depends on an abstraction, so data-access details can change without touching the web layer."
+    },
+    "context": [
+      {
+        "term": "Thin controller",
+        "explain": "A controller that only handles web concerns — reading input, calling a service, choosing a response — and leaves business rules to a service class that can be reused and tested on its own.",
+        "code": "public class OrdersController : Controller\n{\n    private readonly IOrderService _orders;\n\n    public OrdersController(IOrderService orders)\n    {\n        _orders = orders;\n    }\n\n    [HttpPost]\n    public async Task<IActionResult> Place(PlaceOrderModel model)\n    {\n        var id = await _orders.PlaceAsync(model);   // rules live in the service\n        return RedirectToAction(\"Details\", new { id });\n    }\n}"
+      },
+      {
+        "term": "Abstraction",
+        "explain": "Something that describes what is done without saying how — usually an interface. Code that depends on `IOrderRepository` works with any implementation: EF Core, a fake for tests, or a future replacement.",
+        "code": "IOrderRepository repo = new InMemoryOrders();   // swap for an EF version later\nConsole.WriteLine(repo.Count());   // 2\n\npublic interface IOrderRepository\n{\n    int Count();\n}\n\npublic class InMemoryOrders : IOrderRepository\n{\n    private readonly List<string> _orders = new() { \"A-1\", \"A-2\" };\n    public int Count() => _orders.Count;\n}"
+      },
+      {
+        "term": "Layers",
+        "explain": "Splitting code into groups by responsibility — Web (controllers, views), Application (services), Domain (business rules), Infrastructure (database, email). Each layer only depends on the ones inside it.",
+        "example": "A shop solution has four projects: `Shop.Web`, `Shop.Application`, `Shop.Domain` and `Shop.Infrastructure`. Switching the database from SQL Server to PostgreSQL only changes `Shop.Infrastructure`; the controllers in `Shop.Web` never referenced the database directly, so they don't change."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Forgetting `[Area]` means the controller isn't found under its area's routes or views.",
+      "Register the area route first, and set `asp-area` explicitly when crossing areas.",
+      "An area called Admin isn't secure by itself — add `[Authorize]`."
+    ],
+    "check": {
+      "q": "A controller sits in `Areas/Admin/Controllers` but has no `[Area(\"Admin\")]`. What goes wrong?",
+      "a": "MVC doesn't treat it as part of the area, so area routes don't reach it and its area views aren't found."
+    },
+    "watchOut": "The folder name doesn't secure anything — every admin controller still needs `[Authorize]`.",
+    "context": [
+      {
+        "term": "Securing an area",
+        "explain": "An area is only a way of organising files and URLs; it adds no access control. Restrict it with `[Authorize]` on each controller — often via a shared base class so none are missed.",
+        "code": "[Area(\"Admin\")]\n[Authorize(Roles = \"Admin\")]   // inherited by every admin controller\npublic abstract class AdminControllerBase : Controller\n{\n}\n\npublic class ProductsController : AdminControllerBase\n{\n    public IActionResult Index() => View();   // admins only\n}"
+      }
+    ]
+  }
+]

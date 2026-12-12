@@ -1,0 +1,142 @@
+[
+  {
+    "takeaways": [
+      "Deploying, rotating logs and freeing disk space are all file operations.",
+      "Keep a backup of the old JAR when copying a new one into place.",
+      "`find` cleans up old logs; `tar` bundles a release into one file."
+    ],
+    "check": {
+      "q": "The disk is filling up with old logs. Which command finds and removes logs older than 30 days?",
+      "a": "`find` with `-mtime +30` and `-delete` — it matches files by age and deletes them."
+    },
+    "context": [
+      {
+        "term": "JAR",
+        "explain": "Java ARchive — a single file bundling a Java application's compiled code and resources. Deploying a Java service often means copying a new `.jar` onto the server and restarting it.",
+        "code": "echo \"v1\" > app.jar; echo \"v2\" > app-2.0.jar   # stand-ins for real JARs\ncp app.jar app.jar.bak      # keep the old version\nmv app-2.0.jar app.jar      # put the new one in place\nls                          # app.jar  app.jar.bak\n# then start it with: java -jar app.jar"
+      },
+      {
+        "term": "`.tar.gz`",
+        "explain": "A common archive format: `tar` bundles many files into one, and gzip compresses it. Shipping one archive is simpler than copying dozens of files.",
+        "code": "mkdir config && echo \"port=80\" > config/app.ini\necho \"x\" > app.jar\ntar -czf release.tar.gz app.jar config\nls                     # app.jar  config  release.tar.gz"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`pwd` shows where you are; `cd ..` goes up, `cd -` goes back.",
+      "`ls -lah`: details, hidden dot-files, human-readable sizes.",
+      "Absolute paths start with `/`; relative paths start from the current folder."
+    ],
+    "check": {
+      "q": "You're in `/home/ana/app`. Where does `cd ../logs` take you?",
+      "a": "`/home/ana/logs` — `..` goes up to `/home/ana`, then into `logs`."
+    },
+    "context": [
+      {
+        "term": "Absolute vs relative path",
+        "explain": "An absolute path gives the full location from the root `/` and works from anywhere. A relative path is read from the folder you're currently in.",
+        "code": "mkdir -p /tmp/demo/app /tmp/demo/logs\ncd /tmp/demo/app\npwd              # /tmp/demo/app\ncd ../logs       # relative\npwd              # /tmp/demo/logs\ncd /tmp/demo/app # absolute — works from anywhere"
+      },
+      {
+        "term": "Hidden dot-files",
+        "explain": "Files whose names start with `.`, like `.env` or `.bashrc`. Plain `ls` hides them; `ls -a` shows them. They often hold configuration.",
+        "code": "touch app.jar .env\nls        # app.jar\nls -a     # .  ..  .env  app.jar"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`cp -r` copies folders; `-p` keeps timestamps and permissions.",
+      "`mv` both moves and renames.",
+      "`rm` has no recycle bin; `rmdir` only removes empty folders."
+    ],
+    "check": {
+      "q": "You run `rmdir build/` and `build` still contains files. What happens?",
+      "a": "It fails — `rmdir` only removes empty directories. `rm -r build/` removes it with its contents."
+    },
+    "watchOut": "`rm` is permanent — there's no recycle bin to restore from.",
+    "context": [
+      {
+        "term": "Recursive (`-r`)",
+        "explain": "Applying a command to a folder and everything inside it — files, subfolders, their files, all the way down. Without `-r`, `cp` and `rm` refuse to work on folders.",
+        "code": "mkdir -p config/env && touch config/env/prod.ini\ncp config backup        # cp: -r not specified; omitting directory 'config'\ncp -r config backup\nls backup/env           # prod.ini"
+      },
+      {
+        "term": "Wildcard (`*`)",
+        "explain": "`*` matches any run of characters in a filename. The shell expands `*.log` into the list of matching names before the command runs.",
+        "code": "touch a.log b.log notes.txt\nmkdir archive\nmv *.log archive/\nls            # archive  notes.txt\nls archive    # a.log  b.log"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`find` matches by `-name`, `-type`, `-size` and `-mtime`.",
+      "`-mtime +30` is older than 30 days; `-mtime -1` is within the last day.",
+      "`-exec cmd {} \\;` runs a command on each match; `-delete` removes them."
+    ],
+    "check": {
+      "q": "What does `find . -type d -name logs` look for?",
+      "a": "Directories (not files) named `logs`, anywhere under the current directory."
+    },
+    "context": [
+      {
+        "term": "Modification time (`-mtime`)",
+        "explain": "The last time a file's contents changed. `-mtime +30` matches files modified more than 30 days ago — a common rule for cleaning up old logs.",
+        "code": "touch new.log\ntouch -d \"40 days ago\" old.log   # fake an old file\nfind . -name \"*.log\" -mtime +30   # ./old.log"
+      },
+      {
+        "term": "`{}` and `\\;` in `-exec`",
+        "explain": "In `-exec`, `{}` is replaced by each file `find` matched, and `\\;` marks the end of the command. The backslash stops the shell from treating `;` as its own command separator.",
+        "code": "touch a.tmp b.tmp keep.txt\nfind . -name \"*.tmp\" -exec rm {} \\;\nls     # keep.txt"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`c` creates, `x` extracts, `t` lists, `z` gzips, `v` is verbose.",
+      "`f` must come right before the archive filename.",
+      "`-C dir` extracts into another directory; `gzip` replaces the original file."
+    ],
+    "check": {
+      "q": "What does `tar -tzf release.tar.gz` do?",
+      "a": "Lists the archive's contents without extracting — `t` lists, `z` handles gzip, `f` names the file."
+    },
+    "context": [
+      {
+        "term": "Archive vs compression",
+        "explain": "Archiving joins many files into one (`tar`). Compression makes a file smaller (`gzip`). A `.tar.gz` does both: bundle first, then compress.",
+        "code": "seq 1 1000 > nums.txt\nls -l nums.txt | awk '{print $5}'      # 3893  (bytes)\ngzip nums.txt\nls                                     # nums.txt.gz  (original replaced)\nls -l nums.txt.gz | awk '{print $5}'   # 1857 — about half the size"
+      },
+      {
+        "term": "Extract into a folder (`-C`)",
+        "explain": "`-C` tells `tar` to change into a directory before extracting, so files land there instead of in your current folder.",
+        "code": "echo \"v2\" > app.jar\ntar -czf r.tar.gz app.jar\nmkdir -p deploy\ntar -xzf r.tar.gz -C deploy\nls deploy        # app.jar"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`rm -rf $DIR/` with an empty variable can delete far more than intended.",
+      "`cp` and `mv` silently overwrite — use `-i` or `-n`.",
+      "Quote `find` patterns; in `tar`, `f` must directly precede the filename."
+    ],
+    "check": {
+      "q": "Why is `tar -cfz archive.tar.gz app/` wrong?",
+      "a": "`f` takes the next word as the filename, so the archive would be named `z`. Use `tar -czf`."
+    },
+    "watchOut": "If `$DIR` is empty, `rm -rf $DIR/` becomes `rm -rf /`. Check variables before deleting.",
+    "context": [
+      {
+        "term": "Shell variable",
+        "explain": "A named value in the shell, set with `NAME=value` and used as `$NAME`. If it was never set or is empty, `$NAME` silently becomes nothing.",
+        "code": "DIR=build\necho \"rm -rf $DIR/\"     # rm -rf build/\nunset DIR\necho \"rm -rf $DIR/\"     # rm -rf /   ← would target the root folder!"
+      },
+      {
+        "term": "Silent overwrite",
+        "explain": "`cp` and `mv` replace an existing file with the same name without asking. `-n` (no-clobber) refuses to overwrite; `-i` asks first.",
+        "code": "echo \"old\" > app.jar\necho \"new\" > new.jar\ncp -n new.jar app.jar; cat app.jar   # old  (-n kept it)\ncp new.jar app.jar;    cat app.jar   # new  (overwritten, no warning)"
+      }
+    ]
+  }
+]

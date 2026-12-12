@@ -1,0 +1,178 @@
+[
+  {
+    "takeaways": [
+      "Performance tests ask: fast enough, for this many users, for this long?",
+      "Some failures, like slow memory leaks, only show up under load or over time.",
+      "Percentiles expose slow requests that an average hides."
+    ],
+    "check": {
+      "q": "The report says \"average 800 ms\", yet customers complain the site is slow. What should you look at next?",
+      "a": "The percentiles. A small share of very slow requests (say 5% over 6 s) can hide inside a fine-looking average."
+    },
+    "context": [
+      {
+        "term": "Percentile",
+        "explain": "Sort all response times from fastest to slowest. The 95th percentile (p95) is the time that 95% of requests beat or match. It shows what the slowest users experience, which an average smooths away.",
+        "code": "import math\ntimes = sorted([300] * 90 + [5000] * 10)  # 100 response times in ms\n\navg = sum(times) / len(times)\np95 = times[math.ceil(0.95 * len(times)) - 1]  # the 95th value\nprint(avg)  # 770.0 - looks acceptable\nprint(p95)  # 5000 - the slow tail the average hid"
+      },
+      {
+        "term": "Memory leak",
+        "explain": "When an app keeps holding on to memory it no longer needs, so its memory use creeps up the longer it runs. Eventually it slows down or crashes. Short tests rarely run long enough to see it.",
+        "example": "An app uses 400 MB at start-up and gains about 50 MB every hour it serves traffic. A 30-minute test sees nothing odd. A 12-hour soak test reaches about 1 GB, the app slows sharply and then restarts."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "10 weeks at 3 to 5 hours a week, about 4 hours as a rhythm.",
+      "Each week: concepts, a lab, Groovy snippets, a quiz and interview questions.",
+      "Already know a topic? Score 80% or more on its test and skip to the lab."
+    ],
+    "check": {
+      "q": "You take a topic test first and score 85%. What should you do next?",
+      "a": "Skip the concepts and go straight to the lab, since 80% or better shows you already know them."
+    },
+    "context": [
+      {
+        "term": "Groovy",
+        "explain": "A scripting language that runs on Java but needs much less typing. JMeter uses it for small scripts inside a test, such as building data or checking a response. The course teaches it week by week.",
+        "code": "// Groovy: no semicolons or types needed\ndef users = 50\ndef tps = 10\nprintln \"Running ${users} users at ${tps} TPS\"\n// prints: Running 50 users at 10 TPS"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Install a JDK (17+ recommended), then JMeter 5.6.3 with a verified checksum.",
+      "Add the Plugins Manager, Docker, a JVM analysis tool and a budget-alerted AWS account.",
+      "Only load test apps you own or have written permission to test."
+    ],
+    "check": {
+      "q": "Can you point a 500-user load test at blazedemo.com for practice?",
+      "a": "No. It's for light scripting only. Load only apps you run yourself, like Juice Shop in Docker, or have written permission for."
+    },
+    "watchOut": "Load testing a site without permission can look like an attack. Use a local app in Docker for real load.",
+    "context": [
+      {
+        "term": "JDK (Java Development Kit)",
+        "explain": "The package that installs Java on your machine. JMeter is a Java program, so it cannot start without it. `java -version` confirms which version you have.",
+        "code": "java -version\n# openjdk version \"17.0.10\" 2024-01-16\n# Java 17 or later: you're ready for JMeter"
+      },
+      {
+        "term": "Checksum (SHA-512)",
+        "explain": "A long fingerprint calculated from a file's bytes. The download page publishes the correct one; you calculate it on your copy and compare. If they match, the file wasn't corrupted or tampered with.",
+        "code": "# macOS / Linux\nshasum -a 512 apache-jmeter-5.6.3.zip\n# Windows\ncertutil -hashfile apache-jmeter-5.6.3.zip SHA512\n# compare the output with the .sha512 file on the download page"
+      },
+      {
+        "term": "Docker",
+        "explain": "A tool that runs an app in a self-contained box (a container) with everything it needs already installed. One command starts a practice app, a database or Grafana without a manual install.",
+        "code": "docker run -d -p 3000:3000 bkimminich/juice-shop\n# Juice Shop is now running at http://localhost:3000"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Functional tests prove a feature works for one user.",
+      "Performance tests prove it stays fast for expected users, for as long as expected.",
+      "Slow queries, full pools, leaks and lock contention only appear under load."
+    ],
+    "check": {
+      "q": "A slow database query passes every functional test. Why might only a performance test catch it?",
+      "a": "Functional tests run one user at a time. The slowdown only shows when many users hit the query at once."
+    },
+    "context": [
+      {
+        "term": "Connection pool",
+        "explain": "A small set of open database connections an app keeps ready and shares between requests, because opening a new one each time is slow. When all are in use, new requests wait in a queue.",
+        "example": "An app has a pool of 10 connections and each query holds one for 50 ms, so the pool serves at most 200 queries per second. At 300 queries per second, the extra requests queue and response times climb, even though no single query got slower."
+      },
+      {
+        "term": "Lock contention",
+        "explain": "A lock lets only one request at a time run a piece of code, to keep shared data safe. Contention is when many requests queue for the same lock, so they wait instead of working.",
+        "example": "Updating a shared cache holds a lock for 200 ms. Only one request can hold it, so at most 5 requests per second get through (1 ÷ 0.2 s). Adding more users just makes the queue longer."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Load: expected peak against targets. Stress: past peak until it breaks.",
+      "Spike: a sudden surge. Soak: normal load for 4 to 24 hours.",
+      "Volume, scalability and baseline tests cover data size, extra servers and today's normal."
+    ],
+    "check": {
+      "q": "You want to know whether adding a second server roughly doubles capacity. Which test type answers that?",
+      "a": "A scalability test: run the same test at 1, 2 and 4 nodes and compare the results."
+    },
+    "watchOut": "Load and stress aren't the same. Load checks targets at expected peak; stress deliberately goes past peak to find the breaking point.",
+    "context": [
+      {
+        "term": "Ramp (ramp-up)",
+        "explain": "Starting virtual users gradually instead of all at once, so the system warms up the way it would in real life. A spike test deliberately skips the gradual ramp.",
+        "example": "A load test targets 300 users with a 5-minute ramp. JMeter starts 1 new user every second (300 users ÷ 300 s), reaches 300 users at minute 5, then holds that level for 30 to 60 minutes."
+      },
+      {
+        "term": "Node",
+        "explain": "One server (physical or virtual) in a group that shares the work. Scalability tests add nodes to see whether capacity grows with them.",
+        "example": "One node handles 200 TPS. With 2 nodes behind a load balancer you'd hope for about 400 TPS. If 2 nodes give only 230 TPS, something shared, such as the database, is the real limit."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Report response time as percentiles (p90, p95, p99), not just the average.",
+      "Throughput is requests or transactions per second; error rate is failed ÷ total.",
+      "Concurrency means users active at once, not users per day."
+    ],
+    "check": {
+      "q": "A test sends 6,000 requests in 60 seconds and 90 fail. What are the throughput and error rate?",
+      "a": "100 requests per second (6,000 ÷ 60) and a 1.5% error rate (90 ÷ 6,000)."
+    },
+    "watchOut": "Total users per day isn't concurrency. Size tests on users active at the same moment.",
+    "context": [
+      {
+        "term": "Transaction (in TPS)",
+        "explain": "One complete business step, such as \"log in\" or \"check out\". A transaction often makes several HTTP requests, so transactions per second and requests per second can differ.",
+        "example": "Checkout makes 4 requests: basket, address, payment and confirmation. At 10 checkouts per second, throughput is 10 TPS but 40 requests per second."
+      },
+      {
+        "term": "GC (garbage collection)",
+        "explain": "Java frees memory automatically by finding objects nothing uses any more and clearing them. That work takes CPU time and can briefly pause the app, so GC time is a key server metric.",
+        "example": "Over a 60-second window a server spends 3 seconds in GC, which is 5% of its time. If that rises to 12 seconds (20%), users feel the pauses as slower responses."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "JMeter is open source, Java based and works at the protocol level.",
+      "LoadRunner and NeoLoad are commercial; Gatling and k6 are code-first; Locust is Python.",
+      "BlazeMeter runs JMeter scripts in the cloud; the concepts carry across tools."
+    ],
+    "check": {
+      "q": "Your team wants to write load tests as Python code. Which tool from this list fits best?",
+      "a": "Locust, because it's Python based."
+    },
+    "context": [
+      {
+        "term": "Protocol level",
+        "explain": "The tool sends the raw network requests (such as HTTP) that a browser would send, without opening a browser. That's light enough to simulate thousands of users, but it doesn't measure the page drawing on screen.",
+        "example": "Opening a product page in Chrome takes 2.5 s: 300 ms for the server's HTML and the rest downloading images and running scripts. JMeter sends just the HTML request and reports about 300 ms."
+      },
+      {
+        "term": "Code-first tool",
+        "explain": "A load-testing tool where you write the test as a program in a text editor, instead of building it by clicking in a graphical interface like JMeter's. Tests sit in Git and get reviewed like any other code.",
+        "example": "In JMeter you add a Thread Group and an HTTP Request in a GUI and save a .jmx file. In k6 you write a short JavaScript file that makes a GET request in a loop, then run it from the command line."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Load tests check expected peak; stress tests find the breaking point and recovery.",
+      "Averages hide slow outliers, so report percentiles.",
+      "Soak tests find memory leaks because leaks need time to show."
+    ],
+    "check": {
+      "q": "The system meets every target at expected peak. You now want to see how it fails at three times that. Load or stress test?",
+      "a": "Stress. It pushes beyond peak to find the breaking point and how the system fails and recovers."
+    },
+    "context": []
+  }
+]

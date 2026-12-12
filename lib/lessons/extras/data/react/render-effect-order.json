@@ -1,0 +1,110 @@
+[
+  {
+    "takeaways": [
+      "Knowing the render-and-effect sequence replaces guessing with reasoning.",
+      "It tells you whether a parent's effect has run before a child's.",
+      "Tests need it to know when effects have finished."
+    ],
+    "check": {
+      "q": "A parent's effect sets up data that its child's effect reads. Why does effect order matter here?",
+      "a": "If the child's effect runs first, the data isn't there yet — you need to know which runs first."
+    },
+    "context": [
+      {
+        "term": "Lifecycle",
+        "explain": "The stages a component goes through: it mounts (appears on the page), updates (re-renders with new state or props), and unmounts (is removed). Effects and cleanups are tied to these stages.",
+        "code": "function Clock() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"mounted\");\n    return () => console.log(\"unmounted\");\n  }, []);\n  useEffect(() => {\n    if (n > 0) console.log(\"updated to\", n);\n  }, [n]);\n  return <button onClick={() => setN(n + 1)}>Update ({n})</button>;\n}\n// First render: mounted. Each click: updated to 1, 2, 3..."
+      },
+      {
+        "term": "Integration test",
+        "explain": "An automated test that checks several parts working together — for example, rendering a component with its children and checking what ends up on screen — rather than one function on its own.",
+        "example": "A test renders `<CartPage />`, clicks \"Add to cart\", then checks the header shows \"Cart (1)\". If the header updates in an effect, the test must wait until effects have run before checking — otherwise it sees \"Cart (0)\" and fails."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "In the render phase, React calls your components to work out the UI.",
+      "Rendering must be pure: no side effects, no DOM changes.",
+      "React may render a component more than once — Strict Mode does it on purpose."
+    ],
+    "check": {
+      "q": "A component pushes to a global array in its body. Under Strict Mode in development, how many items get pushed per render?",
+      "a": "Two — Strict Mode renders twice, exposing that the render isn't pure."
+    },
+    "watchOut": "Never rely on a render running exactly once — anything that must happen once belongs in an effect.",
+    "context": [
+      {
+        "term": "Pure",
+        "explain": "A pure function always gives the same output for the same inputs and changes nothing outside itself. React needs renders to be pure so it can safely run them again whenever it likes.",
+        "code": "let total = 0;\n\nfunction add(a, b) { return a + b; }        // pure: same inputs → same output\nfunction addToTotal(n) { total += n; return total; } // impure: changes outside data\n\nconsole.log(add(2, 3), add(2, 3));          // 5 5\nconsole.log(addToTotal(5), addToTotal(5));  // 5 10 — same input, different results"
+      },
+      {
+        "term": "Strict Mode",
+        "explain": "A wrapper, `<StrictMode>`, that adds extra checks in development only. One check renders each component twice, so code that isn't pure shows its problem straight away instead of in rare bugs later.",
+        "example": "A component's body does `visits.push(\"home\")`. Normally `visits` gets one item per render. Under Strict Mode in development it gets two — the doubled entries reveal that rendering has a side effect that belongs in `useEffect`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "After rendering, React commits the changes to the DOM.",
+      "`useEffect` callbacks run after the DOM is updated and painted.",
+      "On mount, child effects run before parent effects."
+    ],
+    "check": {
+      "q": "`Parent` renders `Child`; both log in a mount effect. What's logged first?",
+      "a": "`child effect`, then `parent effect` — child effects run first on mount."
+    },
+    "watchOut": "Mount effects don't run top-down: the child's effect fires before its parent's.",
+    "context": [
+      {
+        "term": "Paint",
+        "explain": "The moment the browser actually draws the updated page on screen. React updates the DOM first; the browser then paints it; `useEffect` runs after that.",
+        "example": "You click \"Show details\". React renders and updates the DOM, the browser paints so the details appear, and only then does the effect run — so a slow effect never delays the details showing up."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Sequence: render, update the DOM, run the previous cleanup, run the new effect.",
+      "On first mount there's no previous cleanup.",
+      "Each cleanup logs the value from its own render."
+    ],
+    "check": {
+      "q": "`n` is 2 and the button is clicked. What two lines are logged, in order?",
+      "a": "`cleanup: 2` then `effect: 3` — the old cleanup runs before the new effect."
+    },
+    "context": [
+      {
+        "term": "Why cleanup shows the old value",
+        "explain": "The cleanup function is created inside the effect, during a particular render, so it remembers that render's `n` (a closure). When it runs after the next click, it still sees the old number.",
+        "code": "function renderCounter(n) {\n  const effect = () => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n); // remembers THIS render's n\n  };\n  return effect;\n}\n\nconst cleanup0 = renderCounter(0)(); // effect: 0\n// click → render with n = 1: old cleanup first, then the new effect\ncleanup0();                          // cleanup: 0\nrenderCounter(1)();                  // effect: 1"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useLayoutEffect` has the same API but runs before the browser paints.",
+      "Use it to measure the DOM and adjust without a visible flicker.",
+      "Start with `useEffect`; switch only if you see a flicker — layout effects block painting."
+    ],
+    "check": {
+      "q": "A tooltip measured in `useEffect` briefly appears at the top-left, then jumps. What's the fix, and why?",
+      "a": "Use `useLayoutEffect` — it measures and repositions before the browser paints, so the wrong position is never shown."
+    },
+    "watchOut": "Heavy work in `useLayoutEffect` delays the whole screen update — keep it to quick measurements.",
+    "context": [
+      {
+        "term": "`getBoundingClientRect()`",
+        "explain": "A DOM method that returns an element's size and position on screen (`width`, `height`, `top`, `left`, `bottom`…). You can only measure after the element is on the page — which is why it's called inside an effect.",
+        "code": "function App() {\n  const boxRef = useRef(null);\n  const [width, setWidth] = useState(0);\n  useLayoutEffect(() => {\n    const rect = boxRef.current.getBoundingClientRect(); // size + position on screen\n    setWidth(Math.round(rect.width));\n  }, []);\n  return <div ref={boxRef} style={{ width: \"50%\", border: \"1px solid\" }}>I am {width}px wide</div>;\n}"
+      },
+      {
+        "term": "Flicker",
+        "explain": "A brief flash of the wrong UI before the right one — caused by the browser painting an in-between state that an effect then corrects.",
+        "example": "A tooltip starts at `top: 0, left: 0`. The browser paints it in the corner, then `useEffect` measures the button and moves it below the button. For one frame the user sees it in the wrong place. With `useLayoutEffect`, the move happens before that first paint."
+      }
+    ]
+  }
+]

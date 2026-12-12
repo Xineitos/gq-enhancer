@@ -1,0 +1,111 @@
+[
+  {
+    "takeaways": [
+      "An error boundary stops one crashing component taking down the whole page.",
+      "`componentDidCatch` gets the error and component stack — ideal for logging.",
+      "Show a friendly message instead of a blank screen in production."
+    ],
+    "check": {
+      "q": "A chart widget throws on bad data and there's no error boundary. What does the user see?",
+      "a": "A broken or blank page — the crash takes down the whole app, not just the chart."
+    },
+    "context": [
+      {
+        "term": "Stack trace",
+        "explain": "The list of function calls that were running when an error happened, innermost first. It shows where the error came from and how the code got there. A \"component stack\" is the same idea for React components.",
+        "code": "function loadChart() { return drawChart(); }\nfunction drawChart() { throw new Error(\"bad data\"); }\n\ntry {\n  loadChart();\n} catch (e) {\n  console.log(e.stack.split(\"\\n\").slice(0, 3).join(\"\\n\"));\n}\n// Error: bad data\n//     at drawChart (...)\n//     at loadChart (...)"
+      },
+      {
+        "term": "Production",
+        "explain": "The live version of an app that real users use, as opposed to development (your own machine while building). In production you can't see the console, so errors need a friendly fallback on screen and automatic logging to a monitoring service like Sentry.",
+        "example": "In development a crash shows you a big red error overlay with the stack. In production, the same crash on a customer's phone shows a blank white page — unless an error boundary shows \"Something went wrong, try refreshing\" and sends the error to Sentry so the team finds out."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Error boundaries catch errors thrown while their children render.",
+      "They also catch errors in children's lifecycle methods and constructors.",
+      "They must be class components — there's no hook version."
+    ],
+    "check": {
+      "q": "Can you write an error boundary as a function component with hooks?",
+      "a": "No — error boundaries must be class components; no hook equivalent exists."
+    },
+    "context": [
+      {
+        "term": "Class component",
+        "explain": "The older way to write a React component: a JavaScript `class` that extends `React.Component` and has a `render()` method returning JSX. State lives in `this.state`, props in `this.props`.",
+        "code": "class Greeting extends React.Component {\n  render() {\n    return <p>Hello, {this.props.name}</p>;\n  }\n}\n\nfunction App() {\n  return <Greeting name=\"Ana\" />; // Hello, Ana\n}"
+      },
+      {
+        "term": "Lifecycle method",
+        "explain": "A method on a class component that React calls automatically at a certain moment — after it first appears (`componentDidMount`), before it's removed (`componentWillUnmount`), and so on.",
+        "code": "class Clock extends React.Component {\n  componentDidMount() {\n    console.log(\"mounted — on the page now\");\n  }\n  componentWillUnmount() {\n    console.log(\"about to be removed\");\n  }\n  render() {\n    return <p>Tick</p>;\n  }\n}"
+      },
+      {
+        "term": "Fallback UI",
+        "explain": "What gets shown in place of something that can't be shown — here, a message instead of the crashed part. Everything outside the boundary keeps working.",
+        "code": "class ErrorBoundary extends React.Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() {\n    return { hasError: true };\n  }\n  render() {\n    if (this.state.hasError) return <p>Something went wrong.</p>; // the fallback UI\n    return this.props.children;\n  }\n}\n\nfunction BrokenWidget() { throw new Error(\"bad data\"); }\n\nfunction App() {\n  return <div><p>Header still works</p><ErrorBoundary><BrokenWidget /></ErrorBoundary></div>;\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`getDerivedStateFromError` is static, runs in the render phase and returns state for the fallback.",
+      "`componentDidCatch` runs after the commit phase — use it for logging.",
+      "One boundary can define both."
+    ],
+    "check": {
+      "q": "You want to send every caught error to a logging service. Which method do you put that call in, and why?",
+      "a": "`componentDidCatch` — it's for side effects; `getDerivedStateFromError` runs during render and should only return state."
+    },
+    "watchOut": "Don't log or call APIs from `getDerivedStateFromError` — it's a render-phase method and should only return new state.",
+    "context": [
+      {
+        "term": "Static method",
+        "explain": "A method that belongs to the class itself, not to each object made from it. You call it on the class name, and it has no `this` instance — which is why `getDerivedStateFromError` can only return state, not set it.",
+        "code": "class Temperature {\n  static fromFahrenheit(f) {\n    return Math.round((f - 32) * 5 / 9);\n  }\n}\n\nconsole.log(Temperature.fromFahrenheit(212)); // 100 — called on the class"
+      },
+      {
+        "term": "Render phase vs commit phase",
+        "explain": "React updates the screen in two steps. Render phase: it calls your components to work out what the UI should be — nothing on screen changes yet. Commit phase: it applies those changes to the real page.",
+        "example": "A child throws while rendering. Render phase: React calls `getDerivedStateFromError`, which returns `{ hasError: true }`, so the boundary renders its fallback instead. Commit phase: the fallback appears on the page, and then `componentDidCatch` runs to log the error."
+      },
+      {
+        "term": "Side effect",
+        "explain": "Anything a function does beyond returning a value — logging, sending a network request, changing a variable outside itself. React wants rendering free of these, so they belong in methods like `componentDidCatch`.",
+        "code": "const log = [];\n\nfunction pureDouble(n) { return n * 2; }   // no side effects\nfunction loggedDouble(n) {\n  log.push(\"doubled \" + n);                // side effect: changes outside data\n  return n * 2;\n}\n\nloggedDouble(4);\nconsole.log(pureDouble(4), log); // 8 [ 'doubled 4' ]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Boundaries catch errors during rendering and lifecycle methods only.",
+      "Not caught: event handlers, async code (Promises, `setTimeout`), the boundary itself, server rendering.",
+      "Handle event-handler errors with `try/catch`."
+    ],
+    "check": {
+      "q": "A button's `onClick` throws. Will the surrounding error boundary show its fallback?",
+      "a": "No — event-handler errors aren't caught by boundaries; wrap the handler code in `try/catch`."
+    },
+    "watchOut": "A boundary can't catch its own errors — only errors from the components inside it.",
+    "context": [
+      {
+        "term": "`try` / `catch`",
+        "explain": "Run code in `try`; if it throws, JavaScript jumps to `catch` with the error instead of crashing. It's how you handle errors in event handlers, where boundaries don't help.",
+        "code": "function handleClick() {\n  try {\n    throw new Error(\"save failed\");\n  } catch (e) {\n    console.log(\"Handled:\", e.message); // Handled: save failed\n  }\n}\n\nhandleClick();\nconsole.log(\"app still running\");"
+      },
+      {
+        "term": "Why async errors escape",
+        "explain": "Code inside `setTimeout` or a Promise runs later, after the code that set it up has already finished. By then, the `try` — or the error boundary — that was around it is gone, so nothing catches the error.",
+        "code": "function save() {\n  setTimeout(() => {\n    throw new Error(\"too late\");\n  }, 0);\n}\n\ntry {\n  save();\n  console.log(\"try block finished\");\n} catch (e) {\n  console.log(\"caught:\", e.message); // never runs\n}\n// try block finished, then: Uncaught Error: too late"
+      },
+      {
+        "term": "Server-side rendering (SSR)",
+        "explain": "Running React on the server to build the page's HTML before it's sent to the browser, so it appears faster. Errors there happen on the server, outside any boundary in the browser.",
+        "example": "A Next.js page renders a product list on the server. If the product component throws there, the server's own error handling deals with it (for example, a 500 error page) — a boundary in the browser never gets a chance to show its fallback."
+      }
+    ]
+  }
+]

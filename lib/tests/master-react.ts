@@ -2097,8 +2097,8 @@ function Child() {
           "Only child cleanup",
           "Only parent cleanup",
         ],
-        correct: 1,
-        explanation: "React runs cleanups bottom-up on unmount. Child's cleanup runs first ('child cleanup'), then Parent's cleanup ('parent cleanup'). This mirrors the effect setup order and ensures children clean up before parents.",
+        correct: 0,
+        explanation: "When a whole tree unmounts, React runs the cleanups top-down: Parent's cleanup ('parent cleanup') first, then Child's ('child cleanup'). Note it's the opposite of mount, where the child's effect runs before the parent's.",
         reviewSlug: "render-effect-order",
       },
 

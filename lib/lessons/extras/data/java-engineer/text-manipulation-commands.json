@@ -1,0 +1,141 @@
+[
+  {
+    "takeaways": [
+      "Production servers have no GUI — you read logs and configs in a terminal.",
+      "`sed`, `awk`, `cut` and `tr` pull out the lines and columns that matter.",
+      "The GQ shows a command plus input and asks what it prints."
+    ],
+    "check": {
+      "q": "You need the response-time column from a huge access log on a server with no GUI. Which tools help?",
+      "a": "`cut` or `awk` — they extract columns from each line directly in the terminal."
+    },
+    "context": [
+      {
+        "term": "Terminal / shell",
+        "explain": "The terminal is a text window where you type commands. The shell (usually `bash`) is the program inside it that reads each command, runs it and shows the output.",
+        "code": "echo \"hello\"               # hello\ntouch app.log config.ini   # create two empty files\nls                         # app.log  config.ini"
+      },
+      {
+        "term": "Standard output",
+        "explain": "Where a command writes its results — by default, the terminal screen. Every command in this lesson prints its result to standard output instead of changing the file, unless told otherwise.",
+        "code": "printf \"one\\ntwo\\n\" > list.txt   # create a two-line file\ncut -c1 list.txt                 # prints to the screen:\n# o\n# t\ncat list.txt                     # the file itself is unchanged:\n# one\n# two"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`-d` sets the delimiter (tab by default); `-f` picks fields.",
+      "Field numbers start at 1; use commas or ranges like `1,3` or `2-4`.",
+      "`-c` selects character positions instead of fields."
+    ],
+    "check": {
+      "q": "A line is `1,Ana,ana@x.com`. What does `cut -d',' -f1,3` print?",
+      "a": "`1,ana@x.com` — fields 1 and 3, joined with the same delimiter."
+    },
+    "context": [
+      {
+        "term": "Delimiter and field",
+        "explain": "A delimiter is the character that separates values on a line — a comma in a CSV, a colon in `/etc/passwd`. Each value between delimiters is a field, numbered from 1.",
+        "code": "echo \"ana:x:1001:/home/ana\" | cut -d':' -f1   # ana\necho \"ana:x:1001:/home/ana\" | cut -d':' -f3   # 1001\necho \"ana:x:1001:/home/ana\" | cut -d':' -f3-  # 1001:/home/ana"
+      },
+      {
+        "term": "CSV",
+        "explain": "Comma-Separated Values — a plain-text table where each line is a row and commas separate the columns. The first line is often a header naming the columns.",
+        "code": "printf \"id,name\\n1,Ana\\n2,Bo\\n\" > users.csv\ncut -d',' -f2 users.csv\n# name\n# Ana\n# Bo"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`tr` reads standard input only — it takes no filename.",
+      "It swaps characters one-for-one, like `a-z` to `A-Z`.",
+      "`-d` deletes characters; `-s` squeezes repeats into one."
+    ],
+    "check": {
+      "q": "What does `echo \"a--b---c\" | tr -s '-'` print?",
+      "a": "`a-b-c` — `-s` squeezes each run of repeated dashes into one."
+    },
+    "context": [
+      {
+        "term": "Pipe (`|`)",
+        "explain": "The `|` symbol sends the output of the command on its left into the command on its right as its input. It's how you feed `tr`, which can't open a file itself.",
+        "code": "echo \"hello\" | tr 'a-z' 'A-Z'          # HELLO\nprintf \"x,y\\n\" > f.txt\ncat f.txt | tr ',' ' '                 # x y"
+      },
+      {
+        "term": "Character range",
+        "explain": "`a-z` is shorthand for every letter from a to z. `tr` matches the first set to the second position by position: a→A, b→B, and so on.",
+        "code": "echo \"abc\" | tr 'abc' 'xyz'      # xyz  (a→x, b→y, c→z)\necho \"hello\" | tr 'a-y' 'b-z'    # ifmmp  (each letter shifted by one)\necho \"r2d2\" | tr -d '0-9'        # rd   (digits deleted)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`s/old/new/` replaces the first match per line; add `g` for every match.",
+      "Without `-i`, `sed` prints the result and leaves the file alone.",
+      "`d` deletes matching lines; `-n` with `p` prints only chosen lines."
+    ],
+    "check": {
+      "q": "You run `sed 's/foo/bar/g' app.conf`. Is `app.conf` changed afterwards?",
+      "a": "No — without `-i`, `sed` only prints the edited text; the file stays the same."
+    },
+    "watchOut": "`sed -i` overwrites the file with no undo — try the command without `-i` first and check the output.",
+    "context": [
+      {
+        "term": "Regular expression (`^`, `$`)",
+        "explain": "A pattern for matching text. Most characters match themselves; some are special: `^` means \"start of line\" and `$` means \"end of line\". So `/^#/` matches lines that begin with `#`.",
+        "code": "printf \"# comment\\nport=80 # web\\n\" > c.ini\nsed '/^#/d' c.ini        # port=80 # web   (the line STARTING with # is deleted)\nsed -n '/web$/p' c.ini   # port=80 # web   (the line ENDING with web)"
+      },
+      {
+        "term": "In place (`-i`)",
+        "explain": "Editing the file itself rather than printing a changed copy. After `sed -i`, the original content is gone.",
+        "code": "echo \"host=localhost\" > app.conf\nsed 's/localhost/db.prod/' app.conf     # host=db.prod  (printed only)\ncat app.conf                            # host=localhost\nsed -i 's/localhost/db.prod/' app.conf  # prints nothing\ncat app.conf                            # host=db.prod"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`awk` splits lines into fields: `$1`, `$2`…; `$0` is the whole line.",
+      "A program is `pattern { action }`; the action runs only on matching lines.",
+      "`BEGIN` and `END` run before and after all lines — ideal for totals."
+    ],
+    "check": {
+      "q": "For `GET /home 200 120`, what does `awk '{print NF, $NF}'` print?",
+      "a": "`4 120` — `NF` is the field count (4) and `$NF` is the last field."
+    },
+    "context": [
+      {
+        "term": "`NR` and `NF`",
+        "explain": "Built-in `awk` variables: `NR` is the current line (record) number, counting from 1; `NF` is how many fields the current line has.",
+        "code": "printf \"a b c\\nd e\\n\" > t.txt\nawk '{print NR, NF}' t.txt\n# 1 3\n# 2 2"
+      },
+      {
+        "term": "`END` block",
+        "explain": "Code in `END { }` runs once, after `awk` has read every line — so it's where you print totals or averages built up line by line.",
+        "code": "printf \"3\\n5\\n10\\n\" > n.txt\nawk '{sum += $1} END {print sum, sum/NR}' n.txt   # 18 6"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "No `g` means only the first match per line is replaced; no `-i` means no file change.",
+      "Use `awk`, not `cut`, for columns separated by runs of spaces.",
+      "Feed `tr` with `< file` or a pipe — never a filename argument."
+    ],
+    "check": {
+      "q": "What does `echo \"a  b\" | cut -d' ' -f2` print (two spaces between a and b)?",
+      "a": "An empty line — `cut` treats each space as a delimiter, so field 2 is the empty gap."
+    },
+    "context": [
+      {
+        "term": "Input redirect (`<`)",
+        "explain": "`< file` makes the file a command's standard input — as if you typed its contents. That's how you give a file to `tr`, which won't accept a filename.",
+        "code": "echo \"shout\" > notes.txt\ntr 'a-z' 'A-Z' < notes.txt      # SHOUT\ntr 'a-z' 'A-Z' notes.txt        # tr: extra operand 'notes.txt'  (error)"
+      },
+      {
+        "term": "Whitespace splitting",
+        "explain": "By default `awk` treats any run of spaces or tabs as one separator, so columns lined up with extra spaces still split correctly. `cut` counts every single space.",
+        "code": "echo \"web01    OK\" > s.txt\nawk '{print $2}' s.txt          # OK\ncut -d' ' -f2 s.txt             # (empty — field 2 is between two spaces)"
+      }
+    ]
+  }
+]

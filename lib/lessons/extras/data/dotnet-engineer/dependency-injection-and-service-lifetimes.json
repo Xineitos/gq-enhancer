@@ -1,0 +1,158 @@
+[
+  {
+    "takeaways": [
+      "ASP.NET Core classes receive what they need from a built-in container instead of creating it.",
+      "Injecting interfaces lets tests use fakes while production uses the real thing.",
+      "Each service's lifetime must be chosen carefully — a wrong one causes subtle bugs."
+    ],
+    "check": {
+      "q": "Why inject an `IEmailSender` instead of creating a `SendGridEmailSender` inside the class?",
+      "a": "Tests can supply a fake sender and production the real one — the class doesn't change."
+    },
+    "context": [
+      {
+        "term": "Dependency",
+        "explain": "Something a class needs to do its job — a database context, an email sender, a clock. Dependency injection means the class asks for it (in its constructor) rather than building it.",
+        "code": "var service = new OrderService(new ConsoleEmailSender());   // dependency handed in\nservice.Place(\"A-1\");   // Email: Order A-1 placed\n\npublic interface IEmailSender\n{\n    void Send(string text);\n}\n\npublic class ConsoleEmailSender : IEmailSender\n{\n    public void Send(string text) => Console.WriteLine($\"Email: {text}\");\n}\n\npublic class OrderService(IEmailSender email)   // needs an IEmailSender\n{\n    public void Place(string id) => email.Send($\"Order {id} placed\");\n}"
+      },
+      {
+        "term": "DI container",
+        "explain": "The part of ASP.NET Core that knows which class to create for each requested type, creates it with its own dependencies, and decides how long each instance lives.",
+        "example": "A request arrives for `OrdersController`. The container sees its constructor needs `IOrderService`, which is registered as `OrderService`; that in turn needs `ShopDbContext`. It builds the `ShopDbContext`, then the `OrderService`, then the controller — all automatically, from the registrations in `Program.cs`."
+      },
+      {
+        "term": "Fake (test double)",
+        "explain": "A simple stand-in for a real dependency, used in tests so they run fast and don't send real emails or charge real cards.",
+        "code": "var fake = new FakeEmailSender();\nfake.Send(\"Welcome!\");\nConsole.WriteLine(fake.Sent.Count);   // 1 — recorded, nothing actually sent\n\npublic interface IEmailSender\n{\n    void Send(string text);\n}\n\npublic class FakeEmailSender : IEmailSender\n{\n    public List<string> Sent { get; } = new();\n    public void Send(string text) => Sent.Add(text);\n}"
+      },
+      {
+        "term": "`DbContext` and unit of work",
+        "explain": "In EF Core, a `DbContext` is your session with the database: it tracks the objects you load and change, then saves them together with `SaveChanges()`. That batch of changes is a unit of work — it should belong to one request.",
+        "code": "// one request = one DbContext = one unit of work\nvar order = await db.Orders.FindAsync(42);\norder!.Status = \"Shipped\";\ndb.Stock.Add(new StockMove { ProductId = 7, Change = -1 });\n\nawait db.SaveChangesAsync();   // both changes saved together"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Register services on `builder.Services` in `Program.cs`, usually interface → implementation.",
+      "The container injects them through constructors — the standard approach.",
+      "`[FromServices]` injects into one action; `@inject` injects into a Razor view."
+    ],
+    "check": {
+      "q": "After `AddScoped<IOrderService, OrderService>()`, what does a constructor asking for `IOrderService` receive?",
+      "a": "An `OrderService` instance, created by the container."
+    },
+    "context": [
+      {
+        "term": "Constructor injection",
+        "explain": "Listing a class's dependencies as constructor parameters. The container sees them and passes in the registered implementations; the class stores them in `private readonly` fields.",
+        "code": "public class InvoiceService\n{\n    private readonly IClock _clock;   // stored for later use\n\n    public InvoiceService(IClock clock)   // the container passes it in\n    {\n        _clock = clock;\n    }\n\n    public string Stamp() => $\"Issued {_clock.Now:yyyy-MM-dd}\";\n}"
+      },
+      {
+        "term": "Interface → implementation mapping",
+        "explain": "`AddScoped<IOrderService, OrderService>()` means \"when someone asks for `IOrderService`, give them an `OrderService`\". Swapping the implementation is then a one-line change in `Program.cs`.",
+        "code": "// Development: write emails to the console\nbuilder.Services.AddTransient<IEmailSender, ConsoleEmailSender>();\n\n// Production: swap the implementation — no other code changes\n// builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Transient: a new instance every time — for lightweight, stateless services.",
+      "Scoped: one per HTTP request — right for `DbContext`.",
+      "Singleton: one for the whole app — must be thread-safe."
+    ],
+    "check": {
+      "q": "In one request, two classes inject the same scoped service. Same instance or different?",
+      "a": "The same instance — scoped means one per request. Transient would give two."
+    },
+    "watchOut": "Every request uses a singleton at once — unprotected mutable state in it causes race conditions.",
+    "context": [
+      {
+        "term": "Stateless",
+        "explain": "A service that keeps no data between calls — each method works only from its inputs. It doesn't matter whether you get a new instance or a shared one, which makes transient or singleton safe.",
+        "code": "var a = new PriceCalculator();\nvar b = new PriceCalculator();\nConsole.WriteLine(a.WithTax(100m));   // 120.00\nConsole.WriteLine(b.WithTax(100m));   // 120.00 — any instance gives the same answer\n\npublic class PriceCalculator   // no fields: stateless\n{\n    public decimal WithTax(decimal net) => net * 1.20m;\n}"
+      },
+      {
+        "term": "Thread-safe",
+        "explain": "Code that still works correctly when several threads use it at the same moment. A singleton is shared by all concurrent requests, so any data it changes must be protected or use thread-safe types.",
+        "code": "int unsafeCount = 0;\nint safeCount = 0;\nParallel.For(0, 100_000, _ =>\n{\n    unsafeCount++;                          // threads overwrite each other\n    Interlocked.Increment(ref safeCount);   // thread-safe increment\n});\nConsole.WriteLine(safeCount);            // 100000\nConsole.WriteLine(unsafeCount < 100000); // usually True — updates were lost"
+      },
+      {
+        "term": "Scope",
+        "explain": "A container-managed unit of time with its own set of scoped instances. ASP.NET Core creates one per HTTP request and disposes everything in it when the request ends.",
+        "example": "Two users load pages at the same time. Request A gets its own `ShopDbContext`; request B gets a different one. Within request A, the controller and the service share A's context. When A's response is sent, its scope ends and A's context is disposed — B's is untouched."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A captive dependency is a longer-lived service holding a shorter-lived one.",
+      "A singleton holding a scoped `DbContext` shares it across all requests and threads.",
+      "Only depend on same-or-longer lifetimes; otherwise create a scope with `IServiceScopeFactory`."
+    ],
+    "check": {
+      "q": "A transient service injects a singleton. Is that a captive dependency?",
+      "a": "No — depending on a longer-lived service is fine. The problem is the reverse."
+    },
+    "watchOut": "Scope validation only runs in Development by default — production may silently keep the bug.",
+    "context": [
+      {
+        "term": "Scope validation",
+        "explain": "A check the container runs (on by default in the Development environment) that throws when a singleton depends on a scoped service, so you find captive dependencies before they reach production.",
+        "code": "// Program.cs — turn it on in every environment\nbuilder.Host.UseDefaultServiceProvider(options =>\n{\n    options.ValidateScopes = true;\n    options.ValidateOnBuild = true;   // check all registrations at startup\n});\n// startup now fails: Cannot consume scoped service\n// 'ShopDbContext' from singleton 'ReportCache'."
+      },
+      {
+        "term": "`IServiceScopeFactory`",
+        "explain": "A service that creates new DI scopes on demand. A singleton or background job uses it to get fresh scoped services, like a `DbContext`, for one piece of work, then disposes the scope.",
+        "code": "public class NightlyJob(IServiceScopeFactory scopes)\n{\n    public async Task RunAsync()\n    {\n        using var scope = scopes.CreateScope();   // a fresh scope\n        var db = scope.ServiceProvider.GetRequiredService<ShopDbContext>();\n        await db.SaveChangesAsync();\n    }   // scope and db disposed here\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Several registrations of one interface: a single injection gets the last one.",
+      "Injecting `IEnumerable<T>` gets all of them.",
+      "Keyed services (.NET 8+) pick by key; `TryAdd` only registers if nothing is there yet."
+    ],
+    "check": {
+      "q": "`EmailNotifier` then `SmsNotifier` are registered as `INotifier`. What does a constructor asking for `INotifier` get?",
+      "a": "`SmsNotifier` — the last registration wins. Ask for `IEnumerable<INotifier>` to get both."
+    },
+    "context": [
+      {
+        "term": "Plugin-style pipeline",
+        "explain": "Code that runs every registered implementation in turn, so new behaviour is added just by registering another class — the calling code never changes.",
+        "code": "INotifier[] notifiers = { new Notifier(\"Email\"), new Notifier(\"SMS\") };   // like IEnumerable<INotifier>\nforeach (var n in notifiers)\n{\n    n.Notify(\"Order shipped\");   // Email: Order shipped, then SMS: Order shipped\n}\n\npublic interface INotifier\n{\n    void Notify(string msg);\n}\n\npublic class Notifier(string channel) : INotifier\n{\n    public void Notify(string msg) => Console.WriteLine($\"{channel}: {msg}\");\n}"
+      },
+      {
+        "term": "`TryAdd`",
+        "explain": "Registers a service only if that type isn't registered already. Libraries use it for defaults, so your own registration — made earlier — isn't overwritten.",
+        "code": "using Microsoft.Extensions.DependencyInjection.Extensions;\n\nbuilder.Services.AddSingleton<IClock, FixedClock>();      // yours\nbuilder.Services.TryAddSingleton<IClock, SystemClock>();  // skipped — already registered\n// IClock → FixedClock"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Avoid captive dependencies and request-specific data in singleton fields.",
+      "Prefer constructor injection over the service locator pattern.",
+      "Disposable transients from the root provider live until shutdown; use `IHttpClientFactory` for `HttpClient`."
+    ],
+    "check": {
+      "q": "A singleton stores the current user's ID in a field. What goes wrong under load?",
+      "a": "All requests share one instance, so users overwrite each other's ID and see the wrong data."
+    },
+    "watchOut": "Calling `GetService` everywhere hides a class's real dependencies — ask for them in the constructor.",
+    "context": [
+      {
+        "term": "Service locator",
+        "explain": "A class asking `IServiceProvider` for its dependencies inside its methods instead of declaring them in the constructor. The dependencies become hidden, so they're harder to see, test and validate.",
+        "code": "// ✗ service locator — dependencies hidden inside the method\npublic class ReportService(IServiceProvider services)\n{\n    public void Run() => services.GetRequiredService<IEmailSender>().Send(\"done\");\n}\n\n// ✓ constructor injection — dependencies visible up front\npublic class BetterReportService(IEmailSender email)\n{\n    public void Run() => email.Send(\"done\");\n}"
+      },
+      {
+        "term": "Root provider",
+        "explain": "The application-wide container that lives until the app shuts down. Disposable services resolved straight from it (outside a request scope) are only disposed at shutdown, so each one resolved stays in memory until then.",
+        "example": "A background loop resolves a transient `ReportWriter` (which implements `IDisposable`) from the root provider every minute. The container keeps every instance so it can dispose them at shutdown — after a day that's 1,440 undisposed writers held in memory. Resolving them inside a scope fixes it."
+      }
+    ]
+  }
+]

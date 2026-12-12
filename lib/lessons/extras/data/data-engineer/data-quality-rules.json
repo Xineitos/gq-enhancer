@@ -1,0 +1,132 @@
+[
+  {
+    "takeaways": [
+      "Bad data spreads: a bad value becomes a wrong report, then a wrong decision.",
+      "Quality rules catch problems automatically, before anyone downstream sees them.",
+      "The GQ covers quality dimensions, writing rules and acting on failures."
+    ],
+    "check": {
+      "q": "Today's file has 40% fewer rows than usual, but every row is valid. Should a quality check still fire?",
+      "a": "Yes — the volume drop suggests an upstream export failed halfway, even though each row looks fine."
+    },
+    "context": [
+      {
+        "term": "Upstream and downstream",
+        "explain": "Data flows like a river. Upstream is where it comes from (source systems, earlier steps); downstream is everything that uses it later (reports, models, other teams).",
+        "example": "The shop database → nightly pipeline → warehouse → finance dashboard. For the pipeline, the shop database is upstream and the dashboard downstream. A bad value caught in the pipeline never reaches the dashboard."
+      },
+      {
+        "term": "Referential integrity and foreign keys",
+        "explain": "Referential integrity means every reference points at something that exists — every order's `product_id` is a real product. A database enforces it with a foreign key; a data lake can't, so you check it with a query.",
+        "code": "SELECT o.order_id, o.product_id\nFROM staging.orders o\nLEFT JOIN dw.dim_product p ON p.product_id = o.product_id\nWHERE p.product_id IS NULL\nORDER BY o.order_id\nLIMIT 3;\n-- orders for P6, which isn't in dim_product"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Completeness: required values present. Accuracy: values match reality.",
+      "Consistency: the same fact agrees everywhere. Validity: values follow the rules.",
+      "Uniqueness: no duplicate keys. Timeliness: data arrives when expected."
+    ],
+    "check": {
+      "q": "A status column contains `'LOST'`, but only `PENDING`, `PAID` and `SHIPPED` are allowed. Which dimension fails?",
+      "a": "Validity — the value isn't one of the allowed ones."
+    },
+    "watchOut": "Valid isn't the same as accurate: a price of `9.99` is a valid number but wrong if the source says `19.99`.",
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Write a rule as a query returning bad rows (expect zero) or a metric vs a threshold.",
+      "Typical: `NULL` checks, unique keys, allowed values, ranges, formats.",
+      "A `LEFT JOIN` finds orphans for referential integrity."
+    ],
+    "check": {
+      "q": "The uniqueness query returns one row: `order_id 1010, count 2`. What's wrong with the data?",
+      "a": "Order 1010 is in staging twice — a duplicate business key."
+    },
+    "context": [
+      {
+        "term": "Orphan",
+        "explain": "A row that points at a parent that doesn't exist — an order for a product that isn't in the product table. The `LEFT JOIN ... IS NULL` pattern finds them.",
+        "code": "SELECT COUNT(*) AS orphans\nFROM staging.orders o\nLEFT JOIN dw.dim_product p ON p.product_id = o.product_id\nWHERE p.product_id IS NULL;\n-- 10 — every order for product P6"
+      },
+      {
+        "term": "Threshold",
+        "explain": "The limit at which a metric counts as a failure. Instead of \"zero bad rows\", some rules allow a small amount and only fail above it.",
+        "example": "Rule: no more than 1% of orders may lack a customer ID. Today's batch has 20,000 orders, so the limit is 200. 260 are missing one — 1.3% — so the rule fails and the load stops."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Business rules encode domain logic, e.g. `ship_date >= order_date`.",
+      "Anomaly detection compares a metric with its own recent history.",
+      "Flag big deviations: over 3 standard deviations, or a change over 30%."
+    ],
+    "check": {
+      "q": "Why can't a fixed rule like `quantity > 0` catch a half-finished upstream export?",
+      "a": "Every row that did arrive is valid. Only comparing today's row count with recent history reveals that many are missing."
+    },
+    "context": [
+      {
+        "term": "Anomaly",
+        "explain": "A value that's unusual compared with what normally happens. It isn't necessarily wrong, but it's worth a look before data is published.",
+        "example": "Daily orders usually land between 9,800 and 10,200. Today: 6,000. No row breaks a rule, but the drop is an anomaly — and it turns out the export stopped halfway."
+      },
+      {
+        "term": "Standard deviation",
+        "explain": "A measure of how much a metric normally varies around its average. \"3 standard deviations away\" means much further from the average than usual day-to-day wobble.",
+        "code": "import statistics\n\nlast_days = [10000, 10200, 9800, 10100, 9900]\navg = statistics.mean(last_days)\nsd = statistics.stdev(last_days)\nprint(avg, round(sd))          # 10000 158\n\ntoday = 6000\nprint(round((today - avg) / sd, 1))  # -25.3 — far beyond 3, so flag it"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Decide per rule: fail the pipeline, warn and continue, or quarantine bad rows.",
+      "Critical failures, like duplicate keys in a fact table, stop publication.",
+      "Record every rule result on every run to see quality trends."
+    ],
+    "check": {
+      "q": "3 out of 50,000 rows have an invalid email. Fail, warn or quarantine?",
+      "a": "Quarantine — move the 3 rows to an errors table with the reason and load the other 49,997."
+    },
+    "watchOut": "Making a critical rule just a warning lets bad data be published — duplicate keys in a fact table should stop the run.",
+    "context": [
+      {
+        "term": "Data quality tools",
+        "explain": "Great Expectations, dbt tests, Deequ and AWS Glue Data Quality let you declare rules (\"`order_id` is unique and never `NULL`\") instead of hand-writing every query. They run the checks and record the results for you.",
+        "example": "In dbt, two words under `order_id` — `unique` and `not_null` — make dbt generate and run both checks after every build. If one fails, the run is marked failed and the result is logged with the date."
+      },
+      {
+        "term": "Fact table",
+        "explain": "The main table of measurable events in a warehouse — one row per order, payment or click. Reports sum it, so duplicates there inflate every total.",
+        "example": "`fact_orders` has one row per order. If order 1010 is loaded twice at £758.50, daily revenue is overstated by £758.50 on every report that uses it — which is why duplicate keys there should stop the pipeline."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Check before publishing, not after consumers have seen bad data.",
+      "Fixed thresholds ignore weekends and seasons, causing false alarms.",
+      "Quarantine instead of silently dropping, and check `NULL`s explicitly."
+    ],
+    "check": {
+      "q": "The rule `amount > 0` passes on a batch where 50 rows have `amount` `NULL`. Why?",
+      "a": "`NULL > 0` is unknown, not false, so those rows aren't returned as failures. Add an explicit `IS NULL` check."
+    },
+    "watchOut": "Silently dropped rows leave no trace — nobody knows data is missing until a report is wrong.",
+    "context": [
+      {
+        "term": "Seasonality",
+        "explain": "Regular, predictable ups and downs in data — weekends, holidays, month-end. A threshold that ignores it will fire on perfectly normal days.",
+        "example": "A shop takes about 10,000 orders on weekdays and 4,000 on Sundays. A fixed rule \"alert if under 7,000\" fires every Sunday. Comparing each Sunday with previous Sundays avoids the false alarm."
+      },
+      {
+        "term": "False alarm",
+        "explain": "An alert that fires when nothing is actually wrong. Too many and people start ignoring alerts — including the real ones.",
+        "example": "A volume check fires every weekend for six weeks, always for normal low traffic. The team mutes the alert. In week seven, a real export failure on a Saturday goes unnoticed until Monday."
+      }
+    ]
+  }
+]

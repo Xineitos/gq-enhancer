@@ -1,0 +1,122 @@
+[
+  {
+    "takeaways": [
+      "Each Unix tool does one small job; pipes chain them into one-liners.",
+      "Redirects control where output and errors go.",
+      "The GQ focuses on redirect operators and the order of `2>&1`."
+    ],
+    "check": {
+      "q": "A script's errors should go to one file and normal output to another. Pipes or redirects?",
+      "a": "Redirects — `> out.log 2> err.log` sends each stream to its own file."
+    },
+    "context": [
+      {
+        "term": "Cron job output",
+        "explain": "`cron` runs scheduled commands with no terminal attached. Anything they print is typically emailed to the user or lost, so jobs usually redirect output to a log or to `/dev/null`.",
+        "code": "# crontab line: run every night at 01:00, keep a log of each run\n0 1 * * *   /opt/scripts/cleanup.sh >> /var/log/cleanup.log 2>&1\n# or discard all output entirely\n0 1 * * *   /opt/scripts/cleanup.sh > /dev/null 2>&1"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every process has stdin (0), stdout (1) and stderr (2).",
+      "By default stdin is the keyboard; stdout and stderr go to the terminal.",
+      "Redirecting only stdout still leaves errors on screen."
+    ],
+    "check": {
+      "q": "You run `ls good.txt missing.txt > out.txt`. What still appears on screen?",
+      "a": "The error about `missing.txt` — it goes to stderr, which wasn't redirected."
+    },
+    "context": [
+      {
+        "term": "File descriptor",
+        "explain": "A small number a process uses to refer to an open input or output channel. 0, 1 and 2 are always stdin, stdout and stderr — which is why redirects are written `2>` or `1>`.",
+        "code": "touch good.txt\nls good.txt missing.txt 1> out.txt 2> err.txt\ncat out.txt    # good.txt\ncat err.txt    # ls: cannot access 'missing.txt': No such file or directory"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`>` overwrites a file with stdout; `>>` appends.",
+      "`2>` redirects stderr; `<` feeds a file into stdin.",
+      "`&>` sends both streams to one file; `/dev/null` discards output."
+    ],
+    "check": {
+      "q": "You run `echo a > f.txt` then `echo b > f.txt`. What does `f.txt` contain?",
+      "a": "Just `b` — `>` overwrites. Use `>>` to append and keep both lines."
+    },
+    "context": [
+      {
+        "term": "Overwrite vs append",
+        "explain": "`>` empties the file first and writes fresh content. `>>` adds to the end and keeps what was already there — what you want for logs.",
+        "code": "echo \"run 1\" > run.log\necho \"run 2\" > run.log\ncat run.log      # run 2\necho \"run 3\" >> run.log\ncat run.log      # run 2\n                 # run 3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`2>&1` points stderr wherever stdout points right now.",
+      "Redirects are processed left to right.",
+      "`> out.log 2>&1` captures both; `2>&1 > out.log` leaves errors on screen."
+    ],
+    "check": {
+      "q": "Where do errors go with `./job.sh 2>&1 > out.log`?",
+      "a": "To the terminal — stderr copied stdout's target (the terminal) before stdout moved to the file."
+    },
+    "watchOut": "Put `2>&1` after the file redirect: `> out.log 2>&1`, not before it.",
+    "context": [
+      {
+        "term": "Why the `&` in `2>&1`",
+        "explain": "The `&` says \"1 is a file descriptor, not a filename\". Without it, `2>1` sends errors into a new file literally named `1`.",
+        "code": "ls missing.txt 2>1\nls               # 1   ← a file called \"1\" was created\ncat 1            # ls: cannot access 'missing.txt': No such file or directory"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`|` connects one command's stdout to the next command's stdin.",
+      "Only stdout goes through a pipe; add `2>&1` or `|&` for stderr.",
+      "`tee` saves its input to a file and passes it on."
+    ],
+    "check": {
+      "q": "`./deploy.sh | tee deploy.log` — will error messages be in `deploy.log`?",
+      "a": "No — only stdout goes through the pipe. Use `./deploy.sh 2>&1 | tee deploy.log`."
+    },
+    "context": [
+      {
+        "term": "Errors and pipes",
+        "explain": "A pipe only carries stdout. Error messages skip the pipe and go straight to the terminal unless you merge them in first with `2>&1` (or bash's shorthand `|&`).",
+        "code": "touch good.txt\nls good.txt missing.txt | wc -l         # 1  (error shown on screen, not counted)\nls good.txt missing.txt 2>&1 | wc -l    # 2  (both lines counted)"
+      },
+      {
+        "term": "`tee`",
+        "explain": "Named after a T-shaped pipe fitting: it sends its input two ways — into a file and on to standard output — so you can watch and save at once.",
+        "code": "echo \"deploy ok\" | tee deploy.log    # deploy ok  (shown on screen)\ncat deploy.log                       # deploy ok  (and saved)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`>` instead of `>>` wipes the existing file.",
+      "`sort file > file` empties the file before `sort` reads it.",
+      "A pipeline's exit code is the last command's unless `pipefail` is set."
+    ],
+    "check": {
+      "q": "`grep x missing.txt | sort` — is the pipeline's exit code success or failure, by default?",
+      "a": "Success (0) — it's `sort`'s exit code. With `set -o pipefail`, the failing `grep` makes it non-zero."
+    },
+    "watchOut": "Never redirect a command's output onto the same file it's reading — write to a new file, then `mv` it.",
+    "context": [
+      {
+        "term": "Truncate",
+        "explain": "To cut a file down to zero length. The shell sets up `> file` — truncating it — before the command even starts, so the command then reads an empty file.",
+        "code": "printf \"b\\na\\n\" > data.txt\nsort data.txt > data.txt\ncat data.txt | wc -l      # 0  — emptied before sort could read it"
+      },
+      {
+        "term": "`pipefail`",
+        "explain": "A shell option that makes a pipeline report failure if any command in it fails — not just the last one. It stops scripts carrying on after a broken first stage.",
+        "code": "grep x missing.txt 2> /dev/null | sort; echo $?   # 0\nset -o pipefail\ngrep x missing.txt 2> /dev/null | sort; echo $?   # 2"
+      }
+    ]
+  }
+]

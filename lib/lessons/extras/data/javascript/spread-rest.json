@@ -1,0 +1,133 @@
+[
+  {
+    "takeaways": [
+      "`{ ...state, theme: \"dark\" }` makes a new object with one change.",
+      "`{ ...defaults, ...userPreferences }` lets user settings win.",
+      "`...messages` collects any number of arguments into an array."
+    ],
+    "check": {
+      "q": "In `{ ...defaults, ...userPreferences }`, why does the user's choice win when both set `theme`?",
+      "a": "Later properties override earlier ones, and `userPreferences` is spread last."
+    },
+    "context": [
+      {
+        "term": "Immutable / mutate",
+        "explain": "To mutate is to change a value in place. Working immutably means never changing the original — you make a new copy with the change instead. React relies on this to notice that state has changed.",
+        "code": "const state = { theme: \"light\", lang: \"en\" };\n\nconst next = { ...state, theme: \"dark\" }; // new object — original untouched\nconsole.log(state.theme);  // light\nconsole.log(next.theme);   // dark\nconsole.log(state === next); // false — React sees a new object"
+      },
+      {
+        "term": "Reducer",
+        "explain": "A function that takes the current state and an action describing what happened, and returns the new state — without changing the old one.",
+        "code": "function reducer(state, action) {\n  if (action.type === \"setTheme\") return { ...state, theme: action.theme };\n  return state;\n}\nconst s1 = { theme: \"light\" };\nconst s2 = reducer(s1, { type: \"setTheme\", theme: \"dark\" });\nconsole.log(s1.theme, s2.theme); // light dark"
+      },
+      {
+        "term": "Variadic function",
+        "explain": "A function that accepts any number of arguments. `console.log` is one: you can pass it one value or ten.",
+        "code": "function count(...items) {\n  return items.length + \" items\";\n}\nconsole.log(count(\"a\"));           // 1 items\nconsole.log(count(\"a\", \"b\", \"c\")); // 3 items"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`...` spreads an iterable out into separate elements.",
+      "Use it to copy arrays, merge them, or pass items as arguments.",
+      "It's a shallow copy — nested objects are shared, not duplicated."
+    ],
+    "check": {
+      "q": "What does `Math.max(...[4, 9, 2])` return, and what does `...` do here?",
+      "a": "`9` — spread turns the array into three separate arguments: `Math.max(4, 9, 2)`."
+    },
+    "watchOut": "`[...a]` copies the array, but any objects inside are still the same objects.",
+    "context": [
+      {
+        "term": "Shallow copy",
+        "explain": "A copy of only the outer layer. The new array is separate, but any objects inside it are the very same objects as in the original — not copies of them.",
+        "code": "const original = [{ n: 1 }, { n: 2 }];\nconst copy = [...original];\n\ncopy.push({ n: 3 });\nconsole.log(original.length); // 2 — outer arrays are separate\n\ncopy[0].n = 99;\nconsole.log(original[0].n);   // 99 — the inner object is shared"
+      },
+      {
+        "term": "Reference",
+        "explain": "A variable holding an object doesn't hold the object itself — it holds a pointer to where the object lives. Two variables can point at the same object, so a change through one shows through the other.",
+        "code": "const a = { score: 1 };\nconst b = a;        // b points at the same object\nb.score = 5;\nconsole.log(a.score); // 5\nconsole.log(a === b); // true — one object, two names"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Object spread copies an object's own properties into a new one.",
+      "When keys clash, the later property wins.",
+      "It's the standard way to make an updated copy of state."
+    ],
+    "check": {
+      "q": "`{ ...{ a: 1 }, a: 2 }` versus `{ a: 2, ...{ a: 1 } }` — what's `a` in each?",
+      "a": "`2` then `1` — whichever comes later wins."
+    },
+    "watchOut": "Order matters: put the overrides after the spread, not before it.",
+    "context": [
+      {
+        "term": "Own enumerable properties",
+        "explain": "\"Own\" means stored on the object itself, not inherited from its prototype. \"Enumerable\" means it shows up when you list or loop over the properties — normal properties you create are. Spread copies only these.",
+        "code": "class User {\n  constructor() { this.name = \"Ana\"; } // own property\n  greet() { return \"hi\"; }             // on the prototype, not own\n}\nconst copy = { ...new User() };\nconsole.log(copy);       // { name: 'Ana' }\nconsole.log(copy.greet); // undefined — not copied"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`...name` in a parameter list gathers the leftover arguments.",
+      "It gives a real array, with `reduce`, `forEach` and the rest.",
+      "It must be the last parameter."
+    ],
+    "check": {
+      "q": "`log(\"INFO\", \"starting\", \"ready\")` — what's in `messages`?",
+      "a": "`[\"starting\", \"ready\"]` — `level` takes `\"INFO\"` and the rest collects what's left."
+    },
+    "watchOut": "`function f(...a, b)` is a `SyntaxError` — rest must come last.",
+    "context": [
+      {
+        "term": "`arguments` object",
+        "explain": "An older, built-in array-like object available inside regular functions that holds every argument passed. It isn't a real array, so methods like `reduce` don't work on it directly.",
+        "code": "function oldWay() {\n  console.log(arguments.length);         // 3\n  console.log(Array.isArray(arguments)); // false\n}\noldWay(1, 2, 3);\n\nfunction newWay(...args) {\n  console.log(Array.isArray(args));      // true\n}\nnewWay(1, 2, 3);"
+      },
+      {
+        "term": "`reduce`",
+        "explain": "An array method that combines all items into one value. It runs your function on each item, carrying a running total (the accumulator) from one step to the next.",
+        "code": "const nums = [1, 2, 3, 4];\nconst total = nums.reduce((acc, n) => acc + n, 0); // 0 is the starting total\nconsole.log(total); // 10"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Rest in destructuring gathers whatever you didn't name.",
+      "In arrays it collects leftover elements into a new array.",
+      "In objects it collects leftover properties into a new object."
+    ],
+    "check": {
+      "q": "`const { a, ...others } = { a: 1, b: 2, c: 3 };` — what is `others`?",
+      "a": "`{ b: 2, c: 3 }` — every property not pulled out by name."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Spread copies only the top level of an object.",
+      "Changing a nested value through the copy changes the original.",
+      "Spread again at every level you change."
+    ],
+    "check": {
+      "q": "`copy = { ...original }; copy.address.city = \"London\";` — what's `original.address.city`?",
+      "a": "`\"London\"` — `address` is one shared object, so the original changed too."
+    },
+    "watchOut": "Shallow copies cause silent React bugs: state looks new, but nested objects are still shared.",
+    "context": [
+      {
+        "term": "Nested object",
+        "explain": "An object stored as a property inside another object, like `address` inside a user. Spread copies the reference to it, not the object itself.",
+        "code": "const user = { name: \"Jason\", address: { city: \"Kingston\" } };\nconst copy = { ...user };\nconsole.log(copy.address === user.address); // true — same nested object\n\nconst fixed = { ...user, address: { ...user.address } };\nconsole.log(fixed.address === user.address); // false — its own copy now"
+      },
+      {
+        "term": "React state",
+        "explain": "The data a React component remembers between screen updates. React decides whether to redraw by checking if the state object is a new object, so changes must create new objects rather than edit old ones.",
+        "code": "// React-style check: is it a different object?\nconst prev = { count: 1 };\n\nprev.count = 2;              // edited in place\nconsole.log(prev === prev);  // true — React would see \"no change\"\n\nconst next = { ...prev, count: 3 };\nconsole.log(next === prev);  // false — React redraws"
+      }
+    ]
+  }
+]

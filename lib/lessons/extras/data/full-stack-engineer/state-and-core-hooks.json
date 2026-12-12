@@ -1,0 +1,201 @@
+[
+  {
+    "takeaways": [
+      "Hooks let React components remember data and reach the outside world.",
+      "`useState` drives interactivity; `useEffect` handles fetching, subscriptions and timers.",
+      "`useRef` holds values that shouldn't trigger re-renders."
+    ],
+    "check": {
+      "q": "You need to store a timer ID without re-rendering when it changes. Which hook?",
+      "a": "`useRef` — changing it doesn't cause a re-render."
+    },
+    "context": [
+      {
+        "term": "Component",
+        "explain": "A JavaScript function that returns a piece of UI. React calls it to work out what to show, and calls it again whenever the UI might need to change.",
+        "code": "function Greeting({ name }) {\n  return <h1>Hello, {name}</h1>;\n}\n// <Greeting name=\"Ana\" /> shows: Hello, Ana"
+      },
+      {
+        "term": "Re-render",
+        "explain": "React calling your component function again to get fresh output, then updating only the parts of the screen that changed. It happens when state or props change.",
+        "example": "A counter shows 3. You click +; its state becomes 4, React runs the Counter function again, sees the number text changed from 3 to 4, and updates just that text on the page."
+      },
+      {
+        "term": "Subscription",
+        "explain": "Signing up to receive updates from something over time — a chat socket, a browser event, a data store — until you unsubscribe.",
+        "example": "A live price widget subscribes to a stock feed when it appears. Every second it receives a new price. When the user leaves the page it must unsubscribe, or updates keep arriving for a widget that's gone."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useState` returns the current value and a setter.",
+      "State is a snapshot: within one render, the variable doesn't change.",
+      "Use `setCount(c => c + 1)` when the new value depends on the old."
+    ],
+    "check": {
+      "q": "`count` is `0`. A click runs `setCount(count + 5); setCount(c => c + 1);` What's the next value?",
+      "a": "`6` — the first sets 5, the functional update then adds 1 to the latest value."
+    },
+    "watchOut": "Calling the setter doesn't change `count` right away — it schedules a re-render.",
+    "context": [
+      {
+        "term": "Setter",
+        "explain": "The function `useState` gives you to change a state value, like `setCount`. Calling it is the only correct way to update state, because it tells React to re-render.",
+        "code": "const [count, setCount] = useState(0);\n// count     -> the current value (0)\n// setCount  -> call setCount(1) to ask React for a re-render with 1"
+      },
+      {
+        "term": "Snapshot",
+        "explain": "Each render sees its own fixed copy of state. Calling the setter changes what the next render will see, not the variable in the code that's already running.",
+        "code": "let state = 0;\nfunction render() {\n  const count = state;       // this render's snapshot\n  state = count + 1;         // \"setCount\"\n  console.log(count);        // still 0 in this render\n}\nrender(); // 0\nrender(); // 1 — the next render sees the update"
+      },
+      {
+        "term": "Batching",
+        "explain": "React groups several state updates from the same event and does one re-render at the end, instead of one per update.",
+        "example": "A click handler calls setName(\"Bo\"), setAge(31) and setCity(\"Porto\"). React doesn't re-render three times — it applies all three and renders once after the handler finishes."
+      },
+      {
+        "term": "Functional update",
+        "explain": "Passing a function to the setter instead of a value. React calls it with the latest pending value, so chained updates build on each other.",
+        "code": "let queue = [];\nconst setCount = (update) => queue.push(update);\n\nsetCount(c => c + 1);\nsetCount(c => c + 1);\nsetCount(c => c + 1);\n\nconsole.log(queue.reduce((c, fn) => fn(c), 0)); // 3"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Never mutate state directly.",
+      "React compares references, so an in-place change may not re-render.",
+      "Build new objects and arrays with spread, `map` or `filter`."
+    ],
+    "check": {
+      "q": "`items.push(x); setItems(items);` — why might the list not update?",
+      "a": "It's the same array reference, so React sees no change. Use `setItems(prev => [...prev, x])`."
+    },
+    "context": [
+      {
+        "term": "Reference",
+        "explain": "A variable holding an object doesn't hold the object itself, just a pointer to it. Two variables can point at the same object; changing it through one shows through the other.",
+        "code": "const a = { city: \"Lisbon\" };\nconst b = a;               // same object, two names\nb.city = \"Porto\";\nconsole.log(a.city);       // Porto\nconsole.log(a === b);      // true — same reference\nconsole.log(a === { ...a }); // false — a new object"
+      },
+      {
+        "term": "Mutate",
+        "explain": "To change an existing object or array in place, such as `user.city = \"Porto\"` or `items.push(x)`. The reference stays the same, so React can't tell anything changed.",
+        "code": "const before = [1, 2];\nconst items = before;\nitems.push(3);                  // mutation\nconsole.log(items === before);  // true — React would see \"no change\"\n\nconst next = [...before, 4];    // new array\nconsole.log(next === before);   // false — React sees a change"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useEffect` runs after React has rendered and updated the screen.",
+      "No array: every render. `[]`: once on mount. `[a, b]`: when `a` or `b` change.",
+      "List every component value the effect uses."
+    ],
+    "check": {
+      "q": "An effect with `[userId]` — does it run when only `count` changes?",
+      "a": "No — it runs after the first render and whenever `userId` changes, nothing else."
+    },
+    "context": [
+      {
+        "term": "Side effect",
+        "explain": "Anything a component does beyond calculating its UI — fetching data, changing the page title, starting a timer. React wants these in `useEffect`, not in the render itself.",
+        "example": "Working out \"3 items\" from an array is plain calculation. Sending a request to /api/orders or changing document.title touches the outside world — those are side effects."
+      },
+      {
+        "term": "Mount / unmount",
+        "explain": "A component mounts when it first appears on screen and unmounts when it's removed. `[]` effects run once, right after mount.",
+        "example": "Opening the Profile page mounts the Profile component — its [] effect fetches the user once. Navigating to Settings unmounts Profile, and it's gone until you come back."
+      },
+      {
+        "term": "Dependency array",
+        "explain": "The list after the effect function. React compares each item with its value from the last render, and re-runs the effect only if at least one changed.",
+        "code": "let prev = [1, \"a\"];\nconst changed = (next) => next.some((v, i) => !Object.is(v, prev[i]));\n\nconsole.log(changed([1, \"a\"])); // false -> effect skipped\nconsole.log(changed([2, \"a\"])); // true  -> effect runs"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An effect can return a cleanup function.",
+      "Cleanup runs before the effect re-runs and when the component unmounts.",
+      "Guard fetches against race conditions by ignoring stale results or aborting."
+    ],
+    "check": {
+      "q": "`userId` changes from 1 to 2 while user 1's fetch is still loading. What does the cleanup do?",
+      "a": "It aborts user 1's request, so its late result can't overwrite user 2's orders."
+    },
+    "watchOut": "An interval with no cleanup keeps running after unmount — and a new one is added each time the effect re-runs.",
+    "context": [
+      {
+        "term": "`setInterval` / `clearInterval`",
+        "explain": "`setInterval` runs a callback repeatedly every so many milliseconds and returns an ID. `clearInterval(id)` stops it. Without that, it runs forever.",
+        "code": "let ticks = 0;\nconst id = setInterval(() => {\n  ticks++;\n  console.log(\"tick\", ticks);\n  if (ticks === 3) clearInterval(id); // stop after 3\n}, 10);\n// tick 1\n// tick 2\n// tick 3"
+      },
+      {
+        "term": "Race condition",
+        "explain": "A bug where the result depends on which of two overlapping operations finishes first. With fetching, an older, slower request can land after a newer one and overwrite it.",
+        "code": "let shown = null;\nconst fakeFetch = (id, ms) => setTimeout(() => { shown = id; }, ms);\n\nfakeFetch(\"user 1\", 50); // slow, started first\nfakeFetch(\"user 2\", 10); // fast, started second\nsetTimeout(() => console.log(shown), 100); // user 1 — the stale one won"
+      },
+      {
+        "term": "`AbortController`",
+        "explain": "A built-in object for cancelling a request. Pass its `signal` to `fetch`; calling `abort()` stops the request and makes it reject with an `AbortError`.",
+        "code": "const controller = new AbortController();\ncontroller.signal.addEventListener(\"abort\", () => console.log(\"cancelled\"));\n\ncontroller.abort();                    // cancelled\nconsole.log(controller.signal.aborted); // true"
+      },
+      {
+        "term": "Promise chain (`.then` / `.catch`)",
+        "explain": "`fetch` returns a promise — a value that arrives later. `.then` runs the next step when it arrives; `.catch` runs if any step fails.",
+        "code": "Promise.resolve(\"[1,2]\")\n  .then(text => JSON.parse(text))\n  .then(list => console.log(list.length)) // 2\n  .catch(err => console.log(\"failed\", err.message));"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`useRef` returns `{ current }`, which survives re-renders.",
+      "Changing `.current` doesn't cause a re-render.",
+      "Call hooks only at the top level — never in loops, conditions or nested functions."
+    ],
+    "check": {
+      "q": "Why must `useState` never be called inside an `if`?",
+      "a": "React matches hooks to their state by call order; a condition can change that order between renders."
+    },
+    "context": [
+      {
+        "term": "DOM element",
+        "explain": "The DOM is the browser's live tree of everything on the page. A DOM element is one real node in it, like an actual `<input>` — the thing you can call `.focus()` on.",
+        "code": "function SearchBox() {\n  const inputRef = useRef(null);\n  // after render: inputRef.current is the real <input> in the page\n  useEffect(() => { inputRef.current.focus(); }, []);\n  return <input ref={inputRef} />;\n}"
+      },
+      {
+        "term": "Call order",
+        "explain": "React doesn't know your hooks by name. It stores state in a list and hands out entries in the order hooks are called. Skip one hook and every later hook gets the wrong entry.",
+        "code": "const stored = [\"Ana\", 30];      // state React kept from last render\nlet i = 0;\nconst useState = () => stored[i++];\n\nconst isLoggedIn = false;\nif (isLoggedIn) useState();      // skipped this time\nconst age = useState();\nconsole.log(age);                // Ana — got the name slot, not 30"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Setting state in an effect with no dependency array loops forever.",
+      "A missing dependency gives a stale closure — the effect sees old values.",
+      "Objects or functions created during render are new every time, so effects re-run."
+    ],
+    "check": {
+      "q": "After `setCount(5); console.log(count);` with `count` at `2`, what's logged?",
+      "a": "`2` — state updates on the next render, not immediately."
+    },
+    "watchOut": "Don't silence the dependency list to stop a loop — fix what the effect depends on instead.",
+    "context": [
+      {
+        "term": "Infinite render loop",
+        "explain": "The effect sets state, which re-renders, which runs the effect again, which sets state again… React keeps going until it errors or the page freezes.",
+        "example": "Render 1 → effect sets count to 1 → render 2 → effect sets count to 2 → render 3 → … With no dependency array the effect runs after every render, so the chain never stops."
+      },
+      {
+        "term": "Stale closure",
+        "explain": "A function that remembers variables from the render it was created in. If the effect isn't re-created when a value changes, it keeps seeing the old one.",
+        "code": "function makeLogger(count) {\n  return () => console.log(\"count is\", count);\n}\nconst logger = makeLogger(1);   // created during \"render 1\"\n// ...count changes to 5, but logger isn't re-created...\nlogger();                       // count is 1 — stale"
+      },
+      {
+        "term": "New reference each render",
+        "explain": "`{}` or `() => {}` written in a component body creates a brand-new object every time the component runs. It never equals last render's one, so an effect depending on it always re-runs.",
+        "code": "function render() {\n  return { page: 1 };  // created fresh each call\n}\nconst a = render();\nconst b = render();\nconsole.log(a === b); // false — same contents, different objects"
+      }
+    ]
+  }
+]

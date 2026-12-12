@@ -6,6 +6,7 @@ import QuestionCard from "@/components/question-card";
 import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 import type { TestQuestion } from "@/lib/tests/types";
 import type { ClientQuestion, GradedQuestion } from "@/lib/pools/engine";
+import { scrollToY } from "@/lib/scroller";
 import {
   saveTopicAnswer,
   startMasterTest,
@@ -96,7 +97,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
       if (res.status === "submitted") setPhase({ kind: "submitted", score: res.score, total: res.total, graded: res.questions, topicScores: res.topicScores });
       else { setPhase({ kind: "answering", sessionId, questions }); alert(res.message); return; }
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToY(0, true);
   }
 
   if (phase.kind === "loading") return <div className="text-ink-muted text-sm">Loading test...</div>;

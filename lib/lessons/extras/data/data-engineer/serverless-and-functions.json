@@ -1,0 +1,182 @@
+[
+  {
+    "takeaways": [
+      "Much data work is event-driven glue: a file lands, a message arrives, a timer fires.",
+      "Azure Functions runs that code without servers to manage and scales automatically.",
+      "Durable Functions coordinate multi-step work like processing 50 files in parallel."
+    ],
+    "check": {
+      "q": "A partner API must be polled every hour. Which kind of trigger fits?",
+      "a": "A Timer trigger — it fires on a schedule, not on an event."
+    },
+    "context": [
+      {
+        "term": "Event-driven",
+        "explain": "Code that runs in response to something happening, rather than running all the time or on a manual start. The \"something\" is the event.",
+        "example": "A supplier uploads orders_0907.csv at 14:02. That upload is an event; within seconds a function wakes up, checks the file and moves it. Between uploads, nothing runs and nothing is billed."
+      },
+      {
+        "term": "Serverless",
+        "explain": "You write the code; the cloud provider runs it on machines you never see or manage, adds more copies under load, and bills you for what runs. The servers exist — they're just not your job.",
+        "example": "Monday: 10 files arrive, the function runs 10 times. Friday: 5,000 arrive, Azure runs many copies in parallel to keep up. You never sized or patched a server either day."
+      },
+      {
+        "term": "Container (storage)",
+        "explain": "A top-level folder in an Azure storage account that holds blobs. Triggers usually watch a specific container, such as `landing`.",
+        "example": "The account lakeprod has containers landing, validated and archive. A file uploaded to landing/sales.csv fires the function; files written to archive don't."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every function has exactly one trigger — the thing that starts it.",
+      "Input bindings read data in; output bindings write data out.",
+      "Bindings replace hand-written connection code."
+    ],
+    "check": {
+      "q": "In the example, a file `landing/a.csv` contains only spaces. What does `validate` write?",
+      "a": "Nothing — `text.strip()` is empty, so `out.set` is never called."
+    },
+    "watchOut": "One trigger per function — but a function can have many input and output bindings.",
+    "context": [
+      {
+        "term": "Decorator (`@app...`)",
+        "explain": "A line starting with `@` above a Python function that wraps it with extra behaviour. Azure Functions uses decorators to register a function and declare its trigger and bindings.",
+        "code": "def shout(fn):\n    def wrapper(name):\n        return fn(name).upper()\n    return wrapper\n\n@shout                     # same as: greet = shout(greet)\ndef greet(name):\n    return \"hello \" + name\n\nprint(greet(\"ana\"))  # HELLO ANA"
+      },
+      {
+        "term": "CRON schedule",
+        "explain": "A short text pattern describing when something repeats. Azure Functions uses six fields: second, minute, hour, day, month, weekday. `*` means \"every\".",
+        "example": "\"0 0 * * * *\" = second 0, minute 0, every hour → 01:00:00, 02:00:00, 03:00:00… \"0 30 9 * * 1-5\" = 09:30:00 Monday to Friday."
+      },
+      {
+        "term": "Declarative",
+        "explain": "You state what you want, and the framework works out how to do it. A binding says \"write this to `validated/{name}`\"; you don't open a connection or call an upload method.",
+        "example": "Without a binding you'd write: create a storage client, open the validated container, upload the text, handle errors, close. With an output binding you just call out.set(text) — the binding's path validated/{name} tells Azure where it goes."
+      },
+      {
+        "term": "Queue / Service Bus / Event Hubs",
+        "explain": "Services that hold messages for programs to pick up later. Queue Storage and Service Bus pass work items between apps; Event Hubs takes in huge streams of events. Each can trigger a function.",
+        "example": "An order app puts \"order 1042 placed\" on a Service Bus queue. A function triggered by that queue picks it up and writes it to the lake, even if the app sent it while the function was busy."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Consumption: pay per run, scale to zero, cold starts, 5–10 minute limit.",
+      "Flex Consumption and Premium add VNet integration and longer runs; Premium avoids cold starts.",
+      "Heavy, long processing belongs in Databricks, Synapse or Data Factory."
+    ],
+    "check": {
+      "q": "A function must reach a private database and never suffer cold starts. Which plan?",
+      "a": "Premium — pre-warmed instances (no cold start) plus VNet integration."
+    },
+    "context": [
+      {
+        "term": "Cold start",
+        "explain": "The delay when a function runs after being idle: Azure has to find a machine, load your code and start it before handling the request. Plans that scale to zero have cold starts.",
+        "example": "No files arrived overnight, so the app scaled to zero. At 08:00 the first file lands and takes 6 seconds to process, mostly startup. The next file at 08:01 takes 0.3 seconds because the app is already running."
+      },
+      {
+        "term": "Scale to zero",
+        "explain": "When nothing is happening, no instances run and you pay nothing. The trade-off is the cold start when work arrives again.",
+        "example": "A function handles 200 files between 9am and 5pm and none overnight. On Consumption, it's billed only for those 200 runs; overnight it costs £0."
+      },
+      {
+        "term": "VNet integration",
+        "explain": "Lets a function's outbound calls go through your virtual network, so it can reach resources that only accept private traffic.",
+        "example": "Azure SQL has public access disabled and a private endpoint at 10.0.1.5. A Consumption-plan function can't reach it; with VNet integration on Premium, the function's calls go through the VNet and connect."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An orchestrator describes the workflow; activity functions do the work.",
+      "Progress is checkpointed, so a crash resumes where it left off.",
+      "Patterns: chaining, fan-out/fan-in, async HTTP, monitor, human interaction."
+    ],
+    "check": {
+      "q": "In the example, when does `WriteSummary` run?",
+      "a": "Only after every `ProcessFile` task finishes — `task_all` waits for all of them (fan-in)."
+    },
+    "context": [
+      {
+        "term": "Stateful workflow",
+        "explain": "A multi-step process that remembers where it is and what earlier steps produced. Normal functions forget everything after each run; Durable Functions keep that state for you.",
+        "example": "Step 1 lists 50 files, step 2 processes them, step 3 sums the results. If the server restarts after 30 files are done, the workflow resumes with those 30 results remembered and processes only the remaining 20."
+      },
+      {
+        "term": "Fan-out / fan-in",
+        "explain": "Fan-out starts many tasks at once; fan-in waits for all of them and combines their results. It turns a slow one-by-one loop into parallel work.",
+        "code": "from concurrent.futures import ThreadPoolExecutor\n\ndef process(f):\n    return len(f)  # pretend: rows in the file\n\nfiles = [\"a.csv\", \"bb.csv\", \"ccc.csv\"]\nwith ThreadPoolExecutor() as pool:\n    results = list(pool.map(process, files))  # fan-out\nprint(sum(results))  # 18 -> fan-in: one summary"
+      },
+      {
+        "term": "`yield`",
+        "explain": "In an orchestrator, `yield` hands a task to the framework and pauses until it's done. The framework then resumes the function with the result.",
+        "code": "def steps():\n    a = yield \"step 1\"\n    print(\"got\", a)\n    yield \"step 2\"\n\ng = steps()\nprint(next(g))     # step 1  (paused here)\nprint(g.send(10))  # got 10, then: step 2"
+      },
+      {
+        "term": "Checkpoint",
+        "explain": "A saved record of progress so far. After a failure, work restarts from the last checkpoint instead of from the beginning.",
+        "example": "An orchestrator calls 3 activities. After each completes, its result is saved to history. If the host crashes during activity 3, the restart reads activities 1 and 2's results from history and only reruns 3."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Orchestrators replay from history, so their code must be deterministic.",
+      "Use `context.current_utc_datetime`, not the real clock.",
+      "No random values, GUIDs or I/O in orchestrators — use activities."
+    ],
+    "check": {
+      "q": "An orchestrator calls `datetime.utcnow()` to name an output file. What goes wrong on replay?",
+      "a": "Each replay gets a different time, so the rebuilt state no longer matches history. Use `context.current_utc_datetime`."
+    },
+    "context": [
+      {
+        "term": "Deterministic",
+        "explain": "Code that gives exactly the same result every time it runs with the same inputs. Reading the clock, random numbers or a live database all break this.",
+        "code": "import random\n\ndef double(x):\n    return x * 2               # deterministic\nprint(double(4), double(4))     # 8 8\n\nprint(random.random() == random.random())  # False -> not deterministic"
+      },
+      {
+        "term": "Replay",
+        "explain": "To rebuild its place in a workflow, the framework reruns the orchestrator code from the top, feeding in saved results instead of re-calling finished activities. Any different value on the way breaks the match.",
+        "example": "First run: the orchestrator picks file \"x1\", calls an activity, then pauses. On replay it runs again; if it now picks \"x2\" (say, from a random choice), the saved result was for \"x1\" and the history no longer lines up."
+      },
+      {
+        "term": "GUID",
+        "explain": "A Globally Unique Identifier: a random 128-bit ID that's practically never repeated. Generating one is random, so it isn't deterministic.",
+        "code": "import uuid\na = uuid.uuid4()\nb = uuid.uuid4()\nprint(len(str(a)))  # 36 characters, e.g. 1b4e28ba-2fa1-11d2-883f-0016d3cca427\nprint(a == b)       # False — a new value every call"
+      },
+      {
+        "term": "I/O",
+        "explain": "Input/output: anything that talks to the outside world, like HTTP calls, database queries or reading files. Results can change between calls, so it belongs in activities.",
+        "example": "An orchestrator queries the database for 120 pending orders. On replay an hour later the same query returns 95, and the workflow's history no longer matches. Doing the query in an activity saves the 120 once."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Long transformations on Consumption hit the execution timeout.",
+      "Network calls inside an orchestrator break replay.",
+      "For high-volume containers, Event Grid triggers beat Blob triggers."
+    ],
+    "check": {
+      "q": "A 25-minute transformation runs on the Consumption plan. What happens?",
+      "a": "It's stopped by the execution limit (10 minutes maximum). Move it to another plan or tool."
+    },
+    "watchOut": "Keep connection strings out of code — use app settings, or better, identity-based connections.",
+    "context": [
+      {
+        "term": "Event Grid",
+        "explain": "An Azure service that delivers notifications the moment something happens, such as \"a blob was created\". An Event Grid trigger is pushed the event, rather than scanning the container for changes.",
+        "example": "10,000 files land in an hour. With Event Grid, each upload sends an event straight away and the function runs within seconds. A plain Blob trigger has to discover the new files itself, so it can fall behind at that volume."
+      },
+      {
+        "term": "App settings / connection string",
+        "explain": "A connection string holds everything needed to connect to a service, often including a secret key. App settings are configuration values stored on the Function App, outside the code, and read at runtime.",
+        "code": "import os\nos.environ[\"LakeConn\"] = \"AccountName=lakeprod;...\"  # set by Azure in real life\n\nconn = os.environ[\"LakeConn\"]   # code reads it; the secret isn't in the code\nprint(conn.startswith(\"AccountName=\"))  # True"
+      }
+    ]
+  }
+]

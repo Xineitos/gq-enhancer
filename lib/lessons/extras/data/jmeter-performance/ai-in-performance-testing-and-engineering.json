@@ -1,0 +1,185 @@
+[
+  {
+    "takeaways": [
+      "AI speeds up the slowest parts of performance work.",
+      "It can summarise logs, draft NFR tables and draft RCAs.",
+      "A human checks every number: AI can be confidently wrong."
+    ],
+    "check": {
+      "q": "An AI summary says p95 at the 100-user step was 1.2 s. What do you do before putting that in a report?",
+      "a": "Check it against the raw data, such as statistics.json or the graphs. AI can state wrong numbers with confidence."
+    },
+    "context": [
+      {
+        "term": "Access log",
+        "explain": "A file where the web server writes one line per request: who asked, when, for which path, the response code and size. It's the raw record of real traffic, so it's ideal for building a workload model.",
+        "code": "10.0.0.5 - - [12/Dec/2026:13:04:22 +0000] \"GET /search?q=mug HTTP/1.1\" 200 5120\n10.0.0.9 - - [12/Dec/2026:13:04:23 +0000] \"POST /cart HTTP/1.1\" 201 312\n# client IP, time, method + path, status code, response size in bytes"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "AI drafts NFRs, workload models, scripts, test data, analysis, RCAs and reports.",
+      "Each use has a matching check, such as verifying numbers against raw logs.",
+      "Causes need evidence and a retest, whoever suggested them."
+    ],
+    "check": {
+      "q": "AI converts a HAR file into a JMeter script. What must you verify before using it?",
+      "a": "That correlation is complete and the script runs cleanly for 1 user."
+    },
+    "context": [
+      {
+        "term": "HAR file",
+        "explain": "HTTP Archive: a file the browser's DevTools can export, recording every request and response a page made, with headers, bodies and timings. It's a recording of a user flow that tools can turn into a script.",
+        "example": "You open DevTools' Network tab, run through checkout, and choose \"Save all as HAR\". The 3 MB file lists all 140 requests, including the POST /login reply that contains the session token."
+      },
+      {
+        "term": "OpenAPI (Swagger)",
+        "explain": "A standard document describing an API: every path, method, input and response shape. Because it's machine-readable, tools and AI can generate requests from it.",
+        "code": "paths:\n  /orders/{id}:\n    get:\n      summary: Get one order\n      responses:\n        \"200\":\n          description: The order as JSON"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Anomaly detection compares time series against a baseline plus deviation.",
+      "Forecasting predicts capacity from trends; clustering groups log patterns.",
+      "APM tools like Dynatrace Davis and Datadog Watchdog already use these ideas."
+    ],
+    "check": {
+      "q": "p95 normally sits around 400 ms, and it suddenly reads 640 ms. Which of the three ideas flags it?",
+      "a": "Anomaly detection: the value is far outside the baseline plus its usual deviation."
+    },
+    "context": [
+      {
+        "term": "Anomaly detection",
+        "explain": "Learn what \"normal\" looks like for a metric over time (a time series), then flag values far outside it. A common rule: more than 3 standard deviations above the average.",
+        "code": "import statistics\nbaseline = [410, 395, 420, 405, 400, 415, 390, 410]   # normal p95 per minute, ms\nmean = statistics.mean(baseline)\nsd = statistics.stdev(baseline)\nprint(round(mean + 3 * sd))   # 436 - the alert line\n\nfor value in [418, 640]:\n    print(value, \"anomaly\" if value > mean + 3 * sd else \"normal\")\n# 418 normal\n# 640 anomaly"
+      },
+      {
+        "term": "Clustering logs",
+        "explain": "Grouping similar log lines together automatically, ignoring the parts that vary like IDs and times. A brand-new group that suddenly appears often means a new kind of error.",
+        "example": "50,000 error lines become 4 groups: 49,000 \"timeout calling payment\", 800 \"invalid token\", 150 \"order not found\", and 50 of a new \"connection reset by db-02\". The new 50 are worth a look first."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Give context: app, stack, NFRs, test type and load profile.",
+      "Paste data, ask for a structured answer, its working and what it's unsure about.",
+      "Never paste secrets, tokens or customer data into public tools; mask first."
+    ],
+    "check": {
+      "q": "Why paste statistics.json rather than a screenshot of the dashboard?",
+      "a": "The AI gets exact figures to work from, and you can check every number it quotes against them."
+    },
+    "watchOut": "Logs and dumps often hide tokens and personal data. Mask them before pasting anything into an AI tool.",
+    "context": [
+      {
+        "term": "Masking data",
+        "explain": "Replacing sensitive values (emails, tokens, card numbers) with placeholders before sharing a file, while keeping its structure so it's still useful.",
+        "code": "import re\nline = \"user=ana@shop.com token=eyJhbGciOi.abc card=4111111111111111\"\nmasked = re.sub(r\"[\\w.]+@[\\w.]+\", \"<email>\", line)\nmasked = re.sub(r\"token=\\S+\", \"token=<masked>\", masked)\nmasked = re.sub(r\"\\b\\d{16}\\b\", \"<card>\", masked)\nprint(masked)  # user=<email> token=<masked> card=<card>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An agent is an LLM calling tools in a loop: act, read, decide.",
+      "Building blocks: an LLM API, tool definitions, a limited loop and logs.",
+      "Guardrails: human approval, read-only access, hard limits and audit logs."
+    ],
+    "check": {
+      "q": "An agent decides to run 2,000 users against shared staging at 2 a.m. Which guardrails should stop it?",
+      "a": "Hard limits on users and duration, plus human approval before any test against a shared environment."
+    },
+    "watchOut": "Treat agent output as a junior's draft: never let it change systems without a human approving.",
+    "context": [
+      {
+        "term": "LLM (large language model)",
+        "explain": "The kind of AI behind chat assistants: a model trained on huge amounts of text that predicts useful replies. It's good at summarising and drafting, and can invent plausible but wrong details.",
+        "example": "Given statistics.json, an LLM writes \"Search breaches the 1,500 ms p95 limit at 100 users (1,720 ms)\". That matches the file. It also writes \"CPU peaked at 92%\", but no CPU data was given; it made that up."
+      },
+      {
+        "term": "Read-only credentials",
+        "explain": "Login details that can look at systems but not change them. Giving an agent these means even a bad decision can't break anything.",
+        "example": "The agent's Grafana account can view dashboards but not edit or delete them, and its cloud role can list servers but not stop them. If it decides to \"restart the database\", the request is refused."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The script sends statistics.json to an LLM and asks for a summary against NFRs.",
+      "The API key comes from an environment variable, never the code.",
+      "Header names and body shape depend on your provider's docs."
+    ],
+    "check": {
+      "q": "Why read the key from `LLM_API_KEY` instead of writing it into the script?",
+      "a": "Scripts live in Git, so a written-in key leaks to anyone who can read the repo. The environment keeps it out of the code."
+    },
+    "context": [
+      {
+        "term": "Environment variable",
+        "explain": "A named value set outside the program, in the terminal or the CI system's secret settings, which the program reads when it runs. Secrets kept there never appear in the source code.",
+        "code": "export LLM_API_KEY=\"sk-...\"     # set once in the shell (or as a CI secret)\ngroovy summarize.groovy\n# inside the script: System.getenv(\"LLM_API_KEY\") -> sk-..."
+      },
+      {
+        "term": "`max_tokens`",
+        "explain": "A cap on how long the model's reply may be, counted in tokens (pieces of words, roughly three-quarters of a word each). It keeps answers, and costs, bounded.",
+        "example": "With max_tokens set to 800, the reply stops at about 600 words. That's enough for a summary table and a few findings, and stops a runaway reply from costing more than expected."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A JSR223 Listener can flag anomalies with no AI at all.",
+      "It keeps a running mean and standard deviation per label in `props`.",
+      "After 30 samples, it warns above mean plus 3 standard deviations."
+    ],
+    "check": {
+      "q": "After 100 samples, the mean is 400 ms and the standard deviation 50 ms. Is a 520 ms sample flagged?",
+      "a": "No. The line is `400 + 3 × 50 = 550` ms, and 520 is below it."
+    },
+    "context": [
+      {
+        "term": "Running mean and standard deviation",
+        "explain": "Standard deviation measures how spread out values usually are around the average. A running version updates both numbers one sample at a time, so the script never stores every response time.",
+        "code": "n, mean, m2 = 0, 0.0, 0.0\nfor x in [100, 110, 90, 105, 95]:   # response times, ms\n    n += 1\n    d = x - mean\n    mean += d / n\n    m2 += d * (x - mean)\nsd = (m2 / (n - 1)) ** 0.5\nprint(mean, round(sd, 2))       # 100.0 7.91\nprint(round(mean + 3 * sd, 1))  # 123.7 - above this is flagged"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use AI for each step: model, script, Groovy, analysis, RCA and report.",
+      "Check its numbers, review its code and compare its RCA with yours.",
+      "Any agent you build gets a hard limit, such as 50 users."
+    ],
+    "check": {
+      "q": "Why check two of the AI's workload numbers yourself with awk or a spreadsheet?",
+      "a": "To verify it. AI can be confidently wrong, so spot-check against the raw log before building tests on its model."
+    },
+    "context": [
+      {
+        "term": "awk",
+        "explain": "A command-line tool that reads text line by line and picks out columns. Combined with sort and uniq, it counts things in a log in seconds.",
+        "code": "# top 5 paths in an access log (path is column 7)\nawk '{print $7}' access.log | sort | uniq -c | sort -rn | head -5\n#  41210 /search\n#  18764 /product\n#   6012 /cart"
+      },
+      {
+        "term": "Executive summary",
+        "explain": "The few lines at the top of a report for busy decision-makers: did it pass, what's the main risk, what should happen next. No jargon, only verified numbers.",
+        "example": "\"The shop meets its targets up to 150 users. Above that, checkout slows past 1.5 s because of one database query. Fixing it (est. 2 days) should raise capacity to about 300 users. Recommend fixing before the sale.\""
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use AI for drafts and speed; verify every number against raw data.",
+      "Risks: wrong numbers stated confidently, data leakage and over-trust.",
+      "A performance agent has tools, hard limits and approvals, and logs every step."
+    ],
+    "check": {
+      "q": "An AI's RCA says \"the database is the bottleneck\". When can you report that as the cause?",
+      "a": "Once evidence (metrics, dumps, traces) confirms it and a retest after the fix shows the improvement."
+    },
+    "context": []
+  }
+]

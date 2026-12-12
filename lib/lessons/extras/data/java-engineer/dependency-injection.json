@@ -1,0 +1,130 @@
+[
+  {
+    "takeaways": [
+      "A class receives the objects it needs instead of creating them.",
+      "That's what makes Spring code easy to test and to change.",
+      "Swap an implementation by registering a different bean — the class itself doesn't change."
+    ],
+    "check": {
+      "q": "In a test, how does `OrderService` get a fake `PaymentGateway` without any change to its code?",
+      "a": "The test passes the fake in — exactly how Spring passes the real gateway in production."
+    },
+    "context": [
+      {
+        "term": "Dependency Injection",
+        "explain": "Instead of a class calling `new` for what it needs, something outside hands those objects in. In production Spring does the handing; in a test, you do it yourself.",
+        "code": "interface PaymentGateway {\n    boolean charge(int amount);\n}\nclass OrderService {\n    private final PaymentGateway gateway;\n\n    OrderService(PaymentGateway gateway) {   // handed in, not created here\n        this.gateway = gateway;\n    }\n\n    String pay(int amount) {\n        return gateway.charge(amount) ? \"paid\" : \"declined\";\n    }\n}\n\nPaymentGateway fake = amount -> amount < 100;        // a fake for testing\nSystem.out.println(new OrderService(fake).pay(50));  // paid"
+      },
+      {
+        "term": "Fake (test double)",
+        "explain": "A simple stand-in for a real dependency, used in tests so they don't charge real cards or send real emails.",
+        "example": "The real `PaymentGateway` calls a bank and moves money. In a test you inject a `FakeGateway` whose `charge()` just returns `true` and remembers the amount. The test checks `OrderService`'s own logic in milliseconds, with no network and no real payment."
+      },
+      {
+        "term": "Hard-wired dependency",
+        "explain": "A class that builds its own dependency with `new` is stuck with it. Nothing outside can swap it — to change it you have to edit the class.",
+        "code": "class SmtpEmailSender {\n    void send(String to) {\n        System.out.println(\"SMTP email to \" + to);\n    }\n}\n\nclass SignupService {\n    private final SmtpEmailSender sender = new SmtpEmailSender(); // hard-wired\n\n    void register(String email) {\n        sender.send(email);\n    }\n}\n\nnew SignupService().register(\"ana@example.com\"); // SMTP email to ana@example.com\n// Changing provider means editing SignupService itself."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Dependencies arrive through the constructor, so fields can be `final`.",
+      "The object can never exist half-built, and tests just use `new`.",
+      "With exactly one constructor, `@Autowired` is optional."
+    ],
+    "check": {
+      "q": "`OrderService` gains a second constructor. Can you still rely on leaving out `@Autowired`?",
+      "a": "No — the shortcut is for a single constructor. With several, mark the one Spring should use with `@Autowired`."
+    },
+    "context": [
+      {
+        "term": "Unit test",
+        "explain": "A small automated test that checks one class on its own, with its dependencies replaced by fakes. It runs in milliseconds and needs no database and no Spring.",
+        "code": "class Calculator {\n    int add(int a, int b) {\n        return a + b;\n    }\n}\n\n// a tiny unit test, no framework needed\nint result = new Calculator().add(2, 3);\nSystem.out.println(result == 5 ? \"PASS\" : \"FAIL\"); // PASS"
+      },
+      {
+        "term": "Half-built object",
+        "explain": "An object that exists but is missing a dependency, so using it crashes. Constructor injection rules this out: without its dependencies, the object can't be created at all.",
+        "code": "interface PaymentGateway {\n    void charge(int amount);\n}\n\nclass OrderService {\n    PaymentGateway gateway;   // meant to be set later — maybe never\n\n    void pay() {\n        gateway.charge(10);\n    }\n}\n\nnew OrderService().pay();     // NullPointerException — gateway was never set"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Setter injection suits optional dependencies that have a sensible default.",
+      "Field injection puts `@Autowired` directly on a field.",
+      "Field injection hides dependencies, rules out `final` and needs Spring or reflection in tests."
+    ],
+    "check": {
+      "q": "A plain unit test does `new ReportService()`. What is `audit`?",
+      "a": "`null` — without Spring nothing fills the field, so using it throws `NullPointerException`."
+    },
+    "watchOut": "With `@Autowired(required = false)` the setter may never be called — the field must keep a working default.",
+    "context": [
+      {
+        "term": "Setter",
+        "explain": "A method that sets a field's value, named `setX(...)` by convention — the partner of a getter.",
+        "code": "class Report {\n    private String title = \"Untitled\";\n\n    public void setTitle(String title) {\n        this.title = title;\n    }\n\n    public String getTitle() {\n        return title;\n    }\n}\n\nReport r = new Report();\nr.setTitle(\"Sales\");\nSystem.out.println(r.getTitle()); // Sales"
+      },
+      {
+        "term": "Reflection",
+        "explain": "Java's ability to inspect and change classes while the program runs — even reaching into private fields. Spring uses it to fill `@Autowired` fields; a test without Spring would need the same awkward trick.",
+        "code": "class ReportService {\n    private String audit;   // imagine an @Autowired here\n}\n\nReportService s = new ReportService();\nvar field = ReportService.class.getDeclaredField(\"audit\");\nfield.setAccessible(true);          // break into the private field\nfield.set(s, \"fake audit log\");\nSystem.out.println(field.get(s));   // fake audit log"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Spring injects by type; if exactly one bean matches, it's used.",
+      "Several matches fail with `NoUniqueBeanDefinitionException` unless `@Primary` or `@Qualifier` decides.",
+      "No match fails with `NoSuchBeanDefinitionException`."
+    ],
+    "check": {
+      "q": "Remove `@Primary` from `EmailNotifier`. What happens when Spring builds `AlertService`?",
+      "a": "Startup fails with `NoUniqueBeanDefinitionException` — two `Notifier` beans match `defaultNotifier` and nothing picks one."
+    },
+    "watchOut": "The name in `@Qualifier(\"sms\")` must match the bean name exactly — a typo means no bean is found.",
+    "context": [
+      {
+        "term": "Injecting by type",
+        "explain": "Spring looks at the type a constructor asks for, like `Notifier`, and searches for beans of that type — any bean whose class is, or implements, it.",
+        "code": "public interface Notifier {\n    void send(String msg);\n}\n\n@Component\npublic class EmailNotifier implements Notifier {\n    @Override\n    public void send(String msg) {\n        System.out.println(\"Email: \" + msg);\n    }\n}\n\n@Service\npublic class AlertService {\n    public AlertService(Notifier notifier) {\n        // Spring passes EmailNotifier — the only bean of type Notifier\n    }\n}"
+      },
+      {
+        "term": "Bean name",
+        "explain": "Every bean has a name. For a `@Component` class it defaults to the class name with a lower-case first letter; `@Component(\"sms\")` sets it yourself. `@Qualifier` picks beans by this name.",
+        "code": "@Component                 // bean name: \"emailNotifier\"\npublic class EmailNotifier {\n}\n\n@Component(\"sms\")          // bean name: \"sms\"\npublic class SmsNotifier {\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Circular constructor dependencies fail at startup — a sign to split responsibilities.",
+      "Calling `new OrderService()` yourself skips Spring, so its dependencies stay `null`.",
+      "Injecting a `List<Notifier>` gives you every `Notifier` bean."
+    ],
+    "check": {
+      "q": "`OrderService` needs `PaymentService` and `PaymentService` needs `OrderService`, both through constructors. What happens?",
+      "a": "Startup fails — neither can be created first, because each needs the other to exist already."
+    },
+    "watchOut": "An object you create with `new` isn't a bean — Spring never injects anything into it.",
+    "context": [
+      {
+        "term": "Circular dependency",
+        "explain": "Two classes that each need the other. With constructors there's nowhere to start: building A needs a finished B, and building B needs a finished A.",
+        "code": "class A {\n    private final B b;\n\n    A(B b) {\n        this.b = b;\n    }\n}\n\nclass B {\n    private final A a;\n\n    B(A a) {\n        this.a = a;\n    }\n}\n\n// new A(new B(new A(new B(...)))) — there's no place to start"
+      },
+      {
+        "term": "Design smell",
+        "explain": "A sign in the code's structure that something is probably designed badly, even though it works today.",
+        "example": "`OrderService` calls `PaymentService` to take payment, and `PaymentService` calls back into `OrderService` to mark the order paid. The loop hints that \"mark as paid\" belongs somewhere else — say a small `OrderStatusUpdater` that both use, which breaks the circle."
+      },
+      {
+        "term": "Plugin-style design",
+        "explain": "A design where you add a feature by dropping in a new class, without editing the code that uses it. Injecting a `List` of every matching bean makes this easy.",
+        "code": "@Service\npublic class AlertService {\n    private final List<Notifier> notifiers;   // every Notifier bean\n\n    public AlertService(List<Notifier> notifiers) {\n        this.notifiers = notifiers;\n    }\n\n    public void alertAll(String msg) {\n        for (Notifier n : notifiers) {\n            n.send(msg);   // a new Notifier class is included automatically\n        }\n    }\n}"
+      }
+    ]
+  }
+]

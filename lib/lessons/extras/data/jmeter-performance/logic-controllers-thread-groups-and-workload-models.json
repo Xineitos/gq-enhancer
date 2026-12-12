@@ -1,0 +1,127 @@
+[
+  {
+    "takeaways": [
+      "Real journeys branch, poll and repeat; scripts must too.",
+      "Test data can be created before the test and cleaned up after it.",
+      "A closed model hides queueing, because load drops when the app slows."
+    ],
+    "check": {
+      "q": "In a closed-model test, the app slows down and the load it receives drops. Why is that misleading?",
+      "a": "Real traffic keeps arriving regardless, so real users would queue. The test hides that queueing."
+    },
+    "context": [
+      {
+        "term": "Queueing",
+        "explain": "When requests arrive faster than the system can finish them, the extras wait in line. Waiting time adds to response time, and the line can grow quickly once a resource is full.",
+        "example": "A server finishes 10 requests a second. If 12 arrive every second, 2 extra join the queue each second. After 1 minute, 120 are waiting, about 12 seconds of work, so new requests now wait around 12 s before being served."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "If runs children only when true; While repeats until false.",
+      "ForEach loops over `var_1` to `var_N`; Loop repeats a fixed number of times.",
+      "Runtime time-boxes; Switch, Interleave and Random Order vary what runs."
+    ],
+    "check": {
+      "q": "Which controller keeps checking an order's status until it's COMPLETE?",
+      "a": "A While Controller. It repeats its children until its condition is no longer true."
+    },
+    "watchOut": "A While Controller with no try limit loops forever if the status never changes. Cap it, e.g. 10 tries.",
+    "context": [
+      {
+        "term": "Polling",
+        "explain": "Asking the same question again and again until the answer changes, such as \"is my order done yet?\". A polling loop needs an exit after a set number of tries so it can't run forever.",
+        "code": "statuses = [\"PENDING\", \"PENDING\", \"PROCESSING\", \"COMPLETE\"]\ntries = 0\nstatus = None\nwhile status != \"COMPLETE\" and tries < 10:   # give up after 10\n    status = statuses[min(tries, 3)]\n    tries += 1\nprint(tries, status)  # 4 COMPLETE"
+      },
+      {
+        "term": "`${__groovy(...)}` as a condition",
+        "explain": "The `__groovy` function runs one line of Groovy and returns its result. In an If Controller with \"Interpret condition as variable expression\" ticked, the children run only when it returns true.",
+        "code": "If Controller condition:\n${__groovy(vars.get(\"status\") == \"OK\")}\n\nstatus = OK      -> true  -> children run\nstatus = FAILED  -> false -> children skipped"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Standard Thread Group: fixed users with ramp-up and loops or duration.",
+      "setUp and tearDown groups prepare data before and clean up after.",
+      "Concurrency, Ultimate and Arrivals Thread Groups are plugins for stepped, custom and open loads."
+    ],
+    "check": {
+      "q": "Test accounts must be created before the load starts and deleted afterwards. Which thread groups do that?",
+      "a": "A setUp Thread Group creates them before the test; a tearDown Thread Group deletes them after."
+    },
+    "context": [
+      {
+        "term": "Plugin",
+        "explain": "An add-on that gives JMeter extra elements it doesn't have out of the box. JMeter plugins are installed through the Plugins Manager and appear in the menus after a restart.",
+        "example": "The Concurrency Thread Group isn't in plain JMeter. You open Options > Plugins Manager, tick Custom Thread Groups, apply and restart. It now appears under Add > Threads, next to the standard Thread Group."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Closed: a fixed number of looping users, so load drops if the server slows.",
+      "Open: arrivals per second stay fixed, like real traffic.",
+      "Open models expose queueing; know which model your test uses."
+    ],
+    "check": {
+      "q": "A closed test has 100 users and 4 s think time. Response time rises from 1 s to 4 s. What happens to throughput?",
+      "a": "It falls from 20 to 12.5 TPS: 100 ÷ (1 + 4), then 100 ÷ (4 + 4)."
+    },
+    "context": [
+      {
+        "term": "Why closed load drops",
+        "explain": "In a closed model each user waits for a reply before continuing, so slower replies mean fewer requests sent. In an open model new users keep arriving, so slower replies mean more users in the system instead.",
+        "code": "users, think = 100, 4   # closed model\narrivals = 20           # open model: users per second\nfor r in [1, 4]:        # response time in seconds\n    closed_tps = users / (r + think)\n    open_in_system = arrivals * r\n    print(r, closed_tps, open_in_system)\n# 1 20.0 20   closed sends 20 TPS; open has 20 users in flight\n# 4 12.5 80   closed load fell; open queue grew 4x"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Know `__groovy`, `__P`, `__setProperty`, `__V`, `__counter`, `__time` and `__timeShift`.",
+      "Debug with View Results Tree, Debug Sampler and `log.info` in jmeter.log.",
+      "Always run 1 user for 1 loop first."
+    ],
+    "check": {
+      "q": "A new script fails at 50 users and the log is a mess. What should you have done first?",
+      "a": "Run 1 user for 1 loop and fix everything red in View Results Tree before adding load."
+    },
+    "context": [
+      {
+        "term": "`__V` (nested variable names)",
+        "explain": "Builds a variable name from other variables, then returns that variable's value. Useful when the name itself has a number in it, such as `productId_2`.",
+        "code": "productId_1 = p10\nproductId_2 = p11\ni = 2\n\n${productId_${i}}         -> doesn't work\n${__V(productId_${i})}    -> p11"
+      },
+      {
+        "term": "`__counter` and `__timeShift`",
+        "explain": "`__counter` gives 1, 2, 3... each time it's called; TRUE keeps a separate count per user, FALSE one count shared by all. `__timeShift` gives a date moved by a period, such as one day ahead.",
+        "code": "${__counter(TRUE,)}   -> 1, 2, 3... per user\n${__counter(FALSE,)}  -> 1, 2, 3... across all users\n${__timeShift(yyyy-MM-dd,,P1D,,)}  -> 2026-12-13 (tomorrow)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Share an admin token from a setUp group through a property.",
+      "Build dynamic JSON, assert a field plus time, and poll with a capped While.",
+      "Replace BeanShell with Groovy, then compare closed and Arrivals results."
+    ],
+    "check": {
+      "q": "At 5 arrivals per second, each iteration slows from 10 s to 30 s. How many users are in the system?",
+      "a": "50, then 150 (5 × 10, then 5 × 30). Arrivals stay fixed, so concurrency grows as the app slows."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "Closed models drop load as the system slows; open models keep arrivals fixed.",
+      "The Arrivals (or Free-Form Arrivals) Thread Group models open workloads.",
+      "In a PreProcessor, `prev` is the previous sampler's result."
+    ],
+    "check": {
+      "q": "A JSR223 PreProcessor sits under request B, which follows request A. What does `prev` hold?",
+      "a": "Request A's result. B's response doesn't exist yet; it's only available from PostProcessors onwards."
+    },
+    "context": []
+  }
+]

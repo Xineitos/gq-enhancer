@@ -1,0 +1,191 @@
+[
+  {
+    "takeaways": [
+      "One load generator runs out of steam long before a big system does.",
+      "An overloaded generator makes the server look slow when it isn't.",
+      "Cloud tests left running cost real money."
+    ],
+    "check": {
+      "q": "The target is 5,000 users and one machine tops out at 800 threads. How many such generators do you need?",
+      "a": "At least 7. `5,000 ÷ 800 = 6.25`, and you can't run a quarter of a machine, so round up."
+    },
+    "context": [
+      {
+        "term": "AWS (cloud computing)",
+        "explain": "Amazon Web Services rents out computers by the hour (or second) over the internet. You can start ten load generators in minutes, run a test and switch them off, paying only for the time used.",
+        "example": "Five generator machines at about 0.09 USD per hour each, running for 2 hours, cost about 0.90 USD. Forgotten over a 60-hour weekend, the same five cost about 27 USD."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A tuned generator handles a few hundred to a couple of thousand threads.",
+      "Signs: JMeter CPU over 70 to 80%, its own GC pauses, saturated network.",
+      "Target TPS missed while the server is idle? Scale out."
+    ],
+    "check": {
+      "q": "The target TPS isn't reached, the server sits at 25% CPU, and JMeter's machine is at 90%. What next?",
+      "a": "Scale out. The generator is the limit, not the server, so add more load generators."
+    },
+    "context": [
+      {
+        "term": "Network saturation",
+        "explain": "When a machine's network card is sending or receiving as much data as it physically can. Extra requests then wait to be transmitted, so response times rise even if both ends are idle.",
+        "example": "A 1 Gbps link carries about 125 MB per second. If each response is 200 KB, one generator can receive at most about 625 responses per second (125,000 KB ÷ 200 KB), however many threads it runs."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "One controller sends the plan to many workers over Java RMI.",
+      "Each worker runs the full thread count you set.",
+      "Results stream back to the controller."
+    ],
+    "check": {
+      "q": "Four workers run a plan whose Thread Group is set to 250 threads. How many users hit the server?",
+      "a": "1,000. Each worker runs the full 250 threads: `4 × 250`."
+    },
+    "watchOut": "The thread count isn't divided between workers. Set it per worker, or you'll send several times the planned load.",
+    "context": [
+      {
+        "term": "Java RMI",
+        "explain": "Remote Method Invocation: Java's built-in way for a program on one machine to call code in a Java program on another, over the network. JMeter uses it for the controller to drive its workers.",
+        "example": "The controller calls \"start the test\" on worker 10.0.1.11 over RMI. The worker starts its threads and sends each batch of results back over the same connection, so the controller builds one combined report."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Same JMeter, Java and plugins everywhere; CSV files copied to each worker, split.",
+      "Open RMI port 1099 plus fixed ports, and handle RMI SSL.",
+      "`-R` lists workers; `-G` sends properties to them, `-J` only sets locally."
+    ],
+    "check": {
+      "q": "You start a distributed run with `-Jusers=100`. Do the workers get that value?",
+      "a": "No. `-J` only sets it on the controller. Use `-Gusers=100` to send it to the workers."
+    },
+    "watchOut": "CSV files aren't sent to workers. Copy them to the same path on every worker before starting.",
+    "context": [
+      {
+        "term": "Port and security group",
+        "explain": "A port is a numbered door a program listens on. A security group is AWS's firewall: a list of which ports may be reached, and from where. Closed ports silently block JMeter's RMI traffic.",
+        "example": "Workers listen on port 1099 and 50000. The security group allows TCP 1099 and 50000 to 50001 only from machines in the same group. A worker with those ports closed never gets the test plan."
+      },
+      {
+        "term": "VPC and private IP",
+        "explain": "A VPC is your own private network inside AWS. Machines in it talk over private IP addresses (such as 10.0.1.11) that the internet can't reach, which is faster, cheaper and safer than public ones.",
+        "example": "Controller 10.0.1.10 and workers 10.0.1.11 and 10.0.1.12 share one VPC. The controller runs `-R 10.0.1.11,10.0.1.12`, and RMI traffic never leaves Amazon's private network."
+      },
+      {
+        "term": "SSL keystore (rmi_keystore.jks)",
+        "explain": "A file holding the key used to encrypt traffic between controller and workers. All machines need the same one, which is why you create it once and copy it everywhere.",
+        "code": "# on the controller, once\nbin/create-rmi-keystore.sh\n# then copy the same file to every worker\nscp bin/rmi_keystore.jks ec2-user@10.0.1.11:apache-jmeter-5.6.3/bin/"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Use compute-optimized EC2 types (c6i, c7i) for generators.",
+      "Build one AMI with JMeter installed, keep scripts and results in S3.",
+      "Watch generators in CloudWatch, then stop or terminate them right after."
+    ],
+    "check": {
+      "q": "Why build one AMI with JMeter installed instead of setting up each machine by hand?",
+      "a": "Every generator then starts identical, with the same JMeter, Java and plugins, and no manual setup per machine."
+    },
+    "context": [
+      {
+        "term": "EC2 and instance types",
+        "explain": "EC2 is AWS's service for renting virtual machines (instances). The type sets the size: c6i.large has 2 virtual CPUs and 4 GB memory. The \"c\" family is compute-optimized, giving more CPU per dollar.",
+        "example": "A c6i.large (2 vCPU, 4 GB) and a t3.medium (2 vCPU, 4 GB) look alike, but a t3 is burstable: built for short bursts. Held at full CPU for an hour, it either slows down or costs extra, depending on its credit mode."
+      },
+      {
+        "term": "AMI (Amazon Machine Image)",
+        "explain": "A saved snapshot of a configured machine's disk. Any new instance can start from it, already set up.",
+        "example": "You set up one instance with Java 17, JMeter 5.6.3 and your plugins, then save it as the AMI jmeter-5.6.3-gen. Launching 4 workers from it gives 4 identical generators within minutes."
+      },
+      {
+        "term": "S3",
+        "explain": "Amazon's file storage service. You upload files into a bucket and any of your machines can download them, and they stay after the machines are deleted.",
+        "code": "aws s3 cp shop.jmx s3://my-perf-tests/scripts/shop.jmx\naws s3 cp report/ s3://my-perf-tests/results/run-42/ --recursive\n# results survive after the generators are terminated"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Only test systems you own or have written approval for.",
+      "Tell the infrastructure and security teams, and check cloud provider policies.",
+      "Have a stop plan before you start."
+    ],
+    "check": {
+      "q": "You have written approval to load staging. Is that enough before starting a cloud test?",
+      "a": "No. Also tell the infrastructure and security teams, check the cloud provider's policies, and have a stop plan."
+    },
+    "context": [
+      {
+        "term": "Stop plan",
+        "explain": "An agreed way to halt the test immediately if something goes wrong, and who will do it. Load tests can hurt shared systems, so you decide this before starting, not during a crisis.",
+        "example": "The plan says: if shared staging errors exceed 20% or the on-call engineer asks, the tester runs bin/stoptest.sh on the controller within 1 minute and posts in the team channel. Everyone involved knows it before the test starts."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "In a setUp group, pick each worker's data file from its hostname.",
+      "Point the CSV Data Set Config at `${__P(dataFile)}`.",
+      "Tagging labels with the worker name multiplies report rows; debug only."
+    ],
+    "check": {
+      "q": "A worker's hostname is w1. Which file does its CSV Data Set Config read?",
+      "a": "`users_w1.csv`. The script stores that name in the `dataFile` property, which the config reads with `${__P(dataFile)}`."
+    },
+    "context": [
+      {
+        "term": "Hostname",
+        "explain": "The name a machine goes by on the network, as opposed to its IP address. Each worker has a different one, so a script can use it to choose different data.",
+        "code": "String host = InetAddress.getLocalHost().getHostName()\nprintln host                  // w1\nprintln \"users_${host}.csv\"   // users_w1.csv"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "One t3.medium controller plus two c6i.large workers, in one VPC.",
+      "Fixed RMI ports, the same JMeter everywhere, split CSVs at the same path.",
+      "Run with `-R` and `-G`, then terminate everything and note the cost."
+    ],
+    "check": {
+      "q": "Two workers each run with `-Gusers=100`. How many users should the report show?",
+      "a": "200. Each worker runs the full 100 users: `2 × 100`."
+    },
+    "context": [
+      {
+        "term": "SSH",
+        "explain": "Secure Shell: a way to open a terminal on a remote machine over an encrypted connection. You use it to log in to each EC2 instance and run commands there.",
+        "code": "ssh -i my-key.pem ec2-user@<public-ip>\n# you're now typing on the EC2 machine\njava -version"
+      },
+      {
+        "term": "user.properties",
+        "explain": "A file in JMeter's bin folder for your own settings. Values there override JMeter's defaults and are kept separate from them, which makes upgrades easier.",
+        "code": "# bin/user.properties on each worker\nserver.rmi.localport=50000\n\n# bin/user.properties on the controller\nclient.rmi.localport=50001"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Tune and run in CLI, then spread users across cloud workers near the target.",
+      "Watch for RMI, firewall, version, CSV and duplicate-data problems.",
+      "Keep costs low: prebuilt images, spot where safe, terminate promptly, billing alarms."
+    ],
+    "check": {
+      "q": "Three workers all read the same users.csv with the same 1,000 accounts. What goes wrong?",
+      "a": "Duplicate test data: users on different workers log in with the same accounts at once. Split the data per worker."
+    },
+    "context": [
+      {
+        "term": "Spot instance",
+        "explain": "Spare AWS capacity rented at a large discount. The catch: AWS can take it back with a 2-minute warning, so it suits work that can be stopped and rerun, like a practice load test.",
+        "example": "A worker costs 0.085 USD per hour on demand and about 0.03 USD as spot. If AWS reclaims it mid-test, you lose that run and start again, which is fine for a lab but risky for a release sign-off test."
+      }
+    ]
+  }
+]

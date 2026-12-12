@@ -1,0 +1,103 @@
+[
+  {
+    "takeaways": [
+      "Logging, timing, auditing and security checks apply to many methods at once.",
+      "AOP writes that logic once and applies it declaratively.",
+      "`@Transactional` and `@Cacheable` are themselves aspects."
+    ],
+    "check": {
+      "q": "You want to time all 200 service methods. Why an aspect instead of editing each method?",
+      "a": "The timing code lives in one place and applies to every method, instead of 200 copies."
+    },
+    "context": [
+      {
+        "term": "Cross-cutting concern",
+        "explain": "A job such as logging or security checks that cuts across many unrelated classes, rather than belonging to one feature.",
+        "example": "A shop has order, payment and shipping services, and every method should log how long it took. Timing isn't part of ordering, paying or shipping — it cuts across all three — so it's written once, as an aspect."
+      },
+      {
+        "term": "Declarative",
+        "explain": "Saying what you want, usually with an annotation, and letting the framework do it — instead of writing every step yourself.",
+        "code": "// Declarative: state what you want, Spring does it\n@Transactional\npublic void placeOrder(Order order) {\n    orderRepo.save(order);\n}\n// The hand-written version would start, commit and roll back the transaction itself."
+      },
+      {
+        "term": "`@Cacheable`",
+        "explain": "A Spring annotation that remembers a method's result for each set of arguments. The next call with the same arguments gets the stored result without running the method.",
+        "code": "@Cacheable(\"products\")\npublic Product findProduct(Long id) {\n    return repo.findById(id).orElseThrow();   // runs only on the first call per id\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Aspect: the class holding cross-cutting logic — marked `@Aspect` and also a bean.",
+      "Join point: a method execution; pointcut: the expression choosing join points.",
+      "Advice: the code that runs there; weaving: Spring links it in at runtime with proxies."
+    ],
+    "check": {
+      "q": "Which term is the code that runs, and which is the rule choosing where it runs?",
+      "a": "Advice is the code that runs; the pointcut is the expression that selects the join points."
+    },
+    "context": [
+      {
+        "term": "The five terms in one example",
+        "explain": "How aspect, advice, pointcut, join point and weaving fit together in a single real aspect.",
+        "example": "`TimingAspect` is the aspect. Its `time` method is the advice. `execution(* com.shop.service..*(..))` is the pointcut. Each call to, say, `OrderService.place()` is a join point it matches. Weaving: Spring wraps `OrderService` in a proxy that runs `time` around `place`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@Before` runs first; `@AfterReturning` after success; `@AfterThrowing` after an exception.",
+      "`@After` runs after either outcome, like `finally`.",
+      "`@Around` wraps the call and must call `proceed()`, or the real method never runs."
+    ],
+    "check": {
+      "q": "A service method throws. Which of `@AfterReturning`, `@AfterThrowing` and `@After` run?",
+      "a": "`@AfterThrowing` and `@After` — `@AfterReturning` only runs when the method returns normally."
+    },
+    "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null`.",
+    "context": [
+      {
+        "term": "`proceed()`",
+        "explain": "`@Around` advice receives a `ProceedingJoinPoint` representing the intercepted call. Calling its `proceed()` runs the real method and returns its result — the advice decides when, or whether, that happens.",
+        "code": "static Object timed(Supplier<Object> realMethod) {\n    long start = System.nanoTime();\n    try {\n        return realMethod.get();              // like jp.proceed()\n    } finally {\n        long ms = (System.nanoTime() - start) / 1_000_000;\n        System.out.println(\"took \" + ms + \" ms\");\n    }\n}\n\nObject result = timed(() -> \"order placed\");\nSystem.out.println(result);\n// took 0 ms\n// order placed"
+      },
+      {
+        "term": "Log placeholders `{}`",
+        "explain": "In logging calls like `log.info(\"{} took {} ms\", name, ms)`, each `{}` is replaced by the next argument, in order.",
+        "example": "`log.info(\"{} took {} ms\", \"placeOrder\", 42)` writes the line `placeOrder took 42 ms` to the log. The first `{}` becomes `placeOrder`, the second becomes `42`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`execution(* com.shop.service.*.*(..))` matches every method of classes directly in that package.",
+      "`..` in a package adds sub-packages; `(..)` in the parameters means any arguments.",
+      "`@annotation(...)` opts methods in by annotation; `within(...)` covers classes in a package."
+    ],
+    "check": {
+      "q": "Does `execution(* com.shop.service.*.*(..))` match a method of `com.shop.service.billing.InvoiceService`?",
+      "a": "No — `service.*` means classes directly in that package. Sub-packages need `service..*`."
+    },
+    "context": [
+      {
+        "term": "Wildcard `*` in a pointcut",
+        "explain": "`*` means \"anything\" for one part of the expression: any return type, any class name or any method name.",
+        "example": "`execution(* com.shop.service.*.*(..))` reads: any return type, in package `com.shop.service`, any class, any method, any arguments. So `OrderService.place(Order)` and `StockService.count()` both match."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Calls between methods of the same class skip the aspect, just like `@Transactional`.",
+      "Aspects only apply to Spring beans, never to objects made with `new`.",
+      "Forget `jp.proceed()` and the real method silently never runs; an `@Aspect` needs `@Component`."
+    ],
+    "check": {
+      "q": "`TimingAspect` has `@Aspect`, yet nothing is ever timed. What's a likely cause?",
+      "a": "It isn't also a `@Component`, so Spring never registers it as a bean."
+    },
+    "watchOut": "An object you create with `new` has no proxy, so no aspect ever runs on it.",
+    "context": []
+  }
+]

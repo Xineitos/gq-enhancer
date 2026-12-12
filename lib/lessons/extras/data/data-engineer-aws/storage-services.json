@@ -1,0 +1,173 @@
+[
+  {
+    "takeaways": [
+      "Storage is the foundation of every AWS data platform.",
+      "Layout, storage class and lifecycle drive both query speed and cost.",
+      "The GQ covers S3 classes, lifecycle policies, and S3 vs EBS vs EFS."
+    ],
+    "check": {
+      "q": "How does partitioning an S3 data lake by date make Athena cheaper?",
+      "a": "Athena reads only the date folders a query asks for, instead of scanning every file."
+    },
+    "context": [
+      {
+        "term": "Partitioning",
+        "explain": "Splitting a dataset into separate folders by a column's value, usually a date. A query that filters on that column can skip every folder that doesn't match.",
+        "example": "A year of orders is stored as 365 folders, one per day. A query for 7 December opens just that one folder — about 1/365 of the data — instead of reading the whole year."
+      },
+      {
+        "term": "Shared file system",
+        "explain": "A disk that several servers can open at the same time, all seeing the same files. A normal server disk belongs to one machine only.",
+        "example": "Three processing servers write results into `/shared/output/`. Because it's a shared file system, a fourth server can read all three servers' files from the same folder straight away."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "S3 stores objects (up to 5 TB each) in buckets, addressed by a key.",
+      "Practically unlimited and extremely durable — the standard data-lake layer.",
+      "There are no real folders; prefixes organise data and enable partition pruning."
+    ],
+    "check": {
+      "q": "Is `raw/orders/ingest_date=2026-12-07/` a real folder in S3?",
+      "a": "No — it's part of the object key. Prefixes only look like folders; engines use them to prune partitions."
+    },
+    "context": [
+      {
+        "term": "Object storage",
+        "explain": "Storage where each file is saved whole as an \"object\" with a unique key (its name) and fetched by that key over the network. You replace an object rather than editing bytes inside it, which is what lets it scale without limit.",
+        "example": "To fix one row in `orders/part-0001.json`, you can't edit that line in place on S3. You download the file, change it, and upload a new version under the same key."
+      },
+      {
+        "term": "Durability (11 nines)",
+        "explain": "How unlikely it is that stored data is lost. S3 is designed for 99.999999999% durability — eleven 9s — by keeping copies across several facilities.",
+        "example": "AWS's own illustration: store 10 million objects in S3 and, on average, you'd expect to lose a single one about once every 10,000 years."
+      },
+      {
+        "term": "Partition pruning",
+        "explain": "When a query filters on the partition column, the engine skips every prefix that can't match without opening its files. \"Pruning\" means cutting those prefixes away.",
+        "example": "`WHERE order_date = '2026-12-07'` makes Athena read only `curated/orders/order_date=2026-12-07/`. The other 364 days' prefixes are never touched, so the query is faster and you pay for far less data scanned."
+      },
+      {
+        "term": "Read-after-write consistency",
+        "explain": "Once a write succeeds, any read straight after it sees the new data. Without it, a pipeline could read an old version or think a just-written file doesn't exist.",
+        "example": "A job uploads `part-0001.parquet` and the upload returns success. The very next step lists the prefix and reads the file — with strong consistency it's guaranteed to see the new file and its latest contents."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Standard for frequent access; Intelligent-Tiering when access patterns are unknown.",
+      "Standard-IA and One Zone-IA: cheaper storage, fee to retrieve.",
+      "Glacier classes get cheaper but slower; IA and Glacier have minimum durations."
+    ],
+    "check": {
+      "q": "Files are kept for 3 days then deleted. Why might Standard-IA cost more than Standard?",
+      "a": "IA has a minimum storage duration — you're billed for the minimum even if you delete after 3 days."
+    },
+    "watchOut": "Cheaper storage isn't cheaper overall if data is read often — retrieval fees add up.",
+    "context": [
+      {
+        "term": "Retrieval fee",
+        "explain": "A charge per gigabyte read back out of the IA and Glacier classes. Storage there is cheaper, but you pay each time you fetch the data, so it only saves money for data you rarely read.",
+        "example": "A 1 TB archive in Standard-IA costs less per month than Standard. If a report reads all of it every day, the daily retrieval fees soon outweigh the storage saving — Standard would have been cheaper."
+      },
+      {
+        "term": "Minimum storage duration",
+        "explain": "The shortest time a class bills you for, even if you delete the object sooner. Standard-IA's minimum is 30 days; Glacier Flexible Retrieval's is 90.",
+        "example": "You put a file in Standard-IA and delete it after 10 days. You're still charged for 30 days of storage — the 10 days you used plus 20 more."
+      },
+      {
+        "term": "Access pattern",
+        "explain": "How often, and how predictably, data is read. Choosing a storage class is really matching it to the access pattern.",
+        "example": "Today's orders are read hundreds of times (Standard). Last quarter's are read once a month (Standard-IA). Seven-year-old audit files are almost never read (Glacier Deep Archive)."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Lifecycle rules move objects to cheaper classes after N days, then expire them.",
+      "Rules apply per prefix or tag.",
+      "Versioning keeps old versions — pair it with a rule that expires them."
+    ],
+    "check": {
+      "q": "In the example rule, where is a raw order file on day 45, and when is it deleted?",
+      "a": "In `STANDARD_IA` (moved at day 30, Glacier at day 90); deleted at day 2,555 — about 7 years."
+    },
+    "watchOut": "Versioning without `NoncurrentVersionExpiration` keeps every old version forever — and you pay for all of them.",
+    "context": [
+      {
+        "term": "Transition and expiration",
+        "explain": "A transition moves an object to another storage class after a set number of days. An expiration deletes it. Both happen automatically once the rule is enabled.",
+        "example": "A file uploaded on 1 January moves to Standard-IA on 31 January (day 30) and to Glacier on 1 April (day 90). With `\"Days\": 2555` it's deleted about seven years later — 7 × 365 = 2,555."
+      },
+      {
+        "term": "Noncurrent version",
+        "explain": "With versioning on, overwriting or deleting an object keeps the old copy as a \"noncurrent\" version. You can restore it, but it still takes up storage you pay for.",
+        "example": "A job overwrites `daily.csv` every day. After a month there's 1 current version and 30 noncurrent ones. With `\"NoncurrentDays\": 30`, each old copy is deleted 30 days after it was replaced, so the count stops growing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "EBS is a virtual disk attached to one EC2 instance in one AZ.",
+      "EFS is a shared network file system many instances can mount across AZs.",
+      "For data lakes and analytics, S3 is almost always right."
+    ],
+    "check": {
+      "q": "Four EC2 servers need to read and write the same files at once. EBS or EFS?",
+      "a": "EFS — many instances can mount it together; an EBS volume attaches to one instance."
+    },
+    "context": [
+      {
+        "term": "Block storage",
+        "explain": "Storage that behaves like a raw hard drive: the operating system formats it and reads or writes small pieces (blocks) of files directly. It's fast, which is why databases and boot disks use it.",
+        "example": "A database on EC2 updates one 8 KB record inside a 200 GB data file. On an EBS disk it rewrites just that small block. On S3 it would have to replace the whole object."
+      },
+      {
+        "term": "Availability Zone (AZ)",
+        "explain": "One of several separate data centres within an AWS region. An EBS volume lives in a single AZ, so it can only attach to an instance in that same AZ.",
+        "example": "Region `eu-west-1` has AZs `eu-west-1a`, `1b` and `1c`. An EBS volume created in `1a` can attach to a server in `1a`, but not to one in `1b` — an EFS file system can be mounted from all three."
+      },
+      {
+        "term": "IOPS",
+        "explain": "Input/Output Operations Per Second — how many separate reads or writes a disk can handle each second. Databases making lots of small reads need high IOPS, which is what `io2` volumes are for.",
+        "example": "A busy database makes 20,000 small reads per second. A `gp3` volume gives 3,000 IOPS as standard, so queries queue up. An `io2` volume provisioned with 20,000 IOPS keeps up."
+      },
+      {
+        "term": "Mount",
+        "explain": "Connecting a storage system to a server so it appears as a normal folder. After mounting EFS at `/shared`, programs read and write it like any local directory.",
+        "example": "Two servers both mount the same EFS file system at `/shared`. Server A saves `/shared/report.csv`; server B can open `/shared/report.csv` a moment later — it's the same file."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Store analytics data as compressed Parquet in partitioned prefixes.",
+      "Aim for files of roughly 128 MB–1 GB; thousands of tiny files slow every query.",
+      "Block public access; avoid high-cardinality partitions and Glacier for data read daily."
+    ],
+    "check": {
+      "q": "Why is partitioning by `customer_id` a trap when you have 2 million customers?",
+      "a": "It creates 2 million prefixes, mostly holding tiny files — exactly what makes every query slow."
+    },
+    "watchOut": "Several machines needing the same data? Use EFS or S3, not EBS.",
+    "context": [
+      {
+        "term": "Columnar format (Parquet)",
+        "explain": "A file format that stores all values of one column together instead of row by row. A query reading 3 of 50 columns skips the rest, and similar values side by side compress very well.",
+        "code": "rows = [(\"A1\", \"EU\", 50), (\"A2\", \"EU\", 30), (\"A3\", \"UK\", 20)]\n\n# row layout (like CSV): to sum amounts, every value is read\nprint(rows)\n\n# columnar layout (like Parquet): each column stored on its own\ncolumns = {\"id\": [\"A1\", \"A2\", \"A3\"], \"region\": [\"EU\", \"EU\", \"UK\"], \"amount\": [50, 30, 20]}\nprint(sum(columns[\"amount\"]))   # 100 — only the amount column was touched"
+      },
+      {
+        "term": "High cardinality",
+        "explain": "A column with a huge number of distinct values, like customer or order IDs. Date or region have low cardinality — only a few hundred or a handful of values.",
+        "example": "A year of data partitioned by `order_date` gives 365 prefixes. Partitioned by `customer_id` with 2 million customers, it gives 2 million prefixes, most holding a few kilobytes — far below the 128 MB target."
+      },
+      {
+        "term": "Block public access",
+        "explain": "An S3 setting that overrides any rule which would make data readable by anyone on the internet. Turning it on at the account level protects every bucket, including ones created later.",
+        "example": "An engineer adds a bucket policy allowing `\"Principal\": \"*\"` to read a bucket so a partner can download one file. With block public access on, S3 rejects the policy and the data stays private."
+      }
+    ]
+  }
+]

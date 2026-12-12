@@ -1,0 +1,252 @@
+[
+  {
+    "takeaways": [
+      "Anything that takes time — servers, uploads, payments — is handled with Promises.",
+      "You often wait for several pieces of data before showing a page.",
+      "No Promises, no working with APIs, databases or files."
+    ],
+    "check": {
+      "q": "A dashboard needs user info, posts and notifications before it renders. Which Promise skill does that need?",
+      "a": "Waiting for several Promises at once — loading them together, then rendering when all have arrived."
+    },
+    "context": [
+      {
+        "term": "Asynchronous",
+        "explain": "Code that starts a job now but gets the result later, letting the rest of the program carry on meanwhile. Synchronous code does one thing at a time and waits for each to finish.",
+        "code": "console.log(\"start\");\nsetTimeout(() => console.log(\"later — ran after 100ms\"), 100);\nconsole.log(\"end — didn't wait\");\n// start, end — didn't wait, later — ran after 100ms"
+      },
+      {
+        "term": "API",
+        "explain": "Short for Application Programming Interface. On the web it usually means a server address your code can ask for data, like `/api/users/7`, which answers with data (often JSON) instead of a web page.",
+        "example": "Your page asks `https://shop.example/api/products/12`. The server replies with `{ \"id\": 12, \"name\": \"Mug\", \"price\": 8 }`. Your code reads that and shows \"Mug — £8\" on screen. The reply takes time to arrive, which is why you need a Promise."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Promise stands for a result that will arrive later.",
+      "Three states: pending, fulfilled or rejected.",
+      "Once settled, a Promise never changes state again."
+    ],
+    "check": {
+      "q": "Inside `new Promise`, you call `resolve(1)` and then `reject(new Error(\"x\"))`. What state is the Promise in?",
+      "a": "Fulfilled with `1`. Once settled, the later `reject` is ignored."
+    },
+    "watchOut": "Calling `resolve` or `reject` a second time does nothing — the first call wins.",
+    "context": [
+      {
+        "term": "Settled",
+        "explain": "A Promise is settled once it is no longer pending — it has either fulfilled (succeeded with a value) or rejected (failed with an error). Settled is the umbrella word for both.",
+        "code": "const ok = Promise.resolve(\"done\");\nconst bad = Promise.reject(new Error(\"nope\"));\n\nok.then(v => console.log(\"fulfilled:\", v));           // fulfilled: done\nbad.catch(e => console.log(\"rejected:\", e.message));  // rejected: nope"
+      },
+      {
+        "term": "`resolve` and `reject`",
+        "explain": "The two functions JavaScript hands to the function you pass to `new Promise`. Call `resolve(value)` to fulfil the Promise with a value, or `reject(error)` to make it fail.",
+        "code": "function checkAge(age) {\n  return new Promise((resolve, reject) => {\n    if (age >= 18) resolve(\"allowed\");\n    else reject(new Error(\"too young\"));\n  });\n}\n\ncheckAge(20).then(v => console.log(v));            // allowed\ncheckAge(12).catch(e => console.log(e.message));   // too young"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`.then()` handles success, `.catch()` handles failure.",
+      "`.finally()` always runs and gets no value.",
+      "All three return a new Promise, so you can chain them."
+    ],
+    "check": {
+      "q": "What argument does the `.finally()` callback receive?",
+      "a": "None — it runs on success or failure but is given no value."
+    },
+    "watchOut": "`.catch(fn)` is just `.then(null, fn)` — it's for rejections, not for checking the value.",
+    "context": [
+      {
+        "term": "Callback",
+        "explain": "A function you pass to another function so it can be called later. `.then(value => ...)` takes a callback that JavaScript runs once the Promise has a value.",
+        "code": "function whenReady(callback) {\n  callback(\"ready!\");   // calls the function you gave it\n}\n\nwhenReady(msg => console.log(msg)); // ready!"
+      },
+      {
+        "term": "`fetch`",
+        "explain": "The built-in function for asking a server for data. It returns a Promise that later gives you a `Response` object; `res.json()` then reads the body as JSON (another Promise).",
+        "code": "// A data: URL acts as a tiny built-in \"server\" reply\nfetch('data:application/json,{\"name\":\"Ana\"}')\n  .then(res => res.json())           // Response → parsed data\n  .then(data => console.log(data));  // { name: 'Ana' }"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Each `.then()` returns a new Promise.",
+      "Return a value to pass it on; return a Promise and the chain waits.",
+      "Throwing inside `.then()` jumps to the next `.catch()`."
+    ],
+    "check": {
+      "q": "`Promise.resolve(2).then(x => x * 3).then(x => console.log(x))` — what's logged?",
+      "a": "`6` — the returned `6` is wrapped in a resolved Promise and passed to the next `.then()`."
+    },
+    "watchOut": "Forget to `return` inside a `.then()` and the next step receives `undefined`.",
+    "context": [
+      {
+        "term": "Chaining",
+        "explain": "Calling one method straight after another on the result, like `a.then(...).then(...)`. Each step works on what the previous step returned, so you get a step-by-step pipeline.",
+        "code": "Promise.resolve(\"  ana  \")\n  .then(s => s.trim())          // \"ana\"\n  .then(s => s.toUpperCase())   // \"ANA\"\n  .then(s => console.log(s));   // ANA"
+      },
+      {
+        "term": "Throwing an error",
+        "explain": "`throw new Error(\"msg\")` stops the current code and signals that something went wrong. Inside a `.then()`, a throw turns the returned Promise into a rejected one.",
+        "code": "Promise.resolve(5)\n  .then(n => {\n    if (n > 3) throw new Error(\"too big\");\n    return n;\n  })\n  .then(n => console.log(\"skipped\", n))     // never runs\n  .catch(e => console.log(e.message));      // too big"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`Promise.all`: everything must succeed, or it rejects.",
+      "`Promise.allSettled`: waits for all, never rejects, reports each status.",
+      "`race` takes the first to settle; `any` takes the first to succeed."
+    ],
+    "check": {
+      "q": "One of three Promises rejects. Which combinator still gives you the other two results?",
+      "a": "`Promise.allSettled` — it never rejects and reports each result with its `status`."
+    },
+    "watchOut": "`Promise.all` rejects as soon as any one fails — you lose the successful results.",
+    "context": [
+      {
+        "term": "Combinator",
+        "explain": "A helper that combines several Promises into one new Promise. You hand it an array of Promises and get back a single Promise you can `await` or `.then()`.",
+        "code": "const slow = new Promise(r => setTimeout(() => r(\"slow\"), 50));\nconst fast = new Promise(r => setTimeout(() => r(\"fast\"), 10));\n\nPromise.all([slow, fast]).then(v => console.log(\"all:\", v));  // all: [ 'slow', 'fast' ]\nPromise.race([slow, fast]).then(v => console.log(\"race:\", v)); // race: fast"
+      },
+      {
+        "term": "Array destructuring",
+        "explain": "`const [a, b] = array` pulls the first item into `a` and the second into `b`. It's handy with `Promise.all`, which gives back an array of results in the same order you passed them in.",
+        "code": "const [first, second] = [\"apple\", \"pear\"];\nconsole.log(first);  // apple\nconsole.log(second); // pear"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "An `async` function always returns a Promise.",
+      "`await` pauses only that function — the rest of the app keeps running.",
+      "Handle errors with `try` / `catch`."
+    ],
+    "check": {
+      "q": "`async function f() { return 5; }` — what does `f()` return?",
+      "a": "A Promise that fulfils with `5`, not `5` itself — `async` functions always return a Promise."
+    },
+    "watchOut": "`await` only works inside an `async` function (or at the top level of a module).",
+    "context": [
+      {
+        "term": "Main thread",
+        "explain": "JavaScript runs your code on one main thread — one line at a time. If something blocks it, nothing else (clicks, screen updates, other code) can run. `await` steps aside instead of blocking.",
+        "code": "async function task() {\n  await new Promise(r => setTimeout(r, 50));\n  console.log(\"task finished\");\n}\n\ntask();\nconsole.log(\"main thread kept going\");\n// main thread kept going, task finished"
+      },
+      {
+        "term": "`try` / `catch`",
+        "explain": "Code in `try` runs normally; if anything in it throws (or an awaited Promise rejects), JavaScript jumps straight to `catch`, handing you the error.",
+        "code": "async function load() {\n  try {\n    await Promise.reject(new Error(\"server down\"));\n    console.log(\"never reached\");\n  } catch (err) {\n    console.log(\"Failed:\", err.message);\n  }\n}\nload(); // Failed: server down"
+      },
+      {
+        "term": "Template literal",
+        "explain": "A string written with backticks that can drop values in with `${...}`. The lesson uses it to build the URL `/api/users/${id}`.",
+        "code": "const id = 7;\nconsole.log(`/api/users/${id}`); // /api/users/7"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Without `await` you hold a Promise, not the value inside it.",
+      "`await` waits for the Promise and hands you the value.",
+      "A typical `fetch` needs two awaits: the `Response`, then its JSON body."
+    ],
+    "check": {
+      "q": "Why does `const data = await res.json()` need its own `await`?",
+      "a": "`res.json()` returns another Promise — reading and parsing the body takes time too."
+    },
+    "watchOut": "Logging a value without `await` shows `Promise { <pending> }`, not your data.",
+    "context": [
+      {
+        "term": "Unwrapping",
+        "explain": "Getting the real value out of its Promise wrapper. `await somePromise` waits, then gives you what's inside — the same value `.then()` would have handed its callback.",
+        "code": "async function demo() {\n  const p = Promise.resolve(42);\n  console.log(p);        // Promise { 42 } — the wrapper\n  console.log(await p);  // 42 — the value inside\n}\ndemo();"
+      },
+      {
+        "term": "`Promise<Response>`",
+        "explain": "A way of writing \"a Promise that will give you a `Response`\". The type in the angle brackets is what you get after awaiting it. A `Response` is fetch's object describing the server's reply — status, headers and body.",
+        "code": "async function getUser() {\n  // A data: URL acts as a tiny built-in \"server\" reply\n  const res = await fetch('data:application/json,{\"name\":\"Ana\"}');\n  console.log(res.status);        // 200 — Promise<Response> → Response\n  const user = await res.json();  // Promise<object> → object\n  console.log(user.name);         // Ana\n}\ngetUser();"
+      },
+      {
+        "term": "JSON",
+        "explain": "JavaScript Object Notation: a text format for sending data, which looks like JavaScript objects. Servers send JSON as text; `res.json()` turns that text into a real JavaScript object.",
+        "code": "const text = '{\"name\":\"Jason\",\"role\":\"admin\"}';\nconst user = JSON.parse(text);   // text → object\nconsole.log(user.name);          // Jason"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`fetch` only rejects when the request can't complete at all.",
+      "A 404 or 500 reply still resolves the Promise.",
+      "Check `res.ok` and throw yourself if it's `false`."
+    ],
+    "check": {
+      "q": "The server answers `500`. Does `await fetch(url)` throw?",
+      "a": "No — the reply arrived, so the Promise resolves. `res.ok` is `false`; you must throw yourself."
+    },
+    "watchOut": "Skipping the `res.ok` check means you try to parse an error page as JSON and crash later.",
+    "context": [
+      {
+        "term": "HTTP status code",
+        "explain": "A three-digit number the server sends back with every reply. 200–299 mean success, 400–499 mean the request was wrong (404 = not found), 500–599 mean the server broke.",
+        "example": "You request `/api/users/7`. If user 7 exists the server answers `200` with their data. If not, it answers `404 Not Found`. If its database is down, it answers `500`. All three are replies that arrived, so `fetch` resolves for all three."
+      },
+      {
+        "term": "DNS failure",
+        "explain": "DNS is the internet's phone book: it turns a name like `example.com` into a machine address. If that lookup fails, the request never reaches any server, so `fetch` rejects.",
+        "example": "You type `api.exmaple.com` (a typo). DNS can't find that name, so no server is contacted at all. There is no status code because no reply came back — `fetch` rejects with a network `TypeError`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Synchronous code runs first.",
+      "Then all waiting microtasks (Promise callbacks) run.",
+      "Only then does the next macrotask (`setTimeout`) run."
+    ],
+    "check": {
+      "q": "Predict the order: `setTimeout(() => log(\"A\"), 0); Promise.resolve().then(() => log(\"B\")); log(\"C\");`",
+      "a": "`C`, `B`, `A` — sync first, then the microtask, then the `setTimeout` macrotask."
+    },
+    "watchOut": "`setTimeout(fn, 0)` doesn't mean \"now\" — it still waits behind every Promise callback.",
+    "context": [
+      {
+        "term": "Microtask vs macrotask",
+        "explain": "Two waiting lines for scheduled code. Promise callbacks join the microtask line; `setTimeout` and `setInterval` join the macrotask line. After the current code finishes, JavaScript empties the whole microtask line before taking one macrotask.",
+        "code": "setTimeout(() => console.log(\"macrotask\"), 0);\nPromise.resolve().then(() => console.log(\"microtask 1\"));\nPromise.resolve().then(() => console.log(\"microtask 2\"));\nconsole.log(\"sync\");\n// sync, microtask 1, microtask 2, macrotask"
+      },
+      {
+        "term": "Drained",
+        "explain": "Emptied completely. \"Microtasks are drained\" means every waiting microtask runs — including any new ones added while running — before anything else happens.",
+        "code": "setTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => {\n  console.log(\"micro 1\");\n  Promise.resolve().then(() => console.log(\"micro 2 — added later, still first\"));\n});\n// micro 1, micro 2 — added later, still first, timeout"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The Promise is the receipt; the value is the food.",
+      "You don't stand at the counter — you carry on with other things.",
+      "Pending until the food arrives (fulfilled) or it's sold out (rejected)."
+    ],
+    "check": {
+      "q": "In the analogy, what does \"the kitchen says they're out\" correspond to?",
+      "a": "The Promise being rejected — the operation failed, so no value will come."
+    },
+    "context": []
+  },
+  {
+    "takeaways": [
+      "`.then()` callbacks always run later, as microtasks.",
+      "This holds even if the Promise is already resolved.",
+      "It keeps Promise behaviour consistent and predictable."
+    ],
+    "check": {
+      "q": "`Promise.resolve(1).then(() => log(\"a\")); log(\"b\");` — which logs first?",
+      "a": "`b` — the `.then()` callback waits until the current synchronous code finishes."
+    },
+    "watchOut": "An already-resolved Promise doesn't make `.then()` synchronous.",
+    "context": []
+  }
+]

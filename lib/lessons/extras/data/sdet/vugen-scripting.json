@@ -1,0 +1,151 @@
+[
+  {
+    "takeaways": [
+      "VuGen (Virtual User Generator) is where LoadRunner scripts are created.",
+      "A script simulates one user's journey; load comes from replaying it many times.",
+      "Pick the wrong protocol and recording captures nothing useful."
+    ],
+    "check": {
+      "q": "A script replays fine for one user but fails with 500. Where does understanding the script structure help?",
+      "a": "It shows where dynamic or per-user data lives, so you know where to look for the multi-user failure."
+    },
+    "context": [
+      {
+        "term": "Virtual user (Vuser)",
+        "explain": "A simulated user created by LoadRunner. It doesn't open a real browser window; it sends the same network requests a real user's browser would, so one machine can run hundreds of them.",
+        "example": "A script records one shopper's login, search and checkout. In the test, 500 Vusers each replay that script at the same time, so the shop's servers see traffic like 500 real shoppers."
+      },
+      {
+        "term": "Performance test script",
+        "explain": "The recorded or written steps one virtual user follows during a load test — which pages to request, what data to send, and how long to pause.",
+        "example": "A checkout script: open home page, pause 5 s, search \"laptop\", pause 8 s, add item to cart, pay. Each step is a request to the server, timed so the results show which step is slow."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "VuGen creates scripts; the Controller designs and runs scenarios.",
+      "Load Generators are the machines that actually run the Vusers.",
+      "Analysis turns the results into graphs and reports."
+    ],
+    "check": {
+      "q": "Which LoadRunner component decides that 300 Vusers ramp up over 10 minutes?",
+      "a": "The Controller — it designs and runs scenarios: user counts, ramp-up and duration."
+    },
+    "context": [
+      {
+        "term": "Scenario",
+        "explain": "The plan for a load test run: which scripts run, how many Vusers use each, how quickly they start, and how long the test lasts.",
+        "example": "Scenario: 200 Vusers run \"browse\", 80 run \"search\" and 20 run \"checkout\". Add 30 Vusers every minute until all 300 are running, hold for 1 hour, then stop."
+      },
+      {
+        "term": "Load Generator",
+        "explain": "A computer that runs the virtual users and sends their traffic to the system under test. Big tests spread Vusers over several of them so no single machine is overloaded.",
+        "example": "A 1,500-Vuser test is spread over 3 load generators, 500 Vusers each. The Controller starts them all and collects their timing results."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A Vuser script sends network traffic, not mouse clicks.",
+      "Web - HTTP/HTML suits most web apps and REST APIs.",
+      "TruClient scripts at browser level for JavaScript-heavy apps."
+    ],
+    "check": {
+      "q": "A banking app's backend is a SOAP service. Which protocol fits?",
+      "a": "Web Services — the protocol for SOAP. Match the protocol to how client and server communicate."
+    },
+    "context": [
+      {
+        "term": "Protocol",
+        "explain": "The agreed set of rules two programs use to talk over a network — the format of requests and responses. LoadRunner must speak the same protocol as the real client.",
+        "example": "A web browser talks to a shop's server using HTTP: it sends \"GET /search?q=laptop\" and gets back a page. A Web - HTTP/HTML script sends exactly that request, without needing a browser."
+      },
+      {
+        "term": "REST API vs SOAP",
+        "explain": "Two styles of web service. REST APIs use plain HTTP requests, usually with JSON data. SOAP uses XML messages wrapped in a strict envelope format, common in older enterprise and banking systems.",
+        "example": "REST: \"GET /accounts/42\" returns {\"balance\": 120}. SOAP: an XML envelope containing a GetBalance request for account 42 is POSTed to one URL, and an XML response comes back."
+      },
+      {
+        "term": "JavaScript-heavy app",
+        "explain": "A web app where much of the work happens in the browser's JavaScript — building the page and making many background requests. Recording raw traffic is hard, so browser-level scripting (TruClient) is easier.",
+        "example": "A trading dashboard loads an empty page, then its JavaScript makes 40 background requests to fill charts and prices. TruClient records the user's clicks in a real browser instead of those 40 requests."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`vuser_init` runs once per Vuser at the start, e.g. login.",
+      "`Action` repeats once per iteration — the business process.",
+      "`vuser_end` runs once at the end, e.g. logout."
+    ],
+    "check": {
+      "q": "A Vuser runs 10 iterations. How many times do `vuser_init`, `Action` and `vuser_end` run?",
+      "a": "1, 10 and 1 — only `Action` repeats per iteration."
+    },
+    "watchOut": "Put login in `Action` and every iteration logs in again — unrealistic, and it skews login response times.",
+    "context": [
+      {
+        "term": "Iteration",
+        "explain": "One full run through the `Action` section. A Vuser repeats it a set number of times (or for a set duration) to keep producing load.",
+        "example": "A Vuser logs in once, then runs 5 iterations of \"search, view product, add to cart\", then logs out. That's 5 searches and 5 add-to-carts from one login."
+      },
+      {
+        "term": "C-based script",
+        "explain": "Web HTTP scripts are written in the C programming language. Each step is a function call; `return 0;` tells LoadRunner the section ended normally.",
+        "code": "Action()\n{\n    int i;\n    for (i = 1; i <= 2; i++) {\n        lr_output_message(\"Search number %d\", i);  // log: Search number 1, 2\n    }\n    return 0;   // section finished successfully\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Recording captures client–server traffic as `web_url` and `web_submit_data` steps.",
+      "HTML-based mode gives one step per page; URL-based gives one per resource.",
+      "A script that replays once still needs correlation and parameterisation for load."
+    ],
+    "check": {
+      "q": "Your recorded script replays successfully once. Is it ready for 500 Vusers?",
+      "a": "Usually not — it still sends recorded tokens and identical data, so it needs correlation and parameterisation first."
+    },
+    "context": [
+      {
+        "term": "Resource (in URL-based mode)",
+        "explain": "Each separate file a web page loads — the HTML itself, plus every image, stylesheet and script. URL-based recording writes a step for every one of them.",
+        "example": "Opening the home page loads 1 HTML file, 2 CSS files, 3 JavaScript files and 12 images. HTML-based mode records 1 step; URL-based mode records 18."
+      },
+      {
+        "term": "Replay log and Snapshot view",
+        "explain": "The replay log is VuGen's step-by-step record of what happened during replay, including errors. Snapshot view shows the page the server returned at each step, side by side with the recorded one.",
+        "example": "Replay fails at step 4. The log says \"HTTP 403\". Snapshot view shows the recorded page was the basket, but the replayed one is \"Session expired\" — a hint the session token needs correlating."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Run-time settings control iterations, pacing, think time, logging and browser emulation.",
+      "Disable extended logging under load.",
+      "The Controller can override VuGen's settings per group."
+    ],
+    "check": {
+      "q": "Why disable extended logging for the real load test?",
+      "a": "Detailed logs for hundreds of Vusers slow the load generators and distort results."
+    },
+    "context": [
+      {
+        "term": "Think time",
+        "explain": "The pause a real user takes between actions — reading a page, typing. Scripts replay these pauses so the load matches real behaviour.",
+        "example": "A recorded user waited 12 s on a product page. With \"multiply by 0.5\", the replay waits 6 s; with \"ignore\", it doesn't wait at all and fires requests much faster than a real user."
+      },
+      {
+        "term": "Pacing",
+        "explain": "The time between iterations, which controls how often each Vuser repeats its journey. It can be a fixed delay after each iteration, or a fixed interval from one iteration's start to the next.",
+        "example": "Pacing is set to a fixed 60 s interval. An iteration takes 40 s, so the Vuser waits 20 s before the next. Over 1 hour each Vuser does 60 iterations."
+      },
+      {
+        "term": "Browser cache emulation",
+        "explain": "Copying how a real browser stores files it has already downloaded, so it doesn't fetch them again. Without it, every iteration re-downloads every image and inflates the load.",
+        "example": "With caching on, a Vuser downloads the 200 KB logo once, then reuses it for 50 iterations. With caching off, it downloads it 50 times — 10 MB of extra traffic per Vuser."
+      }
+    ]
+  }
+]

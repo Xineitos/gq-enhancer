@@ -762,7 +762,7 @@ public class AccountService {
       {
         heading: "Common Traps",
         content:
-          "Rule order matters: putting anyRequest().authenticated() before a permitAll() path makes that path unreachable without login. Mixing up hasRole(\"ROLE_ADMIN\") (wrong — becomes ROLE_ROLE_ADMIN) with hasRole(\"ADMIN\"). Disabling CSRF is fine for stateless token-based APIs but dangerous for browser apps that use session cookies. Returning 403 when the user isn't logged in at all (should be 401) confuses clients.",
+          "Rule order matters: putting anyRequest().authenticated() before other rules — anyRequest() must be the last rule, and Spring refuses to start if it isn't. Writing hasRole(\"ROLE_ADMIN\") instead of hasRole(\"ADMIN\") — hasRole adds the ROLE_ prefix itself, so Spring rejects the already-prefixed name (use hasRole(\"ADMIN\") or hasAuthority(\"ROLE_ADMIN\")). Disabling CSRF is fine for stateless token-based APIs but dangerous for browser apps that use session cookies. Returning 403 when the user isn't logged in at all (should be 401) confuses clients.",
       },
     ],
   },

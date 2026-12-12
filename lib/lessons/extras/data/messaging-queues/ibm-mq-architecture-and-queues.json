@@ -1,0 +1,121 @@
+[
+  {
+    "takeaways": [
+      "IBM MQ is the messaging backbone of many banks, insurers and payment processors.",
+      "Queue managers on different servers are connected by channels.",
+      "Transmission queues and channels are where to look when remote messages vanish."
+    ],
+    "check": {
+      "q": "A message never reaches the settlement system on another server. Which two IBM MQ pieces should you check first?",
+      "a": "The transmission queue and the channel — they carry messages between queue managers."
+    },
+    "context": [
+      {
+        "term": "Settlement",
+        "explain": "The step where money actually moves between banks to complete a payment. It often happens later than the payment itself, in a separate system — which is why the two systems exchange messages.",
+        "example": "A customer pays a shop £50 by card at 2pm. The payment system approves it instantly, then sends a message to the settlement system, which moves the £50 from the customer's bank to the shop's bank overnight."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "IBM MQ is an enterprise platform for reliable message exchange.",
+      "Common in banking, insurance, payments, government and legacy integration.",
+      "It separates sending applications from receiving applications."
+    ],
+    "check": {
+      "q": "Why is IBM MQ a good fit for linking a new web app to a 30-year-old mainframe system?",
+      "a": "It separates sender from receiver — each just talks to MQ, so they never need to understand each other's technology."
+    },
+    "context": [
+      {
+        "term": "Legacy application",
+        "explain": "An older system that is still in use, often because it's business-critical and costly to replace. It may run on old technology that newer applications can't call directly.",
+        "example": "A bank's account system was written in COBOL on a mainframe in the 1990s. Its new mobile app is written in Kotlin. Rather than connect them directly, the app puts a message on an MQ queue that the mainframe reads."
+      },
+      {
+        "term": "Enterprise application integration",
+        "explain": "Connecting an organisation's separate applications so they share data and work together, instead of each living in its own silo.",
+        "example": "When HR adds a new employee, messages tell payroll to set up salary, IT to create a login, and security to issue a badge — three systems updated from one event."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The queue manager is the centre: it owns the queues.",
+      "Applications connect to a queue manager before using any queue.",
+      "A remote queue definition routes messages; it doesn't store them."
+    ],
+    "check": {
+      "q": "Messages sent to a remote queue definition — are they stored on it?",
+      "a": "No. It only holds routing information; messages wait on the transmission queue, then arrive on the real local queue elsewhere."
+    },
+    "watchOut": "Looking for messages on a remote queue definition: it's never where they're stored.",
+    "context": [
+      {
+        "term": "Network connection / listener",
+        "explain": "Programs on different servers talk over the network by connecting to an agreed port number. A listener is a process that waits on that port and accepts incoming connections — no listener, no connection.",
+        "code": "* MQSC: define and start a listener on port 1414\nDEFINE LISTENER(TCP.LISTENER) TRPTYPE(TCP) PORT(1414) CONTROL(QMGR)\nSTART LISTENER(TCP.LISTENER)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Local queue: actually stores messages; apps put and get from it.",
+      "Transmission queue: a local queue holding messages bound for another queue manager.",
+      "Dead-letter queue: holds messages that couldn't reach their destination."
+    ],
+    "check": {
+      "q": "Which of the four queue types is really a special kind of local queue?",
+      "a": "The transmission queue — it stores messages locally until the channel sends them on."
+    },
+    "context": [
+      {
+        "term": "Put and get",
+        "explain": "IBM MQ's words for sending and receiving: an application puts a message onto a queue and gets a message from a queue. Permissions control who may do each.",
+        "code": "* MQSC: create a local queue, then check how many messages it holds\nDEFINE QLOCAL(ORDERS.IN) MAXDEPTH(5000)\nDISPLAY QLOCAL(ORDERS.IN) CURDEPTH\n* CURDEPTH(3) means 3 messages put, not yet got"
+      },
+      {
+        "term": "Permissions",
+        "explain": "Rules saying which users or applications may do what to a queue — for example, the order app may put to a queue but not get from it.",
+        "example": "The payment app is allowed to get from `PAYMENTS.IN` but not put to it. If a misconfigured test script tries to put a fake payment there, MQ rejects it with a not-authorised error."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Channels move messages between queue managers.",
+      "A sender channel sends; a receiver channel receives.",
+      "MCAs do the transfer; the listener accepts the connection."
+    ],
+    "check": {
+      "q": "The sender channel is running but the remote side has no listener. Can messages arrive?",
+      "a": "No. Without a listener the receiving queue manager can't accept the network connection, so the channel can't start."
+    },
+    "context": [
+      {
+        "term": "Sender/receiver pair",
+        "explain": "A channel is defined twice — once on each queue manager — with the same name. The sender end pushes messages; the receiver end accepts them. Both definitions must match for the channel to start.",
+        "code": "* On QM_A (sending side)\nDEFINE CHANNEL(QM_A.TO.QM_B) CHLTYPE(SDR) +\n       CONNAME('server-b(1414)') XMITQ(QM_B)\n\n* On QM_B (receiving side) — same channel name\nDEFINE CHANNEL(QM_A.TO.QM_B) CHLTYPE(RCVR)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "App puts to remote queue definition → transmission queue.",
+      "Sender channel's MCA carries it to the remote listener and receiver channel.",
+      "It lands on the real local queue on the other queue manager."
+    ],
+    "check": {
+      "q": "Messages are piling up on the transmission queue. Which step has failed?",
+      "a": "The channel transfer — the sender channel isn't moving them across, so it's probably stopped or retrying."
+    },
+    "context": [
+      {
+        "term": "Remote queue definition (in practice)",
+        "explain": "It names the real queue, the queue manager it lives on, and which transmission queue to use. The application just puts to the local name and never needs to know where the queue really is.",
+        "code": "* On QM_A: PAYMENTS points to SETTLE.IN on QM_B, via transmission queue QM_B\nDEFINE QREMOTE(PAYMENTS) RNAME(SETTLE.IN) RQMNAME(QM_B) XMITQ(QM_B)\nDEFINE QLOCAL(QM_B) USAGE(XMITQ)"
+      }
+    ]
+  }
+]

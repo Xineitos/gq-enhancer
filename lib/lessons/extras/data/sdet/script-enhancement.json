@@ -1,0 +1,136 @@
+[
+  {
+    "takeaways": [
+      "A raw recording replays one session with the same data — unrealistic under load.",
+      "Parameterisation varies the data; correlation handles server-generated values.",
+      "Transactions measure how long each business step takes."
+    ],
+    "check": {
+      "q": "Replay fails because the server issues a new session token each time. Which enhancement fixes it?",
+      "a": "Correlation — capture the new token from the response and reuse it in later requests."
+    },
+    "context": [
+      {
+        "term": "Session token",
+        "explain": "A random value the server gives you after login so it recognises your later requests as yours. It changes every login, so a recorded one is useless on replay.",
+        "example": "At recording, the server returned session=8f3a21. On replay it returns session=c94d07, but the script still sends 8f3a21. The server doesn't recognise it and redirects to the login page."
+      },
+      {
+        "term": "Concurrent sessions",
+        "explain": "The same account being logged in more than once at the same time. Many systems block or log out the earlier session, which breaks a load test where all Vusers share one login.",
+        "example": "All 200 Vusers log in as testuser1. The site allows one session per user, so each new login kicks out the previous one, and 199 Vusers start failing."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Replace hard-coded values with parameters fed from data files.",
+      "Parameters are written as `{ParamName}`.",
+      "Choose how rows are picked (sequential, random, unique) and when they update."
+    ],
+    "check": {
+      "q": "Each account allows only one login at a time. Which row-selection setting do you need for usernames?",
+      "a": "Unique — so no two Vusers ever use the same account at once."
+    },
+    "context": [
+      {
+        "term": "Hard-coded value",
+        "explain": "A fixed value written directly into a script or program, so it's the same every run. Recorded scripts are full of them.",
+        "example": "The recorded script contains \"Value=ana@test.com\". Every Vuser, every iteration, logs in as Ana. Replacing it with \"Value={Username}\" lets each Vuser read a different email from a file."
+      },
+      {
+        "term": "Parameter data file",
+        "explain": "A simple table of test data, one row per value set, that a parameter reads from. Each column becomes a parameter.",
+        "code": "Username,Password\nana@test.com,Secret123\nbo@test.com,Secret456\ncy@test.com,Secret789"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Correlation captures server-generated values from one response and reuses them later.",
+      "Register `web_reg_save_param_ex` before the request whose response holds the value.",
+      "It uses left and right boundaries to find the value."
+    ],
+    "check": {
+      "q": "You put `web_reg_save_param_ex` after the request that returns the token. What happens?",
+      "a": "Nothing is captured — it only watches the next request's response, so it must be registered before it."
+    },
+    "watchOut": "Correlation functions are registered before the request, not after — they watch the response that comes next.",
+    "context": [
+      {
+        "term": "CSRF token",
+        "explain": "A random value a site puts in its forms to prove a submission came from its own page, not an attacker's. It's different every time, so it must be correlated.",
+        "example": "The login page contains a hidden field: csrf = \"a81f\". The login request must send back \"a81f\". Next time the page loads it's \"77c2\" — a script sending \"a81f\" is rejected."
+      },
+      {
+        "term": "Left and right boundaries",
+        "explain": "The text immediately before (LB) and after (RB) the value you want in the server's response. LoadRunner captures whatever sits between them.",
+        "example": "The response contains: name=\"csrf\" value=\"a81f\". With LB = name=\"csrf\" value=\" and RB = \", the text between them — a81f — is saved into {CsrfToken}."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Wrap a business step with `lr_start_transaction` and `lr_end_transaction`.",
+      "End status can be `LR_AUTO`, `LR_PASS` or `LR_FAIL`.",
+      "Keep think time out of transactions, or response times are inflated."
+    ],
+    "check": {
+      "q": "A search transaction includes an 8-second `lr_think_time` and reports 9 seconds. What's wrong?",
+      "a": "The think time is counted — the real response is about 1 second. Keep think time outside the transaction."
+    },
+    "context": [
+      {
+        "term": "Response time",
+        "explain": "How long the system takes to answer a request, from sending it to receiving the full response. Transactions measure this for a whole business step.",
+        "example": "The \"02_Search\" transaction starts when the search is sent and ends when results arrive. Across 1,000 searches it averaged 1.2 s, with the slowest taking 4.8 s."
+      },
+      {
+        "term": "90th percentile",
+        "explain": "The time that 90% of responses were at or under. It shows what most users experience, without letting a few very slow requests skew the figure the way an average can.",
+        "example": "Sort 100 search times from fastest to slowest. The 90th one is 2.1 s, so 90% of searches took 2.1 s or less. The other 10 took longer — up to 6 s."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`lr_think_time(seconds)` simulates a user's pause between actions.",
+      "Pacing controls the time between iterations.",
+      "Without think time, a few Vusers create unrealistically high request rates."
+    ],
+    "check": {
+      "q": "You add realistic think time. Why might you now need more Vusers?",
+      "a": "Each Vuser sends requests less often, so more are needed to reach the same target throughput."
+    },
+    "context": [
+      {
+        "term": "Throughput",
+        "explain": "How much work the system handles per unit of time — for example, requests or transactions per second.",
+        "example": "Each Vuser completes one checkout every 60 s. To reach a target of 10 checkouts per second, you need 10 × 60 = 600 Vusers. If each checkout took 30 s instead, 300 would do."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A server can return HTTP 200 with an error page inside.",
+      "Register `web_reg_find` before the request to check expected text appears.",
+      "Use `lr_error_message` and conditional logic to report failures clearly."
+    ],
+    "check": {
+      "q": "Login returns HTTP 200, but the page says 'Invalid password'. How does the script detect it?",
+      "a": "A text check — `web_reg_find` for 'Welcome back' fails because the expected text isn't there."
+    },
+    "context": [
+      {
+        "term": "HTTP status code",
+        "explain": "A three-digit number the server sends with every response to say how it went: 200 means OK, 404 not found, 500 server error. A 200 only means a page came back, not that it's the right page.",
+        "example": "A login with a wrong password returns status 200 and a page saying \"Invalid password\". LoadRunner counts it as a success unless a text check looks for \"Welcome back\" and doesn't find it."
+      },
+      {
+        "term": "`lr_eval_string`",
+        "explain": "A LoadRunner function that returns the current value of a parameter as text, so you can use it in C code such as `if` checks or log messages.",
+        "code": "Action()\n{\n    char *user = lr_eval_string(\"{Username}\");\n    lr_output_message(\"Logging in as %s\", user);  // Logging in as ana@test.com\n    return 0;\n}"
+      }
+    ]
+  }
+]

@@ -1,0 +1,135 @@
+[
+  {
+    "takeaways": [
+      "Spring only builds and manages the classes it knows about.",
+      "Stereotype annotations say \"manage this class\" and document its role.",
+      "Some add behaviour: `@Repository` translates exceptions, `@RestController` writes JSON responses."
+    ],
+    "check": {
+      "q": "A plain class has no stereotype annotation and no `@Bean` method. Can Spring inject it into `OrderService`?",
+      "a": "No — Spring doesn't know the class exists, so it never creates it as a bean."
+    },
+    "context": [
+      {
+        "term": "Framework (Spring)",
+        "explain": "Ready-made code that runs your application and calls your classes at the right moments. Spring creates your objects, connects them together and handles web requests, so most of what you write is business logic.",
+        "code": "@SpringBootApplication\npublic class ShopApplication {\n\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args); // Spring takes over from here\n    }\n}"
+      },
+      {
+        "term": "JSON",
+        "explain": "A text format for sending data between programs, made of `\"name\": value` pairs inside `{ }`. A `@RestController` turns the Java object you return into JSON automatically.",
+        "code": "public record Order(long id, String status) {\n}\n\n// A @RestController method that returns new Order(7, \"PAID\")\n// sends this JSON as the response:\n// {\"id\": 7, \"status\": \"PAID\"}"
+      },
+      {
+        "term": "Exception translation",
+        "explain": "Each database reports errors in its own low-level way. `@Repository` converts them into Spring's `DataAccessException` family, so the rest of your code handles one consistent set of exceptions.",
+        "example": "A PostgreSQL insert fails with error code `23505` (duplicate key). Because the class has `@Repository`, Spring rethrows it as `DuplicateKeyException`, part of the `DataAccessException` family. Move to a database with different error codes and your service still catches the same `DuplicateKeyException`."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "A bean is an object Spring creates and manages, instead of you calling `new`.",
+      "The `ApplicationContext` is the container that holds every bean.",
+      "Component scanning covers the `@SpringBootApplication` class's package and everything below it."
+    ],
+    "check": {
+      "q": "The main class is in `com.shop`. Is a `@Service` in `com.shop.billing` found? One in `com.other`?",
+      "a": "`com.shop.billing` yes — it's a sub-package. `com.other` no — it's outside the scanned package."
+    },
+    "watchOut": "Keep the `@SpringBootApplication` class in your top-level package, or classes in sibling packages won't be scanned.",
+    "context": [
+      {
+        "term": "Container",
+        "explain": "The part of Spring that holds all the beans, creates them in the right order and hands each one to whoever needs it. In code it's the `ApplicationContext`.",
+        "code": "ApplicationContext ctx = SpringApplication.run(ShopApplication.class, args);\nOrderService service = ctx.getBean(OrderService.class); // ask the container for a bean"
+      },
+      {
+        "term": "Dependency",
+        "explain": "An object a class needs to do its job. An `OrderService` that saves orders depends on an `OrderRepository`. Spring's job is to create both and pass one into the other.",
+        "code": "class OrderRepository {\n    void save(String order) {\n        System.out.println(\"saved \" + order);\n    }\n}\nclass OrderService {\n    private final OrderRepository repo;   // the dependency\n\n    OrderService(OrderRepository repo) {\n        this.repo = repo;\n    }\n\n    void place(String order) {\n        repo.save(order);\n    }\n}\n\nnew OrderService(new OrderRepository()).place(\"#1\"); // saved #1"
+      },
+      {
+        "term": "Lifecycle",
+        "explain": "The stages a bean goes through: created, given its dependencies, used, and finally destroyed when the application shuts down. Spring runs each stage for you.",
+        "example": "When the shop app starts, Spring creates `OrderService`, injects its `OrderRepository` and runs any setup. That one object then serves every order for days. When the app is stopped, Spring runs its clean-up code and discards it."
+      },
+      {
+        "term": "Sub-package",
+        "explain": "Packages are named like folders: `com.shop.billing` sits inside `com.shop`. Scanning starts at the main class's package and goes down into every package nested inside it — never sideways or up.",
+        "code": "// package com.shop;          ShopApplication  -> the root, scanned\n// package com.shop.billing;  InvoiceService   -> sub-package, scanned\n// package com.other;         MailService      -> outside, NOT scanned"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`@Component` is the generic \"this is a Spring bean\" annotation.",
+      "`@Service`, `@Repository` and `@Controller` register beans the same way but signal the class's role.",
+      "`@RestController` is `@Controller` plus `@ResponseBody`: return values become the response body."
+    ],
+    "check": {
+      "q": "You swap `@Service` for `@Component` on `OrderService`. Is it still a bean?",
+      "a": "Yes — `@Service` is a specialisation of `@Component`; only the documented role changes."
+    },
+    "context": [
+      {
+        "term": "Layers",
+        "explain": "Applications are split into layers: controllers handle web requests, services hold the business rules, and repositories talk to the database. Each stereotype annotation matches one layer.",
+        "code": "@RestController\npublic class OrderController {      // web layer: HTTP in, JSON out\n\n    private final OrderService service;\n\n    public OrderController(OrderService service) {\n        this.service = service;\n    }\n}\n\n@Service\npublic class OrderService {         // business layer: rules like \"no empty orders\"\n}\n\n@Repository\npublic class OrderRepository {      // data layer: talks to the database\n}"
+      },
+      {
+        "term": "Response body",
+        "explain": "The main content of an HTTP response — the data the client receives, usually JSON for an API. `@ResponseBody` tells Spring to write the method's return value there.",
+        "code": "@RestController\npublic class PingController {\n\n    @GetMapping(\"/ping\")\n    public Map<String, String> ping() {\n        return Map.of(\"status\", \"ok\");   // response body: {\"status\":\"ok\"}\n    }\n}"
+      },
+      {
+        "term": "View",
+        "explain": "An HTML page template the server fills in and sends to a browser. A `@Controller` method returns a view's name, like `\"orders\"`, and Spring renders the matching template.",
+        "code": "@Controller\npublic class PageController {\n\n    @GetMapping(\"/orders\")\n    public String ordersPage() {\n        return \"orders\";   // renders the orders template, not the text \"orders\"\n    }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Stereotype annotations only work on classes you own.",
+      "For third-party classes, write a `@Bean` method in a `@Configuration` class.",
+      "Spring registers the returned object; the bean name defaults to the method name."
+    ],
+    "check": {
+      "q": "What's the bean name of `@Bean public ObjectMapper jsonMapper()`?",
+      "a": "`jsonMapper` — the method name, not the class name."
+    },
+    "watchOut": "You can't put `@Component` on a library class like `RestTemplate` — you don't own its source code.",
+    "context": [
+      {
+        "term": "Third-party class",
+        "explain": "A class from a library someone else wrote, such as Jackson's `ObjectMapper`. You can use it, but you can't edit its source to add annotations — so you create and configure it in a `@Bean` method.",
+        "code": "@Configuration\npublic class JsonConfig {\n\n    @Bean\n    public ObjectMapper objectMapper() {   // ObjectMapper comes from the Jackson library\n        ObjectMapper mapper = new ObjectMapper();\n        mapper.findAndRegisterModules();   // set it up the way you want\n        return mapper;                     // Spring registers this object as a bean\n    }\n}"
+      },
+      {
+        "term": "`RestTemplate`",
+        "explain": "A Spring class for calling other web APIs over HTTP from your own code. Registering one as a bean lets every service share the same configured instance.",
+        "code": "RestTemplate rest = new RestTemplate();\nString status = rest.getForObject(\"https://api.example.com/status\", String.class);\n// status holds the response body as text"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Classes outside the scanned packages are silently ignored.",
+      "Annotating an interface doesn't create a bean — except Spring Data repositories.",
+      "`@Controller` on an API makes Spring look for a view named after your return value."
+    ],
+    "check": {
+      "q": "Startup fails with \"No qualifying bean of type `OrderService`\", yet it has `@Service`. What's a likely cause?",
+      "a": "`OrderService` is outside the scanned packages, so Spring never registered it."
+    },
+    "watchOut": "Put `@Service` on the implementation class, not on the interface it implements.",
+    "context": [
+      {
+        "term": "Spring Data repository interface",
+        "explain": "With Spring Data you write only an interface that extends `JpaRepository`, and Spring generates the implementing class when the app starts. That's why these interfaces become beans with no class of your own.",
+        "code": "public interface OrderRepository extends JpaRepository<Order, Long> {\n\n    List<Order> findByStatus(String status);   // Spring writes the code for this\n}"
+      }
+    ]
+  }
+]

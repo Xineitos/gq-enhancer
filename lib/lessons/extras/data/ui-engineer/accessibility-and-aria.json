@@ -1,0 +1,189 @@
+[
+  {
+    "takeaways": [
+      "About one in six people has a disability; many more use keyboards or zoom.",
+      "Accessibility is often a legal requirement and a common audit item.",
+      "Dialogs, form errors and custom widgets all need keyboard and screen reader support."
+    ],
+    "check": {
+      "q": "A modal closes. Where should keyboard focus go?",
+      "a": "Back to the button that opened it, so the keyboard user continues where they were."
+    },
+    "context": [
+      {
+        "term": "Keyboard focus",
+        "explain": "The one element on the page that currently receives key presses — usually shown with an outline. Keyboard users move it with Tab; wherever it is, Enter or Space acts on that element.",
+        "code": "<input placeholder=\"Click here, then press Tab\">\n<button type=\"button\">I get focus next</button>\n<button type=\"button\">Then me</button>"
+      },
+      {
+        "term": "Modal dialog",
+        "explain": "A box that opens on top of the page and blocks the page behind it until it's closed — a confirmation, a login form. Keyboard users must be able to get into it, use it, and get out.",
+        "code": "<dialog id=\"d\">\n  <p>Delete this item?</p>\n  <button type=\"button\" onclick=\"d.close()\">Cancel</button>\n</dialog>\n<button type=\"button\" onclick=\"d.showModal()\">Delete</button>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "WCAG's four principles: Perceivable, Operable, Understandable, Robust; AA is the usual target.",
+      "First rule of ARIA: use a native element if one does the job.",
+      "ARIA changes what's announced — it adds no behaviour."
+    ],
+    "check": {
+      "q": "You add `role=\"button\"` to a `<div>`. Can a keyboard user now press it with Enter?",
+      "a": "No — ARIA only changes the announcement. You'd still need `tabindex` and key handlers; a real `<button>` has them built in."
+    },
+    "watchOut": "Reaching for ARIA first. A native element is almost always less code and fewer bugs.",
+    "context": [
+      {
+        "term": "WCAG levels A, AA, AAA",
+        "explain": "Each WCAG requirement has a level. A is the bare minimum, AA adds the requirements most laws and companies ask for, AAA is the strictest and rarely required for a whole site.",
+        "example": "A council website must meet WCAG 2.2 AA. It passes every A and AA check but fails one AAA check (contrast of 7:1 for body text). It still meets its legal target, because AAA wasn't required."
+      },
+      {
+        "term": "Role",
+        "explain": "What kind of thing an element is, as announced by assistive technology — button, link, dialog, tab. Native elements have a built-in role; `role=\"...\"` overrides it.",
+        "code": "<button type=\"button\">Save</button>            <!-- role: button (built in) -->\n<a href=\"/help\">Help</a>                       <!-- role: link (built in) -->\n<div role=\"button\" tabindex=\"0\">Save</div>     <!-- role set by hand -->"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Roles say what something is; states say its current condition.",
+      "Properties describe labels and relationships: `aria-label`, `aria-describedby`, `aria-controls`.",
+      "JavaScript must keep states like `aria-expanded` in sync."
+    ],
+    "check": {
+      "q": "An FAQ panel opens but its button still says `aria-expanded=\"false\"`. What does a screen reader user hear?",
+      "a": "\"Collapsed\" — they're told the panel is closed when it's open."
+    },
+    "context": [
+      {
+        "term": "Keeping a state in sync",
+        "explain": "When the UI changes, the matching ARIA attribute must change in the same code, or screen readers report stale information.",
+        "code": "<button type=\"button\" aria-expanded=\"false\" aria-controls=\"faq\"\n  onclick=\"\n    const open = this.getAttribute('aria-expanded') === 'true';\n    this.setAttribute('aria-expanded', String(!open));\n    faq.hidden = open;\n  \">Shipping options</button>\n<div id=\"faq\" hidden>We ship worldwide.</div>"
+      },
+      {
+        "term": "`aria-describedby`",
+        "explain": "Points to the `id` of another element whose text is read as extra description after the element's name — ideal for error or help messages next to inputs.",
+        "code": "<label for=\"pw\">Password</label>\n<input id=\"pw\" type=\"password\" aria-describedby=\"pw-hint\">\n<p id=\"pw-hint\">At least 12 characters.</p>\n<!-- announced: \"Password, edit, At least 12 characters\" -->"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Every interactive element needs an accessible name; placeholder isn't a label.",
+      "Decorative images use `alt=\"\"`; `aria-hidden=\"true\"` hides decoration.",
+      "A visually-hidden class keeps text for screen readers only."
+    ],
+    "check": {
+      "q": "Stars `★★★★☆` are `aria-hidden`, with a visually-hidden \"Rated 4 out of 5\" beside them. What does each audience get?",
+      "a": "Sighted users see the stars; screen reader users hear \"Rated 4 out of 5\" instead of \"star star star…\"."
+    },
+    "watchOut": "Using `display: none` to hide screen-reader text hides it from screen readers too — use the visually-hidden class.",
+    "context": [
+      {
+        "term": "Accessible name",
+        "explain": "The text assistive technology announces for an element. It comes from a `<label>`, the element's text, `alt`, `aria-labelledby` or `aria-label`. An icon-only button has none unless you give it one.",
+        "code": "<button type=\"button\">✕</button>\n<!-- name: \"✕\" — meaningless when read aloud -->\n\n<button type=\"button\" aria-label=\"Close dialog\">✕</button>\n<!-- name: \"Close dialog\" -->"
+      },
+      {
+        "term": "Why placeholder isn't a label",
+        "explain": "Placeholder text disappears as soon as the user types, is often low-contrast, and isn't reliably announced as the field's name. A `<label>` stays visible and is always announced.",
+        "code": "<input placeholder=\"Email\">   <!-- type a letter: the hint is gone -->\n\n<label for=\"em\">Email</label>\n<input id=\"em\" placeholder=\"name@example.com\">"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Screen readers don't notice content that changes on its own.",
+      "`aria-live=\"polite\"` waits; `role=\"alert\"` interrupts for urgent messages.",
+      "The live region must exist before its content changes."
+    ],
+    "check": {
+      "q": "A save confirmation and a payment failure — which gets `polite` and which `role=\"alert\"`?",
+      "a": "Save confirmation: `polite`. Payment failure: `role=\"alert\"`, because it's urgent and the user must act."
+    },
+    "watchOut": "Inserting a brand-new live region with its message already inside often isn't announced at all.",
+    "context": [
+      {
+        "term": "Live region",
+        "explain": "An area the screen reader watches. When its text changes, the new text is read out automatically, even though the user's focus is elsewhere.",
+        "code": "<button type=\"button\" onclick=\"count.textContent = 'Cart: ' + (++n) + ' items'\">\n  Add to cart\n</button>\n<p id=\"count\" aria-live=\"polite\">Cart: 0 items</p>\n<script>let n = 0;</script>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Tab and Shift+Tab move between controls in DOM order.",
+      "Enter, Space, arrows and Escape each have expected jobs.",
+      "`tabindex=\"0\"` adds to tab order; `-1` is script-only; avoid positive values."
+    ],
+    "check": {
+      "q": "Elements have `tabindex=\"3\"`, `\"1\"` and `\"0\"`. What order does Tab visit them?",
+      "a": "`1`, then `3`, then `0` — positive values jump ahead of natural order, which is why they're avoided."
+    },
+    "context": [
+      {
+        "term": "DOM order",
+        "explain": "The order elements appear in the HTML source. Tab follows it, even if CSS moves things around visually — so the source order should match what the user sees.",
+        "code": "<div style=\"display: flex; flex-direction: row-reverse; gap: 8px\">\n  <button type=\"button\">First in HTML</button>\n  <button type=\"button\">Second in HTML</button>\n</div>\n<!-- shows Second, First — but Tab visits First, then Second -->"
+      },
+      {
+        "term": "Composite widget",
+        "explain": "A control made of several parts that acts as one, like a tab list or menu. Tab moves into and out of it as a whole; arrow keys move between its parts.",
+        "example": "A settings page has tabs: Profile, Security, Billing. Pressing Tab lands on Profile. Right arrow moves to Security, then Billing. Pressing Tab again leaves the tab list for the panel below, rather than visiting every tab."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Focus must always be visible — style `:focus-visible`, don't just remove outlines.",
+      "Modals: move focus in, trap Tab, close on Escape, return focus.",
+      "Native `<dialog>` with `showModal()` handles much of this."
+    ],
+    "check": {
+      "q": "A user deletes a list item and focus vanishes. What should happen instead?",
+      "a": "Move focus to a logical nearby place — e.g. the next item or the list heading — so they aren't lost."
+    },
+    "context": [
+      {
+        "term": "`:focus-visible`",
+        "explain": "A CSS selector that matches a focused element only when the browser thinks a focus ring is helpful — usually keyboard use, not mouse clicks. It lets you show strong outlines for keyboard users without them flashing on every click.",
+        "code": "<style>\n  button:focus-visible { outline: 3px solid #f97316; outline-offset: 2px; }\n</style>\n<button type=\"button\">Click me, then Tab to me</button>\n<button type=\"button\">Next</button>"
+      },
+      {
+        "term": "Single-page app",
+        "explain": "A web app that updates the page with JavaScript instead of loading a new page from the server. Because the browser doesn't reload, it doesn't reset focus — the app must move it itself.",
+        "example": "In a normal site, clicking \"Orders\" loads a new page and focus starts at the top. In a React single-page app, the content swaps but focus stays on the old link, so the app moves focus to the new page's `<h1>`."
+      },
+      {
+        "term": "Inert",
+        "explain": "Content that can't be clicked, focused or read by assistive technology. `showModal()` makes everything behind the dialog inert, so Tab can't wander out.",
+        "code": "<dialog id=\"dlg\"><button type=\"button\" onclick=\"dlg.close()\">Close</button></dialog>\n<button type=\"button\" onclick=\"dlg.showModal()\">Open</button>\n<button type=\"button\">Behind (unreachable while open)</button>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Never put `aria-hidden=\"true\"` on something still focusable.",
+      "Normal text needs at least 4.5:1 contrast; don't use colour alone.",
+      "Keep `aria-expanded` updated, and never `outline: none` without a replacement."
+    ],
+    "check": {
+      "q": "An invalid field only gets a red border. Which trap is this, and what's the fix?",
+      "a": "Meaning by colour alone — add an error message in text (linked with `aria-describedby`)."
+    },
+    "context": [
+      {
+        "term": "Contrast ratio",
+        "explain": "How different the text colour is from its background, from 1:1 (identical) to 21:1 (black on white). Low contrast is hard to read for people with low vision or on a bright screen.",
+        "code": "<p style=\"color:#999; background:#fff\">#999 on white ≈ 2.8:1 — fails</p>\n<p style=\"color:#595959; background:#fff\">#595959 on white ≈ 7:1 — passes</p>"
+      },
+      {
+        "term": "Redundant role",
+        "explain": "Adding a role an element already has, like `role=\"button\"` on `<button>`. It does nothing useful and adds noise — and a mistyped role can break the native one.",
+        "code": "<button type=\"button\" role=\"button\">Save</button>  <!-- redundant -->\n<button type=\"button\">Save</button>                <!-- same meaning, cleaner -->"
+      }
+    ]
+  }
+]

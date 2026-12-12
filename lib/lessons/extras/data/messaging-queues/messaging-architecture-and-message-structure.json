@@ -1,0 +1,113 @@
+[
+  {
+    "takeaways": [
+      "Knowing the message's path tells you where it stopped.",
+      "A well-designed message lets other teams rely on it.",
+      "A correlation ID links a reply back to its original request."
+    ],
+    "check": {
+      "q": "A payment reply arrives. How does the order system know which order it belongs to?",
+      "a": "By the correlation ID in the message headers, which matches the original order request."
+    },
+    "context": [
+      {
+        "term": "Correlation ID",
+        "explain": "An identifier copied from a request into every related message, so replies and follow-ups can be matched back to the request that started them.",
+        "code": "const request = { messageId: \"MSG1\", correlationId: \"ORD5001\", type: \"TAKE_PAYMENT\" };\nconst reply = { messageId: \"MSG2\", correlationId: request.correlationId, status: \"PAID\" };\n\nconsole.log(reply.correlationId === request.correlationId); // true — same order"
+      },
+      {
+        "term": "JSON",
+        "explain": "A plain-text format for structured data — names and values in curly braces. Most modern message payloads are JSON because almost every language can read and write it.",
+        "code": "const order = { orderId: \"ORD5001\", amount: 250 };\nconst text = JSON.stringify(order);\nconsole.log(text);                       // {\"orderId\":\"ORD5001\",\"amount\":250}\nconsole.log(JSON.parse(text).amount);    // 250"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Create → send → store → retrieve → process → acknowledge.",
+      "The broker stores messages according to its configuration.",
+      "Troubleshooting always asks: which step did the message reach?"
+    ],
+    "check": {
+      "q": "A message is sitting in the queue and nobody has read it. Which step did it reach, and what is the likely problem?",
+      "a": "Step 3 (stored). The consumer isn't retrieving it — it's probably stopped, slow or pointed at the wrong queue."
+    },
+    "context": [
+      {
+        "term": "Destination",
+        "explain": "The named place a producer sends messages to — a queue or a topic. Producers and consumers agree on its name; they never need to know each other.",
+        "example": "The order app sends every new order to a queue called `ORDERS.NEW`. The payment app reads from `ORDERS.NEW`. Neither app knows the other's server address — only the queue name."
+      },
+      {
+        "term": "Delivery model",
+        "explain": "The rules a messaging system follows for when a message counts as delivered and may be removed — for example, removed as soon as it's read, or only after the consumer acknowledges it. A later lesson covers these guarantees.",
+        "code": "const queue = [\"m1\"];\nconst inFlight = [];\n\ninFlight.push(queue.shift());  // consumer reads m1 — not deleted yet\nconsole.log(queue, inFlight);  // [] [ 'm1' ]\ninFlight.pop();                // ack received — now it's gone\nconsole.log(inFlight);         // []"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Headers describe the message; the payload is the business data.",
+      "Every message has an identifier.",
+      "Correlation, timestamp and expiration information are optional extras."
+    ],
+    "check": {
+      "q": "Is \"expires at 10:05\" part of the payload or the headers?",
+      "a": "The headers — it describes the message itself, not the business information inside it."
+    },
+    "context": [
+      {
+        "term": "Metadata",
+        "explain": "Data about the data. In a message it's the headers — sender, type, time sent, expiry — which help the broker and consumer handle the message without reading the payload.",
+        "code": "const msg = {\n  headers: { type: \"ORDER_CREATED\", sentAt: \"10:00\", expiresAt: \"10:05\" },\n  payload: { orderId: \"ORD5001\" }\n};\n// a consumer can route on the type without touching the payload\nif (msg.headers.type === \"ORDER_CREATED\") console.log(\"handle new order\"); // handle new order"
+      },
+      {
+        "term": "Expiration",
+        "explain": "A time after which the message is no longer useful and the broker may discard it rather than deliver it late.",
+        "code": "const msg = { text: \"Your code is 4821\", expiresAt: Date.now() - 1000 }; // expired 1s ago\nconst deliver = (m) => Date.now() > m.expiresAt ? \"discarded (expired)\" : m.text;\nconsole.log(deliver(msg)); // discarded (expired)"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`messageId` identifies this particular message.",
+      "`eventType` says what happened, e.g. `ORDER_CREATED`.",
+      "The other fields are the business data consumers need."
+    ],
+    "check": {
+      "q": "Two messages both have `orderId` `ORD5001`. Can they share the same `messageId`?",
+      "a": "No. `messageId` identifies each individual message; several messages can be about the same order."
+    },
+    "context": [
+      {
+        "term": "Event type",
+        "explain": "A label saying what business event the message describes. Consumers use it to decide what to do — or whether to ignore the message.",
+        "code": "const handlers = {\n  ORDER_CREATED: (m) => \"reserve stock for \" + m.orderId,\n  ORDER_CANCELLED: (m) => \"release stock for \" + m.orderId\n};\nconst msg = { eventType: \"ORDER_CREATED\", orderId: \"ORD5001\" };\nconsole.log(handlers[msg.eventType](msg)); // reserve stock for ORD5001"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "The producer knows only the destination, not the reader.",
+      "The consumer knows only the destination and message format.",
+      "Both sides depend on the format, so a shared schema matters."
+    ],
+    "check": {
+      "q": "The producer renames `amount` to `total` without telling anyone. What happens to the consumer?",
+      "a": "It can't interpret the payload as expected — the shared format was broken, causing errors or wrong data."
+    },
+    "watchOut": "Decoupled doesn't mean independent of the format: change the message structure and every consumer can break.",
+    "context": [
+      {
+        "term": "Serialization",
+        "explain": "Turning an in-memory object into bytes (such as JSON text) so it can be sent; deserialization turns it back. If the bytes don't match what the consumer expects, deserialization fails.",
+        "code": "const bytes = JSON.stringify({ orderId: \"ORD5001\" }); // serialize\nconsole.log(JSON.parse(bytes).orderId);                // ORD5001 — deserialized\n\nJSON.parse(\"orderId=ORD5001\"); // SyntaxError — not JSON, consumer can't read it"
+      },
+      {
+        "term": "Schema",
+        "explain": "The agreed shape of a message: which fields exist, their names and types. Producer and consumer both code against it, so neither can change it alone.",
+        "code": "const schema = { orderId: \"string\", amount: \"number\" };\nconst valid = (m) => Object.entries(schema).every(([k, t]) => typeof m[k] === t);\n\nconsole.log(valid({ orderId: \"ORD5001\", amount: 250 }));   // true\nconsole.log(valid({ orderId: \"ORD5001\", total: 250 }));    // false — amount missing"
+      }
+    ]
+  }
+]

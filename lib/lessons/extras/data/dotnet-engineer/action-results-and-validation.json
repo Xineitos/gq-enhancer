@@ -1,0 +1,153 @@
+[
+  {
+    "takeaways": [
+      "Each action must choose the right response: page, redirect, JSON, file or error status.",
+      "Bad input should be rejected before it reaches the database.",
+      "Return proper results like 404 instead of a broken page."
+    ],
+    "check": {
+      "q": "A product ID doesn't exist. What should `Details` return instead of a broken page?",
+      "a": "A 404 Not Found response, via `NotFound()`."
+    },
+    "context": [
+      {
+        "term": "HTTP status code",
+        "explain": "A three-digit number at the start of every response telling the client how it went: 2xx success, 3xx redirect, 4xx the client got something wrong, 5xx the server failed.",
+        "example": "`200 OK` — here's the product page. `302 Found` — go to this other URL instead. `400 Bad Request` — your form data is invalid. `404 Not Found` — product 999 doesn't exist. `500 Internal Server Error` — the code crashed. Browsers, API clients and monitoring tools all react to these numbers."
+      },
+      {
+        "term": "Redirect",
+        "explain": "A response telling the browser \"go and request this other URL instead\". The browser follows it automatically, so the user lands on a new page and the address bar changes.",
+        "example": "After saving a product, the server answers the POST with `302` and `Location: /products/42`. The browser immediately sends `GET /products/42` and shows the details page. Pressing refresh now repeats that harmless GET, not the save."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Return `IActionResult` (or `ActionResult<T>`) so one action can send different responses.",
+      "`View()` renders HTML; `RedirectToAction()` sends a 302; `Json()`, `File()`, `Content()` return data.",
+      "`NotFound()`, `BadRequest()`, `Ok()`, `NoContent()` and friends return status codes."
+    ],
+    "check": {
+      "q": "Which status code does `RedirectToActionPermanent(\"Index\")` send, versus `RedirectToAction`?",
+      "a": "`301` (permanent) instead of `302` (temporary)."
+    },
+    "context": [
+      {
+        "term": "`IActionResult`",
+        "explain": "An interface meaning \"something that knows how to write an HTTP response\". Declaring it as the return type lets one action return a view on success and `NotFound()` on failure.",
+        "code": "public IActionResult Details(int id)\n{\n    if (id <= 0)\n    {\n        return BadRequest();   // 400\n    }\n    return View();             // 200 + HTML\n}"
+      },
+      {
+        "term": "Razor view",
+        "explain": "A `.cshtml` file mixing HTML with C# that produces the page's HTML. `View(product)` finds the view matching the action's name and passes `product` to it as its model.",
+        "code": "@* Views/Products/Details.cshtml *@\n@model Product\n\n<h1>@Model.Name</h1>\n<p>Price: @Model.Price.ToString(\"C\")</p>"
+      },
+      {
+        "term": "301 vs 302",
+        "explain": "Both are redirects. `301 Moved Permanently` tells browsers and search engines the old URL is gone for good, so they remember the new one. `302 Found` is temporary — ask again next time.",
+        "example": "An old page `/Legacy` moved to `/products` for good: return a `301`, and Google updates its index while browsers cache the jump. After a form post you redirect to `/products/42` with a `302`, because next time the same URL may redirect somewhere else."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "After a successful POST, redirect to a GET page rather than returning a view.",
+      "Otherwise refreshing re-submits the form — duplicate orders.",
+      "`TempData` survives exactly one redirect — ideal for \"Saved\" messages."
+    ],
+    "check": {
+      "q": "A POST action returns `View()` after saving an order. What happens when the user presses refresh?",
+      "a": "The browser re-sends the POST, so the order is created again."
+    },
+    "watchOut": "Return the view (not a redirect) only when validation fails, so errors are shown.",
+    "context": [
+      {
+        "term": "`TempData`",
+        "explain": "A small store for values that must survive into the very next request only, such as a success message shown after a redirect. Once that request reads it, it's removed.",
+        "code": "// POST action, before redirecting\nTempData[\"Message\"] = \"Product created\";\nreturn RedirectToAction(\"Details\", new { id = 42 });\n\n@* Details.cshtml — the next request *@\n@if (TempData[\"Message\"] is string msg)\n{\n    <div class=\"alert\">@msg</div>\n}"
+      },
+      {
+        "term": "`nameof`",
+        "explain": "`nameof(Details)` produces the text `\"Details\"` from the method's name. If the method is renamed, the compiler catches it — unlike a hand-typed string.",
+        "code": "Console.WriteLine(nameof(Details));      // Details\nConsole.WriteLine(nameof(Order.Total));  // Total\n\nvoid Details()\n{\n}\n\nclass Order\n{\n    public decimal Total { get; set; }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Attributes like `[Required]`, `[StringLength]`, `[Range]` and `[EmailAddress]` declare rules on properties.",
+      "Binding validates automatically and records failures in `ModelState` — you check `IsValid`.",
+      "Client-side checks are convenience; server-side validation is the real protection."
+    ],
+    "check": {
+      "q": "Client-side validation blocks a price of `0` in the browser. Why still check `ModelState.IsValid`?",
+      "a": "Requests can be sent without the browser — only server-side validation can't be bypassed."
+    },
+    "watchOut": "Validation runs automatically, but nothing stops the action unless you check `ModelState.IsValid`.",
+    "context": [
+      {
+        "term": "Data annotations",
+        "explain": "Validation attributes from `System.ComponentModel.DataAnnotations`. You attach them to properties, and the framework — or `Validator` directly — checks the values against them.",
+        "code": "using System.ComponentModel.DataAnnotations;\n\nvar model = new Product { Name = \"\", Price = 0m };\nvar errors = new List<ValidationResult>();\nValidator.TryValidateObject(model, new ValidationContext(model), errors, true);\nforeach (var e in errors)\n{\n    Console.WriteLine(e.ErrorMessage);\n}\n// The Name field is required.\n// The field Price must be between 0.01 and 10000.\n\nclass Product\n{\n    [Required] public string Name { get; set; } = \"\";\n    [Range(0.01, 10000)] public decimal Price { get; set; }\n}"
+      },
+      {
+        "term": "Client-side vs server-side validation",
+        "explain": "Client-side checks run in the browser for instant feedback, but anyone can skip them. Server-side checks run in your C# code on every request, so they can't be bypassed.",
+        "example": "A form's script refuses a price of `0` before submitting. An attacker opens the browser dev tools, removes the check, and posts `Price=0` anyway — or sends the request with curl. The browser check never runs; only the server's `[Range]` and `ModelState.IsValid` stop it."
+      },
+      {
+        "term": "Unobtrusive validation",
+        "explain": "A jQuery library that reads `data-val-*` attributes generated by tag helpers and validates the form in the browser — without you writing any JavaScript.",
+        "code": "<!-- what asp-for generates from [Range] (simplified) -->\n<input name=\"Price\" data-val=\"true\"\n       data-val-range=\"Price must be between 0.01 and 10,000\"\n       data-val-range-min=\"0.01\" data-val-range-max=\"10000\" />\n<span data-valmsg-for=\"Price\"></span>"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Write a custom `ValidationAttribute` for rules the built-in ones can't express.",
+      "Implement `IValidatableObject` for rules spanning several fields.",
+      "Use `ModelState.AddModelError` for checks like a duplicate name in the database."
+    ],
+    "check": {
+      "q": "\"End must be after Start\" compares two fields. Attribute or `IValidatableObject`?",
+      "a": "`IValidatableObject` — its `Validate` method sees the whole model, so it can compare fields."
+    },
+    "context": [
+      {
+        "term": "Cross-field rule",
+        "explain": "A rule that depends on more than one property, such as an end date after a start date. A single-property attribute can't see the other field, so the model checks itself.",
+        "code": "using System.ComponentModel.DataAnnotations;\nvar b = new Booking { Start = new DateTime(2026, 5, 2), End = new DateTime(2026, 5, 1) };\nvar errors = new List<ValidationResult>();\nValidator.TryValidateObject(b, new ValidationContext(b), errors, true);\nConsole.WriteLine(errors[0].ErrorMessage);   // End must be after start\n\nclass Booking : IValidatableObject\n{\n    public DateTime Start { get; set; }\n    public DateTime End { get; set; }\n    public IEnumerable<ValidationResult> Validate(ValidationContext ctx)\n    {\n        if (End <= Start)\n        {\n            yield return new ValidationResult(\"End must be after start\", new[] { nameof(End) });\n        }\n    }\n}"
+      },
+      {
+        "term": "`yield return`",
+        "explain": "Returns items one at a time from a method that produces a sequence. `Validate` can `yield return` each error it finds, or nothing at all if the model is fine.",
+        "code": "foreach (var n in Evens(6))\n{\n    Console.WriteLine(n);   // 0, 2, 4\n}\n\nIEnumerable<int> Evens(int max)\n{\n    for (int i = 0; i < max; i += 2)\n    {\n        yield return i;\n    }\n}"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "MVC controllers don't reject invalid input automatically — only `[ApiController]` does.",
+      "Don't rely on client-side validation, and redirect after a successful POST.",
+      "`[Required]` on a plain `int` never fails; use `int?` when missing matters."
+    ],
+    "check": {
+      "q": "`[Required] public int Quantity` — the field is left out of the form. Does validation fail?",
+      "a": "No — it binds as `0`, which counts as a value. Make it `int?` so a missing value is `null`."
+    },
+    "watchOut": "Returning `200 OK` with an error message hides failures from clients — use a proper 4xx status.",
+    "context": [
+      {
+        "term": "`[ApiController]`",
+        "explain": "An attribute for API controllers that adds conveniences — most importantly, if `ModelState` is invalid it automatically returns a `400 Bad Request` before your action even runs.",
+        "code": "[ApiController]\n[Route(\"api/products\")]\npublic class ProductsApiController : ControllerBase\n{\n    [HttpPost]\n    public IActionResult Create(CreateProductModel model)\n    {\n        // invalid input never gets here — already answered with 400\n        return Ok();\n    }\n}"
+      },
+      {
+        "term": "Nullable `int?` for required numbers",
+        "explain": "A plain `int` can't be empty, so a missing value becomes `0` and `[Required]` is satisfied. With `int?`, missing means `null`, which `[Required]` rejects.",
+        "code": "using System.ComponentModel.DataAnnotations;\n\nvar m = new OrderForm();   // nothing posted for either field\nvar errors = new List<ValidationResult>();\nValidator.TryValidateObject(m, new ValidationContext(m), errors, true);\nConsole.WriteLine(errors.Count);                  // 1\nConsole.WriteLine(errors[0].MemberNames.First()); // Maybe — only int? failed\n\nclass OrderForm\n{\n    [Required] public int Always { get; set; }     // 0 counts as a value\n    [Required] public int? Maybe { get; set; }     // null fails\n}"
+      }
+    ]
+  }
+]

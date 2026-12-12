@@ -1,0 +1,135 @@
+[
+  {
+    "takeaways": [
+      "Delivery guarantees decide whether a message can be lost or duplicated.",
+      "Persistent messages wait for an application that is offline.",
+      "Processing events out of order can break the business flow."
+    ],
+    "check": {
+      "q": "A payment message arrives twice. What stops the customer being charged twice?",
+      "a": "An idempotency check — the consumer spots it has already processed that payment and ignores the repeat."
+    },
+    "context": [
+      {
+        "term": "Idempotency",
+        "explain": "An operation is idempotent if doing it twice has the same effect as doing it once. In messaging, it means a duplicate message can't cause a duplicate charge, shipment or email.",
+        "example": "Setting a balance to £100 is idempotent — run it twice, still £100. Adding £100 is not — run it twice and the balance is £200 higher. A duplicate message is only harmless if its handler is idempotent."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "At-most-once: zero or one delivery — messages can be lost.",
+      "At-least-once: one or more deliveries — duplicates can happen.",
+      "Exactly-once needs correct configuration and application design."
+    ],
+    "check": {
+      "q": "A consumer crashes after processing but before acknowledging. Under at-least-once, what happens next?",
+      "a": "The broker never got the acknowledgement, so it redelivers the message — the consumer processes it a second time."
+    },
+    "watchOut": "Choosing at-most-once to avoid duplicates swaps one problem for another: silently lost messages.",
+    "context": [
+      {
+        "term": "Why duplicates happen",
+        "explain": "Under at-least-once, the broker keeps a message until the consumer acknowledges it. If the acknowledgement is lost, the broker can't tell \"not processed\" from \"processed, ack lost\" — so it delivers again to be safe.",
+        "code": "const queue = [\"pay-42\"];\nconst processed = [];\n\n// consumer processes the message, then crashes before acking\nprocessed.push(queue[0]);\n// broker saw no ack, so the message is still there — redeliver\nprocessed.push(queue[0]);\n\nconsole.log(processed); // [ 'pay-42', 'pay-42' ] — processed twice"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Exactly-once delivery is not the same as exactly-once business processing.",
+      "Use idempotency controls wherever duplicates could cost money.",
+      "Record processed IDs and ignore repeats."
+    ],
+    "check": {
+      "q": "A consumer stores every processed `orderId`. `ORD5001` arrives again. What should it do?",
+      "a": "Ignore it (and acknowledge it) — `ORD5001` is already recorded as processed, so repeating it would duplicate the effect."
+    },
+    "context": [
+      {
+        "term": "Idempotent consumer",
+        "explain": "A consumer that remembers which messages it has handled, so a repeat delivery changes nothing. In real systems the processed IDs live in a database, not in memory.",
+        "code": "const seen = new Set();\nlet charged = 0;\n\nfunction handle(msg) {\n  if (seen.has(msg.messageId)) return console.log(\"duplicate, skipped\", msg.messageId);\n  seen.add(msg.messageId);\n  charged += msg.amount;\n}\n\nhandle({ messageId: \"M1\", amount: 50 });\nhandle({ messageId: \"M1\", amount: 50 }); // duplicate, skipped M1\nconsole.log(charged); // 50 — charged once"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Persistent messages survive certain system or application interruptions.",
+      "The broker keeps them until the consumer can process them.",
+      "How long they're kept depends on persistence and retention settings."
+    ],
+    "check": {
+      "q": "The processing app is offline overnight and the messages are non-persistent. What risk is there?",
+      "a": "If the broker restarts overnight, the messages can be lost — only persistent messages are kept safe on disk."
+    },
+    "context": [
+      {
+        "term": "Persistent vs non-persistent",
+        "explain": "A persistent message is written to disk by the broker, so it survives a broker restart. A non-persistent message is held only in memory — faster, but lost if the broker goes down.",
+        "example": "A bank sends 1,000 transaction messages at 11pm, marked persistent. The broker restarts at 2am for patching. At 7am the processing app starts and all 1,000 are still there. Had they been non-persistent, the restart would have wiped them."
+      },
+      {
+        "term": "Retention",
+        "explain": "How long the messaging system keeps messages before deleting them. Some systems keep a message until it's consumed; others (like Kafka) keep it for a set time whether or not anyone read it.",
+        "example": "A topic has 7-day retention. A message published on Monday can still be read on Sunday, but by the following Tuesday it has been deleted, read or not."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Ordering is the sequence messages are delivered or processed in.",
+      "Kafka guarantees order within a partition, not across a whole topic.",
+      "Processing payment before the order exists breaks the business process."
+    ],
+    "check": {
+      "q": "A Kafka topic has 3 partitions. Two events for the same order land in different partitions. Is their order guaranteed?",
+      "a": "No — Kafka only guarantees ordering within one partition, so they could be processed in either order."
+    },
+    "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually guarantees.",
+    "context": [
+      {
+        "term": "Partition",
+        "explain": "Kafka splits a topic into several partitions so many consumers can work in parallel. Each partition is an ordered list; there's no single order across all of them. A later lesson covers partitions in detail.",
+        "code": "// same key → same partition, so one order's events stay in sequence\nconst partitions = [[], [], []];\nconst send = (key, ev) => partitions[key.length % 3].push(ev);\n\nsend(\"ORD-1\", \"created\");\nsend(\"ORD-1\", \"paid\");\nsend(\"ORD-22\", \"created\");\nconsole.log(partitions); // [ [ 'created' ], [], [ 'created', 'paid' ] ]"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "100 orders arrive while inventory is down for 10 minutes.",
+      "The exercise tests decoupling, persistence, async processing and retries.",
+      "Think about what happens to orders during and after the outage."
+    ],
+    "check": {
+      "q": "With synchronous calls to inventory, what happens to orders placed during the outage?",
+      "a": "They fail or hang for the 10 minutes, because each order waits for an inventory reply that never comes."
+    },
+    "context": [
+      {
+        "term": "Backlog",
+        "explain": "Messages that have built up in a queue waiting to be processed. A backlog during an outage is normal; it should shrink once the consumer is back.",
+        "example": "Orders arrive at 10 a minute. Inventory is down for 10 minutes, so 100 order messages build up. When it returns and processes 50 a minute, it clears the backlog in about 2.5 minutes, because 10 new orders still arrive each minute."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Synchronous: orders fail or wait the full 10 minutes.",
+      "With a queue: orders are stored persistently and the order app keeps working.",
+      "Repeated failures: limited retries, then the dead-letter queue."
+    ],
+    "check": {
+      "q": "Why not retry a failing order message forever?",
+      "a": "A message that always fails would block or waste processing indefinitely; after a limited number of retries it goes to the dead-letter queue for investigation."
+    },
+    "context": [
+      {
+        "term": "Poison message",
+        "explain": "A message that fails every time it's processed — for example, bad data. Retrying it endlessly wastes effort and can block the queue, which is why it's moved to a dead-letter queue.",
+        "code": "const MAX_RETRIES = 3;\nconst dlq = [];\nconst process = (m) => { throw new Error(\"bad customer id\"); };\n\nconst msg = { id: \"ORD9\", attempts: 0 };\nwhile (msg.attempts < MAX_RETRIES) {\n  try { process(msg); break; } catch { msg.attempts++; }\n}\nif (msg.attempts === MAX_RETRIES) dlq.push(msg);\nconsole.log(dlq); // [ { id: 'ORD9', attempts: 3 } ]"
+      }
+    ]
+  }
+]

@@ -348,8 +348,8 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "GitHub Actions example",
-        "content": "This workflow installs JMeter, runs a 2-minute test with 10 users, gates on the NFRs and uploads the report.",
-        "code": "name: perf-smoke\non: [push]\njobs:\n  jmeter:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: temurin, java-version: '17' }\n      - name: Install JMeter\n        run: |\n          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz\n          tar xzf apache-jmeter-5.6.3.tgz\n      - name: Run test\n        run: apache-jmeter-5.6.3/bin/jmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report\n      - name: Gate on NFRs\n        run: groovy gate.groovy report/statistics.json\n      - uses: actions/upload-artifact@v4\n        with: { name: jmeter-report, path: report }"
+        "content": "This workflow installs JMeter, runs a 2-minute test with 10 users, gates on the NFRs and uploads the report. The upload step has if: always() so the report is still saved when the gate fails — that's exactly when you need it.",
+        "code": "name: perf-smoke\non: [push]\njobs:\n  jmeter:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: temurin, java-version: '17' }\n      - name: Install JMeter\n        run: |\n          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz\n          tar xzf apache-jmeter-5.6.3.tgz\n      - name: Run test\n        run: apache-jmeter-5.6.3/bin/jmeter -n -t api.jmx -Jusers=10 -Jduration=120 -l out.jtl -e -o report\n      - name: Gate on NFRs\n        run: groovy gate.groovy report/statistics.json\n      - uses: actions/upload-artifact@v4\n        if: always()   # upload the report even when the gate fails\n        with: { name: jmeter-report, path: report }"
       },
       {
         "heading": "The NFR gate script",

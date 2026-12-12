@@ -1,0 +1,157 @@
+[
+  {
+    "takeaways": [
+      "Command-line MQ skills are among the most practical for developers and support.",
+      "Sample programs let you test a queue before any application code exists.",
+      "Queue depth, permissions and channel status explain most send and receive failures."
+    ],
+    "check": {
+      "q": "An application can't send messages. What two things should you check on the queue?",
+      "a": "Its depth (is it full?) and its permissions (is the app allowed to put?)."
+    },
+    "context": [
+      {
+        "term": "Queue depth",
+        "explain": "The number of messages currently sitting on a queue. Each queue has a maximum; once depth reaches it, new puts fail until messages are taken off.",
+        "code": "const queue = { depth: 0, maxDepth: 3 };\nconst put = (q) => {\n  if (q.depth >= q.maxDepth) return \"failed: queue full\";\n  q.depth++;\n  return \"ok, depth \" + q.depth;\n};\nfor (let i = 0; i < 4; i++) console.log(put(queue));\n// ok, depth 1 | ok, depth 2 | ok, depth 3 | failed: queue full"
+      },
+      {
+        "term": "Command line",
+        "explain": "A text window where you type commands instead of clicking menus. MQ servers are usually administered this way, often over a remote connection with no graphical screen at all.",
+        "code": "# start the MQ command environment for queue manager QM1\nrunmqsc QM1\n# then type MQSC commands, e.g.\nDISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\nEND"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Connect to the queue manager, open the queue, then put.",
+      "The receiver connects, then gets the message.",
+      "Committed makes the work final; backed out returns the message to the queue."
+    ],
+    "check": {
+      "q": "A consumer gets a message, then its database update fails and it backs out. Where is the message now?",
+      "a": "Back on the queue — backing out undoes the get, so the message can be processed again."
+    },
+    "context": [
+      {
+        "term": "Transaction (commit / back out)",
+        "explain": "A group of steps treated as all-or-nothing. Commit makes every step permanent; back out (rollback) undoes them all, as if nothing happened.",
+        "code": "const queue = [\"pay-7\"];\nfunction consume(dbWorks) {\n  const msg = queue.shift();             // get, inside a transaction\n  if (dbWorks) return console.log(\"committed\", msg);\n  queue.unshift(msg);                    // back out: message returns\n  console.log(\"backed out, queue:\", queue);\n}\nconsume(false); // backed out, queue: [ 'pay-7' ]\nconsume(true);  // committed pay-7"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "MQSC is the command interface for administering IBM MQ.",
+      "`DISPLAY` commands show the queue manager, queues, status, channels and listeners.",
+      "`*` means \"all of them\"."
+    ],
+    "check": {
+      "q": "Which command would you run to see whether any channel is stopped?",
+      "a": "`DISPLAY CHANNEL(*)` — it lists all channels (for live running state, `DISPLAY CHSTATUS(*)`)."
+    },
+    "context": [
+      {
+        "term": "Wildcard (`*`)",
+        "explain": "A symbol meaning \"match anything\". `QUEUE(*)` lists every queue; `QUEUE(ORDER.*)` lists only queues whose names start with `ORDER.`.",
+        "code": "DISPLAY QUEUE(*)          * every queue\nDISPLAY QUEUE(ORDER.*)    * ORDER.QUEUE, ORDER.ERRORS, ..."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`DEFINE QLOCAL` creates a local queue.",
+      "`DISPLAY QLOCAL` shows its definition.",
+      "One MQSC command is enough to create a working queue."
+    ],
+    "check": {
+      "q": "You run `DEFINE QLOCAL(ORDER.QUEUE)` again for a queue that already exists. What would you expect?",
+      "a": "An error saying the object already exists — `DEFINE` creates; changing an existing queue needs `ALTER` or `REPLACE`."
+    },
+    "context": [
+      {
+        "term": "Queue attributes",
+        "explain": "The settings a queue is created with — maximum depth, whether messages are persistent by default, and more. `DISPLAY QLOCAL` lists them; anything you don't set gets a default.",
+        "code": "DEFINE QLOCAL(ORDER.QUEUE) MAXDEPTH(10000) DEFPSIST(YES)\nDISPLAY QLOCAL(ORDER.QUEUE) MAXDEPTH DEFPSIST CURDEPTH"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "`amqsput` puts messages; `amqsget` gets them.",
+      "Both take the queue name, then the queue manager name.",
+      "Replace `QM1` with your real queue manager name."
+    ],
+    "check": {
+      "q": "You run `amqsget ORDER.QUEUE QM1` twice in a row. What does the second run print?",
+      "a": "Nothing new — the first run got (and removed) the messages, so the queue is empty."
+    },
+    "context": [
+      {
+        "term": "Sample program",
+        "explain": "A small ready-made program IBM ships with MQ to test queues by hand. It proves the queue works before you write or debug any application code.",
+        "code": "amqsput ORDER.QUEUE QM1\n# type a line, press Enter to put it; empty line ends\nhello\n\namqsget ORDER.QUEUE QM1\n# message <hello>\n# no more messages"
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Can't connect: check the queue manager is running.",
+      "Can't send: check queue depth and authorization; remote not arriving: check channel and transmission queue.",
+      "Dead-lettered: read the reason code; connection failure: check listener, settings, certificates."
+    ],
+    "check": {
+      "q": "A message sits in the dead-letter queue. What tells you why it got there?",
+      "a": "The reason code in its MQ dead-letter header."
+    },
+    "context": [
+      {
+        "term": "Reason code",
+        "explain": "A number IBM MQ returns to explain why something failed. Each code has a documented meaning, so you look it up instead of guessing.",
+        "example": "A put fails with reason code 2053 (`MQRC_Q_FULL`): the queue has reached its maximum depth. Reason code 2035 (`MQRC_NOT_AUTHORIZED`) means the application isn't allowed to do what it tried."
+      },
+      {
+        "term": "TLS and certificates",
+        "explain": "TLS encrypts the network connection between an application and a queue manager. Each side proves who it is with a certificate; an expired or untrusted certificate makes the connection fail.",
+        "example": "A payment app connected fine for a year, then fails every connection from Monday. The listener is running and settings haven't changed — the queue manager's TLS certificate expired on Sunday."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Goal: create a queue, then send and receive a test message.",
+      "You need MQ installed, a running queue manager, admin access and the samples.",
+      "Finish by checking the queue depth."
+    ],
+    "check": {
+      "q": "Why inspect queue depth as the last exercise?",
+      "a": "It confirms what happened: depth rises after a put and falls back after a get."
+    },
+    "watchOut": "Use a licensed or authorised training installation — not a production queue manager.",
+    "context": [
+      {
+        "term": "Lab environment",
+        "explain": "A safe setup used for learning and testing, separate from the real (production) systems customers depend on. Mistakes there cost nothing.",
+        "example": "You accidentally delete `ORDER.QUEUE` while practising. In the lab you just define it again. On the production queue manager, the same mistake could stop live orders."
+      }
+    ]
+  },
+  {
+    "takeaways": [
+      "Run the MQSC commands first, then the sample programs.",
+      "Type the message text after `amqsput` starts.",
+      "Compare `CURDEPTH` before and after to see the change."
+    ],
+    "check": {
+      "q": "`CURDEPTH` is 0, you put one message, then get it. What is `CURDEPTH` after each step?",
+      "a": "1 after the put, 0 after the get."
+    },
+    "context": [
+      {
+        "term": "`CURDEPTH`",
+        "explain": "Short for current depth — how many messages are on the queue right now. Shown by `DISPLAY QLOCAL`.",
+        "code": "DISPLAY QLOCAL(ORDER.QUEUE) CURDEPTH\n*   QUEUE(ORDER.QUEUE)   TYPE(QLOCAL)   CURDEPTH(1)"
+      }
+    ]
+  }
+]
