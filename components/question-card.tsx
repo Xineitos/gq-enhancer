@@ -40,7 +40,7 @@ export default function QuestionCard({
   return (
     <div
       id={`q-${index}`}
-      className={`scroll-mt-24 rounded-card border bg-panel shadow-card transition-colors duration-300 ${
+      className={`scroll-mt-24 rounded-[22px] border bg-panel transition-colors duration-300 ${
         submitted ? (isCorrect ? "border-success/40" : "border-danger/40") : "border-line"
       }`}
     >
@@ -86,8 +86,8 @@ export default function QuestionCard({
           <CodeCard code={q.code} size="xs" className="mb-5" />
         )}
 
-        {/* Options */}
-        <div className="space-y-3">
+        {/* Options — two columns on wide screens */}
+        <div className="grid gap-3 2xl:grid-cols-2">
           {q.options.map((opt, oi) => {
             const selected = oi === chosen;
             let row = "border-line bg-panel hover:bg-subtle hover:border-primary/40 cursor-pointer";

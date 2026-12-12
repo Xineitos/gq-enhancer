@@ -1,5 +1,4 @@
 import { getAuthUser } from "@/lib/auth";
-import { getLearningPath } from "@/lib/paths/data";
 import { canAccessTopicOrCustom, customPathForTopic } from "@/lib/custom-master-paths";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -11,6 +10,7 @@ import { topicAttempts, hasTopicPool } from "@/lib/pools/remaining";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta } from "@/lib/subjects";
 import { NotCoveredNotice } from "@/components/not-covered-notice";
+import TestHeader from "@/components/test-header";
 import { pathIncludesTopic, pathTopicTitle } from "@/lib/pools/path-topics";
 
 interface Props {
@@ -53,9 +53,9 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
   const title = (pathId && pathTopicTitle(pathId, subject, topicSlug)) || topic.title;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
+      <div className="flex items-center gap-2 text-xs text-ink-muted">
         <Link href={custom ? `/learning-paths?custom=${custom.id}&tab=topics` : meta.sectionHref} className="hover:text-ink transition-colors">{meta.sectionLabel}</Link>
         <span>/</span>
         <span className={custom ? "text-ink" : subjectColor}>{custom ? custom.name : subjectLabel}</span>
@@ -68,25 +68,18 @@ export default async function TopicTestPage({ params, searchParams }: Props) {
       </div>
 
       {/* Header */}
-      <div className="mb-10">
-        <div className="flex items-center gap-2 mb-4">
-          <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold ${subjectBg} ${subjectColor}`}>
-            {subjectLabel}
-          </div>
-          {meta.learningPath && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-line bg-tint text-ink text-xs font-semibold">
-              {getLearningPath(subject)?.custom ? "Custom course" : "GQ Learning Path"}
-            </div>
-          )}
-        </div>
-        <h1 className="text-3xl font-bold text-ink mb-2">{title}</h1>
-        <p className="text-ink-muted text-sm mb-1">Topic Test</p>
-        <p className="text-ink-muted text-xs">
-          {usePool
-            ? `${attempts?.size ?? 10} questions · Answer all questions then submit · New questions each test${attempts ? ` · ${attempts.left} of ${attempts.total} tests left` : ""}`
-            : "10 questions · Answer all questions then submit · New variant each attempt"}
-        </p>
-      </div>
+      <TestHeader
+        title={title}
+        kicker={<>Topic test · {custom ? custom.name : subjectLabel}</>}
+        badge={subjectBg}
+        text={subjectColor}
+        iconName={title}
+        chips={
+          usePool
+            ? [`${attempts?.size ?? 10} questions`, "New questions each test", ...(attempts ? [`${attempts.left} of ${attempts.total} tests left`] : [])]
+            : ["10 questions", "New variant each attempt"]
+        }
+      />
 
       {topic.notCovered && <NotCoveredNotice />}
 

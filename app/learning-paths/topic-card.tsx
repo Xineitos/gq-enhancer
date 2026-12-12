@@ -44,7 +44,7 @@ export function TopicCard({
   return (
     <div
       className={`relative ${pop === undefined ? "" : "tile-pop"}`}
-      style={pop === undefined ? undefined : { animationDelay: `${260 + pop * 70}ms` }}
+      style={pop === undefined ? undefined : { animationDelay: `${120 + pop * 60}ms` }}
     >
       <Link
         href={href}

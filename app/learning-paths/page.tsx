@@ -9,7 +9,7 @@ import { getTopicBySlug } from "@/lib/topics/data";
 import { SUBJECTS, type SubjectMeta } from "@/lib/subjects";
 import { NotCoveredBadge } from "@/components/not-covered-notice";
 import { masterSpecsForPath, MASTER_TEST_SIZE, slugify } from "@/lib/pools/master";
-import ZoomLink from "@/components/zoom-link";
+import PopLink from "@/components/pop-link";
 import { reviewByDomain, type ReviewTopic } from "@/lib/pools/review";
 import ShowUncoveredToggle from "@/components/show-uncovered-toggle";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
@@ -94,8 +94,13 @@ export default async function LearningPathsPage({ searchParams }: Props) {
   const activeCustom = customPaths.find((c) => c.id === sp.custom) ?? (paths.length === 0 ? customPaths[0] : undefined);
   if (activeCustom) {
     return (
-      <PageShell tabs={tabs} activeId={activeCustom.id}>
-        <CustomMasterPathView userId={user.id} path={activeCustom} tab={sp.tab === "topics" ? "topics" : "tests"} />
+      <PageShell
+        tabs={tabs}
+        activeId={activeCustom.id}
+        viewKey={`${activeCustom.id}/${sp.tab ?? ""}/${sp.domain ?? ""}`}
+        hideTabs={sp.tab === "topics" && !!sp.domain}
+      >
+        <CustomMasterPathView userId={user.id} path={activeCustom} tab={sp.tab === "topics" ? "topics" : "tests"} area={sp.domain} />
       </PageShell>
     );
   }
@@ -243,7 +248,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
             const left = m ? masterLeft.get(m.spec.key) : undefined;
             const state = mastered === total && total > 0 ? "Mastered" : mastered + tried > 0 ? "In progress" : "Not started";
             return (
-              <ZoomLink
+              <PopLink
                 key={domain.name}
                 pop={i}
                 href={`/learning-paths?path=${active.id}&domain=${slugify(domain.name)}${showUncovered ? "&uncovered=1" : ""}`}
@@ -289,7 +294,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
                     <span className={state === "Mastered" ? "text-success font-medium" : state === "In progress" ? "text-ink" : "text-ink-soft"}>{state}</span>
                   </div>
                 </div>
-              </ZoomLink>
+              </PopLink>
             );
           })}
         </div>
@@ -306,7 +311,7 @@ export default async function LearningPathsPage({ searchParams }: Props) {
       )}
       {visibleDomains.filter((d) => openDomain && slugify(d.name) === openDomain).map((domain) => (
         <section key={domain.name} className="mb-12">
-          <div className="mb-8 flex items-center gap-4">
+          <div className="tile-pop mb-8 flex items-center gap-4">
             <span className={`w-12 h-12 shrink-0 rounded-card border inline-flex items-center justify-center ${meta.badge} ${meta.text}`} aria-hidden>
               <TopicIcon name={domain.name} className="w-6 h-6" />
             </span>
@@ -428,14 +433,14 @@ function PageShell({
 }: {
   tabs: PathTab[];
   activeId: string;
-  /** Changes per view so the zoom-in plays again when moving between a path and a domain. */
+  /** Changes per view so the pop-in plays again when moving between a path and a domain. */
   viewKey?: string;
   hideTabs?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    // The whole page — title included — is the zoom root, so nothing is left behind when it zooms.
-    <div key={viewKey ?? activeId} data-zoom-root className="zoom-enter max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
+    // Keyed per view so the cards' pop-in plays again when moving between a path and a domain.
+    <div key={viewKey ?? activeId} className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0">
       {!hideTabs && <PathSwitcher tabs={tabs} activeId={activeId} />}
       <div>
         {children}

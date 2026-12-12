@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import PanelCard from "@/components/panel-card";
 
 export interface HistoryRow {
   key: string;
@@ -30,12 +31,11 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
   const visible = filtered.slice(0, shown);
 
   return (
-    <section className="rounded-[22px] border border-line bg-panel p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[15px] font-semibold text-ink">Test history</h2>
-          <p className="text-[12px] text-ink-muted mt-0.5">Every test you&apos;ve taken, newest first.</p>
-        </div>
+    <PanelCard
+      title="Test history"
+      count={rows.length}
+      sub="Every test you've taken, newest first."
+      aside={
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="search"
@@ -66,13 +66,13 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
             ))}
           </div>
         </div>
-      </div>
-
+      }
+    >
       {filtered.length === 0 ? (
-        <p className="mt-5 text-[13px] text-ink-muted">{rows.length === 0 ? "No tests taken yet." : "No tests match."}</p>
+        <p className="text-[13px] text-ink-muted">{rows.length === 0 ? "No tests taken yet." : "No tests match."}</p>
       ) : (
         <>
-          <div className="mt-5 hidden sm:grid grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 px-3 pb-2 text-[11px] text-ink-soft border-b border-line">
+          <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 px-3 pb-2 text-[11px] text-ink-soft border-b border-line">
             <span>Test</span>
             <span>Path</span>
             <span className="text-right">Score</span>
@@ -121,6 +121,6 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
           </div>
         </>
       )}
-    </section>
+    </PanelCard>
   );
 }

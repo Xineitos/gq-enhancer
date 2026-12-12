@@ -92,7 +92,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
   const mistakes = states.flatMap((s, i) => (s === "incorrect" ? [i] : []));
 
   return (
-    <div className="rounded-card border border-line bg-panel shadow-card p-5 space-y-5">
+    <div className="rounded-[22px] border border-line bg-panel p-5 space-y-5">
       {submitted && pct !== null ? (
         <div>
           <p className="text-xs text-ink-muted uppercase tracking-wide mb-1">Score</p>
@@ -110,14 +110,14 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
       ) : (
         <div>
           <div className="flex items-baseline justify-between mb-2">
-            <p className="text-xs text-ink-muted uppercase tracking-wide">Progress</p>
+            <p className="text-[13px] font-semibold text-ink">Progress</p>
             <p className="text-xs text-ink-muted">
               {answered} / {total}
             </p>
           </div>
-          <div className="h-1.5 bg-line rounded-full overflow-hidden">
+          <div className="h-1.5 bg-tint rounded-full overflow-hidden">
             <div
-              className="h-full bg-tint-active rounded-full transition-all duration-300"
+              className="h-full bg-primary rounded-full transition-all duration-300"
               style={{ width: `${(answered / total) * 100}%` }}
             />
           </div>
@@ -126,7 +126,7 @@ export default function TestSidebar({ states, submitted, canSubmit, onSubmit, sc
 
       {/* Question navigator */}
       <div>
-        <p className="text-xs text-ink-muted uppercase tracking-wide mb-2">Questions</p>
+        <p className="text-[13px] font-semibold text-ink mb-2">Questions</p>
         <div className="grid grid-cols-5 gap-1.5">
           {states.map((s, i) => (
             <button

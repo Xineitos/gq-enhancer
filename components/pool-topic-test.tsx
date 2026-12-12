@@ -142,10 +142,10 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
   const pct = submitted ? Math.round((phase.score / phase.total) * 100) : 0;
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8 lg:items-start">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start">
       <div className="space-y-5">
         {submitted && (
-          <div id="results" className="scroll-mt-24 rounded-card border border-line bg-subtle p-6 space-y-4">
+          <div id="results" className="scroll-mt-24 rounded-[22px] border border-line bg-panel p-6 space-y-4">
             <div>
               <p className="text-2xl font-bold text-ink">
                 {phase.score}/{phase.total}
@@ -199,7 +199,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
         ))}
 
         {!submitted && (
-          <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-panel shadow-card border border-line rounded-card px-5 py-4">
+          <div className="lg:hidden sticky bottom-6 z-10 flex items-center justify-between bg-panel shadow-card border border-line rounded-[22px] px-5 py-4">
             <span className="text-sm text-ink-muted">{Object.keys(answers).length} of {total} answered</span>
             <button
               onClick={handleSubmit}
@@ -212,7 +212,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
         )}
       </div>
 
-      <aside className="hidden lg:block sticky top-24">
+      <aside className="hidden lg:block sticky top-6">
         <TestSidebar
           states={states}
           submitted={submitted}

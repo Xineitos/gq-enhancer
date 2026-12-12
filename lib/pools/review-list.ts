@@ -39,6 +39,15 @@ const pct = (s: number, t: number) => Math.round((s / Math.max(1, t)) * 100);
 
 /** Results must be newest first. */
 export function reviewList(topicResults: TopicRow[], masterResults: MasterRow[], visible: Set<string>): ReviewEntry[] {
+  return classify(topicResults, masterResults, visible).review;
+}
+
+/** Topics at 100% on their topic test since they were last missed in a master test (or ever, if never missed). */
+export function completedList(topicResults: TopicRow[], masterResults: MasterRow[], visible: Set<string>): ReviewEntry[] {
+  return classify(topicResults, masterResults, visible).done;
+}
+
+function classify(topicResults: TopicRow[], masterResults: MasterRow[], visible: Set<string>) {
   const lastMissAt = new Map<string, string>();
   for (const r of masterResults) {
     const missed = new Set<string>(r.missed_topics ?? []);
@@ -59,6 +68,7 @@ export function reviewList(topicResults: TopicRow[], masterResults: MasterRow[],
   ]);
   const seen = new Set<string>();
   const out: ReviewEntry[] = [];
+  const done: ReviewEntry[] = [];
   for (const c of courses.filter((c) => active.has(c.id) && visible.has(c.id as PathId))) {
     for (const g of c.groups) {
       for (const t of g.topics) {
@@ -66,6 +76,11 @@ export function reviewList(topicResults: TopicRow[], masterResults: MasterRow[],
         const best = bestOf.get(t.key);
         const missed = lastMissAt.has(t.slug) && best !== 100;
         const tried = best !== undefined && best < 100;
+        if (best === 100) {
+          seen.add(t.key);
+          done.push({ key: t.key, title: t.title, href: `/topics/${t.subject}/${t.slug}?path=${c.id}`, missed: false, best, urgent: false, pathId: c.id, pathLabel: c.label });
+          continue;
+        }
         if (!missed && !tried) continue;
         seen.add(t.key);
         out.push({
@@ -81,5 +96,5 @@ export function reviewList(topicResults: TopicRow[], masterResults: MasterRow[],
       }
     }
   }
-  return out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || (a.best ?? -1) - (b.best ?? -1));
+  return { review: out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || (a.best ?? -1) - (b.best ?? -1)), done };
 }

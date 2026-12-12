@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getMasterSpec, MASTER_TEST_SIZE } from "@/lib/pools/master";
 import { SUBJECTS } from "@/lib/subjects";
 import PoolTest from "@/components/pool-topic-test";
+import TestHeader from "@/components/test-header";
 import { masterAttempts } from "@/lib/pools/remaining";
 
 interface Props {
@@ -31,24 +32,27 @@ export default async function DomainMasterTestPage({ params, searchParams }: Pro
   const attempts = (await masterAttempts(user.id, [spec])).get(spec.key);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-center gap-2 text-xs text-ink-muted mb-8">
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
+      <div className="flex items-center gap-2 text-xs text-ink-muted">
         <Link href={from ? `/learning-paths?custom=${from.id}` : `/learning-paths?path=${spec.path.id}`} className="hover:text-ink">Learning Paths</Link>
         <span>/</span>
         <span className={from ? "text-ink" : meta.text}>{from ? from.name : spec.path.label}</span>
         <span>/</span>
         <span className="text-ink-muted">{title}</span>
       </div>
-      <div className="mb-10">
-        <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-4 ${meta.badge} ${meta.text}`}>
-          {spec.path.label}
-        </div>
-        <h1 className="text-3xl font-bold text-ink mb-2">{title}</h1>
-        <p className="text-ink-muted text-xs">
-          {MASTER_TEST_SIZE} questions across all {spec.topics.length} {spec.domain.name} topics · Answer all questions then submit · New questions each test
-          {attempts && ` · ${attempts.left} of ${attempts.total} tests left`}
-        </p>
-      </div>
+      <TestHeader
+        title={title}
+        kicker={`Master test · ${spec.path.label}`}
+        badge={meta.badge}
+        text={meta.text}
+        iconName={spec.domain.name}
+        chips={[
+          `${MASTER_TEST_SIZE} questions`,
+          `${spec.topics.length} topics`,
+          "New questions each test",
+          ...(attempts ? [`${attempts.left} of ${attempts.total} tests left`] : []),
+        ]}
+      />
       <PoolTest test={{ kind: "master", pathId: spec.path.id, domainSlug: spec.domainSlug, title, customPathId: from?.id }} />
     </div>
   );

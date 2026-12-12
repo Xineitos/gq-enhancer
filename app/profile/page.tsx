@@ -11,6 +11,8 @@ import ProfileAnalytics from "@/components/profile-analytics";
 import TestHistory from "@/components/test-history";
 import { reviewList } from "@/lib/pools/review-list";
 import ToReviewCard from "@/components/to-review-card";
+import AreaDrill from "@/components/area-drill";
+import PanelCard from "@/components/panel-card";
 import { getMasterSpec, masterSpecsForPath, MASTER_TEST_SIZE, type MasterSpec } from "@/lib/pools/master";
 import { masterAttempts } from "@/lib/pools/remaining";
 import { SUBJECTS } from "@/lib/subjects";
@@ -289,42 +291,27 @@ export default async function ProfilePage() {
 
       {/* Topic results — JS */}
       {jsTopics.some((t) => openTopic.has(`javascript/${t.slug}`)) && (
-      <section className="rounded-[22px] border border-line bg-panel p-6">
-        <div className="flex items-baseline justify-between gap-3 mb-4">
-          <h2 className="text-[15px] font-semibold text-ink">JavaScript topics</h2>
-          <span className="text-[12px] text-ink-muted">
-            {jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+      <PanelCard title="JavaScript topics" aside={<span className="text-[12px] text-ink-muted">{jsResults.filter((r) => r.attempts.length > 0 && openTopic.has(`javascript/${r.topic.slug}`)).length} / {jsTopics.filter((t) => openTopic.has(`javascript/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {jsResults.filter(({ topic }) => openTopic.has(`javascript/${topic.slug}`)).map(({ topic, attempts }) => (
             <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/javascript/${topic.slug}/test`} attempts={attempts.length} best={attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null} />
           ))}
         </div>
-      </section>
+      </PanelCard>
       )}
 
       {/* Topic results — React */}
       {reactTopics.some((t) => openTopic.has(`react/${t.slug}`)) && (
-      <section className="rounded-[22px] border border-line bg-panel p-6">
-        <div className="flex items-baseline justify-between gap-3 mb-4">
-          <h2 className="text-[15px] font-semibold text-ink">React topics</h2>
-          <span className="text-[12px] text-ink-muted">
-            {reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
+      <PanelCard title="React topics" aside={<span className="text-[12px] text-ink-muted">{reactResults.filter((r) => r.attempts.length > 0 && openTopic.has(`react/${r.topic.slug}`)).length} / {reactTopics.filter((t) => openTopic.has(`react/${t.slug}`)).length} attempted</span>}>        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
           {reactResults.filter(({ topic }) => openTopic.has(`react/${topic.slug}`)).map(({ topic, attempts }) => (
             <TopicTile key={topic.slug} title={topic.title} testHref={`/topics/react/${topic.slug}/test`} attempts={attempts.length} best={attempts.length ? Math.max(...attempts.map((r) => pct(r.score, r.total))) : null} />
           ))}
         </div>
-      </section>
+      </PanelCard>
       )}
 
       {/* Custom master paths: every topic the student's custom paths cover, attempted or not */}
       {studentCustomPaths.length > 0 && (
-        <section className="rounded-[22px] border border-line bg-panel p-6">
-          <h2 className="text-[15px] font-semibold text-ink mb-3">Custom master path topics</h2>
+        <PanelCard title="Custom master path topics">
           <div className="space-y-4">
             {studentCustomPaths.map((cp) => {
               const sections = customPathTopicSections(cp);
@@ -338,13 +325,17 @@ export default async function ProfilePage() {
                   title={<span className="text-sm font-semibold text-ink">{cp.name}</span>}
                   meta={<span className="text-xs text-ink-soft">{attempted} / {total} attempted</span>}
                 >
-                  <div className="space-y-4 pt-1">
-                    {sections.map(({ spec, areas }) => (
-                      <div key={spec.key}>
-                        <p className="text-xs font-semibold text-ink mb-2">
-                          {spec.domain.name}{" "}
-                          <span className={`font-medium ${SUBJECTS[spec.path.id]?.text ?? "text-ink-muted"}`}>· {spec.path.label}</span>
-                        </p>
+                  <AreaDrill
+                    areas={sections.map(({ spec, areas }) => {
+                      const keys = [...new Set(areas.flatMap((a) => a.topics).map((t) => { const x = topicTarget(spec.path.id, t); return `${x.subject}/${x.slug}`; }))];
+                      const tried = keys.filter((k) => topicMap.has(k)).length;
+                      return {
+                        key: spec.key,
+                        name: `${spec.domain.name} · ${spec.path.label}`,
+                        text: SUBJECTS[spec.path.id]?.text ?? "text-ink",
+                        meta: `${tried} / ${keys.length} attempted`,
+                        bar: keys.length ? Math.round((tried / keys.length) * 100) : 0,
+                        content: (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-2">
                           {areas.flatMap((a) => a.topics).map((t) => {
                             const { subject, slug } = topicTarget(spec.path.id, t);
@@ -360,20 +351,20 @@ export default async function ProfilePage() {
                             );
                           })}
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                        ),
+                      };
+                    })}
+                  />
                 </Collapsible>
               );
             })}
           </div>
-        </section>
+        </PanelCard>
       )}
 
       {/* Topic results — learning paths */}
       {pathCourses.length > 0 && (
-        <section className="rounded-[22px] border border-line bg-panel p-6">
-          <h2 className="text-[15px] font-semibold text-ink mb-3">Learning path topics</h2>
+        <PanelCard title="Learning path topics">
           <div className="space-y-4">
             {pathCourses.map(({ course, groups, viaCustom }) => (
               <Collapsible
@@ -397,7 +388,7 @@ export default async function ProfilePage() {
               </Collapsible>
             ))}
           </div>
-        </section>
+        </PanelCard>
       )}
 
       {/* Full test history (searchable, 20 at a time) */}

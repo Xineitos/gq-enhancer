@@ -4,8 +4,8 @@ import Link from "next/link";
 import UserActions from "./user-actions";
 import DarkModeAccess from "./dark-mode-access";
 import PathAccess from "./path-access";
-import ToReviewCard from "@/components/to-review-card";
-import { reviewList } from "@/lib/pools/review-list";
+import ToReviewCard, { CompletedCard } from "@/components/to-review-card";
+import { completedList, reviewList } from "@/lib/pools/review-list";
 import { pathIcon } from "@/components/topic-icon";
 import { SUBJECTS } from "@/lib/subjects";
 import { learningPaths } from "@/lib/paths/data";
@@ -208,7 +208,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
       </div>
 
       {/* Topics to review — every path the student can see (same card as their profile) */}
-      <ToReviewCard items={reviewList(topicResults, masterResults, visible)} emptyText="Nothing to review — every topic they've tried is at 100%." />
+      <ToReviewCard items={reviewList(topicResults, masterResults, visible)} emptyText="Nothing to review — every topic they've tried is at 100%." admin />
+      <CompletedCard items={completedList(topicResults, masterResults, visible)} />
 
       {/* Custom master paths assigned to this student */}
       <CustomPathProgress

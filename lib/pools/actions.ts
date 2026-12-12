@@ -58,6 +58,14 @@ async function requireUserId(): Promise<string> {
   return user.id;
 }
 
+/** True when any of these questions has been retired since it was drawn. */
+async function hasRetired(admin: ReturnType<typeof createAdminClient>, ids: string[]): Promise<boolean> {
+  if (ids.length === 0) return false;
+  const { data, error } = await admin.from("pool_questions").select("id").in("id", ids).eq("status", "retired").limit(1);
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 0;
+}
+
 async function loadQuestions(
   admin: ReturnType<typeof createAdminClient>,
   ids: string[]
@@ -153,7 +161,13 @@ export async function startTopicTest(subject: string, topicSlug: string, pathId?
       admin.from("user_question_overrides").select("question_id, mode").eq("user_id", userId),
     ]);
     if (openRes.error) throw new Error(openRes.error.message);
-    if (openRes.data) return readyPayload(admin, openRes.data as SessionRow);
+    if (openRes.data) {
+      const open = openRes.data as SessionRow;
+      // An unfinished test drawn before its pool was rewritten would show retired questions: drop it
+      // and draw a fresh one (unsubmitted tests don't count as an attempt or block any questions).
+      if (!(await hasRetired(admin, open.question_ids))) return readyPayload(admin, open);
+      await admin.from("topic_test_sessions").delete().eq("id", open.id).is("submitted_at", null);
+    }
     if (poolRes.error) throw new Error(poolRes.error.message);
     if (historyRes.error) throw new Error(historyRes.error.message);
     if (overridesRes.error) throw new Error(overridesRes.error.message);
@@ -371,7 +385,13 @@ export async function startMasterTest(pathId: string, domainSlug: string): Promi
       admin.from("user_question_overrides").select("question_id").eq("user_id", userId).eq("mode", "block"),
     ]);
     if (openRes.error) throw new Error(openRes.error.message);
-    if (openRes.data) return readyPayload(admin, openRes.data as SessionRow);
+    if (openRes.data) {
+      const open = openRes.data as SessionRow;
+      // An unfinished test drawn before its pool was rewritten would show retired questions: drop it
+      // and draw a fresh one (unsubmitted tests don't count as an attempt or block any questions).
+      if (!(await hasRetired(admin, open.question_ids))) return readyPayload(admin, open);
+      await admin.from("topic_test_sessions").delete().eq("id", open.id).is("submitted_at", null);
+    }
     if (poolRes.error) throw new Error(poolRes.error.message);
     const taken = new Set((historyRes.data ?? []).map((r) => r.question_id as string));
     const blocked = new Set((overridesRes.data ?? []).map((r) => r.question_id as string));

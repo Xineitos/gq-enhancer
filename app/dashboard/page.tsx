@@ -381,8 +381,8 @@ export default async function DashboardPage() {
           <>
           {/* Bento grid: two rows of three tiles (all the dashboard's headline info). */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 xl:auto-rows-[minmax(300px,auto)]">
-            {/* 1 · Path progress — the accent tile */}
-            <section className="rounded-[26px] p-6 flex flex-col bg-neutral-900 text-white dark:bg-neutral-800 border border-transparent dark:border-line">
+            {/* 1 · Path progress — same card as the other tiles, in ink tones */}
+            <section className={`${glass} p-6 flex flex-col text-ink`}>
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-[15px] font-semibold">{current ? "Path progress" : "Get started"}</h2>
                 {current && (
@@ -397,27 +397,44 @@ export default async function DashboardPage() {
                   <div className="relative w-36 h-36 mx-auto my-4">
                     <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden>
                       <circle cx="60" cy="60" r="48" fill="none" strokeWidth="14" stroke="currentColor" className="opacity-15" />
-                      <circle
-                        cx="60"
-                        cy="60"
-                        r="48"
-                        fill="none"
-                        strokeWidth="14"
-                        strokeLinecap="round"
-                        stroke="currentColor"
-                        strokeDasharray={`${(pathPct / 100) * 2 * Math.PI * 48} ${2 * Math.PI * 48}`}
-                      />
+                      {/* In progress (lighter) sits after the topics at 100% (solid), so the ring shows both. */}
+                      {pathStats.tried > 0 && (
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="48"
+                          fill="none"
+                          strokeWidth="14"
+                          stroke="currentColor"
+                          className="opacity-35"
+                          strokeDasharray={`${(pathStats.tried / Math.max(1, pathStats.total)) * 2 * Math.PI * 48} ${2 * Math.PI * 48}`}
+                          strokeDashoffset={-((pathStats.mastered / Math.max(1, pathStats.total)) * 2 * Math.PI * 48)}
+                        />
+                      )}
+                      {pathStats.mastered > 0 && (
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="48"
+                          fill="none"
+                          strokeWidth="14"
+                          stroke="currentColor"
+                          strokeDasharray={`${(pathStats.mastered / Math.max(1, pathStats.total)) * 2 * Math.PI * 48} ${2 * Math.PI * 48}`}
+                        />
+                      )}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
                       <span className="text-[32px] font-bold leading-none tabular-nums">{pathPct}%</span>
-                      <span className="text-[11px] opacity-70 mt-1">at 100%</span>
+                      <span className="text-[11px] opacity-70 mt-1">
+                        {pathStats.mastered} of {pathStats.total} at 100%
+                      </span>
                     </div>
                   </div>
                   <div className="mt-auto space-y-1.5 text-[12px]">
                     {[
                       { label: "Topics at 100%", n: pathStats.mastered, dot: "opacity-100" },
-                      { label: "In progress", n: pathStats.tried, dot: "opacity-60" },
-                      { label: "Not started", n: pathStats.total - pathStats.mastered - pathStats.tried, dot: "opacity-25" },
+                      { label: "In progress", n: pathStats.tried, dot: "opacity-35" },
+                      { label: "Not started", n: pathStats.total - pathStats.mastered - pathStats.tried, dot: "opacity-15" },
                     ].map((r) => (
                       <div key={r.label} className="flex items-center justify-between border-t border-current/15 pt-1.5 first:border-0 first:pt-0">
                         <span className="flex items-center gap-2">
