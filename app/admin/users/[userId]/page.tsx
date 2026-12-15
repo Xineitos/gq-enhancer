@@ -102,9 +102,14 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
   const activityBySession = new Map<string, unknown>();
   let activityTracked = true;
   if (masterSessionIds.length) {
-    const { data: actRows, error: actErr } = await supabase.from("topic_test_sessions").select("id, activity").in("id", masterSessionIds);
+    const { data: actRows, error: actErr } = await supabase
+      .from("topic_test_sessions")
+      .select("id, activity, started_at, submitted_at")
+      .in("id", masterSessionIds);
     if (actErr) activityTracked = false;
-    for (const a of actRows ?? []) activityBySession.set(a.id as string, a.activity);
+    // started/submitted ride along with the activity so Details can show the time spent on the test.
+    for (const a of actRows ?? [])
+      activityBySession.set(a.id as string, { ...((a.activity as object) ?? {}), startedAt: a.started_at, submittedAt: a.submitted_at });
   }
   const queryError = topicError?.message ?? masterError?.message ?? null;
 

@@ -11,12 +11,21 @@ export function activityFlags(a: Partial<TestActivity> | null | undefined): numb
 
 /** True when anything at all was recorded for the attempt (even all zeros). */
 export function activityRecorded(a: Partial<TestActivity> | null | undefined): boolean {
-  return !!a && Object.keys(a).length > 0;
+  return !!a && Object.keys(a).some((k) => k !== "startedAt" && k !== "submittedAt");
 }
 
 function duration(ms: number): string {
   const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+/** Start to submit; null when either time is missing or unreadable. */
+function timeOnTest(a: Partial<TestActivity> | null | undefined): number | null {
+  const start = a?.startedAt ? Date.parse(a.startedAt) : NaN;
+  const end = a?.submittedAt ? Date.parse(a.submittedAt) : NaN;
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null;
 }
 
 const EVENT_LABEL: Record<string, string> = {
@@ -36,7 +45,9 @@ export default function ActivityDetails({ activity: a, tracked }: { activity: Pa
   if (!activityRecorded(a)) {
     return <p className="text-[13px] text-ink-muted">No activity recorded for this attempt. It was taken before tracking was added, or nothing happened during it.</p>;
   }
+  const onTest = timeOnTest(a);
   const stats = [
+    ...(onTest != null ? [{ label: "Time on test", value: duration(onTest), warn: false }] : []),
     { label: "Left the page", value: a?.left ?? 0, warn: (a?.left ?? 0) > 0 },
     { label: "Time away", value: duration(a?.awayMs ?? 0), warn: (a?.awayMs ?? 0) > 0 },
     { label: "Copied", value: a?.copy ?? 0, warn: (a?.copy ?? 0) > 0 },

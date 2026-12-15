@@ -24,9 +24,12 @@ export interface TestActivity {
   rightClick: number;
   screenshot: number;
   events: ActivityEvent[];
+  /** Not stored in activity: the admin page adds the session's started/submitted times for "Time on test". */
+  startedAt?: string | null;
+  submittedAt?: string | null;
 }
 
-export type ActivityDelta = Omit<TestActivity, "events"> & { events: ActivityEvent[] };
+export type ActivityDelta = Omit<TestActivity, "events" | "startedAt" | "submittedAt"> & { events: ActivityEvent[] };
 
 const COUNTS = ["left", "awayMs", "copy", "cut", "paste", "rightClick", "screenshot"] as const;
 const TYPES = new Set<ActivityEvent["type"]>(["left", "back", "copy", "cut", "paste", "rightClick", "screenshot"]);
