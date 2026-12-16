@@ -704,7 +704,10 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
   );
 }
 
-/** "Need more context?" — beginner explanations of terms the concept uses, one open at a time. */
+/**
+ * "Need more context?" — beginner explanations of the terms the concept uses, shown like Examples: one
+ * pill per term and the chosen term's explanation, everyday comparison and example in one panel.
+ */
 function MoreContext({
   items,
   initialOpen,
@@ -717,40 +720,39 @@ function MoreContext({
   onClose: () => void;
 }) {
   const start = initialOpen != null && items[initialOpen] ? initialOpen : null;
-  const [open, setOpen] = useState<number | null>(start);
+  const [at, setAt] = useState(start ?? 0);
   // The entry a "Review this" link pointed at gets a brief highlight.
-  const [flash, setFlash] = useState<number | null>(start);
-  const rows = useRef<(HTMLDivElement | null)[]>([]);
+  const [flash, setFlash] = useState(start != null);
+  const box = useRef<HTMLDivElement>(null);
 
-  // Arrived from "Review this": bring the open entry into view once the card has settled.
+  // Arrived from "Review this": bring the section into view once the card has settled.
   useEffect(() => {
     if (start == null) return;
     const t = window.setTimeout(() => {
-      const row = rows.current[start];
-      if (row) scrollToY(Math.max(0, scrollYOf(row) - scrollGap() - 24), true);
+      if (box.current) scrollToY(Math.max(0, scrollYOf(box.current) - scrollGap() - 24), true);
     }, 450);
-    const off = window.setTimeout(() => setFlash(null), 2600);
+    const off = window.setTimeout(() => setFlash(false), 2600);
     return () => {
       window.clearTimeout(t);
       window.clearTimeout(off);
     };
   }, [start]);
 
-  // An underlined term in the lesson text asked to see the full entry (e.g. its code example).
+  // A highlighted term in the lesson text asked to see its full entry (e.g. its code example).
   useEffect(() => {
     const onOpen = (e: Event) => {
       const i = (e as CustomEvent<number>).detail;
       if (typeof i !== "number" || !items[i]) return;
-      setOpen(i);
-      const row = rows.current[i];
-      if (row) scrollToY(Math.max(0, scrollYOf(row) - scrollGap() - 24), true);
+      setAt(i);
+      if (box.current) scrollToY(Math.max(0, scrollYOf(box.current) - scrollGap() - 24), true);
     };
     window.addEventListener(OPEN_CONTEXT_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_CONTEXT_EVENT, onOpen);
   }, [items]);
 
+  const item = items[at];
   return (
-    <div className="mt-8 pt-6 border-t border-line">
+    <div ref={box} className="mt-8 pt-6 border-t border-line">
       <div className="flex items-start justify-between gap-3">
         <div>
           {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
@@ -772,45 +774,51 @@ function MoreContext({
           </svg>
         </button>
       </div>
-      <div className="mt-3 divide-y divide-line rounded-card border border-line overflow-hidden">
-        {items.map((item, i) => {
-          const on = open === i;
-          return (
-            <div key={i} ref={(el) => { rows.current[i] = el; }} className={`transition-colors duration-700 ${flash === i ? "bg-tint" : ""}`}>
-              <button
-                type="button"
-                onClick={() => setOpen(on ? null : i)}
-                aria-expanded={on}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left text-[14px] font-medium text-ink hover:bg-subtle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/20"
-              >
-                <svg viewBox="0 0 16 16" className={`w-3.5 h-3.5 shrink-0 text-ink-muted transition-transform duration-300 ${on ? "rotate-0" : "-rotate-90"}`} aria-hidden>
-                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <Inline text={item.term} />
-              </button>
-              <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} inert={!on}>
-                <div className="overflow-hidden">
-                  <div className="px-4 pb-4 pl-[42px] space-y-3">
-                    <Rich text={item.explain} />
-                    {item.analogy && (
-                      <div className="rounded-control border border-warning/25 bg-warning-tint px-3.5 py-2.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-warning mb-1">In real life</p>
-                        <Rich text={item.analogy} />
-                      </div>
-                    )}
-                    {item.example && (
-                      <div className="rounded-control border border-line bg-subtle px-3.5 py-2.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">Example</p>
-                        <Rich text={item.example} />
-                      </div>
-                    )}
-                    {item.code && <ContextCode code={item.code} />}
-                  </div>
-                </div>
-              </div>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Terms">
+        {items.map((x, i) => (
+          <button
+            key={i}
+            type="button"
+            role="tab"
+            aria-selected={i === at}
+            onClick={() => setAt(i)}
+            className={`h-8 px-3.5 rounded-full border text-[12px] font-medium transition-colors ${
+              i === at ? "border-primary/40 bg-tint text-primary" : "border-line text-ink-muted hover:text-ink hover:bg-subtle"
+            }`}
+          >
+            <Inline text={x.term} />
+          </button>
+        ))}
+      </div>
+      <div key={at} className={`mt-3 rounded-card border border-line overflow-hidden lesson-rise transition-colors duration-700 ${flash ? "ring-2 ring-primary/20" : ""}`}>
+        {/* The term in plain words, then an everyday comparison, then an example. */}
+        <div className="px-4 py-3.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">What it means</p>
+          <Rich text={item.explain} />
+        </div>
+        {item.analogy && (
+          <div className="flex gap-3 px-4 py-3.5 bg-warning-tint border-y border-warning/20">
+            <svg viewBox="0 0 24 24" className="w-4 h-4 mt-[3px] shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-warning mb-0.5">In real life</p>
+              <Rich text={item.analogy} />
             </div>
-          );
-        })}
+          </div>
+        )}
+        {item.code ? (
+          <div className={`p-3 ${item.analogy ? "" : "border-t border-line"}`}>
+            <p className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">In code</p>
+            <ContextCode code={item.code} />
+          </div>
+        ) : item.example ? (
+          <div className={`px-4 py-3.5 bg-subtle ${item.analogy ? "" : "border-t border-line"}`}>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">Example</p>
+            <Rich text={item.example} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
