@@ -3,6 +3,9 @@ import CodeCard from "@/components/code-card";
 import CodePlayground from "@/components/code-playground";
 import { detectLang } from "@/lib/code-lang";
 import type { Lesson } from "@/lib/lessons/types";
+import type { ConceptExtra } from "@/lib/lessons/extras";
+import { termAliases, termRegex } from "@/lib/lessons/term-match";
+import ContextTerm from "@/components/context-term";
 
 // Lessons are stored as plain paragraphs. This renderer adds structure so they read easily:
 //   - "Why should you know this?" use cases become a numbered list
@@ -33,7 +36,62 @@ const CODE_TOKEN = new RegExp(
 );
 const NOT_CODE = new Set(["e.g", "i.e", "etc", "vs"]);
 
-function formatInline(text: string, keyPrefix: string): ReactNode[] {
+/* ---------------------------------------------------------------- context terms ------------- */
+
+// The section's "Need more context?" terms. The first place each one appears in the text is
+// underlined and opens its explanation in a pop-over (components/context-term.tsx). `used` fills
+// up as the section renders top to bottom, so each term is linked once.
+type ContextItem = NonNullable<ConceptExtra["context"]>[number];
+interface Terms {
+  list: { item: ContextItem; index: number; re: RegExp; aliases: Set<string> }[];
+  used: Set<number>;
+}
+
+function sectionTerms(items: ConceptExtra["context"]): Terms | undefined {
+  const list = (items ?? []).flatMap((item, index) => {
+    const re = termRegex(item.term);
+    return re ? [{ item, index, re, aliases: new Set(termAliases(item.term).map((a) => a.toLowerCase())) }] : [];
+  });
+  return list.length ? { list, used: new Set() } : undefined;
+}
+
+/** Plain text with the first unlinked occurrence of each term wrapped in a pop-over link. */
+function linkTerms(text: string, keyPrefix: string, terms?: Terms): ReactNode[] {
+  if (!terms || !text) return [text];
+  const out: ReactNode[] = [];
+  let rest = text;
+  let n = 0;
+  for (;;) {
+    let best: { at: number; len: number; t: Terms["list"][number] } | null = null;
+    for (const t of terms.list) {
+      if (terms.used.has(t.index)) continue;
+      const m = t.re.exec(rest);
+      // Earliest match wins; on a tie the longer one ("event loop" over "event").
+      if (m && (!best || m.index < best.at || (m.index === best.at && m[0].length > best.len))) best = { at: m.index, len: m[0].length, t };
+    }
+    if (!best) break;
+    terms.used.add(best.t.index);
+    if (best.at > 0) out.push(rest.slice(0, best.at));
+    out.push(
+      <ContextTerm key={`${keyPrefix}-k${n++}`} item={best.t.item} index={best.t.index}>
+        {rest.slice(best.at, best.at + best.len)}
+      </ContextTerm>
+    );
+    rest = rest.slice(best.at + best.len);
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+/** A code chip whose text is exactly an unlinked term (ignoring case and a trailing "()"). */
+function takeCodeTerm(code: string, terms: Terms) {
+  const c = code.toLowerCase();
+  const t = terms.list.find((x) => !terms.used.has(x.index) && (x.aliases.has(c) || x.aliases.has(c.replace(/\(\)$/, ""))));
+  if (t) terms.used.add(t.index);
+  return t;
+}
+
+function formatInline(text: string, keyPrefix: string, terms?: Terms): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let i = 0;
@@ -41,16 +99,28 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
     const token = m[0];
     const start = m.index!;
     if (NOT_CODE.has(token.replace(/\.$/, ""))) continue;
-    if (start > last) out.push(text.slice(last, start));
+    if (start > last) out.push(...linkTerms(text.slice(last, start), `${keyPrefix}-t${i}`, terms));
     const shown = token.startsWith("`") ? token.slice(1, -1) : token;
-    out.push(
-      <code key={`${keyPrefix}-c${i++}`} className="font-mono text-[0.92em] text-primary bg-tint rounded-xs px-1 py-px">
+    const chip = (
+      <code key={`${keyPrefix}-c${i}`} className="font-mono text-[0.92em] text-primary bg-tint rounded-xs px-1 py-px">
         {shown}
       </code>
     );
+    // A code word that is itself a context term (`DIVIDE`, `useEffect`) opens its explanation too.
+    const t = terms && takeCodeTerm(shown, terms);
+    out.push(
+      t ? (
+        <ContextTerm key={`${keyPrefix}-c${i}`} item={t.item} index={t.index}>
+          {chip}
+        </ContextTerm>
+      ) : (
+        chip
+      )
+    );
+    i++;
     last = start + token.length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(...linkTerms(text.slice(last), `${keyPrefix}-t${i}`, terms));
   return out;
 }
 
@@ -68,26 +138,26 @@ const CALLOUT = /^(The fix|Fix|Tip|Rule of thumb|Remember|Key point|Key takeaway
 // "'Term': definition" or "Term Name: definition" at the start of a sentence (short term only).
 const TERM = /^('[^']{1,40}'|"[^"]{1,40}"|[A-Z][\w/&()-]*(?: [\w/&()-]+){0,3}):\s+/;
 
-function Sentence({ text, k }: { text: string; k: string }) {
+function Sentence({ text, k, terms }: { text: string; k: string; terms?: Terms }) {
   const term = !CALLOUT.test(text) ? text.match(TERM) : null;
   if (term) {
     return (
       <>
-        <strong className="font-bold text-ink">{term[1]}:</strong> {formatInline(text.slice(term[0].length), k)}
+        <strong className="font-bold text-ink">{term[1]}:</strong> {formatInline(text.slice(term[0].length), k, terms)}
       </>
     );
   }
-  return <>{formatInline(text, k)}</>;
+  return <>{formatInline(text, k, terms)}</>;
 }
 
 /** List item: a short name before a dash ("Test Planning — define scope…") is bolded. */
-function ListItem({ text, k }: { text: string; k: string }) {
+function ListItem({ text, k, terms }: { text: string; k: string; terms?: Terms }) {
   // Q&A item: "Question? Answer…" — bold the question.
   const q = text.match(/^([^?]{8,160}\?)\s+(?=\S)/);
   if (q) {
     return (
       <>
-        <strong className="font-bold text-ink">{formatInline(q[1], `${k}-q`)}</strong> {formatInline(text.slice(q[0].length), k)}
+        <strong className="font-bold text-ink">{formatInline(q[1], `${k}-q`, terms)}</strong> {formatInline(text.slice(q[0].length), k, terms)}
       </>
     );
   }
@@ -95,11 +165,11 @@ function ListItem({ text, k }: { text: string; k: string }) {
   if (m && m[1].split(" ").length <= 5) {
     return (
       <>
-        <strong className="font-bold text-ink">{m[1]}</strong> — {formatInline(text.slice(m[0].length), k)}
+        <strong className="font-bold text-ink">{m[1]}</strong> — {formatInline(text.slice(m[0].length), k, terms)}
       </>
     );
   }
-  return <Sentence text={text} k={k} />;
+  return <Sentence text={text} k={k} terms={terms} />;
 }
 
 /* ---------------------------------------------------------------- blocks ---------------------- */
@@ -176,7 +246,7 @@ function toBlocks(text: string): Block[] {
   return blocks;
 }
 
-function Prose({ text, k }: { text: string; k: string }) {
+function Prose({ text, k, terms }: { text: string; k: string; terms?: Terms }) {
   const blocks = toBlocks(text);
   return (
     <div className="space-y-3">
@@ -189,7 +259,7 @@ function Prose({ text, k }: { text: string; k: string }) {
                 {b.sentences.map((s, j) => (
                   <span key={j}>
                     {j > 0 && " "}
-                    <Sentence text={s} k={`${key}-${j}`} />
+                    <Sentence text={s} k={`${key}-${j}`} terms={terms} />
                   </span>
                 ))}
               </p>
@@ -201,7 +271,7 @@ function Prose({ text, k }: { text: string; k: string }) {
             <div key={key} className="space-y-2.5">
               {b.intro && (
                 <p className="text-ink text-sm leading-relaxed">
-                  <Sentence text={b.intro} k={`${key}-intro`} />
+                  <Sentence text={b.intro} k={`${key}-intro`} terms={terms} />
                 </p>
               )}
               <ol className="space-y-2">
@@ -214,14 +284,14 @@ function Prose({ text, k }: { text: string; k: string }) {
                       {j + 1}
                     </span>
                     <p className="text-ink text-sm leading-relaxed min-w-0">
-                      <ListItem text={item} k={`${key}-${j}`} />
+                      <ListItem text={item} k={`${key}-${j}`} terms={terms} />
                     </p>
                   </li>
                 ))}
               </ol>
               {b.outro && (
                 <p className="text-ink text-sm leading-relaxed">
-                  <Sentence text={b.outro} k={`${key}-outro`} />
+                  <Sentence text={b.outro} k={`${key}-outro`} terms={terms} />
                 </p>
               )}
             </div>
@@ -232,7 +302,7 @@ function Prose({ text, k }: { text: string; k: string }) {
             {b.sentences.map((s, j) => (
               <span key={j}>
                 {j > 0 && " "}
-                <Sentence text={s} k={`${key}-${j}`} />
+                <Sentence text={s} k={`${key}-${j}`} terms={terms} />
               </span>
             ))}
           </p>
@@ -264,13 +334,13 @@ function splitUseCases(content: string) {
   return { intro, cases, closing };
 }
 
-function SectionText({ content, k }: { content: string; k: string }) {
+function SectionText({ content, k, terms }: { content: string; k: string; terms?: Terms }) {
   const split = splitUseCases(content);
-  if (!split) return <Prose text={content} k={k} />;
+  if (!split) return <Prose text={content} k={k} terms={terms} />;
 
   return (
     <div className="space-y-4">
-      {split.intro && <Prose text={split.intro} k={`${k}-intro`} />}
+      {split.intro && <Prose text={split.intro} k={`${k}-intro`} terms={terms} />}
       <ol className="space-y-2.5">
         {split.cases.map((c, i) => (
           <li key={i} className="flex gap-3 bg-panel border border-line rounded-card px-4 py-3">
@@ -282,12 +352,12 @@ function SectionText({ content, k }: { content: string; k: string }) {
             </span>
             <div className="min-w-0">
               <p className="eyebrow mb-0.5">Use case {i + 1}</p>
-              <p className="text-ink text-sm leading-relaxed">{formatInline(c, `${k}-uc${i}`)}</p>
+              <p className="text-ink text-sm leading-relaxed">{formatInline(c, `${k}-uc${i}`, terms)}</p>
             </div>
           </li>
         ))}
       </ol>
-      {split.closing && <p className="text-ink-muted text-sm leading-relaxed">{formatInline(split.closing, `${k}-close`)}</p>}
+      {split.closing && <p className="text-ink-muted text-sm leading-relaxed">{formatInline(split.closing, `${k}-close`, terms)}</p>}
     </div>
   );
 }
@@ -317,13 +387,13 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
 }
 
 /** The lesson as separate steps (heading + rendered body) for the one-section-at-a-time view. */
-export function lessonSteps(lesson: Lesson): { heading: string; body: ReactNode }[] {
+export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading: string; body: ReactNode }[] {
   return lesson.sections.map((section, i) => ({
     heading: section.heading,
-    // Explanation, then the code underneath, both full width.
+    // Explanation, then the code underneath, both full width. Context terms are underlined in the text.
     body: (
       <div className="text-[15px] space-y-6">
-        <SectionText content={section.content} k={`s${i}`} />
+        <SectionText content={section.content} k={`s${i}`} terms={sectionTerms(extras?.[i]?.context)} />
         {section.code && (
           <div className="min-w-0">
             <LessonCode code={section.code} />

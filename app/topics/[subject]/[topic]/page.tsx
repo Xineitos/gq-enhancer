@@ -102,7 +102,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
             </div>
           </>
         }
-        steps={lessonSteps(lesson)}
+        steps={lessonSteps(lesson, extras)}
         testHref={hasTest ? `/topics/${subject}/${topicSlug}/test${query}` : undefined}
         backHref={custom ? `/learning-paths?custom=${custom.id}&tab=topics` : pathId ? `/learning-paths?path=${pathId}` : meta.sectionHref}
         backLabel={`← Back to ${custom ? custom.name : pathId ? SUBJECTS[pathId as PathId].label : meta.sectionLabel}`}
