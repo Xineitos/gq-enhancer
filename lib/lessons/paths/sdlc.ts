@@ -381,7 +381,7 @@ export const sdlcLessons: Lesson[] = [
       },
       {
         "heading": "CI/CD and quality gates",
-        "content": "Continuous integration builds and tests every change automatically, so a problem is caught while the change is small and fresh. Continuous delivery keeps the software always releasable and automates deployment, so releasing is a routine step rather than a risky manual procedure. Quality gates stop a release if checks such as tests or security scans fail. Because the gate is a rule, deadline pressure can't talk anyone into shipping a known problem."
+        "content": "Continuous integration builds and tests every change automatically, so a problem is caught while the change is small and fresh. Continuous delivery keeps the software always releasable and automates the steps up to production, so releasing is a routine, one-click step rather than a risky manual procedure. (Continuous deployment goes one step further and releases every passing change to production automatically.) Quality gates stop a release if checks such as tests or security scans fail. Because the gate is a rule, deadline pressure can't talk anyone into shipping a known problem."
       },
       {
         "heading": "Release strategies and feature flags",

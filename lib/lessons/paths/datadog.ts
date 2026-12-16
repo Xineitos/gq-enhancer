@@ -17,7 +17,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "What you need",
-        "content": "A Datadog account (14-day free trial), an AWS account (the free tier covers most labs), an optional GCP account (only for the GCP module; new users get $300 credit), a laptop with a terminal, Java 17+ and Maven for the APM, profiler and custom metric labs, Docker and kind or minikube for Kubernetes labs, and a GitHub account for the CI/CD and AIOps labs."
+        "content": "A Datadog account (14-day free trial), an AWS account (free-tier credits or free-tier-eligible instances cover most labs; what's included depends on when your account was created, so check the AWS Free Tier page), an optional GCP account (only for the GCP module; new users get $300 credit), a laptop with a terminal, Java 17+ and Maven for the APM, profiler and custom metric labs, Docker and kind or minikube for Kubernetes labs, and a GitHub account for the CI/CD and AIOps labs."
       },
       {
         "heading": "Words you will see everywhere",
@@ -516,7 +516,7 @@ export const datadogLessons: Lesson[] = [
       },
       {
         "heading": "Cost-saving tips: AWS and GCP",
-        "content": "Use one t3.small (or a free-tier t3.micro for non-Java labs) and stop it when you are not studying; stopped instances only cost for disk. Set an AWS Budget alert and a GCP budget alert at $5 on day one. Run Kubernetes labs locally with kind or minikube instead of EKS or GKE (EKS control planes cost about $0.10 per hour even when idle, and on both you also pay for the worker VMs). Skip CloudWatch Metric Streams in labs. In the final week, delete the Forwarder Lambda, log subscriptions, the CloudFormation stack and test VMs."
+        "content": "Use one t3.small (or a free-tier-eligible micro instance, such as t3.micro or t2.micro depending on your region and account, for non-Java labs) and stop it when you are not studying; stopped instances only cost for disk. Set an AWS Budget alert and a GCP budget alert at $5 on day one. Run Kubernetes labs locally with kind or minikube instead of EKS or GKE (EKS control planes cost about $0.10 per hour even when idle, and on both you also pay for the worker VMs). Skip CloudWatch Metric Streams in labs. In the final week, delete the Forwarder Lambda, log subscriptions, the CloudFormation stack and test VMs."
       },
       {
         "heading": "Good habits at work",

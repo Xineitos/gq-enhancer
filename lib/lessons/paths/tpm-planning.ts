@@ -207,7 +207,7 @@ EMV = 0.30 × 50,000 = $15,000  → helps size the contingency reserve`,
       {
         heading: "Response Strategies",
         content:
-          "For threats: Avoid (change the plan to eliminate the risk — e.g. use a proven library instead of a beta one), Mitigate (reduce likelihood or impact — prototypes, extra testing, redundancy), Transfer (shift impact to a third party — insurance, fixed-price contracts, SLAs with penalties), Accept (acknowledge it; active acceptance sets aside a contingency reserve, passive does nothing), and Escalate (outside the project's authority). For opportunities: Exploit, Enhance, Share, Accept. Contingency plans define what to do if the risk occurs; triggers define when to act.",
+          "For threats: Avoid (change the plan to eliminate the risk — e.g. use a proven library instead of a beta one), Mitigate (reduce likelihood or impact — prototypes, extra testing, redundancy), Transfer (shift impact to a third party — insurance, fixed-price contracts, SLAs with penalties), Accept (acknowledge it; active acceptance sets aside a contingency reserve, passive does nothing), and Escalate (outside the project's authority). For opportunities: Exploit, Enhance, Share, Accept, and Escalate (when the opportunity is outside the project's authority). Contingency plans define what to do if the risk occurs; triggers define when to act.",
       },
       {
         heading: "Monitoring and Communicating",

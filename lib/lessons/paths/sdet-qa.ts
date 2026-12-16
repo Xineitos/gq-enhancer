@@ -280,7 +280,7 @@ Severity: Major   Priority: High   Evidence: cart.png, network.har`,
       {
         heading: "Two-Value vs Three-Value BVA",
         content:
-          "Two-value (2-point) BVA tests each boundary and its nearest neighbour in the adjacent partition: for 18–65 → 17, 18, 65, 66. Three-value (3-point) BVA tests each boundary plus the values just below and just above it: 17, 18, 19 and 64, 65, 66. Three-value is more thorough and catches mistakes like == instead of >=: code that checks age == 18 gives the right answer for 17 and 18, and only 19 shows it wrongly rejects valid ages.",
+          "Two-value (2-point) BVA tests each boundary and its nearest neighbour in the adjacent partition: for 18–65 → 17, 18, 65, 66. Three-value (3-point) BVA tests each boundary plus the values just below and just above it: 17, 18, 19 and 64, 65, 66. Three-value is more thorough and catches mistakes like == instead of >= right at the boundary: if the lower check is written as age == 18, the lower-boundary tests 17 and 18 still give the right answers, and only 19 shows that valid ages are wrongly rejected. (Two-value BVA may still trip over the bug elsewhere, for example at 65, but not where it was made.)",
         code: `Valid range 18–65 (integers)
 2-value BVA: 17 | 18 ... 65 | 66            → 4 tests
 3-value BVA: 17 18 19 ... 64 65 66          → 6 tests`,

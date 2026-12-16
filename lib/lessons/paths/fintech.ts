@@ -245,7 +245,7 @@ export const fintechLessons: Lesson[] = [
       },
       {
         "heading": "Batch versus real-time, push versus pull",
-        "content": "Batch processing collects many payments and processes them together at set times, which is efficient but slower. Real-time processing handles each payment as it arrives. A push payment is initiated by the payer, such as a bank transfer. A pull payment is initiated by the payee with the payer's authority, such as a direct debit or an ACH debit."
+        "content": "Batch processing collects many payments and processes them together at set times, which is efficient but slower. Real-time processing handles each payment as it arrives. A push payment is initiated by the payer, such as a bank transfer. A pull payment is initiated by the payee with the payer's authority, such as a direct debit or an ACH debit. A card purchase is also a pull: the merchant requests the money, using the authority you give by paying with your card."
       },
       {
         "heading": "Gross versus net settlement",

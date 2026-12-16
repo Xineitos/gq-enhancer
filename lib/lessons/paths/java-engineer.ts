@@ -331,7 +331,7 @@ Account a = new Account("Ana");
       {
         heading: "Inheritance and super",
         content:
-          "A class extends one parent class (Java has single inheritance for classes) and inherits its non-private members. A subclass constructor always calls a parent constructor first — either explicitly with super(...) as the very first line, or implicitly with super() if you leave it out. If the parent has no no-arg constructor, the subclass must call super(...) explicitly or it won't compile. super.method() calls the parent's version of an overridden method.",
+          "A class extends one parent class (Java has single inheritance for classes) and inherits its non-private members. A subclass constructor always calls a parent constructor first — either explicitly with super(...), or implicitly with super() if you leave it out. Traditionally super(...) must be the very first statement; Java 25's flexible constructor bodies relax this so simple checks that don't touch this may come before it. If the parent has no no-arg constructor, the subclass must call super(...) explicitly or it won't compile. super.method() calls the parent's version of an overridden method.",
         code: `class Animal {
     protected String name;
 
@@ -346,7 +346,7 @@ Account a = new Account("Ana");
 
 class Dog extends Animal {
     Dog(String name) {
-        super(name);                  // must be the first statement
+        super(name);                  // first statement (Java 25 allows simple checks before it)
     }
 
     @Override

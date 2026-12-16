@@ -270,7 +270,8 @@ public class CartSummaryViewComponent : ViewComponent
 </form>
 
 <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
-<!-- renders: <a href="/products/42">Headphones</a> -->
+<!-- default route {controller}/{action}/{id?} renders: <a href="/Products/Details/42">Headphones</a> -->
+<!-- (with [HttpGet("products/{id:int}")] on Details it would render /products/42) -->
 
 [HtmlTargetElement("email")]
 public class EmailTagHelper : TagHelper
@@ -430,6 +431,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();`,
 }
 
 builder.Services.AddControllersWithViews(o => o.Filters.Add<TimingFilter>());   // global
+builder.Services.AddScoped<TimingFilter>();   // [ServiceFilter] resolves it from DI, so register it
 
 [ServiceFilter(typeof(TimingFilter))]   // per controller/action, resolved from DI
 public class ReportsController : Controller { }`,
@@ -523,7 +525,7 @@ return RedirectToAction("Index", "Dashboard", new { area = "Admin" });`,
       {
         heading: "Common Traps",
         content:
-          "Forgetting the [Area] attribute, so the controller isn't found under the area's routes or its views aren't located. Adding the area route after the default route, so the default route matches first — /Admin/Products is then read as controller Admin, action Products, and returns 404. Links that drop or wrongly keep the area point at the wrong controller and 404 — always set asp-area explicitly when crossing areas. Assuming an area is secured just because it's called Admin — apply [Authorize] to its controllers.",
+          "Forgetting the [Area] attribute, so the controller isn't found under the area's routes or its views aren't located. Adding the area route after the default route: Microsoft recommends registering the more specific area route first. Endpoint routing only matches controllers and actions that exist, so a stray /Admin/Products usually still reaches the area, but the order matters for link generation, where URLs built without the area pattern can point at the wrong place. Links that drop or wrongly keep the area point at the wrong controller and 404 — always set asp-area explicitly when crossing areas. Assuming an area is secured just because it's called Admin — apply [Authorize] to its controllers.",
       },
     ],
   },
@@ -555,7 +557,7 @@ public class OrdersController : Controller
       {
         heading: "The Three Lifetimes",
         content:
-          "Transient: a new instance every time it's requested — for lightweight, stateless services. Scoped: one instance per scope, which in ASP.NET Core means one per HTTP request — the right choice for DbContext and units of work. Singleton: one instance for the whole application lifetime — for stateless or thread-safe shared services such as caches, configuration wrappers and HttpClient factories. Singletons must be thread-safe because every request uses them at once.",
+          "Transient: a new instance every time it's requested — for lightweight, stateless services. Scoped: one instance per scope, which in ASP.NET Core means one per HTTP request — the right choice for DbContext and units of work. Singleton: one instance for the whole application lifetime — for stateless or thread-safe shared services such as caches, configuration wrappers and IHttpClientFactory itself (the typed clients you register with AddHttpClient are transient). Singletons must be thread-safe because every request uses them at once.",
         code: `// Within one request:
 //   transient → two injections = two different instances
 //   scoped    → two injections = the same instance

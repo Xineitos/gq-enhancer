@@ -255,7 +255,7 @@ export const messagingLessons: Lesson[] = [
       },
       {
         "heading": "Consuming Kafka messages",
-        "content": "Start the console consumer. --from-beginning reads all retained messages in the topic, not just new ones. Without it, a new consumer starts at the end of each partition, so events produced before it started never appear and a working topic looks empty. Unless you pass --group, the console consumer joins a new temporary consumer group on each run, with no saved offsets, which is why --from-beginning works every time. Records from different partitions may print in a different order from the one they were produced in.",
+        "content": "Start the console consumer. --from-beginning reads all retained messages in the topic, not just new ones. Without it, a new consumer starts at the end of each partition, so events produced before it started never appear and a working topic looks empty. Unless you pass --group, the console consumer joins a new temporary consumer group on each run, with no saved offsets, so --from-beginning works every time. With a named group, as in the example below, --from-beginning only applies the first time: the group then saves its position, and a rerun with the same group shows only new events. To read everything again, use a new group name or reset the group's offsets (kafka-consumer-groups.sh --reset-offsets --to-earliest). Records from different partitions may print in a different order from the one they were produced in.",
         "code": "kafka-console-consumer.sh \\\n  --bootstrap-server localhost:9092 \\\n  --topic orders \\\n  --group order-readers \\\n  --from-beginning"
       },
       {
@@ -331,7 +331,7 @@ export const messagingLessons: Lesson[] = [
       },
       {
         "heading": "Lab model answer",
-        "content": "Persistent messages wait on the queue (non-persistent ones can be lost if the broker restarts); rising queue depth (or consumer lag in Kafka) shows the build-up; at capacity, new puts fail with a queue-full error (IBM MQ reason code 2053) or are redirected, for example to a dead-letter queue, depending on configuration (Kafka has no queue-full state: instead retention deletes the oldest events, read or not); falling depth and messages being processed show recovery; and for repeated failures you check the payload and errors, use limited retries, and move bad messages to the dead-letter queue for investigation."
+        "content": "Persistent messages wait on the queue (non-persistent ones can be lost if the broker restarts); rising queue depth (or consumer lag in Kafka) shows the build-up; at capacity, an application's put fails with a queue-full error (IBM MQ reason code 2053), while messages arriving over a channel from another queue manager are sent to the dead-letter queue instead (Kafka has no queue-full state: instead retention deletes the oldest events, read or not); falling depth and messages being processed show recovery; and for repeated failures you check the payload and errors, use limited retries, and move bad messages to the dead-letter queue for investigation."
       }
     ]
   },

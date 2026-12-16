@@ -445,7 +445,7 @@ try {
       },
       {
         heading: "throw Can Throw Any Value — Always Check instanceof",
-        content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Reading .message on a thrown string or number just gives undefined, so your log or error message shows \"undefined\" instead of the real problem (and if someone threw null, reading .message throws a fresh TypeError). The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript enforces this by typing the catch variable as unknown rather than Error, which forces you to narrow the type before using it.",
+        content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Reading .message on a thrown string or number just gives undefined, so your log or error message shows \"undefined\" instead of the real problem (and if someone threw null, reading .message throws a fresh TypeError). The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript in strict mode (the useUnknownInCatchVariables setting, part of strict) types the catch variable as unknown rather than any, which forces you to narrow the type before using it.",
         code: `// You can throw anything — not just Errors
 throw "something went wrong";
 throw 404;
@@ -877,7 +877,7 @@ obj.a = 2; // OK — object content can change`,
       },
       {
         heading: "Hoisting",
-        content: "Function declarations are fully hoisted — you can call them before their definition. var declarations are hoisted as undefined. let/const declarations are hoisted but sit in the Temporal Dead Zone (TDZ) until the declaration line is reached. Function expressions are NOT fully hoisted.",
+        content: "Function declarations are fully hoisted — you can call them before their definition. var declarations are hoisted as undefined. let/const declarations are hoisted but sit in the Temporal Dead Zone (TDZ) until the declaration line is reached. Function expressions are NOT fully hoisted: only the variable is. With var, calling the function before its line gives a TypeError (the variable is still undefined); with let or const it's a ReferenceError (TDZ).",
         code: `greet(); // works — fully hoisted
 function greet() { console.log("Hello"); }
 
@@ -885,7 +885,10 @@ console.log(a); // undefined — hoisted as undefined
 var a = 1;
 
 // sayHi(); // TypeError — not a function yet
-var sayHi = function() { console.log("Hi"); };`,
+var sayHi = function() { console.log("Hi"); };
+
+// sayBye(); // ReferenceError — let/const are in the TDZ
+const sayBye = function() { console.log("Bye"); };`,
       },
       {
         heading: "Closures",
@@ -947,7 +950,8 @@ class Timer {
 
 // No arguments object — use rest instead
 const noArgs = (...args) => args; // correct
-// const bad = () => arguments;  // ReferenceError
+// const bad = () => arguments;  // ReferenceError at the top level of a module;
+//                                  // inside a normal function it would use that function's arguments
 
 // Cannot be a constructor
 const Obj = () => {};
@@ -1109,7 +1113,9 @@ console.log(total); // 35 — not a string!
 // A tag that sanitizes HTML
 function safe(strings, ...values) {
   return strings.reduce((result, str, i) => {
-    const val = String(values[i] ?? "").replace(/</g, "&lt;");
+    const val = String(values[i] ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;"); // escape all five HTML characters
     return result + str + val;
   }, "");
 }`,

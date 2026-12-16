@@ -456,7 +456,7 @@ RETURN DIVIDE(Current - LastYear, LastYear)`,
       {
         heading: "Performance and Common Traps",
         content:
-          "Prefer simple column filters in CALCULATE (Table[Col] = \"x\") over FILTER on an entire table, which iterates every row and gets slow on large tables. Use measures instead of calculated columns for aggregations to save memory. Traps: using SUM on a calculated column that should have been a measure, expecting row context to filter related tables without CALCULATE, using / instead of DIVIDE (a zero or blank denominator shows Infinity or NaN in the visual), and time intelligence silently returning blanks because the Date table has gaps or isn't marked.",
+          "Prefer simple column filters in CALCULATE (Table[Col] = \"x\") over FILTER on an entire table, which iterates every row and gets slow on large tables. Use measures instead of calculated columns for aggregations to save memory. Traps: using SUM on a calculated column that should have been a measure, expecting row context to filter related tables without CALCULATE, using / instead of DIVIDE (dividing by zero or a blank shows Infinity, and 0 ÷ 0 shows NaN, in the visual; DIVIDE returns blank or your alternate result instead), and time intelligence silently returning blanks because the Date table has gaps or isn't marked.",
       },
     ],
   },

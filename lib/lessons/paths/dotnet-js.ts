@@ -18,11 +18,11 @@ export const dotnetJsLessons: Lesson[] = [
         code: `let email = "  Ana@Example.com ";
 email.trim();                 // returns a new string — email is unchanged
 email = email.trim().toLowerCase();
-console.log(email);           // "ana@example.com"
+console.log(email);           // ana@example.com
 
 const s = "hello";
 s[0] = "H";                   // ignored in sloppy mode; TypeError in strict mode (modules, classes)
-console.log(s);               // "hello"`,
+console.log(s);               // hello`,
       },
       {
         heading: "Core String Methods",
@@ -204,7 +204,7 @@ const user = {
   friends: ["Ben"],
   list() {
     return this.friends.map(function (f) {
-      return \`\${this.name} knows \${f}\`;   // ✗ this is undefined in this inner function
+      return \`\${this.name} knows \${f}\`;   // ✗ this is undefined here in strict mode (the global object otherwise) — not user
     });
   },
 };`,

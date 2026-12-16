@@ -316,7 +316,7 @@ function Component({ show }) {
       },
       {
         heading: "What e.preventDefault() Actually Stops",
-        content: "Browsers have built-in default behaviors for many events that existed before JavaScript frameworks. The most important for React: form submission — the browser serializes all form fields into a URL query string and navigates to a new page, causing a full reload and wiping all state. e.preventDefault() stops this navigation so you can handle the data in JavaScript yourself. Other common defaults you may need to prevent: clicking a link navigates to its href (prevent when using a client-side router), pressing Enter in a text input inside a form triggers submission, and right-clicking opens a browser context menu. preventDefault stops the browser's built-in reaction — your own handler still runs normally.",
+        content: "Browsers have built-in default behaviors for many events that existed before JavaScript frameworks. The most important for React: form submission — the browser sends all form fields to the server (in the URL query string for the default GET method, or in the request body for POST) and navigates to a new page, causing a full reload and wiping all state. e.preventDefault() stops this navigation so you can handle the data in JavaScript yourself. Other common defaults you may need to prevent: clicking a link navigates to its href (prevent when using a client-side router), pressing Enter in a text input inside a form triggers submission, and right-clicking opens a browser context menu. preventDefault stops the browser's built-in reaction — your own handler still runs normally.",
         code: `function LoginForm() {
   const [email, setEmail] = useState("");
 
@@ -583,7 +583,7 @@ function Parent({ userId }) {
       },
       {
         heading: "getDerivedStateFromError vs componentDidCatch",
-        content: "getDerivedStateFromError is a static method called during the render phase — return new state to trigger the fallback render. componentDidCatch is called after the commit phase and is for side effects like logging. Both can be defined on the same boundary.",
+        content: "getDerivedStateFromError is a static method called during the render phase — return new state to trigger the fallback render. componentDidCatch is called during the commit phase, once the fallback is on screen, and is for side effects like logging. Both can be defined on the same boundary.",
         code: `static getDerivedStateFromError(error) {
   // Render phase — return state to show fallback
   return { hasError: true, message: error.message };
@@ -794,14 +794,22 @@ function StopWatch() {
   const intervalRef = useRef(null); // stores the timer ID
 
   function start() {
+    if (intervalRef.current) return; // already running
     intervalRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
   }
 
   function stop() {
     clearInterval(intervalRef.current); // read and clear
+    intervalRef.current = null;
   }
 
-  return <button onClick={elapsed ? stop : start}>{elapsed}s</button>;
+  return (
+    <>
+      <p>{elapsed}s</p>
+      <button onClick={start}>Start</button>
+      <button onClick={stop}>Stop</button>
+    </>
+  );
 }
 
 // USE 3: Tracking the previous value of a prop or state
@@ -893,7 +901,8 @@ const [token, setToken] = useState(
   localStorage.getItem("token") // called on every render
 );
 
-// EFFICIENT — lazy initializer runs exactly once on mount
+// EFFICIENT — lazy initializer runs only on the first render
+// (in development, Strict Mode calls it twice to catch impure code)
 const [token, setToken] = useState(
   () => localStorage.getItem("token") // called once
 );

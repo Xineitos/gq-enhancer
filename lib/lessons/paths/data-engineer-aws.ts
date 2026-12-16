@@ -393,7 +393,7 @@ FROM recent;`,
           "A query is written SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY, but it's evaluated as FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT. That's why a column alias defined in SELECT usually can't be used in WHERE, but can be used in ORDER BY. Traps: = NULL, NOT IN with NULLs, BETWEEN on timestamps (BETWEEN '2026-12-01' AND '2026-12-07' misses most of the 7th — use >= and <), and relying on row order without ORDER BY (the engine may return rows in any order, and it can change between runs).",
         code: `SELECT amount * 1.2 AS gross FROM orders
 WHERE gross > 100;          -- error in PostgreSQL, SQL Server, Athena and most engines:
-                            -- alias not visible in WHERE (a few, such as DuckDB and SQLite, allow it)
+                            -- alias not visible in WHERE (DuckDB and SQLite allow it, so it runs in this app's DuckDB runner)
 -- Repeat the expression, or wrap the query in a CTE`,
       },
     ],

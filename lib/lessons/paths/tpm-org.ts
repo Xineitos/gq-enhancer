@@ -24,7 +24,7 @@ export const tpmOrgLessons: Lesson[] = [
       {
         heading: "Conway's Law and Team Design",
         content:
-          "Conway's Law: systems mirror the communication structures of the organisations that build them. If three teams build a compiler, you get a three-pass compiler. The Inverse Conway Manoeuvre shapes team structure to produce the desired architecture. Team Topologies describes stream-aligned teams (deliver end-to-end value), platform teams (internal services), enabling teams (coach and upskill) and complicated-subsystem teams (deep specialisms), plus interaction modes: collaboration, X-as-a-service and facilitating.",
+          "Conway's Law: systems mirror the communication structures of the organisations that build them. In Eric Raymond's version: if you have four groups working on a compiler, you'll get a four-pass compiler. The Inverse Conway Manoeuvre shapes team structure to produce the desired architecture. Team Topologies describes stream-aligned teams (deliver end-to-end value), platform teams (internal services), enabling teams (coach and upskill) and complicated-subsystem teams (deep specialisms), plus interaction modes: collaboration, X-as-a-service and facilitating.",
       },
       {
         heading: "Working Across Functions",

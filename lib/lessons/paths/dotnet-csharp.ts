@@ -187,7 +187,7 @@ string Describe(Shape s) => s switch
       {
         heading: "Common Traps",
         content:
-          "Nullable reference types are only warnings — public APIs still need runtime null checks (ArgumentNullException.ThrowIfNull). Overusing ! hides real bugs: each one turns a compile-time warning back into a possible runtime crash. Placing the _ arm or a broad pattern first in a switch expression makes later arms unreachable. == null calls the type's == operator, which can be overloaded (and a buggy overload can return the wrong answer); is null always checks for an actual null reference.",
+          "Nullable reference types are only warnings — public APIs still need runtime null checks (ArgumentNullException.ThrowIfNull). Overusing ! hides real bugs: each one turns a compile-time warning back into a possible runtime crash. Placing the _ arm or a broad pattern first in a switch expression makes later arms unreachable — the compiler rejects that with error CS8510 (the pattern has already been handled by a previous arm), so order the arms from most specific to most general. == null calls the type's == operator, which can be overloaded (and a buggy overload can return the wrong answer); is null always checks for an actual null reference.",
       },
     ],
   },
