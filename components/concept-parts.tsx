@@ -94,15 +94,20 @@ export default function ConceptParts({
           )}
         </div>
       ) : (
-        <div key={at} className="rounded-[22px] border border-line bg-subtle p-5 sm:p-6 grid gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start lesson-rise">
-          <div className="space-y-3">
+        <div
+          key={at}
+          className={`rounded-[22px] border border-line bg-subtle p-5 sm:p-6 grid gap-6 items-start lesson-rise ${
+            code || part.state?.length ? "2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : ""
+          }`}
+        >
+          <div className="space-y-3 max-w-[68ch]">
             <span className="w-10 h-10 rounded-control bg-primary text-on-solid text-[16px] font-bold inline-flex items-center justify-center tabular-nums">{at + 1}</span>
             <h3 className="text-[19px] font-semibold leading-snug tracking-tight text-ink">{part.title}</h3>
             <p className="text-[16px] leading-[1.75] text-ink">{part.text}</p>
             {part.why && <p className="text-[14.5px] leading-relaxed text-ink-muted">{part.why}</p>}
           </div>
 
-          <div className="min-w-0 space-y-3">
+          {Boolean(code || part.state?.length) && <div className="min-w-0 space-y-3">
             {code && (
               <div className="code-theme rounded-card border border-line overflow-x-auto py-3 bg-panel">
                 <pre className="m-0 font-mono text-[13px] leading-relaxed">
@@ -155,7 +160,7 @@ export default function ConceptParts({
                 })}
               </div>
             ) : null}
-          </div>
+          </div>}
         </div>
       )}
 

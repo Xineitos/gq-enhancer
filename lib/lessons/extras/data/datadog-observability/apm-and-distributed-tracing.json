@@ -136,6 +136,20 @@
         "explain": "A span that starts inside another span becomes its **child**. The parent's time includes all its children's time.\n\nSo a slow parent isn't always slow itself; often one child is doing all the waiting.",
         "code": "trace = {\"name\": \"GET /order\", \"ms\": 900, \"children\": [\n    {\"name\": \"POST /pay\", \"ms\": 700, \"children\": [\n        {\"name\": \"SELECT payments\", \"ms\": 650, \"children\": []}]}]}\n\ndef show(span, depth=0):\n    print(\"  \" * depth + f\"{span['name']} {span['ms']} ms\")\n    for child in span[\"children\"]:\n        show(child, depth + 1)\n\nshow(trace)\n# GET /order 900 ms\n#   POST /pay 700 ms\n#     SELECT payments 650 ms"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Trace & span",
+        "title": "A trace is one request; a span is one step in it",
+        "text": "A **trace** is one request, end to end. Each **span** is one operation inside it: an HTTP call, a SQL query or a method.",
+        "note": "A trace is one request end to end; a span is one operation inside it."
+      },
+      {
+        "tab": "Flame graph",
+        "title": "Spans nest like a family tree",
+        "text": "Spans nest inside each other like a family tree, and Datadog draws that tree as a **flame graph**.",
+        "note": "Spans nest like a family tree, shown as a flame graph."
+      }
     ]
   },
   {
@@ -248,6 +262,26 @@
         "explain": "In Java, an **annotation** is a label starting with `@` placed just above a method. It doesn't run anything itself; tools read it and add behaviour.\n\n`@Trace` tells the Datadog tracer: create a span every time this method runs.",
         "code": "import datadog.trace.api.Trace;\n\nclass PaymentService {\n  @Trace(operationName = \"payment.validate\")\n  void validate(Order order) {\n    // each call now appears as its own span\n  }\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Auto",
+        "title": "The Java tracer instruments your app for you",
+        "text": "The Java tracer `dd-java-agent.jar` attaches with `-javaagent` and **auto-instruments** Spring, Servlet, JDBC, Kafka, HTTP clients and more, with no code changes.",
+        "note": "dd-java-agent.jar attaches with -javaagent and auto-instruments Spring, JDBC, Kafka and more."
+      },
+      {
+        "tab": "Propagation",
+        "title": "Headers carry the trace from service to service",
+        "text": "When service A calls service B, the tracer adds headers (Datadog and W3C `traceparent`) so B's spans join A's trace. This **context propagation** is what makes tracing distributed.",
+        "note": "Context propagation headers (Datadog, W3C traceparent) join B's spans to A's trace."
+      },
+      {
+        "tab": "Three ways",
+        "title": "Auto, custom or OpenTelemetry",
+        "text": "There are three ways to instrument: **auto-instrumentation** (tracer only), **custom instrumentation** (you add spans with `@Trace` or the API) and **OpenTelemetry** (the vendor-neutral SDK; Datadog accepts OTLP).",
+        "note": "Instrument with the tracer alone, custom @Trace spans, or OpenTelemetry (Datadog accepts OTLP)."
+      }
     ]
   },
   {
@@ -318,6 +352,32 @@
       }
     ],
     "watchOut": "Without `DD_VERSION` you can't compare releases, so when a deploy makes things slower you can't prove which version did it.",
+    "parts": [
+      {
+        "tab": "UST",
+        "title": "Tag every service with env, service and version",
+        "text": "Set `DD_ENV`, `DD_SERVICE` and `DD_VERSION` on every service. This **unified service tagging** links traces to logs, metrics and deployments, and lets you compare releases.",
+        "note": "DD_ENV, DD_SERVICE and DD_VERSION link traces, logs, metrics and deploys, and enable release comparison."
+      },
+      {
+        "tab": "RED metrics",
+        "title": "Every service page shows Requests, Errors, Duration",
+        "text": "Each service page shows **RED metrics**: Requests, Errors and Duration (p50, p95, p99).",
+        "note": "Service pages show RED metrics: Requests, Errors and Duration (p50, p95, p99)."
+      },
+      {
+        "tab": "Watch p99",
+        "title": "Watch p99, not the average",
+        "text": "Watch **p99**, not averages. Averages hide the slow requests real users feel.",
+        "note": "Watch p99, not averages: averages hide the slow requests users feel."
+      },
+      {
+        "tab": "Sampling",
+        "title": "Busy services keep a sample of traces",
+        "text": "High-traffic services don't keep every trace: storing millions of near-identical successful requests costs a lot and adds little. **Ingestion controls** decide what's kept, favouring error and slow traces, since those are the ones you investigate.",
+        "note": "Ingestion controls keep a sample of traces, favouring errors and slow ones."
+      }
+    ],
     "examples": [
       {
         "title": "Dating the jam jars",
@@ -599,6 +659,60 @@
         "term": "A `curl` loop to generate traffic",
         "explain": "`curl` sends a web request from the terminal. Wrapping it in a shell `for` loop sends hundreds of requests, so APM has plenty of traces to show (including some slow and failed ones) instead of one or two.",
         "code": "# send 500 requests, throwing away each response body\nfor i in $(seq 1 500); do\n  curl -s localhost:8080/order > /dev/null\ndone"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Setup",
+        "title": "Turn on APM and download the tracer",
+        "text": "Make sure APM is on in the Agent (it is by default on Linux; `apm_config: enabled: true`). Then download the Java tracer on your VM.",
+        "lines": [
+          1
+        ],
+        "note": "APM is on by default on Linux (apm_config: enabled: true); download the Java tracer."
+      },
+      {
+        "tab": "Two apps",
+        "title": "Build an order service that calls a payment service",
+        "text": "At start.spring.io (Spring Web) create **order-service** on port 8080, calling **payment-service** on 8081 with RestTemplate or RestClient. In payment, sleep a random 50 to 800 ms and throw an exception 10% of the time.",
+        "note": "order-service (8080) calls payment-service (8081), which sleeps 50–800 ms and fails 10% of the time."
+      },
+      {
+        "tab": "Run & load",
+        "title": "Run each with the tracer and tags, then send traffic",
+        "text": "Run each service with the tracer and unified service tags (`dd.service`, `dd.env`, `dd.version`), plus log injection. Then generate traffic with a curl loop of 500 requests.",
+        "lines": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "tags": [
+          [
+            8,
+            "500 requests"
+          ]
+        ],
+        "note": "Start each service with -javaagent and dd.service/env/version tags, then send traffic with curl."
+      },
+      {
+        "tab": "Service Map",
+        "title": "Check that order-service calls payment-service",
+        "text": "Open APM > Services, then APM > Service Map, and confirm **order-service calls payment-service**.",
+        "note": "APM > Service Map should show order-service calling payment-service."
+      },
+      {
+        "tab": "Read traces",
+        "title": "Find the slow span and read the error",
+        "text": "Open a slow trace and find which span took the time in the flame graph. Then open an error trace and read the stack trace.",
+        "note": "Use a slow trace's flame graph to find the slow span; read an error trace's stack trace."
+      },
+      {
+        "tab": "Custom span",
+        "title": "Add your own span with @Trace",
+        "text": "Add the `dd-trace-api` dependency, put `@Trace(operationName = \"payment.validate\")` on a method, redeploy and find the new span. **Check yourself**: explain from one flame graph which service and method made a request slow.",
+        "note": "Add dd-trace-api and @Trace to create a custom span, then find it in the trace."
       }
     ]
   }

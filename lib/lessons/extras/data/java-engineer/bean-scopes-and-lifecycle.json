@@ -219,6 +219,40 @@
         "explain": "The `ServletContext` stands for the whole running web application.\n\nAn application-scoped bean is created once for that web app and shared by every user and every request, until the app stops. In a normal Spring Boot app this behaves almost like a singleton.",
         "example": "The shop's web app starts. An application-scoped `VisitorCounter` is created once; every visitor's request reads and updates that one counter. Ana's visit makes it 1, Bo's makes it 2 — until the app stops."
       }
+    ],
+    "parts": [
+      {
+        "tab": "singleton",
+        "title": "singleton is the default: one shared instance",
+        "text": "With no scope set, a bean is a **singleton**: one instance per Spring container, shared everywhere. `PriceService` has no `@Scope`, so it's a singleton.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "singleton is the default: one instance per container, shared everywhere."
+      },
+      {
+        "tab": "prototype",
+        "title": "prototype gives a new instance every time",
+        "text": "A **prototype** bean is created fresh every time it's requested: on every injection or `getBean` call. Set it with `@Scope(\"prototype\")`.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "prototype: a new instance every time the bean is requested; choose it with @Scope."
+      },
+      {
+        "tab": "Web scopes",
+        "title": "Web scopes follow requests, sessions and the app",
+        "text": "Web-aware scopes: **request** (one per HTTP request), **session** (one per HTTP session) and **application** (one per `ServletContext`). `ShoppingCart` uses `@SessionScope`, so each user session gets its own.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "note": "Web scopes: request (per HTTP request), session (per HTTP session), application (per ServletContext)."
+      }
     ]
   },
   {
@@ -289,6 +323,41 @@
       }
     ],
     "watchOut": "The bug never shows when you test alone — only when two users check out at the same moment.",
+    "parts": [
+      {
+        "tab": "Shared field",
+        "title": "One singleton serves every request at once",
+        "text": "One singleton instance serves all threads and requests. So the `currentUser` field is shared by everyone using `CheckoutService`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "tags": [
+          [
+            3,
+            "shared by all"
+          ]
+        ],
+        "note": "One singleton instance serves every thread and request at the same time."
+      },
+      {
+        "tab": "Users collide",
+        "title": "Per-request data in a field leaks between users",
+        "text": "When `checkout` stores the user in the field, another request's thread may overwrite it, so users see **each other's data**.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Per-request data stored in a singleton's field lets users see each other's data."
+      },
+      {
+        "tab": "Stay stateless",
+        "title": "Keep singletons stateless",
+        "text": "Keep singletons **stateless**, with only `final` dependencies as fields. Put state in method (local) variables, or in a request- or session-scoped bean.",
+        "note": "Keep singletons stateless; keep state in local variables or request/session-scoped beans."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -472,6 +541,74 @@
       }
     ],
     "watchOut": "A prototype bean that opens files or connections must be cleaned up by you — its `@PreDestroy` is never called.",
+    "parts": [
+      {
+        "tab": "Create, inject",
+        "title": "Spring creates the bean, then injects it",
+        "text": "First Spring creates the bean by calling the constructor, then injects its dependencies. Here `repo` arrives through the constructor.",
+        "lines": [
+          2,
+          3,
+          5,
+          6
+        ],
+        "tags": [
+          [
+            9,
+            "not run yet"
+          ]
+        ],
+        "note": "Spring creates the bean, then injects its dependencies."
+      },
+      {
+        "tab": "@PostConstruct",
+        "title": "@PostConstruct runs once dependencies are in",
+        "text": "Next Spring calls any `@PostConstruct` method. That's the place for initialisation that needs the dependencies, like warming a cache from `repo`.",
+        "lines": [
+          9,
+          10,
+          11
+        ],
+        "note": "@PostConstruct runs after injection: the place for setup that needs dependencies."
+      },
+      {
+        "tab": "@PreDestroy",
+        "title": "@PreDestroy runs on shutdown for clean-up",
+        "text": "When the context shuts down, Spring calls the `@PreDestroy` method for clean-up, so \"closing\" prints.",
+        "lines": [
+          14,
+          15,
+          16
+        ],
+        "state": [
+          {
+            "label": "Printed on shutdown",
+            "items": [
+              "closing"
+            ]
+          }
+        ],
+        "note": "@PreDestroy runs on context shutdown, for clean-up."
+      },
+      {
+        "tab": "@Bean methods",
+        "title": "@Bean can name its init and destroy methods",
+        "text": "For beans made by `@Bean` methods you can name the callbacks instead: `@Bean(initMethod = \"...\", destroyMethod = \"...\")`.",
+        "note": "@Bean(initMethod = \"...\", destroyMethod = \"...\") names the callbacks for @Bean methods."
+      },
+      {
+        "tab": "Prototypes",
+        "title": "Prototype beans never get @PreDestroy",
+        "text": "Spring does **not** call `@PreDestroy` on prototype beans. It stops tracking a prototype once it hands it out, so anything it opened (files, connections) stays open unless you close it.",
+        "note": "Spring never calls @PreDestroy on prototype beans; it forgets them once handed out."
+      },
+      {
+        "tab": "Package",
+        "title": "Boot 3 uses jakarta.annotation",
+        "text": "In Spring Boot 3 both annotations come from `jakarta.annotation`. In Boot 2 they were in `javax.annotation`.",
+        "note": "@PostConstruct/@PreDestroy: jakarta.annotation in Boot 3, javax.annotation in Boot 2."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -675,6 +812,38 @@
       }
     ],
     "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh copy.",
+    "parts": [
+      {
+        "tab": "Injected once",
+        "title": "A prototype in a singleton is stuck forever",
+        "text": "Inject a prototype bean straight into a singleton and the singleton keeps **one** prototype instance forever, because injection happens only once.",
+        "note": "A prototype injected into a singleton is injected once and reused forever."
+      },
+      {
+        "tab": "ObjectProvider",
+        "title": "ObjectProvider gives a fresh instance each time",
+        "text": "Inject `ObjectProvider<T>` instead (or use a scoped proxy). Each `builders.getObject()` call returns a new `ReportBuilder`.",
+        "lines": [
+          3,
+          5,
+          6,
+          10
+        ],
+        "tags": [
+          [
+            10,
+            "new prototype"
+          ]
+        ],
+        "note": "Use ObjectProvider<T> or a scoped proxy to get a fresh prototype each time."
+      },
+      {
+        "tab": "Constructor NPE",
+        "title": "Setup in the constructor can hit null fields",
+        "text": "Setup work in the constructor fails with `NullPointerException` if it needs **field-injected** dependencies, because Spring only fills fields after the constructor finishes. Do it in `@PostConstruct`.",
+        "note": "Setup needing field-injected dependencies belongs in @PostConstruct, not the constructor."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

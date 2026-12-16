@@ -129,6 +129,32 @@
         "analogy": "The order tickets clipped to the rail in a restaurant kitchen. Waiters add tickets at one end; the chef takes the oldest one when free. Nobody has to wait for the chef to look up.",
         "example": "Three orders arrive at 10:00, 10:01 and 10:02 while the order processor is restarting. They wait in the queue. When it comes back at 10:05, it handles the 10:00 order first, then 10:01, then 10:02."
       }
+    ],
+    "parts": [
+      {
+        "tab": "The idea",
+        "title": "Applications swap messages without talking at once",
+        "text": "A **messaging queue** lets two or more applications exchange information without talking to each other directly at the same time.",
+        "note": "A messaging queue lets applications exchange information without talking directly at the same time."
+      },
+      {
+        "tab": "Send then collect",
+        "title": "A sends to the messaging system; B collects later",
+        "text": "Instead of Application A calling Application B directly, A sends a message to a messaging system. B retrieves and processes that message when it is ready.",
+        "note": "The sender hands the message to the messaging system; the receiver collects it when ready."
+      },
+      {
+        "tab": "The broker",
+        "title": "The software in the middle is the broker",
+        "text": "The software that sits in the middle and manages all this is called **middleware**, or a **message broker**.",
+        "note": "The middleware in the middle is called the message broker."
+      },
+      {
+        "tab": "Receiver away",
+        "title": "The broker holds the message, so B can be away",
+        "text": "Because the broker holds the message until B collects it, A does not need B to be running, reachable or fast at the moment it sends.",
+        "note": "The broker holds messages, so the receiver needn't be running, reachable or fast."
+      }
     ]
   },
   {
@@ -230,6 +256,38 @@
         "explain": "Each application does its own part of the work in its own time, without waiting for, or depending on, the others.\n\nThis matters because one broken step then only delays that step. Everything else carries on, and the broken step catches up once it is fixed.",
         "example": "At 14:00 the email service crashes. Payment still takes the money and the warehouse still packs the parcel. At 14:30 email is fixed, finds the waiting order messages, and sends the confirmations — 30 minutes late, but nothing was lost."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Five jobs",
+        "title": "One order needs five different jobs done",
+        "text": "When a customer places an order, the system may need to: 1. record the order, 2. process payment, 3. update inventory, 4. send an order confirmation, 5. notify the warehouse.",
+        "state": [
+          {
+            "label": "Jobs for one order",
+            "items": [
+              "Record the order",
+              "Process payment",
+              "Update inventory",
+              "Send confirmation",
+              "Notify the warehouse"
+            ]
+          }
+        ],
+        "note": "One order means recording, payment, inventory, a confirmation email and warehouse notice."
+      },
+      {
+        "tab": "One message",
+        "title": "The order app publishes one order message",
+        "text": "In a messaging-based design, the order application publishes **one order message**, and each other application processes it independently.",
+        "note": "The order application publishes one message; each other application handles it independently."
+      },
+      {
+        "tab": "No hold-ups",
+        "title": "A broken step doesn't hold up the others",
+        "text": "A slow or broken step does not hold up the rest. If the email service is down, the warehouse is still notified, and the confirmation email goes out once email is back.",
+        "note": "A slow or broken step doesn't hold up the others; it catches up later."
+      }
     ]
   },
   {
@@ -300,6 +358,107 @@
       }
     ],
     "watchOut": "Not every message survives an outage: non-persistent messages are kept only in memory, so a broker restart during the outage loses them.",
+    "parts": [
+      {
+        "tab": "Decoupling",
+        "title": "Decoupling: no direct dependencies",
+        "text": "**Decoupling**: applications do not need direct dependencies on one another, so one can be changed, moved or restarted without breaking the others.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling"
+            ]
+          }
+        ],
+        "note": "Decoupling: change, move or restart one application without breaking the others."
+      },
+      {
+        "tab": "Reliability",
+        "title": "Reliability: messages wait while a consumer is away",
+        "text": "**Reliability**: messages can be stored while a consumer is unavailable, depending on configuration. Persistent messages are written to disk and survive a broker restart; non-persistent ones are held in memory and can be lost.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling",
+              "Reliability"
+            ]
+          }
+        ],
+        "note": "Reliability: messages are stored while a consumer is down; only persistent ones survive restarts."
+      },
+      {
+        "tab": "Scalability",
+        "title": "Scalability: add consumers to share the load",
+        "text": "**Scalability**: multiple consumers can share the workload, so you handle more traffic by starting more consumers instead of rewriting the application.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling",
+              "Reliability",
+              "Scalability"
+            ]
+          }
+        ],
+        "note": "Scalability: start more consumers to handle more traffic, no rewrite needed."
+      },
+      {
+        "tab": "Asynchronous",
+        "title": "Asynchronous: nobody waits for the slow work",
+        "text": "**Asynchronous processing**: applications do not have to wait for processing to finish, so a customer gets an instant response while slow work happens in the background.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling",
+              "Reliability",
+              "Scalability",
+              "Asynchronous"
+            ]
+          }
+        ],
+        "note": "Asynchronous processing: instant response for the customer, slow work in the background."
+      },
+      {
+        "tab": "Resilience",
+        "title": "Resilience: a failure doesn't stop producers",
+        "text": "**Resilience**: a temporary application failure does not have to stop messages from being produced. The work waits and is done when the application recovers.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling",
+              "Reliability",
+              "Scalability",
+              "Asynchronous",
+              "Resilience"
+            ]
+          }
+        ],
+        "note": "Resilience: producers keep going during a failure; the work waits for recovery."
+      },
+      {
+        "tab": "Integration",
+        "title": "Integration: one layer joins many technologies",
+        "text": "**Integration**: different applications and technologies (a Java service, a .NET app, a mainframe) exchange information through one messaging layer, instead of each needing a custom connection to every other.",
+        "state": [
+          {
+            "label": "Advantages",
+            "items": [
+              "Decoupling",
+              "Reliability",
+              "Scalability",
+              "Asynchronous",
+              "Resilience",
+              "Integration"
+            ]
+          }
+        ],
+        "note": "Integration: Java, .NET and mainframe systems share one messaging layer, not custom links."
+      }
+    ],
     "examples": [
       {
         "title": "Opening more tills",
@@ -438,6 +597,32 @@
         "analogy": "At a counter café you stand and wait for your coffee — synchronous. At a burger place they give you a buzzer and you go and sit down; it buzzes when the food is ready — asynchronous. A queue is the buzzer system.",
         "code": "console.log(\"1. order placed\");\nsetTimeout(() => console.log(\"3. confirmation email sent (later)\"), 0);\nconsole.log(\"2. customer sees 'thank you' straight away\");\n// 1 | 2 | 3 — the email didn't make the customer wait"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Synchronous",
+        "title": "Synchronous: send a request and wait",
+        "text": "In **synchronous** communication, Application A sends a request and waits for Application B to respond. Example: a customer checks an account balance and the application waits for the banking service to answer.",
+        "note": "Synchronous: send a request and wait for the answer, like a balance check."
+      },
+      {
+        "tab": "Asynchronous",
+        "title": "Asynchronous: send a message and carry on",
+        "text": "In **asynchronous** communication, A sends a message and carries on without waiting for the receiver to finish. Example: an order is placed in a queue and processed later by another application.",
+        "note": "Asynchronous: send a message and carry on; it's processed later."
+      },
+      {
+        "tab": "Queues = async",
+        "title": "Queues are the usual way to go asynchronous",
+        "text": "Messaging queues are the **most common way** to make communication asynchronous.",
+        "note": "Messaging queues are the most common way to make communication asynchronous."
+      },
+      {
+        "tab": "Trade-off",
+        "title": "No instant result, so pick async with care",
+        "text": "The sender does not get the result straight away. So asynchronous suits work that can finish later (emails, stock updates), while anything the user needs answered right now, like a balance, stays synchronous.",
+        "note": "Use async for work that can finish later; keep must-answer-now requests synchronous."
+      }
     ]
   },
   {
@@ -508,6 +693,38 @@
       }
     ],
     "watchOut": "Using pub/sub for a payment job gives every subscriber its own copy — and could charge the customer several times.",
+    "parts": [
+      {
+        "tab": "Point-to-point",
+        "title": "Point-to-point: one consumer gets each message",
+        "text": "In **point-to-point** messaging, a producer sends a message to a queue, and one consumer receives each message.",
+        "note": "Point-to-point: a producer sends to a queue and one consumer receives each message."
+      },
+      {
+        "tab": "Competing",
+        "title": "Consumers compete; each message normally goes to one",
+        "text": "Several consumers can compete for a queue's work, but any given message is **normally** delivered to only one. Normally, because if a consumer crashes before confirming it finished, the broker delivers the message again, possibly to another consumer.",
+        "note": "Competing consumers share a queue; a crash before confirming means redelivery, maybe elsewhere."
+      },
+      {
+        "tab": "Use P2P for",
+        "title": "Use point-to-point for do-once jobs",
+        "text": "Use point-to-point for jobs that must be done once, such as **processing a payment**.",
+        "note": "Point-to-point suits jobs that must happen once, like processing a payment."
+      },
+      {
+        "tab": "Pub/sub",
+        "title": "Publish/subscribe: every subscriber gets a copy",
+        "text": "In **publish/subscribe**, a producer publishes an event and every subscriber receives its own copy. Subscribers process events independently of one another.",
+        "note": "Publish/subscribe: every subscriber gets its own copy and processes it independently."
+      },
+      {
+        "tab": "Use pub/sub for",
+        "title": "Use pub/sub when many systems react to one event",
+        "text": "Use publish/subscribe when several systems need to react to the same event, such as **an order being created**.",
+        "note": "Pub/sub suits events many systems react to, like an order being created."
+      }
+    ],
     "examples": [
       {
         "title": "The deli ticket machine",
@@ -611,6 +828,108 @@
       }
     ],
     "watchOut": "An acknowledgement can mean \"received\" or \"processed successfully\" — which one depends on the technology, so check before relying on it.",
+    "parts": [
+      {
+        "tab": "Who's who",
+        "title": "Producer sends, consumer receives, broker manages",
+        "text": "These terms are used across IBM MQ, MSMQ and Kafka. **Producer**: the application that creates and sends messages. **Consumer**: the one that receives and processes them. **Broker**: the middleware that manages messaging.",
+        "state": [
+          {
+            "label": "Terms so far",
+            "items": [
+              "Producer",
+              "Consumer",
+              "Broker"
+            ]
+          }
+        ],
+        "note": "Producer sends, consumer receives and processes, broker is the managing middleware."
+      },
+      {
+        "tab": "Destinations",
+        "title": "Queues store messages; topics give everyone a copy",
+        "text": "A **queue** is a destination where messages are stored. A **topic** is a named destination or stream that messages are published to, where every subscriber gets its own copy.",
+        "state": [
+          {
+            "label": "Terms so far",
+            "items": [
+              "Producer",
+              "Consumer",
+              "Broker",
+              "Queue",
+              "Topic"
+            ]
+          }
+        ],
+        "note": "Queue: a destination that stores messages. Topic: a stream where every subscriber gets a copy."
+      },
+      {
+        "tab": "Payload",
+        "title": "The payload is the actual data",
+        "text": "The **payload** is the actual information carried in a message.",
+        "state": [
+          {
+            "label": "Terms so far",
+            "items": [
+              "Producer",
+              "Consumer",
+              "Broker",
+              "Queue",
+              "Topic",
+              "Payload"
+            ]
+          }
+        ],
+        "note": "The payload is the actual information a message carries."
+      },
+      {
+        "tab": "Acknowledgement",
+        "title": "An acknowledgement confirms receipt or success",
+        "text": "An **acknowledgement** confirms receipt or successful processing, depending on the technology. Until it arrives, the broker keeps the message and may deliver it again.",
+        "state": [
+          {
+            "label": "Terms so far",
+            "items": [
+              "Producer",
+              "Consumer",
+              "Broker",
+              "Queue",
+              "Topic",
+              "Payload",
+              "Acknowledgement"
+            ]
+          }
+        ],
+        "note": "Until an acknowledgement arrives, the broker keeps the message and may redeliver it."
+      },
+      {
+        "tab": "Persistence",
+        "title": "Persistence keeps messages through a restart",
+        "text": "**Persistence** is the ability to keep messages beyond short-lived application activity, by writing them to disk so they survive a broker or server restart.",
+        "state": [
+          {
+            "label": "Terms so far",
+            "items": [
+              "Producer",
+              "Consumer",
+              "Broker",
+              "Queue",
+              "Topic",
+              "Payload",
+              "Acknowledgement",
+              "Persistence"
+            ]
+          }
+        ],
+        "note": "Persistence writes messages to disk so they survive a broker or server restart."
+      },
+      {
+        "tab": "DLQ and retry",
+        "title": "Dead-letter queues and retries handle failures",
+        "text": "A **dead-letter queue** holds messages that can't be delivered normally, so a failing one is set aside for investigation instead of lost or blocking those behind it. A **retry** processes a failed message again, worthwhile because many failures (a timeout, a database blip) are temporary.",
+        "note": "Dead-letter queues set failing messages aside; retries help because many failures are temporary."
+      }
+    ],
     "examples": [
       {
         "title": "Sending a registered parcel",
@@ -743,6 +1062,32 @@
         "why": "The tills are the staff writing slips and the stock system is the manager, so the queue's depth tells you which side to investigate first."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Purpose",
+        "title": "What is a messaging queue's main purpose?",
+        "text": "Can you answer these in your own words? First: what is the **primary purpose** of a messaging queue?",
+        "note": "Be able to explain a messaging queue's primary purpose."
+      },
+      {
+        "tab": "Sync vs async",
+        "title": "Sync versus async: can you explain the difference?",
+        "text": "Second: what is the difference between **synchronous** and **asynchronous** communication?",
+        "note": "Be able to explain synchronous versus asynchronous communication."
+      },
+      {
+        "tab": "Producer, consumer",
+        "title": "What are a producer and a consumer?",
+        "text": "Third and fourth: what is a message **producer**, and what is a message **consumer**?",
+        "note": "Be able to define a message producer and a message consumer."
+      },
+      {
+        "tab": "P2P vs pub/sub",
+        "title": "Point-to-point versus publish/subscribe",
+        "text": "Fifth: what is the difference between **point-to-point** and **publish/subscribe** messaging?",
+        "note": "Be able to contrast point-to-point and publish/subscribe messaging."
+      }
+    ]
   }
 ]

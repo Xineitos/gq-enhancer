@@ -101,6 +101,44 @@
       }
     ],
     "watchOut": "Alerting on every cause (CPU, memory) instead of what users feel leads to alert fatigue: so many alerts that people stop reacting to any of them.",
+    "parts": [
+      {
+        "tab": "Symptoms",
+        "title": "Alert on what users feel, not every cause",
+        "text": "Alert on **symptoms** users feel: error rate, latency and availability. Don't alert on every cause, such as CPU at 80%; causes belong on dashboards.",
+        "note": "Alert on symptoms (errors, latency, availability); put causes like CPU on dashboards."
+      },
+      {
+        "tab": "Two levels",
+        "title": "Page for emergencies, notify for the rest",
+        "text": "Use two levels. **Page** wakes someone up: SLO burn, site down. **Notify** goes to Slack or a ticket: disk at 80%, a certificate that expires in 14 days.",
+        "note": "Page for emergencies (SLO burn, site down); notify via Slack or a ticket for the rest."
+      },
+      {
+        "tab": "Owner & title",
+        "title": "Every alert has an owner, a runbook and a clear title",
+        "text": "Each alert needs an **owner**, a **runbook link** and a clear title that says what is wrong, where and how bad.",
+        "note": "Every alert needs an owner, a runbook link and a title saying what, where, how bad."
+      },
+      {
+        "tab": "Windows",
+        "title": "Longer windows and recovery thresholds cut flapping",
+        "text": "Use **evaluation windows** longer than one blip, so a brief spike doesn't fire. Add **recovery thresholds** so the alert only clears once things are properly back to normal.",
+        "note": "Evaluation windows longer than a blip and recovery thresholds reduce noise."
+      },
+      {
+        "tab": "No data",
+        "title": "Decide what happens when a metric goes silent",
+        "text": "**No-data handling** means deciding whether a metric that stops reporting should alert, so a dead host isn't silently ignored.",
+        "note": "Set no-data handling so a dead host that stops reporting isn't silently ignored."
+      },
+      {
+        "tab": "Group & mute",
+        "title": "Group alerts and silence planned maintenance",
+        "text": "**Group** alerts: one multi-alert by service instead of one alert per host. Schedule **downtimes** during maintenance so planned work doesn't page anyone.",
+        "note": "Multi-alert by service, not per host, and use downtimes during maintenance."
+      }
+    ],
     "examples": [
       {
         "title": "The toast smoke alarm",
@@ -254,6 +292,44 @@
         "explain": "An **SLO** is a reliability target, like \"99.9% of requests succeed over 30 days\". The leftover 0.1% is the **error budget**: how many failures you're allowed.\n\n**Burn rate** is how fast you're spending that budget. A burn rate of 1 uses it up exactly at the end of the 30 days. A burn rate of 10 uses it up ten times too fast.",
         "analogy": "A monthly phone data plan of 30 GB. Using 1 GB a day is a burn rate of 1: you run out exactly at month end. Using 10 GB a day is a burn rate of 10: you're out in 3 days. A burn-rate alert is your phone warning you on day 1.",
         "example": "A 30-day SLO allows 0.1% errors. If the error rate is 1% right now, burn rate is 1 ÷ 0.1 = 10: the whole month's budget would be gone in 3 days."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Metric",
+        "title": "Metric monitors watch a threshold or change",
+        "text": "A **metric** monitor fires on a threshold or a change: CPU, queue depth or custom business metrics.",
+        "note": "Metric monitor: a threshold or change on CPU, queue depth or business metrics."
+      },
+      {
+        "tab": "Anomaly & forecast",
+        "title": "Anomaly and forecast monitors judge what's normal",
+        "text": "An **anomaly** monitor spots traffic that is unusual for this time of day. A **forecast** monitor predicts trouble ahead: the disk will be full in 3 days.",
+        "note": "Anomaly: unusual for this time of day. Forecast: e.g. disk full in 3 days."
+      },
+      {
+        "tab": "Outlier",
+        "title": "Outlier monitors spot the odd one out",
+        "text": "An **outlier** monitor finds one host behaving differently from the rest of its group.",
+        "note": "Outlier monitor: one host behaving differently from its group."
+      },
+      {
+        "tab": "APM & log",
+        "title": "APM and log monitors watch services and logs",
+        "text": "An **APM** monitor tracks error rate and p95 latency per service or endpoint. A **log** monitor counts error logs matching a query.",
+        "note": "APM monitor: error rate and p95 per service. Log monitor: count of matching error logs."
+      },
+      {
+        "tab": "Composite & SLO",
+        "title": "Composite and SLO monitors combine and budget",
+        "text": "A **composite** monitor alerts only when A and B are both true. An **SLO / burn rate** monitor fires when the error budget is burning too fast.",
+        "note": "Composite: only when A and B are both true. SLO burn rate: error budget burning too fast."
+      },
+      {
+        "tab": "Synthetic & host",
+        "title": "Synthetic, process and host monitors catch outages",
+        "text": "**Synthetic**, **process** and **host** monitors catch an endpoint that's down, a process that's gone or a host that's stopped reporting.",
+        "note": "Synthetic, process and host monitors: endpoint down, process gone, host not reporting."
       }
     ]
   },
@@ -467,6 +543,26 @@
         "analogy": "The emergency card in a hotel room: where the exits are and what to do if the alarm sounds. You don't need to know the building to follow it.",
         "example": "Runbook for \"Order errors high\": 1) open the order-service APM page, 2) check if a release went out in the last hour, 3) if yes, roll back, 4) if no, check the payment provider's status page."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Alert text",
+        "title": "The alert block says what, where and how bad",
+        "text": "Inside `{{#is_alert}}`, the message says what is wrong (order errors), how bad (`{{value}}`%) and where (`{{env.name}}`). It links the runbook and `@slack-alerts` notifies the right channel.",
+        "lines": [
+          1
+        ],
+        "note": "The alert text gives what, where and how bad, a runbook link and the channel."
+      },
+      {
+        "tab": "Recovery",
+        "title": "A separate message announces the recovery",
+        "text": "`{{#is_recovery}}` holds a **separate recovery message**, sent when the monitor goes back to normal.",
+        "lines": [
+          2
+        ],
+        "note": "Add a separate recovery message with is_recovery."
+      }
     ]
   },
   {
@@ -576,6 +672,95 @@
         "term": "Scheduled downtime",
         "explain": "A time window in which chosen monitors are muted, so planned work doesn't send notifications.\n\nThe monitors still check the data during the downtime; they just don't tell anyone. When it ends, notifications go back to normal.",
         "example": "You schedule a 30-minute downtime at 14:00 for `service:order-service`. Errors at 14:10 would trigger the monitor, but no Slack message is sent."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Channel",
+        "title": "Connect somewhere for alerts to go",
+        "text": "Connect a notification channel first: Slack (Integrations > Slack) or your email.",
+        "state": [
+          {
+            "label": "Built so far",
+            "items": [
+              "Slack / email channel"
+            ]
+          }
+        ],
+        "note": "Connect Slack (Integrations > Slack) or email as the notification channel."
+      },
+      {
+        "tab": "APM monitor",
+        "title": "Alert on order-service errors",
+        "text": "Create an **APM monitor**: order-service error rate above 5% over 5 minutes, warning at 2%, using the message template above.",
+        "state": [
+          {
+            "label": "Built so far",
+            "items": [
+              "Slack / email channel",
+              "APM: errors >5%, warn 2%"
+            ]
+          }
+        ],
+        "note": "APM monitor: order-service errors above 5% over 5 min, warning at 2%."
+      },
+      {
+        "tab": "Metric monitor",
+        "title": "Watch JVM heap per host",
+        "text": "Create a **metric monitor**: `jvm.heap_memory` above 85% of max, as a multi-alert by host.",
+        "state": [
+          {
+            "label": "Built so far",
+            "items": [
+              "Slack / email channel",
+              "APM: errors >5%, warn 2%",
+              "Metric: heap >85%, by host"
+            ]
+          }
+        ],
+        "note": "Metric monitor: jvm.heap_memory above 85% of max, multi-alert by host."
+      },
+      {
+        "tab": "Anomaly",
+        "title": "Catch a silent drop in sales",
+        "text": "Create an **anomaly monitor** on `shop.orders.placed` to catch a silent drop in sales.",
+        "state": [
+          {
+            "label": "Built so far",
+            "items": [
+              "Slack / email channel",
+              "APM: errors >5%, warn 2%",
+              "Metric: heap >85%, by host",
+              "Anomaly: orders placed"
+            ]
+          }
+        ],
+        "note": "Anomaly monitor on shop.orders.placed catches a silent drop in sales."
+      },
+      {
+        "tab": "Composite & SLO",
+        "title": "Combine signals and set an SLO",
+        "text": "Create a **composite monitor**: high latency AND high error rate. Then create an **SLO**: 99% of order-service requests succeed over 7 days, plus a burn-rate alert.",
+        "state": [
+          {
+            "label": "Built so far",
+            "items": [
+              "Slack / email channel",
+              "APM: errors >5%, warn 2%",
+              "Metric: heap >85%, by host",
+              "Anomaly: orders placed",
+              "Composite: latency + errors",
+              "SLO 99% / 7 days + burn"
+            ]
+          }
+        ],
+        "note": "Composite: latency AND errors. SLO: 99% success over 7 days with a burn-rate alert."
+      },
+      {
+        "tab": "Test it",
+        "title": "Trigger it, then prove a downtime keeps it quiet",
+        "text": "Trigger the error monitor with your 10%-failure payment code. Then schedule a **30-minute downtime** and confirm it stays quiet.",
+        "note": "Trigger the error monitor with failing payments, then check a 30-minute downtime silences it."
       }
     ]
   }

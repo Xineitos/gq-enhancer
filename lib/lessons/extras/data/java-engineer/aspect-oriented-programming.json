@@ -132,6 +132,39 @@
         "explain": "A **bean** is an object that Spring creates and manages for you, instead of you calling `new`. Classes marked `@Component`, `@Service` and similar become beans.\n\nIt matters here because Spring can only wrap beans in proxies. An aspect has to be a bean too, or Spring never finds it.",
         "code": "@Aspect\n@Component          // makes the aspect a bean, so Spring finds it\npublic class TimingAspect {\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Aspect",
+        "title": "An aspect is the class holding the shared logic",
+        "text": "An **aspect** is the class that holds the cross-cutting logic, such as logging or timing. Mark it `@Aspect`, and it must also be a bean.",
+        "note": "Aspect: the class holding cross-cutting logic, marked @Aspect and also a bean."
+      },
+      {
+        "tab": "Join point",
+        "title": "A join point is a place where advice can run",
+        "text": "A **join point** is a point in the program where advice could run. In Spring AOP a join point is always a method execution.",
+        "note": "Join point: where advice can run; in Spring AOP, always a method execution."
+      },
+      {
+        "tab": "Pointcut",
+        "title": "A pointcut picks which join points to use",
+        "text": "A **pointcut** is an expression that selects which join points the aspect applies to, for example every method in the service packages.",
+        "note": "Pointcut: an expression selecting which join points the aspect applies to."
+      },
+      {
+        "tab": "Advice",
+        "title": "Advice is the code that actually runs",
+        "text": "**Advice** is the code that runs at the join points the pointcut selected, such as starting a timer or writing a log line.",
+        "note": "Advice: the code that runs at the selected join points."
+      },
+      {
+        "tab": "Weaving",
+        "title": "Weaving links aspects to your beans with proxies",
+        "text": "**Weaving** links aspects to the target. Spring does it at runtime with **proxies**: wrapper objects that run the advice and then call your real bean.",
+        "why": "Only calls that come in through the proxy are advised, which explains most AOP surprises.",
+        "note": "Weaving happens at runtime via proxies, so only calls through the proxy are advised."
+      }
     ]
   },
   {
@@ -202,6 +235,78 @@
       }
     ],
     "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null` instead of the real result.",
+    "parts": [
+      {
+        "tab": "@Before",
+        "title": "@Before runs before the method",
+        "text": "`@Before` advice runs before the target method starts. It can't stop or replace the call, only do work first.",
+        "note": "@Before runs before the method."
+      },
+      {
+        "tab": "After success",
+        "title": "@AfterReturning runs after a normal return",
+        "text": "`@AfterReturning` runs only when the method returns normally, and it can read the return value.",
+        "note": "@AfterReturning runs after a normal return and can read the return value."
+      },
+      {
+        "tab": "After a throw",
+        "title": "@AfterThrowing runs if the method throws",
+        "text": "`@AfterThrowing` runs only when the method throws. Here `logError` gets the exception via `throwing = \"ex\"` and logs it.",
+        "lines": [
+          16,
+          17,
+          18
+        ],
+        "tags": [
+          [
+            18,
+            "still reaches caller"
+          ]
+        ],
+        "note": "@AfterThrowing runs only if the method throws; the exception still reaches the caller."
+      },
+      {
+        "tab": "@After",
+        "title": "@After runs whatever happened, like finally",
+        "text": "`@After` runs after either outcome, success or exception, just like a `finally` block.",
+        "note": "@After runs after either outcome, like a finally block."
+      },
+      {
+        "tab": "@Around",
+        "title": "@Around wraps the whole call",
+        "text": "`@Around` wraps the call. It decides whether to proceed and can change the arguments or the result. Here it starts a timer, calls the method, and logs the time in `finally`.",
+        "lines": [
+          5,
+          6,
+          7,
+          9,
+          11,
+          12
+        ],
+        "tags": [
+          [
+            5,
+            "service packages"
+          ]
+        ],
+        "note": "@Around wraps the call: it can skip it, change arguments or change the result."
+      },
+      {
+        "tab": "proceed()",
+        "title": "@Around must call proceed() or nothing runs",
+        "text": "Inside `@Around`, `jp.proceed()` is what calls the real method. Leave it out and the real method never runs.",
+        "lines": [
+          9
+        ],
+        "tags": [
+          [
+            9,
+            "calls real method"
+          ]
+        ],
+        "note": "@Around must call joinPoint.proceed(), or the real method never runs."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -522,6 +627,62 @@
       }
     ],
     "watchOut": "A custom annotation without `@Retention(RetentionPolicy.RUNTIME)` disappears before the program runs, so `@annotation(...)` never matches and nothing warns you.",
+    "parts": [
+      {
+        "tab": "execution",
+        "title": "execution(...) matches methods by package and name",
+        "text": "`execution(* com.shop.service.*.*(..))` matches any method of any class **directly** in the `com.shop.service` package.",
+        "note": "execution(* com.shop.service.*.*(..)) matches methods of classes directly in that package."
+      },
+      {
+        "tab": "The two ..",
+        "title": "Two dots mean sub-packages or any arguments",
+        "text": "`..` in a package name means \"and sub-packages\". `(..)` in the parameters means any arguments, any number of them.",
+        "note": ".. in a package adds sub-packages; (..) in the parameters means any arguments."
+      },
+      {
+        "tab": "@annotation",
+        "title": "@annotation(...) opts methods in by annotation",
+        "text": "`@annotation(com.shop.audit.Audited)` matches methods carrying that annotation, a clean way to opt methods in. `close` has `@Audited`, so the audit advice runs before its body.",
+        "lines": [
+          6,
+          7,
+          8,
+          13,
+          14
+        ],
+        "tags": [
+          [
+            15,
+            "runs after audit"
+          ]
+        ],
+        "note": "@annotation(...) matches methods carrying a given annotation: a clean opt-in."
+      },
+      {
+        "tab": "RUNTIME",
+        "title": "The annotation needs RUNTIME retention",
+        "text": "The annotation needs `@Retention(RetentionPolicy.RUNTIME)`. Without it the annotation isn't visible while the program runs, so the pointcut never sees it and the advice silently never runs.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "tags": [
+          [
+            2,
+            "must be RUNTIME"
+          ]
+        ],
+        "note": "Custom annotations used in pointcuts need @Retention(RetentionPolicy.RUNTIME)."
+      },
+      {
+        "tab": "within",
+        "title": "within(...) matches every method in a package",
+        "text": "`within(com.shop..*)` matches every method in classes inside `com.shop` and its sub-packages.",
+        "note": "within(com.shop..*) matches every method of classes inside a package."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -765,6 +926,32 @@
       }
     ],
     "watchOut": "An object you create with `new` has no proxy around it, so no aspect ever runs on it.",
+    "parts": [
+      {
+        "tab": "Self-calls",
+        "title": "Calls inside the same class skip the aspect",
+        "text": "Spring AOP is proxy-based, so, just like `@Transactional`, a call from one method to another **in the same class** never goes through the proxy and skips the aspect.",
+        "note": "A method calling another in the same class skips the aspect, like @Transactional."
+      },
+      {
+        "tab": "Beans only",
+        "title": "Aspects only apply to Spring beans",
+        "text": "Aspects only apply to Spring beans, not to objects you create with `new`.",
+        "note": "Aspects only apply to Spring beans."
+      },
+      {
+        "tab": "No proceed()",
+        "title": "Forgetting proceed() fails silently",
+        "text": "Forget `jp.proceed()` in `@Around` and the real method silently never runs. There's no error: the caller just gets whatever the advice returns, often `null`.",
+        "note": "Without jp.proceed(), the real method silently never runs and the caller often gets null."
+      },
+      {
+        "tab": "@Component too",
+        "title": "An @Aspect also needs @Component",
+        "text": "An `@Aspect` class that isn't also a `@Component` is never picked up. `@Aspect` only describes the class; it doesn't register it as a bean, so Spring never knows it exists.",
+        "note": "@Aspect doesn't register a bean: add @Component or the aspect is ignored."
+      }
+    ],
     "examples": [
       {
         "title": "Signed in at the front door",
