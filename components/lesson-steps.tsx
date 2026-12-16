@@ -77,6 +77,51 @@ export default function LessonSteps({
     if (restored.current) sessionStorage.setItem(`lesson-quiz:${storageKey}`, JSON.stringify(quiz));
   }, [quiz, storageKey]);
 
+  // Examples: opened by the card's Examples button (closed again when moving to another concept),
+  // then scrolled into view at the bottom of the card.
+  const [examplesOpen, setExamplesOpen] = useState(false);
+  const examplesRef = useRef<HTMLDivElement>(null);
+  const scrollToExamples = useRef(false);
+  const toggleExamples = () => {
+    scrollToExamples.current = !examplesOpen;
+    setExamplesOpen((o) => !o);
+  };
+  useEffect(() => {
+    if (!examplesOpen || !scrollToExamples.current || !examplesRef.current) return;
+    scrollToExamples.current = false;
+    scrollToY(Math.max(0, scrollYOf(examplesRef.current) - scrollGap()), true);
+  }, [examplesOpen]);
+
+  // "Need more context?" works the same way: hidden until its button is pressed. A "Review this" link
+  // with a term opens it straight away, and a highlighted word's "Show in Need more context" opens it too.
+  const [contextOpen, setContextOpen] = useState(() => focus?.term != null);
+  const [contextTerm, setContextTerm] = useState<number | undefined>(undefined);
+  const contextRef = useRef<HTMLDivElement>(null);
+  const contextOpenNow = useRef(contextOpen);
+  const scrollToContext = useRef(false);
+  const toggleContext = () => {
+    scrollToContext.current = !contextOpen;
+    setContextTerm(undefined);
+    setContextOpen((o) => !o);
+  };
+  useEffect(() => {
+    contextOpenNow.current = contextOpen;
+    if (!contextOpen || !scrollToContext.current || !contextRef.current) return;
+    scrollToContext.current = false;
+    scrollToY(Math.max(0, scrollYOf(contextRef.current) - scrollGap()), true);
+  }, [contextOpen]);
+  useEffect(() => {
+    // When the section is already open, MoreContext handles the event itself (opens and scrolls to the entry).
+    const onOpen = (e: Event) => {
+      const i = (e as CustomEvent<number>).detail;
+      if (typeof i !== "number" || contextOpenNow.current) return;
+      setContextTerm(i);
+      setContextOpen(true);
+    };
+    window.addEventListener(OPEN_CONTEXT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CONTEXT_EVENT, onOpen);
+  }, []);
+
   // "Challenge me": which concept's pop-up is open, and which challenges are fixed (this session).
   const [challengeFor, setChallengeFor] = useState<number | null>(null);
   const [challengeSolved, setChallengeSolved] = useState<Record<number, number[]>>({});
@@ -123,6 +168,9 @@ export default function LessonSteps({
   function go(next: number) {
     if (next < 0 || next >= total || next === step) return;
     setFocusPending(false);
+    setExamplesOpen(false);
+    setContextOpen(false);
+    setContextTerm(undefined);
     setStep(next);
     const y = top.current ? scrollYOf(top.current) - scrollGap() : 0;
     if (scrollTop() > y) scrollToY(y, true);
@@ -208,13 +256,21 @@ export default function LessonSteps({
               <p className="text-[12px] font-semibold text-ink-soft tabular-nums">
                 {String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
               </p>
-              {extras?.[i]?.challenges?.length ? (
-                <ChallengeButton
-                  done={(challengeSolved[i] ?? []).length}
-                  total={extras[i].challenges!.length}
-                  onClick={() => setChallengeFor(i)}
-                />
-              ) : null}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {extras?.[i]?.context?.length ? (
+                  <ContextButton open={contextOpen} intro={isIntro(steps, i)} onClick={toggleContext} />
+                ) : null}
+                {extras?.[i]?.examples?.length ? (
+                  <ExamplesButton open={examplesOpen} onClick={() => toggleExamples()} />
+                ) : null}
+                {extras?.[i]?.challenges?.length ? (
+                  <ChallengeButton
+                    done={(challengeSolved[i] ?? []).length}
+                    total={extras[i].challenges!.length}
+                    onClick={() => setChallengeFor(i)}
+                  />
+                ) : null}
+              </div>
             </div>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink lesson-rise" style={{ animationDelay: "90ms" }}>
               {steps[i].heading}
@@ -222,14 +278,23 @@ export default function LessonSteps({
             <div className="mt-5 lesson-rise" style={{ animationDelay: "170ms" }}>
               {steps[i].body}
             </div>
-            {extras?.[i]?.examples?.length ? <RealLifeExamples key={`ex${i}`} examples={extras[i].examples!} /> : null}
-            {extras?.[i]?.context && (
-              <MoreContext
-                items={extras[i].context!}
-                intro={isIntro(steps, i)}
-                initialOpen={focus && focusPending && focus.step === i ? focus.term : undefined}
-              />
-            )}
+            {/* Opened from the card's buttons; both sit at the bottom of the card. */}
+            {contextOpen && extras?.[i]?.context?.length ? (
+              <div ref={contextRef} className="scroll-mt-6">
+                <MoreContext
+                  key={`ctx${i}-${contextTerm ?? ""}`}
+                  items={extras[i].context!}
+                  intro={isIntro(steps, i)}
+                  initialOpen={contextTerm ?? (focus && focusPending && focus.step === i ? focus.term : undefined)}
+                  onClose={() => setContextOpen(false)}
+                />
+              </div>
+            ) : null}
+            {examplesOpen && extras?.[i]?.examples?.length ? (
+              <div ref={examplesRef} className="scroll-mt-6">
+                <ConceptExamples key={`ex${i}`} examples={extras[i].examples!} onClose={() => setExamplesOpen(false)} />
+              </div>
+            ) : null}
           </section>
     );
 
@@ -378,6 +443,46 @@ function readiness(steps: LessonStep[], extras: ConceptExtra[] | undefined, quiz
   });
 }
 
+/** "Need more context?" on a concept card ("Get these first" on the intro): opens the terms list at the bottom. */
+function ContextButton({ open, intro, onClick }: { open: boolean; intro: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      title={intro ? "Terms this lesson builds on" : "Terms used in this concept, explained"}
+      className={`inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-full border text-[13px] font-semibold transition-colors ${
+        open ? "border-primary/60 bg-tint-active text-primary" : "border-primary/30 bg-tint text-primary hover:border-primary/60 hover:bg-tint-active"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM9 7h6M9 11h4" />
+      </svg>
+      {open ? (intro ? "Hide terms" : "Hide context") : intro ? "Get these first" : "Need more context?"}
+    </button>
+  );
+}
+
+/** "Examples" on a concept card: opens the examples at the bottom of the card (again to hide them). */
+function ExamplesButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      title="See where this concept is used in everyday code"
+      className={`inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-full border text-[13px] font-semibold transition-colors ${
+        open ? "border-primary/60 bg-tint-active text-primary" : "border-primary/30 bg-tint text-primary hover:border-primary/60 hover:bg-tint-active"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+      </svg>
+      {open ? "Hide examples" : "Examples"}
+    </button>
+  );
+}
+
 /** "Challenge me" on a concept card: opens a few short bugs to fix; shows how many are fixed. */
 function ChallengeButton({ done, total, onClick }: { done: number; total: number; onClick: () => void }) {
   const all = done >= total;
@@ -460,17 +565,32 @@ function TipsToggle({ on }: { on: boolean }) {
 }
 
 /**
- * "Real-life examples": everyday situations where the concept is the natural tool. One at a time
- * (tabs), each with the situation, a runnable snippet and why the concept helps there.
+ * Examples: everyday situations where the concept is the natural tool. One at a time (tabs), each
+ * with the situation, a runnable snippet and why the concept helps there. Opened from the card's
+ * Examples button.
  */
-function RealLifeExamples({ examples }: { examples: NonNullable<ConceptExtra["examples"]> }) {
+function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptExtra["examples"]>; onClose: () => void }) {
   const [at, setAt] = useState(0);
   const ex = examples[at];
   return (
     <div className="mt-8 pt-6 border-t border-line">
-      <p className="text-[13px] font-semibold text-ink">Real-life examples</p>
-      <p className="text-[12px] text-ink-muted mt-0.5">Where this concept shows up in everyday code. Run them and change them.</p>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Real-life examples">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[13px] font-semibold text-ink">Examples</p>
+          <p className="text-[12px] text-ink-muted mt-0.5">Where this concept shows up in everyday code. Run them and change them.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Hide examples"
+          className="w-8 h-8 shrink-0 rounded-full border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+        >
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Examples">
         {examples.map((e, i) => (
           <button
             key={i}
@@ -512,7 +632,17 @@ function RealLifeExamples({ examples }: { examples: NonNullable<ConceptExtra["ex
 }
 
 /** "Need more context?" — beginner explanations of terms the concept uses, one open at a time. */
-function MoreContext({ items, initialOpen, intro }: { items: NonNullable<ConceptExtra["context"]>; initialOpen?: number; intro?: boolean }) {
+function MoreContext({
+  items,
+  initialOpen,
+  intro,
+  onClose,
+}: {
+  items: NonNullable<ConceptExtra["context"]>;
+  initialOpen?: number;
+  intro?: boolean;
+  onClose: () => void;
+}) {
   const start = initialOpen != null && items[initialOpen] ? initialOpen : null;
   const [open, setOpen] = useState<number | null>(start);
   // The entry a "Review this" link pointed at gets a brief highlight.
@@ -548,13 +678,27 @@ function MoreContext({ items, initialOpen, intro }: { items: NonNullable<Concept
 
   return (
     <div className="mt-8 pt-6 border-t border-line">
-      {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
-      <p className="text-[13px] font-semibold text-ink">{intro ? "Get these first" : "Need more context?"}</p>
-      <p className="text-[12px] text-ink-muted mt-0.5">
-        {intro
-          ? "Terms this lesson builds on. Worth understanding before you start. Highlighted words in the text open these too."
-          : "Terms used above, explained with an example. Highlighted words in the text open these too."}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
+          <p className="text-[13px] font-semibold text-ink">{intro ? "Get these first" : "Need more context?"}</p>
+          <p className="text-[12px] text-ink-muted mt-0.5">
+            {intro
+              ? "Terms this lesson builds on. Worth understanding before you start. Highlighted words in the text open these too."
+              : "Terms used above, explained with an example. Highlighted words in the text open these too."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Hide context"
+          className="w-8 h-8 shrink-0 rounded-full border border-line inline-flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+        >
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
       <div className="mt-3 divide-y divide-line rounded-card border border-line overflow-hidden">
         {items.map((item, i) => {
           const on = open === i;

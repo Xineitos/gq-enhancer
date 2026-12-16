@@ -10,6 +10,8 @@ type Challenge = NonNullable<ConceptExtra["challenges"]>[number];
 
 /** How long to keep listening after the script finishes, for timers / promises that print late. */
 const SETTLE_MS = 400;
+/** Most output lines shown (the check still fails on a flood, since it won't match). */
+const MAX_LINES = 60;
 /** React: quiet time after the component renders (effects log after paint) before checking. */
 const REACT_QUIET_MS = 900;
 /** React: give up waiting for the preview (first load fetches React and Babel from the CDN). */
@@ -131,6 +133,14 @@ export default function ChallengeModal({
     setStatus("running");
     const push = (l: OutLine) => {
       if (l.kind === "system" && l.text === "Stopped.") return;
+      // A runaway loop (e.g. endless recursion that logs) could print thousands of lines: keep the
+      // first ones, but always keep errors so the crash itself is visible.
+      if (lines.length >= MAX_LINES && l.kind !== "error") return;
+      if (lines.length === MAX_LINES - 1 && l.kind !== "error") {
+        lines.push({ kind: "system", text: "… more output cut off" });
+        setOut([...lines]);
+        return;
+      }
       lines.push(l);
       setOut([...lines]);
     };
