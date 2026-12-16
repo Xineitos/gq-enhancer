@@ -1,6 +1,7 @@
 "use client";
 
 import type { TestQuestion } from "@/lib/tests/types";
+import Link from "next/link";
 import CodeCard from "@/components/code-card";
 
 interface Props {
@@ -18,6 +19,27 @@ interface Props {
   revealCorrect: boolean;
   /** After submitting, show the explanation even when the student was wrong. */
   explainWrong: boolean;
+  /** Wrong answers: where to review it in the lesson, and what that link points at. */
+  review?: { href: string; where: string };
+}
+
+/** "Review this" under a wrong answer: opens the lesson on the section (and term) it covers. */
+export function ReviewLink({ review }: { review: { href: string; where: string } }) {
+  return (
+    <Link
+      href={review.href}
+      className="mt-3 flex items-center gap-3 rounded-card border border-primary/25 bg-tint px-4 py-2.5 text-sm text-ink hover:border-primary/50 hover:bg-tint-active transition-colors"
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h5" />
+      </svg>
+      <span className="min-w-0 flex-1">
+        <span className="font-semibold text-primary">Review this</span>
+        <span className="text-ink-muted"> · {review.where}</span>
+      </span>
+      <span aria-hidden className="text-primary">→</span>
+    </Link>
+  );
 }
 
 /** One exam question: header pills + flag, question, lettered options, review feedback. */
@@ -33,6 +55,7 @@ export default function QuestionCard({
   onToggleFlag,
   revealCorrect,
   explainWrong,
+  review,
 }: Props) {
   const hasAnswered = chosen !== undefined;
   const isCorrect = hasAnswered && chosen === q.correct;
@@ -150,6 +173,7 @@ export default function QuestionCard({
             {isCorrect || explainWrong ? q.explanation : "Review this topic to find the right answer."}
           </div>
         )}
+        {submitted && !isCorrect && review && <ReviewLink review={review} />}
       </div>
     </div>
   );

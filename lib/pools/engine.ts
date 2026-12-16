@@ -1,5 +1,7 @@
 // Pure pool logic — no database access, so it can be reasoned about and tested on its own.
 
+import type { ReviewTarget } from "@/lib/lessons/review-href";
+
 export const QUESTIONS_PER_TEST = 10;
 
 /** Pools upgraded to 75+ active questions give 15-question tests — still 5 tests per pool. */
@@ -21,6 +23,8 @@ export interface PoolQuestionRow {
   explanation: string;
   subject: string;
   topic_slug: string;
+  /** Lesson section heading the question covers */
+  section?: string | null;
 }
 
 /** A question as sent to the browser while answering — no correct answer, no explanation. */
@@ -38,6 +42,8 @@ export interface GradedQuestion extends ClientQuestion {
   correct: number; // index in the shown order
   chosen: number;  // index in the shown order
   explanation: string;
+  /** Where to review it in the lesson ("Review this" on a wrong answer) */
+  review?: ReviewTarget;
 }
 
 export type RandomInt = (maxExclusive: number) => number;

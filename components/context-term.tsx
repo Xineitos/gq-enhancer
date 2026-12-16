@@ -96,8 +96,9 @@ export default function ContextTerm({ item, index, children }: { item: ContextIt
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
         title="What does this mean?"
-        className={`inline p-0 m-0 bg-transparent border-0 font-[inherit] text-inherit text-left cursor-help underline decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors rounded-xs outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-          open ? "decoration-primary bg-tint" : "decoration-primary/60 hover:decoration-primary hover:bg-tint/60"
+        // A soft grey highlight marks the word as clickable; it darkens on hover and while open.
+        className={`inline m-0 px-1 py-px -mx-px border-0 font-[inherit] text-inherit text-left cursor-pointer rounded-[5px] [box-decoration-break:clone] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+          open ? "bg-ink/20" : "bg-ink/10 hover:bg-ink/[0.16]"
         }`}
       >
         {children}

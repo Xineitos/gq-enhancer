@@ -21,6 +21,7 @@ import {
 } from "./engine";
 import { getMasterSpec, masterStocked, slugify } from "./master";
 import { getTopicBySlug, type Subject } from "@/lib/topics/data";
+import { reviewTarget } from "@/lib/lessons/review-target";
 import { shuffle } from "./engine";
 
 export type StartResult =
@@ -49,7 +50,7 @@ interface SessionRow {
 // the column doesn't exist, so retry without it rather than failing the test.
 const missingPathColumn = (e: { message?: string } | null) => !!e?.message && e.message.includes("path_id");
 
-const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, subject, topic_slug";
+const QUESTION_COLUMNS = "id, question, code, options, correct, explanation, subject, topic_slug, section";
 
 async function requireUserId(): Promise<string> {
   const user = await getAuthUser();
@@ -343,6 +344,8 @@ async function gradeSession(
     if (!q) throw new Error(`Question ${id} is missing from the pool`);
     const g = gradeQuestion(q, session.option_orders[i], answers[i]);
     if (withTopics) g.topic = topicInfo(q.subject, q.topic_slug);
+    // Master tests keep the right answer hidden, so their term is chosen from the question alone.
+    g.review = reviewTarget(q.subject, q.topic_slug, q.section, withTopics ? [q.question] : [q.question, q.options[q.correct], q.explanation]);
     return g;
   });
 }

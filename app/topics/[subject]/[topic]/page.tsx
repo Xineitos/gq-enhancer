@@ -20,8 +20,9 @@ import { topicProgress } from "@/lib/pools/progress";
 
 interface Props {
   params: Promise<{ subject: string; topic: string }>;
-  /** path = learning path it was opened from; cp = custom master path it was opened from */
-  searchParams: Promise<{ path?: string; cp?: string }>;
+  /** path = learning path it was opened from; cp = custom master path it was opened from;
+   *  review / term = "Review this" from a wrong test answer: open on that section (and context term) */
+  searchParams: Promise<{ path?: string; cp?: string; review?: string; term?: string }>;
 }
 
 export default async function TopicLessonPage({ params, searchParams }: Props) {
@@ -30,7 +31,9 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
 
   const { subject, topic: topicSlug } = await params;
   // The learning path the student opened this topic from (shared topics appear in several).
-  const { path: requested, cp } = await searchParams;
+  const { path: requested, cp, review, term } = await searchParams;
+  const reviewStep = review != null && /^\d+$/.test(review) ? Number(review) : undefined;
+  const reviewTerm = term != null && /^\d+$/.test(term) ? Number(term) : undefined;
   const pathId = requested && pathIncludesTopic(requested, subject, topicSlug) ? requested : undefined;
   // Opened from a custom master path: keep the student inside it (links and breadcrumbs go back to it).
   const custom = await customPathForTopic(user.id, cp, subject, topicSlug);
@@ -73,6 +76,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
       {/* Lesson, one section at a time, ending in the topic test */}
       <LessonSteps
         storageKey={`${subject}/${topicSlug}`}
+        focus={reviewStep != null ? { step: reviewStep, term: reviewTerm } : undefined}
         extras={extras}
         header={
           <>

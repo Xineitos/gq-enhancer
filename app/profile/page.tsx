@@ -413,6 +413,7 @@ export default async function ProfilePage() {
         rows={[
           ...topicResults.map((r) => ({
             key: `t-${r.id}`,
+            id: String(r.id),
             kind: "Topic" as const,
             title: topicLabel(r.subject, r.topic_slug),
             sub: getSubjectMeta(r.subject)?.label ?? r.subject,
@@ -425,6 +426,7 @@ export default async function ProfilePage() {
             const spec = pid && d ? getMasterSpec(pid, d) : null;
             return {
               key: `m-${r.id}`,
+              id: String(r.id),
               kind: "Master" as const,
               title: spec ? `${spec.domain.name} Master` : `${getSubjectMeta(r.subject)?.label ?? r.subject} Master`,
               sub: spec ? spec.path.label : "Master test",

@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import PanelCard from "@/components/panel-card";
+import AttemptModal from "@/components/attempt-modal";
 
 export interface HistoryRow {
   key: string;
+  /** Result row id (topic_test_results / master_test_results) — opens the answers pop-up */
+  id: string;
   kind: "Topic" | "Master";
   title: string;
   /** Path label (or subject) the test belongs to */
@@ -23,6 +26,8 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "Topic" | "Master">("all");
   const [shown, setShown] = useState(PAGE);
+  const [open, setOpen] = useState<HistoryRow | null>(null);
+  const close = useCallback(() => setOpen(null), []);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -34,7 +39,7 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
     <PanelCard
       title="Test history"
       count={rows.length}
-      sub="Every test you've taken, newest first."
+      sub="Every test you've taken, newest first. Click one to see your answers."
       aside={
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -82,7 +87,13 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
             {visible.map((r) => {
               const p = Math.round((r.score / Math.max(1, r.total)) * 100);
               return (
-                <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 items-center px-3 py-2.5 border-b border-line last:border-0">
+                <li key={r.key} className="border-b border-line last:border-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(r)}
+                    title="See your answers"
+                    className="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_200px_110px_120px] gap-4 items-center px-3 py-2.5 rounded-control hover:bg-subtle transition-colors"
+                  >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`w-7 h-7 shrink-0 rounded-[8px] inline-flex items-center justify-center text-[10px] font-semibold ${
@@ -101,6 +112,7 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
                   <span className="hidden sm:block text-right text-[12px] text-ink-soft">
                     {new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                   </span>
+                  </button>
                 </li>
               );
             })}
@@ -121,6 +133,7 @@ export default function TestHistory({ rows }: { rows: HistoryRow[] }) {
           </div>
         </>
       )}
+      {open && <AttemptModal attempt={open} onClose={close} />}
     </PanelCard>
   );
 }

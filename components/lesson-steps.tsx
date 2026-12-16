@@ -25,8 +25,11 @@ export default function LessonSteps({
   backLabel,
   extras,
   header,
+  focus,
 }: {
   storageKey: string;
+  /** Opened from "Review this" on a wrong test answer: start on this concept, with this context term open. */
+  focus?: { step: number; term?: number };
   steps: LessonStep[];
   /** Topic test link, or undefined when the topic has no test yet */
   testHref?: string;
@@ -47,20 +50,26 @@ export default function LessonSteps({
   const top = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
 
-  // Resume where the student left off (this browser session).
+  // Start on the concept a "Review this" link asked for; otherwise resume where the student left off
+  // (this browser session).
+  const focusStep = focus && focus.step >= 0 && focus.step < steps.length ? focus.step : null;
   useEffect(() => {
-    const saved = Number(sessionStorage.getItem(`lesson-step:${storageKey}`));
+    const saved = focusStep ?? Number(sessionStorage.getItem(`lesson-step:${storageKey}`));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
     if (saved > 0 && saved < total) setStep(saved);
     restored.current = true;
-  }, [storageKey, total]);
+  }, [storageKey, total, focusStep]);
 
   useEffect(() => {
     if (restored.current) sessionStorage.setItem(`lesson-step:${storageKey}`, String(step));
   }, [step, storageKey]);
 
+  // The "Review this" term opens once; moving between concepts afterwards behaves as usual.
+  const [focusPending, setFocusPending] = useState(true);
+
   function go(next: number) {
     if (next < 0 || next >= total || next === step) return;
+    setFocusPending(false);
     setStep(next);
     const y = top.current ? scrollYOf(top.current) - scrollGap() : 0;
     if (scrollTop() > y) scrollToY(y, true);
@@ -130,7 +139,7 @@ export default function LessonSteps({
             <div className="mt-5 lesson-rise" style={{ animationDelay: "170ms" }}>
               {steps[i].body}
             </div>
-            {extras?.[i]?.context && <MoreContext items={extras[i].context!} />}
+            {extras?.[i]?.context && <MoreContext items={extras[i].context!} initialOpen={focus && focusPending && focus.step === i ? focus.term : undefined} />}
           </section>
     );
 
@@ -283,9 +292,26 @@ function TipsToggle({ on }: { on: boolean }) {
 }
 
 /** "Need more context?" — beginner explanations of terms the concept uses, one open at a time. */
-function MoreContext({ items }: { items: NonNullable<ConceptExtra["context"]> }) {
-  const [open, setOpen] = useState<number | null>(null);
+function MoreContext({ items, initialOpen }: { items: NonNullable<ConceptExtra["context"]>; initialOpen?: number }) {
+  const start = initialOpen != null && items[initialOpen] ? initialOpen : null;
+  const [open, setOpen] = useState<number | null>(start);
+  // The entry a "Review this" link pointed at gets a brief highlight.
+  const [flash, setFlash] = useState<number | null>(start);
   const rows = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Arrived from "Review this": bring the open entry into view once the card has settled.
+  useEffect(() => {
+    if (start == null) return;
+    const t = window.setTimeout(() => {
+      const row = rows.current[start];
+      if (row) scrollToY(Math.max(0, scrollYOf(row) - scrollGap() - 24), true);
+    }, 450);
+    const off = window.setTimeout(() => setFlash(null), 2600);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(off);
+    };
+  }, [start]);
 
   // An underlined term in the lesson text asked to see the full entry (e.g. its code example).
   useEffect(() => {
@@ -303,12 +329,12 @@ function MoreContext({ items }: { items: NonNullable<ConceptExtra["context"]> })
   return (
     <div className="mt-8 pt-6 border-t border-line">
       <p className="text-[13px] font-semibold text-ink">Need more context?</p>
-      <p className="text-[12px] text-ink-muted mt-0.5">Terms used above, explained with an example. Underlined words in the text open these too.</p>
+      <p className="text-[12px] text-ink-muted mt-0.5">Terms used above, explained with an example. Highlighted words in the text open these too.</p>
       <div className="mt-3 divide-y divide-line rounded-card border border-line overflow-hidden">
         {items.map((item, i) => {
           const on = open === i;
           return (
-            <div key={i} ref={(el) => { rows.current[i] = el; }}>
+            <div key={i} ref={(el) => { rows.current[i] = el; }} className={`transition-colors duration-700 ${flash === i ? "bg-tint" : ""}`}>
               <button
                 type="button"
                 onClick={() => setOpen(on ? null : i)}

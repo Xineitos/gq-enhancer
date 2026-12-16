@@ -7,6 +7,7 @@ import TestSidebar, { type QuestionState } from "@/components/test-sidebar";
 import type { TestQuestion } from "@/lib/tests/types";
 import type { ClientQuestion, GradedQuestion } from "@/lib/pools/engine";
 import { scrollToY } from "@/lib/scroller";
+import { reviewHref, reviewWhere } from "@/lib/lessons/review-href";
 import { useTestActivity } from "@/components/use-test-activity";
 import {
   saveTopicAnswer,
@@ -136,7 +137,14 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
       correct: g ? g.correct : -1, explanation: g ? g.explanation : "",
       reviewSlug: c.topic?.slug ?? (test.kind === "topic" ? test.topicSlug : ""),
     };
-    return { q, chosen: g ? g.chosen : answers[i], label: c.topic?.title ?? test.title };
+    // Wrong answers link back to the lesson section (and term) the question covers.
+    const review = g?.review
+      ? {
+          href: reviewHref(g.review, join(test.kind === "topic" ? test.pathId && `path=${test.pathId}` : `path=${test.pathId}`, cpQuery)),
+          where: reviewWhere(g.review, isMaster ? c.topic?.title : undefined),
+        }
+      : undefined;
+    return { q, chosen: g ? g.chosen : answers[i], label: c.topic?.title ?? test.title, review };
   });
 
   const total = cards.length;
@@ -210,6 +218,7 @@ export default function PoolTest({ test }: { test: PoolTestTarget }) {
             onToggleFlag={() => toggleFlag(i)}
             revealCorrect={!isMaster}
             explainWrong={!isMaster}
+            review={c.review}
           />
         ))}
 
