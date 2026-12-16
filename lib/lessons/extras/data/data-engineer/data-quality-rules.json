@@ -95,6 +95,44 @@
       }
     ],
     "watchOut": "Valid isn't the same as accurate: a price of `9.99` is a perfectly valid number, but it's wrong if the source system says `19.99`.",
+    "parts": [
+      {
+        "tab": "Completeness",
+        "title": "Completeness: required values are present",
+        "text": "**Completeness** means required values are there: no unexpected NULLs or missing records.",
+        "note": "Completeness: required values are present, with no unexpected NULLs or missing records."
+      },
+      {
+        "tab": "Accuracy",
+        "title": "Accuracy: values reflect reality",
+        "text": "**Accuracy** means values match the real world, e.g. a price matches the source system.",
+        "note": "Accuracy: values reflect reality, e.g. a price matches the source system."
+      },
+      {
+        "tab": "Consistency",
+        "title": "Consistency: the same fact agrees everywhere",
+        "text": "**Consistency** means the same fact agrees across systems and tables.",
+        "note": "Consistency: the same fact agrees across systems and tables."
+      },
+      {
+        "tab": "Validity",
+        "title": "Validity: values follow the rules",
+        "text": "**Validity** means values follow the rules: an email has an @, a date is a real date, a status is one of the allowed values.",
+        "note": "Validity: values follow the rules, like an @ in emails or an allowed status."
+      },
+      {
+        "tab": "Uniqueness",
+        "title": "Uniqueness: no duplicate keys",
+        "text": "**Uniqueness** means no key appears twice.",
+        "note": "Uniqueness: no duplicate keys."
+      },
+      {
+        "tab": "Timeliness",
+        "title": "Timeliness: data arrives when expected",
+        "text": "**Timeliness** means data arrives when expected, also called freshness.",
+        "note": "Timeliness (freshness): data arrives when expected."
+      }
+    ],
     "examples": [
       {
         "title": "A car's yearly safety check",
@@ -354,6 +392,53 @@
         "explain": "The limit at which a number counts as a failure. Instead of \"zero bad rows\", some rules allow a small amount and only fail above it.",
         "example": "Rule: no more than 1% of orders may lack a customer ID. Today's batch has 20,000 orders, so the limit is 200. 260 are missing one — 1.3% — so the rule fails and the load stops."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Bad rows",
+        "title": "Write a rule as a query that returns the bad rows",
+        "text": "Most rules are a query that returns the bad rows, where you **expect zero**, or a metric compared with a threshold. A NULL check on a required column counts the offenders.",
+        "lines": [
+          2
+        ],
+        "note": "Write a rule as a query returning bad rows (expect zero) or a metric vs a threshold."
+      },
+      {
+        "tab": "Unique keys",
+        "title": "Check business keys are unique",
+        "text": "Group by the business key and keep groups with more than one row: any result is a duplicate.",
+        "lines": [
+          5
+        ],
+        "note": "Check uniqueness by grouping on the business key with HAVING COUNT(*) > 1."
+      },
+      {
+        "tab": "Values & ranges",
+        "title": "Check allowed values, ranges and formats",
+        "text": "Flag rows with a status outside the allowed list or a quantity of zero or less. Formats are checked the same way.",
+        "lines": [
+          9,
+          10
+        ],
+        "tags": [
+          [
+            8,
+            "NULLs slip past"
+          ]
+        ],
+        "note": "Check allowed values, ranges and formats with WHERE conditions."
+      },
+      {
+        "tab": "Orphans",
+        "title": "A LEFT JOIN finds orphans",
+        "text": "For **referential integrity**, LEFT JOIN to the dimension and keep rows where the match is NULL: orders pointing at products that don't exist.",
+        "lines": [
+          13,
+          14,
+          15
+        ],
+        "note": "A LEFT JOIN with WHERE match IS NULL finds orphan rows."
+      }
     ]
   },
   {
@@ -589,6 +674,40 @@
         "explain": "A measure of how much a number normally wobbles around its average. Small standard deviation = very steady; large = jumps around a lot.\n\n\"3 standard deviations away\" means much further from the average than the usual day-to-day wobble — a strong sign something changed.",
         "code": "import statistics\n\nlast_days = [10000, 10200, 9800, 10100, 9900]\navg = statistics.mean(last_days)\nsd = statistics.stdev(last_days)\nprint(avg, round(sd))          # 10000 158\n\ntoday = 6000\nprint(round((today - avg) / sd, 1))  # -25.3 — far beyond 3, so flag it"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Business rules",
+        "title": "Business rules encode domain logic",
+        "text": "**Business rules** check real-world logic: `ship_date` must be on or after `order_date`, and a refund can't exceed the original payment.",
+        "lines": [
+          2
+        ],
+        "note": "Business rules encode domain logic, e.g. ship_date on or after order_date."
+      },
+      {
+        "tab": "Anomalies",
+        "title": "Anomaly detection compares a metric with its history",
+        "text": "**Anomaly detection** catches problems no fixed rule describes, by comparing a metric with the average of recent loads: row count, total value, NULL rate or distinct customers.",
+        "lines": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Anomaly detection compares row count, value, NULL rate or customers with recent loads."
+      },
+      {
+        "tab": "Flag it",
+        "title": "Flag big moves: 3 standard deviations or 30%",
+        "text": "This query puts today's row count next to the 14-day average. Flag anything **more than 3 standard deviations** away, or a change of **more than 30%**.",
+        "lines": [
+          9,
+          10,
+          11
+        ],
+        "note": "Flag metrics more than 3 standard deviations away, or changed by over 30%."
+      }
     ]
   },
   {
@@ -659,6 +778,50 @@
       }
     ],
     "watchOut": "Turning a critical rule into a mere warning lets bad data be published — duplicate keys in a fact table should stop the run.",
+    "parts": [
+      {
+        "tab": "Stop",
+        "title": "Critical rules stop the pipeline",
+        "text": "Decide per rule what a failure does. **Critical** rules, like duplicate keys in a fact table, stop the pipeline before bad data is published.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Decide per rule; critical failures, like duplicate fact keys, stop the pipeline."
+      },
+      {
+        "tab": "Warn",
+        "title": "Warning rules alert but let the load continue",
+        "text": "**Warnings** log and alert but let the load continue, for problems that don't make the data wrong to use, such as a badly formatted phone number no report reads.",
+        "note": "Warning rules log and alert but continue, for problems that don't make data wrong to use."
+      },
+      {
+        "tab": "Quarantine",
+        "title": "Quarantine bad rows, load the good ones",
+        "text": "Row-level problems can be **quarantined**: send bad rows to an errors table with the reason, and load the good ones.",
+        "note": "Quarantine bad rows in an errors table with the reason; load the good ones."
+      },
+      {
+        "tab": "Record results",
+        "title": "Record every rule's result on every run",
+        "text": "Keep a result for every rule on every run, so you can report **quality metrics and trends** over time.",
+        "note": "Record every rule's result each run to report quality trends."
+      },
+      {
+        "tab": "Tools",
+        "title": "Tools automate the checks",
+        "text": "**Great Expectations**, **dbt tests**, Deequ and AWS Glue Data Quality automate this. In dbt you declare tests next to the model: unique, not_null and relationships.",
+        "lines": [
+          3,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "note": "Great Expectations, dbt tests, Deequ and Glue Data Quality automate quality checks."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -878,6 +1041,32 @@
       }
     ],
     "watchOut": "Silently dropped rows leave no trace — totals come out low and nobody knows data is missing until a report is wrong.",
+    "parts": [
+      {
+        "tab": "Too late",
+        "title": "Trap: checking only after publishing",
+        "text": "If checks run after publishing, **consumers see the bad data first**.",
+        "note": "Check quality before publishing, not after consumers see it."
+      },
+      {
+        "tab": "Fixed limits",
+        "title": "Trap: hard-coded thresholds",
+        "text": "Thresholds that ignore weekends or seasonality fire on normal quiet days, until the team **starts ignoring the alerts**, including the real ones.",
+        "note": "Thresholds must allow for weekends and seasons, or alerts get ignored."
+      },
+      {
+        "tab": "Silent drops",
+        "title": "Trap: silently dropping invalid rows",
+        "text": "Quarantine them instead. Dropped rows leave totals too low, and nobody knows data is missing **or which rows to fix**.",
+        "note": "Quarantine invalid rows instead of silently dropping them."
+      },
+      {
+        "tab": "NULL comparisons",
+        "title": "Trap: forgetting NULL fails most comparisons",
+        "text": "A rule like `amount > 0` quietly skips NULL amounts. **Check NULLs explicitly**.",
+        "note": "NULL fails most comparisons, so check NULLs explicitly."
+      }
+    ],
     "examples": [
       {
         "title": "Sunday lunch is quieter",

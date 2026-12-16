@@ -132,6 +132,32 @@
         "explain": "A **security scan** is an automated check of the code and the libraries it uses for known weaknesses, such as an outdated library with a published security flaw.\n\nIt runs in the pipeline, so a dangerous library is caught before release rather than by an attacker.",
         "example": "The scan reports that the app uses version 1.2 of an image library with a known flaw letting attackers run code; version 1.3 fixes it. The pipeline fails until the library is upgraded."
       }
+    ],
+    "parts": [
+      {
+        "tab": "CI",
+        "title": "Continuous integration tests every change",
+        "text": "**Continuous integration** builds and tests every change automatically, so a problem is caught while the change is small and fresh.",
+        "note": "Continuous integration builds and tests every change, catching problems while small and fresh."
+      },
+      {
+        "tab": "Delivery",
+        "title": "Continuous delivery keeps software releasable",
+        "text": "**Continuous delivery** keeps the software always releasable and automates the steps up to production, so releasing is a routine, one-click step rather than a risky manual procedure.",
+        "note": "Continuous delivery keeps software releasable and makes release a routine one-click step."
+      },
+      {
+        "tab": "Deployment",
+        "title": "Continuous deployment releases automatically",
+        "text": "**Continuous deployment** goes one step further: every passing change is released to production automatically.",
+        "note": "Continuous deployment releases every passing change to production automatically."
+      },
+      {
+        "tab": "Quality gates",
+        "title": "Quality gates block a release on failed checks",
+        "text": "**Quality gates** stop a release if checks such as tests or security scans fail. Because the gate is a rule, deadline pressure can't talk anyone into shipping a known problem.",
+        "note": "Quality gates block releases on failed tests or scans, whatever the deadline pressure."
+      }
     ]
   },
   {
@@ -202,6 +228,76 @@
       }
     ],
     "watchOut": "Big bang gives no early warning — if it breaks, it breaks for everyone at once.",
+    "parts": [
+      {
+        "tab": "Big bang",
+        "title": "Big bang releases to everyone at once",
+        "text": "**Big bang** releases to everyone at once. It's the simplest strategy.",
+        "state": [
+          {
+            "label": "Strategies",
+            "items": [
+              "Big bang"
+            ]
+          }
+        ],
+        "note": "Big bang releases to everyone at once: the simplest strategy."
+      },
+      {
+        "tab": "Blue-green",
+        "title": "Blue-green switches traffic between versions",
+        "text": "**Blue-green** runs the new version alongside the old and switches traffic. Switching back is almost instant, but you need two full environments.",
+        "state": [
+          {
+            "label": "Strategies",
+            "items": [
+              "Big bang",
+              "Blue-green"
+            ]
+          }
+        ],
+        "note": "Blue-green switches traffic between old and new: instant switch-back, but two full environments."
+      },
+      {
+        "tab": "Canary",
+        "title": "Canary starts with a small share of users",
+        "text": "**Canary** releases to a small share of users first, then widens, so a problem hits, say, 5% of users instead of all of them.",
+        "state": [
+          {
+            "label": "Strategies",
+            "items": [
+              "Big bang",
+              "Blue-green",
+              "Canary"
+            ]
+          }
+        ],
+        "note": "Canary releases to a small share first, so problems hit only a few users."
+      },
+      {
+        "tab": "Feature flags",
+        "title": "Feature flags turn deployed code on separately",
+        "text": "**Feature flags** deploy code switched off and turn it on separately, for some or all users. A broken feature can be switched off in seconds.",
+        "state": [
+          {
+            "label": "Strategies",
+            "items": [
+              "Big bang",
+              "Blue-green",
+              "Canary",
+              "Feature flags"
+            ]
+          }
+        ],
+        "note": "Feature flags deploy code switched off, so a broken feature can be turned off in seconds."
+      },
+      {
+        "tab": "Flag clutter",
+        "title": "Remove old flags afterwards",
+        "text": "Old flags must be **removed later**, or they pile up as clutter in the code.",
+        "note": "Remove old feature flags, or they pile up as clutter in the code."
+      }
+    ],
     "examples": [
       {
         "title": "Tasting a spoonful of soup",
@@ -315,6 +411,76 @@
       }
     ],
     "watchOut": "Dropping or renaming a column in the same release as the code change — the old version can't run against the new schema.",
+    "parts": [
+      {
+        "tab": "Migrations",
+        "title": "Migrations change the schema, versioned",
+        "text": "**Database migrations** change the schema in a controlled, versioned way. They should be **backward compatible** where possible: the previous version of the code still works on the new schema.",
+        "note": "Migrations change the schema in a versioned way and should keep old code working."
+      },
+      {
+        "tab": "Why compatible",
+        "title": "Old code often runs on the new schema",
+        "text": "Old and new code often run **at the same time** during a release (blue-green, canary), and a rollback puts the old code back on the new schema.",
+        "note": "During blue-green, canary or rollback, old code runs against the new schema."
+      },
+      {
+        "tab": "One-step rename",
+        "title": "Renaming in one step breaks the old code",
+        "text": "Rename `phone` to `mobile` in one step and the old version fails on every query that reads `phone`, so **even rolling back doesn't help**.",
+        "state": [
+          {
+            "label": "Schema",
+            "items": [
+              "mobile"
+            ]
+          },
+          {
+            "label": "Old code reads",
+            "items": [
+              "phone: fails"
+            ]
+          }
+        ],
+        "note": "Renaming a column in one step breaks old code, and rolling back won't help."
+      },
+      {
+        "tab": "Safe pattern",
+        "title": "Add, copy, move the code, remove later",
+        "text": "The safe pattern: **add** `mobile`, **copy** the data across, **move** the code over, and **remove** `phone` in a later release.",
+        "state": [
+          {
+            "label": "Schema",
+            "items": [
+              "phone",
+              "mobile (copied)"
+            ]
+          },
+          {
+            "label": "Steps",
+            "items": [
+              "Add mobile",
+              "Copy data",
+              "Move code",
+              "Later: remove phone"
+            ]
+          }
+        ],
+        "note": "Rename safely: add the new column, copy data, move code, drop the old one later."
+      },
+      {
+        "tab": "Configuration",
+        "title": "Configuration must suit the target environment",
+        "text": "Environment configuration must be **correct and consistent** for the target environment: a production release still pointing at the staging database fails even though the code is fine.",
+        "note": "Wrong configuration, like prod pointing at the staging database, fails a release with good code."
+      },
+      {
+        "tab": "Secrets",
+        "title": "Manage secrets securely",
+        "text": "**Secrets** must be managed securely: never stored in the code or written to logs.",
+        "note": "Secrets are managed securely, never stored in code or written to logs."
+      }
+    ],
     "examples": [
       {
         "title": "Moving house in stages",
@@ -463,6 +629,26 @@
         "explain": "A **smoke test** is a quick check, straight after deploying, that the most critical things work at all: the site loads, users can log in, the main action works.\n\nIt catches a badly broken release within minutes, before most users hit it and while rolling back is still simple.",
         "example": "Two minutes after release 5.0, a script loads the home page, logs in a test user and makes a test booking. Login fails, so the team rolls back at once."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Rollback",
+        "title": "Know how to get back quickly",
+        "text": "A **rollback strategy** defines how to return to the previous working version quickly.",
+        "note": "A rollback strategy defines how to return quickly to the last working version."
+      },
+      {
+        "tab": "Rehearse",
+        "title": "Rehearse the rollback before you need it",
+        "text": "It should be **rehearsed**, because an untried plan tends to fail when needed: a missing database step or an unknown password turns a ten-minute rollback into an hour-long outage.",
+        "note": "Rehearse rollbacks; an untried plan turns ten minutes into an hour-long outage."
+      },
+      {
+        "tab": "Smoke tests",
+        "title": "Smoke tests check critical functions right away",
+        "text": "**Smoke tests** check critical functionality straight after deployment, so a broken login is caught in minutes, before most users hit it and while rolling back is still simple.",
+        "note": "Smoke tests right after deployment catch breaks like login in minutes, while rollback is easy."
+      }
     ]
   },
   {
@@ -569,6 +755,26 @@
         "explain": "An **operational handover** gives the team who will run the system day to day — often a support or operations team — what they need to do it: how it works, how to spot problems, runbooks, and who to contact.\n\nWithout it, every user question and every alert ends up back with the developers.",
         "example": "Before launch, the developers walk the support team through the new booking screens, the five most common problems and how to fix them, and add the alerts to the support team's on-call rota."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Monitoring",
+        "title": "Watch errors, performance and business metrics",
+        "text": "After release, **production monitoring** watches errors, performance and key business metrics. Business metrics are included because servers can look healthy while customers can't complete a booking.",
+        "note": "Monitor errors, performance and business metrics: healthy servers can hide failing bookings."
+      },
+      {
+        "tab": "Incidents",
+        "title": "Incident management coordinates the response",
+        "text": "**Incident management** defines how problems are reported, handled and communicated, so during an outage people aren't all fixing the same thing while nobody tells customers.",
+        "note": "Incident management defines how problems are reported, handled and communicated."
+      },
+      {
+        "tab": "Handover",
+        "title": "Hand over to the support team",
+        "text": "**Operational handover** gives the support team what they need to run the system. Without it, every user question ends up with the developers.",
+        "note": "Operational handover equips support to run the system, so questions don't all reach developers."
+      }
     ]
   },
   {
@@ -664,6 +870,7 @@
         "explain": "To **simulate a failure** is to break something on purpose, in a safe environment, to practise your response.\n\nIt's the only way to know your rollback really works before you depend on it for real.",
         "example": "After releasing version 2 to the practice environment, you switch on a flag that makes login fail, watch the smoke test catch it, and roll back to version 1 — timing each step."
       }
-    ]
+    ],
+    "parts": []
   }
 ]

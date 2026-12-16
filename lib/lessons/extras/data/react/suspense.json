@@ -142,6 +142,43 @@
       }
     ],
     "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
+    "parts": [
+      {
+        "tab": "Load on render",
+        "title": "React.lazy loads a component when it's first rendered",
+        "text": "`React.lazy()` lets you **dynamically import** a component and load it only when it's **first rendered**. Until `<HeavyChart />` renders, its code isn't downloaded.",
+        "lines": [
+          3,
+          4,
+          9
+        ],
+        "note": "React.lazy() loads a component's code only when it's first rendered."
+      },
+      {
+        "tab": "import()",
+        "title": "It takes a function that calls import()",
+        "text": "You pass `lazy` a **function** that calls `import()`, which returns a Promise of the module.",
+        "lines": [
+          4
+        ],
+        "note": "lazy takes a function that calls import(), which returns a Promise."
+      },
+      {
+        "tab": "Default export",
+        "title": "The module needs a default export",
+        "text": "The imported module must have a **default export** that is a React component. With only a named export, React throws **'Element type is invalid'**.",
+        "lines": [
+          4
+        ],
+        "note": "The lazy module must default-export a component, or React throws."
+      },
+      {
+        "tab": "Named export",
+        "title": "Map a named export to default",
+        "text": "For a named export, map it: `lazy(() => import('./Chart').then(m => ({ default: m.Chart })))`.",
+        "note": "Map a named export with .then(m => ({ default: m.Chart }))."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -420,6 +457,66 @@
       }
     ],
     "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
+    "parts": [
+      {
+        "tab": "While pending",
+        "title": "The fallback shows while the Promise is pending",
+        "text": "The Suspense `fallback` shows while the lazy component's Promise is **pending**. With several lazy children, it shows until **all** of them are loaded.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": [
+          {
+            "label": "On screen",
+            "items": [
+              "<Spinner />"
+            ]
+          }
+        ],
+        "note": "The fallback shows while the lazy component's Promise is pending."
+      },
+      {
+        "tab": "Swap",
+        "title": "Then React swaps in the real component",
+        "text": "Once the Promise resolves, React **swaps the fallback** for the actual component.",
+        "lines": [
+          3,
+          4
+        ],
+        "state": [
+          {
+            "label": "On screen",
+            "items": [
+              "<LazyHeader />",
+              "<LazyContent />"
+            ]
+          }
+        ],
+        "note": "Once loaded, React swaps the fallback for the real component."
+      },
+      {
+        "tab": "Any element",
+        "title": "The fallback can be any React element",
+        "text": "The fallback can be **any React element**: a spinner, a line of text, a skeleton.",
+        "lines": [
+          2
+        ],
+        "note": "The fallback can be any React element."
+      },
+      {
+        "tab": "Must be above",
+        "title": "Suspense must be an ancestor",
+        "text": "Suspense must be an **ancestor** of the lazy component, or there's no fallback to show. With `createRoot`, the whole app renders nothing until the code arrives; React 17's `ReactDOM.render` threw an error.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "Suspense must be an ancestor of the lazy component, or there's no fallback."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -836,6 +933,46 @@
         "analogy": "An airport departures board. If one flight's details are late, only that row says \"Awaiting info\" — the board doesn't go blank for everyone. Inner boundaries give each row its own \"please wait\".",
         "code": "function Chart() { return <p>Chart loaded</p>; }\nconst LazyChart = lazy(() =>\n  new Promise(resolve => setTimeout(() => resolve({ default: Chart }), 2000))\n);\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Loading the whole page...</p>}>\n      <h3>Dashboard</h3>  {/* stays visible */}\n      <Suspense fallback={<p>Loading chart...</p>}>\n        <LazyChart />\n      </Suspense>\n    </Suspense>\n  );\n}\n// The inner boundary catches the wait, so only the chart area shows a fallback"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Nesting",
+        "title": "Nest boundaries to control granularity",
+        "text": "You can **nest** multiple Suspense boundaries to control how much of the page waits for what.",
+        "lines": [
+          3,
+          5
+        ],
+        "note": "Nest Suspense boundaries to control loading granularity."
+      },
+      {
+        "tab": "Nearest wins",
+        "title": "A lazy component uses its nearest boundary",
+        "text": "Each lazy component **walks up the tree** to its nearest Suspense ancestor. `LazyChart` uses `ChartSkeleton`, not `AppSkeleton`.",
+        "lines": [
+          5,
+          6
+        ],
+        "tags": [
+          [
+            3,
+            "not used by chart"
+          ]
+        ],
+        "note": "Each lazy component uses its nearest Suspense ancestor's fallback."
+      },
+      {
+        "tab": "Inner vs outer",
+        "title": "Inner boundaries cover their subtree",
+        "text": "**Inner** boundaries catch their own subtree; **outer** boundaries catch everything else, like the rest of `Layout`.",
+        "lines": [
+          3,
+          4,
+          8,
+          10
+        ],
+        "note": "Inner boundaries catch their subtree; outer ones catch everything else."
+      }
     ]
   },
   {
@@ -982,6 +1119,32 @@
         "explain": "A component **suspends** when, during its render, it signals to React \"I can't finish yet — I'm waiting for something\".\n\nReact then shows the nearest `Suspense` fallback, and tries rendering that component again once the thing it was waiting for is ready.\n\nOnly certain tools can do this: `React.lazy`, `use()`, and Suspense-aware libraries. A normal `fetch` in an effect cannot.",
         "analogy": "A cashier who can't find a price says \"one moment\" and calls for a price check. The queue waits with a \"please wait\" sign until the price comes back, then the cashier picks up where they left off.",
         "example": "`<LazyChart />` renders for the first time. Its code isn't downloaded yet, so it suspends. React shows \"Loading chart...\" from the nearest `Suspense`. Two seconds later the code arrives and React renders the chart in place of the message."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Render-phase only",
+        "title": "Suspense only reacts to waiting during render",
+        "text": "Suspense only activates for async loading triggered **during the render phase itself**.",
+        "note": "Suspense only activates for async loading during the render phase."
+      },
+      {
+        "tab": "What triggers it",
+        "title": "Lazy components and Suspense-aware libraries",
+        "text": "That means a **lazy component** that hasn't loaded yet, or a data library that integrates with Suspense, like TanStack Query's `useSuspenseQuery` or React 19's `use()` reading a Promise.",
+        "note": "Lazy components, useSuspenseQuery and React 19's use() trigger Suspense."
+      },
+      {
+        "tab": "Not side effects",
+        "title": "Effects, state updates and handlers don't",
+        "text": "It does **NOT** activate for `fetch()` inside `useEffect`, `useState` updates, or event handlers. Those are side effects, not render-phase async work.",
+        "note": "fetch() in useEffect, state updates and handlers never trigger Suspense."
+      },
+      {
+        "tab": "Own loading state",
+        "title": "Fetching in an effect? Track loading yourself",
+        "text": "If you fetch inside a `useEffect` and then set state, Suspense will never show the fallback. Manage your **own loading state** with `useState`.",
+        "note": "For fetching in an effect, manage your own loading state with useState."
       }
     ]
   }

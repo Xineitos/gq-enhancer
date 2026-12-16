@@ -246,6 +246,52 @@
         "explain": "Settings for which row of the data file a Vuser gets next:\n\n- **Sequential:** go down the list in order — row 1, 2, 3…\n- **Random:** pick any row each time; rows may repeat.\n- **Unique:** every Vuser gets its own rows that nobody else uses at the same time.\n\nUse **unique** when the system refuses reuse — for example, one login per account.",
         "example": "500 Vusers, 500 test accounts, one session per account allowed. Sequential or random could hand two Vusers the same account at the same time; unique guarantees each Vuser its own."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Replace values",
+        "title": "Swap hard-coded values for data from files",
+        "text": "**Parameterisation** replaces hard-coded values (usernames, search terms, product IDs) with parameters fed from data files, so each Vuser and iteration uses **different data**.",
+        "note": "Parameterisation feeds data from files so each Vuser and iteration differs."
+      },
+      {
+        "tab": "{Braces}",
+        "title": "Parameters are written in braces",
+        "text": "Parameters are written `{ParamName}`. Here `{Username}` and `{Password}` replace the recorded login.",
+        "lines": [
+          3,
+          4
+        ],
+        "tags": [
+          [
+            1,
+            "same request"
+          ]
+        ],
+        "note": "Parameters are written {ParamName} in the script."
+      },
+      {
+        "tab": "Next row",
+        "title": "Choose how the next row is picked",
+        "text": "Settings decide how the next row is **selected**: sequential, random or unique.",
+        "note": "Row selection can be sequential, random or unique."
+      },
+      {
+        "tab": "When updated",
+        "title": "Choose when the value changes",
+        "text": "Settings also decide **when** the value updates: each iteration, each occurrence, or once.",
+        "note": "Values update each iteration, each occurrence, or once."
+      },
+      {
+        "tab": "Unique",
+        "title": "Use Unique when the server rejects reuse",
+        "text": "**Unique** is required when the server rejects reuse, such as one login per account.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "Use Unique when the server rejects reuse, like one login per account."
+      }
     ]
   },
   {
@@ -316,6 +362,70 @@
       }
     ],
     "watchOut": "Correlation functions are registered before the request, not after — they watch the response that comes next.",
+    "parts": [
+      {
+        "tab": "Dynamic values",
+        "title": "Some values change every session",
+        "text": "**Correlation** captures dynamic values the server generates (session IDs, CSRF tokens, view states, order IDs) from a response and reuses them in later requests.",
+        "note": "Correlation captures server-generated values and reuses them later."
+      },
+      {
+        "tab": "Stale value",
+        "title": "Without it, the recorded value goes stale",
+        "text": "Without correlation the script sends the **stale recorded value**, and the request fails.",
+        "note": "Without correlation the script replays a stale value and fails."
+      },
+      {
+        "tab": "Register first",
+        "title": "Register the capture before the request",
+        "text": "`web_reg_save_param_ex` (or `web_reg_save_param`) is registered **before** the request whose response contains the value: here, before the login page loads.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "web_reg_save_param_ex is registered before the request that returns the value."
+      },
+      {
+        "tab": "Boundaries",
+        "title": "Left and right boundaries find the value",
+        "text": "The value is found between a **left boundary** (`LB`) and a **right boundary** (`RB`): whatever sits between `name=\"csrf\" value=\"` and the next `\"`.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Parameters",
+            "items": [
+              "CsrfToken (captured)"
+            ]
+          }
+        ],
+        "note": "Left and right boundaries (LB/RB) mark where the value sits in the response."
+      },
+      {
+        "tab": "Reuse",
+        "title": "Send the captured value back",
+        "text": "The next request sends `{CsrfToken}` instead of the recorded token.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "Parameters",
+            "items": [
+              "CsrfToken (captured)"
+            ]
+          }
+        ],
+        "note": "Later requests use the captured {Param} instead of the recorded value."
+      },
+      {
+        "tab": "Auto",
+        "title": "VuGen can correlate for you",
+        "text": "VuGen can **auto-correlate** using rules, or scan for differences between recording and replay.",
+        "note": "VuGen auto-correlates with rules or by comparing recording and replay."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -593,6 +703,64 @@
         "explain": "Sort all the response times from fastest to slowest. The **90th percentile** is the time that 90% of them were at or under.\n\nIt shows what nearly everyone experiences. An average can look fine while 1 user in 10 waits ages; the 90th percentile doesn't hide them.",
         "example": "Sort 100 search times from fastest to slowest. The 90th one is 2.1 s, so 90% of searches took 2.1 s or less. The other 10 took longer — up to 6 s."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Business step",
+        "title": "A transaction times one business step",
+        "text": "A **transaction** measures the response time of a business step, such as a search.",
+        "lines": [
+          2
+        ],
+        "note": "Transactions measure the response time of a business step."
+      },
+      {
+        "tab": "Start and end",
+        "title": "Wrap the requests in start and end calls",
+        "text": "Wrap the requests with `lr_start_transaction` and `lr_end_transaction`, using the same name.",
+        "lines": [
+          1,
+          3
+        ],
+        "tags": [
+          [
+            2,
+            "timed"
+          ]
+        ],
+        "note": "Wrap requests in lr_start_transaction and lr_end_transaction."
+      },
+      {
+        "tab": "End status",
+        "title": "The end status: auto, pass or fail",
+        "text": "The end status can be `LR_AUTO`, `LR_PASS` or `LR_FAIL`.",
+        "lines": [
+          3
+        ],
+        "note": "The end status is LR_AUTO, LR_PASS or LR_FAIL."
+      },
+      {
+        "tab": "Reported",
+        "title": "Analysis reports times per transaction",
+        "text": "Analysis reports the **average, 90th percentile and max** time for each transaction.",
+        "note": "Analysis reports average, 90th percentile and max per transaction."
+      },
+      {
+        "tab": "No think time",
+        "title": "Keep think time out of transactions",
+        "text": "Think time inside a transaction is **added to the measured time**: a 1-second search with 8 seconds of think time reports about 9 seconds. If you can't avoid it, exclude think time in Analysis.",
+        "state": [
+          {
+            "label": "Reported time",
+            "items": [
+              "search: 1 s",
+              "think time: 8 s",
+              "reported: about 9 s"
+            ]
+          }
+        ],
+        "note": "Think time inside a transaction inflates it; exclude it in Analysis if needed."
+      }
     ]
   },
   {
@@ -693,6 +861,32 @@
         "term": "Throughput",
         "explain": "How much work the system gets through in a set time — for example requests per second or checkouts per second.\n\nMore think time means each Vuser sends less often, so you need more Vusers to reach the same throughput.",
         "example": "Each Vuser completes one checkout every 60 s. To reach a target of 10 checkouts per second, you need 10 × 60 = 600 Vusers. If each checkout took 30 s instead, 300 would do."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Think time",
+        "title": "Think time is the user's pause",
+        "text": "**Think time** (`lr_think_time(seconds)`) simulates the pause a real user takes between actions, which keeps the load realistic.",
+        "note": "lr_think_time simulates a user's pause between actions."
+      },
+      {
+        "tab": "Pacing",
+        "title": "Pacing spaces out iterations",
+        "text": "**Pacing** controls the time between iterations.",
+        "note": "Pacing controls the time between iterations."
+      },
+      {
+        "tab": "Without it",
+        "title": "Without think time, the load isn't real",
+        "text": "Without think time, a few Vusers fire requests **back-to-back**: a request rate no real user population produces, so results don't predict production.",
+        "note": "Without think time, results don't predict production."
+      },
+      {
+        "tab": "With it",
+        "title": "With think time, you need more Vusers",
+        "text": "With think time each Vuser sends less often, so you need **more Vusers** to reach the target throughput.",
+        "note": "With think time, more Vusers are needed to reach target throughput."
       }
     ]
   },
@@ -891,6 +1085,65 @@
         "term": "Text check (`web_reg_find`)",
         "explain": "A check that looks for a piece of text in the next reply — for example \"Welcome back\" after logging in.\n\nIf the text isn't there, the step is marked failed, even though the server said 200. Like the correlation functions, it's registered *before* the request it checks.",
         "example": "`web_reg_find(\"Text=Welcome back\", LAST);` then the login request. A wrong password returns \"Invalid password\" with status 200 → no \"Welcome back\" → the step fails and the error is counted."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "200 isn't OK",
+        "title": "A 200 can still be an error page",
+        "text": "A request can return **HTTP 200** with an error page, so the status code alone doesn't prove it worked.",
+        "lines": [
+          2
+        ],
+        "note": "HTTP 200 can still carry an error page."
+      },
+      {
+        "tab": "Text check",
+        "title": "web_reg_find checks the content",
+        "text": "A **text check** (`web_reg_find` with `Text=`) is registered before the request. It verifies the expected content is there, and fails the step if it isn't.",
+        "lines": [
+          1
+        ],
+        "tags": [
+          [
+            2,
+            "response checked"
+          ]
+        ],
+        "note": "web_reg_find (registered before the request) fails the step if text is missing."
+      },
+      {
+        "tab": "SaveCount",
+        "title": "SaveCount stores the count instead",
+        "text": "Add `SaveCount` and it **stores the number of matches** instead of failing, so you test the count yourself.",
+        "lines": [
+          1,
+          3
+        ],
+        "state": [
+          {
+            "label": "Parameters",
+            "items": [
+              "WelcomeCount = matches"
+            ]
+          }
+        ],
+        "note": "SaveCount stores the match count instead of failing; you check it yourself."
+      },
+      {
+        "tab": "Handle errors",
+        "title": "React to errors in the script",
+        "text": "Combine checks with `lr_error_message` and `lr_exit` or conditional logic for **robust scripts**. Here a zero count logs which user's login failed.",
+        "lines": [
+          3
+        ],
+        "note": "Combine checks with lr_error_message, lr_exit or conditions for robust scripts."
+      },
+      {
+        "tab": "Debug",
+        "title": "Messages that help debugging",
+        "text": "`lr_output_message` and `lr_log_message` help with **debugging**.",
+        "note": "lr_output_message and lr_log_message help debugging."
       }
     ]
   }

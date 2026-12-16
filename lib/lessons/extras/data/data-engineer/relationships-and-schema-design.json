@@ -230,6 +230,41 @@
         "explain": "The data-preparation tool inside Power BI, where you clean and reshape tables before they load into the model — for example merging sub-tables into one dimension.",
         "example": "In Power Query you merge Product with Subcategory and Category on their IDs, keep the name columns, and load one flat Product table. The model never sees the three separate tables."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Fact table",
+        "title": "Fact tables sit in the middle of a star",
+        "text": "A **star schema** has one or more fact tables: numeric events such as sales lines, with foreign keys to dimensions.",
+        "lines": [
+          3
+        ],
+        "note": "In a star, fact tables hold numeric events with foreign keys to dimensions."
+      },
+      {
+        "tab": "Dimensions",
+        "title": "Dimension tables surround it",
+        "text": "**Dimension tables** hold descriptive attributes such as product name and category. Each filters the fact table through a one-to-many relationship.",
+        "lines": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "note": "Dimensions hold descriptive attributes and filter the fact through one-to-many links."
+      },
+      {
+        "tab": "Snowflake",
+        "title": "A snowflake normalises dimensions into sub-tables",
+        "text": "A **snowflake** schema splits dimensions into chains, e.g. Product → Subcategory → Category.",
+        "note": "A snowflake splits dimensions into sub-tables, e.g. Product → Subcategory → Category."
+      },
+      {
+        "tab": "Prefer star",
+        "title": "Power BI works best with a star",
+        "text": "Fewer joins and simpler filter paths. **Flatten** snowflaked dimensions in Power Query where you can.",
+        "note": "Power BI prefers stars; flatten snowflaked dimensions in Power Query."
+      }
     ]
   },
   {
@@ -335,6 +370,32 @@
         "explain": "A small table between two tables that have a many-to-many link, with one row per pairing. It turns one confusing many-to-many into two clear one-to-many relationships.",
         "analogy": "A class register linking pupils and clubs. A pupil joins several clubs and a club has many pupils, so you keep a sign-up sheet with one line per pupil-club pair.",
         "example": "A bank account can have two holders, and a customer can hold three accounts. A bridge table `AccountHolder` lists (Account 101, Ana), (Account 101, Bo), (Account 205, Ana)... Customer → AccountHolder ← Account are both one-to-many."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "One-to-many",
+        "title": "One-to-many is the normal relationship",
+        "text": "`1:*` means one row in the dimension (one product) relates to many rows in the fact table (many sales of it).",
+        "note": "One-to-many is normal: one product row, many sales rows."
+      },
+      {
+        "tab": "Unique keys",
+        "title": "The \"one\" side must have unique keys",
+        "text": "Key values on the **\"one\" side** must never repeat.",
+        "note": "The \"one\" side of a relationship must have unique key values."
+      },
+      {
+        "tab": "One-to-one",
+        "title": "One-to-one usually means merge the tables",
+        "text": "**One-to-one** is rare, and usually a sign the two tables should be merged.",
+        "note": "One-to-one is rare and usually means the tables should be merged."
+      },
+      {
+        "tab": "Many-to-many",
+        "title": "Many-to-many makes totals hard to trust",
+        "text": "With many-to-many (`*:*`), one row can match several on each side, so the same amount appears under several items and a visual's total no longer equals the sum of its rows. Prefer a **bridge table** between two one-to-many relationships.",
+        "note": "Avoid direct many-to-many; use a bridge table between two one-to-many relationships."
       }
     ]
   },
@@ -541,6 +602,39 @@
         "explain": "A DAX function that counts the different values in a column, ignoring repeats.",
         "code": "orders = [\"ana\", \"bo\", \"ana\", \"cy\", \"bo\"]   # customer per order\nprint(len(orders))        # 5 orders\nprint(len(set(orders)))   # 3 -> what DISTINCTCOUNT returns"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Single",
+        "title": "Single direction: the dimension filters the fact",
+        "text": "**Single** direction, the default for `1:*`, means the dimension filters the fact table, not the other way round.",
+        "note": "Single direction (the default for one-to-many): dimensions filter facts, not the reverse."
+      },
+      {
+        "tab": "Both",
+        "title": "Both lets filters flow either way",
+        "text": "**Both** (bi-directional) lets filters flow in both directions, so they can travel back through the fact table into other dimensions.",
+        "note": "Bi-directional filters flow both ways, back through facts into other dimensions."
+      },
+      {
+        "tab": "Use sparingly",
+        "title": "Why Both causes trouble",
+        "text": "Picking a product can **silently shrink** a customer list or change another visual's total. Both can also create ambiguous paths, and it slows queries.",
+        "note": "Use Both sparingly: it changes other visuals silently, creates ambiguity and slows queries."
+      },
+      {
+        "tab": "CROSSFILTER",
+        "title": "Turn it on for one measure with CROSSFILTER",
+        "text": "When one calculation needs it, enable it **temporarily in DAX** with `CROSSFILTER`, not on the model. Here it counts customers who bought, filtered through sales.",
+        "lines": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Use CROSSFILTER(..., BOTH) in one measure instead of bi-directional model relationships."
+      }
     ]
   },
   {
@@ -734,6 +828,39 @@
         "analogy": "Asking for directions and being told two different routes that end at two different addresses. Power BI refuses to guess, so it closes one road.",
         "example": "Store → FactSales and also Store → Region → FactSales. Filtering Store = Leeds could reach the sales either way, possibly with different results — that's ambiguity."
       }
+    ],
+    "parts": [
+      {
+        "tab": "One active",
+        "title": "Only one active relationship per path",
+        "text": "Only **one active relationship** can exist between two tables, or along one path.",
+        "note": "Only one active relationship can exist between two tables or along one path."
+      },
+      {
+        "tab": "Several dates",
+        "title": "Extra date links stay inactive",
+        "text": "OrderDate and ShipDate both relate to the Date table, but only one can be active. The other is **inactive** (a dotted line).",
+        "note": "With OrderDate and ShipDate, one Date link is active; the other is inactive (dotted)."
+      },
+      {
+        "tab": "USERELATIONSHIP",
+        "title": "USERELATIONSHIP switches it on in a measure",
+        "text": "Specific measures use the inactive one with `USERELATIONSHIP`, here to total sales by **ship date**.",
+        "lines": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "USERELATIONSHIP activates an inactive relationship inside one measure."
+      },
+      {
+        "tab": "Ambiguity",
+        "title": "Ambiguity: more than one active path",
+        "text": "**Ambiguity** happens when there's more than one active filter path between two tables. Power BI blocks or deactivates relationships to avoid it.",
+        "note": "Ambiguity is two active filter paths; Power BI blocks or deactivates relationships to avoid it."
+      }
     ]
   },
   {
@@ -804,6 +931,32 @@
       }
     ],
     "watchOut": "Auto date/time quietly creates a hidden date table for every date column, which bloats the model — turn it off and use your own Date table.",
+    "parts": [
+      {
+        "tab": "Date table",
+        "title": "Mark a proper Date table",
+        "text": "One row per day, contiguous, and **marked** as a date table, so time intelligence works.",
+        "note": "Mark a Date table with one contiguous row per day so time intelligence works."
+      },
+      {
+        "tab": "Slim the model",
+        "title": "Remove, shrink and simplify columns",
+        "text": "Remove columns you don't report on, use **integer surrogate keys** instead of long text keys, and reduce high-cardinality columns such as timestamps (split date and time).",
+        "note": "Drop unused columns, use integer keys, split timestamps into date and time."
+      },
+      {
+        "tab": "Import first",
+        "title": "Import for speed; DirectQuery only when needed",
+        "text": "Choose **Import** for speed. Use **DirectQuery** only when data must be real-time or is too large.",
+        "note": "Use Import for speed; DirectQuery only for real-time or very large data."
+      },
+      {
+        "tab": "Traps",
+        "title": "Traps: blank rows, circular paths, auto date/time",
+        "text": "**Blank rows** appear when fact keys have no match in the dimension. Bi-directional filters create circular paths. Auto date/time tables bloat the model.",
+        "note": "Traps: unmatched fact keys show blanks; bi-directional filters loop; auto date/time bloats."
+      }
+    ],
     "examples": [
       {
         "title": "A planner with every day",

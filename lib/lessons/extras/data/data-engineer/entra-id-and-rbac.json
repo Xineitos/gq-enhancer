@@ -96,6 +96,47 @@
       }
     ],
     "watchOut": "Delete a resource and its system-assigned identity goes with it — along with every permission given to it.",
+    "parts": [
+      {
+        "tab": "Principals",
+        "title": "A security principal is anything you can grant access to",
+        "text": "A **security principal** can be a user, a group, a **service principal** (an app registration's identity) or a **managed identity**.",
+        "note": "Security principals: users, groups, service principals (app identities) and managed identities."
+      },
+      {
+        "tab": "Managed identity",
+        "title": "Managed identities: no secrets in code or config",
+        "text": "Managed identities are the **preferred option** for Azure services: Azure creates and rotates the credentials, so no secrets sit in code or config.",
+        "lines": [
+          2
+        ],
+        "note": "Managed identities are preferred: Azure creates and rotates credentials, so no secrets in code."
+      },
+      {
+        "tab": "In code",
+        "title": "DefaultAzureCredential picks it up automatically",
+        "text": "In Python, `DefaultAzureCredential` uses the managed identity automatically in Azure, and your `az login` locally. **No keys needed**.",
+        "lines": [
+          6,
+          7,
+          9,
+          10,
+          11,
+          12
+        ],
+        "note": "DefaultAzureCredential uses the managed identity in Azure and az login locally."
+      },
+      {
+        "tab": "System vs user",
+        "title": "System-assigned dies with its resource; user-assigned is shared",
+        "text": "A **system-assigned** identity is tied to one resource and deleted with it. A **user-assigned** identity is a standalone resource you can attach to many services.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "System-assigned identities belong to one resource; user-assigned ones stand alone and can be shared."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -320,6 +361,54 @@
       }
     ],
     "watchOut": "Contributor can't give anyone else access — only Owner (or an access-admin role) can.",
+    "parts": [
+      {
+        "tab": "Three parts",
+        "title": "A role assignment is who + what + where",
+        "text": "**Who**: the security principal. **What**: a role definition, a set of allowed actions. **Where**: the scope.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "tags": [
+          [
+            3,
+            "who"
+          ],
+          [
+            4,
+            "what"
+          ],
+          [
+            5,
+            "where"
+          ]
+        ],
+        "note": "A role assignment = principal (who) + role definition (what) + scope (where)."
+      },
+      {
+        "tab": "Scope ladder",
+        "title": "Scopes form a hierarchy",
+        "text": "Management group > subscription > resource group > resource. This assignment targets **one** storage account.",
+        "lines": [
+          5
+        ],
+        "note": "Scope hierarchy: management group > subscription > resource group > resource."
+      },
+      {
+        "tab": "Inheritance",
+        "title": "Higher assignments are inherited below",
+        "text": "An assignment at a higher scope is **inherited** by everything below it.",
+        "note": "A role assigned at a higher scope applies to everything below it."
+      },
+      {
+        "tab": "Built-in roles",
+        "title": "Owner, Contributor and Reader",
+        "text": "**Owner**: everything, including granting access. **Contributor**: manage resources but not access. **Reader**: view only.",
+        "note": "Owner does everything incl. granting access; Contributor manages but can't grant; Reader views."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -503,6 +592,35 @@
       }
     ],
     "watchOut": "`403 AuthorizationPermissionMismatch` for someone with Contributor almost always means a data-plane role is missing.",
+    "parts": [
+      {
+        "tab": "Control plane",
+        "title": "Control-plane roles manage the resource itself",
+        "text": "This is the most common source of access bugs. **Control-plane** roles (Owner, Contributor, Reader) create, configure and delete the resource.",
+        "lines": [
+          1
+        ],
+        "note": "Control-plane roles (Owner, Contributor, Reader) manage the resource itself."
+      },
+      {
+        "tab": "Data plane",
+        "title": "Data-plane roles grant access to the data inside",
+        "text": "Storage Blob Data Reader / Contributor / Owner for blobs and ADLS Gen2, **Key Vault Secrets User** for secrets, `db_datareader` (or Entra users mapped to SQL roles) for Azure SQL.",
+        "note": "Data-plane roles: Storage Blob Data roles, Key Vault Secrets User, db_datareader for SQL."
+      },
+      {
+        "tab": "The 403",
+        "title": "Contributor can't read blobs through Entra ID",
+        "text": "Being Contributor on a storage account does **not** let you read its blobs with Entra auth: you get a 403. The fix is a data-plane role.",
+        "lines": [
+          2,
+          3,
+          5,
+          6
+        ],
+        "note": "Contributor on storage can't read blobs via Entra ID; add a data-plane role."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -691,6 +809,35 @@
       }
     ],
     "watchOut": "Giving the role to the system-assigned identity when the service actually signs in with a user-assigned one (or the reverse) — the role sits on the wrong identity.",
+    "parts": [
+      {
+        "tab": "Least privilege",
+        "title": "Smallest role, narrowest scope",
+        "text": "Grant the **smallest role** at the **narrowest scope** that does the job.",
+        "note": "Least privilege: the smallest role at the narrowest scope that works."
+      },
+      {
+        "tab": "Use groups",
+        "title": "Assign roles to groups, not individuals",
+        "text": "Then access follows team membership: a leaver removed from the group **loses it everywhere at once**.",
+        "note": "Assign roles to groups so removing a member removes access everywhere."
+      },
+      {
+        "tab": "Troubleshoot",
+        "title": "When access fails, check four things",
+        "text": "The right **principal** (system or user-assigned?), the right **role type** (data plane?), the right **scope**, and **propagation**: new assignments can take a few minutes. This command lists what an identity has.",
+        "lines": [
+          2
+        ],
+        "note": "Debug access: right principal, role type, scope, then allow a few minutes to propagate."
+      },
+      {
+        "tab": "ACLs",
+        "title": "ADLS Gen2 adds folder ACLs on top of RBAC",
+        "text": "ADLS Gen2 can also apply **POSIX-style ACLs** on folders, on top of RBAC.",
+        "note": "ADLS Gen2 can add POSIX-style folder ACLs on top of RBAC."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -855,6 +1002,32 @@
       }
     ],
     "watchOut": "Giving a role on the whole subscription \"to make it work\" quietly opens up every resource in that subscription.",
+    "parts": [
+      {
+        "tab": "Stored keys",
+        "title": "Trap: storing keys or SAS tokens in configs",
+        "text": "Use managed identities instead. With stored keys, **anyone who sees the config** can use them, and nothing records who did.",
+        "note": "Don't store account keys or SAS tokens in configs; use managed identities."
+      },
+      {
+        "tab": "Owner = data?",
+        "title": "Trap: assuming Owner/Contributor means data access",
+        "text": "Control-plane roles don't include the data. You still need a data-plane role.",
+        "note": "Owner or Contributor does not grant data access."
+      },
+      {
+        "tab": "Too wide",
+        "title": "Trap: granting at subscription scope \"to make it work\"",
+        "text": "It silently gives access to **every resource** in the subscription.",
+        "note": "Subscription-wide roles silently grant access to every resource in it."
+      },
+      {
+        "tab": "Recreated",
+        "title": "Trap: a recreated resource gets a new identity",
+        "text": "Delete and recreate a resource and it gets a **new system-assigned identity**, so the old role assignments no longer apply.",
+        "note": "A recreated resource has a new system-assigned identity; old roles don't apply."
+      }
+    ],
     "examples": [
       {
         "title": "A key posted in a chat",

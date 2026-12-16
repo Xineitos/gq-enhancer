@@ -97,6 +97,60 @@
       }
     ],
     "watchOut": "Reading `.Value` without checking `HasValue` first crashes when it's empty — there's nothing inside to give back.",
+    "parts": [
+      {
+        "tab": "int?",
+        "title": "int? lets a value type be null",
+        "text": "Value types can't be null by default. `int?` (short for `Nullable<int>`) adds that ability, which is useful for **optional database columns**.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": []
+          }
+        ],
+        "note": "Value types can't be null unless you write int? (Nullable<int>), handy for optional columns."
+      },
+      {
+        "tab": "HasValue",
+        "title": "Check HasValue or compare with null",
+        "text": "To see whether it holds anything, check `HasValue` or compare with `null`. Here it's empty, so `HasValue` is False.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "False"
+            ]
+          }
+        ],
+        "note": "Check HasValue (or compare with null) to see if a nullable holds a value."
+      },
+      {
+        "tab": "Reading it",
+        "title": "Value throws when empty; GetValueOrDefault() doesn't",
+        "text": "`GetValueOrDefault()` gives the type's default when empty, here **0**. `Value` would throw `InvalidOperationException`. `?? 0` also gives a fallback.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "False",
+              "0"
+            ]
+          }
+        ],
+        "note": "Read with GetValueOrDefault() or ??; Value throws when empty."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -288,6 +342,49 @@
       }
     ],
     "watchOut": "These checks only happen while compiling — a `string` can still turn out to be `null` when the program runs.",
+    "parts": [
+      {
+        "tab": "Turn it on",
+        "title": "With <Nullable>enable</Nullable>, string means never null",
+        "text": "Enable nullable reference types in the project and reference types become **non-nullable by default**: `string` means \"never null\", `string?` means \"may be null\".",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "With <Nullable>enable</Nullable>, string means never null and string? means may be null."
+      },
+      {
+        "tab": "Warnings",
+        "title": "The compiler warns about possible nulls",
+        "text": "The compiler tracks null state and warns when you dereference something that might be null (CS8602), or assign null to a non-nullable variable.",
+        "lines": [
+          9
+        ],
+        "note": "The compiler warns on possible null dereferences and on null assigned to non-nullables."
+      },
+      {
+        "tab": "Null state",
+        "title": "A null check tells the compiler it's safe",
+        "text": "After `c.Email is not null`, the compiler **knows** `Email` isn't null inside the `if`, so there's no warning.",
+        "lines": [
+          10,
+          11
+        ],
+        "note": "After a null check, the compiler knows the value isn't null there."
+      },
+      {
+        "tab": "Compile time",
+        "title": "Only warnings: runtime behaviour is unchanged",
+        "text": "These are **compile-time warnings only**. They don't change how the program behaves when it runs.",
+        "note": "Nullable reference types are compile-time warnings only; runtime is unchanged."
+      },
+      {
+        "tab": "The ! operator",
+        "title": "! silences a warning, so use it sparingly",
+        "text": "The null-forgiving operator `!` silences a warning when you know better. If you're wrong, it still throws `NullReferenceException`, and the warning that would have caught it is gone.",
+        "note": "The null-forgiving ! silences a warning; if wrong, you still get a NullReferenceException."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -686,6 +783,36 @@
         "explain": "`a ?? b` means \"use `a`, but if `a` is `null`, use `b` instead\". It's a short way to give a fallback value.\n\n`x ??= value` means \"only if `x` is `null`, set it to `value`\". If `x` already has something, nothing happens. It's often used to create something the first time it's needed.",
         "code": "string? nickname = null;\nConsole.WriteLine(nickname ?? \"Guest\");   // Guest\n\nList<int>? cache = null;\ncache ??= new List<int>();   // was null, so a new list is made\ncache.Add(1);\ncache ??= new List<int>();   // not null now, so nothing happens\nConsole.WriteLine(cache.Count);   // 1"
       }
+    ],
+    "parts": [
+      {
+        "tab": "?.",
+        "title": "?. gives null instead of throwing",
+        "text": "The null-conditional `?.` returns `null` instead of throwing if the left side is null. In a chain, the result is null if **any link** is null.",
+        "lines": [
+          1
+        ],
+        "note": "?. returns null instead of throwing when the left side is null."
+      },
+      {
+        "tab": "??",
+        "title": "?? supplies the right side when the left is null",
+        "text": "The null-coalescing `??` returns the right side when the left is null. **Chain them** for safe defaults: DisplayName, else Email, else \"Guest\".",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "?? returns the right side when the left is null; chain for safe defaults."
+      },
+      {
+        "tab": "??=",
+        "title": "??= assigns only if currently null",
+        "text": "`??=` assigns only when the variable is currently null, so the dictionary is created only once.",
+        "lines": [
+          5
+        ],
+        "note": "??= assigns only if the variable is currently null."
+      }
     ]
   },
   {
@@ -896,6 +1023,56 @@
         "explain": "A **property pattern** uses curly braces to check an object's properties in one go: `order is { Status: \"PAID\", Total: > 100m }` means \"the order's status is PAID **and** its total is over 100\".\n\nIt also quietly checks the object isn't `null` first, so it never crashes.",
         "code": "var order = new Order { Status = \"PAID\", Total = 150m };\nif (order is { Status: \"PAID\", Total: > 100m })\n    Console.WriteLine(\"free shipping\");   // free shipping\n\nclass Order\n{\n    public string Status { get; set; } = \"\";\n    public decimal Total { get; set; }\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Type pattern",
+        "title": "is can test a type and declare a variable",
+        "text": "`is` tests a value against a pattern and can declare a variable at the same time. `value is int n` checks it's an int and puts it in `n`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Big int 42"
+            ]
+          }
+        ],
+        "note": "A type pattern (is int n) tests the type and declares a variable at once."
+      },
+      {
+        "tab": "Constant, relational",
+        "title": "Constant and relational patterns",
+        "text": "Constant patterns compare with a fixed value, like `is null` or `is not null`. Relational patterns compare, like `is > 100`.",
+        "lines": [
+          8
+        ],
+        "note": "Constant patterns (is null, is not null) and relational ones (is > 100)."
+      },
+      {
+        "tab": "and, or, not",
+        "title": "Logical patterns combine others",
+        "text": "Combine patterns with `and`, `or` and `not`: `input is null or \"\"`, `day is DayOfWeek.Saturday or DayOfWeek.Sunday`.",
+        "lines": [
+          8,
+          11
+        ],
+        "note": "Combine patterns with and, or and not."
+      },
+      {
+        "tab": "Property pattern",
+        "title": "Property patterns check members",
+        "text": "A property pattern checks an object's members: `is { Status: \"PAID\" }`. Here it also needs `Total` over 100 to give free shipping.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Property patterns check members: is { Status: \"PAID\" }."
+      }
     ]
   },
   {
@@ -966,6 +1143,57 @@
       }
     ],
     "watchOut": "A broad arm placed early catches everything, so the arms below it can never be reached.",
+    "parts": [
+      {
+        "tab": "First match",
+        "title": "A switch expression returns the first matching arm",
+        "text": "A switch expression returns a value from the **first arm that matches**, and arms can use any pattern.",
+        "lines": [
+          1,
+          4,
+          5,
+          6
+        ],
+        "note": "A switch expression returns the value of the first matching arm."
+      },
+      {
+        "tab": "Discard",
+        "title": "_ is the catch-all default",
+        "text": "`_` is the **discard** pattern: it matches anything, so it acts as the default case.",
+        "lines": [
+          7,
+          14
+        ],
+        "note": "_ (discard) matches anything: the default arm."
+      },
+      {
+        "tab": "Top to bottom",
+        "title": "Arms are checked top to bottom",
+        "text": "Arms are checked in order, so specific patterns go first. An order of 150 shipped to the US costs **0**, because `Total >= 100` comes before the US arm.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "Arms are checked top to bottom, so put specific patterns first."
+      },
+      {
+        "tab": "Type arms",
+        "title": "Arms can match on type too",
+        "text": "Arms can use type patterns and declare variables: `Circle c`, or `Square { Side: var side }` to pull out a property.",
+        "lines": [
+          10,
+          12,
+          13
+        ],
+        "note": "Switch arms can match types and pull out values into variables."
+      },
+      {
+        "tab": "No match",
+        "title": "No match throws; the compiler warns",
+        "text": "If no arm matches at runtime, it throws `SwitchExpressionException`. The compiler warns when the arms aren't exhaustive.",
+        "note": "No matching arm throws SwitchExpressionException; the compiler warns if not exhaustive."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1216,6 +1444,26 @@
       }
     ],
     "watchOut": "Adding `!` just to clear warnings turns helpful early warnings back into crashes users will hit.",
+    "parts": [
+      {
+        "tab": "Runtime checks",
+        "title": "Public APIs still need runtime null checks",
+        "text": "Nullable reference types are only warnings, so public APIs still need **runtime** checks such as `ArgumentNullException.ThrowIfNull`.",
+        "note": "Public APIs still need runtime null checks like ArgumentNullException.ThrowIfNull."
+      },
+      {
+        "tab": "Arm order",
+        "title": "A broad arm first is a compile error",
+        "text": "With `_` or a broad pattern first, later arms are unreachable. The compiler rejects that with **CS8510** (already handled by a previous arm), so order arms from specific to general.",
+        "note": "Unreachable switch arms are error CS8510; order arms from most specific to most general."
+      },
+      {
+        "tab": "== null",
+        "title": "is null always checks for a real null",
+        "text": "`== null` calls the type's `==` operator, which can be overloaded, and a buggy overload can give the wrong answer. `is null` **always** checks for an actual null reference.",
+        "note": "is null always checks for a real null; == null can be overloaded."
+      }
+    ],
     "examples": [
       {
         "title": "A \"No dogs\" sign",

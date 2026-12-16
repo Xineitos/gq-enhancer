@@ -96,6 +96,52 @@
       }
     ],
     "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name like `\"\"`.",
+    "parts": [
+      {
+        "tab": "Rules on fields",
+        "title": "Annotations describe the rules on each field",
+        "text": "Bean Validation (Jakarta Validation) annotations describe the rules on the fields of a request class, like `SignUpRequest`.",
+        "lines": [
+          1
+        ],
+        "note": "Bean Validation annotations put rules on a request class's fields."
+      },
+      {
+        "tab": "Null, empty, blank",
+        "title": "@NotNull, @NotEmpty and @NotBlank differ",
+        "text": "`@NotNull` allows an empty string. `@NotEmpty` rejects null and \"\". `@NotBlank` also rejects whitespace-only strings like \"   \", so `name` must contain real text.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "@NotNull allows \"\"; @NotEmpty rejects null and \"\"; @NotBlank also rejects whitespace."
+      },
+      {
+        "tab": "Size, Min, Max",
+        "title": "@Size checks length; @Min/@Max check values",
+        "text": "`@Size` checks the length of strings and collections: a password of 8 to 64 characters. `@Min` and `@Max` check numeric values: an age from 18 to 120.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "@Size checks string/collection length; @Min and @Max check numeric values."
+      },
+      {
+        "tab": "Format rules",
+        "title": "@Email, @Pattern, @Positive, @Past, @Future",
+        "text": "`@Email` checks format and `@Pattern` checks a regex. `@Positive` and `@Past`/`@Future` are also common.",
+        "lines": [
+          3
+        ],
+        "note": "@Email checks format, @Pattern a regex; @Positive and @Past/@Future are common too."
+      },
+      {
+        "tab": "Package",
+        "title": "Boot 3 imports from jakarta.validation",
+        "text": "In Spring Boot 3 they're imported from `jakarta.validation.constraints` (`javax.validation` in Boot 2).",
+        "note": "Constraint annotations: jakarta.validation.constraints in Boot 3, javax.validation in Boot 2."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -322,6 +368,43 @@
       }
     ],
     "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are silently skipped.",
+    "parts": [
+      {
+        "tab": "@Valid",
+        "title": "@Valid makes Spring check the body first",
+        "text": "Annotations do nothing on their own. Put `@Valid` (or `@Validated`) on the `@RequestBody` parameter and Spring validates the object **before your method runs**.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Constraint annotations do nothing until @Valid or @Validated is on the @RequestBody."
+      },
+      {
+        "tab": "Fails: 400",
+        "title": "Invalid input never reaches your method",
+        "text": "If validation fails, your method is never called. Spring throws `MethodArgumentNotValidException`, which becomes a **400 Bad Request** by default.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            3,
+            "only if valid"
+          ]
+        ],
+        "note": "Failed validation throws MethodArgumentNotValidException, a 400 by default; the method never runs."
+      },
+      {
+        "tab": "Cascade",
+        "title": "@Valid cascades into nested objects",
+        "text": "`@Valid` on a field also cascades validation into nested objects. Here every `OrderLine` in the list is validated too.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "@Valid on a field cascades validation into nested objects."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -538,6 +621,45 @@
       }
     ],
     "watchOut": "Don't mix the two styles — adding `@Validated` to the class switches the controller back to the older style, and its 500.",
+    "parts": [
+      {
+        "tab": "On parameters",
+        "title": "Put constraints straight on the parameters",
+        "text": "To validate simple parameters like `@PathVariable` or `@RequestParam`, put constraints directly on them: `pageSize` must be 1 to 100.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Validate path and query parameters by putting constraints directly on them."
+      },
+      {
+        "tab": "@Validated class",
+        "title": "The classic way: @Validated on the class",
+        "text": "The classic way adds `@Validated` to the controller class. Spring then checks the parameters through a proxy, and violations throw `ConstraintViolationException`, so `list` never runs.",
+        "lines": [
+          1,
+          2,
+          3,
+          10
+        ],
+        "note": "Classic style: @Validated on the controller; violations throw ConstraintViolationException."
+      },
+      {
+        "tab": "500 by default",
+        "title": "ConstraintViolationException is a 500",
+        "text": "`ConstraintViolationException` becomes a **500** unless you map it to 400 yourself.",
+        "lines": [
+          10
+        ],
+        "note": "ConstraintViolationException is a 500 unless you map it to 400."
+      },
+      {
+        "tab": "Spring 6.1",
+        "title": "Spring 6.1 checks parameters without @Validated",
+        "text": "Since Spring 6.1 (Spring Boot 3.2), Spring MVC also checks parameter constraints without `@Validated`. Violations then throw `HandlerMethodValidationException`, which is a 400 by default.",
+        "note": "Since Spring 6.1, parameters are checked without @Validated: HandlerMethodValidationException, a 400."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -930,6 +1052,39 @@
         "explain": "When you create your own annotation, these two settings describe it:\n\n- `@Target(ElementType.TYPE)` — it can be placed on classes (use `FIELD` for fields).\n- `@Retention(RetentionPolicy.RUNTIME)` — it's kept in the compiled program, so Spring can still find it while the app is running.",
         "code": "import java.lang.annotation.*;\n\n@Target(ElementType.TYPE)\n@Retention(RetentionPolicy.RUNTIME)\n@interface Audited {\n}\n\n@Audited\nclass Invoice {\n}\n\nSystem.out.println(Invoice.class.isAnnotationPresent(Audited.class)); // true\n// with RetentionPolicy.SOURCE it would print false"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Annotation",
+        "title": "Create an annotation marked @Constraint",
+        "text": "For rules the built-in annotations can't express, create your own annotation marked with `@Constraint`, naming the class that does the check.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "A custom constraint is an annotation marked @Constraint(validatedBy = ...)."
+      },
+      {
+        "tab": "Validator",
+        "title": "A ConstraintValidator does the check",
+        "text": "Then write a class implementing `ConstraintValidator`. Its `isValid` returns true only when the end date is after the start.",
+        "lines": [
+          10,
+          13,
+          14
+        ],
+        "note": "A class implementing ConstraintValidator does the actual check in isValid."
+      },
+      {
+        "tab": "Field or class",
+        "title": "Fields for single rules, the class for cross-field",
+        "text": "Put it on a field for single-field rules, or on the class for cross-field rules. `@Target(ElementType.TYPE)` makes this one a class-level rule.",
+        "lines": [
+          1
+        ],
+        "note": "Put custom constraints on a field for one-field rules, on the class for cross-field rules."
+      }
     ]
   },
   {
@@ -1000,6 +1155,32 @@
       }
     ],
     "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value that `@NotNull` can't catch.",
+    "parts": [
+      {
+        "tab": "Forgot @Valid",
+        "title": "Forgetting @Valid lets everything through",
+        "text": "Forgetting `@Valid` is the classic bug: the annotations are ignored and invalid data goes straight through.",
+        "note": "Without @Valid, constraint annotations are ignored."
+      },
+      {
+        "tab": "Missing starter",
+        "title": "No validation starter, no validation",
+        "text": "The same happens if `spring-boot-starter-validation` is missing. Since Spring Boot 2.3 the web starter no longer includes it, and without a validator on the classpath `@Valid` checks nothing.",
+        "note": "Add spring-boot-starter-validation; since Boot 2.3 the web starter doesn't include it."
+      },
+      {
+        "tab": "Null is valid",
+        "title": "@Size and @Email treat null as valid",
+        "text": "Constraints like `@Size` and `@Email` treat `null` as valid, so pair them with `@NotNull` or `@NotBlank` when the field is required.",
+        "note": "@Size and @Email pass null; add @NotNull or @NotBlank for required fields."
+      },
+      {
+        "tab": "Primitive int",
+        "title": "@NotNull on an int is meaningless",
+        "text": "Primitive `int` fields can never be null, so `@NotNull` on them is meaningless. Use `Integer` if \"missing\" must be detectable.",
+        "note": "Use Integer, not int, when a missing number must be detectable."
+      }
+    ],
     "examples": [
       {
         "title": "Rules but no doorman",

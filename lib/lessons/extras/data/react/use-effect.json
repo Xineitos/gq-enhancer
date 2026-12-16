@@ -314,6 +314,49 @@
         "explain": "When a parent and its children appear together, React runs the **children's** effects first, then the parent's.\n\nThat way, when the parent's effect runs, everything inside it is already set up.",
         "code": "function Child() {\n  useEffect(() => console.log(\"child effect\"), []);\n  return <p>child</p>;\n}\nfunction Parent() {\n  useEffect(() => console.log(\"parent effect\"), []);\n  return <Child />;\n}\n// Logs: child effect, then parent effect"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Every render",
+        "title": "With no array, the effect runs after every render",
+        "text": "By default, with **no dependency array**, `useEffect` runs after every render. Each click re-renders, and the title updates again.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "state": [
+          {
+            "label": "document.title",
+            "items": [
+              "Count: 0"
+            ]
+          }
+        ],
+        "note": "With no dependency array, useEffect runs after every render."
+      },
+      {
+        "tab": "DOM first",
+        "title": "React updates the DOM first, then runs effects",
+        "text": "React first updates the DOM, then runs effects, **usually after the browser has painted**. So effects always see a **fully committed DOM**.",
+        "lines": [
+          5,
+          8
+        ],
+        "note": "Effects run after the DOM is updated, so they always see the committed DOM."
+      },
+      {
+        "tab": "Children first",
+        "title": "Children's effects run before their parent's",
+        "text": "Across a tree, **children's effects run before their parent's**.",
+        "note": "Children's effects run before their parent's."
+      },
+      {
+        "tab": "Not on server",
+        "title": "Effects don't run during server rendering",
+        "text": "Effects **do not run** during server-side rendering, only in the browser.",
+        "note": "Effects never run during server-side rendering."
+      }
     ]
   },
   {
@@ -423,6 +466,41 @@
       }
     ],
     "watchOut": "`[]` and no array look alike but are opposites: once, versus after every single render.",
+    "parts": [
+      {
+        "tab": "[]",
+        "title": "Empty array: once after the first render",
+        "text": "`[]` runs the effect **once**, after the first render, like `componentDidMount` in class components.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "[] runs the effect once after the first render (like componentDidMount)."
+      },
+      {
+        "tab": "[values]",
+        "title": "Listed values: first render and on change",
+        "text": "With values listed, the effect runs after the first render **and whenever a listed value changes**: here, each new `userId`.",
+        "lines": [
+          7,
+          8,
+          9
+        ],
+        "note": "[a, b] runs after the first render and whenever a or b changes."
+      },
+      {
+        "tab": "No array",
+        "title": "No array: after every render",
+        "text": "Leave the array off entirely and the effect runs **after every render**.",
+        "lines": [
+          12,
+          13,
+          14
+        ],
+        "note": "No array at all runs the effect after every render."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -906,6 +984,48 @@
         "analogy": "Changing hotel rooms: you check out of the old one (hand back the key) before checking into the new one. Skip checkout and you end up paying for both rooms.",
         "code": "useEffect(() => {\n  console.log(\"subscribe to room\", roomId);\n  return () => console.log(\"unsubscribe from room\", roomId);\n}, [roomId]);\n// roomId \"a\" → \"b\" logs:\n// unsubscribe from room a\n// subscribe to room b"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Return cleanup",
+        "title": "Return a function to clean up",
+        "text": "Return a function from the effect and React treats it as the **cleanup** for that effect's side effects.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Return a function from an effect to clean up its side effects."
+      },
+      {
+        "tab": "When it runs",
+        "title": "Cleanup runs before re-running and on unmount",
+        "text": "React calls the cleanup **before running the effect again** on the next render, and **before unmounting**.",
+        "lines": [
+          3,
+          8
+        ],
+        "note": "Cleanup runs before the effect re-runs and before unmounting."
+      },
+      {
+        "tab": "What to clean",
+        "title": "Cancel subscriptions, timers and listeners",
+        "text": "Use cleanup to **cancel subscriptions**, **clear timers** or **remove event listeners**.",
+        "lines": [
+          3,
+          7,
+          8
+        ],
+        "note": "Use cleanup to unsubscribe, clear timers and remove listeners."
+      },
+      {
+        "tab": "Without it",
+        "title": "Without cleanup, copies pile up",
+        "text": "Otherwise they keep firing after the component is gone, and each re-run **adds another copy**: handlers fire twice, three times… and memory leaks.",
+        "lines": [
+          2
+        ],
+        "note": "Without cleanup, handlers pile up, fire repeatedly and leak memory."
+      }
     ]
   },
   {
@@ -1142,6 +1262,55 @@
         "explain": "A **stable reference** is a value that is the very same object or function from one render to the next.\n\nReact compares dependencies with `===`. A stable function counts as \"unchanged\", so the effect doesn't run again. A function written inline is created fresh on every render, so it never matches — and the effect runs every time.",
         "code": "const handleLoad = () => console.log(\"loaded\"); // created once\n\nfunction renderWithStable() { return handleLoad; }\nfunction renderWithInline() { return () => console.log(\"loaded\"); }\n\nconsole.log(renderWithStable() === renderWithStable()); // true  — same function\nconsole.log(renderWithInline() === renderWithInline()); // false — new function each render"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Never changes",
+        "title": "A dependency that never changes: one run",
+        "text": "If a listed dependency **never changes** (a stable function reference or a constant), the effect only runs once, even though it's listed.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "why": "This is a GQ-tested pattern.",
+        "state": [
+          {
+            "label": "Effect runs",
+            "items": [
+              "1"
+            ]
+          }
+        ],
+        "note": "If a listed dependency never changes, the effect runs only once."
+      },
+      {
+        "tab": "useCallback",
+        "title": "Wrap callbacks in useCallback to keep them stable",
+        "text": "In the parent, wrap the callback in `useCallback` with `[]`. It stays the **same function** every render, so the child's effect doesn't re-run.",
+        "lines": [
+          10,
+          11,
+          12,
+          14
+        ],
+        "state": [
+          {
+            "label": "Effect runs",
+            "items": [
+              "1"
+            ]
+          },
+          {
+            "label": "Printed so far",
+            "items": [
+              "loaded"
+            ]
+          }
+        ],
+        "note": "Wrap callbacks in useCallback so they're stable and don't re-run effects."
+      }
     ]
   },
   {
@@ -1251,6 +1420,63 @@
       }
     ],
     "watchOut": "Don't silence the `exhaustive-deps` warning by deleting a dependency. Keep it listed and make the value stable instead.",
+    "parts": [
+      {
+        "tab": "Stale, not rarer",
+        "title": "Omitting a dependency makes it stale",
+        "text": "Leaving a value out of the array **doesn't make the effect run less often**. It makes the effect use a **frozen, stale** value from the render when it was last set up.",
+        "lines": [
+          5,
+          6,
+          7,
+          9
+        ],
+        "note": "Omitting a dependency doesn't reduce runs; it freezes a stale value."
+      },
+      {
+        "tab": "Never updates",
+        "title": "It never sees updated values",
+        "text": "The effect still runs based on the deps you listed; it **never sees updated values** for anything left out. Changing `query` does nothing.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "An effect never sees updates to values left out of its deps."
+      },
+      {
+        "tab": "exhaustive-deps",
+        "title": "The ESLint exhaustive-deps rule catches it",
+        "text": "The ESLint **exhaustive-deps** rule exists specifically to catch this, warning that `query` should be in deps.",
+        "lines": [
+          9
+        ],
+        "note": "ESLint's exhaustive-deps rule exists to catch missing dependencies."
+      },
+      {
+        "tab": "Add it",
+        "title": "Fix: always add the missing dependency",
+        "text": "The correct fix is always to **add the missing dependency**. Now the effect re-runs whenever `query` changes, with the current value.",
+        "lines": [
+          12,
+          13,
+          14
+        ],
+        "note": "The fix is always to add the missing dependency."
+      },
+      {
+        "tab": "Then stabilise",
+        "title": "Control runs by stabilising, not omitting",
+        "text": "Control how often it runs by **stabilising** the dependency (`useCallback`, `useMemo`, or moving the value outside the component). An inline object like `options` is new every render, so its effect runs every render.",
+        "lines": [
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "note": "Control effect runs by stabilising deps (useCallback, useMemo, moving outside)."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1555,6 +1781,63 @@
       }
     ],
     "watchOut": "Don't keep anything the screen shows in a ref. The screen won't update when it changes — use state for that.",
+    "parts": [
+      {
+        "tab": "{ current }",
+        "title": "useRef returns a box that lasts",
+        "text": "`useRef` returns an object `{ current: initialValue }` that **persists for the entire lifetime** of the component. It has two distinct uses.",
+        "lines": [
+          3,
+          15
+        ],
+        "note": "useRef returns { current } that persists for the component's lifetime."
+      },
+      {
+        "tab": "DOM access",
+        "title": "Use 1: reach a DOM element directly",
+        "text": "Pass the ref to an element's `ref` prop and `ref.current` **points to the actual DOM node**, so you can call browser APIs like `focus()`, `getBoundingClientRect()` or `scroll()`.",
+        "lines": [
+          3,
+          6,
+          9
+        ],
+        "note": "Attach a ref to an element to call DOM APIs like focus() on it."
+      },
+      {
+        "tab": "Mutable value",
+        "title": "Use 2: keep a value between renders",
+        "text": "A ref can also store a **mutable value** that persists between renders, like the stopwatch's interval ID.",
+        "lines": [
+          15,
+          18,
+          19,
+          23,
+          24
+        ],
+        "note": "A ref stores a mutable value that persists between renders."
+      },
+      {
+        "tab": "No re-render",
+        "title": "Writing to ref.current never re-renders",
+        "text": "This is the key difference from state: writing to `ref.current` **never causes a re-render**. Here `prevRef.current` is updated after each render without triggering another.",
+        "lines": [
+          38,
+          40,
+          41,
+          42
+        ],
+        "note": "Unlike state, writing to ref.current never causes a re-render."
+      },
+      {
+        "tab": "What for",
+        "title": "Use refs for values the UI doesn't display",
+        "text": "Use refs for values the UI **does not need to display**: timer IDs, previous values, flags.",
+        "lines": [
+          15
+        ],
+        "note": "Use refs for values the UI doesn't display: timer IDs, previous values, flags."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1886,6 +2169,77 @@
       }
     ],
     "watchOut": "An effect running twice in development isn't a bug to hide. If it causes trouble, your cleanup is missing or incomplete.",
+    "parts": [
+      {
+        "tab": "Runs twice",
+        "title": "In dev with Strict Mode, effects run twice",
+        "text": "In development with React **Strict Mode** (which Next.js uses by default), React intentionally runs every effect **twice on mount**.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "effect ran",
+              "effect ran"
+            ]
+          }
+        ],
+        "note": "In dev with Strict Mode, React runs every effect twice on mount."
+      },
+      {
+        "tab": "The sequence",
+        "title": "Effect, cleanup, then effect again",
+        "text": "It mounts and runs the effect, runs the **cleanup**, then mounts again and runs the effect a second time.",
+        "lines": [
+          4,
+          7,
+          8,
+          9
+        ],
+        "state": [
+          {
+            "label": "Lifecycle",
+            "items": [
+              "effect: connect",
+              "cleanup: disconnect",
+              "effect: connect"
+            ]
+          }
+        ],
+        "note": "The dev sequence is effect, cleanup, effect."
+      },
+      {
+        "tab": "Not a bug",
+        "title": "It's deliberate, to catch missing cleanups",
+        "text": "This is **NOT a bug**. A missing cleanup shows up straight away as two connections or two listeners, instead of in production when a user leaves the page and comes back.",
+        "lines": [
+          8
+        ],
+        "note": "Double-running exposes missing cleanups early, not a bug."
+      },
+      {
+        "tab": "Production",
+        "title": "In production, effects run once",
+        "text": "In production, effects only run **once**. If your app works correctly with the double-invoke, it will work in production too.",
+        "lines": [
+          2
+        ],
+        "note": "In production effects run once; working with the double run means working in prod."
+      },
+      {
+        "tab": "The fix",
+        "title": "Write a proper cleanup, don't remove Strict Mode",
+        "text": "If something behaves unexpectedly, the fix is to **write a proper cleanup function**, not to remove Strict Mode.",
+        "lines": [
+          7,
+          8,
+          9
+        ],
+        "note": "Fix double-run problems with proper cleanup, not by removing Strict Mode."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

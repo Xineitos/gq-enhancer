@@ -255,6 +255,44 @@
         "explain": "Combining many values into one — a sum, count, average, smallest (min) or largest (max).",
         "code": "amounts = [120, 80, 200]\nprint(sum(amounts))                 # 400  (SUM)\nprint(len(amounts))                 # 3    (COUNT)\nprint(sum(amounts) / len(amounts))  # 133.33... (AVERAGE)"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Column",
+        "title": "A calculated column is worked out per row and stored",
+        "text": "A **calculated column** is computed once per row at refresh time, stored in the model (using memory), and evaluated in **row context**.",
+        "lines": [
+          2
+        ],
+        "note": "Calculated columns are computed per row at refresh, stored in memory, in row context."
+      },
+      {
+        "tab": "Slice by it",
+        "title": "Use columns for values you slice by",
+        "text": "Columns suit values you want to **slice or group by**, such as a price band.",
+        "lines": [
+          2
+        ],
+        "note": "Use calculated columns for values you slice by, like a price band."
+      },
+      {
+        "tab": "Measure",
+        "title": "A measure is worked out per cell, at query time",
+        "text": "A **measure** is computed at query time for whatever cell is being shown, in **filter context**, and isn't stored.",
+        "lines": [
+          5
+        ],
+        "note": "Measures are computed at query time per visual cell, in filter context, not stored."
+      },
+      {
+        "tab": "Aggregations",
+        "title": "Use measures for totals, ratios and averages",
+        "text": "Use measures for **aggregations** like totals, ratios and averages.",
+        "lines": [
+          5
+        ],
+        "note": "Use measures for aggregations: totals, ratios and averages."
+      }
     ]
   },
   {
@@ -325,6 +363,47 @@
       }
     ],
     "watchOut": "If `CALCULATE` filters a column that's already filtered, it replaces that filter rather than adding to it — Blue becomes Red, not Blue-and-Red.",
+    "parts": [
+      {
+        "tab": "Filter context",
+        "title": "Filter context is every filter on a calculation",
+        "text": "**Filter context** is the set of filters applied: slicers, the visual's rows and columns, and report filters.",
+        "note": "Filter context: all filters from slicers, visual rows and columns, and report filters."
+      },
+      {
+        "tab": "CALCULATE",
+        "title": "CALCULATE changes the filters, then evaluates",
+        "text": "`CALCULATE` evaluates an expression in a **modified filter context**: its filter arguments add to, replace or remove existing filters. Here it limits sales to red products.",
+        "lines": [
+          1
+        ],
+        "note": "CALCULATE evaluates an expression after adding, replacing or removing filters."
+      },
+      {
+        "tab": "Remove filters",
+        "title": "ALL / REMOVEFILTERS take filters away",
+        "text": "`ALL` / `REMOVEFILTERS` remove filters. This total ignores any product filter.",
+        "lines": [
+          3
+        ],
+        "note": "ALL / REMOVEFILTERS remove filters from a calculation."
+      },
+      {
+        "tab": "% of total",
+        "title": "That's how you build percent of total",
+        "text": "Divide the filtered total by the unfiltered one. `DIVIDE` returns blank when the denominator is 0.",
+        "lines": [
+          5
+        ],
+        "tags": [
+          [
+            3,
+            "denominator"
+          ]
+        ],
+        "note": "Percent of total = filtered total ÷ total with filters removed."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -674,6 +753,39 @@
         "explain": "When `CALCULATE` runs inside a row context, the values of the current row are turned into filters. That's how a measure worked out \"for each customer\" gives that customer's own total.\n\nEvery measure reference has a hidden `CALCULATE` around it, so using `[Total Sales]` inside an iterator triggers this too.",
         "code": "sales = [(\"ana\", 8000), (\"bo\", 6000), (\"ana\", 4000)]\ncustomers = [\"ana\", \"bo\"]\n\n# for each customer row, filter sales to that customer\nfor c in customers:\n    print(c, sum(a for who, a in sales if who == c))\n# ana 12000   -> counted as over 10k\n# bo 6000"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Row context",
+        "title": "Row context means \"the current row\"",
+        "text": "**Row context** exists inside calculated columns and iterator functions (`SUMX`, `AVERAGEX`, `FILTER`).",
+        "note": "Row context means \"the current row\", in calculated columns and iterators."
+      },
+      {
+        "tab": "Iterators",
+        "title": "An iterator works row by row, then aggregates",
+        "text": "`SUMX` computes Quantity × UnitPrice for each row of FactSales, then sums the results.",
+        "lines": [
+          2
+        ],
+        "note": "Iterators like SUMX evaluate per row, then aggregate."
+      },
+      {
+        "tab": "No filtering",
+        "title": "Row context doesn't filter other tables",
+        "text": "On its own it **doesn't filter** other tables: a calculated column on DimCustomer written as `SUM(FactSales[Amount])` shows the grand total on every customer row.",
+        "note": "Row context alone doesn't filter related tables: SUM shows the grand total on every row."
+      },
+      {
+        "tab": "Transition",
+        "title": "CALCULATE in row context turns the row into a filter",
+        "text": "When `CALCULATE`, or a measure reference (which has an implicit CALCULATE), runs inside row context, the current row becomes a filter: **context transition**. So `[Total Sales]` is per customer here.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Context transition: CALCULATE or a measure in row context turns the row into a filter."
+      }
     ]
   },
   {
@@ -920,6 +1032,44 @@
         "explain": "A name you give to an in-between result inside a measure, then use after `RETURN`.\n\nIt's worked out once, even if you use it several times, and it makes long formulas much easier to read.",
         "code": "Margin % =\nVAR Revenue = [Total Sales]\nVAR Cost = [Total Cost]\nRETURN DIVIDE(Revenue - Cost, Revenue)\n-- Revenue is computed once but used twice"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Date table",
+        "title": "Time intelligence needs a marked Date table",
+        "text": "These functions need a proper Date table, **marked** as a date table, with **contiguous** dates.",
+        "note": "Time intelligence needs a marked Date table with contiguous dates."
+      },
+      {
+        "tab": "Year to date",
+        "title": "TOTALYTD / DATESYTD give year-to-date",
+        "text": "`TOTALYTD` (or `DATESYTD`) gives year-to-date totals.",
+        "lines": [
+          1
+        ],
+        "note": "TOTALYTD and DATESYTD give year-to-date."
+      },
+      {
+        "tab": "Shift periods",
+        "title": "SAMEPERIODLASTYEAR and DATEADD shift periods",
+        "text": "`SAMEPERIODLASTYEAR` and `DATEADD` shift the period, here to last year. `PARALLELPERIOD` returns **whole** periods.",
+        "lines": [
+          3
+        ],
+        "note": "SAMEPERIODLASTYEAR and DATEADD shift periods; PARALLELPERIOD returns whole periods."
+      },
+      {
+        "tab": "VAR",
+        "title": "VAR names in-between results",
+        "text": "`VAR` names intermediate results, making measures **easier to read** and avoiding computing the same thing twice.",
+        "lines": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "VAR names intermediate results: easier to read, computed once."
+      }
     ]
   },
   {
@@ -990,6 +1140,38 @@
       }
     ],
     "watchOut": "Use `DIVIDE`, not `/` — with a zero or blank bottom number, `/` shows Infinity or NaN in the chart; `DIVIDE` returns blank.",
+    "parts": [
+      {
+        "tab": "Column filters",
+        "title": "Prefer simple column filters to FILTER on a table",
+        "text": "In `CALCULATE`, use `Table[Col] = \"x\"` rather than `FILTER` on an entire table, which iterates every row and **gets slow** on large tables.",
+        "note": "In CALCULATE, prefer simple column filters; FILTER on a whole table is slow."
+      },
+      {
+        "tab": "Save memory",
+        "title": "Use measures, not columns, for aggregations",
+        "text": "Measures aren't stored, so using them for aggregations **saves memory**. A common trap is SUM on a calculated column that should have been a measure.",
+        "note": "Use measures for aggregations to save memory."
+      },
+      {
+        "tab": "Context traps",
+        "title": "Trap: expecting row context to filter related tables",
+        "text": "Without `CALCULATE`, row context does not filter related tables.",
+        "note": "Row context won't filter related tables without CALCULATE."
+      },
+      {
+        "tab": "Divide traps",
+        "title": "Trap: using / instead of DIVIDE",
+        "text": "With `/`, dividing by zero or a blank shows Infinity, and 0 ÷ 0 shows NaN. `DIVIDE` returns blank, or your alternate result, instead.",
+        "note": "Use DIVIDE, which returns blank or an alternate result instead of Infinity or NaN."
+      },
+      {
+        "tab": "Silent blanks",
+        "title": "Trap: time intelligence silently returning blanks",
+        "text": "If the Date table **has gaps or isn't marked**, time functions quietly return blanks.",
+        "note": "A Date table with gaps, or not marked, makes time functions return blanks."
+      }
+    ],
     "examples": [
       {
         "title": "Red cars in a car park",

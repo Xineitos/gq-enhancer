@@ -96,6 +96,38 @@
       }
     ],
     "watchOut": "Only one trigger per function — but a function can have many input and output bindings.",
+    "parts": [
+      {
+        "tab": "One trigger",
+        "title": "A trigger starts the function, and there's exactly one",
+        "text": "A **trigger** is what starts a function, and every function has **exactly one**. Here a new blob in `landing/` starts `validate`.",
+        "lines": [
+          5,
+          7
+        ],
+        "note": "A trigger starts a function; every function has exactly one."
+      },
+      {
+        "tab": "Trigger types",
+        "title": "Many kinds of event can trigger a function",
+        "text": "HTTP, **Timer** (a CRON schedule), Blob, Event Grid, Queue Storage, Service Bus, Event Hubs or Cosmos DB change feed. This timer fires at the top of every hour.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "Triggers: HTTP, Timer (CRON), Blob, Event Grid, Queue, Service Bus, Event Hubs, Cosmos DB change feed."
+      },
+      {
+        "tab": "Bindings",
+        "title": "Bindings connect to services declaratively",
+        "text": "**Input bindings** read data in and **output bindings** write data out, so you don't write connection code yourself. Setting `out` writes the validated blob.",
+        "lines": [
+          6,
+          10
+        ],
+        "note": "Input bindings read data in, output bindings write it out: no hand-written connection code."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -451,6 +483,38 @@
         "explain": "Lets a function's outgoing calls travel through your private virtual network (VNet), so it can reach resources that only accept private traffic.",
         "example": "Azure SQL has public access switched off and a private address `10.0.1.5`. A Consumption-plan function can't reach it; with VNet integration on Premium, the function's calls go through the VNet and connect."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Consumption",
+        "title": "Consumption: pay per run, with limits",
+        "text": "Pay per execution and **scale to zero**, but expect cold starts and a time limit per execution: **5 minutes** by default, up to 10.",
+        "note": "Consumption: pay per run, scales to zero, cold starts, 5-minute default limit (max 10)."
+      },
+      {
+        "tab": "Flex",
+        "title": "Flex Consumption: serverless with more reach",
+        "text": "Serverless billing with **faster scaling**, VNet integration and longer runs.",
+        "note": "Flex Consumption: serverless billing, faster scaling, VNet integration, longer runs."
+      },
+      {
+        "tab": "Premium",
+        "title": "Premium: pre-warmed, so no cold start",
+        "text": "**Pre-warmed instances** (no cold start), VNet integration and longer runs.",
+        "note": "Premium: pre-warmed instances with no cold start, VNet integration, longer runs."
+      },
+      {
+        "tab": "Dedicated",
+        "title": "Dedicated: runs on an App Service plan",
+        "text": "Runs on VMs **you already pay for**, in an App Service plan.",
+        "note": "Dedicated runs functions on an App Service plan you already pay for."
+      },
+      {
+        "tab": "Heavy work",
+        "title": "Long or heavy processing belongs elsewhere",
+        "text": "Use **Databricks, Synapse or Data Factory** instead: they spread the work across many machines and have no per-execution time limit.",
+        "note": "Long or heavy processing belongs in Databricks, Synapse or Data Factory, not a function."
+      }
     ]
   },
   {
@@ -675,6 +739,46 @@
         "analogy": "A save point in a video game. If you lose, you restart from the last save, not from level 1.",
         "example": "An orchestrator calls 3 activities. After each finishes, its result is saved to history. If the host crashes during activity 3, the restart reads activities 1 and 2's results from history and only reruns 3."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Orchestrator",
+        "title": "An orchestrator describes the workflow",
+        "text": "**Durable Functions** add reliable, stateful workflows. The **orchestrator** describes the steps; **activity functions** do the work, like `ListFiles` here.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "Durable orchestrators describe the workflow; activity functions do the work."
+      },
+      {
+        "tab": "Checkpoints",
+        "title": "Progress is checkpointed after each step",
+        "text": "Each `yield` is a checkpoint: the framework saves progress, so a **crash or restart resumes** where it left off.",
+        "lines": [
+          5,
+          8,
+          10
+        ],
+        "note": "Durable Functions checkpoint progress so a crash resumes where it left off."
+      },
+      {
+        "tab": "Fan-out/in",
+        "title": "Fan out in parallel, then fan in",
+        "text": "**Fan-out/fan-in** runs many activities in parallel, waits for all of them, then aggregates. Here every file is processed at once and one summary is written.",
+        "lines": [
+          7,
+          8,
+          10
+        ],
+        "note": "Fan-out/fan-in: run activities in parallel, wait for all, then aggregate."
+      },
+      {
+        "tab": "Other patterns",
+        "title": "Chaining, async HTTP, monitor, human interaction",
+        "text": "**Chaining** (step 1 → 2 → 3), **async HTTP APIs** (start a long job and poll its status), **monitor** (periodic polling) and **human interaction** (wait for an approval event).",
+        "note": "Other patterns: chaining, async HTTP APIs, monitor polling, and waiting for human approval."
+      }
     ]
   },
   {
@@ -786,6 +890,32 @@
         "explain": "**I/O** (input/output) is anything that talks to the outside world — web (HTTP) calls, database queries, reading files. The answers can change between calls, so this work belongs in activities, whose results get saved once.",
         "example": "An orchestrator queries the database for 120 pending orders. On replay an hour later the same query returns 95, and the history no longer matches. Doing the query in an activity saves the 120 once."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Replay",
+        "title": "Orchestrators are replayed, so must be deterministic",
+        "text": "Orchestrators rebuild state by **replaying** their history. Every replay must make the same decisions as the first run, or the history no longer matches and the orchestration fails.",
+        "note": "Orchestrators replay their history, so their code must be deterministic."
+      },
+      {
+        "tab": "Time",
+        "title": "Use context.current_utc_datetime, not the clock",
+        "text": "Don't read the current time directly. Use `context.current_utc_datetime`, which gives the same value on every replay.",
+        "note": "In orchestrators use context.current_utc_datetime, never the real clock."
+      },
+      {
+        "tab": "No randomness",
+        "title": "No random values or GUIDs",
+        "text": "Don't generate random values or GUIDs directly in the orchestrator.",
+        "note": "Don't generate random values or GUIDs directly in an orchestrator."
+      },
+      {
+        "tab": "No I/O",
+        "title": "Put I/O in activity functions",
+        "text": "No HTTP calls or database reads inside the orchestrator. **Put that work in activities**.",
+        "note": "Do HTTP calls and database reads in activity functions, not orchestrators."
+      }
     ]
   },
   {
@@ -856,6 +986,32 @@
       }
     ],
     "watchOut": "Keep connection strings out of code: anyone with repo access sees the secret, and changing it needs a redeploy. Use app settings or identity-based connections.",
+    "parts": [
+      {
+        "tab": "Timeouts",
+        "title": "Trap: long transformations on Consumption",
+        "text": "A long transformation on the Consumption plan **hits the execution timeout**.",
+        "note": "Long transformations on Consumption hit the execution timeout."
+      },
+      {
+        "tab": "I/O in orchestrators",
+        "title": "Trap: network calls inside an orchestrator",
+        "text": "They **break replay**, because a call can return something different each time.",
+        "note": "Network calls inside an orchestrator break replay."
+      },
+      {
+        "tab": "Busy containers",
+        "title": "Trap: Blob triggers on very busy containers",
+        "text": "On very high-volume containers, **Event Grid triggers** are faster and more reliable at scale.",
+        "note": "Use Event Grid triggers, not Blob triggers, for very high-volume containers."
+      },
+      {
+        "tab": "Secrets in code",
+        "title": "Trap: connection strings in code",
+        "text": "Keep them in **app settings**, or better, use **identity-based connections**, so the secret never sits in your code.",
+        "note": "Put connection strings in app settings, or better, use identity-based connections."
+      }
+    ],
     "examples": [
       {
         "title": "A ten-minute parking meter",

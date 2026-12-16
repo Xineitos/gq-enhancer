@@ -196,6 +196,40 @@
         "explain": "Your organisation's own buildings and data centres, as opposed to the cloud. Connecting them to Azure links your office network to your VNets.",
         "example": "The office network uses `10.0.0.0/16`. If the Azure VNet also uses `10.0.0.0/16`, a computer couldn't tell whether `10.0.1.4` is in the office or in Azure — so the two networks can't be connected."
       }
+    ],
+    "parts": [
+      {
+        "tab": "VNet",
+        "title": "A VNet is your private network in Azure",
+        "text": "A **virtual network** (VNet) has an address space such as `10.0.0.0/16`, divided into **subnets** such as `10.0.1.0/24`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "A VNet is your private Azure network (e.g. 10.0.0.0/16), split into subnets."
+      },
+      {
+        "tab": "Inside a VNet",
+        "title": "Resources in the same VNet talk privately",
+        "text": "Anything inside the same VNet can talk to each other over **private** addresses.",
+        "note": "Resources in the same VNet communicate privately."
+      },
+      {
+        "tab": "Peering",
+        "title": "Peering joins two VNets",
+        "text": "**VNet peering** connects two VNets so they communicate over Microsoft's backbone.",
+        "note": "VNet peering connects two VNets over Microsoft's backbone."
+      },
+      {
+        "tab": "No overlap",
+        "title": "Address ranges must not overlap",
+        "text": "To peer, or to connect on-premises networks, the address ranges **must not overlap**.",
+        "lines": [
+          2
+        ],
+        "note": "Address ranges must not overlap if you want to peer or connect on-premises."
+      }
     ]
   },
   {
@@ -266,6 +300,26 @@
       }
     ],
     "watchOut": "The firewall rule only matches traffic from that VNet's subnet — peered VNets and on-premises machines aren't covered, so they're refused.",
+    "parts": [
+      {
+        "tab": "Subnet identity",
+        "title": "A service endpoint extends your subnet's identity",
+        "text": "A **service endpoint** extends your subnet's identity to an Azure service, so traffic from that subnet travels over the **Azure backbone**.",
+        "note": "A service endpoint extends a subnet's identity to an Azure service over the backbone."
+      },
+      {
+        "tab": "Firewall rule",
+        "title": "The service can allow \"only this subnet\"",
+        "text": "The service's firewall can then accept traffic from **only that subnet**.",
+        "note": "With a service endpoint, the service firewall can allow only that subnet."
+      },
+      {
+        "tab": "Still public",
+        "title": "The service keeps its public endpoint",
+        "text": "It still uses its **public IP and endpoint**, so you can't switch public access off entirely. And the rule only recognises traffic from that VNet.",
+        "note": "Service endpoints keep the public endpoint, so public access can't be fully disabled."
+      }
+    ],
     "examples": [
       {
         "title": "A sticker for one street",
@@ -528,6 +582,44 @@
         "explain": "One storage account offers several services, each at its own address: `blob` for the Blob API, `dfs` for the ADLS Gen2 (Data Lake) API, `file` for file shares.\n\nA private endpoint covers only the one it was created for.",
         "example": "`lakeprod.blob.core.windows.net` and `lakeprod.dfs.core.windows.net` are two addresses for the same account. A private endpoint with `--group-id blob` makes only the first one private."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Private IP",
+        "title": "A private endpoint gives a resource a private IP",
+        "text": "A **private endpoint** puts a network interface with a private IP from your subnet in front of a specific resource, here one storage account's blob service.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "A private endpoint gives one resource a private IP NIC in your subnet."
+      },
+      {
+        "tab": "Public off",
+        "title": "Then public access can be disabled completely",
+        "text": "Traffic to the resource stays entirely on private IPs, so you can **disable public network access** completely.",
+        "lines": [
+          6
+        ],
+        "note": "With a private endpoint, public network access can be disabled completely."
+      },
+      {
+        "tab": "Reach",
+        "title": "It works from peered VNets and on-premises",
+        "text": "Unlike a service endpoint, it also works from **peered VNets** and from on-premises over **VPN/ExpressRoute**.",
+        "note": "Private endpoints work from peered VNets and on-premises via VPN or ExpressRoute."
+      },
+      {
+        "tab": "Per sub-resource",
+        "title": "Each sub-resource needs its own endpoint",
+        "text": "Blob, dfs, file and sql each need their **own** private endpoint. `--group-id blob` covers only blob.",
+        "lines": [
+          4
+        ],
+        "note": "Each sub-resource (blob, dfs, file, sql) needs its own private endpoint."
+      }
     ]
   },
   {
@@ -598,6 +690,35 @@
       }
     ],
     "watchOut": "Don't point connection strings at the private IP — the TLS certificate is issued for the name, so secure connections fail. Fix DNS instead.",
+    "parts": [
+      {
+        "tab": "Same name",
+        "title": "Clients still use the normal name",
+        "text": "Apps keep connecting to `lakeprod.blob.core.windows.net`. That name must resolve to the endpoint's **private IP**.",
+        "lines": [
+          2
+        ],
+        "note": "Clients still connect to the normal name, which must resolve to the private IP."
+      },
+      {
+        "tab": "Private DNS zone",
+        "title": "A linked Private DNS zone does the redirect",
+        "text": "A **Private DNS zone** such as `privatelink.blob.core.windows.net`, **linked to your VNet**, makes the name return the private address.",
+        "lines": [
+          3
+        ],
+        "note": "A Private DNS zone like privatelink.blob.core.windows.net, linked to the VNet, returns the private IP."
+      },
+      {
+        "tab": "Public IP back",
+        "title": "A public answer means failure once public is off",
+        "text": "If DNS still returns the public IP, the connection goes to the public endpoint, and **fails** once public access is disabled. A public IP here means the zone isn't linked.",
+        "lines": [
+          4
+        ],
+        "note": "If DNS returns the public IP, connections fail once public access is off."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -796,6 +917,32 @@
       }
     ],
     "watchOut": "Switching off public access first breaks every pipeline until DNS is fixed — do it last.",
+    "parts": [
+      {
+        "tab": "DNS first",
+        "title": "Trap: disabling public access before DNS works",
+        "text": "Switch off public access before DNS is in place and **every pipeline breaks**.",
+        "note": "Get private DNS working before disabling public access."
+      },
+      {
+        "tab": "blob not dfs",
+        "title": "Trap: a blob endpoint but no dfs endpoint",
+        "text": "ADLS Gen2 (dfs) calls then **still go public**, and fail once public access is off.",
+        "note": "For ADLS Gen2, create private endpoints for both blob and dfs."
+      },
+      {
+        "tab": "Managed services",
+        "title": "Managed services need their own route in",
+        "text": "**Data Factory** needs a managed virtual network with managed private endpoints, or a self-hosted integration runtime inside the VNet, to reach private resources.",
+        "note": "Data Factory needs managed private endpoints or a self-hosted runtime to reach private resources."
+      },
+      {
+        "tab": "Overlaps",
+        "title": "Trap: overlapping address spaces",
+        "text": "Overlapping address spaces **block peering**.",
+        "note": "Overlapping address spaces block VNet peering."
+      }
+    ],
     "examples": [
       {
         "title": "New signs before bricking up",

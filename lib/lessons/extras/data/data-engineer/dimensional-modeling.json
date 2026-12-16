@@ -248,6 +248,67 @@
         "explain": "An ID kept in the fact table that has no dimension table of its own, because there's nothing else to describe about it — typically an order or invoice number.",
         "example": "`order_number = 'SO-1001'` sits on each order-line row. There's no `dim_order` table — everything about the order is already in other dimensions — but it still lets you group lines back into their order."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Fact table",
+        "title": "A fact table records business events",
+        "text": "A **fact table** records business events or measurements (sales lines, page views, payments): numeric measures plus foreign keys to dimensions.",
+        "lines": [
+          1,
+          7,
+          8
+        ],
+        "tags": [
+          [
+            2,
+            "FK"
+          ],
+          [
+            3,
+            "FK"
+          ],
+          [
+            4,
+            "FK"
+          ],
+          [
+            5,
+            "FK"
+          ]
+        ],
+        "note": "Fact tables record events: numeric measures plus foreign keys to dimensions."
+      },
+      {
+        "tab": "Dimensions",
+        "title": "Dimension tables hold who, what, where, when",
+        "text": "A **dimension table** holds the descriptive context used to filter and group. Each key here points at one: date, product, customer, store.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Dimension tables hold descriptive context (who, what, where, when) to filter and group."
+      },
+      {
+        "tab": "Degenerate",
+        "title": "Some descriptors live in the fact itself",
+        "text": "`order_number` is a **degenerate dimension**: a descriptive key kept on the fact with no table of its own.",
+        "lines": [
+          6
+        ],
+        "note": "A degenerate dimension, like order_number, sits in the fact with no table of its own."
+      },
+      {
+        "tab": "Grain",
+        "title": "Declare the grain first",
+        "text": "The **grain** is exactly what one fact row represents, here \"one row per order line\". Declare it first, because every measure and dimension has to match it.",
+        "lines": [
+          10
+        ],
+        "note": "Declare the grain (what one fact row means) first; everything must match it."
+      }
     ]
   },
   {
@@ -318,6 +379,47 @@
       }
     ],
     "watchOut": "Averaging stored percentages gives the wrong answer — add up the top and bottom numbers first, then divide.",
+    "parts": [
+      {
+        "tab": "Additive",
+        "title": "Additive measures sum across every dimension",
+        "text": "**Additive** measures, like sales amount, can be summed across every dimension.",
+        "note": "Additive measures, like sales amount, sum across every dimension."
+      },
+      {
+        "tab": "Semi-additive",
+        "title": "Semi-additive measures don't sum over time",
+        "text": "**Semi-additive** measures sum across some dimensions but not time. An account balance sums across accounts, but over time you take the last or average value.",
+        "note": "Semi-additive measures, like balances, sum across accounts but not time: use last or average."
+      },
+      {
+        "tab": "Non-additive",
+        "title": "Non-additive measures can't be summed at all",
+        "text": "Ratios and percentages are **non-additive**. Store the numerator and denominator instead, so the ratio can be recomputed correctly for any total.",
+        "state": [
+          {
+            "label": "Rate for 1/10 + 90/100",
+            "items": [
+              "Average of %: 50%",
+              "91 ÷ 110: ≈ 83%"
+            ]
+          }
+        ],
+        "note": "Store a ratio's numerator and denominator, not the ratio, so totals recompute correctly."
+      },
+      {
+        "tab": "Transaction",
+        "title": "Transaction facts: one row per event",
+        "text": "A **transaction** fact table has one row per event.",
+        "note": "Transaction fact tables hold one row per event."
+      },
+      {
+        "tab": "Snapshots",
+        "title": "Periodic and accumulating snapshots",
+        "text": "A **periodic snapshot** records state at regular intervals, such as daily inventory. An **accumulating snapshot** has one row per process instance, updated as it moves through milestones, such as an order's lifecycle.",
+        "note": "Periodic snapshots record state at intervals; accumulating snapshots update one row per process."
+      }
+    ],
     "examples": [
       {
         "title": "Two test scores",
@@ -430,6 +532,61 @@
       }
     ],
     "watchOut": "Type 1 wipes out history — fine for fixing a typo, wrong when reports need to show the old value.",
+    "parts": [
+      {
+        "tab": "Surrogate keys",
+        "title": "Dimensions use warehouse-made surrogate keys",
+        "text": "**Surrogate keys** are integers the warehouse generates, used instead of the source's natural keys. One customer can then have several history rows, each with its own key.",
+        "lines": [
+          2,
+          4,
+          5
+        ],
+        "why": "A source that changes or reuses its IDs doesn't break the warehouse.",
+        "note": "Surrogate keys let one customer have several history rows and survive source ID changes."
+      },
+      {
+        "tab": "Type 1",
+        "title": "Type 1 overwrites the old value",
+        "text": "**Type 1** overwrites the old value, so there's no history. Fine for corrections.",
+        "note": "SCD Type 1 overwrites: no history, fine for corrections."
+      },
+      {
+        "tab": "Type 2",
+        "title": "Type 2 adds a new row for each change",
+        "text": "**Type 2** adds a new row with a new surrogate key, effective dates and a current flag: full history. When C42 moves to Porto, the Lisbon row closes and a new current row starts.",
+        "lines": [
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "dim_customer rows",
+            "items": [
+              "1001 C42 Lisbon (old)",
+              "1187 C42 Porto (current)"
+            ]
+          }
+        ],
+        "note": "SCD Type 2 adds a row with a new key, effective dates and a current flag."
+      },
+      {
+        "tab": "History kept",
+        "title": "Old facts keep pointing at the old row",
+        "text": "Sales before July 2026 keep pointing at key 1001 (Lisbon); new sales use key 1187 (Porto).",
+        "lines": [
+          7,
+          8
+        ],
+        "note": "With Type 2, old facts keep the old key, so history reports correctly."
+      },
+      {
+        "tab": "Type 3",
+        "title": "Type 3 keeps only the previous value",
+        "text": "**Type 3** adds a column holding the previous value: limited history, just the last change.",
+        "note": "SCD Type 3 adds a previous-value column: only the last change is kept."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -685,6 +842,32 @@
         "explain": "A grid with business processes as rows and dimensions as columns, with a tick where a process uses a dimension.\n\nAny dimension ticked by several processes must be conformed (shared).",
         "example": "Rows: Sales, Returns, Inventory. Columns: Date, Product, Store, Customer. Sales ticks all four; Returns ticks all four; Inventory ticks Date, Product, Store. So Date, Product and Store must be shared by all three."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Conformed",
+        "title": "A conformed dimension is shared by several facts",
+        "text": "A **conformed dimension** has the same keys and meaning across fact tables, e.g. one `dim_date` and one `dim_product` used by sales, returns and inventory.",
+        "note": "A conformed dimension is shared, with the same keys and meaning, across fact tables."
+      },
+      {
+        "tab": "Bus matrix",
+        "title": "It keeps cross-process reports consistent",
+        "text": "Shared dimensions make cross-process reporting agree. Kimball maps this in the **\"bus matrix\"**.",
+        "note": "Conformed dimensions make cross-process reports consistent (Kimball's bus matrix)."
+      },
+      {
+        "tab": "Star vs snowflake",
+        "title": "Star denormalises; snowflake splits into sub-tables",
+        "text": "A **star schema** keeps each dimension denormalised in one table. A **snowflake** splits dimensions into normalised sub-tables.",
+        "note": "Star: one denormalised table per dimension. Snowflake: normalised sub-tables."
+      },
+      {
+        "tab": "Why star",
+        "title": "Stars are preferred for analytics",
+        "text": "Stars mean **fewer joins** and simpler queries: faster to run and easier for business users to write.",
+        "note": "Stars are preferred: fewer joins, faster queries, easier for business users."
+      }
     ]
   },
   {
@@ -755,6 +938,38 @@
       }
     ],
     "watchOut": "Don't add up a balance over time — it's semi-additive. A steady £100 balance summed over 30 days reports £3,000.",
+    "parts": [
+      {
+        "tab": "Mixed grains",
+        "title": "Trap: mixing grains in one fact table",
+        "text": "Putting order headers and order lines in one fact table causes **double counting**.",
+        "note": "Mixing grains, like headers and lines, in one fact table double counts."
+      },
+      {
+        "tab": "Natural keys",
+        "title": "Trap: natural keys in facts break Type 2",
+        "text": "A fact holding `C42` can't say whether it belongs to the Lisbon row or the Porto row, so it joins to both and is **counted twice**.",
+        "note": "Natural keys in facts make Type 2 history impossible and double count."
+      },
+      {
+        "tab": "Summed balance",
+        "title": "Trap: summing a semi-additive measure over time",
+        "text": "A balance is semi-additive: summing it across days multiplies it by the number of days.",
+        "note": "Never sum a semi-additive measure, like a balance, over time."
+      },
+      {
+        "tab": "Unknown row",
+        "title": "Trap: forgetting an \"Unknown\" dimension row",
+        "text": "Without an \"Unknown\" row (e.g. key **-1**), facts with missing references get **dropped by inner joins**.",
+        "note": "Add an \"Unknown\" dimension row (e.g. key -1) so inner joins don't drop facts."
+      },
+      {
+        "tab": "Wrong type",
+        "title": "Trap: Type 1 when history is needed",
+        "text": "Overwriting attributes with Type 1 when the business needs historical reporting.",
+        "note": "Use Type 2, not Type 1, when the business needs historical reporting."
+      }
+    ],
     "examples": [
       {
         "title": "One service charge per table",

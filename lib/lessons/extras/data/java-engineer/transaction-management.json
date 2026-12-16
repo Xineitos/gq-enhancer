@@ -96,6 +96,79 @@
       }
     ],
     "watchOut": "`@Transactional` on a `private` method does nothing — Spring's wrapper can't reach it, so no transaction starts and nothing warns you.",
+    "parts": [
+      {
+        "tab": "Start",
+        "title": "Spring starts a transaction before the method",
+        "text": "Annotating a method (or a whole class) with `@Transactional` makes Spring start a transaction before the method runs.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "@Transactional on a method or class makes Spring start a transaction before it runs."
+      },
+      {
+        "tab": "Commit",
+        "title": "A normal return commits",
+        "text": "If the method returns normally, Spring **commits**: the debit and the credit are both saved.",
+        "lines": [
+          7,
+          8
+        ],
+        "state": [
+          {
+            "label": "Saved",
+            "items": [
+              "debit from",
+              "credit to"
+            ]
+          }
+        ],
+        "note": "If the method returns normally, the transaction commits."
+      },
+      {
+        "tab": "Roll back",
+        "title": "A throw rolls everything back",
+        "text": "If it throws, Spring **rolls back**. If `credit` throws, the debit that already ran is undone too.",
+        "lines": [
+          7,
+          8
+        ],
+        "tags": [
+          [
+            8,
+            "throws"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Saved",
+            "items": []
+          }
+        ],
+        "note": "If the method throws, the whole transaction rolls back."
+      },
+      {
+        "tab": "Visibility",
+        "title": "Public methods yes, private methods never",
+        "text": "Use it on public methods. Since Spring 6, protected and package-private methods also work with Spring Boot's default class-based proxies, but private methods never do.",
+        "lines": [
+          4
+        ],
+        "note": "Use @Transactional on public methods; since Spring 6 protected/package-private work too, private never."
+      },
+      {
+        "tab": "readOnly",
+        "title": "readOnly = true hints that nothing is written",
+        "text": "`readOnly = true` hints that no writes happen. Hibernate then skips checking every loaded entity for changes at commit, and some setups route the query to a read-only replica.",
+        "lines": [
+          11,
+          12,
+          13
+        ],
+        "note": "readOnly = true skips Hibernate's change checks and may route to a read replica."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -378,6 +451,53 @@
       }
     ],
     "watchOut": "A `try`/`catch` that swallows the exception inside a `@Transactional` method quietly commits the half-finished work.",
+    "parts": [
+      {
+        "tab": "Unchecked",
+        "title": "By default, only unchecked exceptions roll back",
+        "text": "By default Spring rolls back only on unchecked exceptions (`RuntimeException` and its subclasses) and `Error`s.",
+        "note": "By default only RuntimeExceptions and Errors trigger a rollback."
+      },
+      {
+        "tab": "Checked commits",
+        "title": "A checked exception still commits",
+        "text": "A checked exception, like `IOException` or a custom `Exception` subclass, **commits** the transaction. An import that saves half its rows, then hits an IOException, keeps those half-saved rows.",
+        "why": "Spring follows the older Java enterprise convention: a checked exception is an expected business outcome (like \"payment declined\"), not a failure.",
+        "lines": [
+          1,
+          2
+        ],
+        "tags": [
+          [
+            1,
+            "still commits"
+          ]
+        ],
+        "note": "Checked exceptions commit by default, keeping half-finished work."
+      },
+      {
+        "tab": "rollbackFor",
+        "title": "rollbackFor rolls back on checked ones too",
+        "text": "Add `rollbackFor` to roll back on checked exceptions too: `rollbackFor = Exception.class` covers them all.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "rollbackFor = Exception.class rolls back on checked exceptions too."
+      },
+      {
+        "tab": "noRollbackFor",
+        "title": "noRollbackFor keeps changes for one exception",
+        "text": "Use `noRollbackFor` to keep the changes when a specific runtime exception is thrown.",
+        "note": "noRollbackFor keeps changes for a specific runtime exception."
+      },
+      {
+        "tab": "Caught inside",
+        "title": "A caught exception means no rollback",
+        "text": "Catch an exception inside the method without rethrowing it and no rollback happens: Spring only sees exceptions that **leave** the method.",
+        "note": "Spring only rolls back for exceptions that leave the method; caught ones don't count."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -793,6 +913,82 @@
         "analogy": "Like a checkpoint in a video game. If you fail the next level, you restart from the checkpoint — not from the very beginning of the game.",
         "example": "An import saves 500 rows, sets a savepoint, then tries a risky batch of 50. The batch fails, so it rolls back to the savepoint: the 50 are undone, the first 500 remain, and the transaction can still commit."
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "Propagation: what happens on a nested call",
+        "text": "**Propagation** decides what happens when a transactional method calls another, like `place` calling `audit.record`.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "Propagation decides what happens when one transactional method calls another."
+      },
+      {
+        "tab": "REQUIRED",
+        "title": "REQUIRED joins or starts a transaction",
+        "text": "`REQUIRED`, the default, joins the existing transaction or starts one if none exists. `place` uses it, so it starts one.",
+        "lines": [
+          11,
+          12
+        ],
+        "state": [
+          {
+            "label": "Transactions",
+            "items": [
+              "T1: place (order)"
+            ]
+          }
+        ],
+        "note": "REQUIRED (default) joins the current transaction or starts one."
+      },
+      {
+        "tab": "REQUIRES_NEW",
+        "title": "REQUIRES_NEW runs in its own transaction",
+        "text": "`REQUIRES_NEW` suspends the current transaction and runs in a brand-new one that commits or rolls back independently. The audit entry commits on its own.",
+        "lines": [
+          3,
+          4,
+          5,
+          13
+        ],
+        "state": [
+          {
+            "label": "Transactions",
+            "items": [
+              "T1: place (suspended)",
+              "T2: audit, committed"
+            ]
+          }
+        ],
+        "note": "REQUIRES_NEW suspends the current transaction and commits or rolls back independently."
+      },
+      {
+        "tab": "Independent",
+        "title": "The order rolls back; the audit entry stays",
+        "text": "When `place` throws, only its own transaction rolls back. The order is gone, but the audit entry stays.",
+        "lines": [
+          14,
+          15
+        ],
+        "state": [
+          {
+            "label": "Transactions",
+            "items": [
+              "T1: place, rolled back",
+              "T2: audit, committed"
+            ]
+          }
+        ],
+        "note": "A rollback in the outer transaction doesn't undo a REQUIRES_NEW commit."
+      },
+      {
+        "tab": "The others",
+        "title": "Five more propagation levels",
+        "text": "`SUPPORTS` uses one if present, `MANDATORY` fails if none, `NOT_SUPPORTED` runs without one, `NEVER` fails if one exists, and `NESTED` makes a savepoint inside the current one.",
+        "note": "SUPPORTS, MANDATORY, NOT_SUPPORTED, NEVER and NESTED (a savepoint) cover the other cases."
+      }
     ]
   },
   {
@@ -863,6 +1059,44 @@
       }
     ],
     "watchOut": "Calling your own `@Transactional` method fails silently: no error, no warning — just no transaction, so a failure leaves half-saved data.",
+    "parts": [
+      {
+        "tab": "Proxy",
+        "title": "@Transactional works through a proxy",
+        "text": "Other beans are handed a **proxy**: a wrapper that starts and ends the transaction, then passes the call on to your real bean.",
+        "note": "@Transactional works through a proxy that wraps calls from other beans."
+      },
+      {
+        "tab": "Self-invocation",
+        "title": "this.method() bypasses the proxy",
+        "text": "Calling a `@Transactional` method from the same class (`this.saveReport()`) goes straight to the real object, bypassing the proxy. No transaction starts, so the saves aren't rolled back on failure.",
+        "lines": [
+          3,
+          4,
+          7,
+          8
+        ],
+        "tags": [
+          [
+            4,
+            "no transaction"
+          ]
+        ],
+        "note": "Calling a @Transactional method from the same class skips the proxy: no transaction."
+      },
+      {
+        "tab": "Private",
+        "title": "Private methods are ignored too",
+        "text": "The annotation is also ignored on private methods, because the proxy can't override them.",
+        "note": "@Transactional is ignored on private methods; the proxy can't override them."
+      },
+      {
+        "tab": "The fix",
+        "title": "Move it to another bean and call through that",
+        "text": "The usual fix: move the transactional method into a separate bean and call it through that bean, so the call passes through its proxy.",
+        "note": "Fix self-invocation by moving the method to another bean and calling through it."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

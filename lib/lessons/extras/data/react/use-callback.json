@@ -319,6 +319,39 @@
         "explain": "`useCallback` takes two things:\n\n1. The function you want to keep.\n2. A **dependency array**: a list of the values the function uses.\n\nOn each render, React checks the list. If nothing in it changed, you get back the function from last time. If something changed, React keeps your new function instead.",
         "code": "const handleClick = useCallback(\n  () => console.log(count), // 1. the function\n  [count]                   // 2. what it depends on\n);\n// count still 5 → same handleClick as last render\n// count becomes 6 → a new handleClick"
       }
+    ],
+    "parts": [
+      {
+        "tab": "New every render",
+        "title": "Without it, every render makes a new function",
+        "text": "A function written in the component body is a **new function reference** on every render, like `handleClick`.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "Without useCallback, every render creates a new function reference."
+      },
+      {
+        "tab": "Memoised",
+        "title": "useCallback keeps the same function",
+        "text": "`useCallback` returns a **memoised** version of the function that only changes if its dependencies change. `stableClick` changes only when `count` does.",
+        "lines": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "note": "useCallback returns the same function until a dependency changes."
+      },
+      {
+        "tab": "Why it matters",
+        "title": "It matters for memo children and effect deps",
+        "text": "This matters when you pass callbacks to **`React.memo`-optimised children**, or use them as **`useEffect` dependencies**.",
+        "lines": [
+          12
+        ],
+        "note": "Stable callbacks matter for React.memo children and useEffect dependencies."
+      }
     ]
   },
   {
@@ -430,6 +463,38 @@
       }
     ],
     "watchOut": "Leaving a value out of the list doesn't cause an error. The function just quietly keeps using an old value.",
+    "parts": [
+      {
+        "tab": "Like useEffect",
+        "title": "The deps array works just like useEffect's",
+        "text": "The dependency array works **identically** to `useEffect`'s: the callback is recreated whenever any listed dependency changes.",
+        "lines": [
+          4
+        ],
+        "note": "useCallback's dependency array works like useEffect's."
+      },
+      {
+        "tab": "List every value",
+        "title": "List every value the callback uses",
+        "text": "Any value from the component scope used inside the callback must be in the array. `handleSearch` uses `query` and `onSearch`, so **both** are listed.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "Every component value used inside the callback must be in the deps."
+      },
+      {
+        "tab": "Stale value",
+        "title": "Leave one out and it reads a stale value",
+        "text": "Otherwise the callback reads a **stale value**. Leave out `query` and Search keeps sending the **first** query, even after the user types a new one.",
+        "lines": [
+          3,
+          6
+        ],
+        "note": "A missing dependency makes the callback use a stale value."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -872,6 +937,55 @@
         "explain": "In this pattern there are two links:\n\n1. `fetchUser` depends on `[userId]`, so it only becomes a new function when `userId` changes.\n2. The effect depends on `[fetchUser]`, so it only runs again when `fetchUser` is new.\n\nPut together: the effect only runs again when `userId` changes. Without `useCallback`, `fetchUser` would be new on every render and the effect would fetch on every render.",
         "example": "User 7's page re-renders because a timer ticked. `userId` is still 7, so `fetchUser` is the same function and no new request is sent.\n\nThe user then opens user 8. `userId` changes, `fetchUser` is re-created, and the effect fetches user 8."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Dep changes",
+        "title": "A changed dependency gives a new function",
+        "text": "This is GQ-tested directly. When a dependency changes, `useCallback` returns a **new function reference**: a new `userId` gives a new `fetchUser`.",
+        "lines": [
+          2,
+          5
+        ],
+        "state": [
+          {
+            "label": "fetchUser",
+            "items": [
+              "new (userId changed)"
+            ]
+          }
+        ],
+        "note": "When a dependency changes, useCallback returns a new function."
+      },
+      {
+        "tab": "Dep same",
+        "title": "An unchanged dependency gives the same one",
+        "text": "When the dependency stays the same, the **same reference** is returned.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "fetchUser",
+            "items": [
+              "same as last render"
+            ]
+          }
+        ],
+        "note": "When dependencies stay the same, the same function is returned."
+      },
+      {
+        "tab": "Effects follow",
+        "title": "Effects re-run only when the callback changes",
+        "text": "An effect that depends on the callback re-runs only when the callback **reference changes**. Here, that means only when `userId` changes.",
+        "lines": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "note": "Effects depending on the callback re-run only when its reference changes."
+      }
     ]
   },
   {
@@ -980,6 +1094,50 @@
       }
     ],
     "watchOut": "Without `React.memo` on the child, `useCallback` only helps when the function is listed in a `useEffect` dependency array.",
+    "parts": [
+      {
+        "tab": "Needs memo",
+        "title": "useCallback alone doesn't stop re-renders",
+        "text": "`useCallback` only prevents child re-renders when the child is wrapped in **`React.memo`**. On its own, `Child` still re-renders every time.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "useCallback only prevents child re-renders if the child uses React.memo."
+      },
+      {
+        "tab": "Why",
+        "title": "Only React.memo compares props",
+        "text": "`React.memo` compares props before deciding whether to skip a render. A non-memoised child's props are **never compared**: it always re-renders with its parent.",
+        "lines": [
+          8
+        ],
+        "note": "Only React.memo compares props; otherwise children always re-render."
+      },
+      {
+        "tab": "The pairing",
+        "title": "Use React.memo and useCallback together",
+        "text": "The pairing: **`React.memo` on the child + `useCallback`** on the function passed to it. Now clicking the parent button doesn't re-render `Child`.",
+        "lines": [
+          8,
+          15,
+          19,
+          20,
+          21
+        ],
+        "note": "Pair React.memo on the child with useCallback on the function you pass."
+      },
+      {
+        "tab": "Without both",
+        "title": "Without memo, only effect deps benefit",
+        "text": "Without both, the only remaining benefit of `useCallback` is a **stable reference** for `useEffect` dependency arrays.",
+        "lines": [
+          3
+        ],
+        "note": "Without React.memo, useCallback only helps useEffect dependency arrays."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1475,6 +1633,60 @@
         "term": "Why `useCallback` is a `useMemo`",
         "explain": "`useMemo` saves **whatever your function returns**. If what it returns is itself a function, then you've saved a function — and that's all `useCallback` does.\n\nSo `useCallback(fn, deps)` is just a shorter way to write `useMemo(() => fn, deps)`. Use `useCallback` for functions and `useMemo` for any other value.",
         "code": "// These two lines keep exactly the same function:\nconst a = useCallback(() => console.log(id), [id]);\nconst b = useMemo(() => () => console.log(id), [id]);"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Caches a value",
+        "title": "useMemo caches a computed result",
+        "text": "`useMemo` caches the **result of a computation** and recomputes only when its dependencies change. Without it, expensive work runs every render, even for the same input.",
+        "lines": [
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        "note": "useMemo caches a computed value until its dependencies change."
+      },
+      {
+        "tab": "Same deps rules",
+        "title": "Its deps work like useEffect and useCallback",
+        "text": "The dependency array works **identically** to `useEffect` and `useCallback`: here it re-filters only when `products` or `filterText` changes.",
+        "lines": [
+          8
+        ],
+        "note": "useMemo's dependency array works like useEffect's and useCallback's."
+      },
+      {
+        "tab": "Relationship",
+        "title": "useCallback is useMemo for functions",
+        "text": "`useCallback(fn, deps)` is exactly `useMemo(() => fn, deps)`. `useCallback` memoises a **function reference**; `useMemo` memoises **any computed value**.",
+        "note": "useCallback(fn, deps) equals useMemo(() => fn, deps)."
+      },
+      {
+        "tab": "Expensive work",
+        "title": "Use it for expensive filtering and sorting",
+        "text": "Use `useMemo` for expensive **filtering, sorting, or transformations**, like filtering a long product list.",
+        "lines": [
+          6,
+          7,
+          11
+        ],
+        "note": "Use useMemo for expensive filtering, sorting or transformations."
+      },
+      {
+        "tab": "Stable objects",
+        "title": "Use it to keep object props stable for memo",
+        "text": "Also use it to stabilise an **object or array reference** passed to a `React.memo` child. `config` stays the same object, so the child re-renders only when `userId` changes.",
+        "lines": [
+          16,
+          17,
+          19,
+          20
+        ],
+        "note": "useMemo keeps object/array props stable so React.memo children can skip renders."
       }
     ]
   }

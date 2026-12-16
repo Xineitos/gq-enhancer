@@ -97,6 +97,32 @@
       }
     ],
     "watchOut": "Splitting into services by default — the independence costs network failures and complexity.",
+    "parts": [
+      {
+        "tab": "Monolith",
+        "title": "A monolith is one simpler application",
+        "text": "A **monolith** runs as one application, which is simpler to build and deploy.",
+        "note": "A monolith is one application: simpler to build and deploy."
+      },
+      {
+        "tab": "Distributed",
+        "title": "Distributed systems split into networked services",
+        "text": "A **distributed architecture** splits it into services that communicate over the network. Teams can scale and deploy independently, but it adds network failures and complexity.",
+        "note": "Distributed services scale and deploy independently but add network failures and complexity."
+      },
+      {
+        "tab": "Network calls",
+        "title": "Network calls can fail in ways function calls can't",
+        "text": "A function call inside a monolith can't get lost, but a **network call** can time out, arrive twice or fail halfway, and your code must handle each case.",
+        "note": "Network calls can time out, arrive twice or fail halfway; code must handle each."
+      },
+      {
+        "tab": "Debugging",
+        "title": "One request's story is spread across services",
+        "text": "Debugging gets harder too, because one request's story is **spread across several services' logs**.",
+        "note": "In distributed systems one request's story is spread across several services' logs."
+      }
+    ],
     "examples": [
       {
         "title": "One café kitchen",
@@ -246,6 +272,32 @@
         "explain": "A **callback** is a call made back to you later, once something has finished, instead of you waiting on the line for the answer.\n\nWebhooks are one common kind of callback between systems.",
         "example": "A bank transfer takes minutes to settle. Instead of holding the request open, the provider replies \"pending\" at once and calls your webhook URL back when the transfer completes."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Synchronous",
+        "title": "Synchronous calls wait for an answer",
+        "text": "**Synchronous** communication waits for a response, such as an HTTP call, so the caller is stuck if the other side is slow.",
+        "note": "Synchronous calls, like HTTP, wait for a response, so a slow service blocks the caller."
+      },
+      {
+        "tab": "Asynchronous",
+        "title": "Asynchronous messages let the sender carry on",
+        "text": "**Asynchronous** communication sends a message and carries on, using message queues. Checkout can confirm the order at once while the email goes a few seconds later, and an email outage doesn't stop orders.",
+        "note": "Async messaging via queues lets the sender carry on, so an email outage doesn't stop orders."
+      },
+      {
+        "tab": "Async trade-off",
+        "title": "Results arrive later, maybe more than once",
+        "text": "The trade-off: the result **arrives later**, and a message can be delivered **more than once**.",
+        "note": "Async results arrive later, and messages can be delivered more than once."
+      },
+      {
+        "tab": "Events, webhooks",
+        "title": "Services publish events; webhooks notify you",
+        "text": "In **event-driven** integration, services publish events, such as 'order placed', and others react. **Webhooks** are HTTP callbacks a provider sends to notify you of an event, so you don't have to keep asking.",
+        "note": "Event-driven services publish events others react to; webhooks notify you over HTTP without polling."
+      }
     ]
   },
   {
@@ -316,6 +368,44 @@
       }
     ],
     "watchOut": "Removing or renaming a field in place — keep the old shape working or release a new version.",
+    "parts": [
+      {
+        "tab": "Versioning",
+        "title": "Versioning changes an API without breaking clients",
+        "text": "**API versioning** lets you change an API without breaking existing clients.",
+        "note": "API versioning lets you change an API without breaking existing clients."
+      },
+      {
+        "tab": "Compatible",
+        "title": "Backward compatible keeps old clients working",
+        "text": "**Backward compatibility** means new versions still accept what old clients send and still return the fields they read.",
+        "note": "Backward compatible: old clients' requests still work and their fields are still returned."
+      },
+      {
+        "tab": "Safe or breaking",
+        "title": "Adding is safe; renaming or removing breaks",
+        "text": "Adding an **optional field** is usually safe. Renaming or removing a field, changing its type, or making an optional field required **breaks** old clients.",
+        "note": "Adding an optional field is safe; renaming, removing, retyping or requiring a field breaks clients."
+      },
+      {
+        "tab": "Old clients",
+        "title": "You can't update every client at once",
+        "text": "A mobile app stays on users' phones until they update it. Rename `name` to `fullName` in place and the old app shows **blank names**.",
+        "note": "Old app versions linger on phones, so in-place renames show them blank data."
+      },
+      {
+        "tab": "New version",
+        "title": "Breaking changes go into a new version",
+        "text": "Breaking changes therefore go into a **new version**, such as `/v2/`, while the old one keeps running.",
+        "note": "Put breaking changes in a new version like `/v2/` and keep the old one running."
+      },
+      {
+        "tab": "Contract tests",
+        "title": "Contract tests catch breaks in the pipeline",
+        "text": "**Contract testing**, for example with Pact, checks that a provider still meets what each consumer expects, so a breaking change fails in the provider's pipeline instead of in production.",
+        "note": "Contract tests (e.g. Pact) fail breaking changes in the provider's pipeline, not production."
+      }
+    ],
     "examples": [
       {
         "title": "Keeping the old street signs",
@@ -428,6 +518,70 @@
       }
     ],
     "watchOut": "Adding retries without idempotency turns a temporary failure into duplicate orders or charges.",
+    "parts": [
+      {
+        "tab": "Timeouts",
+        "title": "Never wait forever",
+        "text": "**Timeouts**: never wait forever for a response. Without one, calls to a hung service pile up holding connections until your own app stops responding.",
+        "state": [
+          {
+            "label": "Resilience patterns",
+            "items": [
+              "Timeouts"
+            ]
+          }
+        ],
+        "note": "Always set timeouts, or calls to a hung service pile up and freeze your app."
+      },
+      {
+        "tab": "Retries",
+        "title": "Retry temporary failures with growing delays",
+        "text": "**Retries**: try again after a temporary failure, such as a timeout or a `503`, with increasing delays, because instant retries from many clients hammer a struggling service. Don't retry a `400`: it will fail the same way.",
+        "state": [
+          {
+            "label": "Resilience patterns",
+            "items": [
+              "Timeouts",
+              "Retries with backoff"
+            ]
+          }
+        ],
+        "note": "Retry timeouts and `503`s with increasing delays; never retry a `400`."
+      },
+      {
+        "tab": "Circuit breaker",
+        "title": "Stop calling a failing service for a while",
+        "text": "**Circuit breakers** stop calling a failing service for a while, so it can recover and users get a fast error instead of each waiting for the timeout.",
+        "state": [
+          {
+            "label": "Resilience patterns",
+            "items": [
+              "Timeouts",
+              "Retries with backoff",
+              "Circuit breaker"
+            ]
+          }
+        ],
+        "note": "Circuit breakers pause calls to a failing service so it recovers and users fail fast."
+      },
+      {
+        "tab": "Idempotency",
+        "title": "Make repeated requests safe",
+        "text": "**Idempotency** makes repeated requests safe. A retry may repeat a request that actually succeeded but whose response was lost; without idempotency, that's a second charge.",
+        "state": [
+          {
+            "label": "Resilience patterns",
+            "items": [
+              "Timeouts",
+              "Retries with backoff",
+              "Circuit breaker",
+              "Idempotency"
+            ]
+          }
+        ],
+        "note": "Idempotency stops a retried request that actually succeeded from charging twice."
+      }
+    ],
     "examples": [
       {
         "title": "Pressing the lift button twice",
@@ -582,6 +736,26 @@
         "explain": "To **validate** input is to check it's what you expect — the right fields, types and sensible values — before using it.\n\nDo it even for data from your own services. A bug or an attacker in one service can send bad data just as easily as an outsider.",
         "example": "The stock service receives `quantity: -500` from the orders service because of a bug. Validation rejects it; without validation, stock would jump by 500 items that don't exist."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Logs, monitoring",
+        "title": "Logs record events; monitoring tracks metrics",
+        "text": "**Logging** records what happened. **Monitoring** tracks metrics and raises alerts.",
+        "note": "Logging records what happened; monitoring tracks metrics and raises alerts."
+      },
+      {
+        "tab": "Tracing",
+        "title": "Tracing follows one request across services",
+        "text": "**Distributed tracing** follows one request across services. Each service's logs show only its own part, so without tracing you can't tell which of five services made a request slow.",
+        "note": "Distributed tracing follows one request across services to find which one was slow."
+      },
+      {
+        "tab": "Security",
+        "title": "Authenticate, encrypt and validate everything",
+        "text": "Integration security covers **authenticating callers**, encrypting traffic and validating every input, even from your own services, because a buggy or compromised service can send harmful data just as an outsider can.",
+        "note": "Authenticate callers, encrypt traffic and validate every input, even from your own services."
+      }
     ]
   },
   {
@@ -676,6 +850,31 @@
         "term": "Corrupted data and duplicate transactions",
         "explain": "- **Corrupted data** is data left wrong or half-updated, for example an order marked paid with no payment behind it.\n- A **duplicate transaction** is the same action done twice, such as charging a card twice.\n\nBoth often happen when a failure lands in the middle of a task, or a retry repeats work that already finished. The exercise checks your integration avoids both.",
         "example": "The payment succeeds but the response times out. A naive retry charges again (duplicate). A crash after charging but before saving the order leaves money taken with no order (corrupted)."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "The goal",
+        "title": "Survive failures without bad or duplicate data",
+        "text": "Implement an integration that handles service failures **without corrupting data** or duplicating transactions.",
+        "note": "Build an integration that survives failures without corrupting data or duplicating transactions."
+      },
+      {
+        "tab": "The tools",
+        "title": "Use timeouts, retries, idempotency and logging",
+        "text": "Use **timeouts, retries, idempotency** and clear logging.",
+        "state": [
+          {
+            "label": "Use",
+            "items": [
+              "Timeouts",
+              "Retries",
+              "Idempotency",
+              "Clear logging"
+            ]
+          }
+        ],
+        "note": "Use timeouts, retries, idempotency and clear logging."
       }
     ]
   }

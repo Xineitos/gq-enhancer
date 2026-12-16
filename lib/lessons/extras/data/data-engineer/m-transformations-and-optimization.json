@@ -96,6 +96,67 @@
       }
     ],
     "watchOut": "`Table.selectRows` fails with an error — M is case-sensitive, so it must be `Table.SelectRows`.",
+    "parts": [
+      {
+        "tab": "let ... in",
+        "title": "Every query is a let ... in expression",
+        "text": "An M query is one `let ... in` expression. The steps go between `let` and `in`.",
+        "lines": [
+          1,
+          7
+        ],
+        "note": "Every M query is a let ... in expression."
+      },
+      {
+        "tab": "Named steps",
+        "title": "Each step transforms the one before",
+        "text": "Each step is a **named variable** built from the previous step: connect, pick the table, filter to 2025 onwards, keep four columns, set types.",
+        "lines": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "Source",
+              "Orders",
+              "Recent",
+              "Selected",
+              "Typed"
+            ]
+          }
+        ],
+        "note": "Each M step is a named variable that transforms the previous step."
+      },
+      {
+        "tab": "in returns",
+        "title": "The in clause returns the final step",
+        "text": "Whatever `in` names is the query's result, here `Typed`.",
+        "lines": [
+          8
+        ],
+        "note": "The in clause returns the query's final step."
+      },
+      {
+        "tab": "Editor",
+        "title": "The editor writes this code for you",
+        "text": "The **Power Query editor** writes the M as you click, and you can edit it in the **Advanced Editor**.",
+        "note": "Power Query writes M as you click; edit it in the Advanced Editor."
+      },
+      {
+        "tab": "Case-sensitive",
+        "title": "M is case-sensitive",
+        "text": "A column typed as `orderdate` instead of `OrderDate` is **an error**, not a near match. The same goes for function names.",
+        "lines": [
+          4
+        ],
+        "note": "M is case-sensitive: orderdate is not OrderDate."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -373,6 +434,32 @@
         "explain": "Power BI itself doing the work after downloading the data, instead of the source doing it.\n\nIt's slow for large tables, because everything must be transferred first.",
         "example": "Folded: the database filters 200 million rows down to 30 million and sends those. Not folded: all 200 million rows are downloaded, then Power BI throws away 170 million of them."
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "Folding turns your steps into one source query",
+        "text": "**Query folding** means Power Query translates your steps into a single native query (such as SQL) that runs at the source, so only the final, filtered result is transferred.",
+        "note": "Query folding sends your steps to the source as one native query, transferring only results."
+      },
+      {
+        "tab": "What folds",
+        "title": "Filters, column removal, renames, grouping and joins fold",
+        "text": "Filtering rows, removing columns, renaming, grouping and joining **usually fold**.",
+        "note": "Filtering, removing columns, renaming, grouping and joining usually fold."
+      },
+      {
+        "tab": "Broken folding",
+        "title": "After a non-folding step, everything runs locally",
+        "text": "Some steps break folding. After that, **every remaining step** runs locally on all the data.",
+        "note": "Once a step breaks folding, every later step runs locally on all the data."
+      },
+      {
+        "tab": "Check it",
+        "title": "Check with View Native Query",
+        "text": "Right-click a step: if **View Native Query** is available, the step folds.",
+        "note": "If View Native Query is available on a step, that step folds."
+      }
     ]
   },
   {
@@ -482,6 +569,26 @@
         "term": "SQL view",
         "explain": "A saved query in the database that looks and behaves like a table.\n\nPutting tricky logic (like row numbering) in a view means the database does the work, and Power Query just reads the finished result.",
         "code": "CREATE VIEW dbo.RecentOrders AS\nSELECT OrderID, Amount,\n       ROW_NUMBER() OVER (ORDER BY OrderDate) AS RowNum\nFROM dbo.Orders\nWHERE OrderDate >= '2025-01-01';"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Fold early",
+        "title": "Put folding-friendly steps first",
+        "text": "Filter, remove columns, group, and merge with another table **from the same source** as early as possible.",
+        "note": "Put filter, remove-columns, group and same-source merges as early as possible."
+      },
+      {
+        "tab": "Fold breakers",
+        "title": "Know the steps that commonly break folding",
+        "text": "Adding an **index column**, many custom M functions, `Table.Buffer`, combining data from **different sources**, and some type conversions.",
+        "note": "Index columns, custom functions, Table.Buffer, mixed sources and some type changes break folding."
+      },
+      {
+        "tab": "Workarounds",
+        "title": "Reduce first, or push logic into a SQL view",
+        "text": "If you need such a step, do it **after the reductions**, or move the logic into a SQL view at the source.",
+        "note": "Do folding-breaking steps after reductions, or move the logic into a SQL view."
       }
     ]
   },
@@ -724,6 +831,47 @@
         "explain": "A separate copy of a system for a stage of work — development, test, production — usually with its own servers and data.",
         "example": "Engineers try changes against `sql-dev` with fake data. Once they work, the report is published pointing at `sql-prod`, which holds the real data."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Parameters",
+        "title": "Parameters make queries reusable",
+        "text": "A **parameter** can hold, for example, a server name per environment.",
+        "note": "Parameters make queries reusable, e.g. a server name per environment."
+      },
+      {
+        "tab": "RangeStart/End",
+        "title": "RangeStart and RangeEnd drive incremental refresh",
+        "text": "Power BI uses **RangeStart** and **RangeEnd** for incremental refresh. They must filter a date/time column so the filter folds.",
+        "lines": [
+          2
+        ],
+        "note": "RangeStart and RangeEnd drive incremental refresh and must filter a date/time column."
+      },
+      {
+        "tab": "Custom function",
+        "title": "A custom function is a query that takes arguments",
+        "text": "This function takes one file, reads it as CSV, promotes the headers and trims the Name column.",
+        "lines": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "note": "A custom function is a query that takes arguments."
+      },
+      {
+        "tab": "Invoke",
+        "title": "Invoke Custom Function runs it on every row",
+        "text": "**Invoke Custom Function** applies it to every row, such as every file in a folder.",
+        "lines": [
+          5
+        ],
+        "note": "Invoke Custom Function applies a function to every row, like every file in a folder."
+      }
     ]
   },
   {
@@ -794,6 +942,36 @@
       }
     ],
     "watchOut": "Changing types too early on raw text turns odd values like `N/A` into errors before you've had a chance to clean them.",
+    "parts": [
+      {
+        "tab": "try otherwise",
+        "title": "try ... otherwise gives a fallback value",
+        "text": "`try ... otherwise` returns a fallback instead of failing the whole refresh. Here an amount that can't convert becomes null.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "try ... otherwise returns a fallback value instead of failing the refresh."
+      },
+      {
+        "tab": "Column-wide",
+        "title": "Handle errors across a whole column",
+        "text": "`Table.ReplaceErrorValues` and `Table.RemoveRowsWithErrors` deal with errors column-wide. Keep a separate **errors query** so bad rows stay visible rather than silently dropped.",
+        "note": "ReplaceErrorValues and RemoveRowsWithErrors work column-wide; keep an errors query too."
+      },
+      {
+        "tab": "Folding & casing",
+        "title": "Traps: early index columns and wrong casing",
+        "text": "An early **index column** breaks folding. A column name with **different casing** fails with column-not-found and stops the whole refresh.",
+        "note": "Traps: early index columns break folding; wrong column casing stops the refresh."
+      },
+      {
+        "tab": "Boundary rows",
+        "title": "Trap: >= on both ends of the refresh window",
+        "text": "Filtering incremental refresh with `>=` at both ends loads boundary rows **twice**. Use `>=` and `<`.",
+        "note": "Incremental refresh windows use >= start and < end, never >= on both."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

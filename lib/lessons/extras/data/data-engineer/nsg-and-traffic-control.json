@@ -102,6 +102,69 @@
       }
     ],
     "watchOut": "Priority means \"lower number is checked first\", not \"higher number wins\" — a big number puts your rule near the back of the queue.",
+    "parts": [
+      {
+        "tab": "Rules",
+        "title": "An NSG holds inbound and outbound rules",
+        "text": "Each rule has a **priority** (100–4096), source, destination, port, protocol and action (**Allow** or **Deny**). This one allows SQL (TCP 1433) in from the integration runtime's subnet.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "NSG rules have a priority (100–4096), source, destination, port, protocol and Allow/Deny."
+      },
+      {
+        "tab": "Lowest first",
+        "title": "Rules are checked from the lowest number up",
+        "text": "Rules are evaluated from the **lowest priority number** up. Here priority 100 (allow from the subnet) is checked before 200 (deny everyone).",
+        "lines": [
+          2,
+          7
+        ],
+        "state": [
+          {
+            "label": "Check order",
+            "items": [
+              "100 allow-sql-from-ir",
+              "200 deny-sql-all"
+            ]
+          }
+        ],
+        "note": "NSG rules are evaluated from the lowest priority number up."
+      },
+      {
+        "tab": "First match",
+        "title": "The first match wins and processing stops",
+        "text": "Traffic from 10.0.2.0/24 matches priority 100 first, so it's **allowed** and rule 200 is never checked. Traffic from anywhere else skips 100 and hits the Deny.",
+        "lines": [
+          9
+        ],
+        "state": [
+          {
+            "label": "From 10.0.2.0/24",
+            "items": [
+              "100: match → Allow"
+            ]
+          },
+          {
+            "label": "From elsewhere",
+            "items": [
+              "100: no match",
+              "200: match → Deny"
+            ]
+          }
+        ],
+        "note": "The first matching rule wins and processing stops there."
+      },
+      {
+        "tab": "Stateful",
+        "title": "Return traffic is allowed automatically",
+        "text": "NSGs are **stateful**: if an inbound connection is allowed, its return traffic is automatically allowed too.",
+        "note": "NSGs are stateful: allowed connections automatically get their return traffic."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -389,6 +452,32 @@
       }
     ],
     "watchOut": "Traffic inside the VNet is allowed by default — an empty NSG doesn't keep subnets apart from each other.",
+    "parts": [
+      {
+        "tab": "Built in",
+        "title": "Every NSG has default rules at 65000+",
+        "text": "Every NSG has default rules you **can't delete**, at priorities 65000 and above.",
+        "note": "Every NSG has undeletable default rules at priority 65000 and above."
+      },
+      {
+        "tab": "Inbound",
+        "title": "Inbound defaults: VNet and load balancer, then deny",
+        "text": "**AllowVnetInBound** (traffic within the VNet), **AllowAzureLoadBalancerInBound**, then **DenyAllInBound**.",
+        "note": "Inbound defaults: AllowVnetInBound, AllowAzureLoadBalancerInBound, then DenyAllInBound."
+      },
+      {
+        "tab": "Outbound",
+        "title": "Outbound defaults: VNet and internet, then deny",
+        "text": "**AllowVnetOutBound**, **AllowInternetOutBound**, then **DenyAllOutBound**.",
+        "note": "Outbound defaults: AllowVnetOutBound, AllowInternetOutBound, then DenyAllOutBound."
+      },
+      {
+        "tab": "The result",
+        "title": "Internet in is denied; internet out is allowed",
+        "text": "So by default, inbound traffic from the internet is **denied** and outbound internet traffic is **allowed**. Your rules use lower numbers, so they override the defaults.",
+        "note": "By default internet inbound is denied, outbound allowed; your lower-numbered rules override."
+      }
+    ],
     "examples": [
       {
         "title": "House rules on the door",
@@ -684,6 +773,38 @@
         "analogy": "Like a staff lanyard colour. The rule is \"blue lanyards may enter the server room\" — when someone new joins IT, you give them a blue lanyard instead of adding their name to the door.",
         "example": "VMs are put into `asg-web` and `asg-data`. One rule allows `asg-web` → `asg-data` on 1433. A fourth web VM added to `asg-web` can reach the database immediately, with no rule changes."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Service tags",
+        "title": "Service tags stand in for Microsoft's IP ranges",
+        "text": "**Service tags** (Storage, Sql, AzureCloud, EventHub, Internet, VirtualNetwork) let you write \"allow outbound to Storage\" without maintaining IP lists. Here Storage is allowed on 443, then everything else to Internet is denied.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Service tags like Storage, Sql and Internet replace hand-kept IP lists in rules."
+      },
+      {
+        "tab": "Why not IPs",
+        "title": "Hand-kept IP lists go stale",
+        "text": "When Microsoft adds addresses, a hand-kept list goes stale and traffic to the new ones is **silently blocked**.",
+        "note": "Hand-kept IP lists go stale and silently block new Microsoft addresses."
+      },
+      {
+        "tab": "Regional",
+        "title": "Tags can be scoped to a region",
+        "text": "Tags can optionally be region-scoped, like **Storage.WestEurope**.",
+        "note": "Service tags can be region-scoped, e.g. Storage.WestEurope."
+      },
+      {
+        "tab": "ASGs",
+        "title": "Application security groups group VMs by role",
+        "text": "**Application security groups** let you group VMs by role and write rules like \"web tier can reach data tier\".",
+        "note": "Application security groups let rules target VMs by role, like web tier to data tier."
+      }
     ]
   },
   {
@@ -795,6 +916,32 @@
         "explain": "Records of the traffic that actually went through an NSG or VNet: source, destination, port, and whether it was allowed or denied. They show what really happened, not what the rules suggest should happen.",
         "example": "A flow log line shows `10.0.2.5 → 10.0.3.4:1433 TCP Denied` at 09:14. That proves the pipeline's connections are being blocked, and when it started."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Where",
+        "title": "Attach an NSG to a subnet, a NIC, or both",
+        "text": "An NSG can be attached to a **subnet**, to a VM's **network interface** (NIC), or both.",
+        "note": "NSGs attach to a subnet, a VM's network interface, or both."
+      },
+      {
+        "tab": "Both must allow",
+        "title": "With both, traffic must pass both",
+        "text": "Inbound passes the **subnet NSG then the NIC NSG**; outbound goes **NIC then subnet**.",
+        "note": "With both, both must allow: inbound subnet then NIC, outbound NIC then subnet."
+      },
+      {
+        "tab": "IP flow verify",
+        "title": "IP flow verify names the deciding rule",
+        "text": "Network Watcher's **IP flow verify** tells you which rule allowed or denied a flow.",
+        "note": "Network Watcher's IP flow verify shows which rule allowed or denied a flow."
+      },
+      {
+        "tab": "Rules & logs",
+        "title": "Effective rules and flow logs",
+        "text": "View **effective security rules** on a NIC, and enable NSG/VNet **flow logs** to see real traffic.",
+        "note": "Check a NIC's effective security rules and enable NSG/VNet flow logs."
+      }
     ]
   },
   {
@@ -865,6 +1012,32 @@
       }
     ],
     "watchOut": "Check both the NIC NSG and the subnet NSG — allowing traffic in one is useless if the other still blocks it.",
+    "parts": [
+      {
+        "tab": "Allow too late",
+        "title": "Trap: an Allow numbered higher than a Deny",
+        "text": "Add an Allow with a **higher priority number** than an existing Deny, and the Deny matches first.",
+        "note": "An Allow numbered higher than a matching Deny is never reached."
+      },
+      {
+        "tab": "Subnet forgotten",
+        "title": "Trap: allowing on the NIC but not the subnet",
+        "text": "Allowing traffic on the NIC NSG doesn't help if the subnet NSG still blocks it.",
+        "note": "Allowing on the NIC NSG is useless if the subnet NSG blocks it."
+      },
+      {
+        "tab": "No URLs",
+        "title": "Trap: expecting NSGs to filter by URL",
+        "text": "NSGs filter by **IP and port**, not URL or hostname. Use **Azure Firewall** for FQDN filtering.",
+        "note": "NSGs filter by IP and port, not URL; use Azure Firewall for FQDN filtering."
+      },
+      {
+        "tab": "Deny all out",
+        "title": "Trap: denying all outbound without needed tags",
+        "text": "Without tags the platform needs, like **AzureMonitor** or **Storage**, monitoring agents stop sending logs and pipelines can no longer reach storage.",
+        "note": "Deny-all outbound needs exceptions like AzureMonitor and Storage, or agents and pipelines break."
+      }
+    ],
     "examples": [
       {
         "title": "Ticket 4000 waits its turn",

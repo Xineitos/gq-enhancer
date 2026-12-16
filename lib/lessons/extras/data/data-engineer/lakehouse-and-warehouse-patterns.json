@@ -96,6 +96,32 @@
       }
     ],
     "watchOut": "A lake with no rules or owners turns into a \"data swamp\" — piles of files nobody can find or trust.",
+    "parts": [
+      {
+        "tab": "Warehouse",
+        "title": "A warehouse: modelled data, fast SQL, ACID",
+        "text": "A **data warehouse** stores structured, modelled data with strong SQL performance and ACID guarantees, but is costlier and less flexible with raw or semi-structured data.",
+        "note": "Warehouses give modelled data, fast SQL and ACID, but cost more and handle raw data poorly."
+      },
+      {
+        "tab": "Lake",
+        "title": "A lake: any data, stored cheaply",
+        "text": "A **data lake** stores any data (CSV, JSON, images, Parquet) cheaply in object storage such as ADLS Gen2 or Amazon S3.",
+        "note": "Lakes store any data cheaply in object storage like ADLS Gen2 or S3."
+      },
+      {
+        "tab": "Lake gaps",
+        "title": "On its own, a lake lacks transactions and schemas",
+        "text": "With **no transactions**, a job that fails halfway leaves readers seeing half a load. With **no schema enforcement**, a malformed file is stored anyway. It can become a \"data swamp\".",
+        "note": "A plain lake lacks transactions and schema enforcement, and can become a data swamp."
+      },
+      {
+        "tab": "Lakehouse",
+        "title": "A lakehouse adds a table format on top",
+        "text": "A **lakehouse** adds a table format (Delta Lake, Apache Iceberg, Apache Hudi) to the lake, giving it ACID transactions, schema enforcement and warehouse-like performance.",
+        "note": "A lakehouse adds Delta, Iceberg or Hudi to a lake for ACID, schemas and speed."
+      }
+    ],
     "examples": [
       {
         "title": "A library and a storage unit",
@@ -378,6 +404,73 @@
         "explain": "**Spark** is an engine that splits big data jobs across many machines. **PySpark** lets you drive it from Python.\n\nYou describe changes to a **DataFrame** (a table spread across machines), and Spark runs them in parallel.",
         "example": "`raw.dropDuplicates([\"order_id\"])` reads like a one-line Python call, but on 2 billion rows Spark splits it across, say, 50 machines, each removing duplicates from its share before the results are combined."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Bronze",
+        "title": "Bronze: data exactly as received",
+        "text": "Data moves through zones of increasing quality. **Raw / landing / bronze** holds data exactly as received, immutable and append-only, so you can always reprocess.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Lake zones",
+            "items": [
+              "bronze: as received"
+            ]
+          }
+        ],
+        "note": "Bronze (raw/landing) holds data as received: immutable, append-only, reprocessable."
+      },
+      {
+        "tab": "Silver",
+        "title": "Silver: cleaned, deduplicated, typed",
+        "text": "**Curated / silver** data is cleaned, deduplicated, typed, conformed and joined. This PySpark job dedupes on `order_id`, drops NULL ids, casts the amount and writes a Delta table.",
+        "lines": [
+          3,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "state": [
+          {
+            "label": "Lake zones",
+            "items": [
+              "bronze: as received",
+              "silver: cleaned, deduped"
+            ]
+          }
+        ],
+        "note": "Silver (curated) data is cleaned, deduplicated, typed, conformed and joined."
+      },
+      {
+        "tab": "Gold",
+        "title": "Gold: business-ready aggregates and models",
+        "text": "**Consumption / gold** holds business-level aggregates and dimensional models built for specific reports and teams.",
+        "lines": [
+          4
+        ],
+        "state": [
+          {
+            "label": "Lake zones",
+            "items": [
+              "bronze: as received",
+              "silver: cleaned, deduped",
+              "gold: aggregated"
+            ]
+          }
+        ],
+        "note": "Gold (consumption) holds business aggregates and dimensional models for reports."
+      },
+      {
+        "tab": "Access",
+        "title": "Each zone has its own access rules",
+        "text": "Few people read bronze, which holds raw and possibly **sensitive** data such as unmasked emails. Many people read gold.",
+        "note": "Each zone has its own access: few read bronze (raw, sensitive), many read gold."
+      }
     ]
   },
   {
@@ -583,6 +676,46 @@
         "explain": "Changing a table's columns over time — usually adding a new one — in a controlled way. Older rows show `NULL` for the new column, and nothing breaks.",
         "example": "The source starts sending a `discount` column. With schema evolution allowed, the Delta table gains `discount`; rows written before that date show `NULL` for it, and new rows carry the value."
       }
+    ],
+    "parts": [
+      {
+        "tab": "CSV & JSON",
+        "title": "CSV and JSON are row-based text",
+        "text": "**CSV** and **JSON** are easy to read, but large, untyped and slow to query.",
+        "note": "CSV and JSON are row-based text: readable, but large, untyped and slow."
+      },
+      {
+        "tab": "Parquet",
+        "title": "Parquet is columnar and compressed",
+        "text": "**Parquet** is a columnar, compressed binary format, so queries read **only the columns they need**.",
+        "note": "Parquet is columnar and compressed: queries read only the columns they need."
+      },
+      {
+        "tab": "Pushdown",
+        "title": "Parquet skips row groups using min/max stats",
+        "text": "Queries skip row groups using min/max statistics (**predicate pushdown**), often cutting storage and scan costs dramatically.",
+        "note": "Predicate pushdown skips Parquet row groups using min/max stats, cutting scan costs."
+      },
+      {
+        "tab": "Delta log",
+        "title": "Delta is Parquet plus a transaction log",
+        "text": "**Delta Lake** is Parquet files plus a transaction log (`_delta_log`), adding ACID transactions and schema enforcement and evolution.",
+        "note": "Delta Lake = Parquet plus a _delta_log for ACID and schema enforcement and evolution."
+      },
+      {
+        "tab": "Delta features",
+        "title": "Delta adds time travel and MERGE",
+        "text": "Read earlier versions by number or timestamp (**time travel**), and change data with MERGE, UPDATE and DELETE.",
+        "lines": [
+          2,
+          3,
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Delta supports time travel and MERGE, UPDATE and DELETE on lake data."
+      }
     ]
   },
   {
@@ -770,6 +903,38 @@
         "explain": "A Delta option that, while compacting, stores rows with similar values of a chosen column close together. The min/max statistics then let queries filtering on that column skip most files.",
         "example": "After `ZORDER BY (customer_id)`, customer C42's rows sit in 2 files instead of being scattered across all 50. A query for C42 reads those 2 files and skips the other 48."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Partitioning",
+        "title": "Partition by a column you filter on",
+        "text": "**Partitioning** splits a table into folders by a filter column, usually a date, so queries skip partitions they don't need.",
+        "lines": [
+          1
+        ],
+        "note": "Partition by a commonly filtered column, usually a date, so queries skip folders."
+      },
+      {
+        "tab": "Cardinality",
+        "title": "Pick low-to-medium cardinality columns",
+        "text": "Partitioning by `customer_id` creates **millions of tiny folders**.",
+        "note": "Use low-to-medium cardinality partition columns, never something like customer_id."
+      },
+      {
+        "tab": "Small files",
+        "title": "Many small files slow every query",
+        "text": "Each file has to be listed and opened, so time goes on **overhead** rather than reading data.",
+        "note": "Many small files slow queries with listing and opening overhead."
+      },
+      {
+        "tab": "Compact",
+        "title": "Compact with OPTIMIZE and Z-ORDER",
+        "text": "Compact regularly with Delta `OPTIMIZE`, with `Z-ORDER` to co-locate related values, and aim for files in the **hundreds of megabytes**.",
+        "lines": [
+          3
+        ],
+        "note": "Compact with OPTIMIZE (plus Z-ORDER); aim for files of hundreds of megabytes."
+      }
     ]
   },
   {
@@ -869,6 +1034,38 @@
         "term": "Why analysts shouldn't query raw files",
         "explain": "Raw CSV and JSON are slow to scan, have no types and haven't been cleaned. If every analyst reads them directly, each one cleans the data their own way — and their numbers stop agreeing.\n\nCleaning once in silver gives everyone the same starting point.",
         "example": "Analyst A drops orders with no customer; analyst B keeps them. Both report \"December revenue\" from the same raw files and get £1.20m and £1.26m."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Touching bronze",
+        "title": "Trap: modifying or deleting bronze files",
+        "text": "Change bronze and you **lose the ability to reprocess**.",
+        "note": "Never modify or delete bronze files."
+      },
+      {
+        "tab": "Raw for analysts",
+        "title": "Trap: analysts querying raw CSV/JSON",
+        "text": "It's slow to scan, untyped and uncleaned, so each analyst cleans it differently and **their numbers disagree**.",
+        "note": "Don't let analysts query raw CSV/JSON: their numbers will disagree."
+      },
+      {
+        "tab": "Over-partitioning",
+        "title": "Trap: over-partitioning",
+        "text": "Partitioning by high-cardinality columns creates too many tiny folders and files.",
+        "note": "Don't partition by high-cardinality columns."
+      },
+      {
+        "tab": "No schema",
+        "title": "Trap: skipping schema enforcement",
+        "text": "A renamed upstream column **silently becomes NULLs**.",
+        "note": "Enforce schemas so renamed upstream columns don't silently become NULLs."
+      },
+      {
+        "tab": "Gold from bronze",
+        "title": "Trap: building gold straight from bronze",
+        "text": "It **duplicates cleaning logic** in every report. Build gold from silver.",
+        "note": "Build gold from silver, not bronze, to avoid duplicated cleaning logic."
       }
     ]
   }

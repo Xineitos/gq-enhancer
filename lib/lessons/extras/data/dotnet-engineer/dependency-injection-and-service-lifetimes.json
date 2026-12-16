@@ -250,6 +250,42 @@
         "explain": "Two other ways to receive a service, for special cases:\n\n- `[FromServices]` on an action parameter: only that one action gets the service, useful when the rest of the controller doesn't need it.\n- `@inject` at the top of a Razor view: the view itself gets the service, for example to show a value in the page header.\n\nConstructor injection is still the normal choice.",
         "code": "public IActionResult Report([FromServices] IReportBuilder builder)\n{\n    return View(builder.Build());\n}\n\n@* In a .cshtml view *@\n@inject IClock Clock\n<p>Generated at @Clock.Now</p>"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Register",
+        "title": "Register services on builder.Services",
+        "text": "In `Program.cs`, register services on `builder.Services`, usually mapping an **interface to an implementation**, like `IOrderService` to `OrderService`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "Register services on builder.Services in Program.cs, usually interface to implementation."
+      },
+      {
+        "tab": "Constructor",
+        "title": "The container injects them through constructors",
+        "text": "The container then hands each class what it asks for in its **constructor**. That's the standard approach.",
+        "lines": [
+          5,
+          7,
+          8
+        ],
+        "tags": [
+          [
+            1,
+            "provides IOrderService"
+          ]
+        ],
+        "note": "Constructor injection is the standard way to receive services."
+      },
+      {
+        "tab": "Other ways",
+        "title": "[FromServices] and @inject cover actions and views",
+        "text": "You can also inject into a single action with `[FromServices]`, and into a Razor view with `@inject`.",
+        "note": "[FromServices] injects into one action; @inject injects into a Razor view."
+      }
     ]
   },
   {
@@ -320,6 +356,52 @@
       }
     ],
     "watchOut": "Every request uses a singleton at the same time. If it changes its own data without protection, requests trip over each other (a \"race condition\").",
+    "parts": [
+      {
+        "tab": "Transient",
+        "title": "Transient: a new instance every time",
+        "text": "**Transient** gives a new instance every time it's requested: two injections in one request are two different objects. Use it for lightweight, stateless services.",
+        "lines": [
+          2
+        ],
+        "note": "Transient: a new instance on every request for it; for light, stateless services."
+      },
+      {
+        "tab": "Scoped",
+        "title": "Scoped: one instance per HTTP request",
+        "text": "**Scoped** gives one instance per scope, which in ASP.NET Core means one per HTTP request. It's the right choice for `DbContext` (scoped by default) and units of work.",
+        "lines": [
+          3,
+          6
+        ],
+        "note": "Scoped: one instance per HTTP request; right for DbContext and units of work."
+      },
+      {
+        "tab": "Singleton",
+        "title": "Singleton: one instance for the whole app",
+        "text": "**Singleton** gives one instance for the whole application lifetime. Use it for stateless or thread-safe shared services such as caches, configuration wrappers and `IHttpClientFactory` itself.",
+        "lines": [
+          4,
+          7
+        ],
+        "note": "Singleton: one instance for the app's lifetime; for caches, config wrappers, IHttpClientFactory."
+      },
+      {
+        "tab": "Typed clients",
+        "title": "Typed clients from AddHttpClient are transient",
+        "text": "The factory is a singleton, but the **typed clients** you register with `AddHttpClient` are transient.",
+        "lines": [
+          8
+        ],
+        "note": "Typed clients registered with AddHttpClient are transient."
+      },
+      {
+        "tab": "Thread-safe",
+        "title": "Singletons must be thread-safe",
+        "text": "Every request uses a singleton **at once**, so it must be thread-safe.",
+        "note": "Singletons are used by every request at once, so they must be thread-safe."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -590,6 +672,64 @@
       }
     ],
     "watchOut": "Scope validation only runs in Development by default, so in production the bug can slip through silently.",
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "A longer-lived service holding a shorter-lived one",
+        "text": "A **captive dependency** is a longer-lived service holding a shorter-lived one. A singleton `ReportCache` that injects the scoped `ShopDbContext` keeps that one context forever.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "A captive dependency is a longer-lived service holding a shorter-lived one."
+      },
+      {
+        "tab": "Shared context",
+        "title": "The DbContext ends up shared across requests",
+        "text": "That one `DbContext` is now shared across requests and threads, and never gives a fresh unit of work. Its tracked objects grow **stale**.",
+        "lines": [
+          2
+        ],
+        "note": "A captured DbContext is shared across requests and its tracked objects go stale."
+      },
+      {
+        "tab": "Errors",
+        "title": "Concurrent requests fail on a shared context",
+        "text": "`DbContext` isn't thread-safe, so concurrent requests fail with errors such as \"A second operation was started on this context\".",
+        "lines": [
+          2
+        ],
+        "note": "DbContext isn't thread-safe, so a shared one fails under concurrent requests."
+      },
+      {
+        "tab": "Scope validation",
+        "title": "Scope validation catches it in Development",
+        "text": "In Development, ASP.NET Core's scope validation throws \"Cannot consume scoped service from singleton\".",
+        "lines": [
+          2
+        ],
+        "note": "Scope validation throws \"Cannot consume scoped service from singleton\" in Development."
+      },
+      {
+        "tab": "The rule",
+        "title": "Depend only on same or longer lifetimes",
+        "text": "A service may only depend on services with the **same or a longer lifetime**.",
+        "note": "A service may only depend on services with the same or a longer lifetime."
+      },
+      {
+        "tab": "Create a scope",
+        "title": "A singleton needing scoped work creates a scope",
+        "text": "Inject `IServiceScopeFactory`, create a scope when the work runs, and resolve the `DbContext` from it. It's disposed with the scope.",
+        "lines": [
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "note": "If a singleton needs scoped work, create a scope with IServiceScopeFactory."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -958,6 +1098,44 @@
         "explain": "A way (since .NET 8) to register several implementations of one interface, each with a name (a **key**), and then ask for a specific one by that key.\n\nUseful when the choice is fixed in code, such as \"this checkout always uses Stripe\".",
         "code": "builder.Services.AddKeyedScoped<IPaymentGateway, StripeGateway>(\"stripe\");\nbuilder.Services.AddKeyedScoped<IPaymentGateway, PayPalGateway>(\"paypal\");\n\npublic class CheckoutService(\n    [FromKeyedServices(\"stripe\")] IPaymentGateway gateway)\n{\n    // gateway is the StripeGateway\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Last wins",
+        "title": "A single injection gets the last registration",
+        "text": "Register several implementations of one interface, and injecting a single `INotifier` gets the **last one registered**: `SmsNotifier`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "With several registrations, a single injection gets the last one registered."
+      },
+      {
+        "tab": "IEnumerable<T>",
+        "title": "IEnumerable<T> gets all of them",
+        "text": "Injecting `IEnumerable<INotifier>` gets **both**. That's useful for plugin-style pipelines.",
+        "lines": [
+          4
+        ],
+        "note": "Inject IEnumerable<T> to get every registered implementation."
+      },
+      {
+        "tab": "Keyed",
+        "title": "Keyed services choose by key (.NET 8+)",
+        "text": "In .NET 8+, register with a key, like `AddKeyedScoped(\"stripe\")`, and pick it with `[FromKeyedServices(\"stripe\")]`.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "Keyed services (.NET 8+) choose an implementation by key with [FromKeyedServices]."
+      },
+      {
+        "tab": "TryAdd",
+        "title": "TryAdd only registers if nothing is there yet",
+        "text": "`TryAdd` methods only register when nothing is registered yet, so a library's default **doesn't overwrite** the app's own registration.",
+        "note": "TryAdd only registers if nothing is there, so library defaults don't overwrite yours."
+      }
     ]
   },
   {
@@ -1028,6 +1206,38 @@
       }
     ],
     "watchOut": "Calling `GetService` all over the place hides what a class really needs. Ask for dependencies in the constructor instead.",
+    "parts": [
+      {
+        "tab": "Captive",
+        "title": "Captive dependencies: scoped inside singleton",
+        "text": "A scoped service captured inside a singleton is the first trap on the list.",
+        "note": "Don't inject a scoped service into a singleton."
+      },
+      {
+        "tab": "Request data",
+        "title": "Request data in a singleton's fields leaks",
+        "text": "Storing request-specific data in a singleton's fields means one user's data **leaks** into another user's request.",
+        "note": "Never store request-specific data in a singleton's fields."
+      },
+      {
+        "tab": "Service locator",
+        "title": "A service locator hides dependencies",
+        "text": "Resolving services manually through `IServiceProvider` everywhere (the **service locator** pattern) makes a class harder to test.",
+        "note": "The service locator pattern makes classes harder to test than constructor injection."
+      },
+      {
+        "tab": "Disposables",
+        "title": "Root-resolved disposable transients live forever",
+        "text": "A disposable registered as transient and resolved from the **root provider** is never disposed until shutdown.",
+        "note": "Disposable transients resolved from the root provider aren't disposed until shutdown."
+      },
+      {
+        "tab": "HttpClient",
+        "title": "Use IHttpClientFactory, not new HttpClient",
+        "text": "Creating `HttpClient` instances manually risks **exhausting sockets** under load. Use `IHttpClientFactory`.",
+        "note": "Use IHttpClientFactory; new HttpClient instances can exhaust sockets under load."
+      }
+    ],
     "examples": [
       {
         "title": "One whiteboard at the counter",

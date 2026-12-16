@@ -132,6 +132,26 @@
         "explain": "The copy slowly getting out of step with the source, through small missed changes — a skipped update here, a lost delete there. No single run reports a problem, so nobody notices.\n\n**Reconciliation** means comparing the two (counts, totals, keys) to find the drift.",
         "example": "Over a month, incremental loads miss 12 deleted customers and 5 late updates. Each night looked fine. A full reload on the 1st rebuilds the table from the source, and all 17 differences disappear."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Full load",
+        "title": "A full load truncates and reloads everything",
+        "text": "A **full load** empties the table and reloads it all. It's simple and **self-correcting**, but slow and expensive at scale.",
+        "note": "Full loads truncate and reload: simple and self-correcting, but slow and costly at scale."
+      },
+      {
+        "tab": "Incremental",
+        "title": "An incremental load moves only what changed",
+        "text": "An **incremental (delta)** load processes only rows that are new or changed since the **last successful run**.",
+        "note": "Incremental (delta) loads process only rows new or changed since the last successful run."
+      },
+      {
+        "tab": "Both",
+        "title": "Many teams combine the two",
+        "text": "Incremental loads daily, plus a periodic full reload or reconciliation to **catch any drift**.",
+        "note": "Common mix: daily incremental loads plus a periodic full reload or reconciliation."
+      }
     ]
   },
   {
@@ -202,6 +222,61 @@
       }
     ],
     "watchOut": "Moving the watermark before the load succeeds means a failed run's rows are skipped for good — the next run starts after them.",
+    "parts": [
+      {
+        "tab": "Watermark",
+        "title": "A watermark is the highest value loaded so far",
+        "text": "A **watermark** is the highest value of a change-tracking column (such as `last_modified` or an ever-increasing ID) that was successfully loaded. It lives in a **control table**.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Stored watermark",
+            "items": [
+              "2026-12-06 23:59:58"
+            ]
+          }
+        ],
+        "note": "A watermark is the highest change-tracking value loaded successfully, kept in a control table."
+      },
+      {
+        "tab": "Read above it",
+        "title": "Each run reads rows above the watermark",
+        "text": "The run extracts rows with `last_modified` **greater than** the watermark, capped at the run's start time. Rows written after the run starts wait for the next run.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "Stored watermark",
+            "items": [
+              "2026-12-06 23:59:58"
+            ]
+          }
+        ],
+        "note": "Each run reads rows above the watermark, capped at the run's start time."
+      },
+      {
+        "tab": "Then move it",
+        "title": "Update the watermark only after a successful load",
+        "text": "Only once the load succeeds does the watermark move to the run's start time, in the same transaction as the load or after it.",
+        "lines": [
+          11
+        ],
+        "state": [
+          {
+            "label": "Stored watermark",
+            "items": [
+              ":run_started_at"
+            ]
+          }
+        ],
+        "note": "Move the watermark with, or after, a successful load, never before."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -591,6 +666,43 @@
         "explain": "If the source hard-deletes and you have no CDC, you can find deletions by comparing keys: any key in your copy that's no longer in the source was deleted.\n\nIt reads every key, so it's usually run weekly or monthly rather than every night.",
         "example": "The source has 9,988 customer IDs; the warehouse has 10,000. The 12 IDs that are only in the warehouse were deleted at the source, so the job removes (or flags) them."
       }
+    ],
+    "parts": [
+      {
+        "tab": "No plain INSERT",
+        "title": "Plain INSERT duplicates updated rows",
+        "text": "Incremental rows can be new rows **or updated versions** of existing ones, so a plain INSERT creates duplicates.",
+        "note": "Incremental rows may be updates, so plain INSERT creates duplicates."
+      },
+      {
+        "tab": "MERGE",
+        "title": "MERGE on the business key: update or insert",
+        "text": "**MERGE** (upsert) on the business key: update when matched, insert when not.",
+        "lines": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7
+        ],
+        "note": "MERGE on the business key: update when matched, insert when not."
+      },
+      {
+        "tab": "Hard deletes",
+        "title": "Watermarks can't see hard deletes",
+        "text": "A hard-deleted row is simply **gone**, so there's nothing above the watermark to read.",
+        "note": "Watermarks can't see hard deletes: the row is simply gone."
+      },
+      {
+        "tab": "Handle deletes",
+        "title": "Soft-delete flags, CDC or key comparison",
+        "text": "Use **soft-delete flags** in the source (`is_deleted`), CDC, or a periodic key comparison against the source. Here a flagged row is deleted in the MERGE.",
+        "lines": [
+          4
+        ],
+        "note": "Handle deletes with is_deleted flags, CDC, or periodic key comparison."
+      }
     ]
   },
   {
@@ -661,6 +773,32 @@
       }
     ],
     "watchOut": "Apply changes out of order and an older update can overwrite a newer one — the target ends up with stale values.",
+    "parts": [
+      {
+        "tab": "Reads the log",
+        "title": "CDC reads the database's transaction log",
+        "text": "**CDC** captures every insert, update and delete, usually from the transaction log: SQL Server CDC, PostgreSQL logical replication, MySQL binlog via Debezium, AWS DMS, Azure Data Factory CDC.",
+        "note": "CDC captures every insert, update and delete, usually by reading the transaction log."
+      },
+      {
+        "tab": "Change records",
+        "title": "Each change carries its type, values and order",
+        "text": "Each change record has an **operation type** (I/U/D), the row values, and an **ordering value** such as an LSN or timestamp.",
+        "note": "Each CDC record has an operation type (I/U/D), the row values and an LSN or timestamp."
+      },
+      {
+        "tab": "Why CDC",
+        "title": "It catches what watermarks miss, with little load",
+        "text": "It captures deletes and **intermediate updates** a watermark would miss, with little load on the source, because it reads the log instead of querying the tables.",
+        "note": "CDC catches deletes and in-between updates, lightly, by reading the log not the tables."
+      },
+      {
+        "tab": "In order",
+        "title": "Apply changes in order",
+        "text": "Changes must be applied **in their original order**, using the ordering value.",
+        "note": "Apply CDC changes in order of their LSN or timestamp."
+      }
+    ],
     "examples": [
       {
         "title": "Replaying the CCTV tape",
@@ -863,6 +1001,37 @@
         "explain": "Don't wait for production to find the bugs. Try each risky case on purpose:\n\n1. Run the same batch twice → no duplicates.\n2. Update a source row → the target changes.\n3. Delete a source row → the delete is handled.\n4. Add rows exactly at the watermark time → none skipped or doubled.\n5. Stop a run halfway → the rerun recovers.",
         "example": "Test 5: kill the job after 3,000 of 5,000 rows. The watermark hasn't moved, so the rerun reads all 5,000 again, `MERGE` updates the 3,000 already there, and the final count is exactly 5,000."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Idempotent",
+        "title": "Same result whether it runs once or five times",
+        "text": "An **idempotent** load gives the same result however many times it runs, so a rerun is always safe.",
+        "note": "An idempotent load gives the same result whether it runs once or five times."
+      },
+      {
+        "tab": "How",
+        "title": "MERGE, partition swaps and careful watermarks",
+        "text": "Use **MERGE** on keys, **delete-then-insert** of a whole partition (e.g. a day), and watermarks that only move after success.",
+        "note": "Idempotency comes from MERGE on keys, delete-then-insert per partition, and safe watermarks."
+      },
+      {
+        "tab": "Rerun & update",
+        "title": "Test a rerun and an update",
+        "text": "Run the same batch twice and confirm **no duplicates**: this query should return 0 rows. Update a source row and confirm the target changes.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "Test: run a batch twice (expect no duplicates); update a source row and check the target."
+      },
+      {
+        "tab": "Edge cases",
+        "title": "Test deletes, boundary rows and a killed run",
+        "text": "Delete a source row and confirm it's handled. Insert rows exactly **at the watermark boundary**. Kill a run halfway and confirm a rerun recovers.",
+        "note": "Test deletes, rows at the watermark boundary, and recovery from a run killed halfway."
+      }
     ]
   },
   {
@@ -933,6 +1102,32 @@
       }
     ],
     "watchOut": "An overlap window re-reads some rows on purpose, so it only works together with `MERGE` — with plain `INSERT` it creates duplicates.",
+    "parts": [
+      {
+        "tab": "> vs >=",
+        "title": "Trap: the wrong comparison at the boundary",
+        "text": "`>=` reloads boundary rows every run, giving duplicates without MERGE. `>` with a **low-precision timestamp** can skip rows that share the boundary value.",
+        "note": ">= reloads boundary rows; > with low-precision timestamps can skip rows."
+      },
+      {
+        "tab": "Early watermark",
+        "title": "Trap: moving the watermark too early",
+        "text": "Updating the watermark before the load succeeds **loses data** when the load fails.",
+        "note": "Moving the watermark before the load succeeds loses data on failure."
+      },
+      {
+        "tab": "Late arrivals",
+        "title": "Trap: rows committed with an older timestamp",
+        "text": "Source clocks or late-arriving transactions can commit a row with an older `last_modified` after you've passed it. Use a **small overlap window** plus MERGE.",
+        "note": "Late commits can land behind the watermark: use a small overlap window plus MERGE."
+      },
+      {
+        "tab": "Untracked updates",
+        "title": "Trap: code paths that don't set last_modified",
+        "text": "A bulk UPDATE script that doesn't set `last_modified` changes rows the watermark **never sees**.",
+        "note": "Updates that skip last_modified are silently missed by watermark loads."
+      }
+    ],
     "examples": [
       {
         "title": "Closing the shop at five",

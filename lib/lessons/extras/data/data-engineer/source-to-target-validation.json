@@ -101,6 +101,39 @@
       }
     ],
     "watchOut": "Comparing a full day in the source with a half-loaded batch in the target raises a false alarm — use exactly the same filter on both sides.",
+    "parts": [
+      {
+        "tab": "Count both",
+        "title": "Count rows on both sides for the same scope",
+        "text": "The fastest check: count rows in the source and the target for the **same scope**, such as the same date range or batch.",
+        "lines": [
+          2,
+          4
+        ],
+        "note": "Row count check: count source and target rows for exactly the same scope."
+      },
+      {
+        "tab": "Mismatch",
+        "title": "A mismatch means rows were lost or duplicated",
+        "text": "If the counts differ, something was **lost or duplicated** on the way.",
+        "note": "A row count mismatch means rows were lost or duplicated."
+      },
+      {
+        "tab": "Not proof",
+        "title": "Matching counts don't prove correctness",
+        "text": "One dropped row plus one duplicated row still gives **the same count**.",
+        "note": "Matching counts don't prove correctness: a drop plus a duplicate still balances."
+      },
+      {
+        "tab": "Rejected rows",
+        "title": "Allow for rows the pipeline rejects on purpose",
+        "text": "Use the same filter on both sides, and subtract rows the pipeline **intentionally rejected**: target = source − rejected.",
+        "lines": [
+          6
+        ],
+        "note": "Expected target count = source count minus intentionally rejected rows."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -372,6 +405,43 @@
         "explain": "One combined value for a whole slice of data, such as a day. If a day's checksum matches on both sides, that day is fine. If not, you only need to dig into that one day.",
         "example": "A year of orders is checked day by day. 364 daily checksums match. The one for 14 March doesn't, so the row-by-row comparison only has to scan that single day instead of the whole year."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Totals",
+        "title": "Compare totals of key columns",
+        "text": "Run the same query on both sides: `SUM` of amounts, `MIN`/`MAX` of dates, `COUNT DISTINCT` of keys, and compare every column.",
+        "lines": [
+          1,
+          2,
+          3,
+          4,
+          7
+        ],
+        "note": "Compare SUM of amounts, MIN/MAX dates and COUNT DISTINCT keys on both sides."
+      },
+      {
+        "tab": "What they catch",
+        "title": "Totals catch wrong values and duplicates",
+        "text": "A changed amount shifts the SUM, and a duplicate makes the distinct key count fall short of the row count. **Counts alone miss both**.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Aggregates catch wrong values and duplicates that row counts miss."
+      },
+      {
+        "tab": "Checksums",
+        "title": "Hash checksums compare rows in one value",
+        "text": "Compute a **hash** per row, or per partition, from the relevant columns and compare. Any change in a hashed column changes the hash, even in a text column no SUM would notice.",
+        "note": "Hash checksums per row or partition catch any changed value, even in text columns."
+      },
+      {
+        "tab": "Cheap",
+        "title": "One hash per day is cheap to compare",
+        "text": "Comparing one hash per day is **far cheaper** than comparing every row.",
+        "note": "Comparing one hash per partition is far cheaper than comparing every row."
+      }
     ]
   },
   {
@@ -442,6 +512,47 @@
       }
     ],
     "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check.",
+    "parts": [
+      {
+        "tab": "Whole rows",
+        "title": "Compare full rows to find which ones differ",
+        "text": "To find **exactly which rows** differ, compare the full rows rather than totals.",
+        "note": "To find which rows differ, compare full rows."
+      },
+      {
+        "tab": "EXCEPT",
+        "title": "EXCEPT returns rows missing from the other side",
+        "text": "`EXCEPT` (`MINUS` in Oracle) returns rows in one set that aren't in the other. Run it **in both directions**: source EXCEPT target can't see rows that exist only in the target.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "EXCEPT (MINUS in Oracle) finds unmatched rows; run it in both directions."
+      },
+      {
+        "tab": "Duplicates",
+        "title": "EXCEPT hides duplicates",
+        "text": "EXCEPT also **removes duplicates**, so a row loaded twice passes. Pair it with the Level 2 COUNT DISTINCT check.",
+        "lines": [
+          3
+        ],
+        "note": "EXCEPT ignores duplicates, so pair it with a COUNT DISTINCT check."
+      },
+      {
+        "tab": "FULL OUTER JOIN",
+        "title": "A FULL OUTER JOIN shows missing and mismatched rows",
+        "text": "Join on the business key and compare each column. Rows where either side's key is NULL are **missing from that side**; the rest are value mismatches.",
+        "lines": [
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "note": "FULL OUTER JOIN on the business key shows rows missing on either side and mismatches."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -660,6 +771,53 @@
       }
     ],
     "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never matches `<>` — so \"0 rows\" can still hide failures.",
+    "parts": [
+      {
+        "tab": "Redo the rule",
+        "title": "Re-apply the business rule to the source yourself",
+        "text": "When the target isn't a straight copy, recompute the rule **independently** from the source and compare. Here the USD amount is recalculated from the day's rate; it should return 0 rows.",
+        "lines": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Verify transformations by recomputing the rule from the source and comparing."
+      },
+      {
+        "tab": "What to check",
+        "title": "Derived columns, lookups, types, trimming, defaults",
+        "text": "Derived columns (`amount_usd = amount × rate`), lookups (country code → country name), type conversions, trimming and default values.",
+        "note": "Check derived columns, lookups, type conversions, trimming and default values."
+      },
+      {
+        "tab": "Edge cases",
+        "title": "Test the awkward cases on purpose",
+        "text": "NULLs, empty strings, very large values, special characters and time-zone boundaries. That's **where rules break**: a value overflowing its column, a time near midnight landing on the wrong day.",
+        "note": "Test NULLs, empty strings, huge values, special characters and time-zone boundaries."
+      },
+      {
+        "tab": "Hidden gaps",
+        "title": "Watch what the check itself hides",
+        "text": "Inner joins and `<>` with NULLs can make a check skip rows, so a clean result isn't the whole story.",
+        "lines": [
+          4,
+          6
+        ],
+        "tags": [
+          [
+            4,
+            "skips missing rates"
+          ],
+          [
+            6,
+            "NULL never <>"
+          ]
+        ],
+        "note": "A validation query can hide failures through inner joins and NULL comparisons."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -865,6 +1023,38 @@
       }
     ],
     "watchOut": "Counting the source while it's still taking new writes gives a moving number — compare both sides up to the same snapshot or watermark.",
+    "parts": [
+      {
+        "tab": "Narrow down",
+        "title": "Find the gap by partition, then by row",
+        "text": "Compare by partition (per day or per region) to find where the gap is, then compare rows inside that slice, then **trace one row** through each pipeline stage.",
+        "note": "Narrow a gap: compare by partition, then rows in that slice, then trace one row."
+      },
+      {
+        "tab": "Record results",
+        "title": "Record every reconciliation result",
+        "text": "Trends become visible: a gap of a few rows that **grows every night** points to a slow leak no single run would flag.",
+        "note": "Record every reconciliation result so slowly growing gaps show up."
+      },
+      {
+        "tab": "Moving source",
+        "title": "Trap: comparing while the source is changing",
+        "text": "Compare both sides as of the same **snapshot or watermark**.",
+        "note": "Compare against a snapshot or watermark, not a still-changing source."
+      },
+      {
+        "tab": "NULL compare",
+        "title": "Trap: NULL comparisons",
+        "text": "`NULL <> NULL` is unknown, not true, so a WHERE filter silently skips the row. Use `IS DISTINCT FROM` or `COALESCE`.",
+        "note": "NULL <> NULL is unknown: use IS DISTINCT FROM or COALESCE."
+      },
+      {
+        "tab": "Rounding & zones",
+        "title": "Trap: rounding and time zones",
+        "text": "Rounding and floating-point differences cause false mismatches, and time-zone conversions can **shift rows into the next day**.",
+        "note": "Allow for rounding and floating-point differences, and time zones shifting dates."
+      }
+    ],
     "examples": [
       {
         "title": "Fifty tins short",
