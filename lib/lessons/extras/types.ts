@@ -21,10 +21,10 @@ export interface ConceptExtra {
   examples?: {
     /** 2–5 words, e.g. "Reading an API response" */
     title: string;
-    /** The real-world situation, 1–3 short sentences. */
+    /** "In real life": an everyday, non-technical situation (ordering a coffee, handing out medals),
+     *  1–3 short sentences. The code then acts out THIS story, using its names. */
     scenario: string;
-    /** "In real life": an everyday comparison that maps onto this example's code / walk-through
-     *  (e.g. a reserved restaurant table for a variable in the temporal dead zone). */
+    /** Old format only (a separate comparison); not shown. */
     analogy?: string;
     /** A small snippet showing the concept in that situation (console output in comments)… */
     code?: string;

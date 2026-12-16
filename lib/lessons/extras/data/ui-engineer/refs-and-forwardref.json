@@ -95,6 +95,46 @@
         "why": "A ref keeps any mutable value across renders without causing re-renders. A plain `let` variable is reset on every render."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Not during render",
+        "task": "Log the tag name of the input the ref points to: `Ref holds: INPUT`.",
+        "code": "function SearchBox() {\n  const inputRef = useRef(null);\n  console.log(\"Ref holds:\", inputRef.current.tagName);\n  return <input ref={inputRef} />;\n}",
+        "expected": [
+          "Ref holds: INPUT"
+        ],
+        "hint": "On the first render the input doesn't exist yet, so `current` is still `null`. When has React filled it in?",
+        "solution": "function SearchBox() {\n  const inputRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", inputRef.current.tagName); }, []);\n  return <input ref={inputRef} />;\n}",
+        "explain": "React sets `ref.current` to the DOM node after mounting, so read refs in effects and event handlers, not while rendering."
+      },
+      {
+        "lang": "react",
+        "title": "Keep the timer id",
+        "task": "The toast is hidden before its auto-hide timer fires, so the timer should be cancelled: log `visible: true`, then `visible: false`, and nothing else.",
+        "code": "function Toast() {\n  const [visible, setVisible] = useState(true);\n  let timerId = null;\n  console.log(\"visible:\", visible);\n  useEffect(() => { timerId = setTimeout(() => console.log(\"Auto-hide fired\"), 50); }, []);\n  useEffect(() => { if (!visible) clearTimeout(timerId); }, [visible]);\n  useEffect(() => { setTimeout(() => setVisible(false), 10); }, []);\n}",
+        "expected": [
+          "visible: true",
+          "visible: false"
+        ],
+        "hint": "`let timerId` starts again as `null` on every render. What survives re-renders without causing one?",
+        "solution": "function Toast() {\n  const [visible, setVisible] = useState(true);\n  const timerId = useRef(null);\n  console.log(\"visible:\", visible);\n  useEffect(() => { timerId.current = setTimeout(() => console.log(\"Auto-hide fired\"), 50); }, []);\n  useEffect(() => { if (!visible) clearTimeout(timerId.current); }, [visible]);\n  useEffect(() => { setTimeout(() => setVisible(false), 10); }, []);\n}",
+        "explain": "A ref's `{ current }` box lasts as long as the component, so it's the place for values like timer ids. A plain variable is recreated (as `null`) on every render."
+      },
+      {
+        "lang": "react",
+        "title": "Remember the previous value",
+        "task": "Log the current and previous count: `now 1 before null`, then `now 2 before 1`.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(1);\n  const prevRef = useRef(null);\n  prevRef.current = count;\n  console.log(\"now\", count, \"before\", prevRef.current);\n  useEffect(() => { if (count < 2) setCount(2); }, [count]);\n}",
+        "expected": [
+          "now 1 before null",
+          "now 2 before 1"
+        ],
+        "hint": "The ref is overwritten before it's read, during the render. Update it after the render instead.",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(1);\n  const prevRef = useRef(null);\n  console.log(\"now\", count, \"before\", prevRef.current);\n  useEffect(() => { prevRef.current = count; });\n  useEffect(() => { if (count < 2) setCount(2); }, [count]);\n}",
+        "explain": "Write refs in effects, not while rendering. Updating the ref after each render means that during the next render it still holds the previous value."
+      }
+    ],
     "watchOut": "Reading or writing refs while the component renders. On the first render the element doesn't exist yet — use effects and event handlers.",
     "context": [
       {
@@ -187,6 +227,45 @@
         "why": "A ref callback runs for each element as it mounts and unmounts, which makes it handy for managing refs to a dynamic list."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Handle the null call",
+        "task": "The box is removed right after it appears. Log `Got DIV`, then `Removed`.",
+        "code": "function App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { setShow(false); }, []);\n  return show && <div ref={node => console.log(\"Got\", node.tagName)} />;\n}",
+        "expected": [
+          "Got DIV",
+          "Removed"
+        ],
+        "hint": "React calls a ref callback twice in this component's life. What does it pass the second time?",
+        "solution": "function App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { setShow(false); }, []);\n  return show && <div ref={node => console.log(node ? \"Got \" + node.tagName : \"Removed\")} />;\n}",
+        "explain": "A ref callback is called with the DOM node when it mounts and with `null` when it unmounts, so always check for `null`."
+      },
+      {
+        "lang": "react",
+        "title": "Measure only once",
+        "task": "The box re-renders once with new text, but it should only be measured when it appears: log `Measuring DIV` once.",
+        "code": "function MeasuredBox() {\n  const [n, setN] = useState(0);\n  useEffect(() => { setN(1); }, []);\n  return <div ref={node => { if (node) console.log(\"Measuring\", node.tagName); }}>{n}</div>;\n}",
+        "expected": [
+          "Measuring DIV"
+        ],
+        "hint": "An inline arrow is a new function every render, so React detaches the old one and attaches the new one. How do you keep the same function?",
+        "solution": "function MeasuredBox() {\n  const [n, setN] = useState(0);\n  const measure = useCallback(node => { if (node) console.log(\"Measuring\", node.tagName); }, []);\n  useEffect(() => { setN(1); }, []);\n  return <div ref={measure}>{n}</div>;\n}",
+        "explain": "When the ref callback changes, React calls the old one with `null` and the new one with the node. `useCallback` keeps the same function so it only runs on mount and unmount."
+      },
+      {
+        "lang": "react",
+        "title": "A ref per list item",
+        "task": "Keep a ref to every list item in a `Map`: log `Tracked: 3`.",
+        "code": "function List() {\n  const itemsRef = useRef(new Map());\n  useEffect(() => { console.log(\"Tracked:\", itemsRef.current.size); }, []);\n  return <ul>{[\"a\", \"b\", \"c\"].map(id => <li key={id} ref={itemsRef}>{id}</li>)}</ul>;\n}",
+        "expected": [
+          "Tracked: 3"
+        ],
+        "hint": "One ref object can only point at one element, so the Map gets replaced. A ref callback can add each node to the Map by its id.",
+        "solution": "function List() {\n  const itemsRef = useRef(new Map());\n  useEffect(() => { console.log(\"Tracked:\", itemsRef.current.size); }, []);\n  return <ul>{[\"a\", \"b\", \"c\"].map(id => (\n    <li key={id} ref={node => node ? itemsRef.current.set(id, node) : itemsRef.current.delete(id)}>{id}</li>\n  ))}</ul>;\n}",
+        "explain": "For a dynamic list, a ref callback per item lets you store each node (and remove it when it gets `null`). Passing one ref object to every item just leaves the last node in `current`."
+      }
+    ],
     "context": [
       {
         "term": "Ref callback",
@@ -270,6 +349,44 @@
         ],
         "correct": 3,
         "why": "Spreading props passes every prop the parent gave, such as `placeholder=\"Email\"`, straight on to the `<input>`."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Forward the ref",
+        "task": "Focus the email input from the form: log `Focused: true`.",
+        "code": "function TextInput(props) {\n  return <input className=\"input\" {...props} />;\n}\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { emailRef.current.focus(); console.log(\"Focused:\", document.activeElement === emailRef.current); }, []);\n  return <TextInput ref={emailRef} placeholder=\"Email\" />;\n}",
+        "expected": [
+          "Focused: true"
+        ],
+        "hint": "In React 18, `ref` isn't passed to function components like other props. Which wrapper hands it over?",
+        "solution": "const TextInput = forwardRef(function TextInput(props, ref) {\n  return <input ref={ref} className=\"input\" {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { emailRef.current.focus(); console.log(\"Focused:\", document.activeElement === emailRef.current); }, []);\n  return <TextInput ref={emailRef} placeholder=\"Email\" />;\n}",
+        "explain": "Before React 19, `ref` isn't part of props, so `{...props}` doesn't carry it. `forwardRef` passes it as a second argument for you to attach to the inner element."
+      },
+      {
+        "lang": "react",
+        "title": "Attach what you get",
+        "task": "The form should get the input through the ref: log `Ref holds: INPUT`.",
+        "code": "const TextInput = forwardRef(function TextInput(props, ref) {\n  return <input className=\"input\" {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "expected": [
+          "Ref holds: INPUT"
+        ],
+        "hint": "`forwardRef` gives you the ref, but where is it used?",
+        "solution": "const TextInput = forwardRef(function TextInput(props, ref) {\n  return <input ref={ref} className=\"input\" {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "explain": "`forwardRef` only hands you the `ref`. You still have to put it on the inner DOM element with `ref={ref}`, or the parent's ref stays `null`."
+      },
+      {
+        "lang": "react",
+        "title": "Ref on the input",
+        "task": "The form reads the input's value through the ref: log `Value: ana@site.com`.",
+        "code": "const EmailField = forwardRef(function EmailField(props, ref) {\n  return <label ref={ref}>Email <input defaultValue=\"ana@site.com\" /></label>;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Value:\", emailRef.current.value); }, []);\n  return <EmailField ref={emailRef} />;\n}",
+        "expected": [
+          "Value: ana@site.com"
+        ],
+        "hint": "The ref is attached, but to which element? Does a `<label>` have a `value`?",
+        "solution": "const EmailField = forwardRef(function EmailField(props, ref) {\n  return <label>Email <input ref={ref} defaultValue=\"ana@site.com\" /></label>;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Value:\", emailRef.current.value); }, []);\n  return <EmailField ref={emailRef} />;\n}",
+        "explain": "Attach the forwarded ref to the element parents actually need to focus, measure or read. Here that's the `<input>`, not its wrapper."
       }
     ],
     "context": [
@@ -358,6 +475,45 @@
         "why": "The component uses its own `videoRef` to call `play()` and `pause()`, and exposes only those methods through the forwarded `ref`."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Return an object",
+        "task": "The parent opens the modal through its ref: log `Modal open: false`, then `Modal open: true`.",
+        "code": "const Modal = forwardRef(function Modal(props, ref) {\n  const [open, setOpen] = useState(false);\n  useImperativeHandle(ref, () => { open: () => setOpen(true) }, []);\n  console.log(\"Modal open:\", open);\n});\nfunction App() {\n  const modalRef = useRef(null);\n  useEffect(() => { modalRef.current.open(); }, []);\n  return <Modal ref={modalRef} />;\n}",
+        "expected": [
+          "Modal open: false",
+          "Modal open: true"
+        ],
+        "hint": "In an arrow function, `{` straight after `=>` starts a function body, not an object. How do you return an object literal from an arrow?",
+        "solution": "const Modal = forwardRef(function Modal(props, ref) {\n  const [open, setOpen] = useState(false);\n  useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);\n  console.log(\"Modal open:\", open);\n});\nfunction App() {\n  const modalRef = useRef(null);\n  useEffect(() => { modalRef.current.open(); }, []);\n  return <Modal ref={modalRef} />;\n}",
+        "explain": "Whatever the function passed to `useImperativeHandle` returns is what the parent gets in `ref.current`. Wrap the object in `( )` so the arrow returns it."
+      },
+      {
+        "lang": "react",
+        "title": "Use .current inside",
+        "task": "The parent calls `focus()` on the handle: log `Focused: true`.",
+        "code": "const Search = forwardRef(function Search(props, ref) {\n  const inputRef = useRef(null);\n  useImperativeHandle(ref, () => ({ focus: () => inputRef.focus() }), []);\n  return <input ref={inputRef} />;\n});\nfunction App() {\n  const searchRef = useRef(null);\n  useEffect(() => { searchRef.current.focus(); console.log(\"Focused:\", document.activeElement.tagName === \"INPUT\"); }, []);\n  return <Search ref={searchRef} />;\n}",
+        "expected": [
+          "Focused: true"
+        ],
+        "hint": "`inputRef` is the ref box. Where is the actual DOM element?",
+        "solution": "const Search = forwardRef(function Search(props, ref) {\n  const inputRef = useRef(null);\n  useImperativeHandle(ref, () => ({ focus: () => inputRef.current.focus() }), []);\n  return <input ref={inputRef} />;\n});\nfunction App() {\n  const searchRef = useRef(null);\n  useEffect(() => { searchRef.current.focus(); console.log(\"Focused:\", document.activeElement.tagName === \"INPUT\"); }, []);\n  return <Search ref={searchRef} />;\n}",
+        "explain": "The exposed methods work on the component's own inner ref, and its element lives in `inputRef.current`. The parent only sees the small API you return."
+      },
+      {
+        "lang": "react",
+        "title": "Expose what's needed",
+        "task": "The parent needs to clear the search box through its ref: log `Cleared: \"\"`.",
+        "code": "const Search = forwardRef(function Search(props, ref) {\n  const inputRef = useRef(null);\n  useImperativeHandle(ref, () => ({ focus: () => inputRef.current.focus() }), []);\n  return <input ref={inputRef} defaultValue=\"old query\" />;\n});\nfunction App() {\n  const searchRef = useRef(null);\n  useEffect(() => { searchRef.current.clear(); console.log(\"Cleared:\", JSON.stringify(document.querySelector(\"input\").value)); }, []);\n  return <Search ref={searchRef} />;\n}",
+        "expected": [
+          "Cleared: \"\""
+        ],
+        "hint": "The parent only gets the methods listed in the handle. Add the missing one inside `Search`.",
+        "solution": "const Search = forwardRef(function Search(props, ref) {\n  const inputRef = useRef(null);\n  useImperativeHandle(ref, () => ({\n    focus: () => inputRef.current.focus(),\n    clear: () => { inputRef.current.value = \"\"; },\n  }), []);\n  return <input ref={inputRef} defaultValue=\"old query\" />;\n});\nfunction App() {\n  const searchRef = useRef(null);\n  useEffect(() => { searchRef.current.clear(); console.log(\"Cleared:\", JSON.stringify(document.querySelector(\"input\").value)); }, []);\n  return <Search ref={searchRef} />;\n}",
+        "explain": "With `useImperativeHandle`, the parent gets exactly the API you return, nothing else. Add actions such as `clear()` there, and the rest of the component stays private."
+      }
+    ],
     "context": [
       {
         "term": "`useImperativeHandle`",
@@ -439,6 +595,44 @@
         "why": "Destructuring pulls `ref` out by name, and `...props` collects all the remaining props, so they can be spread on the input without `ref`."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "React 18 needs forwardRef",
+        "task": "This runner uses React 18, where `ref` isn't a normal prop. Make the parent's ref reach the input: log `Ref holds: INPUT`.",
+        "code": "function TextInput({ ref, ...props }) {\n  return <input ref={ref} {...props} />;\n}\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "expected": [
+          "Ref holds: INPUT"
+        ],
+        "hint": "Taking `ref` out of props is the React 19 style. In React 18 the component never receives it. Which wrapper still works in both?",
+        "solution": "const TextInput = forwardRef(function TextInput(props, ref) {\n  return <input ref={ref} {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "explain": "In React 19 function components get `ref` as a prop, but in React 18 it's taken out of props. `forwardRef` works in both versions, which is why existing code is full of it."
+      },
+      {
+        "lang": "react",
+        "title": "Second argument, not props",
+        "task": "This component uses `forwardRef`, but reads `ref` the React 19 way. Fix it so the form logs `Ref holds: INPUT`.",
+        "code": "const TextInput = forwardRef(function TextInput({ ref, ...props }) {\n  return <input ref={ref} {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "expected": [
+          "Ref holds: INPUT"
+        ],
+        "hint": "Inside `forwardRef`, where does the ref arrive?",
+        "solution": "const TextInput = forwardRef(function TextInput(props, ref) {\n  return <input ref={ref} {...props} />;\n});\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "explain": "With `forwardRef` the ref comes as the second argument, `(props, ref)`. Reading it from props is the React 19 style without `forwardRef`; recognise both and don't mix them."
+      },
+      {
+        "lang": "react",
+        "title": "A prop with another name",
+        "task": "`TextInput` takes its ref through a normal prop called `inputRef`, which works in any React version. Pass it so the form logs `Ref holds: INPUT`.",
+        "code": "function TextInput({ inputRef, ...props }) {\n  return <input ref={inputRef} {...props} />;\n}\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput ref={emailRef} />;\n}",
+        "expected": [
+          "Ref holds: INPUT"
+        ],
+        "hint": "Compare the prop name the component reads with the one the form passes. In React 18 `ref` is special.",
+        "solution": "function TextInput({ inputRef, ...props }) {\n  return <input ref={inputRef} {...props} />;\n}\nfunction Form() {\n  const emailRef = useRef(null);\n  useEffect(() => { console.log(\"Ref holds:\", emailRef.current?.tagName); }, []);\n  return <TextInput inputRef={emailRef} />;\n}",
+        "explain": "Before React 19, `ref` is reserved and never reaches a function component's props. A ref object passed under another name is just an ordinary prop, so it works in every version."
+      }
+    ],
     "context": [
       {
         "term": "React versions (18 vs 19)",
@@ -517,6 +711,45 @@
         ],
         "correct": 2,
         "why": "React doesn't track refs, so output that depends on one can go out of date. On the first render it is also still `null`."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "On screen? Use state",
+        "task": "The status is shown on screen, so changing it should re-render: log `Status: Draft`, then `Status: Saved`.",
+        "code": "function SaveStatus() {\n  const status = useRef(\"Draft\");\n  console.log(\"Status:\", status.current);\n  useEffect(() => { status.current = \"Saved\"; }, []);\n  return <p>{status.current}</p>;\n}",
+        "expected": [
+          "Status: Draft",
+          "Status: Saved"
+        ],
+        "hint": "Changing a ref never re-renders. What should hold values that appear on screen?",
+        "solution": "function SaveStatus() {\n  const [status, setStatus] = useState(\"Draft\");\n  console.log(\"Status:\", status);\n  useEffect(() => { setStatus(\"Saved\"); }, []);\n  return <p>{status}</p>;\n}",
+        "explain": "Refs are invisible to React: changing `.current` doesn't re-render, so the screen shows an out-of-date value. Anything displayed belongs in state."
+      },
+      {
+        "lang": "react",
+        "title": "Don't fight React",
+        "task": "After saving, the paragraph should still say `Saved` once React re-renders: log `Screen shows: Saved (1 saves)`.",
+        "code": "function Editor() {\n  const [status, setStatus] = useState(\"Draft\");\n  const [saves, setSaves] = useState(0);\n  const pRef = useRef(null);\n  useEffect(() => { pRef.current.textContent = \"Saved\"; setSaves(1); }, []);\n  useEffect(() => { if (saves) console.log(\"Screen shows:\", pRef.current.textContent); }, [saves]);\n  return <p ref={pRef}>{`${status} (${saves} saves)`}</p>;\n}",
+        "expected": [
+          "Screen shows: Saved (1 saves)"
+        ],
+        "hint": "React only knows about state and props, so the next render puts its own text back. Change the state instead of the DOM.",
+        "solution": "function Editor() {\n  const [status, setStatus] = useState(\"Draft\");\n  const [saves, setSaves] = useState(0);\n  const pRef = useRef(null);\n  useEffect(() => { setStatus(\"Saved\"); setSaves(1); }, []);\n  useEffect(() => { if (saves) console.log(\"Screen shows:\", pRef.current.textContent); }, [saves]);\n  return <p ref={pRef}>{`${status} (${saves} saves)`}</p>;\n}",
+        "explain": "Changing the DOM directly through a ref fights React: the next re-render overwrites it from state and props. Keep refs for focus, measuring and outside libraries."
+      },
+      {
+        "lang": "react",
+        "title": "Create the chart once",
+        "task": "An outside chart library should be set up once, on the real `<div>`: log `Charts: 1 DIV`.",
+        "code": "let created = 0;\nclass Chart { constructor(el) { created++; this.el = el; } }\nfunction Dashboard() {\n  const [n, setN] = useState(0);\n  const divRef = useRef(null), chartRef = useRef(null);\n  chartRef.current = new Chart(divRef.current);\n  useEffect(() => { if (n < 2) setN(n + 1); else console.log(\"Charts:\", created, chartRef.current.el.tagName); }, [n]);\n  return <div ref={divRef} />;\n}",
+        "expected": [
+          "Charts: 1 DIV"
+        ],
+        "hint": "Code in the component body runs on every render, and at first `divRef.current` is `null`. Where should the one-time setup go?",
+        "solution": "let created = 0;\nclass Chart { constructor(el) { created++; this.el = el; } }\nfunction Dashboard() {\n  const [n, setN] = useState(0);\n  const divRef = useRef(null), chartRef = useRef(null);\n  useEffect(() => { chartRef.current = new Chart(divRef.current); }, []);\n  useEffect(() => { if (n < 2) setN(n + 1); else console.log(\"Charts:\", created, chartRef.current.el.tagName); }, [n]);\n  return <div ref={divRef} />;\n}",
+        "explain": "Third-party libraries are a good use of refs, but set them up in an effect: the element exists by then, and it runs once instead of on every render."
       }
     ],
     "context": [

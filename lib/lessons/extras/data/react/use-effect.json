@@ -101,6 +101,47 @@
         "why": "React updates the DOM, and effects usually run after the browser paints the result."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Sync after every render",
+        "task": "Keep the title in sync after **every** render: `render 0`, `title: Count 0`, `render 1`, `title: Count 1`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"render\", count);\n  useEffect(() => {\n    document.title = \"Count \" + count;\n    console.log(\"title:\", document.title);\n  }, []);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "render 0",
+          "title: Count 0",
+          "render 1",
+          "title: Count 1"
+        ],
+        "hint": "`[]` means \"only after the first render\". This effect should run after every one.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"render\", count);\n  useEffect(() => {\n    document.title = \"Count \" + count;\n    console.log(\"title:\", document.title);\n  });\n  useEffect(() => { setCount(1); }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "With no dependency array, an effect runs after every render, once the page has been updated. (Here `[count]` would work too.)"
+      },
+      {
+        "lang": "react",
+        "title": "Read the page in an effect",
+        "task": "Find the message on the page and log `found: Hello`.",
+        "code": "function App() {\n  const el = document.getElementById(\"msg\");\n  console.log(\"found:\", el.textContent);\n  return <p id=\"msg\">Hello</p>;\n}",
+        "expected": [
+          "found: Hello"
+        ],
+        "hint": "During the first render, the `<p>` isn't on the page yet. When can you be sure it is?",
+        "solution": "function App() {\n  useEffect(() => {\n    const el = document.getElementById(\"msg\");\n    console.log(\"found:\", el.textContent);\n  }, []);\n  return <p id=\"msg\">Hello</p>;\n}",
+        "explain": "React updates the DOM first and runs effects afterwards, so an effect always sees the committed page. In the render body the element doesn't exist yet."
+      },
+      {
+        "lang": "react",
+        "title": "Wait for the children",
+        "task": "Each `Item` registers itself in an effect. App should report after they have: `ready: 2`.",
+        "code": "const ready = [];\nfunction Item({ name }) {\n  useEffect(() => { ready.push(name); }, []);\n  return <li>{name}</li>;\n}\nfunction App() {\n  console.log(\"ready:\", ready.length);\n  return <ul><Item name=\"a\" /><Item name=\"b\" /></ul>;\n}",
+        "expected": [
+          "ready: 2"
+        ],
+        "hint": "App's body runs before its children even render. What part of App runs after its children's effects?",
+        "solution": "const ready = [];\nfunction Item({ name }) {\n  useEffect(() => { ready.push(name); }, []);\n  return <li>{name}</li>;\n}\nfunction App() {\n  useEffect(() => { console.log(\"ready:\", ready.length); }, []);\n  return <ul><Item name=\"a\" /><Item name=\"b\" /></ul>;\n}",
+        "explain": "Children's effects run before their parent's. So App's own effect runs after both Items have registered, while its render body ran before they existed."
+      }
+    ],
     "context": [
       {
         "term": "Committed DOM",
@@ -186,6 +227,45 @@
         "why": "An effect with `[]` runs once after the first render, like `componentDidMount`."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Re-run for the new user",
+        "task": "Fetch again when the user changes: `fetch user 1`, then `fetch user 2`.",
+        "code": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"fetch user\", userId); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "expected": [
+          "fetch user 1",
+          "fetch user 2"
+        ],
+        "hint": "`[]` means once. What should the effect watch?",
+        "solution": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"fetch user\", userId); }, [userId]);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "explain": "`[userId]` runs the effect after the first render **and** whenever `userId` changes. `[]` only runs it once."
+      },
+      {
+        "lang": "react",
+        "title": "Connect just once",
+        "task": "Connect to the chat **once** when the component mounts, even though it re-renders: log just `connected`.",
+        "code": "function Chat() {\n  const [msgs, setMsgs] = useState(0);\n  useEffect(() => {\n    console.log(\"connected\");\n  });\n  useEffect(() => { setMsgs(1); }, []);\n  return <p>{msgs} messages</p>;\n}",
+        "expected": [
+          "connected"
+        ],
+        "hint": "No array and `[]` look alike, but one runs after every render.",
+        "solution": "function Chat() {\n  const [msgs, setMsgs] = useState(0);\n  useEffect(() => {\n    console.log(\"connected\");\n  }, []);\n  useEffect(() => { setMsgs(1); }, []);\n  return <p>{msgs} messages</p>;\n}",
+        "explain": "No dependency array means \"after every render\", so the re-render connected again. `[]` means once, after the first render."
+      },
+      {
+        "lang": "react",
+        "title": "Only list what you use",
+        "task": "Say welcome once per **name**: the unrelated `count` changing shouldn't repeat it. Log just `welcome Ana`.",
+        "code": "function App() {\n  const [name] = useState(\"Ana\");\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(\"welcome\", name); }, [name, count]);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{name}: {count}</p>;\n}",
+        "expected": [
+          "welcome Ana"
+        ],
+        "hint": "The effect runs whenever **any** listed value changes. Does it use `count`?",
+        "solution": "function App() {\n  const [name] = useState(\"Ana\");\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(\"welcome\", name); }, [name]);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{name}: {count}</p>;\n}",
+        "explain": "`[a, b]` re-runs when `a` **or** `b` changes. List exactly the values the effect uses — here only `name`."
+      }
+    ],
     "watchOut": "`[]` and no array look alike but are opposites: once, versus after every single render.",
     "context": [
       {
@@ -266,6 +346,44 @@
         ],
         "correct": 0,
         "why": "The function you return from the effect is the cleanup. React calls it at the right times."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Cancel the old search",
+        "task": "Each new query schedules a search 30ms later. The query changes from `c` to `cat` before the first search runs, so only `search cat` should log.",
+        "code": "function Search() {\n  const [query, setQuery] = useState(\"c\");\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"search\", query), 30);\n  }, [query]);\n  useEffect(() => { setTimeout(() => setQuery(\"cat\"), 10); }, []);\n  return <p>{query}</p>;\n}",
+        "expected": [
+          "search cat"
+        ],
+        "hint": "The timer for `c` is still waiting when the effect runs again for `cat`. What can the effect give React to run before the next run?",
+        "solution": "function Search() {\n  const [query, setQuery] = useState(\"c\");\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"search\", query), 30);\n    return () => clearTimeout(id);\n  }, [query]);\n  useEffect(() => { setTimeout(() => setQuery(\"cat\"), 10); }, []);\n  return <p>{query}</p>;\n}",
+        "explain": "React runs the returned cleanup before the effect runs again (and before the component is removed). Clearing the old timer there means only the latest query is searched."
+      },
+      {
+        "lang": "react",
+        "title": "One listener at a time",
+        "task": "The effect re-runs when `n` changes. When a `ping` happens, only the current listener should answer: `ping heard 1`.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    const onPing = () => console.log(\"ping heard\", n);\n    window.addEventListener(\"ping\", onPing);\n  }, [n]);\n  useEffect(() => { setN(1); setTimeout(() => window.dispatchEvent(new Event(\"ping\")), 10); }, []);\n  return <p>{n}</p>;\n}",
+        "expected": [
+          "ping heard 1"
+        ],
+        "hint": "Each run adds another listener and none are ever removed. Undo it before the next run.",
+        "solution": "function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    const onPing = () => console.log(\"ping heard\", n);\n    window.addEventListener(\"ping\", onPing);\n    return () => window.removeEventListener(\"ping\", onPing);\n  }, [n]);\n  useEffect(() => { setN(1); setTimeout(() => window.dispatchEvent(new Event(\"ping\")), 10); }, []);\n  return <p>{n}</p>;\n}",
+        "explain": "React runs the cleanup before running the effect again. Removing the old listener there stops copies piling up, so each event is handled once."
+      },
+      {
+        "lang": "react",
+        "title": "Return a function",
+        "task": "Save after 10ms: log `saved`. The timer should only be cleared if the component goes away.",
+        "code": "function AutoSave() {\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"saved\"), 10);\n    return clearTimeout(id);\n  }, []);\n  return <p>Editing…</p>;\n}",
+        "expected": [
+          "saved"
+        ],
+        "hint": "`clearTimeout(id)` runs right now, as the effect returns. React needs something it can call later.",
+        "solution": "function AutoSave() {\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"saved\"), 10);\n    return () => clearTimeout(id);\n  }, []);\n  return <p>Editing…</p>;\n}",
+        "explain": "The cleanup must be a function. `return clearTimeout(id)` cancels the timer immediately; `return () => clearTimeout(id)` waits until React needs to clean up."
       }
     ],
     "context": [
@@ -349,6 +467,44 @@
         "why": "A value that never changes is stable, so the effect runs only after the first render."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Make the callback stable",
+        "task": "`Loader` runs its effect whenever `onLoad` changes. App re-renders, but `loaded` should log **once**.",
+        "code": "function Loader({ onLoad }) {\n  useEffect(() => { onLoad(); }, [onLoad]);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => { setN(1); }, []);\n  return <Loader onLoad={() => console.log(\"loaded\")} />;\n}",
+        "expected": [
+          "loaded"
+        ],
+        "hint": "The arrow written in JSX is a new function every render. Which hook keeps one function between renders?",
+        "solution": "function Loader({ onLoad }) {\n  useEffect(() => { onLoad(); }, [onLoad]);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  const handleLoad = useCallback(() => console.log(\"loaded\"), []);\n  useEffect(() => { setN(1); }, []);\n  return <Loader onLoad={handleLoad} />;\n}",
+        "explain": "If a listed dependency never changes, the effect runs only once. `useCallback` with `[]` keeps `onLoad` the very same function, so the re-render doesn't count as a change."
+      },
+      {
+        "lang": "react",
+        "title": "A stable config",
+        "task": "`Socket` connects whenever `config` changes. App re-renders, but it should connect **once**: `connect /chat`.",
+        "code": "function Socket({ config }) {\n  useEffect(() => { console.log(\"connect\", config.url); }, [config]);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => { setN(1); }, []);\n  return <Socket config={{ url: \"/chat\" }} />;\n}",
+        "expected": [
+          "connect /chat"
+        ],
+        "hint": "`{ url: \"/chat\" }` in the JSX is a new object every render, even though it looks the same.",
+        "solution": "const chatConfig = { url: \"/chat\" };\nfunction Socket({ config }) {\n  useEffect(() => { console.log(\"connect\", config.url); }, [config]);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => { setN(1); }, []);\n  return <Socket config={chatConfig} />;\n}",
+        "explain": "Dependencies are compared by reference. One object made outside the component (or with `useMemo`) stays the same, so the effect runs once."
+      },
+      {
+        "lang": "react",
+        "title": "List the dependency",
+        "task": "`onLoad` is already stable, but `loaded` still logs twice. Make it log **once**.",
+        "code": "function Loader({ onLoad }) {\n  useEffect(() => { onLoad(); });\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  const handleLoad = useCallback(() => console.log(\"loaded\"), []);\n  useEffect(() => { setN(1); }, []);\n  return <Loader onLoad={handleLoad} />;\n}",
+        "expected": [
+          "loaded"
+        ],
+        "hint": "A stable function only helps if the effect is told to watch it. Check the effect's second argument.",
+        "solution": "function Loader({ onLoad }) {\n  useEffect(() => { onLoad(); }, [onLoad]);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  const handleLoad = useCallback(() => console.log(\"loaded\"), []);\n  useEffect(() => { setN(1); }, []);\n  return <Loader onLoad={handleLoad} />;\n}",
+        "explain": "With no array the effect runs after every render, stable prop or not. Listing `[onLoad]` makes it run only when `onLoad` changes — which, being stable, is never."
+      }
+    ],
     "context": [
       {
         "term": "Stable reference",
@@ -422,6 +578,45 @@
         ],
         "correct": 2,
         "why": "Defining it outside the component or memoizing it keeps the same reference, so the effect only runs when it should."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Use the current query",
+        "task": "When the query changes, fetch again with it: `results for cats`, then `results for dogs`.",
+        "code": "function Results({ query }) {\n  useEffect(() => { console.log(\"results for\", query); }, []);\n  return <p>{query}</p>;\n}\nfunction App() {\n  const [q, setQ] = useState(\"cats\");\n  useEffect(() => { setQ(\"dogs\"); }, []);\n  return <Results query={q} />;\n}",
+        "expected": [
+          "results for cats",
+          "results for dogs"
+        ],
+        "hint": "The effect uses `query` but doesn't list it, so it never sees the new one.",
+        "solution": "function Results({ query }) {\n  useEffect(() => { console.log(\"results for\", query); }, [query]);\n  return <p>{query}</p>;\n}\nfunction App() {\n  const [q, setQ] = useState(\"cats\");\n  useEffect(() => { setQ(\"dogs\"); }, []);\n  return <Results query={q} />;\n}",
+        "explain": "Leaving a value out of the dependencies doesn't make the effect smarter — it makes it stale. Listing `query` re-runs it with the current value."
+      },
+      {
+        "lang": "react",
+        "title": "Depend on the page, not the object",
+        "task": "Fetch page 1 **once**; the re-render shouldn't refetch. Keep `options` in the component.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  const page = 1;\n  const options = { page };\n  useEffect(() => { console.log(\"fetch page\", options.page); }, [options]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "expected": [
+          "fetch page 1"
+        ],
+        "hint": "An object written in the body is new every render. Can the effect depend on something that only changes when the page does?",
+        "solution": "function App() {\n  const [n, setN] = useState(0);\n  const page = 1;\n  const options = useMemo(() => ({ page }), [page]);\n  useEffect(() => { console.log(\"fetch page\", options.page); }, [options]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "explain": "Don't delete the dependency — make it stable. `useMemo` keeps the same `options` object until `page` changes, so the effect runs once. (Depending on `options.page` works too.)"
+      },
+      {
+        "lang": "react",
+        "title": "A timer that sees the update",
+        "task": "After 30ms, log the **current** count: `count is 5`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"count is\", count), 30);\n    return () => clearTimeout(id);\n  }, []);\n  useEffect(() => { setCount(5); }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "count is 5"
+        ],
+        "hint": "The timer was set up in the first render, so its `count` is frozen at 0. What should make the effect set it up again?",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"count is\", count), 30);\n    return () => clearTimeout(id);\n  }, [count]);\n  useEffect(() => { setCount(5); }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "With `[]` the effect keeps the first render's `count`. Adding `count` makes it re-run: the cleanup cancels the old timer and a new one reads 5."
       }
     ],
     "watchOut": "Don't silence the `exhaustive-deps` warning by deleting a dependency. Keep it listed and make the value stable instead.",
@@ -511,6 +706,45 @@
         "why": "`useRef` gives you the same `{ current }` box for the entire life of the component."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Attach the ref",
+        "task": "Focus the input after mounting and log `focused: true`.",
+        "code": "function App() {\n  const inputRef = useRef(null);\n  useEffect(() => {\n    inputRef.current.focus();\n    console.log(\"focused:\", document.activeElement === inputRef.current);\n  }, []);\n  return <input />;\n}",
+        "expected": [
+          "focused: true"
+        ],
+        "hint": "`inputRef.current` is still `null`. How does React know which element the ref belongs to?",
+        "solution": "function App() {\n  const inputRef = useRef(null);\n  useEffect(() => {\n    inputRef.current.focus();\n    console.log(\"focused:\", document.activeElement === inputRef.current);\n  }, []);\n  return <input ref={inputRef} />;\n}",
+        "explain": "A ref only points at a DOM node once you pass it as the element's `ref` prop. After mount, `ref.current` is the real `<input>`, so you can call `focus()`."
+      },
+      {
+        "lang": "react",
+        "title": "Keep the timer ID",
+        "task": "The alarm is cancelled after 10ms, so `ring!` must never log — just `alarm cancelled`.",
+        "code": "function Alarm() {\n  const [on, setOn] = useState(true);\n  let timer = null;\n  useEffect(() => {\n    if (on) timer = setTimeout(() => console.log(\"ring!\"), 50);\n    else { clearTimeout(timer); console.log(\"alarm cancelled\"); }\n  }, [on]);\n  useEffect(() => { setTimeout(() => setOn(false), 10); }, []);\n  return <p>{on ? \"Set\" : \"Off\"}</p>;\n}",
+        "expected": [
+          "alarm cancelled"
+        ],
+        "hint": "`let timer` starts again as `null` on every render, so the second run never sees the ID. What lasts for the component's whole life?",
+        "solution": "function Alarm() {\n  const [on, setOn] = useState(true);\n  const timer = useRef(null);\n  useEffect(() => {\n    if (on) timer.current = setTimeout(() => console.log(\"ring!\"), 50);\n    else { clearTimeout(timer.current); console.log(\"alarm cancelled\"); }\n  }, [on]);\n  useEffect(() => { setTimeout(() => setOn(false), 10); }, []);\n  return <p>{on ? \"Set\" : \"Off\"}</p>;\n}",
+        "explain": "A ref is a box that survives re-renders, which makes it the place for timer IDs. A plain variable is recreated every render, so the ID was lost and the timer fired."
+      },
+      {
+        "lang": "react",
+        "title": "Remember the previous value",
+        "task": "Show the value from the previous render: `now: 1, before: 1`, then `now: 2, before: 1`.",
+        "code": "function App() {\n  const [value, setValue] = useState(1);\n  const prevRef = useRef(value);\n  prevRef.current = value;\n  console.log(\"now: \" + value + \", before: \" + prevRef.current);\n  useEffect(() => { setValue(2); }, []);\n  return <p>{value}</p>;\n}",
+        "expected": [
+          "now: 1, before: 1",
+          "now: 2, before: 1"
+        ],
+        "hint": "The ref is updated **before** it's read, so it always equals the current value. Update it after the render instead.",
+        "solution": "function App() {\n  const [value, setValue] = useState(1);\n  const prevRef = useRef(value);\n  useEffect(() => { prevRef.current = value; });\n  console.log(\"now: \" + value + \", before: \" + prevRef.current);\n  useEffect(() => { setValue(2); }, []);\n  return <p>{value}</p>;\n}",
+        "explain": "An effect runs after the render, so during each render the ref still holds the last render's value. Writing to it never causes a re-render, which is why it's fine for this."
+      }
+    ],
     "watchOut": "Don't keep anything the screen shows in a ref. The screen won't update when it changes — use state for that.",
     "context": [
       {
@@ -596,6 +830,46 @@
         ],
         "correct": 3,
         "why": "A missing cleanup shows up straight away as two connections or listeners, instead of surfacing later in production."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Clean up the connection",
+        "task": "In Strict Mode React runs the effect, the cleanup, then the effect again. Add the missing cleanup so it logs `connect`, `disconnect`, `connect`. Keep Strict Mode.",
+        "code": "function Chat() {\n  useEffect(() => {\n    console.log(\"connect\");\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "expected": [
+          "connect",
+          "disconnect",
+          "connect"
+        ],
+        "hint": "Strict Mode is checking that whatever the effect sets up can be undone. Give it something to call in between.",
+        "solution": "function Chat() {\n  useEffect(() => {\n    console.log(\"connect\");\n    return () => console.log(\"disconnect\");\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "explain": "Running the effect twice in development exposes a missing cleanup. With one, the order is effect → cleanup → effect, and only one connection is left open."
+      },
+      {
+        "lang": "react",
+        "title": "Remove the same listener",
+        "task": "There's a cleanup, but after Strict Mode's double run a `ping` is still heard twice. Make it heard **once**.",
+        "code": "setTimeout(() => window.dispatchEvent(new Event(\"ping\")), 10);\nfunction Chat() {\n  useEffect(() => {\n    window.addEventListener(\"ping\", () => console.log(\"ping\"));\n    return () => window.removeEventListener(\"ping\", () => console.log(\"ping\"));\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "expected": [
+          "ping"
+        ],
+        "hint": "Two arrow functions that look identical are still two different functions. `removeEventListener` needs the exact one you added.",
+        "solution": "setTimeout(() => window.dispatchEvent(new Event(\"ping\")), 10);\nfunction Chat() {\n  useEffect(() => {\n    const onPing = () => console.log(\"ping\");\n    window.addEventListener(\"ping\", onPing);\n    return () => window.removeEventListener(\"ping\", onPing);\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "explain": "A cleanup must truly undo the setup. Removing a new arrow function removes nothing, so the first listener survived — Strict Mode's double run made that bug visible."
+      },
+      {
+        "lang": "react",
+        "title": "Effects can't be async",
+        "task": "Strict Mode runs the effect twice. After the cleanup, only one connection should be open: `open connections: 1`.",
+        "code": "let open = 0;\nsetTimeout(() => console.log(\"open connections:\", open), 50);\nfunction Chat() {\n  useEffect(async () => {\n    open++;\n    return () => { open--; };\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "expected": [
+          "open connections: 1"
+        ],
+        "hint": "An `async` function always returns a Promise, not your cleanup. React even warns about it.",
+        "solution": "let open = 0;\nsetTimeout(() => console.log(\"open connections:\", open), 50);\nfunction Chat() {\n  useEffect(() => {\n    open++;\n    return () => { open--; };\n  }, []);\n  return <p>Chat</p>;\n}\nfunction App() { return <React.StrictMode><Chat /></React.StrictMode>; }",
+        "explain": "The effect function must return a cleanup function (or nothing). `async` makes it return a Promise, so React never gets the cleanup and the double run leaves two connections open."
       }
     ],
     "watchOut": "An effect running twice in development isn't a bug to hide. If it causes trouble, your cleanup is missing or incomplete.",

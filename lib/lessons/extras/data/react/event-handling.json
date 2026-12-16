@@ -90,6 +90,44 @@
         "why": "React passes the event as the first argument. Without a parameter to receive it, the handler has no event to call methods on."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Where the value lives",
+        "task": "The Save button is clicked once (by the effect). The handler should log `clicked: save`, read from the button's `value`.",
+        "code": "function Toolbar() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick(e) {\n    console.log(\"clicked: \" + e.value);\n  }\n  return <button ref={ref} value=\"save\" onClick={handleClick}>Save</button>;\n}",
+        "expected": [
+          "clicked: save"
+        ],
+        "hint": "`e` is the event, not the button. Which property of the event points at the element?",
+        "solution": "function Toolbar() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick(e) {\n    console.log(\"clicked: \" + e.target.value);\n  }\n  return <button ref={ref} value=\"save\" onClick={handleClick}>Save</button>;\n}",
+        "explain": "React's `SyntheticEvent` has the same parts as a browser event: `e.target` is the element the event happened on, and its `value` lives there."
+      },
+      {
+        "lang": "react",
+        "title": "Let React pass the event",
+        "task": "When the button is clicked, log `clicked a BUTTON` using the event's `target`.",
+        "code": "function Toolbar() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick(e) {\n    console.log(\"clicked a \" + e.target.tagName);\n  }\n  return <button ref={ref} onClick={() => handleClick()}>Go</button>;\n}",
+        "expected": [
+          "clicked a BUTTON"
+        ],
+        "hint": "React hands the event to the function you give `onClick`. Does it reach `handleClick`?",
+        "solution": "function Toolbar() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick(e) {\n    console.log(\"clicked a \" + e.target.tagName);\n  }\n  return <button ref={ref} onClick={handleClick}>Go</button>;\n}",
+        "explain": "React passes the event automatically to the handler it calls. The arrow `() => handleClick()` received it and threw it away; pass `handleClick` itself (or forward `e`)."
+      },
+      {
+        "lang": "react",
+        "title": "Ticked or not",
+        "task": "The checkbox is ticked once. Log `checked: true`.",
+        "code": "function Agree() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleChange(e) {\n    console.log(\"checked: \" + e.target.value);\n  }\n  return <input type=\"checkbox\" ref={ref} onChange={handleChange} />;\n}",
+        "expected": [
+          "checked: true"
+        ],
+        "hint": "A checkbox's `value` is just a label (`\"on\"`). Which property says whether it's ticked?",
+        "solution": "function Agree() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleChange(e) {\n    console.log(\"checked: \" + e.target.checked);\n  }\n  return <input type=\"checkbox\" ref={ref} onChange={handleChange} />;\n}",
+        "explain": "The synthetic event exposes the real element as `e.target`, so you use the same properties as in plain JavaScript: `checked` for checkboxes, `value` for text inputs."
+      }
+    ],
     "context": [
       {
         "term": "Native event",
@@ -169,6 +207,44 @@
         ],
         "correct": 3,
         "why": "Without `preventDefault()`, the browser submits the form by loading a new page, which wipes the state."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Right handler, right event",
+        "task": "Right-clicking should open the app's own menu instead of the browser's. Log `custom menu opened`.",
+        "code": "function Canvas() {\n  const ref = useRef(null);\n  useEffect(() => {\n    const ok = ref.current.dispatchEvent(new MouseEvent(\"contextmenu\", { bubbles: true, cancelable: true }));\n    console.log(ok ? \"browser menu opened\" : \"custom menu opened\");\n  }, []);\n  return <div ref={ref} onClick={e => e.preventDefault()}>Right-click me</div>;\n}",
+        "expected": [
+          "custom menu opened"
+        ],
+        "hint": "A right-click isn't a `click` event. Which React prop handles the context menu?",
+        "solution": "function Canvas() {\n  const ref = useRef(null);\n  useEffect(() => {\n    const ok = ref.current.dispatchEvent(new MouseEvent(\"contextmenu\", { bubbles: true, cancelable: true }));\n    console.log(ok ? \"browser menu opened\" : \"custom menu opened\");\n  }, []);\n  return <div ref={ref} onContextMenu={e => e.preventDefault()}>Right-click me</div>;\n}",
+        "explain": "`preventDefault()` only cancels the browser's reaction to the event it's called on. The browser menu comes from `contextmenu`, so it must be prevented in `onContextMenu`."
+      },
+      {
+        "lang": "react",
+        "title": "Locked checkbox",
+        "task": "This checkbox is locked: clicking it must not tick it. Log `checked: false`.",
+        "code": "function Locked() {\n  const ref = useRef(null);\n  useEffect(() => {\n    ref.current.click();\n    console.log(\"checked: \" + ref.current.checked);\n  }, []);\n  return <input type=\"checkbox\" ref={ref} onClick={e => e.stopPropagation()} />;\n}",
+        "expected": [
+          "checked: false"
+        ],
+        "hint": "Ticking the box is the browser's built-in reaction to a click. Which method stops built-in reactions?",
+        "solution": "function Locked() {\n  const ref = useRef(null);\n  useEffect(() => {\n    ref.current.click();\n    console.log(\"checked: \" + ref.current.checked);\n  }, []);\n  return <input type=\"checkbox\" ref={ref} onClick={e => e.preventDefault()} />;\n}",
+        "explain": "`stopPropagation` only stops the event travelling up to parents. Toggling the tick is a default behaviour, and only `preventDefault()` cancels it."
+      },
+      {
+        "lang": "react",
+        "title": "Still bubbles",
+        "task": "Right-clicking a row should open only the **row** menu (and not the browser's). Log just `row menu opened`.",
+        "code": "function Table() {\n  const ref = useRef(null);\n  useEffect(() => { ref.current.dispatchEvent(new MouseEvent(\"contextmenu\", { bubbles: true, cancelable: true })); }, []);\n  function openRowMenu(e) {\n    e.preventDefault();\n    console.log(\"row menu opened\");\n  }\n  return <div onContextMenu={() => console.log(\"table menu opened\")}><p ref={ref} onContextMenu={openRowMenu}>Row 1</p></div>;\n}",
+        "expected": [
+          "row menu opened"
+        ],
+        "hint": "`preventDefault()` handled the browser menu. What keeps the event from reaching the table?",
+        "solution": "function Table() {\n  const ref = useRef(null);\n  useEffect(() => { ref.current.dispatchEvent(new MouseEvent(\"contextmenu\", { bubbles: true, cancelable: true })); }, []);\n  function openRowMenu(e) {\n    e.preventDefault();\n    e.stopPropagation();\n    console.log(\"row menu opened\");\n  }\n  return <div onContextMenu={() => console.log(\"table menu opened\")}><p ref={ref} onContextMenu={openRowMenu}>Row 1</p></div>;\n}",
+        "explain": "`preventDefault()` only stops the browser's own reaction; the event still bubbles up to parents. Add `stopPropagation()` to keep it from reaching the table."
       }
     ],
     "watchOut": "`preventDefault()` only stops the browser's own reaction. Your handler still runs, and the event still bubbles up to parents.",
@@ -258,6 +334,44 @@
         "why": "The button's handler runs first and calls `onClose` itself. `stopPropagation` on the content only stops the click reaching the overlay."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Keep the modal open",
+        "task": "Clicking inside the modal's content must **not** close it. Log only `content clicked`.",
+        "code": "function Modal() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return (\n    <div onClick={() => console.log(\"overlay: close modal\")}>\n      <div ref={ref} onClick={() => console.log(\"content clicked\")}>Hello</div>\n    </div>\n  );\n}",
+        "expected": [
+          "content clicked"
+        ],
+        "hint": "After the content's handler runs, the click keeps travelling up. How do you stop it there?",
+        "solution": "function Modal() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return (\n    <div onClick={() => console.log(\"overlay: close modal\")}>\n      <div ref={ref} onClick={e => { e.stopPropagation(); console.log(\"content clicked\"); }}>Hello</div>\n    </div>\n  );\n}",
+        "explain": "Events bubble from the clicked element up through every parent, so the overlay heard the click too. `e.stopPropagation()` in the content stops it from going further."
+      },
+      {
+        "lang": "react",
+        "title": "Which item was it?",
+        "task": "The list handles clicks for all its items (event delegation). Clicking Coffee should log `picked 2`.",
+        "code": "function Menu() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handlePick(e) {\n    console.log(\"picked \" + e.currentTarget.dataset.id);\n  }\n  return <ul onClick={handlePick}><li data-id=\"1\">Tea</li><li ref={ref} data-id=\"2\">Coffee</li></ul>;\n}",
+        "expected": [
+          "picked 2"
+        ],
+        "hint": "`currentTarget` is the element whose handler is running. Which property is the element that was actually clicked?",
+        "solution": "function Menu() {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handlePick(e) {\n    console.log(\"picked \" + e.target.dataset.id);\n  }\n  return <ul onClick={handlePick}><li data-id=\"1\">Tea</li><li ref={ref} data-id=\"2\">Coffee</li></ul>;\n}",
+        "explain": "With delegation one parent handler serves every child, because clicks bubble up. `e.target` is where the click started (the `<li>`); `e.currentTarget` is the `<ul>` that's handling it."
+      },
+      {
+        "lang": "react",
+        "title": "The close button closes",
+        "task": "Content clicks are stopped from reaching the overlay, but the **Close** button must still close the modal: log `modal closed`.",
+        "code": "function Modal() {\n  const ref = useRef(null);\n  const onClose = () => console.log(\"modal closed\");\n  useEffect(() => ref.current.click(), []);\n  return <div onClick={onClose}>\n    <div onClick={e => e.stopPropagation()}>\n      <button ref={ref}>Close</button>\n    </div>\n  </div>;\n}",
+        "expected": [
+          "modal closed"
+        ],
+        "hint": "The button's click bubbles into the content, which stops it. Who's left to call `onClose`?",
+        "solution": "function Modal() {\n  const ref = useRef(null);\n  const onClose = () => console.log(\"modal closed\");\n  useEffect(() => ref.current.click(), []);\n  return <div onClick={onClose}>\n    <div onClick={e => e.stopPropagation()}>\n      <button ref={ref} onClick={onClose}>Close</button>\n    </div>\n  </div>;\n}",
+        "explain": "The button's own handler runs first, then the click bubbles to the content, where `stopPropagation()` ends it. So anything inside the content that should close the modal needs its own handler."
+      }
+    ],
     "context": [
       {
         "term": "Ancestor",
@@ -345,6 +459,46 @@
         "why": "React waits until the handler has finished, then re-renders once with all the updates applied."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Not updated yet",
+        "task": "One click adds 1 to the count and logs the **new** count: `saving count 1`.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick() {\n    setCount(count + 1);\n    console.log(\"saving count \" + count);\n  }\n  return <button ref={ref} onClick={handleClick}>{count}</button>;\n}",
+        "expected": [
+          "saving count 1"
+        ],
+        "hint": "The re-render happens after the handler finishes. Until then, what is `count`?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick() {\n    const next = count + 1;\n    setCount(next);\n    console.log(\"saving count \" + next);\n  }\n  return <button ref={ref} onClick={handleClick}>{count}</button>;\n}",
+        "explain": "A setter schedules a re-render after the handler completes; it doesn't change `count` on the next line. Work out the new value once and use it for both."
+      },
+      {
+        "lang": "react",
+        "title": "Use the setter",
+        "task": "One click turns the toggle on. Log `OFF`, then `ON`.",
+        "code": "function Toggle() {\n  let [on, setOn] = useState(false);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  console.log(on ? \"ON\" : \"OFF\");\n  return <button ref={ref} onClick={() => { on = !on; }}>Toggle</button>;\n}",
+        "expected": [
+          "OFF",
+          "ON"
+        ],
+        "hint": "Changing the variable doesn't tell React anything. What makes a component re-render?",
+        "solution": "function Toggle() {\n  const [on, setOn] = useState(false);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  console.log(on ? \"ON\" : \"OFF\");\n  return <button ref={ref} onClick={() => setOn(prev => !prev)}>Toggle</button>;\n}",
+        "explain": "Only the state setter stores a new value and triggers a re-render. The updater `prev => !prev` flips whatever the latest value is."
+      },
+      {
+        "lang": "react",
+        "title": "A new object, please",
+        "task": "Clicking Save sets the user's name. Log `name: ?`, then `name: Ana`.",
+        "code": "function Profile() {\n  const [user, setUser] = useState({ name: \"?\", age: 30 });\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick() { user.name = \"Ana\"; setUser(user); }\n  console.log(\"name: \" + user.name);\n  return <button ref={ref} onClick={handleClick}>Save</button>;\n}",
+        "expected": [
+          "name: ?",
+          "name: Ana"
+        ],
+        "hint": "React compares the old and new state. If you hand it the very same object, does it think anything changed?",
+        "solution": "function Profile() {\n  const [user, setUser] = useState({ name: \"?\", age: 30 });\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function handleClick() { setUser({ ...user, name: \"Ana\" }); }\n  console.log(\"name: \" + user.name);\n  return <button ref={ref} onClick={handleClick}>Save</button>;\n}",
+        "explain": "Setting state to the same object reference is treated as \"no change\", so React skips the re-render. Copy it with `{ ...user, name: \"Ana\" }` to get a new object."
+      }
+    ],
     "context": [
       {
         "term": "Updater function (`prev => !prev`)",
@@ -426,6 +580,46 @@
         "why": "Passing handlers as props lets the parent decide what happens, while the child just wires it to the button."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Pass it, don't call it",
+        "task": "The button should be ready **before** it's clicked: log `button ready`, then `clicked!`.",
+        "code": "function Button({ onClick, children }) {\n  const ref = useRef(null);\n  useEffect(() => { console.log(\"button ready\"); ref.current.click(); }, []);\n  return <button ref={ref} onClick={onClick}>{children}</button>;\n}\nfunction App() {\n  function handleClick() { console.log(\"clicked!\"); }\n  return <Button onClick={handleClick()}>Click</Button>;\n}",
+        "expected": [
+          "button ready",
+          "clicked!"
+        ],
+        "hint": "`clicked!` appears before the button is even ready. When do the brackets in `handleClick()` run it?",
+        "solution": "function Button({ onClick, children }) {\n  const ref = useRef(null);\n  useEffect(() => { console.log(\"button ready\"); ref.current.click(); }, []);\n  return <button ref={ref} onClick={onClick}>{children}</button>;\n}\nfunction App() {\n  function handleClick() { console.log(\"clicked!\"); }\n  return <Button onClick={handleClick}>Click</Button>;\n}",
+        "explain": "`handleClick()` runs during render and passes its return value (`undefined`), so the real click did nothing. Pass the function itself and React calls it on click."
+      },
+      {
+        "lang": "react",
+        "title": "Too many re-renders",
+        "task": "Clicking +1 once should log `count: 0`, then `count: 1`.",
+        "code": "function Button({ onPress, label }) {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return <button ref={ref} onClick={onPress}>{label}</button>;\n}\nfunction App() {\n  const [count, setCount] = useState(0);\n  console.log(\"count: \" + count);\n  return <Button onPress={setCount(count + 1)} label=\"+1\" />;\n}",
+        "expected": [
+          "count: 0",
+          "count: 1"
+        ],
+        "hint": "`setCount(...)` runs while rendering, which renders again, which runs it again... How do you hand over \"do this later\"?",
+        "solution": "function Button({ onPress, label }) {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return <button ref={ref} onClick={onPress}>{label}</button>;\n}\nfunction App() {\n  const [count, setCount] = useState(0);\n  console.log(\"count: \" + count);\n  return <Button onPress={() => setCount(count + 1)} label=\"+1\" />;\n}",
+        "explain": "Calling a setter during render triggers another render, which calls it again, until React stops with \"Too many re-renders\". Wrap it in an arrow function so it only runs on click."
+      },
+      {
+        "lang": "react",
+        "title": "Match the prop name",
+        "task": "The parent passes its save logic down as `onSave`. Clicking the button should log `saved!`. Keep the parent as it is.",
+        "code": "function SaveButton({ onClick }) {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return <button ref={ref} onClick={onClick}>Save</button>;\n}\nfunction App() {\n  const handleSave = () => console.log(\"saved!\");\n  return <SaveButton onSave={handleSave} />;\n}",
+        "expected": [
+          "saved!"
+        ],
+        "hint": "Which prop name does the parent use, and which one does the child read?",
+        "solution": "function SaveButton({ onSave }) {\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  return <button ref={ref} onClick={onSave}>Save</button>;\n}\nfunction App() {\n  const handleSave = () => console.log(\"saved!\");\n  return <SaveButton onSave={handleSave} />;\n}",
+        "explain": "A handler prop is an ordinary prop: the child must read the same name the parent passes. Naming it `onSave` says what it's for; the child wires it to the button's `onClick`."
+      }
+    ],
     "watchOut": "No error at first: `handleClick()` runs during every render, and the button gets `undefined`, so clicking does nothing.",
     "context": [
       {
@@ -501,6 +695,45 @@
         ],
         "correct": 3,
         "why": "`defaultValue` sets the starting text and lets the browser own it after. Using `value` without `onChange` freezes the box."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Let the user type",
+        "task": "The box starts with `Ana`, the user can type in it freely, and the code reads it when needed. Log `name: Ana` with no warnings.",
+        "code": "function NameForm() {\n  const inputRef = useRef(null);\n  useEffect(() => console.log(\"name: \" + inputRef.current.value), []);\n  return <input ref={inputRef} value=\"Ana\" />;\n}",
+        "expected": [
+          "name: Ana"
+        ],
+        "hint": "React warns that this box is read-only. For a box the DOM owns, which prop sets only the starting text?",
+        "solution": "function NameForm() {\n  const inputRef = useRef(null);\n  useEffect(() => console.log(\"name: \" + inputRef.current.value), []);\n  return <input ref={inputRef} defaultValue=\"Ana\" />;\n}",
+        "explain": "`value` without `onChange` freezes the box and React warns. For an uncontrolled input use `defaultValue`: it only sets the start, and the DOM owns the value after that."
+      },
+      {
+        "lang": "react",
+        "title": "Read the DOM value",
+        "task": "This uncontrolled input is read when Save is clicked. Log `saved: Ana`.",
+        "code": "function NameForm() {\n  const inputRef = useRef(null);\n  const btnRef = useRef(null);\n  useEffect(() => btnRef.current.click(), []);\n  const handleSave = () => console.log(\"saved: \" + inputRef.value);\n  return <><input ref={inputRef} defaultValue=\"Ana\" /><button ref={btnRef} onClick={handleSave}>Save</button></>;\n}",
+        "expected": [
+          "saved: Ana"
+        ],
+        "hint": "A ref is a box. Where inside it does React put the input element?",
+        "solution": "function NameForm() {\n  const inputRef = useRef(null);\n  const btnRef = useRef(null);\n  useEffect(() => btnRef.current.click(), []);\n  const handleSave = () => console.log(\"saved: \" + inputRef.current.value);\n  return <><input ref={inputRef} defaultValue=\"Ana\" /><button ref={btnRef} onClick={handleSave}>Save</button></>;\n}",
+        "explain": "With an uncontrolled input React doesn't track the value; you read it from the DOM on demand. The element lives in `inputRef.current`."
+      },
+      {
+        "lang": "react",
+        "title": "State owns the value",
+        "task": "The name state changes to Ben. The box must follow the state: log `box shows: Ana`, then `box shows: Ben`.",
+        "code": "function NameForm() {\n  const [name, setName] = useState(\"Ana\");\n  const ref = useRef(null);\n  useEffect(() => setName(\"Ben\"), []);\n  useEffect(() => console.log(\"box shows: \" + ref.current.value), [name]);\n  return <input ref={ref} defaultValue={name} onChange={e => setName(e.target.value)} />;\n}",
+        "expected": [
+          "box shows: Ana",
+          "box shows: Ben"
+        ],
+        "hint": "`defaultValue` is only used once. Which prop makes the box always show the state?",
+        "solution": "function NameForm() {\n  const [name, setName] = useState(\"Ana\");\n  const ref = useRef(null);\n  useEffect(() => setName(\"Ben\"), []);\n  useEffect(() => console.log(\"box shows: \" + ref.current.value), [name]);\n  return <input ref={ref} value={name} onChange={e => setName(e.target.value)} />;\n}",
+        "explain": "In a controlled input, state drives the box through `value`, and `onChange` feeds every keystroke back into state. `defaultValue` only sets the first text, so later state changes were ignored."
       }
     ],
     "watchOut": "For uncontrolled inputs use `defaultValue`. Using `value` without `onChange` freezes the box so the user can't type.",

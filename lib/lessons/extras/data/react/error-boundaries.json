@@ -91,6 +91,44 @@
         "why": "A boundary around the widget isolates the crash to that part of the page and shows a fallback, while the rest keeps working."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Let the children through",
+        "task": "When nothing goes wrong, the boundary should just show what's inside it, so `Chart` renders and logs `Chart drawn`.",
+        "code": "class ErrorBoundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() {\n    if (this.state.hasError) return <h1>Something went wrong.</h1>;\n    return null;\n  }\n}\nfunction Chart() { console.log(\"Chart drawn\"); return <svg />; }\nfunction App() { return <ErrorBoundary><Chart /></ErrorBoundary>; }",
+        "expected": [
+          "Chart drawn"
+        ],
+        "hint": "Without an error, what should `render` give back? The wrapped components arrive as a prop.",
+        "solution": "class ErrorBoundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() {\n    if (this.state.hasError) return <h1>Something went wrong.</h1>;\n    return this.props.children;\n  }\n}\nfunction Chart() { console.log(\"Chart drawn\"); return <svg />; }\nfunction App() { return <ErrorBoundary><Chart /></ErrorBoundary>; }",
+        "explain": "A boundary is a wrapper: it shows the fallback only after an error and otherwise renders `this.props.children`. Returning `null` hid the whole subtree."
+      },
+      {
+        "lang": "react",
+        "title": "Call super first",
+        "task": "The boundary's constructor sets up its state. The page inside should render and log `page shown`.",
+        "code": "class ErrorBoundary extends Component {\n  constructor(props) {\n    this.state = { hasError: false };\n  }\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() { return this.state.hasError ? <h1>Oops</h1> : this.props.children; }\n}\nfunction Page() { console.log(\"page shown\"); return <p>Hi</p>; }\nfunction App() { return <ErrorBoundary><Page /></ErrorBoundary>; }",
+        "expected": [
+          "page shown"
+        ],
+        "hint": "In a class that extends another, what has to happen before you can touch `this`?",
+        "solution": "class ErrorBoundary extends Component {\n  constructor(props) {\n    super(props);\n    this.state = { hasError: false };\n  }\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() { return this.state.hasError ? <h1>Oops</h1> : this.props.children; }\n}\nfunction Page() { console.log(\"page shown\"); return <p>Hi</p>; }\nfunction App() { return <ErrorBoundary><Page /></ErrorBoundary>; }",
+        "explain": "Error boundaries are class components, and a class constructor must call `super(props)` before using `this`. Otherwise the boundary itself crashes, and a boundary can't catch its own errors."
+      },
+      {
+        "lang": "react",
+        "title": "Only classes can do it",
+        "task": "The boundary should wrap the page, which logs `page shown`.",
+        "code": "class ErrorBoundary {\n  state = { hasError: false };\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() { return this.state.hasError ? <h1>Oops</h1> : this.props.children; }\n}\nfunction Page() { console.log(\"page shown\"); return <p>Hi</p>; }\nfunction App() { return <ErrorBoundary><Page /></ErrorBoundary>; }",
+        "expected": [
+          "page shown"
+        ],
+        "hint": "React only treats a class as a component if it builds on React's base class. What's missing from the first line?",
+        "solution": "class ErrorBoundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() { return this.state.hasError ? <h1>Oops</h1> : this.props.children; }\n}\nfunction Page() { console.log(\"page shown\"); return <p>Hi</p>; }\nfunction App() { return <ErrorBoundary><Page /></ErrorBoundary>; }",
+        "explain": "Error boundaries must be class components that extend `Component` (there's no hook version). Without `extends`, React tried to call the class like a function and failed."
+      }
+    ],
     "context": [
       {
         "term": "Class component",
@@ -175,6 +213,44 @@
         ],
         "correct": 0,
         "why": "The component stack shows the chain of components where the error happened, which is useful to log and debug."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Make it static",
+        "task": "Check the boundary's error method directly: calling it on the class should log `{ hasError: true, message: \"Chart failed\" }`.",
+        "code": "class Boundary extends Component {\n  state = { hasError: false };\n  getDerivedStateFromError(error) {\n    return { hasError: true, message: error.message };\n  }\n  render() { return this.state.hasError ? <p>{this.state.message}</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"Chart failed\")));",
+        "expected": [
+          "{ hasError: true, message: \"Chart failed\" }"
+        ],
+        "hint": "React calls this method on the class itself, not on an instance. Which keyword puts a method on the class?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) {\n    return { hasError: true, message: error.message };\n  }\n  render() { return this.state.hasError ? <p>{this.state.message}</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"Chart failed\")));",
+        "explain": "`getDerivedStateFromError` must be `static`: React calls it on the class during rendering. As an instance method React ignores it (and warns), so the fallback would never show."
+      },
+      {
+        "lang": "react",
+        "title": "Return, don't set",
+        "task": "Calling the error method should hand back the new state: log `{ hasError: true }`.",
+        "code": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) {\n    this.setState({ hasError: true });\n  }\n  render() { return this.state.hasError ? <p>Oops</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"boom\")));",
+        "expected": [
+          "{ hasError: true }"
+        ],
+        "hint": "A static method has no instance, so there's no `this.setState`. How does it give React the new state?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) {\n    return { hasError: true };\n  }\n  render() { return this.state.hasError ? <p>Oops</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"boom\")));",
+        "explain": "`getDerivedStateFromError` runs during rendering and works by **returning** the new state; React merges it in and renders the fallback."
+      },
+      {
+        "lang": "react",
+        "title": "Log in componentDidCatch",
+        "task": "React may call the render-phase method more than once (simulated below), but the error should be logged only **once**: `Logged: Chart failed`.",
+        "code": "class Boundary extends Component {\n  static getDerivedStateFromError(error) { console.log(\"Logged: \" + error.message); return { hasError: true }; }\n  componentDidCatch(error) {}\n  render() { return this.props.children; }\n}\nconst err = new Error(\"Chart failed\");\nBoundary.getDerivedStateFromError(err); // render phase: may run\nBoundary.getDerivedStateFromError(err); // more than once\nnew Boundary({}).componentDidCatch(err); // commit phase: once",
+        "expected": [
+          "Logged: Chart failed"
+        ],
+        "hint": "One of these methods is for state, the other for side effects like logging. Which runs once, after the page updates?",
+        "solution": "class Boundary extends Component {\n  static getDerivedStateFromError(error) { return { hasError: true }; }\n  componentDidCatch(error) { console.log(\"Logged: \" + error.message); }\n  render() { return this.props.children; }\n}\nconst err = new Error(\"Chart failed\");\nBoundary.getDerivedStateFromError(err); // render phase: may run\nBoundary.getDerivedStateFromError(err); // more than once\nnew Boundary({}).componentDidCatch(err); // commit phase: once",
+        "explain": "`getDerivedStateFromError` should only return state; it runs during rendering, which React may repeat. Side effects like logging belong in `componentDidCatch`, which runs once after the commit."
       }
     ],
     "watchOut": "Don't log or call APIs from `getDerivedStateFromError`. It runs during rendering and should only return new state.",
@@ -263,6 +339,47 @@
         ],
         "correct": 2,
         "why": "Server-side rendering errors are on the lesson's list of things boundaries don't catch. The other three are caught."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Catch it in the handler",
+        "task": "Clicking Save throws, and an error boundary wouldn't catch it. Catch it yourself and store the message: log `No error`, then `Shown: Disk full`.",
+        "code": "function save() { throw new Error(\"Disk full\"); }\nfunction SaveButton() {\n  const [error, setError] = useState(null);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  console.log(error ? \"Shown: \" + error : \"No error\");\n  return <button ref={ref} onClick={() => save()}>Save</button>;\n}",
+        "expected": [
+          "No error",
+          "Shown: Disk full"
+        ],
+        "hint": "Errors in event handlers skip boundaries. Wrap the risky call and put the message into state.",
+        "solution": "function save() { throw new Error(\"Disk full\"); }\nfunction SaveButton() {\n  const [error, setError] = useState(null);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  console.log(error ? \"Shown: \" + error : \"No error\");\n  return <button ref={ref} onClick={() => { try { save(); } catch (e) { setError(e.message); } }}>Save</button>;\n}",
+        "explain": "Boundaries only catch errors while rendering. A click handler runs later, outside rendering, so you handle it with `try/catch` and show the error through state."
+      },
+      {
+        "lang": "react",
+        "title": "Try inside the timer",
+        "task": "Loading runs in a `setTimeout` and fails. Show the error: log `loading`, then `Network down`.",
+        "code": "function loadData() { throw new Error(\"Network down\"); }\nfunction Widget() {\n  const [error, setError] = useState(null);\n  useEffect(() => {\n    try {\n      setTimeout(() => loadData(), 10);\n    } catch (e) { setError(e.message); }\n  }, []);\n  console.log(error || \"loading\");\n}",
+        "expected": [
+          "loading",
+          "Network down"
+        ],
+        "hint": "By the time the timer fires, the `try` block has long finished. Where must the `try` be to catch it?",
+        "solution": "function loadData() { throw new Error(\"Network down\"); }\nfunction Widget() {\n  const [error, setError] = useState(null);\n  useEffect(() => {\n    setTimeout(() => {\n      try { loadData(); } catch (e) { setError(e.message); }\n    }, 10);\n  }, []);\n  console.log(error || \"loading\");\n}",
+        "explain": "Delayed code runs later on its own, outside the `try` around `setTimeout`, and outside any boundary too. Put the `try/catch` inside the callback that actually runs the code."
+      },
+      {
+        "lang": "react",
+        "title": "Don't swallow it",
+        "task": "Saving fails. The user must see it: log `Ready`, then `Couldn't save: Disk full`.",
+        "code": "function save() { throw new Error(\"Disk full\"); }\nfunction SaveButton() {\n  const [error, setError] = useState(null);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  const handleClick = () => { try { save(); } catch (e) {} };\n  console.log(error ? \"Couldn't save: \" + error : \"Ready\");\n  return <button ref={ref} onClick={handleClick}>Save</button>;\n}",
+        "expected": [
+          "Ready",
+          "Couldn't save: Disk full"
+        ],
+        "hint": "The error is caught... and then what happens to it?",
+        "solution": "function save() { throw new Error(\"Disk full\"); }\nfunction SaveButton() {\n  const [error, setError] = useState(null);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  const handleClick = () => { try { save(); } catch (e) { setError(e.message); } };\n  console.log(error ? \"Couldn't save: \" + error : \"Ready\");\n  return <button ref={ref} onClick={handleClick}>Save</button>;\n}",
+        "explain": "Since boundaries don't see handler errors, catching is only half the job: store the error in state so the component can render a message instead of failing silently."
       }
     ],
     "watchOut": "A boundary can't catch its own errors — only errors from components inside it. Put another boundary around it if needed.",

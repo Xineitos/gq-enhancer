@@ -90,6 +90,47 @@
         "why": "All three calls read `likes` as 10 from this render, so each asks for 11. The result is 11."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Two clicks' worth",
+        "task": "One click of **+2** should add 2: log `count: 0`, then `count: 2`. Keep two separate `setCount` calls.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function addTwo() { setCount(count + 1); setCount(count + 1); }\n  console.log(\"count: \" + count);\n  return <button ref={ref} onClick={addTwo}>+2</button>;\n}",
+        "expected": [
+          "count: 0",
+          "count: 2"
+        ],
+        "hint": "Both lines read `count` from the same render. What value do they both see?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => ref.current.click(), []);\n  function addTwo() { setCount(c => c + 1); setCount(c => c + 1); }\n  console.log(\"count: \" + count);\n  return <button ref={ref} onClick={addTwo}>+2</button>;\n}",
+        "explain": "Inside one handler `count` is a fixed snapshot (0), so both calls asked for 1. The updater form gets the latest queued value each time, so the two updates add up."
+      },
+      {
+        "lang": "react",
+        "title": "Level up check",
+        "task": "Answering right adds 10 points to the 5 you have. At 15 or more, log `Level up! 15`.",
+        "code": "function Quiz() {\n  const [score, setScore] = useState(5);\n  function answerRight() {\n    setScore(score + 10);\n    if (score >= 15) console.log(\"Level up! \" + score);\n  }\n  useEffect(() => answerRight(), []);\n}",
+        "expected": [
+          "Level up! 15"
+        ],
+        "hint": "Right after `setScore`, is `score` already 15?",
+        "solution": "function Quiz() {\n  const [score, setScore] = useState(5);\n  function answerRight() {\n    const next = score + 10;\n    setScore(next);\n    if (next >= 15) console.log(\"Level up! \" + next);\n  }\n  useEffect(() => answerRight(), []);\n}",
+        "explain": "Calling the setter doesn't change `score` straight away; the very next line still sees the old 5. Work out the new value once and use it for the check."
+      },
+      {
+        "lang": "react",
+        "title": "Don't overwrite newer data",
+        "task": "A slow save adds 1 item, while a quick update sets the cart to 5 first. The end result should be 6: log `items: 0`, `items: 5`, `items: 6`.",
+        "code": "function Cart() {\n  const [items, setItems] = useState(0);\n  async function addLater() {\n    await new Promise((r) => setTimeout(r, 20));\n    setItems(items + 1);\n  }\n  useEffect(() => { addLater(); setItems(5); }, []);\n  console.log(\"items: \" + items);\n}",
+        "expected": [
+          "items: 0",
+          "items: 5",
+          "items: 6"
+        ],
+        "hint": "`addLater` remembers `items` from the render it started in. What was it back then?",
+        "solution": "function Cart() {\n  const [items, setItems] = useState(0);\n  async function addLater() {\n    await new Promise((r) => setTimeout(r, 20));\n    setItems(prev => prev + 1);\n  }\n  useEffect(() => { addLater(); setItems(5); }, []);\n  console.log(\"items: \" + items);\n}",
+        "explain": "After the `await`, `items` is still the old 0, so `items + 1` wiped out the 5. The updater receives the current value at the moment it runs."
+      }
+    ],
     "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
     "context": [
       {
@@ -165,6 +206,47 @@
         ],
         "correct": 0,
         "why": "React passes each updater the latest queued state, so the second call builds on the first instead of the old value."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Use what you're given",
+        "task": "`addThree` should add 3: log `count: 0`, then `count: 3`. Keep the three updater calls.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  function addThree() {\n    setCount(prev => count + 1);\n    setCount(prev => count + 1);\n    setCount(prev => count + 1);\n  }\n  useEffect(() => addThree(), []);\n  console.log(\"count: \" + count);\n}",
+        "expected": [
+          "count: 0",
+          "count: 3"
+        ],
+        "hint": "Each updater receives the latest value as `prev`. Is it using it?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  function addThree() {\n    setCount(prev => prev + 1);\n    setCount(prev => prev + 1);\n    setCount(prev => prev + 1);\n  }\n  useEffect(() => addThree(), []);\n  console.log(\"count: \" + count);\n}",
+        "explain": "Passing a function is only half of it: the result must be built from `prev`. Using `count` inside still reads the stale snapshot, so all three gave 1."
+      },
+      {
+        "lang": "react",
+        "title": "Return the new value",
+        "task": "One like should be added: log `likes: 0`, then `likes: 1`.",
+        "code": "function Likes() {\n  const [likes, setLikes] = useState(0);\n  useEffect(() => setLikes(prev => prev++), []);\n  console.log(\"likes: \" + likes);\n}",
+        "expected": [
+          "likes: 0",
+          "likes: 1"
+        ],
+        "hint": "What does `prev++` give back: the old value or the new one?",
+        "solution": "function Likes() {\n  const [likes, setLikes] = useState(0);\n  useEffect(() => setLikes(prev => prev + 1), []);\n  console.log(\"likes: \" + likes);\n}",
+        "explain": "React uses whatever the updater **returns**. `prev++` returns the old value, so nothing changed and React skipped the re-render. Return `prev + 1`."
+      },
+      {
+        "lang": "react",
+        "title": "Queue them all",
+        "task": "Finishing a level gives +1, then a +5 time bonus. Log `score: 0`, then `score: 6`.",
+        "code": "function Score() {\n  const [score, setScore] = useState(0);\n  function finishLevel() {\n    setScore(prev => prev + 1);\n    setScore(score + 5);\n  }\n  useEffect(() => finishLevel(), []);\n  console.log(\"score: \" + score);\n}",
+        "expected": [
+          "score: 0",
+          "score: 6"
+        ],
+        "hint": "A plain value replaces whatever was queued before it. What value does `score + 5` work out to?",
+        "solution": "function Score() {\n  const [score, setScore] = useState(0);\n  function finishLevel() {\n    setScore(prev => prev + 1);\n    setScore(prev => prev + 5);\n  }\n  useEffect(() => finishLevel(), []);\n  console.log(\"score: \" + score);\n}",
+        "explain": "React applies queued updates in order: an updater builds on the previous result, but a plain value (`0 + 5`) simply replaces it, losing the +1."
       }
     ],
     "context": [
@@ -243,6 +325,49 @@
         "why": "If the new state doesn't come from the old state, there's nothing stale to read, so a plain value works."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Add both items",
+        "task": "Two items are added in one go. Log `cart: []`, then `cart: [apple, pear]`.",
+        "code": "function Cart() {\n  const [cart, setCart] = useState([]);\n  function addItem(item) {\n    setCart([...cart, item]);\n  }\n  useEffect(() => { addItem(\"apple\"); addItem(\"pear\"); }, []);\n  console.log(\"cart: [\" + cart.join(\", \") + \"]\");\n}",
+        "expected": [
+          "cart: []",
+          "cart: [apple, pear]"
+        ],
+        "hint": "Both calls copy the same old `cart`. How can each one build on the latest list?",
+        "solution": "function Cart() {\n  const [cart, setCart] = useState([]);\n  function addItem(item) {\n    setCart(prev => [...prev, item]);\n  }\n  useEffect(() => { addItem(\"apple\"); addItem(\"pear\"); }, []);\n  console.log(\"cart: [\" + cart.join(\", \") + \"]\");\n}",
+        "explain": "When several updates happen together, each spread of the stale `cart` starts from `[]`, so the last one wins. `prev => [...prev, item]` builds on the queued list."
+      },
+      {
+        "lang": "react",
+        "title": "Listener set up once",
+        "task": "The key listener is added once (`[]`) and two keys are pressed. Log `presses: 0`, `presses: 1`, `presses: 2`. Keep the `[]`.",
+        "code": "function KeyCounter() {\n  const [presses, setPresses] = useState(0);\n  useEffect(() => {\n    const onKey = () => setPresses(presses + 1);\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  console.log(\"presses: \" + presses);\n}\n[10, 60].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event(\"keydown\")), ms));",
+        "expected": [
+          "presses: 0",
+          "presses: 1",
+          "presses: 2"
+        ],
+        "hint": "The listener was created in the first render. Which `presses` does it remember forever?",
+        "solution": "function KeyCounter() {\n  const [presses, setPresses] = useState(0);\n  useEffect(() => {\n    const onKey = () => setPresses(p => p + 1);\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  console.log(\"presses: \" + presses);\n}\n[10, 60].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event(\"keydown\")), ms));",
+        "explain": "An effect with `[]` keeps the values from the first render, so `presses + 1` was always `0 + 1`. The updater doesn't need the remembered value at all."
+      },
+      {
+        "lang": "react",
+        "title": "Every delayed like counts",
+        "task": "Two likes arrive a moment apart. Log `likes: 0`, `likes: 1`, `likes: 2`.",
+        "code": "function Likes() {\n  const [likes, setLikes] = useState(0);\n  useEffect(() => {\n    setTimeout(() => setLikes(likes + 1), 10);\n    setTimeout(() => setLikes(likes + 1), 60);\n  }, []);\n  console.log(\"likes: \" + likes);\n}",
+        "expected": [
+          "likes: 0",
+          "likes: 1",
+          "likes: 2"
+        ],
+        "hint": "Both timers were set up during the first render. What is `likes` inside them?",
+        "solution": "function Likes() {\n  const [likes, setLikes] = useState(0);\n  useEffect(() => {\n    setTimeout(() => setLikes(prev => prev + 1), 10);\n    setTimeout(() => setLikes(prev => prev + 1), 60);\n  }, []);\n  console.log(\"likes: \" + likes);\n}",
+        "explain": "Delayed callbacks keep the values from when they were created, even if renders happened in between. The second timer still saw 0. With the updater each one starts from the current count."
+      }
+    ],
     "context": [
       {
         "term": "`async` / `await`",
@@ -316,6 +441,46 @@
         ],
         "correct": 2,
         "why": "The lazy initializer runs once, when the component first appears. Later renders don't call it again."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Read storage once",
+        "task": "The theme is loaded from storage when the component first appears, then changed. Storage should be read only **once**.",
+        "code": "function loadTheme() {\n  console.log(\"reading storage\");\n  return \"dark\";\n}\nfunction Settings() {\n  const [theme, setTheme] = useState(loadTheme());\n  useEffect(() => setTheme(\"light\"), []);\n  console.log(\"theme: \" + theme);\n}",
+        "expected": [
+          "reading storage",
+          "theme: dark",
+          "theme: light"
+        ],
+        "hint": "`loadTheme()` with brackets runs on every render before `useState` even sees it. How do you hand over the work instead of its result?",
+        "solution": "function loadTheme() {\n  console.log(\"reading storage\");\n  return \"dark\";\n}\nfunction Settings() {\n  const [theme, setTheme] = useState(() => loadTheme());\n  useEffect(() => setTheme(\"light\"), []);\n  console.log(\"theme: \" + theme);\n}",
+        "explain": "`useState(loadTheme())` calls `loadTheme` every render and then ignores the result. With `() => loadTheme()` (or just `loadTheme`), React calls it only on the first render."
+      },
+      {
+        "lang": "react",
+        "title": "Return from the initializer",
+        "task": "The lazy initializer reads the saved theme. Log `theme: dark`.",
+        "code": "function loadTheme() { return \"dark\"; }\nfunction Settings() {\n  const [theme] = useState(() => { loadTheme(); });\n  console.log(\"theme: \" + theme);\n}",
+        "expected": [
+          "theme: dark"
+        ],
+        "hint": "An arrow function with `{ }` gives back nothing unless it says so.",
+        "solution": "function loadTheme() { return \"dark\"; }\nfunction Settings() {\n  const [theme] = useState(() => loadTheme());\n  console.log(\"theme: \" + theme);\n}",
+        "explain": "React uses the initializer's **return value** as the first state. With braces and no `return`, the state started as `undefined`."
+      },
+      {
+        "lang": "react",
+        "title": "Storing a function",
+        "task": "`format` should be the `shout` function itself, kept in state. Log `HI!`.",
+        "code": "function shout(text) { return text.toUpperCase() + \"!\"; }\nfunction Echo() {\n  const [format] = useState(shout);\n  console.log(format(\"hi\"));\n}",
+        "expected": [
+          "HI!"
+        ],
+        "hint": "When `useState` gets a function, it calls it to work out the first state. What do you wrap it in so the function itself is the state?",
+        "solution": "function shout(text) { return text.toUpperCase() + \"!\"; }\nfunction Echo() {\n  const [format] = useState(() => shout);\n  console.log(format(\"hi\"));\n}",
+        "explain": "Any function passed to `useState` is treated as a lazy initializer and called once with no arguments, so `shout()` crashed. `() => shout` returns the function, so the function becomes the state."
       }
     ],
     "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",

@@ -95,6 +95,46 @@
         "why": "A custom hook is just a function call inside the component. It shares logic without adding or moving components."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Hand it back",
+        "task": "`useCounter(10)` should give `Counter` the count and an `increment` function. Log `count: 10`, then `count: 11`.",
+        "code": "function useCounter(start) {\n  const [count, setCount] = useState(start);\n  const increment = () => setCount(c => c + 1);\n}\nfunction Counter() {\n  const { count, increment } = useCounter(10);\n  useEffect(() => increment(), []);\n  console.log(\"count: \" + count);\n}",
+        "expected": [
+          "count: 10",
+          "count: 11"
+        ],
+        "hint": "A custom hook is just a function. What does a function give back if it never says `return`?",
+        "solution": "function useCounter(start) {\n  const [count, setCount] = useState(start);\n  const increment = () => setCount(c => c + 1);\n  return { count, increment };\n}\nfunction Counter() {\n  const { count, increment } = useCounter(10);\n  useEffect(() => increment(), []);\n  console.log(\"count: \" + count);\n}",
+        "explain": "A custom hook shares logic by returning what the component needs. Without a `return` it gives back `undefined`, and destructuring that crashes."
+      },
+      {
+        "lang": "react",
+        "title": "Unpack it the right way",
+        "task": "`useToggle` returns the value and a toggle function. `Lamp` should log `off`, then `on`. Don't change the hook.",
+        "code": "function useToggle(initial) {\n  const [on, setOn] = useState(initial);\n  return [on, () => setOn(o => !o)];\n}\nfunction Lamp() {\n  const { on, toggle } = useToggle(false);\n  useEffect(() => toggle(), []);\n  console.log(on ? \"on\" : \"off\");\n}",
+        "expected": [
+          "off",
+          "on"
+        ],
+        "hint": "Look at the shape the hook returns. Is it an object or an array?",
+        "solution": "function useToggle(initial) {\n  const [on, setOn] = useState(initial);\n  return [on, () => setOn(o => !o)];\n}\nfunction Lamp() {\n  const [on, toggle] = useToggle(false);\n  useEffect(() => toggle(), []);\n  console.log(on ? \"on\" : \"off\");\n}",
+        "explain": "A custom hook can return anything; the caller must unpack it the same way. An array is unpacked by position with `[ ]`, just like `useState`."
+      },
+      {
+        "lang": "react",
+        "title": "Use the starting value",
+        "task": "`useCounter(10)` should start the count at 10: log `count: 10`.",
+        "code": "function useCounter(initialValue = 0) {\n  const [count, setCount] = useState(0);\n  const reset = () => setCount(initialValue);\n  return { count, reset };\n}\nfunction Counter() {\n  const { count } = useCounter(10);\n  console.log(\"count: \" + count);\n}",
+        "expected": [
+          "count: 10"
+        ],
+        "hint": "The hook receives `initialValue`. Where does it actually start the state?",
+        "solution": "function useCounter(initialValue = 0) {\n  const [count, setCount] = useState(initialValue);\n  const reset = () => setCount(initialValue);\n  return { count, reset };\n}\nfunction Counter() {\n  const { count } = useCounter(10);\n  console.log(\"count: \" + count);\n}",
+        "explain": "A custom hook is an ordinary function: its arguments only matter where you use them. Pass `initialValue` into `useState` so each caller picks its own start."
+      }
+    ],
     "context": [
       {
         "term": "Hook",
@@ -179,6 +219,47 @@
         ],
         "correct": 0,
         "why": "Each call has its own isolated state. To keep them in sync, the theme must live in a shared parent or a Context."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Each one counts alone",
+        "task": "Two buttons use the same hook to count their own renders. Each should log `1`: `A: 1`, `B: 1`.",
+        "code": "let renders = 0;\nfunction useRenderCount() {\n  renders += 1;\n  return renders;\n}\nfunction Button({ name }) {\n  console.log(name + \": \" + useRenderCount());\n}\nfunction App() { return <><Button name=\"A\" /><Button name=\"B\" /></>; }",
+        "expected": [
+          "A: 1",
+          "B: 1"
+        ],
+        "hint": "`renders` lives outside every component, so who does it belong to? What hook gives each component its own box?",
+        "solution": "function useRenderCount() {\n  const renders = useRef(0);\n  renders.current += 1;\n  return renders.current;\n}\nfunction Button({ name }) {\n  console.log(name + \": \" + useRenderCount());\n}\nfunction App() { return <><Button name=\"A\" /><Button name=\"B\" /></>; }",
+        "explain": "A module-level variable is shared by the whole app. Hooks like `useRef` and `useState` give **each component that calls them** its own separate value."
+      },
+      {
+        "lang": "react",
+        "title": "Lift it up to share",
+        "task": "`Adder` sets the count to 1 and `Display` should show it: `display: 0`, then `display: 1`.",
+        "code": "const useCounter = () => useState(0);\nfunction Adder() {\n  const [, setCount] = useCounter();\n  useEffect(() => setCount(1), []);\n}\nfunction Display() {\n  const [count] = useCounter();\n  console.log(\"display: \" + count);\n}\nfunction App() { return <><Adder /><Display /></>; }",
+        "expected": [
+          "display: 0",
+          "display: 1"
+        ],
+        "hint": "Two calls to the same hook make two separate counts. Where could one count live so both components can reach it?",
+        "solution": "const useCounter = () => useState(0);\nfunction Adder({ setCount }) {\n  useEffect(() => setCount(1), []);\n}\nfunction Display({ count }) {\n  console.log(\"display: \" + count);\n}\nfunction App() {\n  const [count, setCount] = useCounter();\n  return <><Adder setCount={setCount} /><Display count={count} /></>;\n}",
+        "explain": "Custom hooks share code, not data. To keep two components in sync, call the hook once in their shared parent and pass the value and setter down (or use a Context)."
+      },
+      {
+        "lang": "react",
+        "title": "Two fields, two calls",
+        "task": "`name` and `email` should be **separate** fields made with `useField`. Log `Ana | none`, then `Ana | ana@mail.com`.",
+        "code": "function useField(initial) {\n  const [value, setValue] = useState(initial);\n  return { value, setValue };\n}\nfunction Form() {\n  const name = useField(\"Ana\");\n  const email = name;\n  useEffect(() => email.setValue(\"ana@mail.com\"), []);\n  console.log(name.value + \" | \" + email.value);\n}",
+        "expected": [
+          "Ana | none",
+          "Ana | ana@mail.com"
+        ],
+        "hint": "`email` is just another name for the `name` field. How do you get a second, independent piece of state?",
+        "solution": "function useField(initial) {\n  const [value, setValue] = useState(initial);\n  return { value, setValue };\n}\nfunction Form() {\n  const name = useField(\"Ana\");\n  const email = useField(\"none\");\n  useEffect(() => email.setValue(\"ana@mail.com\"), []);\n  console.log(name.value + \" | \" + email.value);\n}",
+        "explain": "Each **call** to a hook creates its own state. Reusing one call's result just points at the same state; call `useField` again for an independent field."
       }
     ],
     "watchOut": "Calling the same hook in two components doesn't link them. To keep them in sync, the data must live in a shared parent or a Context.",
@@ -268,6 +349,46 @@
         "why": "React uses the name in dev tools and error messages. It tracks state by call order, not by name."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Name it like a hook",
+        "task": "`Profile` shows `loading`, then the user once it's ready. Log `loading`, then `Ana`.",
+        "code": "function getUser() {\n  const [user] = useState(\"Ana\");\n  return user;\n}\nfunction Profile() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => setReady(true), []);\n  console.log(ready ? getUser() : \"loading\");\n}",
+        "expected": [
+          "loading",
+          "Ana"
+        ],
+        "hint": "`getUser` hides a `useState`, so calling it only sometimes changes the number of hooks. Give it a hook name and call it every render.",
+        "solution": "function useUser() {\n  const [user] = useState(\"Ana\");\n  return user;\n}\nfunction Profile() {\n  const [ready, setReady] = useState(false);\n  const user = useUser();\n  useEffect(() => setReady(true), []);\n  console.log(ready ? user : \"loading\");\n}",
+        "explain": "Without the `use` prefix nothing warns that `getUser()` is a hook, so it was called inside a condition. On the second render React found more hooks than before and threw."
+      },
+      {
+        "lang": "react",
+        "title": "Stolen state",
+        "task": "Log `Welcome, Ana`, then `Step 2, Ana`. The name must stay `Ana`.",
+        "code": "function getTitle() {\n  return useState(\"Welcome\")[0];\n}\nfunction Page() {\n  const [step, setStep] = useState(1);\n  useEffect(() => setStep(2), []);\n  const title = step === 1 ? getTitle() : \"Step 2\";\n  const [name] = useState(\"Ana\");\n  console.log(title + \", \" + name);\n}",
+        "expected": [
+          "Welcome, Ana",
+          "Step 2, Ana"
+        ],
+        "hint": "On step 2 `getTitle()` isn't called, so its `useState` is skipped. Which state does `name` pick up instead?",
+        "solution": "function useTitle() {\n  return useState(\"Welcome\")[0];\n}\nfunction Page() {\n  const [step, setStep] = useState(1);\n  useEffect(() => setStep(2), []);\n  const welcome = useTitle();\n  const title = step === 1 ? welcome : \"Step 2\";\n  const [name] = useState(\"Ana\");\n  console.log(title + \", \" + name);\n}",
+        "explain": "React matches state to hooks by call order. Skipping the hidden `useState` shifted every later hook, so `name` got `\"Welcome\"`. Named `useTitle`, the linter would flag the conditional call."
+      },
+      {
+        "lang": "react",
+        "title": "Not inside the effect",
+        "task": "The app should log `theme: dark` once it has mounted.",
+        "code": "const ThemeContext = createContext(\"dark\");\nfunction getTheme() {\n  return useContext(ThemeContext);\n}\nfunction App() {\n  useEffect(() => {\n    console.log(\"theme: \" + getTheme());\n  }, []);\n  return null;\n}",
+        "expected": [
+          "theme: dark"
+        ],
+        "hint": "`getTheme` calls a hook, but it's called from inside an effect. Where are hooks allowed to run?",
+        "solution": "const ThemeContext = createContext(\"dark\");\nfunction useTheme() {\n  return useContext(ThemeContext);\n}\nfunction App() {\n  const theme = useTheme();\n  useEffect(() => {\n    console.log(\"theme: \" + theme);\n  }, []);\n  return null;\n}",
+        "explain": "Hooks only work at the top level of a component or custom hook, never inside callbacks. Naming it `useTheme` lets the linter catch the mistake; read it during render and use the value in the effect."
+      }
+    ],
     "watchOut": "Breaking the hook rules doesn't crash straight away. When the condition flips, hooks get each other's state, or React throws 'Rendered more hooks…'.",
     "context": [
       {
@@ -343,6 +464,47 @@
         ],
         "correct": 1,
         "why": "Skipping a call shifts the order, so every later hook reads the wrong state, or React throws a 'Rendered fewer/more hooks' error."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Hooks before returns",
+        "task": "`Banner` shows nothing until it's ready, then logs `Sale!`.",
+        "code": "function Banner() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => setReady(true), []);\n  if (!ready) return null;\n  const [text] = useState(\"Sale!\");\n  console.log(text);\n  return null;\n}",
+        "expected": [
+          "Sale!"
+        ],
+        "hint": "On the first render the early `return` skips one hook. Can the hook move so it's always called?",
+        "solution": "function Banner() {\n  const [ready, setReady] = useState(false);\n  const [text] = useState(\"Sale!\");\n  useEffect(() => setReady(true), []);\n  if (!ready) return null;\n  console.log(text);\n  return null;\n}",
+        "explain": "An early `return` before a hook is a hidden condition: render 1 had 2 hooks, render 2 had 3, and React threw. Call every hook first, then decide what to return."
+      },
+      {
+        "lang": "react",
+        "title": "No hooks in loops",
+        "task": "Log the labels in capitals: `A`, then `A,B` once a second item arrives.",
+        "code": "function List() {\n  const [items, setItems] = useState([\"a\"]);\n  useEffect(() => setItems([\"a\", \"b\"]), []);\n  const labels = items.map((item) => useState(item.toUpperCase())[0]);\n  console.log(labels.join(\",\"));\n  return null;\n}",
+        "expected": [
+          "A",
+          "A,B"
+        ],
+        "hint": "The number of hook calls now depends on the list length. Does a label even need to be state?",
+        "solution": "function List() {\n  const [items, setItems] = useState([\"a\"]);\n  useEffect(() => setItems([\"a\", \"b\"]), []);\n  const labels = items.map((item) => item.toUpperCase());\n  console.log(labels.join(\",\"));\n  return null;\n}",
+        "explain": "A hook in a loop runs a different number of times when the list changes, which breaks the call order. Here the labels can simply be computed from `items` with no hook at all."
+      },
+      {
+        "lang": "react",
+        "title": "Condition inside the hook",
+        "task": "When `ready` turns true, an effect should log `ready effect`. Log `ready: false`, `ready: true`, `ready effect`.",
+        "code": "function Status() {\n  const [ready, setReady] = useState(false);\n  if (ready) {\n    useEffect(() => console.log(\"ready effect\"));\n  }\n  useEffect(() => setReady(true), []);\n  console.log(\"ready: \" + ready);\n  return null;\n}",
+        "expected": [
+          "ready: false",
+          "ready: true",
+          "ready effect"
+        ],
+        "hint": "Wrapping `useEffect` in `if` changes the hook count. Can the `if` go inside the effect instead?",
+        "solution": "function Status() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => {\n    if (ready) console.log(\"ready effect\");\n  }, [ready]);\n  useEffect(() => setReady(true), []);\n  console.log(\"ready: \" + ready);\n  return null;\n}",
+        "explain": "Always call the hook and put the condition inside it. The effect then runs on every `ready` change and decides for itself whether to do anything."
       }
     ],
     "watchOut": "Wrapping `useState` in `if (show)` breaks the rules. Call the hook every time and put the condition on what you return.",
@@ -425,6 +587,45 @@
         ],
         "correct": 3,
         "why": "Like `useWindowSize`: start state from the current value, subscribe in `useEffect` to update it, and remove the listeners in the cleanup."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Start from the real size",
+        "task": "`useWindowWidth` should start with the window's current width. Log `width: 1024` (the preview window's width).",
+        "code": "function useWindowWidth() {\n  const [width, setWidth] = useState(0);\n  useEffect(() => {\n    const update = () => setWidth(window.innerWidth);\n    window.addEventListener(\"resize\", update);\n    return () => window.removeEventListener(\"resize\", update);\n  }, []);\n  return width;\n}\nfunction App() { console.log(\"width: \" + useWindowWidth()); return null; }",
+        "expected": [
+          "width: 1024"
+        ],
+        "hint": "Until a resize happens, the state is whatever it started with. What should it start with?",
+        "solution": "function useWindowWidth() {\n  const [width, setWidth] = useState(window.innerWidth);\n  useEffect(() => {\n    const update = () => setWidth(window.innerWidth);\n    window.addEventListener(\"resize\", update);\n    return () => window.removeEventListener(\"resize\", update);\n  }, []);\n  return width;\n}\nfunction App() { console.log(\"width: \" + useWindowWidth()); return null; }",
+        "explain": "The listener only reacts to **future** resizes. Start the state from `window.innerWidth` so the first render already has the right size."
+      },
+      {
+        "lang": "react",
+        "title": "Tell React it changed",
+        "task": "This component uses the same pattern as `useWindowSize`. After the window shrinks to 800, log `width 1024`, then `width 800`.",
+        "code": "function Width() {\n  let [width, setWidth] = useState(window.innerWidth);\n  useEffect(() => {\n    const update = () => { width = window.innerWidth; };\n    window.addEventListener(\"resize\", update);\n    return () => window.removeEventListener(\"resize\", update);\n  }, []);\n  console.log(\"width \" + width);\n}\nsetTimeout(() => { window.innerWidth = 800; window.dispatchEvent(new Event(\"resize\")); }, 20);",
+        "expected": [
+          "width 1024",
+          "width 800"
+        ],
+        "hint": "Changing a variable doesn't make React render again. What's the only way to update state?",
+        "solution": "function Width() {\n  const [width, setWidth] = useState(window.innerWidth);\n  useEffect(() => {\n    const update = () => setWidth(window.innerWidth);\n    window.addEventListener(\"resize\", update);\n    return () => window.removeEventListener(\"resize\", update);\n  }, []);\n  console.log(\"width \" + width);\n}\nsetTimeout(() => { window.innerWidth = 800; window.dispatchEvent(new Event(\"resize\")); }, 20);",
+        "explain": "The listener must call the setter: that stores the new size and re-renders. Assigning to `width` only changes a local copy that React never sees."
+      },
+      {
+        "lang": "react",
+        "title": "Remove the same function",
+        "task": "When `name` changes, the old listener must be removed. After one resize only the new one reacts: log `new saw a resize`.",
+        "code": "function Watcher() {\n  const [name, setName] = useState(\"old\");\n  useEffect(() => {\n    const onResize = () => console.log(name + \" saw a resize\");\n    window.addEventListener(\"resize\", onResize);\n    return () => window.removeEventListener(\"resize\", () => onResize());\n  }, [name]);\n  useEffect(() => setName(\"new\"), []);\n}\nsetTimeout(() => window.dispatchEvent(new Event(\"resize\")), 50);",
+        "expected": [
+          "new saw a resize"
+        ],
+        "hint": "The cleanup passes a brand-new arrow function. Was that function ever added?",
+        "solution": "function Watcher() {\n  const [name, setName] = useState(\"old\");\n  useEffect(() => {\n    const onResize = () => console.log(name + \" saw a resize\");\n    window.addEventListener(\"resize\", onResize);\n    return () => window.removeEventListener(\"resize\", onResize);\n  }, [name]);\n  useEffect(() => setName(\"new\"), []);\n}\nsetTimeout(() => window.dispatchEvent(new Event(\"resize\")), 50);",
+        "explain": "`removeEventListener` only removes the **exact** function that was added. A new function that looks the same removes nothing, so the old listener leaked and still fired."
       }
     ],
     "watchOut": "`removeEventListener` must get the exact same function you added. A new function that looks the same removes nothing.",

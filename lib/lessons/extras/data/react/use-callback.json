@@ -91,6 +91,45 @@
         "why": "A new `onSelect` each render fails memo's comparison. `useCallback` keeps the reference stable so rows can skip."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Keep the handler the same",
+        "task": "`Child` is memoized, so it should render **once** even though App renders twice.",
+        "code": "const Child = memo(function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = () => console.log(\"clicked\");\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} />;\n}",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "Each render creates a new `handleClick` function, so `memo` sees a changed prop. Which hook hands back the same function?",
+        "solution": "const Child = memo(function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} />;\n}",
+        "explain": "Without `useCallback`, every render makes a brand-new function, and `memo` compares by reference. `useCallback(fn, [])` returns the same function each time, so Child is skipped."
+      },
+      {
+        "lang": "react",
+        "title": "Load only once",
+        "task": "`load` is listed in the effect's dependencies (keep it there). It should run **once**: log just `loading`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  const load = () => console.log(\"loading\");\n  useEffect(() => { load(); }, [load]);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "loading"
+        ],
+        "hint": "The effect re-runs whenever `load` is a different function — and right now it's different on every render.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  const load = useCallback(() => console.log(\"loading\"), []);\n  useEffect(() => { load(); }, [load]);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "A function created in the body is new each render, so an effect that lists it runs every time. `useCallback` keeps the same function until its own dependencies change."
+      },
+      {
+        "lang": "react",
+        "title": "Don't forget the array",
+        "task": "`greet` should be the **same** function on the second render: log `same function? true` twice.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  const greet = useCallback(() => console.log(\"hi\"));\n  const first = useRef(greet);\n  console.log(\"same function?\", first.current === greet);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "expected": [
+          "same function? true",
+          "same function? true"
+        ],
+        "hint": "`useCallback` already wraps the function, but something it needs is missing.",
+        "solution": "function App() {\n  const [n, setN] = useState(0);\n  const greet = useCallback(() => console.log(\"hi\"), []);\n  const first = useRef(greet);\n  console.log(\"same function?\", first.current === greet);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "explain": "With no dependency array, `useCallback` gives you the new function every render — it never memoizes. The array (`[]` here) tells it when it's allowed to change."
+      }
+    ],
     "context": [
       {
         "term": "`React.memo`",
@@ -171,6 +210,47 @@
         "why": "With `[]`, the function always uses `count` from the first render (0), so every click sets it to 1."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Search for the new query",
+        "task": "When the query changes to `dogs`, the search should use it: `searching cats`, then `searching dogs`.",
+        "code": "function App() {\n  const [query, setQuery] = useState(\"cats\");\n  const search = useCallback(() => console.log(\"searching\", query), []);\n  useEffect(() => { search(); }, [query]);\n  useEffect(() => { setQuery(\"dogs\"); }, []);\n  return <p>{query}</p>;\n}",
+        "expected": [
+          "searching cats",
+          "searching dogs"
+        ],
+        "hint": "`search` uses `query`, but React was told it never needs to remake it.",
+        "solution": "function App() {\n  const [query, setQuery] = useState(\"cats\");\n  const search = useCallback(() => console.log(\"searching\", query), [query]);\n  useEffect(() => { search(); }, [query]);\n  useEffect(() => { setQuery(\"dogs\"); }, []);\n  return <p>{query}</p>;\n}",
+        "explain": "A memoized function keeps the values from the render it was made in. Leaving `query` out of the array doesn't cause an error — it just keeps searching for `cats`."
+      },
+      {
+        "lang": "react",
+        "title": "Add without reading count",
+        "task": "`add` is called twice, 10ms apart. The count should reach 2: `count: 0`, `count: 1`, `count: 2`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  const add = useCallback(() => setCount(count + 1), []);\n  console.log(\"count:\", count);\n  useEffect(() => { add(); setTimeout(add, 10); }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "count: 0",
+          "count: 1",
+          "count: 2"
+        ],
+        "hint": "`add` read `count` once, when it was made (0). Can it change the count without reading it at all?",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  const add = useCallback(() => setCount((c) => c + 1), []);\n  console.log(\"count:\", count);\n  useEffect(() => { add(); setTimeout(add, 10); }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "With `[]`, `add` always sees the first render's `count`, so it sets 1 twice. The updater `c => c + 1` doesn't use `count` from the component, so `[]` is honestly complete."
+      },
+      {
+        "lang": "react",
+        "title": "Depend on the value, not a new object",
+        "task": "`List` is memoized. It should render **once** while App re-renders.",
+        "code": "const List = memo(function List({ onLoad }) { console.log(\"List rendered\"); return null; });\nfunction App() {\n  const [n, setN] = useState(0);\n  const options = { page: 1 };\n  const load = useCallback(() => console.log(\"page\", options.page), [options]);\n  useEffect(() => { setN(1); }, []);\n  return <List onLoad={load} />;\n}",
+        "expected": [
+          "List rendered"
+        ],
+        "hint": "`options` is listed as a dependency, but it's a new object on every render — so `load` is new too.",
+        "solution": "const List = memo(function List({ onLoad }) { console.log(\"List rendered\"); return null; });\nconst options = { page: 1 };\nfunction App() {\n  const [n, setN] = useState(0);\n  const load = useCallback(() => console.log(\"page\", options.page), []);\n  useEffect(() => { setN(1); }, []);\n  return <List onLoad={load} />;\n}",
+        "explain": "A dependency that changes every render makes `useCallback` useless. Moving the constant object outside the component means it never changes, so it isn't a dependency at all."
+      }
+    ],
     "watchOut": "Leaving a value out of the list doesn't cause an error. The function just quietly keeps using an old value.",
     "context": [
       {
@@ -246,6 +326,46 @@
         ],
         "correct": 1,
         "why": "If the function isn't listed, the effect won't re-run when `fetchUser` (and so `userId`) changes, leaving stale data."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "New user, new function",
+        "task": "When `userId` changes to 2, `fetchUser` should change so the effect runs again: `fetch user 1`, `fetch user 2`.",
+        "code": "function Profile({ userId }) {\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), []);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "expected": [
+          "fetch user 1",
+          "fetch user 2"
+        ],
+        "hint": "The effect only re-runs when `fetchUser` changes. When is `fetchUser` allowed to change?",
+        "solution": "function Profile({ userId }) {\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId]);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "explain": "The chain is: dependency → function → effect. With `[userId]`, a new user gives a new `fetchUser`, and the effect that lists it runs again."
+      },
+      {
+        "lang": "react",
+        "title": "Let the effect follow the function",
+        "task": "`fetchUser` already changes with `userId`. Make the effect re-run when it does: `fetch user 1`, `fetch user 2`.",
+        "code": "function Profile({ userId }) {\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId]);\n  useEffect(() => { fetchUser(); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "expected": [
+          "fetch user 1",
+          "fetch user 2"
+        ],
+        "hint": "The effect uses `fetchUser`, but doesn't list it.",
+        "solution": "function Profile({ userId }) {\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId]);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Profile userId={id} />;\n}",
+        "explain": "A new function reference only matters if the effect lists it. With `[fetchUser]`, the effect re-runs exactly when the function changes — which is when `userId` changes."
+      },
+      {
+        "lang": "react",
+        "title": "Only the deps you use",
+        "task": "`tick` changing shouldn't refetch the same user: log `fetch user 1` **once**.",
+        "code": "function Profile({ userId }) {\n  const [tick, setTick] = useState(0);\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId, tick]);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  useEffect(() => { setTick(1); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() { return <Profile userId={1} />; }",
+        "expected": [
+          "fetch user 1"
+        ],
+        "hint": "`fetchUser` doesn't use `tick`, but it's in the array — so a new tick means a new function.",
+        "solution": "function Profile({ userId }) {\n  const [tick, setTick] = useState(0);\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId]);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  useEffect(() => { setTick(1); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() { return <Profile userId={1} />; }",
+        "explain": "An unchanged dependency gives back the same function, so the effect stays put. Listing a value the function doesn't use makes it change (and refetch) for no reason."
       }
     ],
     "context": [
@@ -329,6 +449,44 @@
         "why": "Without memo React never compares props, so a stable function makes no difference to whether the child renders."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "useCallback needs memo",
+        "task": "`handleClick` is already stable. Make `Child` render **once** while App renders twice.",
+        "code": "function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n}\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} />;\n}",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "Is anything comparing Child's props before it re-renders?",
+        "solution": "const Child = memo(function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} />;\n}",
+        "explain": "Only `React.memo` compares props. Without it a child re-renders whenever its parent does, so a stable function alone changes nothing — you need both."
+      },
+      {
+        "lang": "react",
+        "title": "Every prop counts",
+        "task": "`Child` is memoized and `handleClick` is stable, yet Child still re-renders. Make it render **once**.",
+        "code": "const Child = memo(function Child({ onClick, style }) {\n  console.log(\"Child rendered\"); return <button onClick={onClick} style={style}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} style={{ color: \"red\" }} />;\n}",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "`memo` skips only if **every** prop is the same as last time. Look at the other prop.",
+        "solution": "const red = { color: \"red\" };\nconst Child = memo(function Child({ onClick, style }) {\n  console.log(\"Child rendered\"); return <button onClick={onClick} style={style}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} style={red} />;\n}",
+        "explain": "The inline `{ color: \"red\" }` is a new object each render, so `memo` sees a changed prop. Every prop needs to stay the same for the skip to work."
+      },
+      {
+        "lang": "react",
+        "title": "Pass the stable function itself",
+        "task": "`Child` is memoized and `handleClick` is stable. Make Child render **once**.",
+        "code": "const Child = memo(function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={() => handleClick()} />;\n}",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "What is actually passed as `onClick`? Is that the stable function?",
+        "solution": "const Child = memo(function Child({ onClick }) {\n  console.log(\"Child rendered\");\n  return <button onClick={onClick}>Go</button>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  const handleClick = useCallback(() => console.log(\"clicked\"), []);\n  useEffect(() => { setCount(1); }, []);\n  return <Child onClick={handleClick} />;\n}",
+        "explain": "Wrapping the stable function in a new arrow `() => handleClick()` creates a new function every render, undoing `useCallback`. Pass `handleClick` itself."
+      }
+    ],
     "watchOut": "Without `React.memo` on the child, `useCallback` only helps when the function is listed in a `useEffect` dependency array.",
     "context": [
       {
@@ -404,6 +562,45 @@
         ],
         "correct": 1,
         "why": "Use it for expensive filtering, sorting or transforms, or to keep an object or array prop the same for a memo child."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Filter only when needed",
+        "task": "The filter is slow. It should run **once**, not again when the unrelated `n` changes.",
+        "code": "const products = [\"apple\", \"avocado\", \"banana\"];\nfunction filterA(list) { console.log(\"filtering\"); return list.filter((p) => p.startsWith(\"a\")); }\nfunction App() {\n  const [n, setN] = useState(0);\n  const found = filterA(products);\n  useEffect(() => { setN(1); }, []);\n  return <p>{found.length} found</p>;\n}",
+        "expected": [
+          "filtering"
+        ],
+        "hint": "Everything in the body runs every render. Which hook keeps a calculated value until its inputs change?",
+        "solution": "const products = [\"apple\", \"avocado\", \"banana\"];\nfunction filterA(list) { console.log(\"filtering\"); return list.filter((p) => p.startsWith(\"a\")); }\nfunction App() {\n  const [n, setN] = useState(0);\n  const found = useMemo(() => filterA(products), [products]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{found.length} found</p>;\n}",
+        "explain": "`useMemo` caches the result and only recomputes when a dependency changes. `n` isn't one, so the filter runs once."
+      },
+      {
+        "lang": "react",
+        "title": "A stable config object",
+        "task": "`Panel` is memoized and takes a `config` object. It should render **once** while App re-renders. Keep `config` inside App.",
+        "code": "const Panel = memo(function Panel({ config }) { console.log(\"Panel rendered\"); return null; });\nfunction App() {\n  const [n, setN] = useState(0);\n  const userId = 7;\n  const config = { userId, theme: \"dark\" };\n  useEffect(() => { setN(1); }, []);\n  return <Panel config={config} />;\n}",
+        "expected": [
+          "Panel rendered"
+        ],
+        "hint": "The object is rebuilt every render. Which hook can keep the same object while `userId` stays the same?",
+        "solution": "const Panel = memo(function Panel({ config }) { console.log(\"Panel rendered\"); return null; });\nfunction App() {\n  const [n, setN] = useState(0);\n  const userId = 7;\n  const config = useMemo(() => ({ userId, theme: \"dark\" }), [userId]);\n  useEffect(() => { setN(1); }, []);\n  return <Panel config={config} />;\n}",
+        "explain": "A new object each render defeats `memo`. `useMemo` returns the same object until `userId` changes, so Panel can skip the re-render."
+      },
+      {
+        "lang": "react",
+        "title": "Recompute when qty changes",
+        "task": "The total should follow the quantity: `total: 10`, then `total: 20`.",
+        "code": "function App() {\n  const [price] = useState(10);\n  const [qty, setQty] = useState(1);\n  const total = useMemo(() => price * qty, [price]);\n  console.log(\"total:\", total);\n  useEffect(() => { setQty(2); }, []);\n  return <p>{total}</p>;\n}",
+        "expected": [
+          "total: 10",
+          "total: 20"
+        ],
+        "hint": "The calculation uses two values. Are both in the dependency array?",
+        "solution": "function App() {\n  const [price] = useState(10);\n  const [qty, setQty] = useState(1);\n  const total = useMemo(() => price * qty, [price, qty]);\n  console.log(\"total:\", total);\n  useEffect(() => { setQty(2); }, []);\n  return <p>{total}</p>;\n}",
+        "explain": "`useMemo`'s array works like `useEffect`'s: leave out `qty` and the cached total never updates when it changes."
       }
     ],
     "context": [
