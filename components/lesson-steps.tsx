@@ -239,7 +239,7 @@ export default function LessonSteps({
       {header && (
         <div className={`mb-8 ${colMargin} flex items-start gap-6`}>
           <div className="min-w-0 flex-1">{header}</div>
-          {/* On wide screens the toggle sits above the tips column instead (see the aside below). */}
+          {/* On wide screens the toggle sits on the progress row instead, over the tips column. */}
           {extras && (
             <div className="xl:hidden">
               <TipsToggle on={tipsOn} />
@@ -248,7 +248,14 @@ export default function LessonSteps({
         </div>
       )}
 
-      <div className={`mb-5 ${colMargin}`}>
+      <div className={`mb-5 relative ${colMargin}`}>
+        {/* Wide screens: Tips on/off sits on this row, right-aligned over the tips column, so the tips
+            cards start level with the top of the concept card. */}
+        {extras && (
+          <div className="hidden xl:block absolute top-1/2 -translate-y-1/2 xl:-right-[392px] 2xl:-right-[432px]">
+            <TipsToggle on={tipsOn} />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-muted mb-2">
           <span className="truncate pr-4">{last ? "Ready for the test" : steps[step].heading}</span>
           <span className="shrink-0">
@@ -306,10 +313,6 @@ export default function LessonSteps({
           </button>
         {extras && (
           <aside className="hidden xl:block sticky top-6">
-            {/* Tips on/off, right-aligned above the tips cards (stays put when tips are off). */}
-            <div className="mb-3 flex justify-end">
-              <TipsToggle on={tipsOn} />
-            </div>
             {showTips && extras[step] && (
               <div key={`r${step}`} className="space-y-3 lesson-pop" style={{ animationDelay: "160ms" }}>
                 {tips(step)}
