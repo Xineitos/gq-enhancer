@@ -249,13 +249,18 @@ export default async function DashboardPage() {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
-      {/* Daily review nudge: only when something is due today. */}
-      {reviewDue ? (
+      {/* Daily review: highlighted when something is due today; otherwise a quiet note on how it fills up. */}
+      {reviewDue !== null && (
         <Link
           href="/review"
-          className="flex items-center gap-4 rounded-[22px] border border-primary/25 bg-tint px-5 py-4 hover:border-primary/50 hover:bg-tint-active transition-colors"
+          className={`flex items-center gap-4 rounded-[22px] border px-5 py-4 transition-colors ${
+            reviewDue ? "border-primary/25 bg-tint hover:border-primary/50 hover:bg-tint-active" : "border-line bg-panel hover:bg-subtle"
+          }`}
         >
-          <span className="w-10 h-10 shrink-0 rounded-full bg-primary text-on-solid inline-flex items-center justify-center" aria-hidden>
+          <span
+            className={`w-10 h-10 shrink-0 rounded-full inline-flex items-center justify-center ${reviewDue ? "bg-primary text-on-solid" : "bg-tint text-primary"}`}
+            aria-hidden
+          >
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" />
             </svg>
@@ -263,12 +268,14 @@ export default async function DashboardPage() {
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold text-ink">Daily review</span>
             <span className="block text-[13px] text-ink-muted">
-              {reviewDue} question{reviewDue === 1 ? "" : "s"} from your lessons {reviewDue === 1 ? "is" : "are"} due today. A few minutes keeps them fresh.
+              {reviewDue
+                ? `${reviewDue} question${reviewDue === 1 ? "" : "s"} from your lessons ${reviewDue === 1 ? "is" : "are"} due today. A few minutes keeps them fresh.`
+                : "Nothing due today. Quick check questions you answer in your lessons come back here — misses the same day, the rest over the following weeks."}
             </span>
           </span>
-          <span className="shrink-0 text-[14px] font-semibold text-primary">Start →</span>
+          <span className="shrink-0 text-[14px] font-semibold text-primary">{reviewDue ? "Start →" : "Open →"}</span>
         </Link>
-      ) : null}
+      )}
       {/* Two dashboard designs; "Switch dashboard" in the sidebar flips between them (remembered in a cookie). */}
       <div key={layout} className="dash-swap">
         {layout === "classic" ? (
