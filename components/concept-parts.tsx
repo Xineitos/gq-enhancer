@@ -53,7 +53,8 @@ export default function ConceptParts({
   return (
     <div className="space-y-5">
       {/* One tab per part, then the recap */}
-      <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]" role="tablist" aria-label="Parts of this concept">
+      {/* A quiet row: a thin line over each part's name, filled up to the current part. */}
+      <div className="flex gap-1.5" role="tablist" aria-label="Parts of this concept">
         {[...parts.map((p) => p.tab), "Recap"].map((tab, n) => {
           const on = n === at;
           return (
@@ -62,12 +63,22 @@ export default function ConceptParts({
               type="button"
               role="tab"
               aria-selected={on}
+              aria-label={`${n < parts.length ? `Part ${n + 1}` : "Recap"}: ${tab}`}
+              title={tab}
               onClick={() => go(n)}
-              className={`text-left rounded-control border px-3 pt-2.5 pb-3 transition-colors ${on ? "border-primary bg-tint" : "border-line bg-panel hover:bg-subtle"}`}
+              className="group min-w-0 flex-1 text-left pt-1 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-xs"
             >
-              <span className={`block h-1 rounded-full mb-2 transition-colors ${n <= at ? "bg-primary" : "bg-ink/15"}`} aria-hidden />
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{n < parts.length ? `Part ${n + 1}` : "All together"}</span>
-              <span className="block mt-0.5 text-[13px] font-medium leading-snug text-ink">{tab}</span>
+              <span
+                className={`block h-[3px] rounded-full transition-colors duration-300 ${on ? "bg-primary" : n < at ? "bg-primary/35" : "bg-ink/10 group-hover:bg-ink/25"}`}
+                aria-hidden
+              />
+              <span
+                className={`hidden sm:block mt-2 truncate text-[12px] leading-tight transition-colors ${
+                  on ? "text-ink font-semibold" : "text-ink-soft group-hover:text-ink-muted"
+                }`}
+              >
+                {tab}
+              </span>
             </button>
           );
         })}
