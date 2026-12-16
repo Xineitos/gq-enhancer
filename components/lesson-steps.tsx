@@ -222,8 +222,18 @@ export default function LessonSteps({
             </div>
             {showTips && extras[step] && (
               <div key={`r${step}`} className="space-y-3 lesson-pop" style={{ animationDelay: "160ms" }}>
-                <Takeaways extra={extras[step]} />
-                <QuickCheck extra={extras[step]} />
+                {isIntro(steps, step) ? (
+                  // The "why learn this" intro teaches nothing to quiz yet: show what's coming instead.
+                  <>
+                    <LessonOutline headings={steps.slice(1).map((s) => s.heading)} onPick={(j) => go(j + 1)} />
+                    <WatchOut text={extras[step].watchOut} />
+                  </>
+                ) : (
+                  <>
+                    <Takeaways extra={extras[step]} />
+                    <QuickCheck extra={extras[step]} />
+                  </>
+                )}
               </div>
             )}
           </aside>
@@ -394,14 +404,50 @@ function Takeaways({ extra }: { extra: ConceptExtra }) {
 }
 
 /** Right panel: a one-line self-check (tap to reveal) and the common mistake to watch for. */
-function QuickCheck({ extra }: { extra: ConceptExtra }) {
-  const [shown, setShown] = useState(false);
-  const watchOut = extra.watchOut && (
-    <div className="rounded-[22px] border border-warning/30 bg-warning-tint p-6">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">Watch out</p>
-      <p className="mt-2.5 text-[14px] leading-relaxed text-ink"><Inline text={extra.watchOut} /></p>
+/** Every lesson opens with "Why should you know this?" — motivation, not a concept to quiz. */
+function isIntro(steps: LessonStep[], i: number) {
+  return i === 0 && /^why should you know this/i.test(steps[0]?.heading ?? "");
+}
+
+/** Intro page, right panel: the concepts the lesson covers; each jumps to its card. */
+function LessonOutline({ headings, onPick }: { headings: string[]; onPick: (i: number) => void }) {
+  return (
+    <div className="rounded-[22px] border border-line bg-panel p-6">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">What you&apos;ll learn</p>
+      <ol className="mt-3 space-y-1">
+        {headings.map((h, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              onClick={() => onPick(i)}
+              className="group w-full flex items-center gap-3 rounded-control -mx-2 px-2 py-2 text-left text-[14px] leading-snug text-ink hover:bg-subtle transition-colors"
+            >
+              <span className="shrink-0 w-6 h-6 rounded-full bg-tint text-primary text-[11px] font-semibold inline-flex items-center justify-center tabular-nums">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">{h}</span>
+              <span aria-hidden className="text-ink-soft opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </button>
+          </li>
+        ))}
+      </ol>
     </div>
   );
+}
+
+function WatchOut({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <div className="rounded-[22px] border border-warning/30 bg-warning-tint p-6">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">Watch out</p>
+      <p className="mt-2.5 text-[14px] leading-relaxed text-ink"><Inline text={text} /></p>
+    </div>
+  );
+}
+
+function QuickCheck({ extra }: { extra: ConceptExtra }) {
+  const [shown, setShown] = useState(false);
+  const watchOut = <WatchOut text={extra.watchOut} />;
   if (extra.checks?.length) {
     return (
       <div className="space-y-3">

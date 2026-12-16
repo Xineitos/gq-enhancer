@@ -3,7 +3,8 @@ export interface ConceptExtra {
   /** Single tap-to-reveal check; shown only when the section has no `checks` yet. */
   check: { q: string; a: string };
   /** Quick check: 5 multiple-choice questions, answered one at a time; every answer shows the right
-   *  option and why. Vary which option is right. `code` in backticks works in all fields. */
+   *  option and why. Vary which option is right. `code` in backticks works in all fields.
+   *  Not for the "Why should you know this?" intro: it shows "What you'll learn" instead. */
   checks?: {
     q: string;
     /** Exactly 4 options */
