@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "If a general route is added before a specific one, the general one grabs the URL first and the specific route never gets used.",
+    "examples": [
+      {
+        "title": "Reading an address",
+        "scenario": "A postal worker reads every address the same way: **street**, then **house**, then a **flat number if there is one**. \"Elm Street 12\" and \"Elm Street 12 Flat 3\" both make sense.",
+        "code": "// The one way every address is read: street / house / flat (optional)\napp.MapControllerRoute(\n    name: \"default\",\n    pattern: \"{controller=Home}/{action=Index}/{id?}\");\n\n// /Products/Details/5 → ProductsController.Details(5)   street, house, flat\n// /Products/Details   → ProductsController.Details()    no flat: id is optional\n// /Products           → ProductsController.Index()      house defaults to Index",
+        "why": "The street is `{controller}`, the house is `{action}` and the flat is `{id?}`. The `?` makes the flat optional, and `=` fills in a default house."
+      },
+      {
+        "title": "The PO Box rule first",
+        "scenario": "A sorting office checks the **special rule first**: \"Does it say PO Box? Send it to the box room.\" Only then does the **general rule** send everything else out for delivery.",
+        "code": "// The special rule first: blog posts have their own shape\napp.MapControllerRoute(\n    name: \"blog\",\n    pattern: \"blog/{year:int}/{slug}\",\n    defaults: new { controller = \"Blog\", action = \"Post\" });\n\n// Then the general rule for everything else\napp.MapControllerRoute(\n    name: \"default\",\n    pattern: \"{controller=Home}/{action=Index}/{id?}\");\n\n// /blog/2026/winter-sale → BlogController.Post(2026, \"winter-sale\")\n// /Products/Details/5    → ProductsController.Details(5)",
+        "why": "`blog` is the PO Box rule and `default` is the general one. Routes are tried in the order added, so the specific pattern must come first or the general one grabs it."
+      },
+      {
+        "title": "The lift's home floor",
+        "scenario": "Step into a hotel lift and press **nothing**: it takes you to the **lobby**. Press a floor and it takes you there instead.",
+        "code": "// Nothing pressed → the lobby: Home and Index are the defaults\napp.MapControllerRoute(\n    name: \"default\",\n    pattern: \"{controller=Home}/{action=Index}/{id?}\");\n\n// /                 → HomeController.Index()       nothing pressed: the lobby\n// /Rooms            → RoomsController.Index()      a floor, default room\n// /Rooms/Book/204   → RoomsController.Book(204)    a floor and a room",
+        "why": "`controller=Home` and `action=Index` are the lobby: they're used for any part the URL leaves out, so `/` still reaches a real action."
+      }
+    ],
     "context": [
       {
         "term": "Route template",
@@ -185,6 +205,26 @@
         ],
         "correct": 3,
         "why": "Attribute routing is standard for APIs, and also handy for SEO-friendly MVC URLs."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A plaque on each door",
+        "scenario": "Instead of one directory in the lobby, every office has a **plaque on its own door**: \"Products\", and inside, \"Products, Room 42\".",
+        "code": "[Route(\"products\")]                          // the plaque on the office door\npublic class ProductsController : Controller\n{\n    [HttpGet(\"\")]                            // GET /products\n    public IActionResult Index() => View();\n\n    [HttpGet(\"on-sale\")]                     // GET /products/on-sale\n    public IActionResult OnSale() => View();\n\n    [HttpPost(\"{id:int}/favourite\")]         // POST /products/42/favourite\n    public IActionResult Favourite(int id) => RedirectToAction(nameof(Index));\n}",
+        "why": "Each `[Route]` and `[HttpGet]` is a plaque: the URL sits right on the controller and action, and `[HttpPost]` also says which HTTP method may knock."
+      },
+      {
+        "title": "A coin-only slot",
+        "scenario": "A parking meter's slot **only takes coins**. Push in a paper note and it won't go in; you have to pay at **another machine** or give up.",
+        "code": "[Route(\"tickets\")]\npublic class TicketsController : Controller\n{\n    [HttpGet(\"{id:int}\")]            // the coin slot: only whole numbers fit\n    public IActionResult Show(int id) => View(id);\n\n    [HttpGet(\"{code:alpha}\")]        // another machine: letters only\n    public IActionResult ByCode(string code) => View(code);\n}\n// GET /tickets/42    → Show(42)\n// GET /tickets/ABC   → ByCode(\"ABC\")\n// GET /tickets/4-2   → fits neither → 404",
+        "why": "`{id:int}` is the coin slot: a value that isn't a whole number doesn't match, so the request tries other routes (`{code:alpha}`) or ends in a 404."
+      },
+      {
+        "title": "A letter template",
+        "scenario": "A letter template says **\"Dear [name]\"**. When it's printed, **[name] is swapped** for the real person's name, so one template works for everyone.",
+        "code": "[ApiController]\n[Route(\"api/[controller]\")]          // \"Dear [name]\": [controller] → orders\npublic class OrdersController : ControllerBase\n{\n    [HttpGet(\"[action]\")]            // [action] → Recent\n    public IActionResult Recent() => Ok();\n}\n// GET /api/orders/Recent → OrdersController.Recent()\n// Rename the class to InvoicesController and the URL becomes /api/invoices/Recent",
+        "why": "`[controller]` and `[action]` are the `[name]` blanks. They're filled with the class name (minus `Controller`) and the method name when the route is built."
       }
     ],
     "context": [
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Only one `[FromBody]` parameter is allowed per action — the request body can only be read once.",
+    "examples": [
+      {
+        "title": "Checking in at a hotel",
+        "scenario": "At check-in, the clerk takes your **room number from the key card**, your **late checkout request** from the note you wrote, and your **loyalty number** from the badge on your lanyard.",
+        "code": "// Each value comes from a different place on the guest\n[HttpPost(\"rooms/{roomNumber:int}/checkin\")]\npublic IActionResult CheckIn(\n    [FromRoute] int roomNumber,                                // the key card (the URL)\n    [FromQuery] bool lateCheckout,                             // ?lateCheckout=true\n    [FromHeader(Name = \"X-Loyalty-Id\")] string? loyaltyId,     // the lanyard badge\n    [FromServices] IRoomService rooms)                         // the hotel's own staff\n{\n    rooms.CheckIn(roomNumber, lateCheckout, loyaltyId);\n    return Ok();\n}",
+        "why": "Each attribute tells the clerk where to look: the key card is the route, the note is the query string, the badge is a header, and `[FromServices]` brings in hotel staff."
+      },
+      {
+        "title": "Gathering a shopping basket",
+        "scenario": "You walk around the shop dropping items into **one basket**: a category, a price limit, a page of the catalogue. At the till, it's one basket, not three loose items.",
+        "code": "// The basket: one object to collect the pieces\npublic class SearchFilter\n{\n    public string? Category { get; set; }\n    public decimal? MaxPrice { get; set; }\n    public int Page { get; set; } = 1;          // nothing picked → page 1\n}\n\n[HttpGet(\"search\")]\npublic IActionResult Search([FromQuery] SearchFilter filter) => View(filter);\n\n// GET /products/search?category=mugs&maxPrice=15\n// → filter.Category = \"mugs\", filter.MaxPrice = 15, filter.Page = 1",
+        "why": "`SearchFilter` is the basket. Binding fills it property by property from matching query values, and `Page` keeps its default when the URL leaves it out."
+      },
+      {
+        "title": "A sealed letter",
+        "scenario": "A **sealed letter** can only be **opened once**. If two people each want something from it, they read the **same letter together**; nobody can reseal it for the next reader.",
+        "code": "// ✗ Two readers for one letter: not allowed\n// public IActionResult Order([FromBody] Customer c, [FromBody] Basket b)\n\n// ✓ One reader, one letter holding both parts\npublic record PlaceOrderRequest(Customer Customer, Basket Basket);\n\n[HttpPost(\"orders\")]\npublic IActionResult Order([FromBody] PlaceOrderRequest letter)\n    => Ok(new { letter.Customer.Name, items = letter.Basket.Items.Count });\n\n// POST /orders  { \"customer\": { \"name\": \"Ana\" }, \"basket\": { \"items\": [...] } }",
+        "why": "The JSON body is the sealed letter: the request stream can be read only once, so one `[FromBody]` parameter wraps every part you need."
+      }
+    ],
     "context": [
       {
         "term": "Binding sources",
@@ -370,6 +430,26 @@
       }
     ],
     "watchOut": "Leaving a field off the HTML form doesn't stop over-posting — attackers can build and send their own requests.",
+    "examples": [
+      {
+        "title": "A scribble in the margin",
+        "scenario": "A clerk copies **everything written on a form** into the records, including a line someone scribbled in the margin: **\"salary: double\"**.",
+        "code": "// The clerk copying the whole form: binding straight into the entity\n[HttpPost]\npublic async Task<IActionResult> EditProfile(Employee employee)\n{\n    _db.Update(employee);              // every bound field is saved\n    await _db.SaveChangesAsync();\n    return RedirectToAction(\"Profile\");\n}\n\n// The form only shows Name and Phone, but an attacker posts:\n// Name=Ana&Phone=555&Salary=200000&IsAdmin=true\n// → Salary and IsAdmin are bound and saved too",
+        "why": "The margin scribble is the extra `Salary` and `IsAdmin` fields. Because the action binds into the `Employee` entity, every posted field that matches a property gets saved."
+      },
+      {
+        "title": "Only the printed boxes",
+        "scenario": "A bank teller reads **only the printed boxes** on a slip: name, account, amount. Anything written outside those boxes is **simply ignored**.",
+        "code": "// The slip: only the boxes this form may change\npublic class EditProfileModel\n{\n    [Required] public string Name { get; set; } = \"\";\n    [Phone] public string? Phone { get; set; }\n}\n\n[HttpPost]\npublic async Task<IActionResult> EditProfile(EditProfileModel slip)\n{\n    var employee = await _db.Employees.FindAsync(CurrentUserId);\n    employee!.Name = slip.Name;           // copy only the printed boxes\n    employee.Phone = slip.Phone;\n    await _db.SaveChangesAsync();         // a posted IsAdmin=true has nowhere to land\n    return RedirectToAction(\"Profile\");\n}",
+        "why": "`EditProfileModel` is the printed slip. It has no `Salary` or `IsAdmin`, so extra posted fields are ignored, and the action copies only the allowed boxes onto the entity."
+      },
+      {
+        "title": "Reading handwritten numbers",
+        "scenario": "A lottery clerk is handed a slip saying **\"4,8,15\"** and knows how to **read it as three numbers**. A new clerk who only reads one number per box would be stuck.",
+        "code": "// The clerk who knows how to read \"4,8,15\"\npublic class CommaSeparatedIdsBinder : IModelBinder\n{\n    public Task BindModelAsync(ModelBindingContext ctx)\n    {\n        string raw = ctx.ValueProvider.GetValue(ctx.ModelName).FirstValue ?? \"\";\n        List<int> numbers = raw.Split(',', StringSplitOptions.RemoveEmptyEntries)\n                               .Select(int.Parse).ToList();\n        ctx.Result = ModelBindingResult.Success(numbers);\n        return Task.CompletedTask;\n    }\n}\n\npublic IActionResult Check([ModelBinder(typeof(CommaSeparatedIdsBinder))] List<int> numbers)\n    => Ok(numbers);   // /lottery/check?numbers=4,8,15 → [4, 8, 15]",
+        "why": "The built-in binder is the new clerk; `CommaSeparatedIdsBinder` is the one who reads `\"4,8,15\"`. `[ModelBinder]` tells binding to use it for that parameter."
+      }
+    ],
     "context": [
       {
         "term": "Over-posting",
@@ -457,6 +537,26 @@
       }
     ],
     "watchOut": "A bad value doesn't cause an error — it quietly becomes `0` or `null`. Only `ModelState` tells you something went wrong.",
+    "examples": [
+      {
+        "title": "Two desks, one ticket",
+        "scenario": "Two counters at the council office both call **ticket 42**. The person holding it doesn't know **which desk to go to**, so everything stops.",
+        "code": "[Route(\"orders\")]\npublic class OrdersController : Controller\n{\n    [HttpGet(\"{id}\")]                 // desk A calls ticket 42\n    public IActionResult Details(int id) => View();\n\n    [HttpGet(\"{code}\")]               // desk B calls ticket 42 too\n    public IActionResult ByCode(string code) => View();\n}\n// GET /orders/42 → AmbiguousMatchException at runtime\n// Fix: make them different, e.g. \"{id:int}\" and \"code/{code}\"",
+        "why": "Both templates match `/orders/42`, like two desks calling the same ticket. ASP.NET Core can't choose, so it throws `AmbiguousMatchException` when the request arrives."
+      },
+      {
+        "title": "A parcel for \"Jo\"",
+        "scenario": "A parcel is addressed to **\"Jo\"**, but the name on your door says **\"Joanna\"**. The courier doesn't match them up, so the parcel is **left at the depot**.",
+        "code": "[HttpGet(\"orders/{id}\")]\npublic IActionResult Track(int orderId)    // ✗ the URL says \"id\", the door says \"orderId\"\n    => View(orderId);                      // /orders/42 → orderId = 0\n\n[HttpGet(\"parcels/{id}\")]\npublic IActionResult Find(int id)          // ✓ same name on parcel and door\n    => View(id);                           // /parcels/42 → id = 42",
+        "why": "The route placeholder `{id}` is the label on the parcel, the parameter is the name on the door. They must match, or the value quietly binds to the default `0`."
+      },
+      {
+        "title": "\"abc\" in the age box",
+        "scenario": "Someone writes **\"abc\"** in a form's age box. The office doesn't phone them; it **quietly records 0** and puts a small **\"problem\" sticker** on the file. Only someone who checks the stickers notices.",
+        "code": "public IActionResult Register(int age)\n{\n    // POST age=abc → age is 0, no exception thrown\n    if (!ModelState.IsValid)                              // check the stickers\n        return BadRequest(ModelState);                    // \"The value 'abc' is not valid for age.\"\n\n    return Ok($\"Registered, age {age}\");                  // never reached with \"abc\"\n}",
+        "why": "The quiet `0` is the default value; the sticker is the error recorded in `ModelState`. Checking `ModelState.IsValid` is the only way to tell \"abc\" from a real 0."
+      }
+    ],
     "context": [
       {
         "term": "Default value",

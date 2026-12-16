@@ -95,6 +95,26 @@
       }
     ],
     "watchOut": "Valid isn't the same as accurate: a price of `9.99` is a perfectly valid number, but it's wrong if the source system says `19.99`.",
+    "examples": [
+      {
+        "title": "A car's yearly safety check",
+        "scenario": "At a car's yearly safety check, the **lights**, **tyres** and **brakes** are separate tests. A failure doesn't just say \"bad car\": it tells you which part to fix.",
+        "code": "# The car register; each check below is a separate test\ncars = [\n    {\"plate\": \"KX01\", \"owner\": \"Ana\", \"fuel\": \"petrol\"},\n    {\"plate\": \"KX02\", \"owner\": None,  \"fuel\": \"diesel\"},\n    {\"plate\": \"KX01\", \"owner\": \"Ana\", \"fuel\": \"petrol\"},\n    {\"plate\": \"KX03\", \"owner\": \"Leo\", \"fuel\": \"petorl\"},\n]\nplates = [c[\"plate\"] for c in cars]\n\nprint(\"completeness: missing owners =\", sum(c[\"owner\"] is None for c in cars))\nprint(\"uniqueness: repeated plates =\", len(plates) - len(set(plates)))\nprint(\"validity: unknown fuel =\", sum(c[\"fuel\"] not in (\"petrol\", \"diesel\", \"electric\") for c in cars))\n# completeness: missing owners = 1\n# uniqueness: repeated plates = 1\n# validity: unknown fuel = 1",
+        "why": "Each line is one quality dimension, like one test at the garage. A named failure (missing owner, repeated plate, misspelt fuel) tells you what kind of fix is needed."
+      },
+      {
+        "title": "Someone else's phone number",
+        "scenario": "A phone number can be written down **perfectly** and still **belong to someone else**. It looks fine; only checking with the real person shows it's wrong.",
+        "code": "-- Every number is well formed (valid). Is it right? Ask the source.\nSELECT c.contact_id, c.phone AS our_phone, h.phone AS hr_phone\nFROM dw.contacts c\nJOIN hr.employees h ON h.employee_id = c.contact_id   -- the \"real person\"\nWHERE c.phone <> h.phone;\n-- → E104: ours +44 7700 900123, HR +44 7700 900321 (two digits swapped)",
+        "why": "Our number passes every format rule, so it's valid. Comparing it with HR, the system of record, is the \"check with the person\" test for accuracy."
+      },
+      {
+        "title": "Two clocks in the office",
+        "scenario": "Two **clocks** in the office show different times. Before the meeting, everyone agrees which clock is the **official one** and sets the other to match.",
+        "detail": "The CRM says 1,204 active customers; billing says 1,187. Two clocks.\n1. Line the lists up on customer ID: 1,187 match.\n2. The 17 extra are customers whose contract ended this month; the CRM keeps them **Active** until a salesperson closes them.\n3. Agree the **official** definition in the glossary: \"Active = has a billable contract today\".\n4. Add a consistency check: CRM active minus billing active must be 0, with an alert when it isn't.",
+        "why": "The CRM and billing are the two clocks. A consistency check spots them disagreeing about the same fact, and the glossary says which one is official."
+      }
+    ],
     "context": [
       {
         "term": "Quality dimensions",
@@ -179,6 +199,26 @@
         ],
         "correct": 0,
         "why": "Rules are written as a query returning bad rows (expect zero) or a metric compared with a threshold, like NULL rate under 1%."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Rejected at the post counter",
+        "scenario": "The post office counter **rejects envelopes** with no address, or an obviously half-written one, before they're sorted, instead of waiting for the van to bring them back.",
+        "code": "-- The counter: return the addresses that can't work (expect 0 rows)\nSELECT customer_id, email\nFROM staging.mailing_list\nWHERE email IS NULL                   -- no address at all\n   OR email NOT LIKE '%_@_%._%'       -- not shaped like name@domain.tld\n   OR email LIKE '% %';               -- an address can't contain a space\n-- → 'ana.mail.com', 'leo@shop', 'mia @site.io' and 3 NULLs",
+        "why": "The query hands back the \"envelopes\" to reject. Expecting zero rows makes the validity rule concrete, and any rows returned are exactly the ones to fix."
+      },
+      {
+        "title": "A pilot's pre-flight checklist",
+        "scenario": "Before take-off, a pilot runs a **checklist** where every item gets the **same kind of answer**. One unticked line stands out at a glance.",
+        "code": "-- One checklist line per rule, each answered with \"how many failed?\"\nSELECT 'customer_id not null' AS rule_name, COUNT(*) AS failures\nFROM staging.orders WHERE customer_id IS NULL\nUNION ALL\nSELECT 'quantity between 1 and 1000', COUNT(*)\nFROM staging.orders WHERE quantity IS NULL OR quantity NOT BETWEEN 1 AND 1000\nUNION ALL\nSELECT 'order_date not in the future', COUNT(*)\nFROM staging.orders WHERE order_date > CAST(GETDATE() AS date);\n-- → one row per rule; any failures > 0 is the unticked line",
+        "why": "Each `SELECT` is a checklist item, all answered the same way: a count of bad rows. The uniform result is easy to log, compare and alert on."
+      },
+      {
+        "title": "A few misshapen loaves",
+        "scenario": "A bakery expects a **couple of misshapen loaves** a day and nobody worries. But if twenty come out wrong, someone **checks the oven**.",
+        "code": "# Today's batch: orders with no customer_id are the misshapen loaves\norders_today = 48210\nmissing_customer = 386\nlimit = 0.01   # more than 1% bad = time to check the oven\n\nrate = missing_customer / orders_today\nprint(f\"missing customer_id: {rate:.2%} (limit {limit:.0%})\")\nprint(\"PASS\" if rate <= limit else \"FAIL: check the oven\")\n# missing customer_id: 0.80% (limit 1%)\n# PASS",
+        "why": "Guest checkouts with no customer are the few odd loaves: normal. A threshold compares the rate with an agreed limit instead of demanding zero."
       }
     ],
     "context": [
@@ -267,6 +307,26 @@
         "why": "1,000 to 600 is a 40% drop, over 30%. The others are changes of 10%, 20% and 25%."
       }
     ],
+    "examples": [
+      {
+        "title": "The till won't over-refund",
+        "scenario": "A shop till **refuses to give back more** cash than the receipt says was paid. However the refund is typed in, that simply can't happen.",
+        "code": "-- Real-world rule: total refunded can't exceed what was paid\nSELECT p.payment_id, p.amount AS paid, SUM(r.amount) AS refunded\nFROM staging.payments p\nJOIN staging.refunds r ON r.payment_id = p.payment_id\nGROUP BY p.payment_id, p.amount\nHAVING SUM(r.amount) > p.amount;   -- the till would refuse these\n-- → payment 88213: paid 120.00, refunded 240.00 (the same refund entered twice)",
+        "why": "Every row here passes its format checks. The business rule is the till's logic: refunded more than paid can't happen, so it catches the duplicate."
+      },
+      {
+        "title": "The regular's pizza order",
+        "scenario": "A regular **always orders about 10 pizzas** on Friday. This week they order **6**. Nothing is wrong with the order itself, but you'd call to check.",
+        "code": "from statistics import mean, stdev\n# The regular's usual size: rows in the nightly orders file\nlast_14 = [10120, 9980, 10230, 10050, 9890, 10110, 10300,\n           9950, 10070, 10180, 9920, 10010, 10240, 9650]\ntoday = 6100   # \"only 6 pizzas\"\n\navg, sd = mean(last_14), stdev(last_14)\nprint(f\"avg {avg:.0f}, today {today}, change {(today - avg) / avg:.0%}\")\nprint(\"ANOMALY\" if abs(today - avg) > 3 * sd else \"normal\")\n# avg 10050, today 6100, change -39%\n# ANOMALY",
+        "why": "No fixed rule says \"10,000 rows\". Comparing today with the file's own history, like the regular's usual order, flags the half-empty export."
+      },
+      {
+        "title": "Names missing from coffee cups",
+        "scenario": "At a café, about **1 in 100** customers forgets to give a name for their cup. One morning it's **1 in 5**. Something at the counter has changed.",
+        "detail": "NULL rate of `email` per customer load:\n| Load | Rows | NULL emails | Rate |\n|---|---|---|---|\n| Typical day (avg of 30) | 20,000 | 200 | 1.0% (1 in 100) |\n| Today | 20,400 | 4,488 | 22.0% (about 1 in 5) |\n1. 22% is 22 times the usual rate, far beyond a 30% change.\n2. Tell the source team: the app's new sign-up form had stopped sending email.\nA `NOT NULL` rule couldn't work: guests legitimately have no email, like the odd nameless cup.",
+        "why": "The missing emails are the nameless cups. Watching the NULL rate against its own history catches a change that no single row breaks."
+      }
+    ],
     "context": [
       {
         "term": "Business rule",
@@ -353,6 +413,26 @@
       }
     ],
     "watchOut": "Turning a critical rule into a mere warning lets bad data be published — duplicate keys in a fact table should stop the run.",
+    "examples": [
+      {
+        "title": "Bruised apples set aside",
+        "scenario": "A fruit packer puts **bruised apples** aside in a **labelled crate** while the good ones go to the shop. Nothing is thrown away, and the bruised ones can be checked later.",
+        "code": "rows = [{\"id\": 1, \"qty\": 3}, {\"id\": 2, \"qty\": -1}, {\"id\": 3, \"qty\": None}, {\"id\": 4, \"qty\": 5}]\nto_shop, crate = [], []   # crate = the errors table\n\nfor r in rows:\n    if r[\"qty\"] is None:\n        crate.append({**r, \"reason\": \"qty missing\"})        # label the crate\n    elif r[\"qty\"] <= 0:\n        crate.append({**r, \"reason\": \"qty not positive\"})\n    else:\n        to_shop.append(r)                                   # good rows load now\n\nprint(len(to_shop), \"loaded;\", [(e[\"id\"], e[\"reason\"]) for e in crate])\n# 2 loaded; [(2, 'qty not positive'), (3, 'qty missing')]",
+        "why": "`to_shop` is the load and `crate` is the quarantine table. Good rows go out now; bad rows are kept with a reason so someone can fix and reload them."
+      },
+      {
+        "title": "The pharmacist says no",
+        "scenario": "A pharmacist **won't hand over** a prescription with a wrong dose. Better no new medicine today than the wrong one, and **yesterday's supply** is still fine.",
+        "code": "-- Critical rule: duplicate order IDs would double every revenue figure\nIF EXISTS (SELECT order_id FROM staging.fact_orders\n           GROUP BY order_id HAVING COUNT(*) > 1)\n    THROW 50001, 'Duplicate order_id in staging.fact_orders - load stopped', 1;\n\n-- Only reached when the check passed: hand over the new data\nINSERT INTO gold.fact_orders SELECT * FROM staging.fact_orders;\n-- on failure: the run fails, and gold keeps yesterday's good data",
+        "why": "`THROW` is the pharmacist refusing: the run stops before publishing, and gold still holds yesterday's data. A mere warning would hand the wrong dose over."
+      },
+      {
+        "title": "Weighing yourself every morning",
+        "scenario": "You **weigh yourself every morning** and write it down. One reading means little, but a month of readings shows whether things are really changing.",
+        "code": "-- Every run, write down every rule's reading\nINSERT INTO dq.results (run_date, rule_name, failed_rows, outcome)\nVALUES ('2026-12-16', 'orders.customer_id not null', 42, 'WARN');\n\n-- A month later: the trend per rule\nSELECT rule_name, DATEPART(week, run_date) AS wk, AVG(failed_rows) AS avg_failed\nFROM dq.results\nWHERE run_date >= DATEADD(day, -30, CAST(GETDATE() AS date))\nGROUP BY rule_name, DATEPART(week, run_date)\nORDER BY rule_name, wk;\n-- → customer_id failures: 410, 395, 60, 42 a week: the source fix worked",
+        "why": "Each `INSERT` is one morning's reading. Recording every result, pass or fail, turns quality into a trend you can show."
+      }
+    ],
     "context": [
       {
         "term": "Quarantine",
@@ -440,6 +520,26 @@
       }
     ],
     "watchOut": "Silently dropped rows leave no trace — totals come out low and nobody knows data is missing until a report is wrong.",
+    "examples": [
+      {
+        "title": "Sunday lunch is quieter",
+        "scenario": "A restaurant owner panics because **Sunday lunch** is quieter than Saturday night. The fair test is this Sunday against **other Sundays**.",
+        "code": "avg_by_weekday = {\"Mon\": 5200, \"Tue\": 5100, \"Wed\": 5300, \"Thu\": 5250,\n                  \"Fri\": 5400, \"Sat\": 2600, \"Sun\": 1450}\noverall = sum(avg_by_weekday.values()) / 7\ntoday_day, today_n = \"Sun\", 1420\n\n# Against the whole week: the owner panics\nprint(\"vs overall average:\", \"ALERT\" if today_n < 0.7 * overall else \"ok\")\n# Against other Sundays: a normal Sunday\nprint(\"vs usual Sunday:   \", \"ALERT\" if today_n < 0.7 * avg_by_weekday[today_day] else \"ok\")\n# vs overall average: ALERT\n# vs usual Sunday:    ok",
+        "why": "The overall average is the panicking owner: it fires every quiet Sunday. Comparing with the same weekday removes the false alarm, so real alerts get taken seriously."
+      },
+      {
+        "title": "No ID at the door",
+        "scenario": "A door check stops anyone whose ID **says under 18**. Someone with **no ID at all** isn't stopped, because there's nothing to read.",
+        "code": "-- 10,000 rows: 9,950 positive, 20 are zero or negative, 30 have no amount\nSELECT COUNT(*) FROM staging.sales WHERE NOT (amount > 0);\n-- → 20   (NULL > 0 is unknown, so the NULLs walk straight past)\n\n-- Ask for ID first: check NULLs explicitly\nSELECT COUNT(*) FROM staging.sales WHERE amount IS NULL OR amount <= 0;\n-- → 50   (the real number of bad rows)",
+        "why": "A `NULL` amount is the guest with no ID: the comparison can't read it, so it's skipped. `IS NULL` checks for the missing value directly."
+      },
+      {
+        "title": "Torn banknotes in the bin",
+        "scenario": "A cashier **throws away torn banknotes** without writing it down. At closing, the till is short, and nobody knows **why or by how much**.",
+        "detail": "Silently dropping (the bin):\n1. 10,000 rows arrive; 312 have dates like `31/02/2026`.\n2. The filter removes them; 9,688 load; nothing is logged.\n3. Three weeks later revenue is $18,400 short, and nobody knows which orders.\nQuarantining (writing it down):\n1. The 312 rows go to `errors.orders` with reason \"invalid order_date\".\n2. The run log says \"9,688 loaded, 312 quarantined\".\n3. The source team fixes the dates the same day and the rows are reloaded.",
+        "why": "The dropped rows are the binned banknotes: the total is short with no trace. Quarantine writes down how many and which, so they're fixed, not discovered weeks later."
+      }
+    ],
     "context": [
       {
         "term": "Why NULL slips past comparisons",

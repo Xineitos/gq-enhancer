@@ -135,6 +135,26 @@
         "explain": "React compares keys: same key → update the existing component, different key → remount. `team` is the same for both users, so nothing remounted; `id` is unique per user."
       }
     ],
+    "examples": [
+      {
+        "title": "A new speaker, a new count",
+        "scenario": "At a conference, the mic runner counts **audience questions**. When the **next speaker** steps up with a new **name tag**, the count starts again at 0.",
+        "code": "function QuestionCounter({ speaker }) {\n  const [questions, setQuestions] = useState(0);\n  return <p>{speaker}: {questions} questions <button onClick={() => setQuestions(q => q + 1)}>Question!</button></p>;\n}\n\nfunction App() {\n  const speakers = [\"Ana\", \"Ben\", \"Cal\"];\n  const [i, setI] = useState(0);\n  return (<>\n    <button onClick={() => setI(n => (n + 1) % 3)}>Next speaker</button>\n    {/* A new name tag (key) = a brand-new counter at 0 */}\n    <QuestionCounter key={speakers[i]} speaker={speakers[i]} />\n  </>);\n}",
+        "why": "The name tag is `key`. A new speaker means a new key, so React throws away the old `QuestionCounter` and builds a fresh one with `questions` at 0."
+      },
+      {
+        "title": "Same locker number, same locker",
+        "scenario": "The attendant checks **locker 12's number tag**. Same number? It's the same locker, contents kept — even if you hang a **different jacket** on the hook outside. A **new number** is a different, empty locker.",
+        "code": "function Locker({ jacket }) {\n  const [items, setItems] = useState(0);\n  return <p>{jacket} jacket, {items} items inside <button onClick={() => setItems(n => n + 1)}>Store</button></p>;\n}\n\nfunction App() {\n  const [number, setNumber] = useState(12);\n  const [jacket, setJacket] = useState(\"Red\");\n  return (<>\n    <button onClick={() => setJacket(j => j === \"Red\" ? \"Blue\" : \"Red\")}>Swap jacket (prop)</button>\n    <button onClick={() => setNumber(n => n + 1)}>New locker number (key)</button>\n    <Locker key={number} jacket={jacket} />\n  </>);\n}",
+        "why": "The jacket is a prop: changing it keeps the same `Locker` and its `items`. The locker number is the `key`: changing it remounts, so `items` resets to 0."
+      },
+      {
+        "title": "Matching locker type and code",
+        "scenario": "A parcel locker reopens **your** locker only if the **locker type** and the **code** on your slip both match. A different code gets a **fresh, empty** locker.",
+        "code": "function Profile() {}\n\n// What React checks at one spot: same type AND same key?\nfunction decide(before, after) {\n  const same = before.type === after.type && before.key === after.key;\n  return same ? \"update — state kept\" : \"remount — state reset\";\n}\n\nconsole.log(decide({ type: Profile, key: \"ana\" }, { type: Profile, key: \"ana\" }));\n// update — state kept\nconsole.log(decide({ type: Profile, key: \"ana\" }, { type: Profile, key: \"ben\" }));\n// remount — state reset",
+        "why": "The locker type is the component `type`, the code is its `key`. React keeps the component only when both match; a new key means a new component."
+      }
+    ],
     "context": [
       {
         "term": "What `key` really is",
@@ -250,6 +270,26 @@
         "hint": "A key inside Question only resets the `<div>`, not Question itself. Who renders `<Question>`?",
         "solution": "function Question({ number }) {\n  useEffect(() => { console.log(\"fresh Question\", number); }, []);\n  return <div>Question {number}</div>;\n}\nfunction App() {\n  const [q, setQ] = useState(1);\n  useEffect(() => { setQ(2); }, []);\n  return <Question key={q} number={q} />;\n}",
         "explain": "A key resets the element it's written on. To reset Question's state and effects, the parent has to put the key on `<Question>` itself."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A fresh answer card",
+        "scenario": "In a quiz show, each **new question** comes with a **fresh answer card**. The box you ticked on the last question doesn't carry over.",
+        "code": "function Question({ text }) {\n  const [picked, setPicked] = useState(null); // the ticked box\n  return (<p>{text} {[\"A\", \"B\", \"C\"].map(o =>\n    <button key={o} onClick={() => setPicked(o)}>{picked === o ? \"[\" + o + \"]\" : o}</button>)}\n  </p>);\n}\n\nfunction App() {\n  const questions = [\"Capital of France?\", \"Largest ocean?\", \"Fastest land animal?\"];\n  const [n, setN] = useState(0);\n  return (<>\n    <Question key={n} text={questions[n]} /> {/* new question = fresh card */}\n    <button onClick={() => setN(i => (i + 1) % questions.length)}>Next question</button>\n  </>);\n}",
+        "why": "The answer card is `Question`'s `picked` state. `key={n}` changes with each question, so a fresh `Question` mounts with nothing ticked."
+      },
+      {
+        "title": "A fresh page per table",
+        "scenario": "A waiter uses a **fresh page** of the order pad for each **table**. Table 3's notes never end up on table 5's order.",
+        "code": "function OrderPad({ table }) {\n  const [notes, setNotes] = useState(\"\"); // what's written on this page\n  return <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder={\"Table \" + table + \" order\"} />;\n}\n\nfunction App() {\n  const [table, setTable] = useState(3);\n  return (<>\n    {[3, 5, 8].map(t => <button key={t} onClick={() => setTable(t)}>Table {t}</button>)}\n    {/* New table = new key = a blank page; no reset code inside OrderPad */}\n    <OrderPad key={table} table={table} />\n  </>);\n}",
+        "why": "Each table is a different `key`, so switching tables remounts `OrderPad` with empty `notes`. The pad never needs its own \"clear the page\" logic."
+      },
+      {
+        "title": "Each profile's own remote",
+        "scenario": "A smart TV gives each **family member's profile** its own remote memory. Switch from **Mum** to **Kid** and the remembered channel goes back to **1**.",
+        "code": "function Remote({ profile }) {\n  const [channel, setChannel] = useState(1); // the remote's channel memory\n  return <p>{profile} is watching channel {channel} <button onClick={() => setChannel(c => c + 1)}>CH +</button></p>;\n}\n\nfunction App() {\n  const [profile, setProfile] = useState(\"Mum\");\n  return (<>\n    <button onClick={() => setProfile(p => p === \"Mum\" ? \"Kid\" : \"Mum\")}>Switch profile</button>\n    <Remote key={profile} profile={profile} /> {/* new profile = fresh memory */}\n  </>);\n}",
+        "why": "The profile is the `key`. Switching it remounts `Remote`, so `channel` starts again at 1 — reset from the outside, without the remote knowing."
       }
     ],
     "context": [
@@ -369,6 +409,26 @@
       }
     ],
     "watchOut": "Index keys are only safe if the list never changes order and items are never inserted or deleted.",
+    "examples": [
+      {
+        "title": "Tickets by rail position",
+        "scenario": "A cloakroom numbers tickets by **position on the rail**. When the **first coat is collected**, every ticket now points one coat along — the **wrong coat**.",
+        "code": "function App() {\n  const [guests, setGuests] = useState([\"Ana\", \"Ben\", \"Cal\"]);\n  return (<>\n    <button onClick={() => setGuests(g => g.slice(1))}>Ana leaves</button>\n    {guests.map((name, i) => (\n      <p key={i}> {/* ticket = position on the rail */}\n        {name}: <input defaultValue={name + \"'s coat\"} />\n      </p>\n    ))}\n  </>);\n}\n// After \"Ana leaves\": Ben's row shows \"Ana's coat\", Cal's shows \"Ben's coat\"",
+        "why": "The rail position is the index `i`. When Ana leaves, Ben moves to key 0, so React reuses row 0's input — with Ana's coat still in it."
+      },
+      {
+        "title": "Tickets with the guest's name",
+        "scenario": "Now each ticket carries the **guest's own number**. Whoever leaves first, every ticket still finds **the right coat**.",
+        "code": "function App() {\n  const [guests, setGuests] = useState([\n    { id: 1, name: \"Ana\" }, { id: 2, name: \"Ben\" }, { id: 3, name: \"Cal\" },\n  ]);\n  return (<>\n    <button onClick={() => setGuests(g => g.slice(1))}>Ana leaves</button>\n    {guests.map(guest => (\n      <p key={guest.id}> {/* ticket = the guest's own id */}\n        {guest.name}: <input defaultValue={guest.name + \"'s coat\"} />\n      </p>\n    ))}\n  </>);\n}\n// After \"Ana leaves\": Ben still has Ben's coat, Cal still has Cal's",
+        "why": "`guest.id` stays with the guest wherever they sit in the list. React removes only key 1's row and keeps every other input with its owner."
+      },
+      {
+        "title": "A new ticket every glance",
+        "scenario": "Imagine the cloakroom printed a **new random ticket** every time you looked at it. **Nobody could ever claim** their coat.",
+        "code": "function App() {\n  const [tick, setTick] = useState(0);\n  return (<>\n    <button onClick={() => setTick(t => t + 1)}>Re-render ({tick})</button>\n    {[\"Ana\", \"Ben\"].map(name => (\n      <p key={Math.random()}> {/* a new ticket on every render */}\n        {name}: <input placeholder=\"Type a note\" />\n      </p>\n    ))}\n  </>);\n}\n// Type a note, click Re-render: the note is gone — every row remounted",
+        "why": "A random key is a new ticket each render, so React never finds the old row and remounts all of them. Keys must stay the same over time."
+      }
+    ],
     "context": [
       {
         "term": "`.map()`",

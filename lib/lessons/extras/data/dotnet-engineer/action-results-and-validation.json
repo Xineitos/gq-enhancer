@@ -101,6 +101,26 @@
         "why": "`NoContent()` returns 204: success with an empty body. `NotFound()` would wrongly say the item was missing."
       }
     ],
+    "examples": [
+      {
+        "title": "The post office counter",
+        "scenario": "At the post office counter you hand over a slip. The clerk gives you **your parcel**, a **\"nothing under that number\"** note, or **\"this isn't addressed to you\"**. One counter, three kinds of answer.",
+        "code": "// One counter, three kinds of answer\npublic IActionResult Collect(int slipNumber)\n{\n    Parcel? parcel = _postRoom.Find(slipNumber);\n\n    if (parcel is null)\n        return NotFound();                         // \"nothing under that number\" (404)\n\n    if (parcel.Recipient != User.Identity?.Name)\n        return Forbid();                           // \"this isn't addressed to you\" (403)\n\n    return File(parcel.Contents, \"application/pdf\", \"parcel.pdf\");   // your parcel\n}",
+        "why": "The slip is the `slipNumber`, and the clerk is the action. Returning `IActionResult` lets one method hand back a `File`, a `NotFound` or a `Forbid`."
+      },
+      {
+        "title": "Ringing the shop for stock",
+        "scenario": "You ring a shop and ask \"how many blue mugs are left?\" You want a quick **\"three\"**, not the whole catalogue posted to you, or **\"we don't sell that\"** if they don't.",
+        "code": "// The phone call: you only want the number back\npublic IActionResult StockLeft(string item)\n{\n    int? count = _shelves.CountOf(item);\n\n    if (count is null)\n        return NotFound();                 // \"we don't sell that\"\n\n    return Json(new { item, count });      // a quick \"three\", not a whole page\n}\n// GET /Shop/StockLeft?item=blue-mug → {\"item\":\"blue-mug\",\"count\":3}",
+        "why": "The phone answer is `Json(...)`: just the data, no Razor page. An unknown item gets `NotFound()`, a 404, instead of an empty reply."
+      },
+      {
+        "title": "\"We've moved\" sign",
+        "scenario": "An old shop door carries a sign: **\"We've moved to 12 High Street, for good.\"** Regular customers and map makers update their notes once and never come back to the old door.",
+        "code": "// The sign on the old door: \"we've moved, for good\"\npublic IActionResult OldHelpPage()\n    => RedirectToActionPermanent(\"Index\", \"Help\");   // 301 Moved Permanently\n\n// A sign for a short closure instead: \"back next week\"\npublic IActionResult HelpWhileFixing()\n    => RedirectToAction(\"Index\", \"Help\");            // 302 Found (temporary)",
+        "why": "`RedirectToActionPermanent` is the \"for good\" sign: a 301 tells browsers and search engines to update their notes. A plain `RedirectToAction` is a temporary 302."
+      }
+    ],
     "context": [
       {
         "term": "`IActionResult`",
@@ -193,6 +213,26 @@
       }
     ],
     "watchOut": "Return the view (not a redirect) only when validation fails, so the form shows its errors and keeps what the user typed.",
+    "examples": [
+      {
+        "title": "Paying at the till",
+        "scenario": "You pay at the till and are handed a **receipt**. Reading the receipt again costs nothing; only going **back to the till** would charge you twice.",
+        "code": "[HttpPost]\n[ValidateAntiForgeryToken]\npublic IActionResult Pay(OrderForm form)            // the till: this charges you\n{\n    if (!ModelState.IsValid) return View(form);\n\n    int receiptNo = _orders.Charge(form);\n    return RedirectToAction(nameof(Receipt), new { id = receiptNo });   // hand over the receipt\n}\n\n[HttpGet]\npublic IActionResult Receipt(int id)               // reading the receipt: safe to refresh\n    => View(_orders.Find(id));",
+        "why": "The POST `Pay` is the till and `Receipt` is the GET page. Redirecting there means refreshing re-reads the receipt instead of charging the card again."
+      },
+      {
+        "title": "A \"Saved!\" sticky note",
+        "scenario": "A colleague leaves a **sticky note** on your desk: \"Saved your changes!\" You read it once when you get back, then it goes in the bin.",
+        "code": "[HttpPost]\npublic IActionResult Settings(SettingsForm form)\n{\n    _profiles.Save(form);\n    TempData[\"Note\"] = \"Saved your changes!\";   // stick the note on the desk\n    return RedirectToAction(nameof(Settings));\n}\n\n[HttpGet]\npublic IActionResult Settings() => View(_profiles.Current());\n\n// Settings.cshtml reads the note once, then it's binned:\n// <p class=\"note\">@TempData[\"Note\"]</p>",
+        "why": "`TempData[\"Note\"]` is the sticky note. It survives the redirect, is read once on the next page, and is gone on the following refresh."
+      },
+      {
+        "title": "A form with a typo",
+        "scenario": "You hand a hotel receptionist your booking form with a typo in the email. They **circle the mistake** and hand back **your form, still filled in**, rather than a blank one. Only a correct form gets booked.",
+        "code": "[HttpPost]\npublic IActionResult Book(BookingForm form)\n{\n    if (!ModelState.IsValid)\n        return View(form);        // hand back the same form, mistake circled\n\n    _bookings.Add(form);          // accepted: now it's booked\n    return RedirectToAction(nameof(Confirmed));\n}",
+        "why": "`return View(form)` hands back what the guest typed, with the errors from `ModelState` circled. The redirect only happens once the form is accepted."
+      }
+    ],
     "context": [
       {
         "term": "`TempData`",
@@ -275,6 +315,26 @@
       }
     ],
     "watchOut": "Validation runs automatically, but your action still runs with bad data unless you check `ModelState.IsValid` yourself.",
+    "examples": [
+      {
+        "title": "The doorman's checklist",
+        "scenario": "A doorman checks a short list for everyone: **name given? looks like a real email?** Anyone who fails is turned away with **the same reason every time**.",
+        "code": "public class NewsletterSignup\n{\n    [Required(ErrorMessage = \"Tell us your name\")]      // \"name given?\"\n    [StringLength(50)]\n    public string Name { get; set; } = \"\";\n\n    [Required, EmailAddress]                            // \"a real email?\"\n    [Display(Name = \"Email address\")]\n    public string Email { get; set; } = \"\";\n}\n\n// In the action: the doorman's verdict\n// if (!ModelState.IsValid) return View(signup);",
+        "why": "The attributes are the doorman's checklist. Model binding runs every check and writes the reasons into `ModelState`; the action reads the verdict through `IsValid`."
+      },
+      {
+        "title": "Amount in figures and words",
+        "scenario": "A bank form asks for the amount **in figures and in words**. If the two don't **match**, the form is rejected before any money moves.",
+        "code": "public class ChangePasswordForm\n{\n    [Required, StringLength(100, MinimumLength = 8)]\n    [DataType(DataType.Password)]\n    public string NewPassword { get; set; } = \"\";\n\n    // The second box must match the first, like figures vs words\n    [Compare(nameof(NewPassword), ErrorMessage = \"The passwords don't match\")]\n    [DataType(DataType.Password)]\n    public string ConfirmPassword { get; set; } = \"\";\n}",
+        "why": "`NewPassword` and `ConfirmPassword` are the figures and the words. `[Compare]` rejects the form when they differ, before the action changes anything."
+      },
+      {
+        "title": "Checking receipts at the exit",
+        "scenario": "A shop has a self-checkout screen that warns about mistakes, but someone can **skip the screen**. So staff also **check receipts at the exit**, and nobody gets past that.",
+        "code": "// The self-checkout screen: the browser warns, but it can be skipped\n// <input asp-for=\"Price\" /> <span asp-validation-for=\"Price\"></span>\n\n// The exit check: runs on the server for every request, browser or curl\n[HttpPost]\npublic IActionResult Create(CreateProductModel model)\n{\n    if (!ModelState.IsValid)\n        return View(model);          // nobody gets past this\n    _products.Add(model);\n    return RedirectToAction(nameof(Index));\n}\n// curl -X POST /Products/Create -d \"Price=-5\" → still stopped at the exit",
+        "why": "The `asp-validation-for` browser check is the self-checkout screen; a request sent with curl skips it. The server's `ModelState.IsValid` check is the exit nobody avoids."
+      }
+    ],
     "context": [
       {
         "term": "Data annotations",
@@ -366,6 +426,26 @@
         "why": "A custom attribute suits a rule on one value, like \"date in the future\". Comparing several fields is the job of `IValidatableObject`."
       }
     ],
+    "examples": [
+      {
+        "title": "The bar's own house rule",
+        "scenario": "A bar checks ID like everyone else, but also has **its own sign**: \"No entry under 21\". It's a **house rule** the standard checks don't cover, so the bar writes it up itself.",
+        "code": "// The bar's own sign, written as a reusable rule\npublic class MinimumAgeAttribute(int years) : ValidationAttribute\n{\n    protected override ValidationResult? IsValid(object? value, ValidationContext ctx)\n        => value is DateOnly born && born.AddYears(years) <= DateOnly.FromDateTime(DateTime.Today)\n            ? ValidationResult.Success\n            : new ValidationResult($\"No entry under {years}\");\n}\n\npublic class EntryForm\n{\n    [Required, MinimumAge(21)]          // the standard check + the house rule\n    public DateOnly? BornOn { get; set; }\n}",
+        "why": "`MinimumAgeAttribute` is the bar's sign: a custom `ValidationAttribute` for a rule `[Required]` and `[Range]` can't express, used like any built-in attribute."
+      },
+      {
+        "title": "Delivery needs an address",
+        "scenario": "On a takeaway order, the address box only matters **if you tick \"Delivery\"**. The person checking must look at **both boxes together**.",
+        "code": "public class TakeawayOrder : IValidatableObject\n{\n    public bool Delivery { get; set; }\n    public string? Address { get; set; }\n\n    // Look at both boxes together\n    public IEnumerable<ValidationResult> Validate(ValidationContext ctx)\n    {\n        if (Delivery && string.IsNullOrWhiteSpace(Address))\n            yield return new ValidationResult(\n                \"We need an address for delivery\", new[] { nameof(Address) });\n    }\n}",
+        "why": "`Delivery` and `Address` are the two boxes. `Validate` on `IValidatableObject` sees the whole order, so it can check one field against another."
+      },
+      {
+        "title": "Name already taken",
+        "scenario": "You apply for a club card. The form looks fine, but the clerk checks the **member register** and writes **\"name taken\"** next to that box.",
+        "code": "[HttpPost]\npublic IActionResult Join(MemberForm form)\n{\n    // The clerk checks the member register\n    if (_members.NameExists(form.Username))\n        ModelState.AddModelError(nameof(form.Username), \"That name is taken\");   // note by the box\n\n    if (!ModelState.IsValid)\n        return View(form);\n\n    _members.Add(form);\n    return RedirectToAction(nameof(Welcome));\n}",
+        "why": "The register is the database. `AddModelError` writes the clerk's note next to the `Username` field, so the form comes back with that message beside the box."
+      }
+    ],
     "context": [
       {
         "term": "Cross-field rule",
@@ -453,6 +533,26 @@
       }
     ],
     "watchOut": "Returning `200 OK` with an error message makes clients and monitoring think it worked. Use a proper 4xx status instead.",
+    "examples": [
+      {
+        "title": "A blank box read as zero",
+        "scenario": "On a paper order form, an **empty box** is typed in as **\"0\"**. Now you can't tell \"didn't answer\" from \"wants zero\", unless the box is allowed to stay **truly blank**.",
+        "code": "public class OrderLine\n{\n    [Required]\n    public int Quantity { get; set; }       // ✗ left out → 0, and [Required] passes\n\n    [Required]\n    public int? Seats { get; set; }         // ✓ left out → null, and [Required] fails\n}",
+        "why": "A plain `int` fills the empty box with 0, so `[Required]` always passes. `int?` lets the box stay `null`, so a missing answer really fails."
+      },
+      {
+        "title": "The cheerful courier",
+        "scenario": "A courier says **\"all done!\"** cheerfully while handing you a note reading **\"address not found\"**. Anyone just listening to the tone thinks the delivery worked.",
+        "code": "// ✗ \"All done!\" (200 OK) with bad news inside\npublic IActionResult TrackBad(string code)\n    => _parcels.Exists(code) ? Ok(_parcels.Get(code))\n                             : Ok(new { error = \"address not found\" });\n\n// ✓ Say the failure out loud\npublic IActionResult Track(string code)\n    => _parcels.Exists(code) ? Ok(_parcels.Get(code))\n                             : NotFound(new { error = \"address not found\" });   // 404",
+        "why": "`Ok(...)` is the cheerful tone: clients and monitoring only hear 200. `NotFound(...)` says the failure in the status code itself."
+      },
+      {
+        "title": "A guard at the door",
+        "scenario": "Shop A has a **guard** who turns away bad cheques at the door. Shop B lets everyone in, so the **cashier must check** each cheque herself.",
+        "code": "[ApiController]                       // shop A: a guard at the door\n[Route(\"api/orders\")]\npublic class OrdersApiController : ControllerBase\n{\n    [HttpPost]\n    public IActionResult Create(OrderDto dto) => Ok();   // invalid dto → 400 before this runs\n}\n\npublic class OrdersController : Controller   // shop B: no guard\n{\n    [HttpPost]\n    public IActionResult Create(OrderForm form)\n        => ModelState.IsValid ? RedirectToAction(\"Done\") : View(form);   // the cashier checks\n}",
+        "why": "`[ApiController]` is the guard: invalid input gets an automatic 400. A plain MVC controller lets everything in, so your action must check `ModelState.IsValid`."
+      }
+    ],
     "context": [
       {
         "term": "`[ApiController]`",

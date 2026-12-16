@@ -100,6 +100,26 @@
         "why": "`GetConnectionString(\"Shop\")` is a shortcut for `ConnectionStrings:Shop`. Plain `[\"Shop\"]` looks at the top level."
       }
     ],
+    "examples": [
+      {
+        "title": "A recipe card with a note",
+        "scenario": "Every branch of a restaurant chain gets the same **recipe card**. One branch sticks a **note** on it: \"buy from the local market\". The note wins over the card, but only in that branch.",
+        "code": "// appsettings.json = the recipe card every branch gets:\n//   \"Supplier\": { \"Name\": \"Central Foods\" }\n// This branch's sticky note = an environment variable (__ means \"inside\"):\n//   Supplier__Name=Harbour Market\n\nvar builder = WebApplication.CreateBuilder(args);\nstring supplier = builder.Configuration[\"Supplier:Name\"]!;\n\nConsole.WriteLine(supplier);   // Harbour Market: the note beats the card",
+        "why": "The card is `appsettings.json` and the note is the `Supplier__Name` environment variable. It's read later, so it overrides the file without changing it."
+      },
+      {
+        "title": "No onions, just this once",
+        "scenario": "You order a burger and tell the waiter \"**no onions, just this once**\". It beats the menu and the house rules for that one meal, and nothing gets reprinted.",
+        "code": "# The menu (appsettings.json) says: \"Burger\": { \"Onions\": true }\n# Just this once, tell the waiter at the moment you order:\ndotnet Diner.dll --Burger:Onions=false\n# Command-line arguments are read last, so they beat the menu,\n# appsettings.Production.json and environment variables, for this run only",
+        "why": "Starting the app is placing the order, and `--Burger:Onions=false` is the spoken request. Command-line arguments come last in the precedence order, so they win."
+      },
+      {
+        "title": "Your key in your pocket",
+        "scenario": "You keep your **house key in your own pocket**, not under the **shared office doormat**. You still get in every day, but the key never sits where everyone can find it.",
+        "code": "# The shared doormat = appsettings.json, committed to Git: keep the key out of it\n# Your own pocket = user secrets, stored in your user profile\ndotnet user-secrets init\ndotnet user-secrets set \"Maps:ApiKey\" \"my-own-key-123\"\n# In Development: builder.Configuration[\"Maps:ApiKey\"] → my-own-key-123",
+        "why": "User secrets are your pocket: stored outside the project folder, and loaded after the appsettings files in Development. The app gets the key; Git never sees it."
+      }
+    ],
     "context": [
       {
         "term": "Environment variable",
@@ -191,6 +211,26 @@
         "why": "A test can build the options object directly, for example with `Options.Create(...)`, with no config files."
       }
     ],
+    "examples": [
+      {
+        "title": "A delivery form's boxes",
+        "scenario": "A delivery form has **labelled boxes**: address, floor, notes. The courier reads each box instead of hunting through loose sticky notes, and the floor box **only takes a number**.",
+        "code": "// Fill the form from the \"Delivery\" section of config\nbuilder.Services.Configure<DeliveryForm>(builder.Configuration.GetSection(\"Delivery\"));\n\npublic class DeliveryForm               // one labelled box per setting\n{\n    public string Address { get; set; } = \"\";\n    public int Floor { get; set; }      // the box that only takes numbers\n    public string Notes { get; set; } = \"\";\n}\n\npublic class Courier(IOptions<DeliveryForm> form)\n{\n    public string Plan() => $\"{form.Value.Address}, floor {form.Value.Floor}\";\n}",
+        "why": "The `Delivery` section is bound onto the `DeliveryForm` class, and the courier reads it via `IOptions<T>.Value`. Each setting is typed, so `Floor` is already an `int`."
+      },
+      {
+        "title": "Testing with a jug of water",
+        "scenario": "To test a new coffee machine you don't plumb it into the building. You **pour in a jug of water** and check the coffee that comes out.",
+        "code": "// A jug of water instead of the building's plumbing (no JSON files)\nvar jug = Options.Create(new WaterOptions { TemperatureC = 92 });\nvar machine = new CoffeeMachine(jug);\n\nAssert.Equal(\"Brewing at 92°C\", machine.Brew());\n\npublic class WaterOptions { public int TemperatureC { get; set; } }\n\npublic class CoffeeMachine(IOptions<WaterOptions> water)\n{\n    public string Brew() => $\"Brewing at {water.Value.TemperatureC}°C\";\n}",
+        "why": "The plumbing is the configuration system; `Options.Create` is the jug. Because `CoffeeMachine` asks for `IOptions<WaterOptions>`, a test can hand it any values directly."
+      },
+      {
+        "title": "The gym's price card",
+        "scenario": "A gym shows its **Basic and Pro prices side by side on one card** at the front desk, instead of scattering the numbers on different walls.",
+        "code": "// appsettings.json: \"Membership\": { \"BasicPrice\": 20, \"ProPrice\": 45 }\nbuilder.Services.AddOptions<MembershipOptions>()\n    .Bind(builder.Configuration.GetSection(\"Membership\"));\n\n// The price card: both tiers together in one place\npublic class MembershipOptions\n{\n    public decimal BasicPrice { get; set; }\n    public decimal ProPrice { get; set; }\n}\n\npublic class FrontDesk(IOptions<MembershipOptions> card)\n{\n    public decimal Quote(bool pro) => pro ? card.Value.ProPrice : card.Value.BasicPrice;\n}",
+        "why": "`MembershipOptions` is the price card, bound with `AddOptions<T>().Bind(...)`. Related settings live in one class, so the front desk reads one object."
+      }
+    ],
     "context": [
       {
         "term": "Binding configuration",
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and saving it loses the live updates. Read it each time you need it.",
+    "examples": [
+      {
+        "title": "A café's chalkboard",
+        "scenario": "A café writes today's special on a **chalkboard**. Every customer reads it **as they walk in**, so when the owner rubs it out and writes a new one, the next customer sees the change.",
+        "code": "// Each request is a customer reading the board as they walk in\npublic class SpecialsController(IOptionsSnapshot<ChalkboardOptions> board) : Controller\n{\n    public IActionResult Today() => Content($\"Today's special: {board.Value.Special}\");\n}\n// Edit \"Chalkboard:Special\" in appsettings.json from \"Soup\" to \"Curry\":\n// the next request shows \"Today's special: Curry\", with no restart",
+        "why": "Each request is a new customer: `IOptionsSnapshot<T>` is scoped and reads the values once per request, so a file edit shows up on the next one."
+      },
+      {
+        "title": "The night guard's clipboard",
+        "scenario": "A night guard **checks the clipboard before every patrol round**. If the manager changes the instructions mid-shift, the change counts from the very next round.",
+        "code": "public class NightGuard(IOptionsMonitor<PatrolOptions> clipboard) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken ct)\n    {\n        while (!ct.IsCancellationRequested)\n        {\n            // Check the clipboard before every round, so mid-shift changes count\n            PatrolOptions orders = clipboard.CurrentValue;\n            Console.WriteLine($\"Patrolling {orders.Route}\");\n            await Task.Delay(TimeSpan.FromMinutes(orders.MinutesBetweenRounds), ct);\n        }\n    }\n}",
+        "why": "The guard is a singleton that works all night. Reading `CurrentValue` each round is checking the clipboard, so `IOptionsMonitor<T>` gives it the latest instructions."
+      },
+      {
+        "title": "The name over the door",
+        "scenario": "A shop's **name is painted over the door** once, when it opens. Nobody repaints it during the day, so there's no need to check it again.",
+        "code": "// The name over the door: painted once at opening, never changed during the day\npublic class Receipt(IOptions<ShopOptions> sign)\n{\n    private readonly string _shopName = sign.Value.Name;   // read once: \"Corner Bakery\"\n\n    public string Header() => $\"Thank you for shopping at {_shopName}\";\n}\n// Header() → \"Thank you for shopping at Corner Bakery\"",
+        "why": "The painted name is a value fixed for the app's lifetime, so plain `IOptions<T>` (read once, a singleton) is the simplest fit."
+      }
+    ],
     "context": [
       {
         "term": "Feature flag",
@@ -365,6 +425,26 @@
         "why": "The problem shows up immediately during deployment instead of later, when some user happens to hit that code."
       }
     ],
+    "examples": [
+      {
+        "title": "A pre-flight checklist",
+        "scenario": "Before take-off, the pilot runs a **pre-flight checklist**. A missing fuel reading is found **on the ground**, not halfway over the ocean.",
+        "code": "public class FlightOptions\n{\n    [Required] public string FuelSupplier { get; set; } = \"\";   // must be filled in\n    [Range(1, 500)] public int Passengers { get; set; }\n}\n\n// Run the checklist before take-off (app start), not over the ocean\nbuilder.Services.AddOptions<FlightOptions>()\n    .Bind(builder.Configuration.GetSection(\"Flight\"))\n    .ValidateDataAnnotations()\n    .ValidateOnStart();\n// FuelSupplier missing → the app refuses to start:\n// OptionsValidationException: The FuelSupplier field is required.",
+        "why": "The attributes are the checklist items, `ValidateDataAnnotations()` checks them, and `ValidateOnStart()` runs them at take-off, before the first request (the ocean)."
+      },
+      {
+        "title": "Fitting dinner into the evening",
+        "scenario": "Three courses of **40 minutes each** must fit into a **two-hour** evening. Each number is fine on its own; only **together** do they decide whether the plan works.",
+        "code": "// appsettings.json: \"Dinner\": { \"Courses\": 3, \"MinutesPerCourse\": 40, \"MaxMinutes\": 120 }\nbuilder.Services.AddOptions<DinnerOptions>()\n    .Bind(builder.Configuration.GetSection(\"Dinner\"))\n    // Each number is fine alone; this rule checks them together\n    .Validate(d => d.Courses * d.MinutesPerCourse <= d.MaxMinutes,\n              \"The courses don't fit in the evening\")\n    .ValidateOnStart();\n// 3 × 40 = 120 ≤ 120 → starts.  With 4 courses: 160 > 120 → the app won't start",
+        "why": "The three settings are the plan, and `Validate()` is the rule that checks them together: no single attribute could say \"courses × minutes must fit\"."
+      },
+      {
+        "title": "A box marked \"Fone\"",
+        "scenario": "On a form, you write your number in a box someone labelled **\"Fone\"**. Nobody reads that box, so the real **\"Phone\"** box stays empty until a **checker** notices.",
+        "detail": "The config says `\"Fone\": \"555-0101\"`, but the class has a `Phone` property.\n1. Binding finds no `Fone` property, so it skips the value without complaint.\n2. `Phone` keeps its default: an empty string.\n3. Without validation, nobody notices until the first text message fails.\nWith `[Required]` on `Phone` plus `ValidateDataAnnotations().ValidateOnStart()`, the checker spots the empty box: the app refuses to start and the error names `Phone`.",
+        "why": "The mislabelled box is the JSON key that matches no property. Validation is the checker: it turns a silently empty `Phone` into a clear startup error."
+      }
+    ],
     "context": [
       {
         "term": "Options validation failure",
@@ -441,6 +521,26 @@
       }
     ],
     "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key name, so it's ignored. It must be `Payments__ApiUrl`.",
+    "examples": [
+      {
+        "title": "A PIN on the whiteboard",
+        "scenario": "You write your **PIN on a shared whiteboard**, then wipe it. Anyone who photographed the board still has it. The fix: **change the PIN**, and keep the new one in your wallet.",
+        "detail": "A production connection string was committed to `appsettings.json`, then deleted in the next commit.\n1. Wiping isn't enough: it's still in Git history (the photo). Rotate the password now.\n2. Locally, keep it in your wallet, user secrets: `dotnet user-secrets set \"ConnectionStrings:Shop\" \"...\"`.\n3. In production, read it from Key Vault or the environment variable `ConnectionStrings__Shop`.\n4. Leave only a harmless placeholder (or nothing) in `appsettings.json`.",
+        "why": "The whiteboard is the shared repository and the photo is its history. Rotating the secret and storing it outside the repo means old commits leak nothing useful."
+      },
+      {
+        "title": "A badly addressed letter",
+        "scenario": "A letter addressed in a format the **sorting office doesn't understand** doesn't bounce back. It just **never arrives**, and you wonder why nobody replied.",
+        "code": "# The sorting office reads two underscores as \"go inside this section\"\n# ✗ One underscore: a key literally named \"Delivery_City\", which nothing reads\nDelivery_City=Leeds\n# ✓ Two underscores become \":\" and override Delivery:City\nDelivery__City=Leeds",
+        "why": "`Delivery_City` is the misaddressed letter: no error, it's just an unrelated key. Only `__` maps to the nested `Delivery:City` setting the app reads."
+      },
+      {
+        "title": "A painted sign, a paper menu",
+        "scenario": "A shop's **painted sign** stays up for years. You can't glue on today's **paper menu**, which is thrown away each night. For a daily special, the sign needs a **live display board**.",
+        "code": "// The painted sign lives as long as the app (singleton)\nbuilder.Services.AddSingleton<ShopSign>();\n\n// ✗ A paper menu thrown away each night (scoped) glued to the sign\npublic class ShopSign(IOptionsSnapshot<MenuOptions> menu) { }\n// → InvalidOperationException: Cannot consume scoped service ... from singleton\n\n// ✓ A live display board: singleton-friendly and always current\npublic class ShopSign(IOptionsMonitor<MenuOptions> board)\n{\n    public string Special => board.CurrentValue.Special;\n}",
+        "why": "The sign is the singleton and the paper menu is scoped `IOptionsSnapshot`, so scope validation rejects it. `IOptionsMonitor` is the display board: a singleton with live values."
+      }
+    ],
     "context": [
       {
         "term": "Source control",

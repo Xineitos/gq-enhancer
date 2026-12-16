@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "A lake with no rules or owners turns into a \"data swamp\" — piles of files nobody can find or trust.",
+    "examples": [
+      {
+        "title": "A library and a storage unit",
+        "scenario": "A **library** only shelves catalogued books, so finding one is fast, but adding books takes work. A **storage unit** takes anything you throw in: cheap, but after a year nobody can find anything.",
+        "detail": "| | Library (warehouse) | Storage unit (lake) | Storage unit + catalogue (lakehouse) |\n|---|---|---|---|\n| What goes in | modelled tables only | anything: CSV, JSON, images | anything |\n| Cost per TB | high | low | low |\n| Finding and querying | fast SQL | slow, files to dig through | fast, via Delta / Iceberg tables |\n| Rules on arrival | strict | none: risk of a \"data swamp\" | schema enforcement, ACID writes |",
+        "why": "The warehouse is the library and the lake is the storage unit. A table format like Delta adds the catalogue and rules, giving cheap storage that's still easy to trust."
+      },
+      {
+        "title": "Half-stocked shelves",
+        "scenario": "A shop restocks its shelves overnight. If the delivery **stops halfway**, morning customers see **half-stocked shelves**. A careful shop stays shut until the restock is **complete**.",
+        "code": "folder = []   # the shelves: files in a lake folder\nlog = []      # the \"open for business\" list: Delta's transaction log\n\ndef restock(files, fail_after=None):\n    written = []\n    for i, f in enumerate(files):\n        if i == fail_after:\n            return \"delivery stopped halfway\"\n        folder.append(f); written.append(f)\n    log.append(written)        # only now does the restock count\n    return \"restocked\"\n\nprint(restock([\"p1\", \"p2\", \"p3\"], fail_after=2))      # delivery stopped halfway\nprint(\"plain lake reader:\", folder)                    # plain lake reader: ['p1', 'p2']\nprint(\"lakehouse reader:\", [f for v in log for f in v])  # lakehouse reader: []",
+        "why": "The plain lake shows readers whatever files exist, so a failed job leaves half a load. The transaction log is the \"open\" sign: readers only see complete commits."
+      },
+      {
+        "title": "A post room that takes anything",
+        "scenario": "A post room that **checks each parcel's label** turns away ones with no proper address. One that **takes anything** soon fills with parcels nobody can deliver.",
+        "code": "schema = {\"order_id\": int, \"amount\": float}   # the label every parcel needs\n\ndef write(table, row, enforce):\n    ok = set(row) == set(schema) and all(isinstance(row[k], t) for k, t in schema.items())\n    if enforce and not ok:\n        raise ValueError(f\"rejected: {row}\")\n    table.append(row)\n\nlake, lakehouse = [], []\nbad = {\"orderId\": \"A7\", \"amt\": \"12,50\"}       # wrong names, wrong types\nwrite(lake, bad, enforce=False)               # the post room takes anything\ntry:\n    write(lakehouse, bad, enforce=True)       # the label is checked\nexcept ValueError as e:\n    print(e)        # rejected: {'orderId': 'A7', 'amt': '12,50'}\nprint(len(lake), len(lakehouse))              # 1 0",
+        "why": "`schema` is the required label. The plain lake stores the malformed row anyway; schema enforcement in a lakehouse refuses it at the door."
+      }
+    ],
     "context": [
       {
         "term": "Warehouse vs lake vs lakehouse",
@@ -187,6 +207,26 @@
         "why": "Silver is cleaned, deduplicated and typed. Aggregates belong in gold, and bronze is never deleted."
       }
     ],
+    "examples": [
+      {
+        "title": "Store room, prep and the pass",
+        "scenario": "In a restaurant kitchen, **deliveries** stay in their boxes in the store room, **prep** washes and chops them, and **the pass** plates finished dishes for the diners.",
+        "code": "# Store room (bronze): kept exactly as delivered\nbronze = [{\"id\": \"1\", \"region\": \"north\", \"amount\": \"20.00\"},\n          {\"id\": \"1\", \"region\": \"north\", \"amount\": \"20.00\"},   # delivered twice\n          {\"id\": \"2\", \"region\": \"South \", \"amount\": \"35.50\"},\n          {\"id\": None, \"region\": \"north\", \"amount\": \"9.99\"}]\n\n# Prep (silver): drop repeats and rows with no id, fix types and spelling\nsilver = {r[\"id\"]: {\"region\": r[\"region\"].strip().title(), \"amount\": float(r[\"amount\"])}\n          for r in bronze if r[\"id\"]}\n\n# The pass (gold): plated for the report\ngold = {}\nfor r in silver.values():\n    gold[r[\"region\"]] = gold.get(r[\"region\"], 0) + r[\"amount\"]\nprint(gold)          # {'North': 20.0, 'South': 35.5}\nprint(len(bronze))   # 4: the deliveries are never touched",
+        "why": "Bronze is the store room, silver is prep (deduplicated, typed, tidied) and gold is the pass (report-ready totals). Each zone is built from the one before."
+      },
+      {
+        "title": "Keeping the original receipt",
+        "scenario": "You type every receipt into a budget spreadsheet, but keep the **original receipts in a drawer**. When you spot a formula mistake months later, you **retype from the receipts**.",
+        "detail": "A bug is found: silver has converted all amounts as if they were in USD since March.\n1. The receipts: bronze still holds every file exactly as received, append-only.\n2. Fix the conversion logic in the silver job.\n3. Rebuild silver from bronze, March to today (`mode(\"overwrite\")` on the affected dates).\n4. Rebuild the gold totals from the new silver.\nNothing has to be requested again from the source systems.",
+        "why": "Bronze is the drawer of original receipts. Because it's immutable and append-only, any later fix can be replayed from the raw data."
+      },
+      {
+        "title": "Who may enter which room",
+        "scenario": "In a hospital, only a few staff can enter the **records room**, with full patient files. Many more can read the **ward noticeboard**, which shows summaries.",
+        "code": "# The records room (bronze): raw data, unmasked emails, data engineers only\naz role assignment create --assignee <grp-data-engineers-id> \\\n  --role \"Storage Blob Data Reader\" \\\n  --scope <lake-id>/blobServices/default/containers/bronze\n\n# The noticeboard (gold): report-ready totals, every analyst\naz role assignment create --assignee <grp-analysts-id> \\\n  --role \"Storage Blob Data Reader\" \\\n  --scope <lake-id>/blobServices/default/containers/gold",
+        "why": "Bronze is the records room and gold is the noticeboard. Giving each zone its own access rules keeps raw, sensitive data to a few people while many read the results."
+      }
+    ],
     "context": [
       {
         "term": "Immutable and append-only",
@@ -275,6 +315,26 @@
         ],
         "correct": 0,
         "why": "Delta adds MERGE, UPDATE and DELETE through its transaction log. Plain files don't support these safely."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Paper forms or one column",
+        "scenario": "To average everyone's age from a pile of **paper forms**, you leaf through every page. If the ages were written down **in one column** on a single sheet, you'd read just that column.",
+        "code": "# Row-based (CSV/JSON): every form holds every field\nrows = [{\"name\": \"Ana\", \"city\": \"Leeds\", \"age\": 34},\n        {\"name\": \"Leo\", \"city\": \"York\", \"age\": 29},\n        {\"name\": \"Mia\", \"city\": \"Hull\", \"age\": 42}]\n\n# Columnar (Parquet): one list per column\ncolumns = {\"name\": [\"Ana\", \"Leo\", \"Mia\"], \"city\": [\"Leeds\", \"York\", \"Hull\"], \"age\": [34, 29, 42]}\n\nprint(\"average age:\", sum(columns[\"age\"]) // 3)    # average age: 35\n# leafing through every form vs reading one column\nprint(\"values read:\", sum(len(r) for r in rows), \"vs\", len(columns[\"age\"]))\n# values read: 9 vs 3",
+        "why": "The forms are CSV rows; the single column is Parquet. A columnar format reads only the columns a query needs, which on wide tables cuts scan cost dramatically."
+      },
+      {
+        "title": "Labels on archive boxes",
+        "scenario": "Archive boxes are labelled **\"Jan–Mar\"**, **\"Apr–Jun\"** and so on. Looking for a May invoice, you **skip every box** whose label says it can't be inside.",
+        "code": "# Each row group's label: the min and max order_date inside it\nrow_groups = [{\"min\": \"2026-01-01\", \"max\": \"2026-03-31\", \"rows\": 400_000},\n              {\"min\": \"2026-04-01\", \"max\": \"2026-06-30\", \"rows\": 410_000},\n              {\"min\": \"2026-07-01\", \"max\": \"2026-09-30\", \"rows\": 395_000}]\nwanted = \"2026-05-14\"\n\n# Open only the boxes whose label could contain the date\nopened = [g for g in row_groups if g[\"min\"] <= wanted <= g[\"max\"]]\nprint(f\"opened {len(opened)} of {len(row_groups)} row groups,\",\n      f\"{sum(g['rows'] for g in opened):,} rows read\")\n# opened 1 of 3 row groups, 410,000 rows read",
+        "why": "The box labels are Parquet's min/max statistics per row group. Predicate pushdown uses them to skip row groups that can't match the filter."
+      },
+      {
+        "title": "A document's version history",
+        "scenario": "An online document keeps its **version history**. If someone breaks it this morning, you can see what it said **yesterday** and **restore** that version.",
+        "code": "-- The version history list\nDESCRIBE HISTORY silver.orders;\n-- → v13 UPDATE 09:12 (the bad change) | v12 MERGE 02:00 | ...\n\n-- What did it say before the bad change?\nSELECT COUNT(*) FROM silver.orders VERSION AS OF 12;\n\n-- \"Restore this version\"\nRESTORE TABLE silver.orders TO VERSION AS OF 12;",
+        "why": "Delta's transaction log is the version history. Time travel reads an older version, and `RESTORE` rolls the table back after a bad `UPDATE`."
       }
     ],
     "context": [
@@ -368,6 +428,26 @@
         "why": "The lesson suggests files in the hundreds of megabytes, large enough to avoid small-file overhead."
       }
     ],
+    "examples": [
+      {
+        "title": "A drawer for each month",
+        "scenario": "Invoices are filed in **one drawer per month**. To find March's, you open the **March drawer** and ignore the other eleven.",
+        "code": "# One folder (drawer) per month of order_date: rows in each\ndrawers = {\"2026-01\": 31_000, \"2026-02\": 28_500, \"2026-03\": 33_200, \"2026-04\": 30_100}\n\n# \"Sales in March\": open only the March drawer\nwanted = \"2026-03\"\nopened = {m: n for m, n in drawers.items() if m == wanted}\n\nprint(\"drawers opened:\", list(opened))   # drawers opened: ['2026-03']\nprint(\"rows read:\", sum(opened.values()), \"of\", sum(drawers.values()))\n# rows read: 33200 of 122800",
+        "why": "Each drawer is a partition folder. Filtering on the partition column lets the query skip every folder that can't match."
+      },
+      {
+        "title": "A drawer for every customer",
+        "scenario": "Filing invoices in **one drawer per customer** sounds tidy, until the office has **two million drawers** with one sheet in each.",
+        "detail": "Partitioning a year of orders by `customer_id` vs `order_date`:\n| | By customer_id | By order_date |\n|---|---|---|\n| Folders (drawers) | 2,000,000 | 365 |\n| Average file size | about 10 KB | about 150 MB |\n| A query for one day | lists 2,000,000 folders | opens 1 folder |\n1. Customer ID has very high cardinality: too many drawers.\n2. Partition by date instead, and use `ZORDER BY (customer_id)` to keep a customer's rows close together.",
+        "why": "`customer_id` is the drawer-per-customer plan: high cardinality creates millions of tiny folders. A low-cardinality date column gives a manageable number."
+      },
+      {
+        "title": "A shoebox of loose receipts",
+        "scenario": "A shoebox of **thousands of loose receipts** takes ages to go through, because you pick each one up. **Stapled into monthly bundles**, the same paper is quick to read.",
+        "code": "# Reading time = opening each file + reading its data (illustrative numbers)\nOPEN_MS, MB_PER_MS = 20, 0.5          # picking up a receipt costs 20 ms\ndef read_time_s(files, total_mb):\n    return (files * OPEN_MS + total_mb / MB_PER_MS) / 1000\n\n# 10 GB as 50,000 loose files of 0.2 MB\nprint(f\"loose: {read_time_s(50_000, 10_000):.0f} s\")    # loose: 1020 s\n# OPTIMIZE staples them into 40 files of 250 MB\nprint(f\"bundled: {read_time_s(40, 10_000):.0f} s\")      # bundled: 21 s",
+        "why": "Small files are the loose receipts: the time goes on opening, not reading. `OPTIMIZE` compacts them into bundles of hundreds of megabytes."
+      }
+    ],
     "context": [
       {
         "term": "Partitioning",
@@ -457,6 +537,26 @@
         ],
         "correct": 2,
         "why": "Bronze stays untouched so you can always reprocess. Cleaning and fixes happen when building silver."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Correcting the original receipts",
+        "scenario": "Someone **corrects the original receipts** with a pen instead of fixing the spreadsheet. When the spreadsheet turns out wrong, there's **nothing clean left** to start again from.",
+        "detail": "1. A job \"fixes\" bad dates by overwriting files in `/bronze/sales/orders/` (writing on the receipts).\n2. Weeks later, the fix itself turns out wrong: it changed valid US-format dates too.\n3. Silver must be rebuilt, but bronze no longer holds what the source sent.\n4. The only way back is asking the source team for months of exports again, if they still have them.\nRule: fix data in silver; bronze stays exactly as received.",
+        "why": "Bronze files are the original receipts. Once they're edited or deleted, the ability to reprocess from raw data is gone for good."
+      },
+      {
+        "title": "Everyone cooks from raw",
+        "scenario": "Imagine every diner got **raw ingredients** instead of a plated dish. Each would cook them differently, and **no two meals** would taste the same.",
+        "detail": "Three analysts query `/bronze/sales/*.json` directly for October revenue:\n| Analyst | Their own cleaning | Revenue |\n|---|---|---|\n| Ana | keeps duplicates | $1.31M |\n| Leo | drops duplicates, keeps test orders | $1.24M |\n| Mia | drops duplicates and test orders | $1.20M |\nEach query also takes minutes, scanning untyped text.\nFix: clean once in silver, build gold from it, and point everyone at gold.",
+        "why": "The raw JSON is the raw ingredients. When analysts clean it themselves, numbers disagree; serving cleaned silver and gold gives everyone the same plated dish."
+      },
+      {
+        "title": "A label that changed its name",
+        "scenario": "A supplier changes its box label from **\"Qty\"** to **\"Quantity\"**. A warehouse that **checks labels** stops the delivery; one that doesn't records every box as **empty**.",
+        "code": "expected = [\"order_id\", \"qty\"]\n# Upstream renamed qty → quantity\nincoming = [{\"order_id\": 1, \"quantity\": 3}, {\"order_id\": 2, \"quantity\": 5}]\n\n# No label check: the missing column silently becomes NULL (None)\nloaded = [{c: r.get(c) for c in expected} for r in incoming]\nprint(loaded)   # [{'order_id': 1, 'qty': None}, {'order_id': 2, 'qty': None}]\n\n# Label check (schema enforcement): stop the delivery instead\nmissing = set(expected) - set(incoming[0])\nprint(\"rejected, missing:\", missing)   # rejected, missing: {'qty'}",
+        "why": "Without schema enforcement, the renamed column lands as `None`: every box \"empty\". Enforcing the schema fails the load loudly, so the rename is fixed, not hidden."
       }
     ],
     "context": [

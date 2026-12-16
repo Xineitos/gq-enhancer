@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "`put` with a key that already exists silently replaces the old value — it never adds a second entry.",
+    "examples": [
+      {
+        "title": "The jukebox queue",
+        "scenario": "On a jukebox, songs play **in the order they were picked**. If two people choose the **same song**, it simply **plays twice**.",
+        "code": "List<String> jukebox = new ArrayList<>();\njukebox.add(\"Hey Jude\");       // Ana picks\njukebox.add(\"Wonderwall\");     // Ben picks\njukebox.add(\"Hey Jude\");       // Cleo picks the same song\n\nSystem.out.println(jukebox);         // [Hey Jude, Wonderwall, Hey Jude]\nSystem.out.println(jukebox.get(0));  // Hey Jude  (plays first)\nSystem.out.println(jukebox.size());  // 3",
+        "why": "The jukebox queue is a `List`: it keeps the picking order, lets you ask for a position with `get(0)`, and happily holds \"Hey Jude\" twice."
+      },
+      {
+        "title": "The guest book",
+        "scenario": "In a museum **guest book**, returning visitors **don't sign again**. Each name appears **once**, in the order people **first arrived**.",
+        "code": "Set<String> guestBook = new LinkedHashSet<>();\nguestBook.add(\"Ana\");\nguestBook.add(\"Ben\");\nboolean signed = guestBook.add(\"Ana\");   // Ana is back: already signed\nguestBook.add(\"Cleo\");\n\nSystem.out.println(signed);      // false\nSystem.out.println(guestBook);   // [Ana, Ben, Cleo]",
+        "why": "A `Set` refuses the second \"Ana\" (`add` returns `false`), and `LinkedHashSet` keeps names in first-arrival order, just like the pages of the book."
+      },
+      {
+        "title": "The dictionary",
+        "scenario": "However the words were added while it was being written, a **dictionary** always lists them **A to Z**. Each word appears **once**; a better definition **replaces** the old one.",
+        "code": "Map<String, String> dictionary = new TreeMap<>();\ndictionary.put(\"zebra\", \"striped horse\");\ndictionary.put(\"apple\", \"red fruit\");\ndictionary.put(\"mango\", \"tropical fruit\");\ndictionary.put(\"apple\", \"crisp fruit\");      // same word: replaces the definition\n\nSystem.out.println(dictionary.keySet());     // [apple, mango, zebra]\nSystem.out.println(dictionary.get(\"apple\")); // crisp fruit\nSystem.out.println(dictionary.size());       // 3",
+        "why": "Words are the `Map` keys and definitions the values. `TreeMap` keeps keys sorted A to Z, and putting \"apple\" again replaces its value instead of adding a second entry."
+      }
+    ],
     "context": [
       {
         "term": "Key–value pair",
@@ -189,6 +209,26 @@
       }
     ],
     "watchOut": "`Arrays.asList(...).add(x)` compiles fine, then throws `UnsupportedOperationException` when the program runs.",
+    "examples": [
+      {
+        "title": "Opening hours on the door",
+        "scenario": "The **opening days are painted** on the shop door. Anyone can read them, but nobody can quietly **add Sunday** with a marker pen.",
+        "code": "List<String> openingDays = List.of(\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\");\n\nSystem.out.println(openingDays.contains(\"Wed\"));   // true: anyone can read it\nSystem.out.println(openingDays.contains(\"Sun\"));   // false\n\nopeningDays.add(\"Sun\");\n// → UnsupportedOperationException: the paint can't be changed",
+        "why": "`List.of` gives a painted, unmodifiable list: reading works as usual, but `add` throws when the program runs, not when it compiles."
+      },
+      {
+        "title": "The fixed seating chart",
+        "scenario": "A **seating chart** is drawn over a row of **three fixed chairs**. You can **swap who sits** in a chair, but you can't **add a fourth chair** to the row.",
+        "code": "String[] chairs = {\"Ana\", \"Ben\", \"Cleo\"};\nList<String> chart = Arrays.asList(chairs);   // the chart drawn over the chairs\n\nchart.set(1, \"Dan\");                // swap who sits in chair 2\nSystem.out.println(chart);          // [Ana, Dan, Cleo]\nSystem.out.println(chairs[1]);      // Dan  (the chart IS the row of chairs)\n\nchart.add(\"Eve\");\n// → UnsupportedOperationException: no fourth chair",
+        "why": "`Arrays.asList` is a chart over the array: `set` changes who sits where (and the array with it), but the row can't grow, so `add` throws."
+      },
+      {
+        "title": "Pigeonholes in the post room",
+        "scenario": "In the post room, the **first letter** for a new name **gets them a pigeonhole**. Later letters for that person go into the **existing** one.",
+        "code": "Map<String, List<String>> pigeonholes = new TreeMap<>();\n\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Bank letter\");\npigeonholes.computeIfAbsent(\"Ben\", name -> new ArrayList<>()).add(\"Postcard\");\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Parcel slip\");\n\nSystem.out.println(pigeonholes);\n// {Ana=[Bank letter, Parcel slip], Ben=[Postcard]}",
+        "why": "`computeIfAbsent` builds a new pigeonhole (list) only the first time a name appears, then returns the existing one, so there's no `null` check to write."
+      }
+    ],
     "context": [
       {
         "term": "Unmodifiable",
@@ -281,6 +321,26 @@
       }
     ],
     "watchOut": "Using the same stream variable twice throws `IllegalStateException` — call `nums.stream()` again for a fresh one.",
+    "examples": [
+      {
+        "title": "Phoning for a table",
+        "scenario": "You need a table tonight, so you **phone restaurants down your list** and **stop as soon as one says yes**, instead of ringing all of them.",
+        "code": "List<String> restaurants = List.of(\"Luigi's\", \"Wok On\", \"Bella\", \"Taco Town\");\nSet<String> haveTables = Set.of(\"Bella\", \"Taco Town\");\n\nOptional<String> booked = restaurants.stream()\n        .peek(r -> System.out.println(\"Calling \" + r))\n        .filter(haveTables::contains)          // \"yes, we have a table\"\n        .findFirst();                          // stop at the first yes\n\nSystem.out.println(\"Booked: \" + booked.get());\n// Calling Luigi's\n// Calling Wok On\n// Calling Bella\n// Booked: Bella      (Taco Town is never called)",
+        "why": "The stream is lazy: each restaurant goes through the whole pipeline before the next is called, so `findFirst` stops the calls at Bella's yes."
+      },
+      {
+        "title": "The assembly line",
+        "scenario": "On an **assembly line**, one station **removes the cracked items**, the next **relabels** what's left, and the last **puts them in order**.",
+        "code": "List<String> items = List.of(\"mug\", \"CRACKED plate\", \"bowl\", \"CRACKED cup\", \"jug\");\n\nList<String> boxed = items.stream()\n        .filter(i -> !i.startsWith(\"CRACKED\"))   // station 1: remove rejects\n        .map(String::toUpperCase)                // station 2: relabel\n        .sorted()                                // station 3: put in order\n        .toList();                               // the end of the line\n\nSystem.out.println(boxed);   // [BOWL, JUG, MUG]",
+        "why": "Each intermediate step is a station, and `toList()` is the end of the line that starts the belt moving: without a terminal step, nothing would run."
+      },
+      {
+        "title": "Photocopying the price list",
+        "scenario": "For the sale, you **photocopy the price list** and write half prices **on the copy**. The **original** stays untouched in the folder.",
+        "code": "List<Integer> priceList = List.of(20, 50, 80);\n\nList<Integer> salePrices = priceList.stream()\n        .map(price -> price / 2)        // written on the copy\n        .toList();\n\nSystem.out.println(salePrices);   // [10, 25, 40]\nSystem.out.println(priceList);    // [20, 50, 80]  (the original is untouched)",
+        "why": "The stream reads the original list and builds a new one from it. Nothing in the pipeline changes `priceList`; the half prices only exist on the copy."
+      }
+    ],
     "context": [
       {
         "term": "Pipeline",
@@ -371,6 +431,26 @@
         ],
         "correct": 1,
         "why": "`partitioningBy` splits elements into a `true` group and a `false` group using a test."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The cashier's running total",
+        "scenario": "The cashier **starts at zero** and **adds each item** as it's scanned. The **last number** on the screen is the bill.",
+        "code": "List<Integer> scanned = List.of(250, 120, 399);   // prices in cents\n\nint bill = scanned.stream()\n        .reduce(0, (runningTotal, item) -> runningTotal + item);\n        //      ^ start at zero\n\nSystem.out.println(bill);   // 769\n// 0 + 250 = 250, + 120 = 370, + 399 = 769",
+        "why": "`0` is the empty till, the identity value. `reduce` adds each scanned price to the running total and returns the final number: the bill."
+      },
+      {
+        "title": "Threading a bead necklace",
+        "scenario": "You thread beads with a **knot between each one**, never after the last. Then you add a **clasp at each end**.",
+        "code": "List<String> beads = List.of(\"red\", \"blue\", \"green\");\n\nString knotted = beads.stream()\n        .collect(Collectors.joining(\"-\"));               // knots between beads\n\nString necklace = beads.stream()\n        .collect(Collectors.joining(\"-\", \"[\", \"]\"));     // plus a clasp at each end\n\nSystem.out.println(knotted);    // red-blue-green\nSystem.out.println(necklace);   // [red-blue-green]",
+        "why": "`joining(\"-\")` puts the knot only between beads, never after the last. The two extra arguments are the clasps, added once at the start and end."
+      },
+      {
+        "title": "Two piles of exam papers",
+        "scenario": "The teacher sorts the marked papers into **two piles** on the desk: **passed** and **retake**. Every paper lands in exactly one pile.",
+        "code": "List<Integer> marks = List.of(72, 45, 90, 38);\n\nMap<Boolean, List<Integer>> piles = marks.stream()\n        .collect(Collectors.partitioningBy(mark -> mark >= 50));\n\nSystem.out.println(piles);              // {false=[45, 38], true=[72, 90]}\nSystem.out.println(piles.get(true));    // [72, 90]   the passed pile\nSystem.out.println(piles.get(false));   // [45, 38]   the retake pile",
+        "why": "`partitioningBy` asks one yes/no question per paper (`mark >= 50`) and always returns exactly two piles, keyed `true` and `false`."
       }
     ],
     "context": [
@@ -465,6 +545,26 @@
       }
     ],
     "watchOut": "`get()` on an empty `Optional` throws `NoSuchElementException` — always handle the empty case.",
+    "examples": [
+      {
+        "title": "Looking up a booking",
+        "scenario": "You ask the hotel receptionist for **your booking**. If it isn't there, they say **\"no reservation under that name\"** instead of handing you a random key.",
+        "code": "record Booking(String guest, int room) { }\n\nList<Booking> bookings = List.of(new Booking(\"Ana\", 12), new Booking(\"Cleo\", 7));\n\nOptional<Booking> found = bookings.stream()\n        .filter(b -> b.guest().equals(\"Ben\"))\n        .findFirst();                           // maybe a booking, maybe not\n\nSystem.out.println(found.map(b -> \"Room \" + b.room())\n                        .orElse(\"No reservation under that name\"));\n// No reservation under that name",
+        "why": "`findFirst` returns an `Optional` because the search might find nothing. `orElse` is the receptionist's polite answer, instead of a `get()` that would crash."
+      },
+      {
+        "title": "The cheapest flight",
+        "scenario": "You ask a travel agent for the **cheapest seat**. The answer may be **\"here it is\"** or **\"nothing flies today\"**, and both are proper answers.",
+        "code": "record Flight(String to, int price) { }\n\nList<Flight> today = List.of(new Flight(\"Rome\", 180),\n        new Flight(\"Rome\", 95), new Flight(\"Rome\", 140));\n\ntoday.stream()\n        .min(Comparator.comparingInt(Flight::price))\n        .ifPresentOrElse(\n                f -> System.out.println(\"Cheapest: $\" + f.price()),   // here it is\n                () -> System.out.println(\"Nothing flies today\"));     // no flights\n// Cheapest: $95\n// (with an empty list → Nothing flies today)",
+        "why": "`min` returns an `Optional<Flight>`, since there might be no flights. `ifPresentOrElse` handles both answers, the cheapest seat and \"nothing today\"."
+      },
+      {
+        "title": "Checking the recipe",
+        "scenario": "Before cooking, you check the **ingredients** in the cupboard. The **first one missing** tells you that you can't cook it, so there's **no need to check the rest**.",
+        "code": "List<String> recipe = List.of(\"flour\", \"eggs\", \"saffron\", \"milk\");\nSet<String> cupboard = Set.of(\"flour\", \"milk\");\n\nboolean canCook = recipe.stream()\n        .peek(i -> System.out.println(\"Checking \" + i))\n        .allMatch(cupboard::contains);\n\nSystem.out.println(canCook);\n// Checking flour\n// Checking eggs\n// false      (saffron and milk are never checked)",
+        "why": "`allMatch` short-circuits: the first missing ingredient, eggs, already makes the answer `false`, so the stream stops checking."
+      }
+    ],
     "context": [
       {
         "term": "`Optional`",
@@ -552,6 +652,26 @@
       }
     ],
     "watchOut": "`Collectors.toMap` with a repeated key throws `IllegalStateException` — pass a merge function such as `(a, b) -> a + b`.",
+    "examples": [
+      {
+        "title": "Clearing damaged books",
+        "scenario": "Taking books **off a shelf while counting along it** with your finger makes the gaps shift and you lose your place. **Marking them**, then **clearing them in one go**, is safer.",
+        "code": "List<String> shelf = new ArrayList<>(\n        List.of(\"Dune\", \"Emma (damaged)\", \"Ulysses (damaged)\", \"Heidi\"));\n\n// Pulling books out while counting along the shelf:\n// for (String book : shelf)\n//     if (book.contains(\"damaged\")) shelf.remove(book);\n// → ConcurrentModificationException\n\nshelf.removeIf(book -> book.contains(\"damaged\"));   // mark, then clear in one go\nSystem.out.println(shelf);   // [Dune, Heidi]",
+        "why": "The for-each loop is your finger counting along; removing a book under it throws `ConcurrentModificationException`. `removeIf` does the marking and clearing safely in one step."
+      },
+      {
+        "title": "Two numbers for one contact",
+        "scenario": "You import contacts with **two entries for the same person**. A good phone **asks which number to keep** instead of refusing the whole import.",
+        "code": "record Contact(String name, String phone) { }\n\nList<Contact> imported = List.of(new Contact(\"Ana\", \"111\"),\n        new Contact(\"Ben\", \"222\"), new Contact(\"Ana\", \"333\"));\n\n// Without a merge rule: IllegalStateException: Duplicate key Ana\nMap<String, String> phoneBook = imported.stream()\n        .collect(Collectors.toMap(Contact::name, Contact::phone,\n                (kept, duplicate) -> kept));      // keep the first number\n\nSystem.out.println(phoneBook);   // {Ana=111, Ben=222}",
+        "why": "The third argument to `toMap` is the phone asking \"which one?\": given both of Ana's numbers, it keeps the first. Without it, the whole import fails."
+      },
+      {
+        "title": "Letters left on the desk",
+        "scenario": "You write letters to friends and **leave them on your desk**. Nothing reaches anyone until someone actually **posts them**.",
+        "code": "List<String> friends = List.of(\"Ana\", \"Ben\");\n\nStream<String> letters = friends.stream()\n        .map(f -> {\n            System.out.println(\"Posting to \" + f);\n            return f;\n        });\n// nothing printed yet: the letters are still on the desk\n\nletters.toList();      // post them: a terminal operation\n// Posting to Ana\n// Posting to Ben",
+        "why": "`map` only writes the letters; the stream is lazy. `toList()` is the trip to the post box: until a terminal operation runs, the side effect never happens."
+      }
+    ],
     "context": [
       {
         "term": "`ConcurrentModificationException`",

@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "Comparing a full day in the source with a half-loaded batch in the target raises a false alarm — use exactly the same filter on both sides.",
+    "examples": [
+      {
+        "title": "Counting chairs after a move",
+        "scenario": "Movers load the office chairs onto the van. At the new office you **count them again** before signing, allowing for the **broken ones left behind on purpose**.",
+        "code": "# Chairs counted onto the van (source) and off it (target), same day only\nloaded, unloaded = 40_210, 40_198\nleft_behind = 12     # broken chairs: rows the pipeline rejected on purpose\n\nexpected = loaded - left_behind\nprint(\"match\" if unloaded == expected else f\"MISMATCH: {expected - unloaded} missing\")\n# match",
+        "why": "The two counts are source and target rows for the same day. Subtracting the deliberately rejected rows tells a real loss from an expected gap."
+      },
+      {
+        "title": "Same count, wrong chairs",
+        "scenario": "The count says **four chairs** at both ends. But one chair was **lost** on the way and another was **loaded twice**, so the numbers still match.",
+        "code": "source = [\"c1\", \"c2\", \"c3\", \"c4\"]\ntarget = [\"c1\", \"c2\", \"c2\", \"c4\"]      # c3 lost, c2 loaded twice\n\nprint(\"counts match:\", len(source) == len(target))   # counts match: True\nmissing = sorted(set(source) - set(target))\ndoubled = sorted(c for c in set(target) if target.count(c) > 1)\nprint(missing, \"missing;\", doubled, \"doubled\")       # ['c3'] missing; ['c2'] doubled",
+        "why": "A dropped row plus a duplicated row leaves the count unchanged. Matching counts are a quick first check, never proof the data is right."
+      },
+      {
+        "title": "Counting a half-empty van",
+        "scenario": "You count the chairs **while the van is still being unloaded**. You're short, but only because **half of them are still in the van**.",
+        "detail": "Source: all orders for 6 December, counted at 09:00: 40,210.\nTarget: counted at 09:00 while the load is still running: 21,400 (half the van).\n1. The alert fires: 18,810 \"missing\". It's a false alarm.\n2. Same scope instead: count the target only for `batch_id = 'B-1206'` once its status is COMPLETE, and the source for the same batch.\n3. Both say 40,210 (minus rejects): match.",
+        "why": "Counting a half-loaded batch is counting the half-empty van. Both sides need exactly the same filter, or the comparison raises false alarms."
+      }
+    ],
     "context": [
       {
         "term": "Same scope",
@@ -179,6 +199,26 @@
         ],
         "correct": 0,
         "why": "MIN and MAX of dates show the date range in each table, so out-of-range dates stand out."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Weighing the luggage",
+        "scenario": "An airline **counts the bags** and also **weighs them**. The same number of bags but a heavier total means something inside changed.",
+        "code": "# The same aggregates, run on the source and on the target for one day\nsource = {\"rows\": 40_198, \"total_amount\": 1_204_880.50, \"distinct_orders\": 40_198}\ntarget = {\"rows\": 40_198, \"total_amount\": 1_205_780.50, \"distinct_orders\": 40_197}\n\nfor k in source:\n    print(k, \"ok\" if source[k] == target[k] else f\"DIFF {target[k] - source[k]:+,}\")\n# rows ok\n# total_amount DIFF +900.0\n# distinct_orders DIFF -1",
+        "why": "The row count is the bag count; `SUM` and `COUNT DISTINCT` are the scales. They catch the changed amount and the duplicated order that counts alone missed."
+      },
+      {
+        "title": "A wax seal on each crate",
+        "scenario": "Each crate gets a **wax seal** pressed from its contents. If anyone swaps even **one small item**, the seal **no longer matches**.",
+        "code": "import hashlib\ndef seal(row):   # a hash of every column you care about\n    return hashlib.sha256(\"|\".join(map(str, row)).encode()).hexdigest()[:10]\n\nsrc = (1042, \"Ana Lopes\", \"Lisbon\", 120.00)\ntgt = (1042, \"Ana Lopez\", \"Lisbon\", 120.00)   # one letter changed in a text column\n\nprint(\"source seal:\", seal(src))   # source seal: 2ebc9826a5\nprint(\"target seal:\", seal(tgt))   # target seal: d9eb34cc8e\nprint(\"match\" if seal(src) == seal(tgt) else \"seal broken\")   # seal broken",
+        "why": "The row hash is the wax seal. A one-letter change in a text column, which no `SUM` would notice, gives a completely different hash."
+      },
+      {
+        "title": "One seal per pallet",
+        "scenario": "Instead of checking the seal on all 10,000 crates, the warehouse **seals each pallet**. Only a pallet whose seal is broken gets **opened**.",
+        "code": "import hashlib\ndef day_seal(rows):   # one hash for a whole day (pallet), whatever the row order\n    h = hashlib.sha256()\n    for r in sorted(rows):\n        h.update(repr(r).encode())\n    return h.hexdigest()[:8]\n\nsrc = {\"12-05\": [(1, 20.0), (2, 35.5)], \"12-06\": [(3, 9.99), (4, 12.0)]}\ntgt = {\"12-05\": [(2, 35.5), (1, 20.0)], \"12-06\": [(3, 9.99), (4, 21.0)]}\n\nfor day in src:\n    print(day, \"ok\" if day_seal(src[day]) == day_seal(tgt[day]) else \"open this pallet\")\n# 12-05 ok\n# 12-06 open this pallet",
+        "why": "Each day is a pallet with one checksum. Comparing one hash per partition is cheap, and only the day that differs needs a row-by-row look."
       }
     ],
     "context": [
@@ -268,6 +308,26 @@
       }
     ],
     "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check.",
+    "examples": [
+      {
+        "title": "Ticking off both lists",
+        "scenario": "Comparing the **packing list** with **what arrived**, you tick off in **both directions**: items listed but missing, and items that arrived but were **never listed**.",
+        "code": "-- Listed but didn't arrive (or arrived different)\nSELECT order_id, amount FROM src.orders WHERE order_date = '2026-12-06'\nEXCEPT\nSELECT order_id, amount FROM dw.fact_orders WHERE order_date = '2026-12-06';\n-- → 5003  80.00\n\n-- Arrived but never listed\nSELECT order_id, amount FROM dw.fact_orders WHERE order_date = '2026-12-06'\nEXCEPT\nSELECT order_id, amount FROM src.orders WHERE order_date = '2026-12-06';\n-- → 5003  8.00 (same order, amount mistyped) | 9999  15.00 (a test row)",
+        "why": "Source `EXCEPT` target is the packing list checked against the delivery. Only the reverse direction finds row 9999, which exists only in the target."
+      },
+      {
+        "title": "Two vases, one tick",
+        "scenario": "The list says **one vase**, but **two identical vases** arrive. You tick \"vase\" once and **never notice the extra**.",
+        "code": "src = [(\"o1\", 20), (\"o2\", 35)]\ntgt = [(\"o1\", 20), (\"o2\", 35), (\"o2\", 35)]    # o2 loaded twice\n\n# EXCEPT compares sets: the duplicate vanishes, both directions look clean\nprint(set(src) - set(tgt), set(tgt) - set(src))   # set() set()\n\n# COUNT(*) vs COUNT(DISTINCT ...) catches the extra vase\nprint(len(tgt), len(set(tgt)))                    # 3 2",
+        "why": "`EXCEPT` removes duplicates, like ticking \"vase\" once. Pairing it with a `COUNT(*)` vs `COUNT(DISTINCT ...)` check spots the row loaded twice."
+      },
+      {
+        "title": "Two registers side by side",
+        "scenario": "Lining up **two class registers side by side** by pupil number shows at once who's **only on one register**, and whose details **differ**.",
+        "code": "src = {\"o1\": 20.0, \"o2\": 35.5, \"o3\": 9.99}\ntgt = {\"o1\": 20.0, \"o2\": 53.5, \"o4\": 12.0}\n\n# Every pupil number on either register: a full outer join on the key\nfor key in sorted(src.keys() | tgt.keys()):\n    s, t = src.get(key), tgt.get(key)\n    if s is None:\n        print(key, \"only in target\")\n    elif t is None:\n        print(key, \"only in source\")\n    elif s != t:\n        print(key, f\"differs: {s} vs {t}\")\n# o2 differs: 35.5 vs 53.5\n# o3 only in source\n# o4 only in target",
+        "why": "Joining on the business key from both sides is the side-by-side register. Missing rows and mismatched values show up in one pass."
+      }
+    ],
     "context": [
       {
         "term": "`EXCEPT`",
@@ -354,6 +414,26 @@
       }
     ],
     "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never matches `<>` — so \"0 rows\" can still hide failures.",
+    "examples": [
+      {
+        "title": "Redoing the sum yourself",
+        "scenario": "A bureau converts a tourist's **euros to dollars**. You **redo the sum on your own calculator**, with the day's rate from the board, and compare it with the receipt.",
+        "code": "rates = {(\"EUR\", \"2026-12-06\"): 1.08}        # the day's rate board\norders = [{\"id\": 1, \"amount\": 100.0, \"cur\": \"EUR\", \"day\": \"2026-12-06\", \"amount_usd\": 108.0},\n          {\"id\": 2, \"amount\": 50.0,  \"cur\": \"EUR\", \"day\": \"2026-12-06\", \"amount_usd\": 50.0}]\n\n# Your own calculator: recompute independently, then compare with the target\nfor o in orders:\n    mine = round(o[\"amount\"] * rates[(o[\"cur\"], o[\"day\"])], 2)\n    if mine != o[\"amount_usd\"]:\n        print(o[\"id\"], \"expected\", mine, \"got\", o[\"amount_usd\"])\n# 2 expected 54.0 got 50.0   (the conversion was skipped)",
+        "why": "Recomputing `amount_usd` from the source and the rate table is redoing the sum yourself. Any row where your answer differs from the target is a transformation bug."
+      },
+      {
+        "title": "One minute to midnight",
+        "scenario": "A new till is tested with **awkward customers** on purpose: someone paying 1p, a 40-letter name, someone shopping at **one minute to midnight**.",
+        "code": "from datetime import datetime, timedelta, timezone\n# An order placed at 23:30 in New York (UTC-5) on 6 December\nplaced = datetime(2026, 12, 6, 23, 30, tzinfo=timezone(timedelta(hours=-5)))\n\nprint(\"local day:\", placed.date())                           # local day: 2026-12-06\nprint(\"UTC day:  \", placed.astimezone(timezone.utc).date())  # UTC day:   2026-12-07\n# a rule that dates orders in UTC moves this one into the next day's report",
+        "why": "The late-night order is the awkward customer. Time-zone boundaries are where date rules break, so edge cases like this are tested deliberately."
+      },
+      {
+        "title": "Only the labelled boxes",
+        "scenario": "An inspector only checks **boxes that have a label**. Boxes with **no label** are never opened, so the report proudly says \"no problems found\".",
+        "code": "-- Also catch orders with no rate (unlabelled boxes) and NULL results\nSELECT s.order_id\nFROM src.orders s\nLEFT JOIN ref.fx_rates r ON r.currency = s.currency AND r.rate_date = s.order_date\nJOIN dw.fact_orders t ON t.order_id = s.order_id\nWHERE r.rate_to_usd IS NULL                              -- no rate at all\n   OR t.amount_usd IS NULL                               -- conversion gave nothing\n   OR ROUND(s.amount * r.rate_to_usd, 2) <> t.amount_usd;\n-- now \"0 rows\" really means every order was converted correctly",
+        "why": "The inner join to `fx_rates` was the inspector skipping unlabelled boxes. A `LEFT JOIN` plus explicit `IS NULL` checks makes them show up as failures."
+      }
+    ],
     "context": [
       {
         "term": "Derived column",
@@ -445,6 +525,26 @@
       }
     ],
     "watchOut": "Counting the source while it's still taking new writes gives a moving number — compare both sides up to the same snapshot or watermark.",
+    "examples": [
+      {
+        "title": "Fifty tins short",
+        "scenario": "A supermarket stock count is **50 tins short**. You count **aisle by aisle** to find the aisle, then **shelf by shelf**, then check that shelf's delivery note.",
+        "code": "src = {\"12-01\": 40_210, \"12-02\": 39_877, \"12-03\": 41_002, \"12-04\": 40_550}\ntgt = {\"12-01\": 40_210, \"12-02\": 39_877, \"12-03\": 40_952, \"12-04\": 40_550}\n\n# Aisle by aisle: which day holds the gap?\ngaps = {d: src[d] - tgt[d] for d in src if src[d] != tgt[d]}\nprint(gaps)   # {'12-03': 50}\n# next: compare rows inside 12-03 (shelf by shelf),\n# then trace one missing row through each pipeline stage (the delivery note)",
+        "why": "Each day is an aisle. Comparing by partition finds where the gap is, then rows inside it, then one row through the pipeline."
+      },
+      {
+        "title": "A tap that drips more",
+        "scenario": "A tap that **drips a little more each week** won't flood the kitchen today. A **meter reading written down every week** shows it's getting worse.",
+        "code": "# Every night's reconciliation result, written down\nhistory = [(\"12-10\", 0), (\"12-11\", 2), (\"12-12\", 3), (\"12-13\", 5), (\"12-14\", 8), (\"12-15\", 12)]\ngaps = [g for _, g in history]\n\ngrowing = all(b >= a for a, b in zip(gaps, gaps[1:])) and gaps[-1] > 0\nprint(\"rows missing per night:\", gaps)       # rows missing per night: [0, 2, 3, 5, 8, 12]\nprint(\"slow leak!\" if growing else \"stable\")  # slow leak!",
+        "why": "Each night's gap is the meter reading. No single night looks alarming, but recording every result shows a leak that grows."
+      },
+      {
+        "title": "A blank box and a J",
+        "scenario": "One form leaves the middle-name box **blank**; the other says **\"J\"**. Asked \"are these different?\", a strict clerk says \"**can't tell**\", and the pair **slips through**.",
+        "code": "-- source middle_name = NULL, target middle_name = 'J': a real difference\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name <> t.middle_name;\n-- NULL <> 'J' is unknown, not true: the row is skipped\n\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name IS DISTINCT FROM t.middle_name;\n-- NULL vs 'J' counts as different: the row is found",
+        "why": "The blank box is `NULL`. `<>` answers \"unknown\", so `WHERE` drops the row; `IS DISTINCT FROM` treats NULL as a comparable value and catches it."
+      }
+    ],
     "context": [
       {
         "term": "Narrowing down a gap",

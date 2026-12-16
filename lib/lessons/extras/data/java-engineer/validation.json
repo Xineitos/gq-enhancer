@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name like `\"\"`.",
+    "examples": [
+      {
+        "title": "The party sign-up sheet",
+        "scenario": "On a party sign-up sheet, some people **leave the line out**, some leave it **empty**, and some just **type spaces**. Each rule on the sheet catches a different kind of blank.",
+        "code": "record Guest(\n    @NotNull  String nickname,    // must be there, but \"\" passes\n    @NotEmpty String table,       // not null, not \"\"\n    @NotBlank String name         // not null, not \"\", not \"   \"\n) { }\n\nValidator v = Validation.buildDefaultValidatorFactory().getValidator();\nv.validate(new Guest(\"\", \"\", \"Ana\")).forEach(c ->\n    System.out.println(c.getPropertyPath() + \": \" + c.getMessage()));\n// table: must not be empty        (nickname \"\" passed @NotNull)\nv.validate(new Guest(\"Al\", \"T1\", \"   \")).forEach(c ->\n    System.out.println(c.getPropertyPath() + \": \" + c.getMessage()));\n// name: must not be blank",
+        "why": "The three blanks are `null`, `\"\"` and `\"   \"`. `@NotNull` only stops the first, `@NotEmpty` the first two, and `@NotBlank` all three, which is what a required name needs."
+      },
+      {
+        "title": "The gym membership form",
+        "scenario": "The gym form has rules: a name of **2 to 30 letters**, an email that **looks like an email**, an age from **16 to 99**, and a PIN of **exactly 4 digits**.",
+        "code": "record Membership(\n    @Size(min = 2, max = 30) String name,      // 2 to 30 characters\n    @Email String email,                        // looks like an email\n    @Min(16) @Max(99) int age,                  // members are 16 to 99\n    @Pattern(regexp = \"\\\\d{4}\") String pin      // exactly 4 digits\n) { }\n\nint errors = validator.validate(new Membership(\"Al\", \"al-at-mail\", 15, \"12a4\")).size();\n// 3, in any order:\n//   email: must be a well-formed email address\n//   age: must be greater than or equal to 16\n//   pin: must match \"\\d{4}\"",
+        "why": "Each form rule is an annotation: `@Size` checks length, `@Email` and `@Pattern` check format, `@Min`/`@Max` check the number. \"Al\" is 2 characters, so it passes."
+      },
+      {
+        "title": "The hotel booking dates",
+        "scenario": "A hotel won't take a booking that **arrives yesterday**, a guest **born in the future**, or a room for **zero guests**.",
+        "code": "record HotelBooking(\n    @NotNull @Future LocalDate arrival,    // can't arrive in the past\n    @Past LocalDate guestBirthday,         // born before today\n    @Positive int guests                   // at least 1\n) { }\n\nint errors = validator.validate(new HotelBooking(\n    LocalDate.now().minusDays(1), LocalDate.of(1990, 5, 1), 0)).size();   // 2\n// arrival: must be a future date\n// guests: must be greater than 0",
+        "why": "The hotel's rules are `@Future`, `@Past` and `@Positive`. Yesterday's arrival and zero guests break them; the 1990 birthday is in the past, so it passes."
+      }
+    ],
     "context": [
       {
         "term": "`null` vs `\"\"` vs `\"   \"`",
@@ -188,6 +208,26 @@
       }
     ],
     "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are silently skipped.",
+    "examples": [
+      {
+        "title": "The doorman",
+        "scenario": "The rules are painted on the door, but only a **doorman actually checks** them. With a doorman, anyone who breaks them **never reaches the hall**.",
+        "code": "record Rsvp(@NotBlank String name, @Min(1) @Max(4) int seats) { }\n\n@PostMapping(\"/rsvps\")\npublic String reply(@Valid @RequestBody Rsvp rsvp) {   // the doorman checks first\n    return \"See you, \" + rsvp.name();                  // only runs for valid RSVPs\n}\n// POST /rsvps {\"name\":\"Ana\",\"seats\":2}  → See you, Ana\n// POST /rsvps {\"name\":\"\",\"seats\":9}     → 400 Bad Request (reply() never runs)",
+        "why": "The painted rules are the annotations; the doorman is `@Valid`. Spring validates the body before calling `reply`, and a failure becomes a 400 without running your code."
+      },
+      {
+        "title": "Customs opens every bag",
+        "scenario": "A customs officer checks your **suitcase**, then **opens each bag inside it** too. A lazy officer who only looks at the suitcase **waves everything through**.",
+        "code": "record Item(@NotBlank String name, @Positive int qty) { }\nrecord Suitcase(\n    @NotEmpty List<@Valid Item> items      // open each bag inside too\n) { }\n\n@PostMapping(\"/customs\")\npublic String declare(@Valid @RequestBody Suitcase s) { return \"Cleared\"; }\n\n// {\"items\":[{\"name\":\"cheese\",\"qty\":2}]}  → Cleared\n// {\"items\":[{\"name\":\"\",\"qty\":0}]}         → 400: items[0].name, items[0].qty\n// Without @Valid inside List<...>          → Cleared (the bags were never opened)",
+        "why": "Opening each bag is `List<@Valid Item>`: validation cascades into every element. Without it, only the suitcase's own rule (`@NotEmpty`) is checked."
+      },
+      {
+        "title": "The doorman's slip",
+        "scenario": "When the doorman turns you away, he hands you a **slip listing which box was wrong** and **why**, so you can fix it and try again.",
+        "code": "@RestControllerAdvice\nclass RsvpErrors {\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    Map<String, String> slip(MethodArgumentNotValidException ex) {\n        Map<String, String> wrong = new HashMap<>();\n        ex.getBindingResult().getFieldErrors()\n          .forEach(e -> wrong.put(e.getField(), e.getDefaultMessage()));\n        return wrong;                      // the slip: which box, and why\n    }\n}\n// POST /rsvps {\"name\":\"\",\"seats\":9}\n// → 400 {\"name\":\"must not be blank\",\"seats\":\"must be less than or equal to 4\"}",
+        "why": "Being turned away is `MethodArgumentNotValidException`. The handler turns its field errors into the slip: a JSON map of field name to message."
+      }
+    ],
     "context": [
       {
         "term": "`@Valid` (the trigger)",
@@ -270,6 +310,26 @@
       }
     ],
     "watchOut": "Don't mix the two styles — adding `@Validated` to the class switches the controller back to the older style, and its 500.",
+    "examples": [
+      {
+        "title": "The lift buttons",
+        "scenario": "The lift only has buttons for **floors 1 to 20**. Ask for **floor 42** and it simply **won't go**.",
+        "code": "@RestController                    // no @Validated: the Spring 6.1+ built-in style\npublic class LiftController {\n    @GetMapping(\"/lift/{floor}\")\n    public String go(@PathVariable @Min(1) @Max(20) int floor) {\n        return \"Going to floor \" + floor;\n    }\n}\n// GET /lift/7   → Going to floor 7\n// GET /lift/42  → 400 (HandlerMethodValidationException): there's no floor 42",
+        "why": "The buttons are `@Min(1) @Max(20)` on the path variable itself. Since Spring 6.1, MVC checks them without `@Validated` and answers 400 when they fail."
+      },
+      {
+        "title": "The old-school receptionist",
+        "scenario": "An older receptionist checks requests too, but when one is wrong she **sounds the emergency alarm**, unless you've told her it's just a **wrong request**.",
+        "code": "@RestController\n@Validated                                       // the older, proxy style\npublic class ShelfController {\n    @GetMapping(\"/books\")\n    public List<Book> page(@RequestParam @Min(1) @Max(50) int perPage) { /* ... */ }\n}\n// GET /books?perPage=500 → ConstraintViolationException → 500 by default\n\n@RestControllerAdvice\nclass ShelfErrors {\n    @ExceptionHandler(ConstraintViolationException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)      // \"it's just a wrong request\"\n    String bad(ConstraintViolationException e) { return e.getMessage(); }\n}",
+        "why": "The receptionist is `@Validated` on the class. Its `ConstraintViolationException` is a 500 (the alarm) until a handler maps it to 400."
+      },
+      {
+        "title": "The postcode box",
+        "scenario": "A delivery form's **postcode box** only accepts the shape **1234-567**. Type \"hello\" and the form **rejects it** before anyone looks for your street.",
+        "code": "@GetMapping(\"/delivery\")\npublic String check(\n        @RequestParam @Pattern(regexp = \"\\\\d{4}-\\\\d{3}\") String postcode) {\n    return \"We deliver to \" + postcode;\n}\n// GET /delivery?postcode=1100-148  → We deliver to 1100-148\n// GET /delivery?postcode=hello     → 400: must match \"\\d{4}-\\d{3}\"",
+        "why": "The box's shape is `@Pattern` on the query parameter. The value is checked before the method runs, so `check` only ever sees well-formed postcodes."
+      }
+    ],
     "context": [
       {
         "term": "Proxy",
@@ -354,6 +414,26 @@
         ],
         "correct": 2,
         "why": "A rule about one field goes on that field. Class-level is for rules that compare fields."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Type your PIN twice",
+        "scenario": "To set a new PIN, the machine asks you to **type it twice** and **compares the two**. No single box can check that alone.",
+        "code": "@Target(ElementType.TYPE) @Retention(RetentionPolicy.RUNTIME)\n@Constraint(validatedBy = PinsMatchValidator.class)\npublic @interface PinsMatch {\n    String message() default \"the PINs don't match\";\n    Class<?>[] groups() default {};\n    Class<? extends Payload>[] payload() default {};\n}\npublic class PinsMatchValidator implements ConstraintValidator<PinsMatch, NewPin> {\n    public boolean isValid(NewPin p, ConstraintValidatorContext ctx) {\n        return p.pin() != null && p.pin().equals(p.repeat());   // compare the two\n    }\n}\n@PinsMatch                                  // a rule about two fields: on the class\nrecord NewPin(String pin, String repeat) { }",
+        "why": "Comparing the two entries is a cross-field rule, so `@PinsMatch` goes on the class. `PinsMatchValidator` gets the whole `NewPin` and checks both fields together."
+      },
+      {
+        "title": "No weekend deliveries",
+        "scenario": "A shop **doesn't deliver at weekends**. The delivery-day box gets its own stamp: \"**weekdays only**\".",
+        "code": "@Target(ElementType.FIELD) @Retention(RetentionPolicy.RUNTIME)\n@Constraint(validatedBy = WeekdayValidator.class)\npublic @interface Weekday {\n    String message() default \"we don't deliver at weekends\";\n    Class<?>[] groups() default {};\n    Class<? extends Payload>[] payload() default {};\n}\npublic class WeekdayValidator implements ConstraintValidator<Weekday, LocalDate> {\n    public boolean isValid(LocalDate day, ConstraintValidatorContext ctx) {\n        return day == null || day.getDayOfWeek().getValue() <= 5;   // Mon=1 ... Fri=5\n    }\n}\nrecord Delivery(@NotNull @Weekday LocalDate day) { }\n// day = 2026-12-19, a Saturday → \"we don't deliver at weekends\"",
+        "why": "The stamp is `@Weekday` on one field. Its validator only sees that `LocalDate`, and leaves `null` to `@NotNull`, as the built-in constraints do."
+      },
+      {
+        "title": "The noticeboard rule",
+        "scenario": "Each café noticeboard has the owner's stamp: \"**no posts about ___**\", with the **banned word filled in** for that board.",
+        "code": "@Target(ElementType.FIELD) @Retention(RetentionPolicy.RUNTIME)\n@Constraint(validatedBy = NoWordValidator.class)\npublic @interface NoWord {\n    String value();                                    // the banned word\n    String message() default \"contains a banned word\";\n    Class<?>[] groups() default {};\n    Class<? extends Payload>[] payload() default {};\n}\npublic class NoWordValidator implements ConstraintValidator<NoWord, String> {\n    private String banned;\n    public void initialize(NoWord rule) { banned = rule.value(); }   // read the stamp\n    public boolean isValid(String text, ConstraintValidatorContext ctx) {\n        return text == null || !text.toLowerCase().contains(banned);\n    }\n}\nrecord Review(@NoWord(\"spam\") String text) { }",
+        "why": "The blank on the stamp is the annotation's `value()` attribute. `initialize` reads it once, so the same validator works for any word: `@NoWord(\"spam\")`, `@NoWord(\"ads\")`."
       }
     ],
     "context": [
@@ -442,6 +522,26 @@
       }
     ],
     "watchOut": "A number missing from the JSON becomes `0` in an `int` field — no error, just a wrong value that `@NotNull` can't catch.",
+    "examples": [
+      {
+        "title": "Rules but no doorman",
+        "scenario": "The rules are **painted on the door**, but **nobody is standing there**. Anyone walks in, however badly they break them.",
+        "code": "record Rsvp(@NotBlank String name, @Min(1) @Max(4) int seats) { }\n\n@PostMapping(\"/rsvps\")\npublic String reply(@RequestBody Rsvp rsvp) {        // no @Valid: no doorman\n    return \"Booked \" + rsvp.seats() + \" seats for '\" + rsvp.name() + \"'\";\n}\n// POST /rsvps {\"name\":\"\",\"seats\":40}\n// → Booked 40 seats for ''     ← the rules were there, nobody checked\n// Same result if spring-boot-starter-validation is missing from the build",
+        "why": "The painted rules are the annotations; the missing doorman is `@Valid` (or the validation starter). Without either, nothing runs the checks."
+      },
+      {
+        "title": "Checking an empty box",
+        "scenario": "A clerk checks that each email **looks right**. A **blank box** has nothing to look at, so he **waves it through**.",
+        "code": "record Contact(@Email String email, @Size(min = 3) String nickname) { }\nint blanks = validator.validate(new Contact(null, null)).size();    // 0: null passes both\nint wrong = validator.validate(new Contact(\"nope\", \"al\")).size();   // 2: bad format, too short\n\n// Required AND well-formed:\nrecord ContactRequired(@NotBlank @Email String email) { }\nint missing = validator.validate(new ContactRequired(null)).size();  // 1: must not be blank",
+        "why": "The clerk is `@Email` (and `@Size`): both treat `null` as valid and only check values that exist. Pair them with `@NotBlank` when the field is required."
+      },
+      {
+        "title": "The tally counter",
+        "scenario": "A **mechanical tally counter** always shows a number; it can't show \"**nobody counted**\". A **blank on a paper form** can.",
+        "code": "record OrderLine(String product, @NotNull int qty) { }     // an int is never null\n// POST {\"product\":\"tea\"}   (qty left out) → qty = 0, no error\n\nrecord OrderLineFixed(String product, @NotNull @Min(1) Integer qty) { }\n// POST {\"product\":\"tea\"}   → 400: qty must not be null\n// POST {\"product\":\"tea\",\"qty\":0} → 400: qty must be greater than or equal to 1",
+        "why": "The tally counter is `int`: a missing number becomes 0, so `@NotNull` can't catch it. `Integer` is the paper form: it can be `null`, so \"missing\" is detectable."
+      }
+    ],
     "context": [
       {
         "term": "The validation starter",

@@ -132,6 +132,26 @@
       }
     ],
     "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
+    "examples": [
+      {
+        "title": "Counting from the same photo",
+        "scenario": "Two museum staff each look at **the same photo** of the visitor board showing **0**, and each writes \"0 + 1\". Two visitors came in, but the board ends up at **1**.",
+        "code": "function App() {\n  const [visitors, setVisitors] = useState(0);\n\n  function twoVisitorsArrive() {\n    // Both read visitors = 0 from this render (the same photo)\n    setVisitors(visitors + 1); // 0 + 1\n    setVisitors(visitors + 1); // 0 + 1 again\n  }\n\n  return <button onClick={twoVisitorsArrive}>Visitors: {visitors}</button>;\n}\n// Click → Visitors: 1 (not 2)",
+        "why": "The photo is this render's `visitors`. Both calls compute from that same `0`, so React is asked twice to set `1`."
+      },
+      {
+        "title": "Two waiters, one stock sheet",
+        "scenario": "Two waiters read the **same printed stock sheet**: 10 cakes. Each sells one and writes \"**9 left**\". Two cakes are gone, but the sheet says 9.",
+        "code": "let cakesLeft = 10;\nconst sheet = cakesLeft; // the printed sheet both waiters read\n\n// setCakes(cakes - 1), twice — both worked out from the sheet\nconst updates = [sheet - 1, sheet - 1];\nfor (const value of updates) cakesLeft = value; // applied in order\n\nconsole.log(cakesLeft); // 9 — but two cakes were sold",
+        "why": "The sheet is the value captured by the render. Both updates are plain numbers worked out from it, so the second just repeats the first."
+      },
+      {
+        "title": "Spending money you saw earlier",
+        "scenario": "You see **£100** in your account and walk to the shop. On the way, a **£20 refund** lands. At the till you write down \"100 − 30 = 70\" — and the **refund is lost**.",
+        "code": "function App() {\n  const [money, setMoney] = useState(100);\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(money - 30); // uses the 100 you saw before leaving\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button>\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £70 — the refund is gone",
+        "why": "`money` inside `shop` is the £100 you saw before leaving. After the `await`, it writes `100 - 30` over the newer £120."
+      }
+    ],
     "context": [
       {
         "term": "Why two `+1`s only add 1",
@@ -247,6 +267,26 @@
         "hint": "A plain value replaces whatever was queued before it. What value does `score + 5` work out to?",
         "solution": "function Score() {\n  const [score, setScore] = useState(0);\n  function finishLevel() {\n    setScore(prev => prev + 1);\n    setScore(prev => prev + 5);\n  }\n  useEffect(() => finishLevel(), []);\n  console.log(\"score: \" + score);\n}",
         "explain": "React applies queued updates in order: an updater builds on the previous result, but a plain value (`0 + 5`) simply replaces it, losing the +1."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Adding to the live board",
+        "scenario": "This time each staff member walks to the **live board** and adds 1 to **whatever it shows right now**. Two visitors, and the board says **2**.",
+        "code": "function App() {\n  const [visitors, setVisitors] = useState(0);\n\n  function twoVisitorsArrive() {\n    setVisitors(v => v + 1); // v = 0 → 1\n    setVisitors(v => v + 1); // v = 1 → 2 (sees the first update)\n  }\n\n  return <button onClick={twoVisitorsArrive}>Visitors: {visitors}</button>;\n}\n// Click → Visitors: 2",
+        "why": "`v => v + 1` is \"add 1 to the live board\". React runs each one with the latest value, including the update still waiting in line."
+      },
+      {
+        "title": "Checking the cake counter",
+        "scenario": "Each waiter checks the **cake counter as it is now** before taking one, instead of trusting a printed sheet. Two sales, and the count is right.",
+        "code": "let cakesLeft = 10;\n\n// setCakes(n => n - 1), twice — instructions, not numbers\nconst updates = [n => n - 1, n => n - 1];\n\n// React hands each one the latest count\nfor (const update of updates) cakesLeft = update(cakesLeft);\n\nconsole.log(cakesLeft); // 8",
+        "why": "Each updater is the instruction \"one fewer than now\". React feeds the result of one into the next, which is how queued updates add up."
+      },
+      {
+        "title": "A group through the barrier",
+        "scenario": "A **ticket barrier** counts people. When a **family of three** rushes through, it adds one per person to the **current count**, so all three are counted.",
+        "code": "function App() {\n  const [passed, setPassed] = useState(0);\n\n  function familyOfThree() {\n    for (let i = 0; i < 3; i++) {\n      setPassed(p => p + 1); // one per person, from the current count\n    }\n  }\n\n  return <button onClick={familyOfThree}>Family through — total: {passed}</button>;\n}\n// Each click adds 3",
+        "why": "Each person is one `setPassed(p => p + 1)`. Because each gets the latest `p`, three updates in one handler add 3, not 1."
       }
     ],
     "context": [
@@ -368,6 +408,26 @@
         "explain": "Delayed callbacks keep the values from when they were created, even if renders happened in between. The second timer still saw 0. With the updater each one starts from the current count."
       }
     ],
+    "examples": [
+      {
+        "title": "Paying from the till balance",
+        "scenario": "This time your note says \"take **£30 off whatever the balance is when I pay**\". The refund that arrived on the way is **kept**.",
+        "code": "function App() {\n  const [money, setMoney] = useState(100);\n  async function shop() {\n    await new Promise(r => setTimeout(r, 2000)); // walking to the shop…\n    setMoney(m => m - 30); // the balance at the till, not when you left\n  }\n  return (<>\n    <p>Balance: £{money}</p>\n    <button onClick={shop}>Go shopping (−30)</button>\n    <button onClick={() => setMoney(m => m + 20)}>Refund (+20)</button>\n  </>);\n}\n// Shop, then Refund within 2s: £120 … then £90 ✓",
+        "why": "After an `await` the captured `money` may be old. `m => m - 30` gets the balance at the moment React applies it, so the refund survives."
+      },
+      {
+        "title": "The egg timer's hand",
+        "scenario": "An **egg timer** ticks: each tick moves the hand **one step from where it is now** — not from where it started.",
+        "code": "function App() {\n  const [seconds, setSeconds] = useState(0);\n\n  useEffect(() => {\n    const id = setInterval(() => {\n      setSeconds(s => s + 1); // one step from where the hand is now\n      // setSeconds(seconds + 1) would stick at 1: this effect only saw 0\n    }, 1000);\n    return () => clearInterval(id);\n  }, []);\n\n  return <p>Egg timer: {seconds}s</p>;\n}",
+        "why": "The effect runs once, so its `seconds` is forever 0. The updater `s => s + 1` ignores that old value and moves on from the latest one."
+      },
+      {
+        "title": "Signing the guest book",
+        "scenario": "At a wedding, each guest **adds a line** to the guest book **as it is now**. A couple signing one after the other gives **two new lines**, not one.",
+        "code": "function App() {\n  const [guests, setGuests] = useState([\"Gran\"]);\n\n  function coupleSigns() {\n    setGuests(g => [...g, \"Ana\"]); // add to the book as it is now\n    setGuests(g => [...g, \"Ben\"]); // sees Ana's line already\n  }\n\n  return (<>\n    <button onClick={coupleSigns}>A couple signs</button>\n    <p>Guest book: {guests.join(\", \")}</p>\n  </>);\n}\n// Click → Guest book: Gran, Ana, Ben",
+        "why": "The new list depends on the old one, so each signature is an updater. With `[...guests, \"Ben\"]` instead, Ana's line would be lost."
+      }
+    ],
     "context": [
       {
         "term": "`async` / `await`",
@@ -484,6 +544,26 @@
       }
     ],
     "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",
+    "examples": [
+      {
+        "title": "Packing the welcome pack once",
+        "scenario": "A hotel puts together your **welcome pack at check-in**. Walking past reception later **doesn't** make them build another one.",
+        "code": "function buildWelcomePack() {\n  console.log(\"Building welcome pack…\"); // the slow work\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(() => buildWelcomePack()); // only at check-in\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button>\n  </>);\n}\n// Logs \"Building welcome pack…\" once, however often you click",
+        "why": "Check-in is the first render. Wrapping the call in `() =>` lets React run `buildWelcomePack` only then; later renders skip it."
+      },
+      {
+        "title": "Rebuilding it and binning it",
+        "scenario": "A clumsy hotel **rebuilds the welcome pack** every time you pass reception — then **throws it away**, because you already have yours.",
+        "code": "function buildWelcomePack() {\n  console.log(\"Building welcome pack…\");\n  return [\"map\", \"wifi code\", \"voucher\"];\n}\n\nfunction App() {\n  const [pack] = useState(buildWelcomePack()); // called on EVERY render\n  const [walks, setWalks] = useState(0);\n  return (<>\n    <p>Pack: {pack.join(\", \")}</p>\n    <button onClick={() => setWalks(w => w + 1)}>Walk past reception ({walks})</button>\n  </>);\n}\n// Logs \"Building welcome pack…\" again on every click (result ignored)",
+        "why": "`buildWelcomePack()` runs as part of every render, before `useState` even sees it. React keeps the first pack and throws each new one away."
+      },
+      {
+        "title": "Shuffle once, then deal",
+        "scenario": "Shuffling a deck takes a while, so the dealer **shuffles once** at the start of the game — not before every turn.",
+        "code": "function shuffleDeck() {\n  console.log(\"Shuffling…\");\n  return [\"A♠\", \"7♥\", \"Q♦\", \"3♣\", \"K♥\"]; // pretend this took a while\n}\n\nfunction App() {\n  const [deck] = useState(shuffleDeck); // the function itself (no brackets): called once\n  const [turn, setTurn] = useState(0);\n  return <p>Top card: {deck[turn % deck.length]} <button onClick={() => setTurn(t => t + 1)}>Next turn</button></p>;\n}\n// Logs \"Shuffling…\" once; each turn just deals the next card",
+        "why": "Passing `shuffleDeck` without brackets hands React the recipe, not the result, so it's called once. `useState(shuffleDeck())` would shuffle every turn."
+      }
+    ],
     "context": [
       {
         "term": "`localStorage`",

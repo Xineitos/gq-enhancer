@@ -90,6 +90,26 @@
         "why": "Each stream has a number: stdin 0, stdout 1, stderr 2. `2>` redirects the stderr stream."
       }
     ],
+    "examples": [
+      {
+        "title": "The restaurant kitchen",
+        "scenario": "A kitchen has three openings: **order slips come in** through one slot, **dishes go out** through the serving hatch, and **problems ring a bell**. Each has its own place.",
+        "code": "# Order slips in (0), dishes out (1), problems ring the bell (2)\nwhile read dish; do\n  if [ \"$dish\" = \"lobster\" ]; then\n    echo \"Sorry, no $dish today\" >&2    # the bell: stderr (2)\n  else\n    echo \"Served: $dish\"                # the serving hatch: stdout (1)\n  fi\ndone <<< $'soup\\nlobster\\npasta'         # the order slips: stdin (0)\n# Served: soup\n# Sorry, no lobster today\n# Served: pasta",
+        "why": "The order slips are stdin (0), the hatch is stdout (1) and the bell is stderr (2). All three are separate, even though both outputs reach the same screen."
+      },
+      {
+        "title": "Two channels, one speaker",
+        "scenario": "In the car, the **music** and the **traffic alerts** are separate channels, but both play through the **same speaker**. You can mute the alerts and keep the music.",
+        "code": "report() {\n  echo \"Music: song 1\"                 # the music channel (stdout, 1)\n  echo \"Traffic: jam on the M25\" >&2   # the alert channel (stderr, 2)\n}\nreport\n# Music: song 1\n# Traffic: jam on the M25      ← both from the same speaker (the screen)\nreport 2> /dev/null            # mute only the alerts\n# Music: song 1",
+        "why": "The speaker is the terminal: stdout and stderr both go there by default. `2> /dev/null` mutes just channel 2, which shows they really are separate streams."
+      },
+      {
+        "title": "Away on holiday",
+        "scenario": "While you're away, your **mail** is redirected to a neighbour. But when the **smoke alarm** goes off, it still rings **in your house**, because you only redirected the mail.",
+        "code": "# Redirect the mail (stdout) to the neighbour's box (a file)\nls /etc/hostname /nowhere > neighbour.txt\n# ls: cannot access '/nowhere': No such file or directory   ← the alarm, still here\ncat neighbour.txt\n# /etc/hostname",
+        "why": "The mail is stdout, which `>` sent to the file. The alarm is stderr: nobody redirected it, so the error still appears on screen."
+      }
+    ],
     "context": [
       {
         "term": "stdin, stdout, stderr",
@@ -169,6 +189,26 @@
         ],
         "correct": 1,
         "why": "`/dev/null` discards whatever is written to it, and `>` sends stdout there. `2>` would only discard the errors."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The sign and the guestbook",
+        "scenario": "Repainting the **cottage sign** replaces what was there. Signing the **guestbook** adds a new line under everyone else's.",
+        "code": "echo \"Welcome to Rose Cottage\" > sign.txt   # paint the sign\necho \"Welcome, Smith family\"   > sign.txt   # repaint: the old words are gone\ncat sign.txt\n# Welcome, Smith family\necho \"Ana: lovely stay!\" >> guestbook.txt   # sign the guestbook\necho \"Ben: great view\"   >> guestbook.txt   # add a line below\ncat guestbook.txt\n# Ana: lovely stay!\n# Ben: great view",
+        "why": "Repainting is `>`: it overwrites the file. Signing the guestbook is `>>`: it appends to the end and keeps what was already there."
+      },
+      {
+        "title": "Handing over the list",
+        "scenario": "At the market, instead of **reading items aloud** to the stallholder, you just **hand over your written list** and let them work from it.",
+        "code": "# Your written list (a file)\nprintf \"milk\\nbread\\napples\\n\" > list.txt\n# Hand the list over instead of reading it out\nsort < list.txt\n# apples\n# bread\n# milk\nwc -l < list.txt     # how many items?\n# 3",
+        "why": "The written list is the file and `<` hands it over as stdin, so `sort` and `wc` read it as if you'd typed it in."
+      },
+      {
+        "title": "Sorting the post",
+        "scenario": "Junk **letters** go straight into the **shredder**, **bills** go into their own tray, and sometimes you put **everything** into one folder.",
+        "code": "post() { echo \"Letter from Gran\"; echo \"Bill: overdue!\" >&2; }\npost > /dev/null        # letters into the shredder; the bill still shows\n# Bill: overdue!\npost 2> bills.txt       # bills into their own tray\n# Letter from Gran\npost &> folder.txt      # everything into one folder: nothing on screen\ncat folder.txt\n# Letter from Gran\n# Bill: overdue!",
+        "why": "The letters are stdout and the bills stderr. `/dev/null` is the shredder, `2>` the bills tray, and `&>` puts both into one folder."
       }
     ],
     "context": [
@@ -253,6 +293,26 @@
       }
     ],
     "watchOut": "Put `2>&1` after the file redirect: `> out.log 2>&1`. Written first, it copies the screen as the target, so errors never reach the file.",
+    "examples": [
+      {
+        "title": "Forwarding calls on holiday",
+        "scenario": "You tell the phone company: \"send my **calls** wherever my **mail** goes **right now**\". If the mail already goes to the cottage, calls do too. Say it **before** moving the mail, and calls stay at home.",
+        "code": "holiday() { echo \"postcard\"; echo \"phone call\" >&2; }\n# Mail to the cottage first, THEN \"calls go where the mail goes\"\nholiday > cottage.txt 2>&1\ncat cottage.txt\n# postcard\n# phone call\n# \"Calls go where the mail goes\" while mail is still at home, THEN move the mail\nholiday 2>&1 > cottage.txt\n# phone call      ← still rings at home (the screen)",
+        "why": "Mail is stdout and calls are stderr. `2>&1` copies where stdout points at that moment, read left to right, so it must come after `> cottage.txt`."
+      },
+      {
+        "title": "Do not disturb",
+        "scenario": "For a quiet night, you send the **letters** to the shredder and then say \"**calls go the same way**\". Nothing reaches you until morning.",
+        "code": "nightly() { echo \"Cleaned 42 files\"; echo \"warning: tmp locked\" >&2; }\n# Letters to the shredder, then calls go where the letters go\nnightly > /dev/null 2>&1\n# (nothing at all)\n# Only the letters to the shredder: calls still ring\nnightly > /dev/null\n# warning: tmp locked\n# The crontab line for the night job:\n# 0 2 * * * /opt/cleanup.sh > /dev/null 2>&1",
+        "why": "`> /dev/null` shreds stdout, then `2>&1` points stderr at the same shredder. Leave out `2>&1` and the warning still gets through."
+      },
+      {
+        "title": "Extension 1, not house 1",
+        "scenario": "Your note says \"forward calls to **1**\". You meant **extension 1**, but the operator sends them to **house number 1** down the street.",
+        "code": "job() { echo \"done\"; echo \"oops\" >&2; }\njob > out.txt 2>1     # no &: \"1\" is a file name (house number 1)\nls\n# 1  out.txt\ncat 1\n# oops\njob > out.txt 2>&1    # &1 = stream 1 (extension 1, wherever stdout goes)\ncat out.txt\n# done\n# oops",
+        "why": "The `&` says \"a stream, not a file\". `2>1` creates a file called `1`; `2>&1` sends stderr to stream 1, wherever stdout is pointing."
+      }
+    ],
     "context": [
       {
         "term": "Why order matters",
@@ -332,6 +392,26 @@
         ],
         "correct": 2,
         "why": "`|&` is a shortcut for `2>&1 |`, so errors travel through the pipe along with normal output."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The fruit-sorting line",
+        "scenario": "Crates of fruit move down a line of workers. One **lines up** the same fruit, the next **counts** each kind, the next puts the **biggest pile first**, and the last **keeps the top two**.",
+        "code": "printf \"apple\\npear\\napple\\nbanana\\napple\\npear\\n\" > crates.txt\nsort crates.txt |   # worker 1: line up the same fruit\n  uniq -c |         # worker 2: count each kind\n  sort -rn |        # worker 3: biggest pile first\n  head -2           # worker 4: keep the top two\n#       3 apple\n#       2 pear",
+        "why": "Each worker is a command and each `|` is the hand-off: one command's stdout becomes the next one's stdin."
+      },
+      {
+        "title": "Only boxes ride the belt",
+        "scenario": "On a packing conveyor, only the **boxes** travel down the belt. When a worker **shouts** \"torn box!\", the shout is heard in the room; it doesn't ride the belt.",
+        "code": "pack() { echo \"box 1\"; echo \"box 2\"; echo \"torn box!\" >&2; }\npack | wc -l          # count what reaches the end of the belt\n# torn box!           ← shouted in the room (the screen), not on the belt\n# 2\npack 2>&1 | wc -l     # put the shouts on the belt too\n# 3",
+        "why": "The belt is the pipe and the boxes are stdout. The shout is stderr, which skips the pipe unless `2>&1` puts it on the belt."
+      },
+      {
+        "title": "The carbon-copy receipt",
+        "scenario": "The till prints your receipt and keeps a **carbon copy** in a drawer. You walk off with the original; the shop still has a **record**.",
+        "code": "# The till passes the receipt on AND keeps a carbon copy\necho \"Coffee 3.50\" | tee receipts.log | tr a-z A-Z\n# COFFEE 3.50     ← passed on down the line\ncat receipts.log\n# Coffee 3.50     ← the carbon copy in the drawer",
+        "why": "`tee` is the carbon copy: it writes its input to `receipts.log` and also passes it on, so the next command still gets it."
       }
     ],
     "context": [
@@ -420,6 +500,26 @@
       }
     ],
     "watchOut": "Never redirect output onto the file the command is reading — the shell empties it first. Write to a new file, then `mv` it over.",
+    "examples": [
+      {
+        "title": "Tearing out the diary",
+        "scenario": "You meant to **add** today's entry to your diary, but grabbed the wrong pen and **replaced every page** with just today's.",
+        "code": "echo \"Mon: started the new job\" >> diary.txt\necho \"Tue: met the team\"        >> diary.txt\necho \"Wed: first deploy!\"       >  diary.txt   # oops: > instead of >>\ncat diary.txt\n# Wed: first deploy!    ← Monday and Tuesday are gone",
+        "why": "The wrong pen is `>`: it truncates the file before writing. `>>` would have added Wednesday below the other two days."
+      },
+      {
+        "title": "Clearing the desk first",
+        "scenario": "You ask for your sorted papers to be put **back on your desk**. The cleaner **clears the desk first**, so by the time you go to sort them, there's nothing left.",
+        "code": "printf \"pear\\napple\\nfig\\n\" > desk.txt\nsort desk.txt > desk.txt      # the desk is cleared before sort reads it\ncat desk.txt\n# (empty)\nprintf \"pear\\napple\\nfig\\n\" > desk.txt\nsort desk.txt > tray.txt && mv tray.txt desk.txt   # use a spare tray\ncat desk.txt\n# apple\n# fig\n# pear",
+        "why": "The cleaner is the shell: it truncates `desk.txt` for `>` before `sort` starts. Writing to a spare file, then `mv`, keeps the papers."
+      },
+      {
+        "title": "Only the last runner counts",
+        "scenario": "In a relay, the scoreboard only shows **how the last runner did**. The first runner can fall over, and the team still shows \"finished\" if the last one crosses the line.",
+        "code": "grep ERROR missing.log | sort    # runner 1 falls, runner 2 finishes\n# grep: missing.log: No such file or directory\necho $?\n# 0     ← \"success\": only sort, the last runner, counted\nset -o pipefail                  # now any runner who falls counts\ngrep ERROR missing.log | sort\necho $?\n# 2",
+        "why": "The runners are the pipeline's commands; `$?` is the last one's exit code. `set -o pipefail` makes a failure anywhere in the pipe count."
+      }
+    ],
     "context": [
       {
         "term": "Truncate",

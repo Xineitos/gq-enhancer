@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "Priority means \"lower number is checked first\", not \"higher number wins\" — a big number puts your rule near the back of the queue.",
+    "examples": [
+      {
+        "title": "The bouncer's numbered list",
+        "scenario": "A bouncer reads his rules **from the top**: \"1. Staff with badges: in. 2. Nobody else.\" The **first rule that fits** decides, and he stops reading there.",
+        "code": "import ipaddress\n# The bouncer's list: (priority, source, port, action), read lowest number first\nrules = [(200, \"*\", 22, \"Deny\"),                 # 2. nobody else\n         (100, \"10.0.5.0/24\", 22, \"Allow\")]      # 1. staff (the jump-box subnet)\n\ndef check(src, port):\n    for prio, prefix, p, action in sorted(rules):\n        fits = prefix == \"*\" or ipaddress.ip_address(src) in ipaddress.ip_network(prefix)\n        if fits and p == port:\n            return f\"{action} (rule {prio})\"    # first match wins: stop reading\n    return \"no match\"\n\nprint(check(\"10.0.5.20\", 22))   # Allow (rule 100)\nprint(check(\"10.0.9.7\", 22))    # Deny (rule 200)",
+        "why": "The rules are sorted by priority, lowest first, and `return` stops at the first rule that fits. That's how an NSG evaluates: first match wins."
+      },
+      {
+        "title": "A reply to your own letter",
+        "scenario": "When you **post a letter** and a reply arrives, your letterbox doesn't ask whether it knows the sender: it's the answer to **a letter you sent**.",
+        "code": "# Outbound: the ETL VM may call the PostgreSQL server (you send the letter)\naz network nsg rule create --nsg-name nsg-data --resource-group rg-data \\\n  --name allow-pg-out --priority 110 --direction Outbound --access Allow \\\n  --protocol Tcp --destination-address-prefixes 10.0.3.10 \\\n  --destination-port-ranges 5432\n# No inbound rule for the reply is needed:\n# NSGs are stateful, so the response on this connection comes back in",
+        "why": "The outbound rule is the letter you sent. Because NSGs are stateful, the reply on that same connection is allowed back automatically."
+      },
+      {
+        "title": "Every part must fit",
+        "scenario": "A reception note reads: \"**From** the depot, **to** the loading bay, **parcels only**: **accept**.\" A van from elsewhere, or a parcel for the front door, doesn't match the note.",
+        "detail": "| Part of the note | NSG rule field | Example |\n|---|---|---|\n| Read in what order | priority | 100 |\n| From the depot | source | 10.0.2.0/24 (the IR subnet) |\n| To the loading bay | destination + port | 10.0.1.5, port 1433 |\n| Parcels only | protocol | TCP |\n| Accept | action | Allow |\nA request from 10.0.4.8, or to port 3389, doesn't match this rule; the next rule is checked.",
+        "why": "Each part of the note is a rule field. A rule only applies when source, destination, port and protocol all fit; then its action decides."
+      }
+    ],
     "context": [
       {
         "term": "Priority and first match wins",
@@ -189,6 +209,26 @@
       }
     ],
     "watchOut": "Traffic inside the VNet is allowed by default — an empty NSG doesn't keep subnets apart from each other.",
+    "examples": [
+      {
+        "title": "House rules on the door",
+        "scenario": "Every hotel room has **house rules printed on the door** that you can't remove: guests can walk the corridors, **nobody from the street** walks in, and you can **go out** whenever you like.",
+        "detail": "| Printed house rule | NSG default rule | Priority |\n|---|---|---|\n| Guests can use the corridors | AllowVnetInBound / AllowVnetOutBound | 65000 |\n| The building's staff may enter | AllowAzureLoadBalancerInBound | 65001 |\n| Out into the street is fine | AllowInternetOutBound | 65001 |\n| Nobody else comes in | DenyAllInBound | 65500 |\n| Nothing else goes out | DenyAllOutBound | 65500 |\nSo by default: in from the internet is denied, out to the internet is allowed.",
+        "why": "The default rules are the printed house rules: always there, at 65000 and above, and read last. They deny internet inbound and allow internet outbound."
+      },
+      {
+        "title": "A note above the house rules",
+        "scenario": "You can't remove the printed house rules, but you can **stick your own note above them**: \"No going out tonight\". Your note is **read first**.",
+        "code": "# Your note (4000) is read before the printed rule AllowInternetOutBound (65001)\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name deny-internet-out --priority 4000 --direction Outbound --access Deny \\\n  --protocol '*' --destination-address-prefixes Internet --destination-port-ranges '*'\n# the sensitive subnet can no longer reach the internet",
+        "why": "Your rule is the sticky note: a smaller priority number than the defaults, so it's checked first and overrides AllowInternetOutBound."
+      },
+      {
+        "title": "Open corridors inside",
+        "scenario": "In an office building the doors are locked to the street, but **any employee can walk onto any floor**. Nothing stops accounts from wandering into the server room.",
+        "code": "# An empty NSG: only the printed defaults, read lowest number first\ndefaults_in = [(65000, \"VirtualNetwork\", \"Allow\"),\n               (65001, \"AzureLoadBalancer\", \"Allow\"),\n               (65500, \"*\", \"Deny\")]\n\ndef inbound(source):\n    for prio, src, action in defaults_in:\n        if src in (\"*\", source):\n            return f\"{action} ({prio})\"\n\nprint(\"from the street (internet):\", inbound(\"Internet\"))\nprint(\"from another floor (subnet):\", inbound(\"VirtualNetwork\"))\n# from the street (internet): Deny (65500)\n# from another floor (subnet): Allow (65000)",
+        "why": "Other subnets in the VNet are other floors: AllowVnetInBound lets them in. To keep subnets apart you need your own Deny rules."
+      }
+    ],
     "context": [
       {
         "term": "The default rules",
@@ -274,6 +314,26 @@
         "why": "A hand-kept list goes stale. Traffic to new addresses is blocked without warning, which tags avoid."
       }
     ],
+    "examples": [
+      {
+        "title": "Tell the taxi \"the hospital\"",
+        "scenario": "You tell a taxi driver \"**the hospital**\", not its street number. If the hospital opens a **new wing** with a new entrance, the driver still knows where to go.",
+        "code": "# \"The hospital\": Azure Storage in West Europe, whatever its IPs are today\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name allow-storage-we-out --priority 100 --direction Outbound --access Allow \\\n  --protocol Tcp --destination-address-prefixes Storage.WestEurope \\\n  --destination-port-ranges 443\n# Microsoft keeps the tag's address list up to date for you",
+        "why": "`Storage.WestEurope` is \"the hospital\": a service tag naming the service and region, not its IP addresses. Microsoft updates the addresses behind it."
+      },
+      {
+        "title": "A hand-copied address list",
+        "scenario": "You keep a **hand-copied list** of a company's branch addresses. When it opens a new branch, your post to it is **silently returned**.",
+        "detail": "A rule allows outbound 443 to 14 IP ranges copied from Microsoft's list in January (the hand-copied list).\n1. In June, Microsoft adds new Storage addresses in West Europe.\n2. Some of the lake's traffic now goes to a new address that isn't on the list.\n3. DenyAllOutBound blocks it: pipelines fail at random, with no config change.\nFix: replace the 14 ranges with the service tag `Storage.WestEurope`.",
+        "why": "The copied IP list is the out-of-date address book. A service tag is kept current by Microsoft, so new addresses are allowed automatically."
+      },
+      {
+        "title": "Badges by role",
+        "scenario": "At a conference, the rule says \"**speakers** may enter the green room\", not a list of names. Anyone wearing a **speaker badge** gets in, including speakers added later.",
+        "code": "# The badges: one application security group per role\naz network asg create --name asg-web --resource-group rg-data\naz network asg create --name asg-data --resource-group rg-data\n\n# Pin a badge on a VM's network card\naz network nic ip-config update --nic-name vm-web-01-nic --name ipconfig1 \\\n  --resource-group rg-data --application-security-groups asg-web\n\n# The rule talks about badges, not IP addresses\naz network nsg rule create --nsg-name nsg-app --resource-group rg-data \\\n  --name web-to-data --priority 120 --direction Inbound --access Allow --protocol Tcp \\\n  --source-asgs asg-web --destination-asgs asg-data --destination-port-ranges 1433",
+        "why": "Each ASG is a role badge. The rule says \"web tier can reach data tier\", so a new web VM only needs its badge, not a rule change."
+      }
+    ],
     "context": [
       {
         "term": "Service tag",
@@ -353,6 +413,26 @@
         ],
         "correct": 1,
         "why": "Effective security rules on a NIC show the rules that actually apply to it from both NSGs."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The gate and the flat door",
+        "scenario": "To visit a friend's flat you pass the **building's front gate**, then the **flat's own door**. Either one can turn you away.",
+        "detail": "Inbound SQL traffic (port 1433) to a VM with both NSGs:\n| Subnet NSG (the gate) | NIC NSG (the flat door) | Result |\n|---|---|---|\n| Allow | Allow | gets in |\n| Allow | Deny | blocked at the door |\n| Deny | Allow | blocked at the gate |\n| Deny | Deny | blocked at the gate |\nTraffic only gets through when both say Allow.",
+        "why": "The subnet NSG is the gate and the NIC NSG is the flat door. When both exist, traffic must be allowed by both."
+      },
+      {
+        "title": "Coming home, going out",
+        "scenario": "Coming home you pass the **gate**, then your **front door**. Going out it's the other way: **front door first**, then the gate.",
+        "code": "subnet_nsg = {\"in\": {1433: \"Allow\"}, \"out\": {443: \"Allow\"}}   # the gate\nnic_nsg    = {\"in\": {1433: \"Deny\"},  \"out\": {443: \"Allow\"}}   # the front door\n\ndef flow(direction, port):\n    order = [(\"subnet\", subnet_nsg), (\"NIC\", nic_nsg)]        # coming home\n    if direction == \"out\":\n        order.reverse()                                       # going out\n    for name, nsg in order:\n        if nsg[direction].get(port, \"Deny\") == \"Deny\":\n            return f\"blocked by the {name} NSG\"\n    return \"allowed by both\"\n\nprint(\"in  1433:\", flow(\"in\", 1433))   # in  1433: blocked by the NIC NSG\nprint(\"out 443: \", flow(\"out\", 443))   # out 443:  allowed by both",
+        "why": "Inbound traffic meets the subnet NSG, then the NIC NSG; outbound meets the NIC first, then the subnet. Here SQL passes the gate but the NIC door turns it away."
+      },
+      {
+        "title": "Asking the security desk",
+        "scenario": "Rather than trying every door, you ask the **security desk**: \"Could I get from the car park to room 4?\" They check and tell you **which rule** would stop you.",
+        "code": "# \"Could vm-etl-01 reach Event Hubs on 443?\"\naz network watcher test-ip-flow --resource-group rg-data --vm vm-etl-01 \\\n  --direction Outbound --protocol TCP \\\n  --local 10.0.2.4:50000 --remote 20.60.1.10:443\n# access: Deny   ruleName: securityRules/deny-internet-out\n\n# The full rulebook the desk used: both NSGs merged\naz network nic list-effective-nsg --name vm-etl-01-nic --resource-group rg-data",
+        "why": "IP flow verify is the security desk: it names the exact rule that blocks the flow. Effective security rules show the merged rulebook for that NIC."
       }
     ],
     "context": [
@@ -447,6 +527,26 @@
       }
     ],
     "watchOut": "Check both the NIC NSG and the subnet NSG — allowing traffic in one is useless if the other still blocks it.",
+    "examples": [
+      {
+        "title": "Ticket 4000 waits its turn",
+        "scenario": "At the deli counter, **ticket 4000** is served after **ticket 300**, however urgent it feels. If ticket 300 takes the last loaf, 4000 gets nothing.",
+        "detail": "Inbound rules on nsg-data:\n| Priority | Rule | Action |\n|---|---|---|\n| 300 | any source → port 1433 | Deny |\n| 4000 | IR subnet 10.0.2.0/24 → port 1433 | Allow |\n1. Traffic from 10.0.2.15 to 1433 is checked against 300 first: it matches. **Denied**.\n2. Rule 4000 is never read.\nFix: give the Allow a smaller number than the Deny, e.g. 250.",
+        "why": "Priority 4000 is the late ticket. The Deny at 300 matches first, so the Allow with the bigger number is never reached."
+      },
+      {
+        "title": "Postcodes, not company names",
+        "scenario": "A post room sorts by **postcode**, not by the **company name** on the envelope. Two companies in the same building share a postcode, so it can't tell them apart.",
+        "code": "# NSG: can only say \"IP 151.101.x.x, port 443\": an address shared by many sites\n# Azure Firewall: can read the name on the envelope (an FQDN)\naz network firewall application-rule create --firewall-name fw-hub \\\n  --resource-group rg-net --collection-name allow-partner --name partner-api \\\n  --priority 200 --action Allow --protocols Https=443 \\\n  --source-addresses 10.0.2.0/24 --target-fqdns api.partner.com\n# only api.partner.com is allowed, whatever IP it uses",
+        "why": "An NSG only sees IP and port, the postcode. To allow one website by name you need Azure Firewall, which filters by FQDN."
+      },
+      {
+        "title": "Locking every outside door",
+        "scenario": "A building **locks every outside door** for security. Next morning the **post can't go out** and the **cleaners can't get in**.",
+        "code": "# Lock every door (priority 4000)...\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name deny-all-out --priority 4000 --direction Outbound --access Deny \\\n  --protocol '*' --destination-address-prefixes '*' --destination-port-ranges '*'\n\n# ...but keep the post room's door open: smaller numbers, read first\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name allow-monitor-out --priority 3000 --direction Outbound --access Allow \\\n  --protocol Tcp --destination-address-prefixes AzureMonitor --destination-port-ranges 443\n# add Storage the same way, or pipelines can't reach the lake",
+        "why": "Deny-all outbound locks every door. Allowing service tags like `AzureMonitor` first keeps monitoring agents sending logs and pipelines reaching storage."
+      }
+    ],
     "context": [
       {
         "term": "FQDN",

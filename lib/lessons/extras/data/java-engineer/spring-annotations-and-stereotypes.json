@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "Keep the `@SpringBootApplication` class in your top-level package. Otherwise classes in neighbouring packages aren't scanned and Spring never creates them.",
+    "examples": [
+      {
+        "title": "The hotel concierge",
+        "scenario": "At a good hotel you don't **hire a taxi yourself**. You ask the **concierge**, who has one ready and arranges the trip. The **hotel** keeps track of all its staff and who works with whom.",
+        "code": "@Component\nclass Taxi {\n    String drive(String to) { return \"Taxi to \" + to; }\n}\n@Component\nclass Concierge {\n    private final Taxi taxi;\n    Concierge(Taxi taxi) { this.taxi = taxi; }   // handed a taxi: no \"new Taxi()\"\n    String arrange(String to) { return taxi.drive(to); }\n}\n// The hotel (the ApplicationContext) built both and connected them\nApplicationContext hotel = SpringApplication.run(HotelApp.class, args);\nSystem.out.println(hotel.getBean(Concierge.class).arrange(\"the airport\"));\n// Taxi to the airport",
+        "why": "The hotel is the ApplicationContext and its staff are beans. Spring creates `Taxi` and passes it into `Concierge`, so your code never calls `new`."
+      },
+      {
+        "title": "The mail room's round",
+        "scenario": "The building's **mail room** is on the ground floor. It delivers to **every floor of its own building**, but never walks over to **the building next door**.",
+        "code": "// file 1: the building, mail room on the ground floor\npackage com.hotel;\n@SpringBootApplication\npublic class HotelApp { }\n\n// file 2: a floor upstairs, so it gets delivered\npackage com.hotel.rooms;\n@Service public class RoomService { }\n\n// file 3: the building next door, never visited\npackage com.spa;\n@Service public class SpaService { }   // never becomes a bean",
+        "why": "The mail room is component scanning, starting at the `@SpringBootApplication` package. `com.hotel.rooms` is inside it; `com.spa` is a different building, so it's skipped."
+      },
+      {
+        "title": "One office coffee machine",
+        "scenario": "The office has **one coffee machine** in the kitchen. Ana and Ben both walk to \"the coffee machine\", and it's **the same machine**: its cup counter shows everyone's coffees.",
+        "code": "@Component\nclass CoffeeMachine {\n    int cupsMade = 0;\n}\nApplicationContext office = SpringApplication.run(OfficeApp.class, args);\nCoffeeMachine a = office.getBean(CoffeeMachine.class);   // Ana's trip\nCoffeeMachine b = office.getBean(CoffeeMachine.class);   // Ben's trip\na.cupsMade++;\nSystem.out.println(a == b);       // true: the same machine\nSystem.out.println(b.cupsMade);   // 1",
+        "why": "The kitchen is the container and the machine is a bean. By default Spring creates one instance and hands that same object to everyone who asks."
+      }
+    ],
     "context": [
       {
         "term": "Container",
@@ -191,6 +211,26 @@
         ],
         "correct": 0,
         "why": "`@Service` marks the business logic layer. `@Repository` is for data access and `@RestController` for the web API."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Badges in a hospital",
+        "scenario": "Everyone in a hospital is **staff**, but their badges say more: **reception** talks to visitors, the **doctor** decides, the **records room** fetches files, and a **porter** helps wherever needed.",
+        "code": "@RestController        // reception: talks to the visitors (HTTP)\nclass ReceptionDesk { }\n\n@Service               // the doctor: makes the decisions (business logic)\nclass Doctor { }\n\n@Repository            // the records room: fetches the files (data access)\nclass RecordsRoom { }\n\n@Component             // the porter: staff, with no special role\nclass Porter { }\n// All four are staff (beans); the badge says what each one does",
+        "why": "Being staff is `@Component`: all four become beans the same way. `@RestController`, `@Service` and `@Repository` are the job titles that label each layer."
+      },
+      {
+        "title": "The records clerk translates",
+        "scenario": "Whatever jams in the records room (old metal cabinets or a new computer system), the **clerk** reports it to the doctor in **one plain language**: \"no such record\".",
+        "code": "@Repository   // the clerk: turns any storage error into Spring's DataAccessException\nclass PatientRecords {\n    @PersistenceContext EntityManager cabinet;\n    Patient find(long id) {\n        return cabinet.createQuery(\"select p from Patient p where p.id = :id\", Patient.class)\n                      .setParameter(\"id\", id)\n                      .getSingleResult();   // JPA throws NoResultException\n    }\n}\n// The doctor (a service) only needs Spring's family of errors:\ntry { records.find(42); }\ncatch (EmptyResultDataAccessException e) { System.out.println(\"No such record\"); }\n// No such record",
+        "why": "The clerk is `@Repository`'s exception translation: JPA's `NoResultException` comes out as Spring's `EmptyResultDataAccessException`, whatever storage sits underneath."
+      },
+      {
+        "title": "A card or a signpost?",
+        "scenario": "At the hospital's information point, one desk **hands you a printed card** with the answer. The other **points you to a room** where the answer is on a poster.",
+        "code": "@Controller                          // points you to a room (a page template)\nclass WardSignpost {\n    @GetMapping(\"/wards/maternity\")\n    String show(Model model) {\n        model.addAttribute(\"floor\", 3);\n        return \"ward\";               // → renders templates/ward.html\n    }\n}\n@RestController                      // hands you a printed card (the body)\nclass WardInfoDesk {\n    @GetMapping(\"/api/wards/maternity\")\n    Map<String, Object> show() { return Map.of(\"floor\", 3); }   // → {\"floor\":3}\n}",
+        "why": "The signpost is `@Controller`: the return value names a view. The printed card is `@RestController`: the return value itself becomes the JSON response body."
       }
     ],
     "context": [
@@ -285,6 +325,26 @@
       }
     ],
     "watchOut": "You can't put `@Component` on a library class like `RestTemplate` — it's not your code, so you can't edit it.",
+    "examples": [
+      {
+        "title": "The outside caterer",
+        "scenario": "The caterer for your party works for **another company**: you can't pin your staff badge on them. So the **events office adds them to the staff list** by hand.",
+        "code": "// RestTemplate is library code: you can't open it and add @Component\n\n@Configuration                          // the events office\npublic class EventConfig {\n    @Bean                               // add the caterer to the staff list\n    public RestTemplate caterer() {\n        return new RestTemplate();\n    }\n}\n@Service\nclass Party {\n    private final RestTemplate caterer;\n    Party(RestTemplate caterer) { this.caterer = caterer; }   // handed the listed caterer\n}",
+        "why": "The caterer is a library class you can't annotate. The `@Bean` method in a `@Configuration` class is the events office: Spring calls it and manages what it returns."
+      },
+      {
+        "title": "Briefing the cleaner",
+        "scenario": "You hire an **outside cleaner** but **brief them** on the house rules before they start: \"write the dates in words\". Everyone in the house then gets the **same briefed cleaner**.",
+        "code": "@Configuration\npublic class HouseRules {\n    @Bean    // the hired cleaner, briefed before starting\n    public ObjectMapper cleaner() {\n        ObjectMapper mapper = new ObjectMapper();\n        mapper.findAndRegisterModules();      // knows about java.time dates\n        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);  // dates in words\n        return mapper;\n    }\n}\n@Service\nclass Reports {\n    Reports(ObjectMapper cleaner) { }     // gets the briefed cleaner\n}",
+        "why": "The briefing is the setup code inside the `@Bean` method. Spring registers the configured `ObjectMapper`, so every class that asks for one gets the same rules."
+      },
+      {
+        "title": "Key tags in the garage",
+        "scenario": "The company garage has **two vans** of the same model. Each key hangs on a **tag with its own name**: \"vanForParcels\" and \"carForGuests\".",
+        "code": "@Configuration\npublic class Garage {\n    @Bean public RestTemplate vanForParcels() { return new RestTemplate(); }\n    @Bean public RestTemplate carForGuests()  { return new RestTemplate(); }\n}\n// The key tags carry the method names\nApplicationContext ctx = SpringApplication.run(App.class, args);\nRestTemplate van = ctx.getBean(\"vanForParcels\", RestTemplate.class);\nSystem.out.println(ctx.containsBean(\"carForGuests\"));   // true",
+        "why": "Each key tag is a bean name, taken from its `@Bean` method's name. That's how two beans of the same type are told apart."
+      }
+    ],
     "context": [
       {
         "term": "Third-party class",
@@ -367,6 +427,26 @@
       }
     ],
     "watchOut": "Put `@Service` on the class that does the work, not on the interface it implements — Spring can't build an object from an interface.",
+    "examples": [
+      {
+        "title": "The plumber who isn't listed",
+        "scenario": "You ask the front desk for **the plumber**. But the plumber's office is in **another building** the desk never added to its list, so there's **nobody to send**, and opening day is cancelled.",
+        "code": "package com.shop;                    // the app lives here\n@SpringBootApplication public class ShopApp { }\n\npackage com.payments;                // outside com.shop: never scanned\n@Service public class PaymentService { }\n\npackage com.shop.orders;\n@Service public class OrderService {\n    OrderService(PaymentService payments) { }   // asks for the missing plumber\n}\n// Startup fails:\n// No qualifying bean of type 'com.payments.PaymentService' available",
+        "why": "The plumber is `PaymentService`, sitting outside the scanned packages. It's silently skipped, so the first class that needs it makes startup fail with \"No qualifying bean\"."
+      },
+      {
+        "title": "Hiring a job description",
+        "scenario": "You can't hire **\"a driver\"**, the job description. You hire **Sam**, a person who drives. Pin the badge on the description and **nobody turns up for work**.",
+        "code": "@Service                                  // badge on the job description\ninterface Notifier { void send(String msg); }\n\nclass EmailNotifier implements Notifier { // the person who does the job: no badge\n    public void send(String msg) { System.out.println(\"Email: \" + msg); }\n}\n\n// Startup: No qualifying bean of type 'Notifier' available\n// Fix: move @Service onto EmailNotifier, the one who does the work",
+        "why": "The job description is the interface, which Spring can't instantiate. The annotation belongs on `EmailNotifier`, the class Spring can actually create."
+      },
+      {
+        "title": "The information line",
+        "scenario": "You phone the info line asking for **opening hours**. Instead of telling you, the operator says \"**go to the room called 9-17**\". There's no such room.",
+        "code": "@Controller                              // should have been @RestController\nclass OpeningHours {\n    @GetMapping(\"/api/hours\")\n    String hours() { return \"9-17\"; }    // meant as the answer...\n}\n// GET /api/hours\n// → Spring looks for a view (page template) named \"9-17\"\n// → an error response, never the text 9-17\n// Fix: @RestController (or @ResponseBody on the method)",
+        "why": "The operator is `@Controller`: the returned string is treated as a view name. Without `@ResponseBody` (built into `@RestController`), your answer never reaches the caller."
+      }
+    ],
     "context": [
       {
         "term": "\"No qualifying bean of type\"",

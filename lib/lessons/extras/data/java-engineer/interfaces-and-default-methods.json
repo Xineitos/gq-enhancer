@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "Missing even one abstract method is a compile error, unless the class itself is declared `abstract`.",
+    "examples": [
+      {
+        "title": "Anything with the right plug",
+        "scenario": "A **wall socket** is a promise: **anything with the right plug** can be powered, a kettle or a lamp. The socket doesn't care **what** the appliance is.",
+        "code": "interface Pluggable {\n    int VOLTS = 230;              // a constant: public static final\n    String powerOn();             // the promise: public abstract\n}\n\nclass Kettle implements Pluggable {\n    public String powerOn() { return \"Kettle boiling at \" + VOLTS + \"V\"; }\n}\nclass Lamp implements Pluggable {\n    public String powerOn() { return \"Lamp shining\"; }\n}\nfor (Pluggable appliance : List.of(new Kettle(), new Lamp())) {\n    System.out.println(appliance.powerOn());\n}\n// Kettle boiling at 230V\n// Lamp shining",
+        "why": "`Pluggable` is the socket's promise and `implements` is fitting the right plug. The loop only knows \"it's `Pluggable`\", so any appliance keeping the promise works."
+      },
+      {
+        "title": "A duck that swims and flies",
+        "scenario": "A **duck** has **two skills**: it can **swim** and it can **fly**. On a pond it counts as a swimmer; in the sky it counts as a flyer.",
+        "code": "interface Swimmer { String swim(); }\ninterface Flyer { String fly(); }\n\nclass Duck implements Swimmer, Flyer {        // two skills, two interfaces\n    public String swim() { return \"Duck paddles\"; }\n    public String fly() { return \"Duck takes off\"; }\n}\n\nDuck donald = new Duck();\nSwimmer onThePond = donald;                   // seen as a swimmer\nFlyer inTheSky = donald;                      // seen as a flyer\n\nSystem.out.println(onThePond.swim());   // Duck paddles\nSystem.out.println(inTheSky.fly());     // Duck takes off",
+        "why": "A class can implement as many interfaces as it has skills. The same `Duck` object can be used wherever a `Swimmer` or a `Flyer` is expected."
+      },
+      {
+        "title": "Signing the lifeguard contract",
+        "scenario": "The lifeguard contract lists **two duties**: **swim** and **give first aid**. Signing it when you can **only swim** isn't allowed, unless you sign up as a **trainee**.",
+        "code": "interface LifeguardDuties {\n    String swim();\n    String firstAid();\n}\n\n// class Lifeguard implements LifeguardDuties {        // compile error:\n//     public String swim() { return \"Swims out\"; }    // Lifeguard is not abstract and does not\n// }                                                    // override abstract method firstAid()\n\nabstract class Trainee implements LifeguardDuties {     // allowed: still learning\n    public String swim() { return \"Swims out\"; }\n}\nclass Lifeguard extends Trainee {\n    public String firstAid() { return \"Gives first aid\"; }   // contract complete\n}\nSystem.out.println(new Lifeguard().firstAid());   // Gives first aid",
+        "why": "A class that `implements` the contract must provide every duty. An `abstract` class may leave some out, like a trainee, and a concrete subclass fills in the rest."
+      }
+    ],
     "context": [
       {
         "term": "Abstract method",
@@ -192,6 +212,26 @@
         "why": "Implementing classes inherit a default method automatically. Overriding it is optional."
       }
     ],
+    "examples": [
+      {
+        "title": "The franchise welcome sign",
+        "scenario": "Head office adds a **welcome sign** to the franchise rulebook and ships a **ready-made one** to every shop. Most shops hang it as it is; one shop **makes its own**.",
+        "code": "interface Shop {\n    String name();\n    default String welcomeSign() {             // ready-made, from head office\n        return \"Welcome to \" + name();\n    }\n}\nclass Bakery implements Shop {\n    public String name() { return \"Bakery\"; }  // hangs the ready-made sign\n}\nclass Florist implements Shop {\n    public String name() { return \"Florist\"; }\n    @Override\n    public String welcomeSign() { return \"Fresh flowers today!\"; }   // its own\n}\nSystem.out.println(new Bakery().welcomeSign());    // Welcome to Bakery\nSystem.out.println(new Florist().welcomeSign());   // Fresh flowers today!",
+        "why": "The `default` method is the ready-made sign: `Bakery` inherits it without writing anything, and `Florist` overrides it with its own."
+      },
+      {
+        "title": "A phone software update",
+        "scenario": "A **software update** adds **video calls** to every phone. Old phones aren't rebuilt: they get a **basic version** that falls back to a voice call, so **nothing breaks**.",
+        "code": "interface Phone {\n    String call(String who);\n    default String videoCall(String who) {          // added in the update\n        return \"No camera, voice call instead: \" + call(who);\n    }\n}\n\nclass OldPhone implements Phone {                   // written before the update\n    public String call(String who) { return \"Calling \" + who; }\n}\n\nPhone mine = new OldPhone();                        // still compiles, unchanged\nSystem.out.println(mine.videoCall(\"Ana\"));\n// No camera, voice call instead: Calling Ana",
+        "why": "Adding a plain abstract method would break every existing `Phone`. A `default` method arrives with a body, so `OldPhone` compiles unchanged and gets a working `videoCall`."
+      },
+      {
+        "title": "The house recipe card",
+        "scenario": "A chain's recipe card says **prep, cook, serve**. Every restaurant follows the **same three steps**, but **fills in its own cooking** step.",
+        "code": "interface Recipe {\n    String cook();                              // each restaurant fills this in\n    default String makeDish() {                 // the same card for everyone\n        return \"prep → \" + cook() + \" → serve\";\n    }\n}\n\nclass Grill implements Recipe {\n    public String cook() { return \"grill 5 min\"; }\n}\nclass Wok implements Recipe {\n    public String cook() { return \"stir-fry 2 min\"; }\n}\n\nSystem.out.println(new Grill().makeDish());   // prep → grill 5 min → serve\nSystem.out.println(new Wok().makeDish());     // prep → stir-fry 2 min → serve",
+        "why": "The default `makeDish` is the shared card, and it calls the abstract `cook()` that each class supplies. The steps stay the same; only the cooking changes."
+      }
+    ],
     "context": [
       {
         "term": "Default method",
@@ -276,6 +316,26 @@
         ],
         "correct": 0,
         "why": "If two interfaces had the same static method and both were inherited, a call through the class would be ambiguous."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Stamps from the post office",
+        "scenario": "You get a **first-class stamp** from the **post office** itself, not from one of your letters. The post office is where stamps are **made**.",
+        "code": "interface Stamp {\n    int cents();\n\n    static Stamp firstClass() {          // made by the post office (the interface)\n        return () -> 95;\n    }\n}\n\nStamp stamp = Stamp.firstClass();        // ask the post office\nSystem.out.println(stamp.cents());       // 95\n\n// stamp.firstClass();                   // compile error: not on a stamp",
+        "why": "A static interface method belongs to the interface, the post office. You call `Stamp.firstClass()`, never through a `Stamp` object, and it hands back a ready-made stamp."
+      },
+      {
+        "title": "Two clubs, two join desks",
+        "scenario": "You belong to a **gym** and a **pool**, and each has a **join desk**. Saying \"I'll go to **my** join desk\" is no use; you say **which club's** desk.",
+        "code": "interface Gym {\n    static String join() { return \"Gym card issued\"; }\n}\ninterface Pool {\n    static String join() { return \"Pool pass issued\"; }\n}\n\nclass Member implements Gym, Pool { }\n\nSystem.out.println(Gym.join());    // Gym card issued\nSystem.out.println(Pool.join());   // Pool pass issued\n// Member.join();                  // compile error: static methods aren't inherited",
+        "why": "Static interface methods aren't inherited by `Member`, so there's never a clash between the two `join()` desks. You always name the club: `Gym.join()` or `Pool.join()`."
+      },
+      {
+        "title": "The sauce made in the back",
+        "scenario": "Two dishes on the menu share the **same tomato sauce**. The chef makes it **in the back**; the sauce is **never on the menu** itself.",
+        "code": "interface Menu {\n    default String pasta() { return \"Pasta with \" + sauce(); }\n    default String pizza() { return \"Pizza with \" + sauce(); }\n\n    private String sauce() {          // made in the back: Java 9+\n        return \"tomato sauce\";\n    }\n}\n\nclass Trattoria implements Menu { }\n\nSystem.out.println(new Trattoria().pizza());   // Pizza with tomato sauce\n// new Trattoria().sauce();                    // compile error: sauce() is private",
+        "why": "The private method is the kitchen: both default dishes use it, but it isn't part of the interface's public menu, so callers can't order `sauce()` on its own."
       }
     ],
     "context": [
@@ -364,6 +424,26 @@
       }
     ],
     "watchOut": "Without the override, class `C` won't compile — even if nothing ever calls `hello()`.",
+    "examples": [
+      {
+        "title": "Mum says 6, Dad says 7",
+        "scenario": "**Mum** says dinner is at **6**, **Dad** says **7**. The child can't follow both, so they must **decide**, perhaps by going with Dad.",
+        "code": "interface Mum { default String dinnerTime() { return \"6pm\"; } }\ninterface Dad { default String dinnerTime() { return \"7pm\"; } }\n\nclass Kid implements Mum, Dad {\n    @Override\n    public String dinnerTime() {          // required: the kid must decide\n        return Dad.super.dinnerTime();    // go with Dad\n    }\n}\n\nSystem.out.println(new Kid().dinnerTime());   // 7pm\n// Without the override: compile error:\n// types Mum and Dad are incompatible; class Kid inherits unrelated defaults",
+        "why": "Two defaults with the same signature clash, so `Kid` must override `dinnerTime()`. `Dad.super.dinnerTime()` is how it picks one parent's answer."
+      },
+      {
+        "title": "House rules beat the guidebook",
+        "scenario": "A **guidebook** says hotels check out at **noon**, but **this hotel's own rule** says **11am**. The house rule wins.",
+        "code": "interface Guidebook {\n    default String checkout() { return \"noon\"; }\n}\n\nclass Hotel {\n    public String checkout() { return \"11am\"; }     // the house rule\n}\n\nclass GrandHotel extends Hotel implements Guidebook { }   // no clash\n\nSystem.out.println(new GrandHotel().checkout());   // 11am",
+        "why": "A method from a class, here the superclass `Hotel`, always beats an interface default. `GrandHotel` compiles without overriding, and the house rule wins."
+      },
+      {
+        "title": "The beach branch manual",
+        "scenario": "The **company manual** says dress **smart**. The **beach branch manual**, based on it, says **shorts allowed**. At the beach shop, the **more specific** manual wins.",
+        "code": "interface CompanyManual {\n    default String dressCode() { return \"Smart\"; }\n}\n\ninterface BeachBranchManual extends CompanyManual {\n    @Override\n    default String dressCode() { return \"Shorts allowed\"; }   // more specific\n}\n\nclass BeachShop implements CompanyManual, BeachBranchManual { }\n\nSystem.out.println(new BeachShop().dressCode());   // Shorts allowed",
+        "why": "`BeachBranchManual` extends `CompanyManual`, so its default is more specific and wins without any override in `BeachShop`. Only unrelated defaults force a choice."
+      }
+    ],
     "context": [
       {
         "term": "Diamond problem",
@@ -451,6 +531,26 @@
       }
     ],
     "watchOut": "Adding a second abstract method breaks every lambda for that interface — `@FunctionalInterface` catches it at compile time.",
+    "examples": [
+      {
+        "title": "A card with one task",
+        "scenario": "A **job card** with **exactly one task**: \"work out the tip\". Any waiter can be handed it and fill in **how** they do it.",
+        "code": "@FunctionalInterface\ninterface Tip {\n    double calc(double bill);            // the one task\n    // double round(double t);           // a 2nd abstract method → compile error here\n}\n\nTip standard = bill -> bill * 0.10;      // a lambda fills in the task\nTip generous = bill -> bill * 0.20;\nTip none = bill -> 0;\n\nSystem.out.println(standard.calc(50));   // 5.0\nSystem.out.println(generous.calc(50));   // 10.0\nSystem.out.println(none.calc(50));       // 0.0",
+        "why": "With exactly one abstract method, a lambda knows which task it fills in. `@FunctionalInterface` makes the compiler guard that \"one task\" rule on the card itself."
+      },
+      {
+        "title": "The bouncer's one question",
+        "scenario": "The bouncer asks **one yes-or-no question**: \"Are you **18 or over**?\" On student night he adds a **second question**: \"Do you have a **student card**?\"",
+        "code": "Predicate<Integer> oldEnough = age -> age >= 18;       // the one question\nSystem.out.println(oldEnough.test(17));                // false\nSystem.out.println(oldEnough.test(21));                // true\n\nrecord Guest(int age, boolean studentCard) { }\nPredicate<Guest> studentNight = g -> oldEnough.test(g.age());\nstudentNight = studentNight.and(Guest::studentCard);   // add the second question\n\nList<Guest> queue = List.of(new Guest(21, true), new Guest(25, false), new Guest(16, true));\nSystem.out.println(queue.stream().filter(studentNight).count());   // 1",
+        "why": "`Predicate<T>` is a ready-made functional interface for yes-or-no questions. `test` asks it, and `and` combines two questions into one."
+      },
+      {
+        "title": "Barista, cashier, customer",
+        "scenario": "In a coffee shop, the **barista makes** a drink, the **cashier prices** it, and the **customer drinks** it. Three different jobs.",
+        "code": "Supplier<String> barista = () -> \"latte\";                        // makes: nothing in, drink out\nFunction<String, Integer> cashier = d -> d.equals(\"latte\") ? 4 : 3;  // drink in, price out\nConsumer<String> customer = d -> System.out.println(\"Enjoying a \" + d);  // drink in, nothing out\n\nString drink = barista.get();\nSystem.out.println(\"$\" + cashier.apply(drink));   // $4\ncustomer.accept(drink);                           // Enjoying a latte",
+        "why": "Each job matches a `java.util.function` interface: `Supplier` gives a value, `Function` turns one value into another, and `Consumer` takes a value and returns nothing."
+      }
+    ],
     "context": [
       {
         "term": "Why exactly one abstract method",
@@ -534,6 +634,26 @@
         ],
         "correct": 2,
         "why": "A class extends at most one class and can implement as many interfaces as it needs."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Things that can swim",
+        "scenario": "A **duck**, a **dog** and a **submarine** can all **swim**, but they have nothing else in common: a bird, an animal and a machine.",
+        "code": "interface Swimmer { String swim(); }        // an ability, not a family\n\nclass Bird { }\nclass Vehicle { }\nclass Duck extends Bird implements Swimmer {\n    public String swim() { return \"Duck paddles\"; }\n}\nclass Submarine extends Vehicle implements Swimmer {\n    public String swim() { return \"Submarine dives\"; }\n}\n\nfor (Swimmer s : List.of(new Duck(), new Submarine())) {\n    System.out.println(s.swim());\n}\n// Duck paddles\n// Submarine dives",
+        "why": "`Swimmer` is a capability that unrelated families share. Each class keeps its own parent (`Bird`, `Vehicle`) and adds the interface, which an abstract class couldn't allow."
+      },
+      {
+        "title": "Every car has a plate",
+        "scenario": "Every **car** in a rental fleet has a **number plate** and a **mileage counter**, set up the same way when it **joins the fleet**. Only the model details differ.",
+        "code": "abstract class FleetCar {\n    protected final String plate;             // shared state\n    protected int km;\n    FleetCar(String plate) { this.plate = plate; }   // shared setup\n    void drive(int distance) { km += distance; }\n    abstract int seats();                     // each model fills this in\n}\nclass Hatchback extends FleetCar {\n    Hatchback(String plate) { super(plate); }\n    int seats() { return 5; }\n}\n\nFleetCar car = new Hatchback(\"AB12 CDE\");\ncar.drive(120);\nSystem.out.println(car.plate + \": \" + car.km + \" km, \" + car.seats() + \" seats\");\n// AB12 CDE: 120 km, 5 seats",
+        "why": "The plate and mileage are instance fields set in a constructor, things an interface can't hold. An abstract class gives every car that shared state and setup."
+      },
+      {
+        "title": "One parent, many skills",
+        "scenario": "A **lifeguard** is a **person**, with only one set of parents, but can have **many skills**: swimming and first aid.",
+        "code": "class Person {\n    final String name;\n    Person(String name) { this.name = name; }\n}\ninterface Swimmer { default String swim() { return \"swims\"; } }\ninterface FirstAider { default String treat() { return \"gives first aid\"; } }\n\nclass Lifeguard extends Person implements Swimmer, FirstAider {   // 1 parent, 2 skills\n    Lifeguard(String name) { super(name); }\n}\n// class Cyborg extends Person, Robot { }    // compile error: only one superclass\n\nLifeguard ana = new Lifeguard(\"Ana\");\nSystem.out.println(ana.name + \" \" + ana.swim() + \" and \" + ana.treat());\n// Ana swims and gives first aid",
+        "why": "A class `extends` one class, its family with the shared `name` field, but `implements` as many interfaces as it has skills."
       }
     ],
     "context": [
@@ -622,6 +742,26 @@
       }
     ],
     "watchOut": "You may leave out `public` in the interface, but never in the implementing class.",
+    "examples": [
+      {
+        "title": "A public promise kept in private",
+        "scenario": "A shop **promises in public** to open its doors. Keeping that promise **behind closed doors**, where customers can't reach it, doesn't count.",
+        "code": "interface Shop {\n    void open();              // public, even without the word\n}\n\nclass Bakery implements Shop {\n    // void open() { }        // compile error: attempting to assign weaker\n    //                        //   access privileges; was public\n    @Override\n    public void open() {      // kept in public\n        System.out.println(\"Bakery open\");\n    }\n}\n\nnew Bakery().open();          // Bakery open",
+        "why": "Interface methods are always `public`, the public promise. Leaving `public` off in the class makes `open()` package-private, a weaker promise, and the compiler refuses it."
+      },
+      {
+        "title": "The speed-limit sign",
+        "scenario": "The **speed limit** painted on a road sign is the **same for every driver**, and no driver can **repaint it** on the way past.",
+        "code": "interface Road {\n    int SPEED_LIMIT = 50;       // painted on: public static final\n}\n\nclass Car implements Road {\n    String check(int speed) {\n        return speed > SPEED_LIMIT ? \"Too fast\" : \"OK\";\n    }\n}\n\nSystem.out.println(new Car().check(60));   // Too fast\nSystem.out.println(Road.SPEED_LIMIT);      // 50\n// Road.SPEED_LIMIT = 70;   // compile error: cannot assign a value to final variable",
+        "why": "Every interface field is a constant: `static` (one sign for all drivers) and `final` (no repainting). Reassigning `SPEED_LIMIT` is a compile error."
+      },
+      {
+        "title": "Asking your card for the helpline",
+        "scenario": "The **bank's helpline** number belongs to the **bank**. Your **bank card** doesn't have its own helpline, and neither does your local **branch**.",
+        "code": "interface Bank {\n    static String helpline() { return \"0800 123 456\"; }   // the bank's number\n}\n\nclass Branch implements Bank { }\n\nSystem.out.println(Bank.helpline());   // 0800 123 456\n\n// Branch.helpline();        // compile error: not inherited by the branch\n// new Branch().helpline();  // compile error: not on an instance either",
+        "why": "Static interface methods stay with the interface, the bank. Implementing `Bank` doesn't give `Branch` a copy, so you call `Bank.helpline()` by name."
+      }
+    ],
     "context": [
       {
         "term": "Access modifiers",

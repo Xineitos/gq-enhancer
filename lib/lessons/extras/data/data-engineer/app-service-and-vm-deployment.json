@@ -100,6 +100,26 @@
         "why": "The runtime is the language stack and version, here Python 3.12. Instance size belongs to the plan, set with `--sku`."
       }
     ],
+    "examples": [
+      {
+        "title": "Three shops, one rented unit",
+        "scenario": "Three small shops **share one rented unit**: one rent and one set of opening hours, but each shop still has **its own sign** over the door.",
+        "code": "# The rented unit: one plan, one bill\naz appservice plan create --name plan-team-apis --resource-group rg-data --sku S1 --is-linux\n\n# Three shops, each with its own sign (name and web address)\naz webapp create --name sales-api --plan plan-team-apis --resource-group rg-data --runtime \"PYTHON:3.12\"\naz webapp create --name stock-api --plan plan-team-apis --resource-group rg-data --runtime \"PYTHON:3.12\"\naz webapp create --name hr-api --plan plan-team-apis --resource-group rg-data --runtime \"PYTHON:3.12\"\n# all three run on the same S1 instance: one plan to pay for",
+        "why": "The plan is the rented unit you pay for; each web app is a shop with its own name. Light APIs share one plan instead of three machines."
+      },
+      {
+        "title": "Moving into a furnished flat",
+        "scenario": "You rent a **furnished flat**: you just bring your **packed suitcase** and move in, while the **landlord** looks after the boiler, the roof and the repairs.",
+        "code": "# Your packed suitcase: the analyst's dashboard as a container image\naz webapp create --name sales-dash --plan plan-data-api --resource-group rg-data \\\n  --deployment-container-image-name crdata.azurecr.io/sales-dash:1.4\n# The landlord's job: App Service pulls the image, runs it,\n# and patches the OS underneath for you",
+        "why": "The container image is the suitcase and App Service is the landlord. You get the dashboard online without patching or securing a server yourself."
+      },
+      {
+        "title": "Upgrading a phone contract",
+        "scenario": "Hotspot and roaming only come with the **higher phone plan**. You don't buy a new phone: you **change the plan** and the features switch on.",
+        "code": "# On the Basic (B1) plan, slots aren't included: this is rejected\naz webapp deployment slot create --name data-api-prod --resource-group rg-data --slot staging\n\n# Change the contract to Standard (S1)...\naz appservice plan update --name plan-data-api --resource-group rg-data --sku S1\n\n# ...and the same command now works\naz webapp deployment slot create --name data-api-prod --resource-group rg-data --slot staging",
+        "why": "The tier is the contract: slots and autoscale come with Standard. Changing one plan setting switches them on for every app on that plan."
+      }
+    ],
     "context": [
       {
         "term": "Managed platform (PaaS)",
@@ -189,6 +209,26 @@
         ],
         "correct": 0,
         "why": "The minimum keeps enough instances running even when traffic is low. The maximum, not the minimum, caps cost."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Extra tills for the rush",
+        "scenario": "A supermarket **opens extra tills** when queues grow at 5 pm, then **closes them** once the rush is over, so staff are only paid when they're needed.",
+        "code": "# Queues growing (CPU above 70% for 10 min): open one more till\naz monitor autoscale rule create --resource-group rg-data --autoscale-name api-autoscale \\\n  --condition \"CpuPercentage > 70 avg 10m\" --scale out 1 --cooldown 10\n\n# Rush over (CPU below 30%): close one\naz monitor autoscale rule create --resource-group rg-data --autoscale-name api-autoscale \\\n  --condition \"CpuPercentage < 30 avg 10m\" --scale in 1 --cooldown 10\n# month-end: 2 → 3 → 4 instances; quiet again: back to the minimum of 2",
+        "why": "Instances are the tills. A scale-out rule paired with a scale-in rule means you pay for extras during Finance's month-end rush only."
+      },
+      {
+        "title": "Moving a piano",
+        "scenario": "To move a **piano**, ten small cars won't help: each one would still have to carry the whole piano. You need **one bigger van**.",
+        "code": "# One export request needs more memory than an 8 GB instance has.\n# More small cars (scale out) won't help: get a bigger van (scale up).\naz appservice plan update --name plan-data-api --resource-group rg-data --sku P2v3\n# P1v3: 2 vCPU, 8 GB RAM  →  P2v3: 4 vCPU, 16 GB RAM per instance",
+        "why": "The big Excel export is the piano: one request needing lots of memory. Only scaling up, a bigger instance, can carry it."
+      },
+      {
+        "title": "Heater and fan fighting",
+        "scenario": "A heater switches on **below 20 degrees** and a fan **above 21**. They fight each other all day. Put the switch points **far apart** and the room settles.",
+        "detail": "Autoscale: add an instance above 70% CPU, remove one below 60% (switch points too close).\n1. 2 instances at 75% → above 70%, add one.\n2. Same work over 3 instances: 75 × 2 / 3 = 50% → below 60%, remove one.\n3. Back to 2 at 75% → add one again, and so on all afternoon.\nFix: scale in below 30%, far from 70%, with a 10-minute cooldown. At 50% on 3 instances nothing happens: the room settles.",
+        "why": "The two thresholds are the heater and the fan. A wide gap plus a cooldown stops autoscale undoing its own change, which is flapping."
       }
     ],
     "context": [
@@ -284,6 +324,26 @@
       }
     ],
     "watchOut": "Mark staging's database connection string as a slot setting. If you don't, it moves into production on swap and production writes to the staging database.",
+    "examples": [
+      {
+        "title": "The second stage behind the curtain",
+        "scenario": "A theatre builds the next set on a **second, fully lit stage** behind the curtain. Once it's rehearsed, a **turntable swings it** to the audience in seconds.",
+        "code": "# Build the new set on the back stage: deploy to the staging slot\naz webapp deploy --name data-api-prod --resource-group rg-data --slot staging \\\n  --src-path app.zip --type zip\n\n# Rehearse: is staging warm and healthy?\ncurl -s -o /dev/null -w \"%{http_code}\" https://data-api-prod-staging.azurewebsites.net/health\n# 200\n\n# Turn the turntable: staging becomes production\naz webapp deployment slot swap --name data-api-prod --resource-group rg-data \\\n  --slot staging --target-slot production",
+        "why": "The staging slot is the back stage and the swap is the turntable. The new version is already running and warm, so users see no downtime."
+      },
+      {
+        "title": "The old tyre in the boot",
+        "scenario": "After changing a tyre you **keep the old one in the boot**. If the new one turns out faulty, you **swap the old one back** in minutes.",
+        "detail": "Before the swap: production = v1.8, staging = v1.9.\nAfter the swap: production = v1.9, staging = v1.8 (the old tyre, still running).\n1. Ten minutes later, errors spike: v1.9 mis-parses a date column.\n2. Swap staging and production again.\n3. Production = v1.8 within seconds; v1.9 waits in staging to be fixed.\nNo redeploy, no rebuild: the previous version was never thrown away.",
+        "why": "A swap only exchanges the two slots, so v1.8 stays in staging like the old tyre in the boot. Swapping again is the rollback."
+      },
+      {
+        "title": "Each stage's own props cupboard",
+        "scenario": "The rehearsal room and the main stage each have **their own props cupboard**. When the cast moves rooms, they use the props of **the room they're in**.",
+        "code": "# Rehearsal room's cupboard: staging writes test exports\naz webapp config appsettings set --name data-api-prod --resource-group rg-data \\\n  --slot staging --slot-settings EXPORT_CONTAINER=exports-test\n\n# Main stage's cupboard: production writes the real exports\naz webapp config appsettings set --name data-api-prod --resource-group rg-data \\\n  --slot-settings EXPORT_CONTAINER=exports\n# after a swap, each slot keeps its own EXPORT_CONTAINER value",
+        "why": "`EXPORT_CONTAINER` is a slot setting, the room's own props. Swapped code uses the slot's value, so staging tests never write to the customers' container."
+      }
+    ],
     "context": [
       {
         "term": "Deployment slot",
@@ -376,6 +436,26 @@
       }
     ],
     "watchOut": "Don't save passwords or keys on a VM's disk: anyone who gets into the VM, or a copy of its disk, can read them. Give it a managed identity.",
+    "examples": [
+      {
+        "title": "A courier inside the building",
+        "scenario": "A delivery firm **can't get into** an office building from the street. Someone **inside, with a badge**, carries the boxes out to the van.",
+        "code": "# A machine inside the network, with no door to the street (no public IP)\naz vm create --name vm-shir-01 --resource-group rg-data --image Win2022Datacenter \\\n  --size Standard_D4s_v5 --vnet-name vnet-hub --subnet snet-integration \\\n  --public-ip-address \"\" --assign-identity\n# the VNet is linked to the office over VPN, so it can reach the SQL Server\n# next: install the self-hosted integration runtime and register it with Data Factory",
+        "why": "Data Factory is the firm outside and the self-hosted integration runtime is the badge-holder inside. It's software you install yourself, so it needs a VM."
+      },
+      {
+        "title": "Parking the hire car",
+        "scenario": "A **parked hire car** with the engine off still costs the daily rate. Only **handing back the keys** at the desk stops the charge.",
+        "detail": "A legacy ETL VM runs 1 to 5 a.m.; compute costs $0.20 an hour.\n- Shut down inside Windows (engine off): still allocated, billed 24 h × 30 = 720 h = **$144** a month.\n- Deallocated after each run (keys handed back): billed 4 h × 30 = 120 h = **$24** a month.\n1. The pipeline's last step runs `az vm deallocate`.\n2. The next night's first step runs `az vm start`.\nDisks are billed either way, but compute drops by $120.",
+        "why": "Shutting down inside the OS is parking with the engine off. Deallocating hands the keys back: the compute is released, so billing for it stops."
+      },
+      {
+        "title": "A badge, not a doormat key",
+        "scenario": "Staff use an **ID badge** at the door instead of a **key under the doormat**. The door checks who you are each time, and there's no key lying around to find.",
+        "code": "# The VM shows its badge: its managed identity\naz login --identity\n\n# The door (Key Vault) checks the badge, then hands over the password\naz keyvault secret show --vault-name kv-data --name sftp-password \\\n  --query value -o tsv\n# nothing is stored on C: for an intruder, or a copy of the disk, to find",
+        "why": "The managed identity is the badge and the old password file was the key under the mat. Key Vault checks the identity each run, so no secret sits on disk."
+      }
+    ],
     "context": [
       {
         "term": "Deallocate",
@@ -468,6 +548,26 @@
       }
     ],
     "watchOut": "Autoscale with no maximum can keep adding instances during a spike or attack, and you get a huge surprise bill.",
+    "examples": [
+      {
+        "title": "Taxi, rental car or own van",
+        "scenario": "For a trip you choose a **taxi**, a **rental car** or **buying your own van**. It depends on how long the trip is and how much you need to change the vehicle.",
+        "detail": "| Workload | Choice |\n|---|---|\n| Unzip each file when it lands (seconds) | Functions (the taxi) |\n| Internal REST API serving tables all day | App Service (the rental car) |\n| Vendor ETL tool needing Windows + a special ODBC driver | VM (your own van) |\n| Join 2 TB of clickstream every night | Databricks / Synapse |\nEach choice answers two questions: how long does it run, and how much of the machine must you control?",
+        "why": "Functions, App Service and VMs are the taxi, rental car and own van. Matching the job to them avoids patching VMs you didn't need, or Functions that time out."
+      },
+      {
+        "title": "Lifts at nine o'clock",
+        "scenario": "At 9 a.m. everyone arrives at the office tower at once. A **faster lift** helps a little, but **more lifts** are what clear the crowd in the lobby.",
+        "detail": "200 analysts open their reports at 9 a.m.; CPU is only 45%, yet requests queue.\n1. One instance handles about 50 requests at a time: 150 wait in the lobby.\n2. Scale up (a faster lift): each request is a bit quicker, but it's still one queue.\n3. Scale out to 4 instances (four lifts): the load balancer spreads 4 × 50, so nobody waits.\n4. Autoscale on request count adds the lifts before 9 and removes them later.",
+        "why": "Many requests at once is a concurrency problem, like a crowd in the lobby. More instances (scale out) clear it; a bigger one (scale up) doesn't."
+      },
+      {
+        "title": "A prepaid card's limit",
+        "scenario": "A **prepaid card** has a spending limit: however busy the shop, you can't spend more than **what's loaded** on the card.",
+        "code": "# Load the card: autoscale can never go beyond 6 instances\naz monitor autoscale update --resource-group rg-data --name api-autoscale \\\n  --min-count 2 --max-count 6\n# a bot hammers the API all weekend: still at most 6 instances on the bill",
+        "why": "`--max-count` is the card's limit. A spike or attack can't run up an open-ended bill: the worst case is known and budgeted."
+      }
+    ],
     "context": [
       {
         "term": "Concurrency",

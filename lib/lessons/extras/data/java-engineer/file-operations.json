@@ -100,6 +100,26 @@
         "why": "Absolute paths start with `/`, so they mean the same place from anywhere. The others start from the current folder."
       }
     ],
+    "examples": [
+      {
+        "title": "Reading every box label",
+        "scenario": "You open a **store cupboard** and read the **size label on every box**, including the boxes **tucked at the back**, to find the one that's crammed full.",
+        "code": "cd /srv/cupboard\nls -lah\n# total 1.9G\n# drwxr-xr-x 2 ana ana 4.0K Dec 16 09:00 .\n# drwxr-xr-x 5 ana ana 4.0K Dec 16 08:00 ..\n# -rw-r--r-- 1 ana ana 1.9G Dec 16 08:55 .old-trace.log\n# -rw-r--r-- 1 ana ana  12K Dec 16 08:10 app.log\n# -rw-r--r-- 1 ana ana 3.4M Dec 16 08:50 gc.log",
+        "why": "`-l` reads each box's label, `-h` writes sizes as 12K or 1.9G, and `-a` includes hidden dot-files, the box at the back that's eating the disk."
+      },
+      {
+        "title": "The last-channel button",
+        "scenario": "The **\"last channel\" button** on a TV remote flips between the **two channels** you're watching with **one press**.",
+        "code": "cd /opt/app/logs        # channel 1\ncd /etc/app             # channel 2\npwd\n# /etc/app\n\ncd -                    # last channel\n# /opt/app/logs\ncd -                    # and back again\n# /etc/app",
+        "why": "`cd -` is the last-channel button: it jumps back to the previous directory and prints where you landed, so you can hop between two folders without typing either path."
+      },
+      {
+        "title": "The self-filing cabinet",
+        "scenario": "A **filing cabinet** that **creates any missing drawer and folder** the moment you file a paper, instead of refusing because the drawer isn't there.",
+        "code": "pwd\n# /home/ana\nmkdir backups/2026/12/16\n# mkdir: cannot create directory 'backups/2026/12/16': No such file or directory\n\nmkdir -p backups/2026/12/16     # creates every missing drawer on the way\nls backups/2026/12\n# 16",
+        "why": "The path is relative, so it starts in `/home/ana`. Without `-p`, `mkdir` refuses when `backups/2026/12` is missing; `-p` creates every missing folder along the way."
+      }
+    ],
     "context": [
       {
         "term": "Current directory",
@@ -192,6 +212,26 @@
       }
     ],
     "watchOut": "`rm` is permanent — there's no recycle bin to restore from, so double-check before you press Enter.",
+    "examples": [
+      {
+        "title": "Back to the old tyres",
+        "scenario": "The **new tyres** are faulty. You take them **off and set them aside**, then **fit the spare set** you kept, and still keep the spares for next time.",
+        "code": "ls\n# app.jar  app.jar.bak\nmv app.jar app.jar.faulty     # take the faulty tyres off, set them aside\ncp app.jar.bak app.jar        # fit the spare set, keep the spare too\nls\n# app.jar  app.jar.bak  app.jar.faulty",
+        "why": "`mv` renames the bad JAR out of the way, the tyres set aside. `cp` puts a copy of the backup in place, so the spare set (`app.jar.bak`) is still there."
+      },
+      {
+        "title": "Photocopying the whole binder",
+        "scenario": "Before writing in a binder, you **photocopy the whole thing**, **date stamps and all**, so the copy looks exactly like the original.",
+        "code": "ls -l contracts/lease.pdf\n# -rw-r----- 1 ana legal 88K Mar  3  2025 contracts/lease.pdf\n\ncp -rp contracts/ contracts-copy/      # whole binder (-r), stamps kept (-p)\nls -l contracts-copy/lease.pdf\n# -rw-r----- 1 ana legal 88K Mar  3  2025 contracts-copy/lease.pdf\n\n# Without -p the copy would show today's date",
+        "why": "`-r` copies the folder and everything inside it, the whole binder. `-p` keeps each file's date and permissions, the date stamps, instead of stamping today on the copy."
+      },
+      {
+        "title": "Sweeping the month's receipts",
+        "scenario": "At month end you **sweep all of November's receipts** from your in-tray into a **labelled archive box** in **one go**.",
+        "code": "ls\n# invoice-2026-11-03.pdf  invoice-2026-11-28.pdf  invoice-2026-12-02.pdf\n\nmkdir -p archive/2026-11                        # the labelled box\nmv invoice-2026-11-*.pdf archive/2026-11/       # one sweep: November only\n\nls\n# archive  invoice-2026-12-02.pdf\nls archive/2026-11/\n# invoice-2026-11-03.pdf  invoice-2026-11-28.pdf",
+        "why": "The pattern `invoice-2026-11-*.pdf` picks every November receipt and `mv` sweeps them all into the box in one command, leaving December's in the tray."
+      }
+    ],
     "context": [
       {
         "term": "Flags (options)",
@@ -277,6 +317,26 @@
         "why": "`-exec` runs the command once per result, and `{}` is replaced by that result's path. `\\;` ends the command."
       }
     ],
+    "examples": [
+      {
+        "title": "Asking the librarian to search",
+        "scenario": "Instead of walking the shelves yourself, you ask the **librarian** to **search every shelf** for **titles starting with \"application\"**.",
+        "code": "find /opt /etc -name \"application*.yml\" 2>/dev/null\n# /opt/shop/config/application.yml\n# /opt/shop/config/application-prod.yml\n# /etc/shop/application-local.yml",
+        "why": "`find` is the librarian walking every shelf under `/opt` and `/etc`. The quoted `-name` pattern matches each title starting with \"application\", and `2>/dev/null` hides \"no access\" complaints."
+      },
+      {
+        "title": "Heavy boxes labelled dump",
+        "scenario": "In a warehouse you look for **boxes** labelled **\"dump\"** that **weigh more than 50 kg**, then read the label of each one you find.",
+        "code": "find /var/app -type f -name \"*.hprof\" -size +50M -exec ls -lh {} \\;\n# -rw------- 1 app app 2.1G Dec 15 23:10 /var/app/java_pid4120.hprof\n# -rw------- 1 app app 860M Dec 12 04:02 /var/app/dumps/java_pid3307.hprof\n\n# a 12 MB heap dump elsewhere is not listed: it's under 50 MB",
+        "why": "`-type f` means boxes, not shelves; `-name` checks the \"dump\" label; `-size +50M` keeps only the heavy ones; and `-exec ls -lh {} \\;` reads each one's label."
+      },
+      {
+        "title": "The visitor log since yesterday",
+        "scenario": "You check the **office visitor log** for who came in **since yesterday**. Only **recent visits** are listed, not everyone who ever came.",
+        "code": "find /etc/app -type f -mtime -1\n# /etc/app/application-prod.yml\n# /etc/app/feature-flags.json\n\nfind /var/log/app -name \"*.log\" -mtime +30\n# /var/log/app/app-2026-10-02.log     (the old visits: over 30 days ago)",
+        "why": "`-mtime -1` lists files changed within the last day, the recent visitors. `-mtime +30` flips it round to files untouched for more than 30 days."
+      }
+    ],
     "context": [
       {
         "term": "How `find` reads its tests",
@@ -360,6 +420,26 @@
         ],
         "correct": 2,
         "why": "`v` means verbose: `tar` prints every file it adds or extracts."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Packing and sealing a box",
+        "scenario": "You **pack documents into a box**, **vacuum-seal it** so it's smaller, and **read out each item** as it goes in, before posting it to support.",
+        "code": "tar -czvf support-logs.tar.gz logs/ config/app.yml\n# logs/\n# logs/app.log\n# logs/gc.log\n# config/app.yml\n\nls -lh support-logs.tar.gz\n# -rw-r--r-- 1 ana ana 4.1M Dec 16 10:20 support-logs.tar.gz",
+        "why": "`c` creates the box, `z` vacuum-seals it with gzip, `v` reads out each item as it's packed, and `f` names the box, so it comes right before `support-logs.tar.gz`."
+      },
+      {
+        "title": "The packing list first",
+        "scenario": "You **read the packing list** taped to a parcel **before opening it**, then unpack it **onto your desk**, not on the doorstep.",
+        "code": "tar -tzf release-2.4.tar.gz          # the packing list: nothing unpacked\n# app.jar\n# config/application.yml\n# scripts/start.sh\n\nmkdir -p /opt/desk\ntar -xzf release-2.4.tar.gz -C /opt/desk     # unpack onto the desk\nls /opt/desk\n# app.jar  config  scripts",
+        "why": "`t` lists what's inside without extracting, the packing list. `x` unpacks, and `-C /opt/desk` says where, instead of the current folder, the doorstep."
+      },
+      {
+        "title": "Vacuum-packing a duvet",
+        "scenario": "You **vacuum-pack a duvet** for storage: the **same duvet**, far less space, and it **puffs back up** when you open it.",
+        "code": "ls -lh export.csv\n# -rw-r--r-- 1 ana ana 480M Dec 16 09:00 export.csv\n\ngzip export.csv                  # vacuum-pack: the original is replaced\nls -lh export.csv*\n# -rw-r--r-- 1 ana ana  52M Dec 16 09:00 export.csv.gz\n\ngunzip export.csv.gz             # puffs back up\nls export.csv*\n# export.csv",
+        "why": "`gzip` swaps the file for a smaller `.gz` (it replaces the original rather than keeping both), and `gunzip` restores the same full-size file."
       }
     ],
     "context": [
@@ -449,6 +529,26 @@
       }
     ],
     "watchOut": "If `$DIR` is empty, `rm -rf $DIR/` becomes `rm -rf /` — the whole system. Check variables before deleting.",
+    "examples": [
+      {
+        "title": "The room name left blank",
+        "scenario": "You tell a cleaner **\"empty everything in the room called ___\"** and leave the **name blank**. They **empty the whole house**.",
+        "code": "ROOM=\"\"                          # the name left blank (a typo upstream)\nrm -rf \"$ROOM\"/*                 # becomes rm -rf /*  : the whole house\n\n# Safer: refuse to start if the name is blank\nrm -rf \"${ROOM:?room name is empty}\"/*\n# bash: ROOM: room name is empty     (nothing deleted)",
+        "why": "With `ROOM` empty, `\"$ROOM\"/*` turns into `/*`, every room in the house. `${ROOM:?...}` stops the command with an error instead of running it with a blank name."
+      },
+      {
+        "title": "The silent shredder",
+        "scenario": "You put a **new document** into a folder that already holds one **with the same name**. With **no warning**, the old one goes in the **shredder**.",
+        "code": "cp new-config.yml /opt/app/config.yml      # the old config is shredded, silently\n\ncp -i new-config.yml /opt/app/config.yml   # ask first\n# cp: overwrite '/opt/app/config.yml'? n\n\ncp -n new-config.yml /opt/app/config.yml   # never overwrite: the old one stays",
+        "why": "Plain `cp` (and `mv`) replace an existing target without a word. `-i` asks before shredding, and `-n` never replaces an existing file."
+      },
+      {
+        "title": "The rewritten shopping list",
+        "scenario": "Your list says **\"any apples\"**, but a flatmate **rewrites it** as **\"the one apple in our fridge\"** before you go. You come home with **one apple**.",
+        "code": "ls                                # your current folder (the fridge)\n# apple.log  notes.txt\n\nfind /var/log -name *.log         # the shell rewrites it first: -name apple.log\n# /var/log/shop/apple.log         (only files called apple.log)\n\nfind /var/log -name \"*.log\"       # quoted: find gets the pattern itself\n# /var/log/shop/app.log\n# /var/log/shop/apple.log\n# /var/log/shop/gc.log",
+        "why": "The shell is the flatmate: it expands an unquoted `*.log` using the current folder before `find` sees it. Quoting keeps the \"any .log\" pattern intact for `find`."
+      }
+    ],
     "context": [
       {
         "term": "Shell variable",

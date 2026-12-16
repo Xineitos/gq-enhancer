@@ -91,6 +91,26 @@
       }
     ],
     "watchOut": "Adding your first constructor quietly breaks every `new Account()` elsewhere, because the free default constructor disappears.",
+    "examples": [
+      {
+        "title": "The cookie cutter",
+        "scenario": "One **cookie cutter** makes as many cookies as you like. Every cookie has the same shape, but each gets **its own icing**, and icing one doesn't change the others.",
+        "code": "// The cutter: every cookie has a shape and its own icing\nclass Cookie {\n    String shape;\n    String icing;\n    Cookie(String shape, String icing) {  // pressing the cutter into the dough\n        this.shape = shape;               // this.shape = this cookie's own shape\n        this.icing = icing;\n    }\n}\nCookie a = new Cookie(\"star\", \"pink\");    // one press, one cookie\nCookie b = new Cookie(\"star\", \"blue\");    // same cutter, a separate cookie\nb.icing = \"green\";                        // re-ice only the second one\nSystem.out.println(a.icing + \" \" + b.icing);   // pink green",
+        "why": "The cutter is the class and each cookie is an object made with `new`. `this.icing` is that one cookie's icing, so changing `b` leaves `a` alone."
+      },
+      {
+        "title": "The standard haircut",
+        "scenario": "At the hairdresser, just give your **name** and you get the **standard 30-minute slot**. Ask for a length and you get that. Either way, the booking ends up at the **same desk**.",
+        "code": "class Haircut {\n    String name;\n    int minutes;\n    // Just your name? You get the standard 30-minute slot\n    Haircut(String name) { this(name, 30); }\n    // Both routes end at the same booking desk\n    Haircut(String name, int minutes) {\n        this.name = name;\n        this.minutes = minutes;\n    }\n}\nSystem.out.println(new Haircut(\"Ana\").minutes);      // 30\nSystem.out.println(new Haircut(\"Ben\", 45).minutes);  // 45",
+        "why": "The short booking is the one-argument constructor; `this(name, 30)` passes it on to the full one, the single desk that really fills in the booking."
+      },
+      {
+        "title": "No address, no parcel",
+        "scenario": "A courier used to take **blank parcels** and fill in the address later. Then a new rule arrives: **every parcel needs an address**, and the blank option is gone.",
+        "code": "class Parcel {\n    String address;\n    // The courier's new rule: every parcel needs an address\n    Parcel(String address) { this.address = address; }\n}\n\nParcel ok = new Parcel(\"12 Elm St\");\n// Parcel blank = new Parcel();  // compile error: the blank option is gone",
+        "why": "Before the rule, Java supplied a free no-argument constructor. Writing `Parcel(String)` removes it, so a parcel without an address can no longer be made."
+      }
+    ],
     "context": [
       {
         "term": "Class, object and constructor",
@@ -178,6 +198,26 @@
       }
     ],
     "watchOut": "No modifier doesn't mean `public` — it's package-private, so classes in other packages can't see it.",
+    "examples": [
+      {
+        "title": "Behind the shop counter",
+        "scenario": "The jars sit **behind the counter**. Customers can't grab them; they ask the **cashier**, who checks there are enough before selling. Nobody can sell more jars than are left.",
+        "code": "class Shelf {\n    private int jars = 5;               // behind the counter: out of reach\n    int jarsLeft() { return jars; }     // you can ask how many are left\n    void sell(int n) {                  // the cashier checks first\n        if (n > jars) throw new IllegalStateException(\"Only \" + jars + \" left\");\n        jars -= n;\n    }\n}\nShelf shelf = new Shelf();\nshelf.sell(2);\nSystem.out.println(shelf.jarsLeft());   // 3\n// shelf.jars = -10;                    // compile error: jars is private\nshelf.sell(9);   // IllegalStateException: Only 3 left",
+        "why": "The counter is `private`: only `sell` can change `jars`, and it enforces the rule every time, so the stock can never go negative."
+      },
+      {
+        "title": "Rooms in the office",
+        "scenario": "In an office, your **desk drawer** is yours alone, the **whiteboard** is for your floor, the **handbook** is for your floor plus trainees, and **reception** greets everyone.",
+        "code": "package office.floor3;\n\npublic class Team {\n    private String drawerKey = \"k-42\";    // your drawer: this class only\n    String whiteboard = \"sprint plan\";    // no modifier: this floor (package)\n    protected String handbook = \"v2\";     // the floor + trainees that extend Team\n    public String reception = \"Welcome\";  // anyone, from any package\n}\n// From package office.floor5:\n//   team.reception    ok\n//   team.whiteboard   compile error: another floor can't see it",
+        "why": "Each room is an access level: `private` is the drawer, no modifier the floor (package), `protected` adds trainees (subclasses), `public` is reception."
+      },
+      {
+        "title": "The diary photocopy",
+        "scenario": "You let friends **read** your diary, but you hand them a **photocopy**. They can scribble on it all they like; they can't tear a page out of the real one.",
+        "code": "class Diary {\n    private final List<String> pages = new ArrayList<>();\n\n    void write(String line) { pages.add(line); }        // only you write\n    List<String> read() { return List.copyOf(pages); }  // friends get a copy\n}\n\nDiary d = new Diary();\nd.write(\"Dear diary\");\nSystem.out.println(d.read());   // [Dear diary]\nd.read().add(\"Ripped out\");     // UnsupportedOperationException",
+        "why": "The diary is the private list. `read()` hands out a read-only copy, so outside code can look but can't change the pages behind the object's back."
+      }
+    ],
     "context": [
       {
         "term": "Access modifiers",
@@ -270,6 +310,26 @@
       }
     ],
     "watchOut": "`super(...)` must be the very first line of the constructor — the parent part of the object has to be set up before anything else.",
+    "examples": [
+      {
+        "title": "Grandma's soup recipe",
+        "scenario": "You make **Grandma's soup** exactly her way, then **add your own twist**: a pinch of chili. Her recipe still does most of the work.",
+        "code": "class GrandmaSoup {\n    String recipe() { return \"carrots, onion, stock\"; }\n}\n\nclass MySoup extends GrandmaSoup {\n    @Override\n    String recipe() {\n        return super.recipe() + \", chili\";   // Grandma's version + my twist\n    }\n}\n\nSystem.out.println(new MySoup().recipe());   // carrots, onion, stock, chili",
+        "why": "`MySoup extends GrandmaSoup` inherits the recipe. `super.recipe()` cooks Grandma's version first, and the override only adds the chili."
+      },
+      {
+        "title": "Foundations first",
+        "scenario": "You can't build a house's rooms in mid-air. The **foundation** is poured first, at a given **address**, and only then do the **rooms** go on top.",
+        "code": "class Building {\n    final String address;\n    Building(String address) { this.address = address; }  // the foundation\n}\nclass House extends Building {\n    final int bedrooms;\n    House(String address, int bedrooms) {\n        super(address);            // pour the foundation first\n        this.bedrooms = bedrooms;  // then the rooms on top\n    }\n}\nHouse h = new House(\"3 Oak Rd\", 2);\nSystem.out.println(h.address + \", \" + h.bedrooms + \" bedrooms\");\n// 3 Oak Rd, 2 bedrooms\n// Without super(address): compile error, Building has no no-arg constructor",
+        "why": "The foundation is the parent constructor. `super(address)` must run first, and since `Building` has no no-arg constructor, `House` has to call it explicitly."
+      },
+      {
+        "title": "What children inherit",
+        "scenario": "A child inherits their parent's **eye colour**, but not their parent's **bank PIN**. Some things are passed down; private things stay with the parent.",
+        "code": "class Parent {\n    protected String eyeColour = \"brown\";   // passed down to children\n    private String bankPin = \"1234\";        // stays with the parent\n}\n\nclass Child extends Parent {\n    String describe() { return \"Eyes: \" + eyeColour; }\n    // String pin() { return bankPin; }    // compile error: private\n}\n\nSystem.out.println(new Child().describe());   // Eyes: brown",
+        "why": "`Child extends Parent` gets the non-private members, like `eyeColour`. `bankPin` is private, so even the subclass can't touch it."
+      }
+    ],
     "context": [
       {
         "term": "Subclass and parent class",
@@ -357,6 +417,26 @@
       }
     ],
     "watchOut": "Misspell an overriding method's name or parameters and you've quietly made a new method, so the parent's keeps running. `@Override` turns that into a compile error.",
+    "examples": [
+      {
+        "title": "Greeting the guests",
+        "scenario": "The host says **\"Hello, everyone!\"** to a room of guests. Each guest answers **in their own language**. The host doesn't need to know who's French or Spanish.",
+        "code": "class Guest        { String hello() { return \"Hello\"; } }\nclass FrenchGuest  extends Guest { @Override String hello() { return \"Bonjour\"; } }\nclass SpanishGuest extends Guest { @Override String hello() { return \"Hola\"; } }\n\n// The host only knows they're all \"guests\"\nGuest[] party = { new Guest(), new FrenchGuest(), new SpanishGuest() };\nfor (Guest g : party) {\n    System.out.print(g.hello() + \" \");   // each guest answers their own way\n}\n// Hello Bonjour Hola",
+        "why": "Every variable is declared `Guest`, but at runtime each real object runs its own overridden `hello()`. That's dynamic dispatch."
+      },
+      {
+        "title": "One counter, many services",
+        "scenario": "At the post office there's one **\"Send\"** counter. Hand over a **letter** and you get a stamp; hand over a **parcel's weight** and it's weighed. **What you hand over** decides the service.",
+        "code": "class PostOffice {\n    String send(String letter) { return \"Letter: stamp\"; }\n    String send(double kilos)  { return \"Parcel: weigh \" + kilos + \" kg\"; }\n    String send(String letter, boolean urgent) { return \"Letter: express\"; }\n}\n\nPostOffice po = new PostOffice();\n// Same counter name; what you hand over picks the service\nSystem.out.println(po.send(\"Hi Mum\"));        // Letter: stamp\nSystem.out.println(po.send(2.5));             // Parcel: weigh 2.5 kg\nSystem.out.println(po.send(\"Hi Mum\", true));  // Letter: express",
+        "why": "The three `send` methods are overloads: same name, different parameters. The compiler picks one from the argument types you hand over."
+      },
+      {
+        "title": "The misspelled name badge",
+        "scenario": "A **substitute teacher** arrives, but signs in under a **misspelled name**. The school doesn't recognise it, so the **regular teacher's plan** is still used for the class.",
+        "code": "class Teacher {\n    String lesson() { return \"Teacher's plan\"; }\n}\nclass Substitute extends Teacher {\n    String lessson() { return \"Substitute's plan\"; }  // typo: a brand-new method\n}\n\nTeacher t = new Substitute();\nSystem.out.println(t.lesson());   // Teacher's plan  ← the substitute never took over\n// Add @Override above lessson(): compile error, it overrides nothing",
+        "why": "The typo `lessson` is a new method, not an override, so `lesson()` still runs the parent's version. `@Override` would have caught the misspelled badge."
+      }
+    ],
     "context": [
       {
         "term": "Method signature",
@@ -444,6 +524,26 @@
       }
     ],
     "watchOut": "`new Shape()` won't compile for an abstract class, but `Shape s = new Circle(2);` is fine.",
+    "examples": [
+      {
+        "title": "The job adverts",
+        "scenario": "One advert says **\"must be able to drive\"**, another **\"must be able to cook\"**. A food-truck owner **meets both**, a chef only one. The adverts don't care who you are, only what you can do.",
+        "code": "interface CanDrive { String drive(); }   // advert 1\ninterface CanCook  { String cook(); }    // advert 2\n\nclass Chef implements CanCook {\n    public String cook() { return \"Pasta\"; }\n}\n// One person can meet several adverts\nclass FoodTruckOwner implements CanDrive, CanCook {\n    public String drive() { return \"Driving to the market\"; }\n    public String cook()  { return \"Tacos\"; }\n}\nCanDrive driver = new FoodTruckOwner();\nSystem.out.println(driver.drive());   // Driving to the market",
+        "why": "Each advert is an interface: a capability anyone can promise. `FoodTruckOwner` implements both, which a class could never do with two parent classes."
+      },
+      {
+        "title": "The pre-printed form",
+        "scenario": "The company's **leave form** comes with the logo and wording **already printed**, plus one **blank** for your reason. You can't hand in the blank form itself; someone has to fill it in.",
+        "code": "abstract class LeaveForm {\n    abstract String reason();             // the blank each person fills in\n    String print() {                      // the pre-printed part\n        return \"ACME Ltd | Leave request: \" + reason();\n    }\n}\nclass HolidayForm extends LeaveForm {\n    String reason() { return \"Holiday in Spain\"; }\n}\n\nSystem.out.println(new HolidayForm().print());\n// ACME Ltd | Leave request: Holiday in Spain\n// new LeaveForm();   // compile error: you can't hand in the blank form",
+        "why": "The form is the abstract class: `print()` is shared finished code, `reason()` is the blank. Only a subclass that fills it in can be created with `new`."
+      },
+      {
+        "title": "The wall socket",
+        "scenario": "A **wall socket** doesn't care whether you plug in a kettle or a lamp. Anything with the **right plug** works, and it just draws its power.",
+        "code": "interface Plug { int watts(); }          // the socket's shape: the contract\n\nclass Kettle implements Plug { public int watts() { return 2000; } }\nclass Lamp   implements Plug { public int watts() { return 40; } }\n\n// The socket only knows \"it has the right plug\"\nstatic int power(Plug... things) {\n    int total = 0;\n    for (Plug p : things) total += p.watts();\n    return total;\n}\nSystem.out.println(power(new Kettle(), new Lamp()));   // 2040",
+        "why": "The plug shape is the `Plug` interface. `power` works with anything that implements it, so kettles and lamps never need a common parent class."
+      }
+    ],
     "context": [
       {
         "term": "Abstract class and abstract method",
@@ -532,6 +632,26 @@
       }
     ],
     "watchOut": "Calling a static method through an object, like `p.kind()`, looks like it depends on the object but doesn't. Write `Parent.kind()`.",
+    "examples": [
+      {
+        "title": "The reception counter",
+        "scenario": "Every visitor gets **their own badge**, but there's only **one sign-in counter** at reception. Each new visitor bumps the same count.",
+        "code": "class Visitor {\n    static int signedIn = 0;      // the one counter at reception\n    final String name;            // each visitor's own badge\n    Visitor(String name) {\n        this.name = name;\n        signedIn++;               // everyone bumps the same counter\n    }\n}\nnew Visitor(\"Ana\");\nnew Visitor(\"Ben\");\nnew Visitor(\"Cy\");\nSystem.out.println(Visitor.signedIn);   // 3",
+        "why": "The counter is the `static` field: one copy that belongs to the class. `name` is the badge: every `Visitor` object has its own."
+      },
+      {
+        "title": "The mislabelled jar",
+        "scenario": "A jar **labelled \"Sugar\"** actually holds **salt**. Read the label and you'll say sugar and put it on the baking shelf. Only **tasting it** tells you what's really inside.",
+        "code": "class Sugar {\n    String label = \"sugar\";\n    static String shelf() { return \"baking shelf\"; }\n    String taste() { return \"sweet\"; }\n}\nclass Salt extends Sugar {\n    String label = \"salt\";\n    static String shelf() { return \"spice shelf\"; }\n    @Override String taste() { return \"salty\"; }\n}\nSugar jar = new Salt();                 // labelled Sugar, salt inside\nSystem.out.println(jar.label);          // sugar        (field: read the label)\nSystem.out.println(jar.shelf());        // baking shelf (static: read the label)\nSystem.out.println(jar.taste());        // salty        (overridden: taste it)",
+        "why": "The label is the declared type `Sugar`: fields and static methods follow it. Only the overridden instance method `taste()` follows the real object, the salt."
+      },
+      {
+        "title": "The franchise's secret sauce",
+        "scenario": "Every branch of a burger chain can choose its own **wall colour**, but the **secret sauce** must stay exactly as head office made it. And the **signature burger** can't have spin-offs.",
+        "code": "class Franchise {\n    final String sauce() { return \"Original sauce\"; }   // no branch may change it\n    String decor() { return \"Red walls\"; }\n}\nclass SeasideBranch extends Franchise {\n    @Override String decor() { return \"Blue walls\"; }   // a local touch is fine\n    // String sauce() { ... }   // compile error: sauce() is final\n}\nfinal class SignatureBurger { }\n// class CheapBurger extends SignatureBurger { }   // compile error: final class\n\nSeasideBranch b = new SeasideBranch();\nSystem.out.println(b.sauce() + \", \" + b.decor());   // Original sauce, Blue walls",
+        "why": "The sauce is a `final` method: subclasses inherit it but can't override it. `SignatureBurger` is a `final` class, so nothing can extend it."
+      }
+    ],
     "context": [
       {
         "term": "Static vs instance field",
@@ -619,6 +739,26 @@
       }
     ],
     "watchOut": "Don't call overridable methods from a constructor — the subclass's version runs while its fields are still `null` or `0`.",
+    "examples": [
+      {
+        "title": "Phoning the new hire early",
+        "scenario": "HR phones a **new hire** to tell them their desk while the paperwork is **still being set up**. The desk hasn't been assigned yet, so they're told about **nothing**.",
+        "code": "class Company {\n    Company() { welcome(); }              // HR calls during setup\n    void welcome() { }\n}\nclass NewHire extends Company {\n    private String desk = \"Desk 7\";       // assigned only after Company() ends\n    @Override\n    void welcome() {\n        System.out.println(\"Your desk is \" + desk.toUpperCase());\n    }\n}\nnew NewHire();   // NullPointerException: desk is still null",
+        "why": "The early call is `welcome()` inside the parent constructor. It runs the child's override before `desk` is assigned, so `desk` is null and `toUpperCase()` throws."
+      },
+      {
+        "title": "The lost-luggage desk",
+        "scenario": "The airport files lost bags on **numbered shelves**. You arrive with a **matching tag**, but the clerk works out a **different shelf number** for your tag, looks there, and says \"not here\".",
+        "code": "class Suitcase {\n    final String tag;\n    Suitcase(String tag) { this.tag = tag; }\n    @Override public boolean equals(Object o) {        // same tag = same bag\n        return o instanceof Suitcase s && s.tag.equals(tag);\n    }\n    // No hashCode(): each bag gets its own random shelf number\n}\nSet<Suitcase> lostAndFound = new HashSet<>();\nlostAndFound.add(new Suitcase(\"BA-117\"));\n// You come with the same tag, but the desk checks a different shelf\nSystem.out.println(lostAndFound.contains(new Suitcase(\"BA-117\")));   // false\n// Fix: @Override public int hashCode() { return tag.hashCode(); }  → true",
+        "why": "The shelf number is `hashCode()`. Without overriding it, equal suitcases get different hash codes, so `HashSet` looks on the wrong shelf even though `equals` says they match."
+      },
+      {
+        "title": "Open to all, always",
+        "scenario": "A shop chain advertises **\"open to everyone\"**. A new branch can redecorate, but it can't turn itself **members-only**: customers who only know it's \"one of the shops\" must still get in.",
+        "code": "class Shop {\n    public String enter() { return \"Welcome, everyone\"; }   // advertised: open to all\n}\nclass Branch extends Shop {\n    // private String enter() { ... }   // compile error: weaker access than public\n    @Override\n    public String enter() { return \"Welcome to the branch\"; }  // still open to all\n}\n\nShop s = new Branch();          // the customer only knows it's \"a Shop\"\nSystem.out.println(s.enter());  // Welcome to the branch",
+        "why": "The advert is the parent's `public` method. An override may change what happens but not shrink who can call it, because code holding a `Shop` must still reach it."
+      }
+    ],
     "context": [
       {
         "term": "`equals()` and `hashCode()`",

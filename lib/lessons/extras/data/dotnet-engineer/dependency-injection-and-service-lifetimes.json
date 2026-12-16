@@ -100,6 +100,26 @@
         "why": "Code that depends on the interface can get a fake in tests and the real sender in production, without changes."
       }
     ],
+    "examples": [
+      {
+        "title": "A stand-in at rehearsal",
+        "scenario": "At rehearsal a **stand-in** reads the lead's part; on opening night the **star** plays it. The **script stays the same**: only who's cast in the role changes.",
+        "code": "// Casting happens in one place: Program.cs\nif (builder.Environment.IsDevelopment())\n    builder.Services.AddScoped<ILeadActor, StandIn>();   // rehearsal: the stand-in\nelse\n    builder.Services.AddScoped<ILeadActor, Star>();      // opening night: the star\n\n// The script asks for the role, never for a particular actor\npublic class Play(ILeadActor lead)\n{\n    public string OpeningLine() => lead.Speak(\"To be, or not to be\");\n}",
+        "why": "`ILeadActor` is the role and `Play` is the script. The container casts the actor at registration and passes it in through the constructor, so `Play` never changes."
+      },
+      {
+        "title": "Fetching the drill from the shed",
+        "scenario": "A handyman does ten jobs today, but only **hanging the shelf** needs the heavy drill. So he **fetches it from the shed for that one job** instead of carrying it around all day.",
+        "code": "public class WorkshopController : Controller\n{\n    public IActionResult Sweep() => Ok(\"Swept\");      // no drill needed\n    public IActionResult Paint() => Ok(\"Painted\");    // no drill needed\n\n    // Fetch the heavy drill from the shed only for the job that needs it\n    public IActionResult HangShelf([FromServices] IHeavyDrill drill)\n        => Ok(drill.Drill(holes: 4));\n}",
+        "why": "Each action is a job. `[FromServices]` fetches `IHeavyDrill` for `HangShelf` alone, so the other actions don't pay for building it via the constructor."
+      },
+      {
+        "title": "The shop window display",
+        "scenario": "The shop window shows how many teddy bears are in stock. The display **gets the number straight from the stockroom**, so no salesperson has to carry it over.",
+        "code": "@* _Layout.cshtml: the window asks the stockroom itself *@\n@inject IStockroom Stockroom\n\n<header>\n    <span>Teddy bears in stock: @Stockroom.CountOf(\"teddy\")</span>\n</header>\n@* No salesperson (controller) has to pass the number along *@",
+        "why": "The layout is the shop window and `@inject` is its direct line to the stockroom service. Controllers (the salespeople) don't need to pass the count into every view."
+      }
+    ],
     "context": [
       {
         "term": "Constructor injection",
@@ -186,6 +206,26 @@
       }
     ],
     "watchOut": "Every request uses a singleton at the same time. If it changes its own data without protection, requests trip over each other (a \"race condition\").",
+    "examples": [
+      {
+        "title": "One trolley per shopping trip",
+        "scenario": "On each shopping trip you take **one trolley**. Everything you pick goes in it and is **paid for together** at the end; then the trolley goes back for the next shopper.",
+        "code": "// One trolley per trip: AddDbContext registers the DbContext as scoped\nbuilder.Services.AddDbContext<ShopDbContext>(o => o.UseSqlServer(conn));\n\npublic class Shopper(ShopDbContext trolley, Checkout checkout)\n{\n    public async Task ShopAsync()\n    {\n        trolley.Items.Add(new Item(\"Milk\"));   // into this trip's trolley\n        await checkout.PayAsync();             // Checkout got the SAME trolley\n    }\n}\n\npublic class Checkout(ShopDbContext trolley)\n{\n    public Task PayAsync() => trolley.SaveChangesAsync();   // pays for everything at once\n}",
+        "why": "The HTTP request is the trip and the scoped `ShopDbContext` is the trolley: every service in that request gets the same instance, so one `SaveChangesAsync` saves it all."
+      },
+      {
+        "title": "The atlas on the library shelf",
+        "scenario": "A library keeps **one atlas on the shelf**. Everyone reads it, nobody writes in it, so one copy shared by **every reader** is all it needs.",
+        "code": "// One atlas, put on the shelf once and shared by every reader\nbuilder.Services.AddSingleton<Atlas>();\n\npublic class Atlas\n{\n    // Filled once; nobody writes in it afterwards, so sharing is safe\n    private readonly IReadOnlyList<string> _countries = [\"France\", \"Ghana\", \"Japan\"];\n\n    public IReadOnlyList<string> Countries => _countries;\n}\n// Every request, from every user, gets the same Atlas instance",
+        "why": "The atlas is a singleton: one instance for the app's whole life. It's safe to share between parallel requests because its data is read-only."
+      },
+      {
+        "title": "Paper cups at the water cooler",
+        "scenario": "At the water cooler everyone **takes a fresh paper cup**. They cost almost nothing, hold nothing once used, and **nobody shares** one.",
+        "code": "// A fresh cup for everyone who asks: cheap, holds nothing, never shared\nbuilder.Services.AddTransient<PaperCup>();\n\npublic class PaperCup\n{\n    public string Pour(string drink) => $\"A cup of {drink}\";   // no fields: no state\n}\n\npublic class Kitchen(PaperCup cupA, PaperCup cupB)\n{\n    public bool SameCup => ReferenceEquals(cupA, cupB);   // false: two different cups\n}",
+        "why": "Each injection of a transient is a new cup, even twice in one constructor. That suits light, stateless helpers like `PaperCup`."
+      }
+    ],
     "context": [
       {
         "term": "Stateless",
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Scope validation only runs in Development by default, so in production the bug can slip through silently.",
+    "examples": [
+      {
+        "title": "Hiring a car per trip",
+        "scenario": "A company used to **keep one hire car forever** for every trip. Now it **hires a fresh car for each trip** and returns it afterwards, so it's always clean and never double-booked.",
+        "code": "public class RateRefresher(IServiceScopeFactory hireDesk) : BackgroundService   // a singleton\n{\n    protected override async Task ExecuteAsync(CancellationToken ct)\n    {\n        while (!ct.IsCancellationRequested)\n        {\n            // Hire a fresh car (a scope) for this trip...\n            using (var trip = hireDesk.CreateScope())\n            {\n                var car = trip.ServiceProvider.GetRequiredService<ShopDbContext>();\n                await car.SaveChangesAsync(ct);\n            }   // ...and return it: the DbContext is disposed with the scope\n            await Task.Delay(TimeSpan.FromHours(1), ct);\n        }\n    }\n}",
+        "why": "The singleton service is the company, each scope is a trip, and the `ShopDbContext` is the car. Injecting it directly would keep one car forever: a captive dependency."
+      },
+      {
+        "title": "One pen for the whole city",
+        "scenario": "Picture **one pen chained to a counter** for a whole city. When two people grab it at once, the forms get scrawled, but only at **busy times**.",
+        "code": "// ✗ One pen (DbContext) chained to the counter for the whole city\nbuilder.Services.AddSingleton<ProductCache>();\n\npublic class ProductCache(ShopDbContext pen)   // captured once, kept forever\n{\n    public Task<List<Product>> LoadAsync() => pen.Products.ToListAsync();\n}\n// Two customers grab the pen at once (two requests in parallel):\n// InvalidOperationException: A second operation was started on this\n// context instance before a previous operation completed.",
+        "why": "`ProductCache` is the counter, a singleton, and the scoped `ShopDbContext` is the pen it captured. It isn't thread-safe, so parallel requests collide."
+      },
+      {
+        "title": "The building inspector",
+        "scenario": "A **building inspector** refuses to sign off a house with a wiring fault, **before anyone moves in**. Annoying on the day, much better than a fire later.",
+        "code": "// The inspector: both checks are on by default in Development\nbuilder.Host.UseDefaultServiceProvider(o =>\n{\n    o.ValidateScopes = true;    // looks for scoped services inside singletons\n    o.ValidateOnBuild = true;   // inspects every registration at Build()\n});\n\nbuilder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();\nbuilder.Services.AddSingleton<InvoiceNumberer>();   // needs IInvoiceRepository: the fault\n\nvar app = builder.Build();\n// Sign-off refused before anyone moves in, with an error including:\n// Cannot consume scoped service 'IInvoiceRepository' from singleton 'InvoiceNumberer'.",
+        "why": "Scope validation is the inspector and `Build()` is moving-in day. It catches the captive dependency at startup, but only where it's switched on, by default Development."
+      }
+    ],
     "context": [
       {
         "term": "Scope validation",
@@ -362,6 +422,26 @@
         ],
         "correct": 3,
         "why": "`TryAdd` respects a registration the app already made, so library defaults only fill gaps."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Speakers round the office",
+        "scenario": "An office announcement plays on **every speaker at once**. Install a new speaker and it plays the same announcement; **nobody touches the microphone**.",
+        "code": "builder.Services.AddScoped<ISpeaker, LobbySpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CanteenSpeaker>();\nbuilder.Services.AddScoped<ISpeaker, CarParkSpeaker>();   // a new speaker: one line\n\n// The microphone asks for every speaker, not just one\npublic class Microphone(IEnumerable<ISpeaker> speakers)\n{\n    public void Announce(string message)\n    {\n        foreach (var speaker in speakers) speaker.Play(message);   // all three play\n    }\n}\n// Asking for a single ISpeaker would get only CarParkSpeaker (the last one)",
+        "why": "Each speaker is a registration of `ISpeaker`. Injecting `IEnumerable<ISpeaker>` hands the microphone all of them; injecting one gets the last registered."
+      },
+      {
+        "title": "Lockers with labels",
+        "scenario": "A station has two lockers that look the same, labelled **\"public\"** and **\"archive\"**. You don't take whichever is nearest: you **ask for one by its label**.",
+        "code": "// Two lockers of the same kind, each with a label (key)\nbuilder.Services.AddKeyedSingleton<ILocker, QuickLocker>(\"public\");\nbuilder.Services.AddKeyedSingleton<ILocker, VaultLocker>(\"archive\");\n\n// Ask for a locker by its label\npublic class InvoiceStore([FromKeyedServices(\"archive\")] ILocker locker)\n{\n    public void Store(string file) => locker.Put(file);   // goes into VaultLocker\n}",
+        "why": "Both lockers implement `ILocker`; the key is the label. `[FromKeyedServices(\"archive\")]` (.NET 8+) picks exactly that one instead of the last registered."
+      },
+      {
+        "title": "The hotel's alarm clock",
+        "scenario": "A hotel room comes with an alarm clock, but if a guest **brings their own**, the hotel **doesn't swap it** for theirs. Housekeeping only puts one out when there's none.",
+        "code": "// The guest brings their own clock (the app registers first)\nbuilder.Services.AddSingleton<IClock, TravelClock>();\n\n// The hotel (a library) only puts its clock out if the room has none\nbuilder.Services.TryAddSingleton<IClock, HotelClock>();   // skipped: one is there\n\n// IClock → TravelClock: the guest's clock was not swapped",
+        "why": "The library's default is the hotel clock. `TryAddSingleton` registers it only if no `IClock` exists yet, so the app's own `TravelClock` survives."
       }
     ],
     "context": [
@@ -450,6 +530,26 @@
       }
     ],
     "watchOut": "Calling `GetService` all over the place hides what a class really needs. Ask for dependencies in the constructor instead.",
+    "examples": [
+      {
+        "title": "One whiteboard at the counter",
+        "scenario": "A coffee counter has **one whiteboard** where each customer writes their name **over the last one**. In a rush, people walk off with someone else's order.",
+        "code": "builder.Services.AddSingleton<CoffeeCounter>();   // one counter for every customer\n\npublic class CoffeeCounter\n{\n    private string _nameOnBoard = \"\";   // ✗ one whiteboard shared by everyone\n\n    public async Task<string> TakeOrderAsync(string customer, string coffee)\n    {\n        _nameOnBoard = customer;                  // the next customer writes over it\n        await Task.Delay(100);                    // brewing...\n        return $\"{coffee} for {_nameOnBoard}\";    // may now be someone else's name\n    }\n}\n// ✓ Keep per-customer data in parameters and locals, or make the service scoped",
+        "why": "The singleton's field is the whiteboard: every request shares it. Parallel requests overwrite each other's name, which is how one user's data leaks into another's."
+      },
+      {
+        "title": "A recipe's ingredients list",
+        "scenario": "One recipe says \"**grab what you need from the cupboard**\". Another **lists the ingredients up front**. Only the second tells you what to buy before you start.",
+        "code": "// ✗ \"Grab what you need from the cupboard\": the needs are hidden inside\npublic class Recipe(IServiceProvider cupboard)\n{\n    public string Bake() =>\n        cupboard.GetRequiredService<IFlour>().Sift() +\n        cupboard.GetRequiredService<IOven>().Heat(180);\n}\n\n// ✓ Ingredients listed up front: you see (and can fake) them at a glance\npublic class Recipe(IFlour flour, IOven oven)\n{\n    public string Bake() => flour.Sift() + oven.Heat(180);\n}",
+        "why": "`IServiceProvider` is the cupboard: the service locator hides what `Recipe` needs. The constructor is the ingredients list, so a test knows exactly what to fake."
+      },
+      {
+        "title": "Taxis left idling",
+        "scenario": "Calling a **brand-new taxi for every trip** and leaving each one idling at the rank soon fills the rank. A **taxi firm reuses its cars**, so there's always room.",
+        "code": "// ✗ A new taxi for every trip, left idling (its socket lingers after use)\npublic async Task<string> ForecastAsync()\n{\n    var taxi = new HttpClient();\n    return await taxi.GetStringAsync(\"https://weather.example/today\");\n}\n\n// ✓ A taxi firm that reuses its cars: IHttpClientFactory\nbuilder.Services.AddHttpClient<WeatherClient>();\n\npublic class WeatherClient(HttpClient taxi)   // handed out by the firm\n{\n    public Task<string> ForecastAsync() => taxi.GetStringAsync(\"https://weather.example/today\");\n}",
+        "why": "Each `new HttpClient()` is a taxi whose connection lingers, so a busy app runs out of sockets. `AddHttpClient` lets the factory reuse the underlying connections."
+      }
+    ],
     "context": [
       {
         "term": "Service locator",

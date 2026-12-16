@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Delete a resource and its system-assigned identity goes with it — along with every permission given to it.",
+    "examples": [
+      {
+        "title": "A badge, not a door code",
+        "scenario": "Staff get a **personal badge** instead of a shared **door code on a sticky note**. The building recognises the person, and there's no code to copy or forget to change.",
+        "code": "# The factory's own badge: its managed identity\nprincipal=$(az resource show --name adf-sales --resource-group rg-data \\\n  --resource-type Microsoft.DataFactory/factories --query identity.principalId -o tsv)\n\n# Tell the door (the lake) to let that badge read\naz role assignment create --assignee-object-id $principal \\\n  --assignee-principal-type ServicePrincipal \\\n  --role \"Storage Blob Data Reader\" --scope <storage-account-id>\n# then switch the linked service to \"System-assigned managed identity\"\n# and delete the pasted key: the sticky note goes in the bin",
+        "why": "The storage key in the linked service was the sticky-note code. The factory's managed identity is its badge: Azure manages the credential, so nothing can leak."
+      },
+      {
+        "title": "One permit for the shared van",
+        "scenario": "A team shares **one van** with **one parking permit** on the windscreen. Whichever driver takes it, the permit is the same, and it's renewed **once**.",
+        "code": "# The permit: a standalone, user-assigned identity\naz identity create --name id-ingest --resource-group rg-data\n\n# Put it on each \"driver\" (function app)\naz functionapp identity assign --name ingest-sales --resource-group rg-data \\\n  --identities <id-ingest-resource-id>\naz functionapp identity assign --name ingest-stock --resource-group rg-data \\\n  --identities <id-ingest-resource-id>\n# grant \"Storage Blob Data Contributor\" to id-ingest once:\n# every app carrying it gets that access",
+        "why": "`id-ingest` is the shared permit. A user-assigned identity is its own resource, so five apps can carry it and its access is managed in one place."
+      },
+      {
+        "title": "A contractor's visitor pass",
+        "scenario": "A contractor isn't an employee, so reception issues a **named visitor pass** that opens **only the rooms they need**, checked at each door.",
+        "detail": "A GitHub Actions workflow deploys Data Factory pipelines. It isn't an Azure resource, so it can't have a managed identity.\n1. Create an app registration `sp-deploy-data`: its service principal is the **visitor pass**.\n2. Add a federated credential trusting tokens from your repo's `main` branch, so no client secret is stored.\n3. Assign it **Data Factory Contributor** on `rg-data` only: the rooms it needs.\n4. The workflow signs in with the app's client ID and tenant ID.",
+        "why": "The service principal is the visitor pass: GitHub gets its own named identity with limited roles, instead of borrowing a person's account."
+      }
+    ],
     "context": [
       {
         "term": "Security principal",
@@ -188,6 +208,26 @@
       }
     ],
     "watchOut": "Contributor can't give anyone else access — only Owner (or an access-admin role) can.",
+    "examples": [
+      {
+        "title": "A gym card for one hall",
+        "scenario": "A gym membership card opens the **main hall** but not the **staff room**. Same building; the card only works for the area it was issued for.",
+        "code": "# Who: the analysts group. What: read blobs. Where: only the curated container.\naz role assignment create \\\n  --assignee <grp-analysts-object-id> \\\n  --role \"Storage Blob Data Reader\" \\\n  --scope /subscriptions/<sub>/resourceGroups/rg-data/providers/Microsoft.Storage/storageAccounts/lakeprod/blobServices/default/containers/curated\n# curated/... opens (the main hall); raw/... returns 403 (the staff room)",
+        "why": "The group, role and container are the member, card type and hall. Scoping to `curated` keeps analysts out of `raw`, which still holds unmasked personal data."
+      },
+      {
+        "title": "A key to the main entrance",
+        "scenario": "A key to a building's **main entrance** opens every office inside, including offices **added later**, without cutting new keys.",
+        "detail": "Assignment: Ana, **Reader**, scope `rg-data` (the main entrance).\n| Resource | Can Ana view it? |\n|---|---|\n| lakeprod (storage) in rg-data | yes, inherited |\n| adf-sales (Data Factory) in rg-data | yes, inherited |\n| sql-dw, added to rg-data a week later | yes, inherited |\n| kv-other in rg-security | no: a different building |\nOne assignment covers everything under its scope, now and later.",
+        "why": "The resource group is the main entrance. A role assigned at that scope is inherited by every resource inside it, including new ones."
+      },
+      {
+        "title": "A tenant can't hand out keys",
+        "scenario": "A **tenant** can repaint the walls and move the furniture, but can't **hand out keys** to new tenants. Only the **landlord** can do that.",
+        "code": "# Leo's colleague has Contributor (the tenant) on rg-data\naz role assignment create --assignee leo@contoso.com --role Reader \\\n  --scope /subscriptions/<sub>/resourceGroups/rg-data\n# (AuthorizationFailed) ... does not have authorization to perform action\n# 'Microsoft.Authorization/roleAssignments/write'\n# fix: ask an Owner (the landlord) or a User Access Administrator",
+        "why": "Contributor is the tenant: it manages resources but can't write role assignments. Only Owner or an access-admin role can hand out access."
+      }
+    ],
     "context": [
       {
         "term": "Subscription and resource group",
@@ -275,6 +315,26 @@
       }
     ],
     "watchOut": "`403 AuthorizationPermissionMismatch` for someone with Contributor almost always means a data-plane role is missing.",
+    "examples": [
+      {
+        "title": "Renting the safe-deposit box",
+        "scenario": "You **rent a safe-deposit box** from the bank, but the rental contract doesn't open it. You still need **your own key** for what's inside.",
+        "code": "# You're Owner of kv-data (you hold the rental contract)\naz keyvault secret show --vault-name kv-data --name sql-password\n# (Forbidden) Caller is not authorized to perform action on resource\n\n# The key for the box itself: a data-plane role\naz role assignment create --assignee <your-object-id> \\\n  --role \"Key Vault Secrets User\" \\\n  --scope <kv-data-resource-id>\n# a few minutes later the same command returns the secret",
+        "why": "Owner is the rental contract: it covers the vault as a resource (control plane). Reading secrets inside is the data plane, which needs Key Vault Secrets User."
+      },
+      {
+        "title": "The builder in the bank",
+        "scenario": "A **builder** allowed to renovate a bank branch still can't **open customer accounts**. The building and what's in it have different permissions.",
+        "code": "-- The factory is Contributor on the SQL server (the builder).\n-- Access to the data is granted inside the database itself:\nCREATE USER [adf-sales] FROM EXTERNAL PROVIDER;\nALTER ROLE db_datareader ADD MEMBER [adf-sales];\nALTER ROLE db_datawriter ADD MEMBER [adf-sales];\n-- now the factory's identity can read and write tables",
+        "why": "Contributor lets the factory change the server, like the builder. Reading tables needs a database user in `db_datareader`, the \"account\" permission."
+      },
+      {
+        "title": "A warehouse's floor plan",
+        "scenario": "Anyone can read the **floor plan** on a warehouse wall, but that doesn't let them **open the boxes** on the shelves.",
+        "detail": "| Role on lakeprod | Read the floor plan (settings, region, SKU) | Open the boxes (list and read blobs) |\n|---|---|---|\n| Reader | yes | no |\n| Contributor | yes, and change it | no |\n| Storage Blob Data Reader | no | yes |\n| Reader + Storage Blob Data Reader | yes | yes |\nA support analyst with Reader sees the account in the portal but can't list the data. She needs both roles.",
+        "why": "Control-plane roles show the floor plan; data-plane roles open the boxes. Seeing a resource and reading its data are granted separately."
+      }
+    ],
     "context": [
       {
         "term": "Control plane vs data plane",
@@ -367,6 +427,26 @@
       }
     ],
     "watchOut": "Giving the role to the system-assigned identity when the service actually signs in with a user-assigned one (or the reverse) — the role sits on the wrong identity.",
+    "examples": [
+      {
+        "title": "Handing in the building pass",
+        "scenario": "When someone leaves, they **hand in one building pass** at the front desk. **Every door** it opened stops opening at once, with no locks to change.",
+        "code": "# She had access to the lake, two databases, Key Vault and Data Factory,\n# all through the team group: hand in the pass\naz ad group member remove --group grp-data-engineers \\\n  --member-id <leaver-object-id>\n# every role assigned to grp-data-engineers stops applying to her, in one step",
+        "why": "Group membership is the building pass. Because the roles sit on the group, removing her from it is one change instead of a hunt through every resource."
+      },
+      {
+        "title": "Your badge, not the courier's",
+        "scenario": "**Your badge** opens the archive, so you assume **the courier's badge** will too. It won't: the door checks who's actually holding the badge.",
+        "detail": "A Function reads the lake on your laptop, but gets 403 in Azure.\n1. **Principal:** locally `DefaultAzureCredential` uses your own `az login` (your badge). In Azure it uses the Function's managed identity (the courier's).\n2. `az role assignment list --assignee <function-principal-id> --all` shows nothing.\n3. **Role and scope:** grant it Storage Blob Data Reader on `lakeprod`.\n4. **Propagation:** wait a few minutes, retry: 200 OK.",
+        "why": "Your account had the role; the Function's identity never did. Checking principal, role type, scope, then propagation finds that gap quickly."
+      },
+      {
+        "title": "A drawer with its own lock",
+        "scenario": "In a shared filing room, one **drawer has its own lock**. The room key gets you in, but only people with **the drawer key** can open that drawer.",
+        "code": "# The room key: RBAC on the curated container (everyone in data engineering)\n# The drawer key: an ACL on the finance folder for the finance group only\naz storage fs access set --account-name lakeprod --auth-mode login \\\n  --file-system curated --path finance \\\n  --acl \"user::rwx,group::---,other::---,group:<grp-finance-object-id>:r-x\"\n# finance analysts can list and read curated/finance;\n# they also need execute (--x) on the parent folders to reach it",
+        "why": "The container role is the room key; the POSIX-style ACL is the drawer lock. ADLS Gen2 ACLs add folder-level control where container roles are too broad."
+      }
+    ],
     "context": [
       {
         "term": "Least privilege",
@@ -453,6 +533,26 @@
       }
     ],
     "watchOut": "Giving a role on the whole subscription \"to make it work\" quietly opens up every resource in that subscription.",
+    "examples": [
+      {
+        "title": "A key posted in a chat",
+        "scenario": "Someone posts a **spare house key** photo in a group chat. Anyone who saw it can let themselves in, and the door **can't tell who did**.",
+        "detail": "A pipeline config with a year-long SAS token was committed to a shared repo; twenty people can see it.\n1. Anyone with the token can read and write the container until next year.\n2. Storage logs say \"authenticated by SAS\", not by a person: the door can't tell who.\n3. Cutting it off means rotating the account key it was signed with, breaking every other SAS from that key.\nFix: give the pipeline a managed identity with Storage Blob Data Contributor, and delete the token.",
+        "why": "The SAS token is the posted key: whoever holds it gets in anonymously. A managed identity leaves nothing to leak, and every access has a name."
+      },
+      {
+        "title": "A master key for one lock",
+        "scenario": "One room's lock is sticky, so the manager gives the cleaner the **master key to the whole hotel**. The room opens, and so does every other one.",
+        "code": "# What was done: the master key, write access to every storage account\naz role assignment create --assignee <pipeline-principal-id> \\\n  --role \"Storage Blob Data Contributor\" --scope /subscriptions/<sub>\n\n# What was needed: the key to one room\naz role assignment create --assignee <pipeline-principal-id> \\\n  --role \"Storage Blob Data Contributor\" --scope <lakeprod-resource-id>",
+        "why": "The subscription scope is the master key. The account scope fixes the same 403 while keeping the pipeline away from HR, finance and every other account."
+      },
+      {
+        "title": "Same name, new employee",
+        "scenario": "A new employee happens to have the **same name** as someone who left. The old person's **badge permissions** don't carry over just because the names match.",
+        "detail": "You delete and recreate `ingest-func`; now every lake call fails with 403.\n| | Old ingest-func | New ingest-func |\n|---|---|---|\n| Name | ingest-func | ingest-func |\n| System-assigned principal ID | 1a2b... | 9f8e... |\n| Role on lakeprod | yes (to 1a2b...) | none |\n1. The old assignment shows as \"Identity not found\".\n2. Grant the role to 9f8e... and remove the orphan.\n3. Next time, a user-assigned identity would survive the rebuild.",
+        "why": "The recreated app is the new employee with the same name. Roles belong to the identity's ID, not the name, so its new system-assigned identity starts with nothing."
+      }
+    ],
     "context": [
       {
         "term": "SAS token",

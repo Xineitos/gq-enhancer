@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "Order matters in an `else if` chain: put the narrower condition first, or it can never be reached.",
+    "examples": [
+      {
+        "title": "The postage chart",
+        "scenario": "You read a **postage chart from the top** and **stop at the first row** your parcel fits. So the **heaviest rows must come first**, or a big box gets the small-parcel price.",
+        "code": "int weightKg = 12;\nString postage;\n\nif (weightKg > 20) {\n    postage = \"Freight\";               // heaviest row first\n} else if (weightKg > 10) {\n    postage = \"Large parcel $15\";      // first row that fits: stop here\n} else if (weightKg > 2) {\n    postage = \"Parcel $8\";             // never checked for 12 kg\n} else {\n    postage = \"Letter $2\";\n}\nSystem.out.println(postage);   // Large parcel $15\n// Put \"> 2\" first and the 12 kg box would wrongly pay $8",
+        "why": "Each `else if` is a row of the chart, read top to bottom. The first true condition wins and the rest are skipped, which is why the narrower, heavier rows go first."
+      },
+      {
+        "title": "The item or items sign",
+        "scenario": "A shop sign has a **flip card** after the number: it shows **\"item\"** or **\"items\"**, and you just **flip to the right one**.",
+        "code": "int count = 1;\nString sign = count + \" \" + (count == 1 ? \"item\" : \"items\");   // flip the card\nSystem.out.println(sign);    // 1 item\n\ncount = 3;\nsign = count + \" \" + (count == 1 ? \"item\" : \"items\");\nSystem.out.println(sign);    // 3 items",
+        "why": "The ternary is the flip card: `count == 1 ? \"item\" : \"items\"` gives back one of two words, so it fits right inside the expression that builds the sign."
+      },
+      {
+        "title": "A yes-or-no question",
+        "scenario": "The bouncer asks a **yes-or-no question**: \"Are you on the list?\" Answering **\"1\"** isn't a yes or a no, so it doesn't count.",
+        "code": "List<String> guestList = List.of(\"Ana\", \"Ben\");\n\nboolean onTheList = guestList.contains(\"Ana\");   // a real yes or no\nif (onTheList) {\n    System.out.println(\"Come in\");               // Come in\n}\n\nint answer = 1;\n// if (answer) { ... }   // compile error: int cannot be converted to boolean\nif (answer == 1) {       // turn it into a yes-or-no question first\n    System.out.println(\"Counted as yes\");        // Counted as yes\n}",
+        "why": "An `if` condition must be a `boolean`, the bouncer's yes or no. The number `1` isn't one, so Java refuses it until you compare it: `answer == 1`."
+      }
+    ],
     "context": [
       {
         "term": "Boolean expression (condition)",
@@ -194,6 +214,26 @@
       }
     ],
     "watchOut": "A missing `break` isn't an error — the compiler accepts it and the next case's code quietly runs too.",
+    "examples": [
+      {
+        "title": "Hotel room perks that stack",
+        "scenario": "A **suite** includes everything in the **deluxe** room, which includes everything in the **standard** room. Start at your room and **keep going down** the list.",
+        "code": "String room = \"SUITE\";\n\nswitch (room) {\n    case \"SUITE\":\n        System.out.println(\"Butler\");            // suite perk\n    case \"DELUXE\":\n        System.out.println(\"Sea view\");          // falls through: deluxe perk too\n    case \"STANDARD\":\n        System.out.println(\"Breakfast\");         // and the standard perk\n        break;                                   // stop here\n    default:\n        System.out.println(\"Unknown room\");\n}\n// Butler, Sea view, Breakfast   (DELUXE → Sea view, Breakfast)",
+        "why": "Here fall-through is on purpose: with no `break`, the suite starts at its own case and keeps running the deluxe and standard perks until the `break`."
+      },
+      {
+        "title": "Two keys, one door",
+        "scenario": "A door opens with **either of two keys**: the lowercase and the capital one. Different keys, **same door**.",
+        "code": "char key = 'Y';\n\nswitch (key) {\n    case 'y':\n    case 'Y':                                // either key\n        System.out.println(\"Door opens\");    // the same door\n        break;\n    case 'n':\n    case 'N':\n        System.out.println(\"Door stays shut\");\n        break;\n    default:\n        System.out.println(\"Not a key\");\n}\n// Door opens",
+        "why": "`case 'y':` has no code, so it falls straight into `case 'Y':`. Stacking labels like this lets two keys share one block, and `break` stops before the next door."
+      },
+      {
+        "title": "The lift that won't stop",
+        "scenario": "You press **floor 1**, but a **faulty stop** means the lift **carries on to floor 2** as well, without any warning.",
+        "code": "int floor = 1;\n\nswitch (floor) {\n    case 1:\n        System.out.println(\"Doors open at floor 1\");\n        // missing break: the faulty stop\n    case 2:\n        System.out.println(\"Doors open at floor 2\");\n        break;\n    case 3:\n        System.out.println(\"Doors open at floor 3\");\n        break;\n}\n// Doors open at floor 1\n// Doors open at floor 2",
+        "why": "Case 1 has no `break`, so the lift falls through into case 2's code too. The compiler accepts it, which is why this bug only shows up in the output."
+      }
+    ],
     "context": [
       {
         "term": "Fall-through",
@@ -281,6 +321,26 @@
       }
     ],
     "watchOut": "Inside a `{ }` block of a switch expression, give back the value with `yield`, not `return`.",
+    "examples": [
+      {
+        "title": "The help-desk card",
+        "scenario": "A help-desk card lists problems and answers. **Several problems on one line** share the **same answer**, and each line stands alone.",
+        "code": "int status = 503;\n\nString advice = switch (status) {\n    case 400, 422 -> \"Check what you sent\";\n    case 401, 403 -> \"Log in again\";\n    case 500, 502, 503 -> \"Try again later\";     // three problems, one answer\n    default -> \"Contact support\";\n};\n\nSystem.out.println(advice);   // Try again later",
+        "why": "Each arrow line is a line on the card: several labels share one answer, nothing falls through to the next line, and the switch hands back the advice as a value."
+      },
+      {
+        "title": "The taxi fare table",
+        "scenario": "A taxi fare table has a **flat price** for most zones, but the **outer zone** says **\"base fare plus $2 per km\"**, so you work that one out.",
+        "code": "String zone = \"OUTER\";\nint km = 8;\n\nint fare = switch (zone) {\n    case \"CENTRE\" -> 10;                    // flat price\n    case \"INNER\" -> 15;\n    case \"OUTER\" -> {\n        int base = 15;\n        yield base + km * 2;                // work it out, then give back the fare\n    }\n    default -> throw new IllegalArgumentException(\"Unknown zone \" + zone);\n};\n\nSystem.out.println(fare);   // 31",
+        "why": "Flat zones are one-line arrows. The outer zone needs a few steps, so it uses a block, and `yield` hands back the worked-out fare as the switch's value."
+      },
+      {
+        "title": "A row for every day",
+        "scenario": "A weekly timetable has **a row for every day**. A **missing row** would stand out at a glance; here the **compiler** spots it for you.",
+        "code": "enum Day { MON, TUE, WED, THU, FRI, SAT, SUN }\n\nDay day = Day.SAT;\nString hours = switch (day) {\n    case MON, TUE, WED, THU, FRI -> \"9:00-18:00\";\n    case SAT -> \"10:00-16:00\";\n    case SUN -> \"Closed\";\n};                                  // every day covered: no default needed\n\nSystem.out.println(hours);          // 10:00-16:00\n// Delete the SUN row → compile error:\n// the switch expression does not cover all possible input values",
+        "why": "A switch expression must give back a value for every input. Every `Day` has a row, so it compiles; remove one and the compiler points at the gap."
+      }
+    ],
     "context": [
       {
         "term": "Switch expression",
@@ -367,6 +427,26 @@
       }
     ],
     "watchOut": "Without a label, `break` and `continue` only affect the innermost loop.",
+    "examples": [
+      {
+        "title": "Knocking three times",
+        "scenario": "You **knock up to three times** and **walk in as soon as someone answers**. No need to keep knocking after the door opens.",
+        "code": "int answeredOnKnock = 2;\n\nfor (int knock = 1; knock <= 3; knock++) {\n    System.out.println(\"Knock \" + knock);\n    if (knock == answeredOnKnock) {\n        System.out.println(\"Door opens\");\n        break;                         // stop knocking\n    }\n}\n// Knock 1\n// Knock 2\n// Door opens",
+        "why": "The `for` loop allows at most three knocks; `break` leaves the loop the moment the door opens, so the third knock never happens."
+      },
+      {
+        "title": "The menu comes first",
+        "scenario": "A waiter **always hands you the menu first**, before asking anything, and **keeps coming back** until you say you're **finished**.",
+        "code": "List<String> replies = List.of(\"another coffee\", \"finished\");\nint i = 0;\nString reply;\n\ndo {\n    System.out.println(\"Here's the menu\");     // always happens at least once\n    reply = replies.get(i++);\n} while (!reply.equals(\"finished\"));           // come back until finished\n\n// Here's the menu\n// Here's the menu\n// Even if the first reply were \"finished\", the menu still comes once",
+        "why": "`do-while` checks its condition after the body, like the waiter who hands over the menu before asking. So the menu always appears at least once."
+      },
+      {
+        "title": "The usher finds a seat",
+        "scenario": "An usher **scans row by row** for an empty seat. Once one is found, they **stop checking that row and every row after it**.",
+        "code": "String[][] rows = {\n        {\"X\", \"X\", \"X\"},\n        {\"X\", \"_\", \"X\"},      // \"_\" = free seat\n        {\"_\", \"_\", \"_\"}};\n\nseatSearch:\nfor (int r = 0; r < rows.length; r++) {\n    for (int s = 0; s < rows[r].length; s++) {\n        if (rows[r][s].equals(\"_\")) {\n            System.out.println(\"Free seat: row \" + (r + 1) + \", seat \" + (s + 1));\n            break seatSearch;           // stop the whole search, not just this row\n        }\n    }\n}\n// Free seat: row 2, seat 2",
+        "why": "A plain `break` would only leave the inner loop (one row). `break seatSearch` jumps out of the labelled outer loop too, so the usher stops scanning altogether."
+      }
+    ],
     "context": [
       {
         "term": "Iteration",
@@ -459,6 +539,26 @@
       }
     ],
     "watchOut": "`valueOf` is case-sensitive: `Status.valueOf(\"paid\")` throws `IllegalArgumentException`.",
+    "examples": [
+      {
+        "title": "The cloakroom ticket",
+        "scenario": "A cloakroom only accepts **tickets it issued**. **\"EXPRESS\"** matches the EXPRESS ticket exactly; a **scrap of paper** gets refused, so you fall back to the default.",
+        "code": "enum Delivery { STANDARD, EXPRESS, NEXT_DAY }\n\nDelivery chosen = Delivery.valueOf(\"express\".toUpperCase());  // a real ticket\nSystem.out.println(chosen);              // EXPRESS\n\nDelivery fallback;\ntry {\n    fallback = Delivery.valueOf(\"SCRAP\");  // not a ticket we issued\n} catch (IllegalArgumentException e) {\n    fallback = Delivery.STANDARD;          // the default\n}\nSystem.out.println(fallback);            // STANDARD",
+        "why": "`valueOf` only accepts the exact name of a constant, a ticket the cloakroom issued. \"express\" must be upper-cased first, and an unknown name throws, so you catch it."
+      },
+      {
+        "title": "Size tags on the rail",
+        "scenario": "The shop's **size tags hang on one rail**, smallest to largest. Hang an **XXL tag** there and it shows up **everywhere the rail is displayed**.",
+        "code": "enum Size { S, M, L, XL, XXL }      // the rail: XXL just added\n\nfor (Size size : Size.values()) {   // the website dropdown reads the rail\n    System.out.print(size + \" \");\n}\nSystem.out.println();\n// S M L XL XXL\n\nSystem.out.println(Size.L.ordinal());   // 2   (its place on the rail, from 0)\nSystem.out.println(Size.XXL.name());    // XXL",
+        "why": "`values()` returns every constant in declaration order, the rail. Adding `XXL` to the enum is enough for every loop over `values()` to show it."
+      },
+      {
+        "title": "The official stamp",
+        "scenario": "A border officer checks for the **one genuine stamp** in a passport. There's only one real stamp, so they **compare it directly**, with no spelling to check.",
+        "code": "enum OrderStatus { OPEN, PAID, CANCELLED }\n\nOrderStatus status = OrderStatus.CANCELLED;\n\nif (status == OrderStatus.CANCELLED) {     // the one genuine stamp\n    System.out.println(\"Blocked: order was cancelled\");\n}\n// Blocked: order was cancelled\n\n// With strings, \"Cancelled\", \"CANCELED\" and \"cancelled\" are all different stamps.",
+        "why": "Each enum constant exists exactly once, so `==` compares against the one genuine stamp. No string spelling or capitals can slip through."
+      }
+    ],
     "context": [
       {
         "term": "Constant",
@@ -547,6 +647,26 @@
         ],
         "correct": 3,
         "why": "Enum constants have fixed positions, so each ordinal can index straight into an array with no hashing."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Prices printed on the menu",
+        "scenario": "A menu prints **each dish's price next to its name**, instead of on a separate price list that can **drift out of date**.",
+        "code": "enum Dish {\n    SOUP(5), PASTA(12), STEAK(24);       // dish and price side by side\n\n    private final int price;\n\n    Dish(int price) { this.price = price; }\n\n    int priceFor(int people) { return price * people; }\n}\n\nSystem.out.println(Dish.PASTA.priceFor(2));   // 24\nfor (Dish d : Dish.values()) {\n    System.out.print(d + \" $\" + d.priceFor(1) + \"  \");\n}\n// SOUP $5  PASTA $12  STEAK $24",
+        "why": "Each constant carries its own price through the enum's constructor, so the price can't drift away from the dish. `priceFor` is a method every dish shares."
+      },
+      {
+        "title": "The weekly pill organiser",
+        "scenario": "A **weekly pill organiser** has **one compartment per day**, always in **Monday-to-Sunday** order, whatever order you fill it in.",
+        "code": "enum Day { MON, TUE, WED, THU, FRI, SAT, SUN }\n\nMap<Day, String> organiser = new EnumMap<>(Day.class);\norganiser.put(Day.FRI, \"Vitamin D\");     // filled in any order\norganiser.put(Day.MON, \"Iron\");\norganiser.put(Day.WED, \"Iron\");\n\nSystem.out.println(organiser);\n// {MON=Iron, WED=Iron, FRI=Vitamin D}   always Monday-to-Sunday\nSystem.out.println(organiser.get(Day.TUE));   // null: empty compartment",
+        "why": "An `EnumMap` has one slot per constant, ordered like the enum. Filling Friday first doesn't matter; it always prints Monday to Sunday."
+      },
+      {
+        "title": "Switches on a key card",
+        "scenario": "A hotel key card has **switches for gym, pool and spa**. Each one is simply **on or off**.",
+        "code": "enum Facility { GYM, POOL, SPA }\n\nSet<Facility> card = EnumSet.of(Facility.POOL, Facility.GYM);   // two switches on\n\nSystem.out.println(card);                          // [GYM, POOL]\nSystem.out.println(card.contains(Facility.SPA));   // false: spa is off\n\ncard.add(Facility.SPA);                            // flip the spa switch on\nSystem.out.println(card);                          // [GYM, POOL, SPA]",
+        "why": "An `EnumSet` is the row of switches: each `Facility` is either in the set or not, and it always lists them in the enum's order."
       }
     ],
     "context": [
@@ -640,6 +760,26 @@
       }
     ],
     "watchOut": "Adding a constant in the middle of an enum shifts every later ordinal, so stored ordinals point at the wrong constant.",
+    "examples": [
+      {
+        "title": "Seat numbers, not names",
+        "scenario": "A theatre writes **seat numbers** on tickets instead of the **row's name**. Add a row at the **front**, and every ticket now points at **someone else's seat**.",
+        "code": "// Version 1:  enum Row { A, B, C }\n// A ticket for row B was saved as its number: Row.B.ordinal() → 1\n\nenum Row { FRONT, A, B, C }      // version 2: a new front row\n\nint savedOnTicket = 1;\nSystem.out.println(Row.values()[savedOnTicket]);   // A   (someone else's seat!)\n\nString savedName = \"B\";                            // save name() instead\nSystem.out.println(Row.valueOf(savedName));        // B   (still right)",
+        "why": "`ordinal()` is a position, so inserting `FRONT` shifts every number. Saving `name()` stores the row itself, which survives any reordering."
+      },
+      {
+        "title": "Fence posts and panels",
+        "scenario": "A fence with **10 panels** needs **11 posts**. Count posts when you meant panels, and you build **one too many**.",
+        "code": "int panels = 10;\n\nint counted = 0;\nfor (int i = 0; i <= panels; i++) {    // <= counts the posts\n    counted++;\n}\nSystem.out.println(counted);   // 11\n\ncounted = 0;\nfor (int i = 0; i < panels; i++) {     // < counts the panels\n    counted++;\n}\nSystem.out.println(counted);   // 10",
+        "why": "Starting from 0, `i <= panels` runs 11 times (the posts) and `i < panels` runs 10 (the panels). One character changes the count by one."
+      },
+      {
+        "title": "The no-address tray",
+        "scenario": "A sorting office keeps a **tray for parcels with no address**, so they **don't jam the machine** that reads the addresses.",
+        "code": "String address = null;\n\nString tray = switch (address) {\n    case null -> \"No-address tray\";      // Java 21+: handled, not a crash\n    case \"London\" -> \"Tray L\";\n    case \"Leeds\" -> \"Tray D\";\n    default -> \"General tray\";\n};\n\nSystem.out.println(tray);   // No-address tray\n// Without case null, switch (address) throws NullPointerException",
+        "why": "The machine is the switch: given `null` it would throw `NullPointerException`. `case null` is the special tray that catches it first."
+      }
+    ],
     "context": [
       {
         "term": "Off-by-one error",

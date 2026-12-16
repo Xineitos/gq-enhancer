@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "`Box<int>` won't compile — use the wrapper type, `Box<Integer>`.",
+    "examples": [
+      {
+        "title": "One album design, many albums",
+        "scenario": "A shop sells **one album design** with 20 slots. You can fill one with **holiday photos** and another with **wedding photos**, but each album holds **only one kind**.",
+        "code": "record HolidayPhoto(String place) { }\nrecord WeddingPhoto(String couple) { }\n\nclass Album<T> {                                  // the one design\n    private final List<T> slots = new ArrayList<>();\n    void add(T photo) { slots.add(photo); }\n    T get(int slot) { return slots.get(slot); }\n}\n\nAlbum<HolidayPhoto> holiday = new Album<>();      // this album: holiday photos only\nholiday.add(new HolidayPhoto(\"Lisbon\"));\nHolidayPhoto first = holiday.get(0);              // no cast needed\nSystem.out.println(first.place());                // Lisbon\n// holiday.add(new WeddingPhoto(\"Ana & Ben\"));    // compile error: wrong kind",
+        "why": "`Album<T>` is the one design; `Album<HolidayPhoto>` is a real album filled in with a type. The compiler keeps wedding photos out and hands holiday photos back without a cast."
+      },
+      {
+        "title": "Soup bowls only",
+        "scenario": "A stack of plates is labelled **\"soup bowls only\"**. You always take the **top one**, and **nobody can slip a dinner plate in**.",
+        "code": "record SoupBowl(String colour) { }\n\nclass PlateStack<T> {\n    private final Deque<T> stack = new ArrayDeque<>();\n    void put(T plate) { stack.push(plate); }     // goes on top\n    T take() { return stack.pop(); }             // comes off the top\n}\n\nPlateStack<SoupBowl> bowls = new PlateStack<>(); // the \"soup bowls only\" label\nbowls.put(new SoupBowl(\"white\"));\nbowls.put(new SoupBowl(\"blue\"));\nSystem.out.println(bowls.take().colour());       // blue   (the top one)\n// bowls.put(\"dinner plate\");                    // compile error: not a SoupBowl",
+        "why": "The label is the type argument: `PlateStack<SoupBowl>` only accepts soup bowls, so the wrong plate is refused when you compile, not discovered when you eat."
+      },
+      {
+        "title": "The coat check bag",
+        "scenario": "The coat check **only takes items in a bag**. You put your umbrella **into a bag** and the attendant handles the bag; you get the umbrella **back out** when you collect.",
+        "code": "class CoatCheck<T> {\n    private T item;\n    void handIn(T item) { this.item = item; }\n    T collect() { return item; }\n}\n\n// CoatCheck<int> check;               // compile error: int isn't a class (no bag)\nCoatCheck<Integer> check = new CoatCheck<>();   // Integer = the bag\ncheck.handIn(42);                      // int 42 goes into a bag (autoboxing)\nint umbrella = check.collect();        // and comes back out (unboxing)\nSystem.out.println(umbrella);          // 42",
+        "why": "Type arguments must be classes, so `int` needs its bag, `Integer`. Autoboxing puts the number in the bag on the way in and takes it out on the way back."
+      }
+    ],
     "context": [
       {
         "term": "Type parameter (`T`)",
@@ -192,6 +212,26 @@
         "why": "The type parameter `<T>` goes after the modifiers and right before the return type."
       }
     ],
+    "examples": [
+      {
+        "title": "The librarian fetches any book",
+        "scenario": "You name any title and the librarian **fetches it**. If it isn't on the shelf, they say **\"we don't have that title\"** right away, instead of handing you nothing.",
+        "code": "static <K, V> V fetch(Map<K, V> shelf, K title) {\n    V book = shelf.get(title);\n    if (book == null) throw new NoSuchElementException(\"We don't have \" + title);\n    return book;\n}\n\nMap<String, String> novels = Map.of(\"Dune\", \"Shelf 4\");\nMap<Integer, Double> prices = Map.of(101, 9.99);\n\nString where = fetch(novels, \"Dune\");       // K = String, V = String\nDouble price = fetch(prices, 101);          // K = Integer, V = Double\nSystem.out.println(where + \", $\" + price);  // Shelf 4, $9.99\nfetch(novels, \"Emma\");   // NoSuchElementException: We don't have Emma",
+        "why": "`<K, V>` before the return type makes `fetch` generic on its own. The compiler reads `K` and `V` from each shelf you pass, so every call returns the right type."
+      },
+      {
+        "title": "Swapping two seats",
+        "scenario": "At a dinner table, **swapping two people's seats** is the same two-step move **whoever they are**: guests, children or name cards.",
+        "code": "static <T> void swapSeats(List<T> table, int a, int b) {\n    T waiting = table.get(a);       // first person stands up\n    table.set(a, table.get(b));     // second takes their seat\n    table.set(b, waiting);          // first sits in the free seat\n}\n\nList<String> guests = new ArrayList<>(List.of(\"Ana\", \"Ben\", \"Cleo\"));\nswapSeats(guests, 0, 2);\nSystem.out.println(guests);         // [Cleo, Ben, Ana]\n\nList<Integer> cards = new ArrayList<>(List.of(1, 2, 3));\nswapSeats(cards, 0, 1);\nSystem.out.println(cards);          // [2, 1, 3]",
+        "why": "`T` is \"whoever is sitting there\": the same method swaps `String` guests and `Integer` cards, and the compiler works out `T` from each list."
+      },
+      {
+        "title": "Drawing a raffle winner",
+        "scenario": "Whatever kind of slips go into a **raffle drum**, the one that **comes out** is the **same kind** you put in: a name slip gives a name, a ticket number gives a number.",
+        "code": "static <T> T draw(List<T> drum, int winningNumber) {\n    return drum.get(winningNumber - 1);     // the slip that comes out\n}\n\nString name = draw(List.of(\"Ana\", \"Ben\", \"Cleo\"), 2);   // T = String\nInteger ticket = draw(List.of(101, 205, 317), 3);       // T = Integer\n\nSystem.out.println(name);     // Ben\nSystem.out.println(ticket);   // 317\n// int n = draw(List.of(\"Ana\"), 1);   // compile error: a String comes out",
+        "why": "The return type is `T`, the same type as the drum's slips. A drum of names gives back a `String` and a drum of numbers an `Integer`, with no casting."
+      }
+    ],
     "context": [
       {
         "term": "Reading a generic method header",
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Without the bound, `item.compareTo(best)` won't compile — a plain `T` only has `Object`'s methods.",
+    "examples": [
+      {
+        "title": "The thermostat limits",
+        "scenario": "A thermostat **won't go below 16 or above 25**. Whatever you dial in, it settles **inside the limits**, which only works because values can be **compared**.",
+        "code": "static <T extends Comparable<T>> T clamp(T dialled, T min, T max) {\n    if (dialled.compareTo(min) < 0) return min;    // too cold: settle at 16\n    if (dialled.compareTo(max) > 0) return max;    // too hot: settle at 25\n    return dialled;\n}\n\nSystem.out.println(clamp(30, 16, 25));       // 25\nSystem.out.println(clamp(14.5, 16.0, 25.0)); // 16.0\nSystem.out.println(clamp(20, 16, 25));       // 20\nSystem.out.println(clamp(\"q\", \"b\", \"m\"));    // m   (Strings compare too)",
+        "why": "`T extends Comparable<T>` means \"anything that can be compared\", so `compareTo` is allowed inside. Numbers and strings both qualify; a type with no ordering wouldn't compile."
+      },
+      {
+        "title": "Coats need a ticket",
+        "scenario": "The cloakroom accepts **any coat**, as long as it comes with a **numbered ticket**. The number is how coats are **hung up and found** again.",
+        "code": "interface Ticketed { int ticket(); }\n\nrecord Raincoat(int ticket) implements Ticketed { }\nrecord Parka(int ticket) implements Ticketed { }\n\nclass Cloakroom<T extends Ticketed> {          // only coats with a ticket\n    private final Map<Integer, T> hooks = new HashMap<>();\n    void hang(T coat) { hooks.put(coat.ticket(), coat); }   // allowed: T has ticket()\n    T fetch(int ticket) { return hooks.get(ticket); }\n}\n\nCloakroom<Raincoat> cloakroom = new Cloakroom<>();\ncloakroom.hang(new Raincoat(17));\nSystem.out.println(cloakroom.fetch(17));       // Raincoat[ticket=17]\n// new Cloakroom<String>();                    // compile error: no ticket",
+        "why": "The bound `T extends Ticketed` is the cloakroom's rule. It lets `hang` call `coat.ticket()`, and it refuses a type like `String` that has no ticket."
+      },
+      {
+        "title": "Hiring a lifeguard",
+        "scenario": "A lifeguard must be able to **swim** **and** give **first aid**. A strong swimmer with no first aid, or a nurse who can't swim, doesn't get the job.",
+        "code": "interface Swimmer { String swim(); }\ninterface FirstAider { String treat(); }\n\nrecord Lifeguard(String name) implements Swimmer, FirstAider {\n    public String swim() { return name + \" swims out\"; }\n    public String treat() { return name + \" gives first aid\"; }\n}\n\nstatic <T extends Swimmer & FirstAider> void rescue(T guard) {   // both skills\n    System.out.println(guard.swim());\n    System.out.println(guard.treat());\n}\n\nrescue(new Lifeguard(\"Ana\"));\n// Ana swims out\n// Ana gives first aid",
+        "why": "`&` joins two bounds: `T` must be a `Swimmer` and a `FirstAider`. That's why `rescue` can call both methods, and why a plain swimmer would be refused."
+      }
+    ],
     "context": [
       {
         "term": "Bound (`extends`)",
@@ -365,6 +425,26 @@
       }
     ],
     "watchOut": "`Integer` is a `Number`, but `List<Integer>` is not a `List<Number>` — generics are invariant.",
+    "examples": [
+      {
+        "title": "The postman empties any sack",
+        "scenario": "The postman **delivers from any sack**, letters or parcels, because he only **takes things out**. He **never puts anything into** your sack.",
+        "code": "class Mail { final String to; Mail(String to) { this.to = to; } }\nclass Letter extends Mail { Letter(String to) { super(to); } }\nclass Parcel extends Mail { Parcel(String to) { super(to); } }\n\nstatic void deliver(List<? extends Mail> sack) {     // a producer: only take out\n    for (Mail m : sack) System.out.println(\"Delivered to \" + m.to);\n    // sack.add(new Letter(\"Ana\"));   // compile error: might be a parcel sack\n}\n\ndeliver(List.of(new Letter(\"Ana\")));     // Delivered to Ana\ndeliver(List.of(new Parcel(\"Ben\")));     // Delivered to Ben",
+        "why": "`? extends Mail` accepts a sack of letters or a sack of parcels, and everything taken out is `Mail`. Adding is refused, since the compiler can't know which sack it is."
+      },
+      {
+        "title": "Posting into any postbox",
+        "scenario": "To post a **letter**, any box that **accepts letters** will do: the **\"letters\" slot** or the **\"all mail\" slot**. You only **put things in**.",
+        "code": "class Mail { }\nclass Letter extends Mail { }\n\nstatic void post(List<? super Letter> box) {   // a consumer: only put in\n    box.add(new Letter());\n    Object out = box.get(0);                   // reading gives just Object\n}\n\nList<Letter> lettersSlot = new ArrayList<>();\nList<Mail> allMailSlot = new ArrayList<>();\npost(lettersSlot);                             // fine\npost(allMailSlot);                             // fine: Mail accepts letters\nSystem.out.println(lettersSlot.size() + \" \" + allMailSlot.size());   // 1 1",
+        "why": "`? super Letter` means \"a box for letters or anything more general\", so adding a `Letter` is always safe. That's PECS: the box consumes, so it uses `super`."
+      },
+      {
+        "title": "Apples only, not any fruit",
+        "scenario": "A box marked **\"apples only\"** can't be treated as a box marked **\"any fruit\"**: someone would put a **banana** in it.",
+        "code": "class Fruit { }\nclass Apple extends Fruit { }\nclass Banana extends Fruit { }\n\nList<Apple> applesOnly = new ArrayList<>(List.of(new Apple()));\n\n// List<Fruit> anyFruit = applesOnly;     // compile error: generics are invariant\n// If it were allowed:\n//   anyFruit.add(new Banana());          // a banana in the apples box\n//   Apple a = applesOnly.get(1);         // ClassCastException\n\nList<? extends Fruit> lookInside = applesOnly;   // reading is fine\nFruit f = lookInside.get(0);\n// lookInside.add(new Banana());          // compile error: no adding",
+        "why": "An `Apple` is a `Fruit`, but `List<Apple>` is not a `List<Fruit>`, or a banana could get in. `List<? extends Fruit>` lets you look inside safely, read-only."
+      }
+    ],
     "context": [
       {
         "term": "Wildcard `?`",
@@ -452,6 +532,26 @@
       }
     ],
     "watchOut": "`obj instanceof List<String>` on an `Object` won't compile — the running program can't see `<String>`. Check `List<?>` instead.",
+    "examples": [
+      {
+        "title": "The box label says only \"box\"",
+        "scenario": "A courier's parcel label says only **\"box\"**, not what's inside. To unpack it properly, you attach a **separate note**: **\"contains orders\"**.",
+        "code": "String json = \"[{\\\"id\\\":7},{\\\"id\\\":8}]\";\n\n// The label alone: List.class can't say \"of Orders\" (erased)\nList<?> plain = mapper.readValue(json, List.class);\nSystem.out.println(plain.get(0).getClass().getSimpleName());   // LinkedHashMap\n\n// The note: a TypeReference keeps List<Order> for the library to read\nList<Order> orders = mapper.readValue(json, new TypeReference<List<Order>>() { });\nSystem.out.println(orders.get(0).id());   // 7",
+        "why": "After erasure, `List.class` is just \"box\", so Jackson builds maps. The anonymous `TypeReference` subclass is the note that records `List<Order>` where the running program can read it."
+      },
+      {
+        "title": "A recipe card for the bakery",
+        "scenario": "You can't ask a bakery to **\"bake one of whatever\"**. They need the **recipe card handed over** before they can make anything.",
+        "code": "class Bread { public String toString() { return \"Bread\"; } }\nclass Bagel { public String toString() { return \"Bagel\"; } }\n\nstatic <T> T bakeOneOf(Supplier<T> recipeCard) {\n    // T loaf = new T();       // compile error: T is erased, no recipe\n    return recipeCard.get();   // follow the card you were handed\n}\n\nSystem.out.println(bakeOneOf(Bread::new));   // Bread\nSystem.out.println(bakeOneOf(Bagel::new));   // Bagel",
+        "why": "At runtime `T` is erased, so `new T()` has nothing to build from. The `Supplier<T>` is the recipe card: the caller hands over a real constructor (`Bread::new`) to follow."
+      },
+      {
+        "title": "Same house number",
+        "scenario": "Two shops on one street share the **same house number**. Once the **shop names are rubbed off** the signs, the post can't tell them apart.",
+        "code": "class Letter { }\nclass Parcel { }\n\nclass PostOffice {\n    void deliver(List<Letter> sack) { }\n    void deliver(List<Parcel> sack) { }\n    // compile error: name clash: deliver(List<Parcel>) and deliver(List<Letter>)\n    //                have the same erasure\n}\n\n// Fix: give them different names\nclass Depot {\n    void deliverLetters(List<Letter> sack) { }\n    void deliverParcels(List<Parcel> sack) { }\n}",
+        "why": "Erasure rubs the `<Letter>` and `<Parcel>` off, leaving two `deliver(List)` methods at one address. Different method names keep them apart."
+      }
+    ],
     "context": [
       {
         "term": "Type erasure",
@@ -544,6 +644,26 @@
       }
     ],
     "watchOut": "With raw types the crash happens far from the bug: the bad `add` succeeds, and the failure comes later.",
+    "examples": [
+      {
+        "title": "The unlabelled jar",
+        "scenario": "Someone fills an **unlabelled jar** in the kitchen with **salt**. Nobody notices **until a guest puts it in their coffee**, long after the mistake.",
+        "code": "record Sugar() { }\nrecord Salt() { }\n\nList jar = new ArrayList();          // no label: a raw type (warning only)\njar.add(new Sugar());\njar.add(new Salt());                 // the mistake: nothing stops it\n\nList<Sugar> sugarJar = jar;          // unchecked warning\nSugar spoonful = sugarJar.get(1);    // the guest's coffee:\n// ClassCastException: class Salt cannot be cast to class Sugar",
+        "why": "The raw `List` is the jar with no label, so the compiler can't stop the salt. The crash only comes later, at the spoonful, far from the line that caused it."
+      },
+      {
+        "title": "A rack for any coat",
+        "scenario": "A rack labelled **\"any coat\"** sounds like it takes a **rail of raincoats**, but the label says **\"coats of type Object\"**, and that's a different rail.",
+        "code": "static void hangAll(List<Object> rack) { }     // \"a rail of Objects\"\nstatic void showAll(List<?> rack) {            // \"a rail of anything\"\n    for (Object coat : rack) System.out.println(coat);\n}\n\nList<String> raincoats = List.of(\"yellow mac\", \"green mac\");\n\n// hangAll(raincoats);   // compile error: List<String> is not List<Object>\nshowAll(raincoats);\n// yellow mac\n// green mac",
+        "why": "`List<Object>` is a specific rail and won't take a `List<String>`. `List<?>` really means \"a list of anything\", so the raincoats fit."
+      },
+      {
+        "title": "One noticeboard per building",
+        "scenario": "The building has **one shared noticeboard**. It can't be \"the fruit board\" for one flat and \"the tools board\" for another, because there's **only one board**.",
+        "code": "class Flat<T> {\n    private T storage;                          // each flat: its own type, fine\n    // private static T noticeboard;            // compile error: non-static type\n    //                                          //   variable T in a static context\n    private static String noticeboard = \"Bins out Tuesday\";   // one for everyone\n\n    static String readBoard() { return noticeboard; }\n}\n\nFlat<String> fruitFlat = new Flat<>();\nFlat<Integer> toolFlat = new Flat<>();\nSystem.out.println(Flat.readBoard());   // Bins out Tuesday (the same board for both)",
+        "why": "A static field is the one noticeboard shared by every `Flat<T>`, whatever `T` is. It can't have type `T`, because `T` differs from flat to flat."
+      }
+    ],
     "context": [
       {
         "term": "Raw type",

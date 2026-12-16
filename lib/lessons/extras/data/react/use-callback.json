@@ -130,6 +130,26 @@
         "explain": "With no dependency array, `useCallback` gives you the new function every render — it never memoizes. The array (`[]` here) tells it when it's allowed to change."
       }
     ],
+    "examples": [
+      {
+        "title": "The laminated Wi-Fi card",
+        "scenario": "A café keeps **the same laminated Wi-Fi card** on each table, and only prints a **new card** when the **password changes**.",
+        "code": "// What React does for you: reuse the card unless the deps changed\nlet saved = null;\nfunction keepCard(fn, deps) {\n  if (saved && deps.every((d, i) => d === saved.deps[i])) return saved.fn;\n  saved = { fn, deps };\n  return fn;\n}\nfunction render(password) {\n  return keepCard(() => \"Wi-Fi password: \" + password, [password]);\n}\n\nconst monday = render(\"cafe123\");\nconst tuesday = render(\"cafe123\");\nconst wednesday = render(\"latte456\");\nconsole.log(monday === tuesday);   // true — same card\nconsole.log(tuesday === wednesday); // false — new password, new card",
+        "why": "Each `render` call is a render and `password` is the dependency. While it's unchanged you get back the very same function — exactly what `useCallback` does."
+      },
+      {
+        "title": "New waiter or same waiter",
+        "scenario": "One waiter **introduces himself afresh** every time you look up. Another is **the same waiter** all evening. Only one of them is really \"the same person\".",
+        "code": "function App() {\n  const [refills, setRefills] = useState(0);\n  const newWaiter = () => \"Hi, I'm new\";                 // a new function every render\n  const sameWaiter = useCallback(() => \"Still me\", []);  // the same function every render\n  const last = useRef({});\n  const report = \"new waiter same? \" + (last.current.a === newWaiter) +\n    \" / same waiter same? \" + (last.current.b === sameWaiter);\n  useEffect(() => { last.current = { a: newWaiter, b: sameWaiter }; });\n  return (<>\n    <button onClick={() => setRefills(r => r + 1)}>Refill water ({refills})</button>\n    <p>{report}</p>\n  </>);\n}\n// After a click: new waiter same? false / same waiter same? true",
+        "why": "Each refill re-renders `App`. The plain arrow is recreated, so it's never equal to last time; the `useCallback` one is the same function every render."
+      },
+      {
+        "title": "Starting a new coffee",
+        "scenario": "The barista only **starts a new coffee** when your **order card** changes — not every time you **chat at the counter**.",
+        "code": "function App() {\n  const [sugar, setSugar] = useState(1);\n  const [, setChat] = useState(0);\n  const makeCoffee = useCallback(() => \"Coffee with \" + sugar + \" sugar\", [sugar]); // the order card\n\n  useEffect(() => {\n    console.log(\"Barista starts: \" + makeCoffee());\n  }, [makeCoffee]); // runs when the order card changes\n\n  return (<>\n    <button onClick={() => setChat(c => c + 1)}>Chat at the counter</button>\n    <button onClick={() => setSugar(s => s + 1)}>Extra sugar</button>\n  </>);\n}\n// Chatting logs nothing; \"Extra sugar\" logs the new coffee",
+        "why": "The order card is `makeCoffee`. Chatting re-renders but keeps the same function, so the effect skips; changing `sugar` gives a new function, so it runs."
+      }
+    ],
     "context": [
       {
         "term": "`React.memo`",
@@ -252,6 +272,26 @@
       }
     ],
     "watchOut": "Leaving a value out of the list doesn't cause an error. The function just quietly keeps using an old value.",
+    "examples": [
+      {
+        "title": "A note you never rewrote",
+        "scenario": "You give your partner a **sticky note**: \"buy apples\". Later you change your mind to pears — but **never rewrite the note**, so they still buy **apples**.",
+        "code": "function App() {\n  const [fruit, setFruit] = useState(\"apples\");\n\n  const sendShopper = useCallback(() => {\n    console.log(\"Shopper buys: \" + fruit);\n  }, []); // ✗ fruit left out: the note is never rewritten\n\n  return (<>\n    <input value={fruit} onChange={e => setFruit(e.target.value)} />\n    <button onClick={sendShopper}>Send shopper</button>\n  </>);\n}\n// Type \"pears\", click: still logs \"Shopper buys: apples\"",
+        "why": "The note is the function `useCallback` keeps. With `[]`, it's made once, in the first render, so it remembers `fruit` as \"apples\" forever."
+      },
+      {
+        "title": "Rewriting the note",
+        "scenario": "This time you **rewrite the note** whenever the shopping list changes. The shopper always buys **what's on the list now**.",
+        "code": "function App() {\n  const [fruit, setFruit] = useState(\"apples\");\n\n  const sendShopper = useCallback(() => {\n    console.log(\"Shopper buys: \" + fruit);\n  }, [fruit]); // ✓ a new note whenever fruit changes\n\n  return (<>\n    <input value={fruit} onChange={e => setFruit(e.target.value)} />\n    <button onClick={sendShopper}>Send shopper</button>\n  </>);\n}\n// Type \"pears\", click: logs \"Shopper buys: pears\"",
+        "why": "Listing `fruit` makes `useCallback` create a new function when it changes, so the shopper reads the current value. No error warns you if you forget."
+      },
+      {
+        "title": "A taxi booking slip",
+        "scenario": "A taxi booking slip needs the **destination** and **who to call**. Both are written on it, so changing either one means a **fresh slip**.",
+        "code": "function BookTaxi({ address, onBook }) {\n  // both values are used inside, so both are listed\n  const book = useCallback(() => onBook(address), [address, onBook]);\n  return <button onClick={book}>Book taxi to {address}</button>;\n}\n\nfunction App() {\n  const [address, setAddress] = useState(\"Station\");\n  const [booked, setBooked] = useState(\"\");\n  const onBook = useCallback(a => setBooked(\"Taxi booked to \" + a), []);\n  return (<>\n    <button onClick={() => setAddress(a => a === \"Station\" ? \"Airport\" : \"Station\")}>Change destination</button>\n    <BookTaxi address={address} onBook={onBook} />\n    <p>{booked}</p>\n  </>);\n}",
+        "why": "The slip is `book`; `address` and `onBook` are what's written on it. Listing both means a new `book` whenever either changes, so it never goes stale."
+      }
+    ],
     "context": [
       {
         "term": "Stale value",
@@ -366,6 +406,26 @@
         "hint": "`fetchUser` doesn't use `tick`, but it's in the array — so a new tick means a new function.",
         "solution": "function Profile({ userId }) {\n  const [tick, setTick] = useState(0);\n  const fetchUser = useCallback(() => console.log(\"fetch user\", userId), [userId]);\n  useEffect(() => { fetchUser(); }, [fetchUser]);\n  useEffect(() => { setTick(1); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() { return <Profile userId={1} />; }",
         "explain": "An unchanged dependency gives back the same function, so the effect stays put. Listing a value the function doesn't use makes it change (and refetch) for no reason."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A letter for each new guest",
+        "scenario": "The hotel **prints a welcome letter** only when a **different guest** checks in — not every time the **lobby music** changes.",
+        "code": "function WelcomeDesk({ guest }) {\n  const printLetter = useCallback(() => {\n    console.log(\"Printing a letter for \" + guest);\n  }, [guest]);                                       // new function only for a new guest\n  useEffect(() => { printLetter(); }, [printLetter]); // re-runs only when printLetter changes\n  return <p>At the desk: {guest}</p>;\n}\nfunction App() {\n  const [guest, setGuest] = useState(\"Ana\");\n  const [song, setSong] = useState(1);\n  return (<>\n    <button onClick={() => setSong(s => s + 1)}>Next lobby song ({song})</button>\n    <button onClick={() => setGuest(g => g === \"Ana\" ? \"Ben\" : \"Ana\")}>Next guest</button>\n    <WelcomeDesk guest={guest} />\n  </>);\n}",
+        "why": "A new song re-renders but `guest` is the same, so `printLetter` is too and the effect skips. A new guest makes a new `printLetter`, so the effect prints."
+      },
+      {
+        "title": "Cutting a key for a code",
+        "scenario": "A key cutter hands back **the same key** for the same lock code, and **cuts a new one** only when the code changes.",
+        "code": "let last = { code: null, key: null }; // remembers only the last one, like React\n\nfunction getKey(code) {\n  if (code !== last.code) last = { code, key: () => \"opens lock \" + code }; // cut a new key\n  return last.key;\n}\n\nconst k1 = getKey(1234);\nconst k2 = getKey(1234);\nconst k3 = getKey(9999);\nconsole.log(k1 === k2); // true  — same code, same key\nconsole.log(k2 === k3); // false — code changed, new key\nconsole.log(k3());      // opens lock 9999",
+        "why": "The lock code is the dependency and the key is the function. Same code returns the same function; a changed code returns a new one."
+      },
+      {
+        "title": "Retuning the radio",
+        "scenario": "Turning up the **volume** doesn't retune the radio. Only **changing the station** makes it leave one and tune in to the other.",
+        "code": "function Radio({ station }) {\n  const tuneIn = useCallback(() => console.log(\"Tuning in to \" + station), [station]);\n  useEffect(() => { tuneIn(); return () => console.log(\"Leaving \" + station); }, [tuneIn]);\n  return <p>Playing {station}</p>;\n}\n\nfunction App() {\n  const [station, setStation] = useState(\"Jazz FM\");\n  const [volume, setVolume] = useState(5);\n  return (<>\n    <button onClick={() => setVolume(v => v + 1)}>Volume + ({volume})</button>\n    <button onClick={() => setStation(s => s === \"Jazz FM\" ? \"Rock FM\" : \"Jazz FM\")}>Change station</button>\n    <Radio station={station} />\n  </>);\n}\n// Volume +: no logs. Change station: Leaving Jazz FM → Tuning in to Rock FM",
+        "why": "Volume re-renders `Radio` but `station`, and so `tuneIn`, stay the same, so the effect is left alone. A new station is a new `tuneIn`: cleanup, then effect."
       }
     ],
     "context": [
@@ -488,6 +548,26 @@
       }
     ],
     "watchOut": "Without `React.memo` on the child, `useCallback` only helps when the function is listed in a `useEffect` dependency array.",
+    "examples": [
+      {
+        "title": "Same pen, signs anyway",
+        "scenario": "Reception hands the guest **the same pen** every time — but this guest **re-signs the book** whenever reception does anything, pen or no pen.",
+        "code": "function Guest({ onSign }) {                     // no memo: never compares props\n  console.log(\"Guest re-signs\");\n  return <button onClick={onSign}>Sign</button>;\n}\n\nfunction App() {\n  const [bell, setBell] = useState(0);\n  const handleSign = useCallback(() => console.log(\"signed\"), []); // the same pen\n  return (<>\n    <button onClick={() => setBell(b => b + 1)}>Ring reception bell ({bell})</button>\n    <Guest onSign={handleSign} />\n  </>);\n}\n// Every bell logs \"Guest re-signs\" — useCallback alone changed nothing",
+        "why": "The pen is the stable `handleSign`. But `Guest` isn't wrapped in `memo`, so React never checks its props; it re-renders whenever `App` does."
+      },
+      {
+        "title": "Same pen, guest stays put",
+        "scenario": "Now the guest only re-signs if **something they were handed changed**. It's the same pen, so they **stay put**.",
+        "code": "const Guest = memo(function Guest({ onSign }) {  // memo: compares props first\n  console.log(\"Guest re-signs\");\n  return <button onClick={onSign}>Sign</button>;\n});\n\nfunction App() {\n  const [bell, setBell] = useState(0);\n  const handleSign = useCallback(() => console.log(\"signed\"), []); // the same pen\n  return (<>\n    <button onClick={() => setBell(b => b + 1)}>Ring reception bell ({bell})</button>\n    <Guest onSign={handleSign} />\n  </>);\n}\n// \"Guest re-signs\" only once, on load — bells no longer disturb them",
+        "why": "`memo` makes the guest check what they were handed; `useCallback` keeps it the same pen. Together, `Guest` skips every re-render."
+      },
+      {
+        "title": "A brand-new pen each time",
+        "scenario": "This guest **does check** the pen — but reception hands over a **brand-new pen** every time, so they re-sign anyway.",
+        "code": "const Guest = memo(function Guest({ onSign }) {  // memo: compares props first\n  console.log(\"Guest re-signs\");\n  return <button onClick={onSign}>Sign</button>;\n});\n\nfunction App() {\n  const [bell, setBell] = useState(0);\n  const handleSign = () => console.log(\"signed\"); // a brand-new pen each render\n  return (<>\n    <button onClick={() => setBell(b => b + 1)}>Ring reception bell ({bell})</button>\n    <Guest onSign={handleSign} />\n  </>);\n}\n// Every bell logs \"Guest re-signs\" — memo sees a new function",
+        "why": "`memo` compares, but the plain arrow `handleSign` is a new function every render, so the prop always looks changed. You need both halves."
+      }
+    ],
     "context": [
       {
         "term": "Why you need both",
@@ -601,6 +681,26 @@
         "hint": "The calculation uses two values. Are both in the dependency array?",
         "solution": "function App() {\n  const [price] = useState(10);\n  const [qty, setQty] = useState(1);\n  const total = useMemo(() => price * qty, [price, qty]);\n  console.log(\"total:\", total);\n  useEffect(() => { setQty(2); }, []);\n  return <p>{total}</p>;\n}",
         "explain": "`useMemo`'s array works like `useEffect`'s: leave out `qty` and the cached total never updates when it changes."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The librarian's shortlist",
+        "scenario": "A librarian searches the shelves for your topic **once**, then hands you the shortlist. You **chatting about the weather** doesn't make her search again.",
+        "code": "const books = [\"React Basics\", \"Cooking 101\", \"React Hooks\", \"Gardening\"];\n\nfunction App() {\n  const [topic, setTopic] = useState(\"React\");\n  const [chat, setChat] = useState(\"\");\n  const shortlist = useMemo(() => {\n    console.log(\"Searching the shelves for \" + topic); // the slow part\n    return books.filter(b => b.includes(topic));\n  }, [topic]); // search again only when the topic changes\n  return (<>\n    <input value={topic} onChange={e => setTopic(e.target.value)} placeholder=\"Topic\" />\n    <input value={chat} onChange={e => setChat(e.target.value)} placeholder=\"Chat about the weather\" />\n    <p>{shortlist.join(\", \") || \"Nothing found\"}</p>\n  </>);\n}",
+        "why": "The search is the `filter` inside `useMemo`. Typing in the chat box re-renders, but `topic` is unchanged, so React reuses the saved shortlist."
+      },
+      {
+        "title": "Reprinting the seating plan",
+        "scenario": "A wedding planner reprints the **seating plan** only when a **guest changes** — not every time the band starts a new song.",
+        "code": "const SeatingPlan = memo(function SeatingPlan({ plan }) {\n  console.log(\"Reading a new seating plan\");\n  return <p>Top table: {plan.topTable}</p>;\n});\n\nfunction App() {\n  const [guest, setGuest] = useState(\"Ana\");\n  const [song, setSong] = useState(1);\n  const plan = useMemo(() => ({ topTable: guest }), [guest]); // same plan until guest changes\n  return (<>\n    <button onClick={() => setSong(s => s + 1)}>Next song ({song})</button>\n    <button onClick={() => setGuest(g => g === \"Ana\" ? \"Ben\" : \"Ana\")}>Swap guest</button>\n    <SeatingPlan plan={plan} />\n  </>);\n}\n// New songs log nothing; swapping the guest logs once",
+        "why": "The plan is an object prop. `useMemo` keeps the same `plan` until `guest` changes, so `memo` on `SeatingPlan` can skip the song re-renders."
+      },
+      {
+        "title": "VAT on a sticky note",
+        "scenario": "A market stall owner works out the **VAT once per price**, writes it on a **sticky note**, and just reads the note until the **price changes**.",
+        "code": "let note = { price: null, vat: null }; // the last answer, kept like React does\nlet sums = 0;\n\nfunction vatFor(price) {\n  if (price !== note.price) {           // dependency changed?\n    sums++;                             // do the work again\n    note = { price, vat: price * 0.2 };\n  }\n  return note.vat;                      // otherwise read the note\n}\n\nvatFor(100); vatFor(100); vatFor(100); vatFor(250);\nconsole.log(note.vat, sums); // 50 2 — four questions, only two sums",
+        "why": "The sticky note is `useMemo`'s saved value and `price` its dependency. The sum runs only when `price` changes; `useCallback` works the same way, saving a function."
       }
     ],
     "context": [

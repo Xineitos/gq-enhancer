@@ -90,6 +90,26 @@
         "why": "`$0` is the script name. `$1` is the first argument, `$#` the count and `$?` the last exit code."
       }
     ],
+    "examples": [
+      {
+        "title": "The name sticker",
+        "scenario": "At a party you write the guest's **name on a sticker** once, then everyone just reads the sticker. Change the sticker and every greeting changes with it.",
+        "code": "#!/bin/bash\n# Write the sticker once (no spaces around =)\nGUEST=\"Ana\"\nTABLE=7\necho \"Welcome, ${GUEST}! You're at table ${TABLE}.\"\necho \"${GUEST}'s coat is in locker ${TABLE}\"\n# Welcome, Ana! You're at table 7.\n# Ana's coat is in locker 7",
+        "why": "The sticker is the variable: set it with `GUEST=\"Ana\"`, read it with `${GUEST}`. The braces mark exactly where the name ends inside a longer string."
+      },
+      {
+        "title": "The waiter's order slip",
+        "scenario": "You tell the waiter \"**pizza, large**\". They write the **first thing** and **second thing** on the slip, count **how many things** you asked for, and sign it with **their own name**.",
+        "code": "#!/bin/bash\n# order.sh: the waiter reads your order off the slip\necho \"Dish: $1\"                      # the first thing you said\necho \"Size: $2\"                      # the second thing\necho \"You asked for $# things: $@\"   # how many, and all of them\necho \"Taken by: $0\"                  # the waiter's own name\n# ./order.sh pizza large\n# Dish: pizza\n# Size: large\n# You asked for 2 things: pizza large\n# Taken by: ./order.sh",
+        "why": "What you say is the script's arguments: `$1` and `$2` by position, `$#` counts them, `$@` is all of them, and `$0` is the script's own name."
+      },
+      {
+        "title": "The recipe card",
+        "scenario": "The top line of a recipe card says **which appliance** to use. Before anyone can follow it, the card has to be **marked \"ready to use\"**.",
+        "code": "#!/bin/bash\n# ↑ the top of the card: \"run this with bash\"\necho \"Preheat to 180, bake 25 minutes\"\n\n# In the terminal:\n#   ./bake.sh\n#   bash: ./bake.sh: Permission denied    ← not marked ready yet\n#   chmod +x bake.sh                      # mark it ready to use\n#   ./bake.sh\n#   Preheat to 180, bake 25 minutes",
+        "why": "The appliance line is the shebang `#!/bin/bash`, which picks the shell. \"Ready to use\" is the executable bit that `chmod +x` sets."
+      }
+    ],
     "context": [
       {
         "term": "Shebang (`#!`)",
@@ -180,6 +200,26 @@
         "why": "`$( )` runs the command and puts its output in place. The exit code would be in `$?` instead."
       }
     ],
+    "examples": [
+      {
+        "title": "Ordering a birthday cake",
+        "scenario": "You ask the bakery for a \"**birthday cake**\". If you mumble it as **two separate words**, staff hear two orders: a \"birthday\" and a \"cake\". Say it **as one phrase** and you get one cake.",
+        "code": "ORDER=\"birthday cake\"\nfor item in $ORDER; do echo \"Order: $item\"; done     # unquoted: split in two\n# Order: birthday\n# Order: cake\nfor item in \"$ORDER\"; do echo \"Order: $item\"; done   # quoted: one order\n# Order: birthday cake",
+        "why": "Mumbling is the unquoted `$ORDER`: the shell splits it at the space. Double quotes keep \"birthday cake\" as one word, which is why variables should always be quoted."
+      },
+      {
+        "title": "The sign-writer",
+        "scenario": "You hand a sign-writer a note: \"Coffee: **$PRICE**\". One sign-writer **fills in today's price**; another paints **exactly what's written**, dollar sign and all.",
+        "code": "PRICE=\"4.50\"\necho \"Coffee: $PRICE\"     # fill in today's price\n# Coffee: 4.50\necho 'Coffee: $PRICE'     # paint exactly what's written\n# Coffee: $PRICE",
+        "why": "The first sign-writer is double quotes: variables are filled in. The second is single quotes: everything is kept literally, so `$PRICE` stays as typed."
+      },
+      {
+        "title": "Asking the kitchen",
+        "scenario": "Before writing the specials board, you **ask the kitchen** \"how many soups sold?\" and chalk **their answer** onto the board.",
+        "code": "printf \"soup\\npie\\nsoup\\n\" > orders.txt\n# Ask the kitchen, and write its answer on the board\nSOUPS=$(grep -c soup orders.txt)\nTODAY=$(date +%A)\necho \"$TODAY: $SOUPS soups sold\"\n# Tuesday: 2 soups sold      (the day is whenever you run it)",
+        "why": "Asking the kitchen is `$(...)`: it runs the command and drops its output in place, so `SOUPS` holds the count `grep -c` printed."
+      }
+    ],
     "context": [
       {
         "term": "Word splitting",
@@ -258,6 +298,26 @@
         ],
         "correct": 1,
         "why": "`exit N` ends the script with that code, and any non-zero code means failure. `exit 0` would report success."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reporting back from an errand",
+        "scenario": "Every errand ends with a quick report: **thumbs up** if it went fine, or a **problem number** saying what went wrong.",
+        "code": "mkdir pantry\necho $?        # 0 → done: thumbs up\nmkdir pantry\n# mkdir: cannot create directory 'pantry': File exists\necho $?        # 1 → something went wrong",
+        "why": "The report is the exit code: 0 means success, anything else is failure. `$?` holds the report from the command that just ran."
+      },
+      {
+        "title": "Checking the fridge first",
+        "scenario": "Before baking, you check that you were told **how many guests** and that there are **eggs in the fridge**. If not, you **stop and say why**. Big party? Two cakes.",
+        "code": "#!/bin/bash\n# bake.sh <guests>\nif [ -z \"$1\" ]; then                     # nobody said how many guests\n    echo \"Usage: $0 <guests>\" >&2; exit 1\nfi\nif [ ! -f fridge/eggs ]; then            # no eggs in the fridge?\n    echo \"No eggs, can't bake\" >&2; exit 1\nfi\nif [ \"$1\" -gt 8 ]; then                  # numbers compare with -gt\n    echo \"Baking two cakes\"\nelse\n    echo \"Baking one cake\"\nfi\n# ./bake.sh 10   →  Baking two cakes",
+        "why": "`-z` checks the guest count is missing, `-f` checks the eggs file exists, and `-gt` compares numbers. `exit 1` stops early and tells the caller it failed."
+      },
+      {
+        "title": "The doorman's list",
+        "scenario": "The doorman **checks the guest list**, then either **lets you in** or says **sorry**. He only cares about one thing: was your name found?",
+        "code": "printf \"Ana\\nBen\\n\" > guestlist.txt\n# The doorman runs a check; \"if\" only looks at its thumbs up or down\nif grep -q \"^Cy$\" guestlist.txt; then\n    echo \"Come in, Cy\"\nelse\n    echo \"Sorry, not on the list\"\nfi\n# Sorry, not on the list",
+        "why": "The check is `grep -q`, which prints nothing and just exits 0 (found) or 1 (not found). `if` runs it and picks a branch from that exit code."
       }
     ],
     "context": [
@@ -344,6 +404,26 @@
         ],
         "correct": 1,
         "why": "`local` makes a separate `count` that exists only inside `f`. The outer `count` stays 1."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Watering the plants",
+        "scenario": "Every evening you walk past **each plant in turn** (the fern, the cactus, the basil) and **water it**.",
+        "code": "for plant in fern cactus basil; do\n    echo \"Watering the $plant\"       # the same job, once per plant\ndone\n# Watering the fern\n# Watering the cactus\n# Watering the basil\n# Same idea for every log file in a folder:\n# for f in /var/log/app/*.log; do gzip \"$f\"; done",
+        "why": "The plants are the list and `$plant` is the one in front of you. `for` runs the body once per item, whether the list is words or matched files."
+      },
+      {
+        "title": "Knocking at the door",
+        "scenario": "You **knock**, wait, and **knock again**, up to **three times**. As soon as someone opens the door, you stop.",
+        "code": "knocks=0\nanswered=false\nwhile [ \"$answered\" = false ] && [ $knocks -lt 3 ]; do\n    knocks=$((knocks + 1))                 # knock again\n    echo \"Knock $knocks\"\n    [ $knocks -eq 2 ] && answered=true     # someone opens on the 2nd knock\ndone\necho \"Door opened after $knocks knocks\"\n# Knock 1\n# Knock 2\n# Door opened after 2 knocks",
+        "why": "`while` keeps knocking as long as its test passes. `$((knocks + 1))` counts the knocks, and the loop ends once the door opens or three knocks are reached."
+      },
+      {
+        "title": "The tea routine",
+        "scenario": "You have a **tea-making routine**: tell it **whose cup** and **how many sugars**. What happens in the kitchen **stays in the kitchen**.",
+        "code": "make_tea() {\n    local cup=$1                # whose cup: the function's own $1\n    local sugar=${2:-0}         # how many sugars, 0 if not said\n    echo \"Tea for $cup with $sugar sugar(s)\"\n}\nmake_tea Ana 2\nmake_tea Ben\n# Tea for Ana with 2 sugar(s)\n# Tea for Ben with 0 sugar(s)\necho \"cup outside: '$cup'\"\n# cup outside: ''      ← local kept it in the kitchen",
+        "why": "The routine is a function: `$1` and `$2` are its own arguments. `local` keeps `cup` inside it, so nothing leaks out to the rest of the script."
       }
     ],
     "context": [
@@ -437,6 +517,26 @@
       }
     ],
     "watchOut": "Without `set -e`, a script carries on after a failed step — so a deploy can restart the old app and report success even though copying the new JAR failed.",
+    "examples": [
+      {
+        "title": "A sticker with gaps",
+        "scenario": "You write \"**GUEST = Ana**\" on the sticker, with gaps. The host reads \"GUEST\" on its own and **calls out for someone called GUEST**. Nobody answers.",
+        "code": "GUEST = \"Ana\"\n# GUEST: command not found     ← the shell called for someone named GUEST\nGUEST=\"Ana\"                     # no gaps: the sticker is filled in\necho \"$GUEST\"\n# Ana",
+        "why": "The gaps make the shell read `GUEST` as a command with arguments `=` and `Ana`. Without spaces around `=`, it's an assignment."
+      },
+      {
+        "title": "Calling the inspector",
+        "scenario": "The inspector's name is \"**[**\". You call out \"**[1**\" with no gap, so nobody of that name exists and **nobody comes** to check.",
+        "code": "rooms=1\nif [$rooms -eq 1]; then echo \"one room\"; fi\n# [1: command not found          ← \"[1\" isn't the inspector's name\nif [ $rooms -eq 1 ]; then echo \"one room\"; fi\n# one room",
+        "why": "The inspector is the `[` command. It needs a space after it (and before `]`), otherwise the shell glues it to the next word and looks for a command called `[1`."
+      },
+      {
+        "title": "The robot chef",
+        "scenario": "A robot chef **drops the eggs** but keeps following the recipe, then serves an **empty plate** and announces \"Dinner's ready!\". A good chef **stops at the first mistake**.",
+        "code": "#!/bin/bash\nset -euo pipefail                   # stop at the first dropped egg\ncp new-app.jar /opt/app/app.jar     # step 1 fails...\n# cp: cannot stat 'new-app.jar': No such file or directory\nsystemctl restart app               # ...so this never runs\necho \"Deployed!\"                    # and you never get a false \"Deployed!\"",
+        "why": "The robot chef is a script without `set -e`. With `set -euo pipefail` it stops at the failed `cp`, so the old app isn't restarted and reported as deployed."
+      }
+    ],
     "context": [
       {
         "term": "`set -e`, `-u`, `-o pipefail`",

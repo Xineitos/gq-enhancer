@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "`Table.selectRows` fails with an error — M is case-sensitive, so it must be `Table.SelectRows`.",
+    "examples": [
+      {
+        "title": "A recipe card",
+        "scenario": "A **recipe card** lists numbered steps, each working on the result of the one before: wash, chop, season. The last line says what to **serve**.",
+        "code": "let\n    // 1. Get the ingredients\n    Source  = Csv.Document(File.Contents(\"stock.csv\"), [Delimiter = \",\"]),\n    // 2. Wash: use the first row as headers\n    Headers = Table.PromoteHeaders(Source),\n    // 3. Chop: keep only the columns you need\n    Kept    = Table.SelectColumns(Headers, {\"Sku\", \"Store\", \"OnHand\"}),\n    // 4. Season: set the types\n    Typed   = Table.TransformColumnTypes(Kept, {{\"OnHand\", Int64.Type}})\nin\n    // Serve: the final step\n    Typed",
+        "why": "Each named step is a recipe step that uses the previous one's result (`Headers` uses `Source`, and so on). The `in` clause is \"serve\": it returns `Typed`."
+      },
+      {
+        "title": "The order slip names the dish",
+        "scenario": "The waiter brings out **whichever dish the order slip names**, not simply the last thing the kitchen cooked.",
+        "code": "let\n    Source = Excel.Workbook(File.Contents(\"sales.xlsx\"), true),\n    Sales  = Source{[Item = \"Sales\", Kind = \"Sheet\"]}[Data],\n    Kept   = Table.SelectColumns(Sales, {\"Date\", \"Amount\"}),\n    Typed  = Table.TransformColumnTypes(Kept, {{\"Amount\", type number}})\nin\n    // The slip says Kept: Typed is cooked but never served,\n    // so Amount reaches the model as text\n    Kept",
+        "why": "`in` is the order slip: it returns the step it names, not the last one written. Here the typing step exists but is never used."
+      },
+      {
+        "title": "A name read out exactly",
+        "scenario": "At school pickup, the teacher only hands a child over to the name **exactly as written** on the list. \"**amy**\" isn't treated as a near match for \"**Amy**\".",
+        "code": "// The list says \"OrderDate\"\nRecent = Table.SelectRows(Orders, each [orderdate] >= #date(2025, 1, 1))\n// Expression.Error: The field 'orderdate' of the record wasn't found.\n\n// The exact name, capitals and all\nRecent = Table.SelectRows(Orders, each [OrderDate] >= #date(2025, 1, 1))\n// works",
+        "why": "The column name is the name on the list. M is case-sensitive, so `[orderdate]` is a different, missing field: an error, never a near match."
+      }
+    ],
     "context": [
       {
         "term": "`let ... in`",
@@ -186,6 +206,26 @@
         "why": "With folding, the source runs the filter and only the final, filtered result is sent."
       }
     ],
+    "examples": [
+      {
+        "title": "Ordering from the kitchen",
+        "scenario": "In a restaurant you **ask the kitchen** for one cheese sandwich, and only the sandwich comes out. Nobody **carries the whole fridge** to your table so you can make it yourself.",
+        "code": "// Your M steps: the order you give\nFiltered = Table.SelectRows(Orders, each [Country] = \"PT\"),\nKept     = Table.SelectColumns(Filtered, {\"OrderID\", \"Amount\"})\n\n// What folding sends to the kitchen (View Native Query):\n// select [OrderID], [Amount] from [dbo].[Orders] where [Country] = 'PT'\n// → 40,000 rows come back instead of 200 million",
+        "why": "The SQL source is the kitchen. Query folding turns both steps into one native query, so the database does the work and only the result is transferred."
+      },
+      {
+        "title": "A request the shop can't do",
+        "scenario": "You phone a takeaway: \"pizza, no olives, cut in 8\". One request is something the shop **doesn't do**, so from there on they send the plain pizza and **you do the rest at home**.",
+        "detail": "Steps on a 200-million-row SQL table:\n1. Filter to 2026 → folds: the shop does it (30M rows).\n2. Add an index column → **doesn't fold**: the shop can't.\n3. Remove columns → runs in Power BI on all 30M rows.\n4. Group by store → runs in Power BI too.\nEverything after step 2 happens \"at home\", even though steps 3 and 4 could have folded on their own.",
+        "why": "The index column is the request the shop can't do. After the first non-folding step, every later step runs locally on all the data."
+      },
+      {
+        "title": "Reading the order back",
+        "scenario": "Before the waiter leaves, you **read the order back** from their notepad. If it's written down there, the kitchen will make it.",
+        "detail": "Right-click each step in the Applied Steps list:\n| Step | View Native Query |\n|---|---|\n| Source | available |\n| Filtered Rows | available: `... where [Year] = 2026` |\n| Removed Columns | available: `select [OrderID], [Amount] ...` |\n| Added Index | **greyed out** |\n| Grouped Rows | greyed out |\nThe last step with View Native Query available is the last one that folds.",
+        "why": "View Native Query is the notepad. If you can see the SQL for a step, it folds; greyed out means that step and everything after it run locally."
+      }
+    ],
     "context": [
       {
         "term": "Query folding",
@@ -270,6 +310,26 @@
         ],
         "correct": 3,
         "why": "Putting them early lets the source do the work before any step that breaks folding."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Pick the clothes, then iron",
+        "scenario": "Packing for a trip, you first **pick the clothes you'll take**, then **iron just those**, rather than ironing the whole wardrobe first.",
+        "code": "let\n    Source  = Sql.Database(\"sql-prod\", \"SalesDB\"),\n    Orders  = Source{[Schema = \"dbo\", Item = \"Orders\"]}[Data],\n    // Pick the clothes first: these fold into one SQL query\n    Recent  = Table.SelectRows(Orders, each [OrderDate] >= #date(2026, 1, 1)),\n    Kept    = Table.SelectColumns(Recent, {\"OrderID\", \"Amount\"}),\n    // Then iron just those: the index runs locally, on the small result\n    Indexed = Table.AddIndexColumn(Kept, \"Row\", 1, 1)\nin\n    Indexed",
+        "why": "The filter and column steps are picking clothes: they fold and shrink the data at the source. The index column, which breaks folding, comes last."
+      },
+      {
+        "title": "Photocopying the book",
+        "scenario": "You can ask the librarian to find things in a book, until you **photocopy it** and take the copy home. From then on, every question you answer **yourself, page by page**.",
+        "code": "// Photocopy the whole table into memory\nBuffered = Table.Buffer(Orders),\n// Now this filter runs locally, page by page: no folding\nRecent   = Table.SelectRows(Buffered, each [Year] = 2026)\n\n// Better: let the source filter first, then buffer only if you must\nRecent2   = Table.SelectRows(Orders, each [Year] = 2026),\nBuffered2 = Table.Buffer(Recent2)",
+        "why": "`Table.Buffer` is the photocopy: once the data is in memory, later steps can't be sent back to the source. Filter first so the copy is small."
+      },
+      {
+        "title": "Ask the butcher to cut it",
+        "scenario": "Instead of buying a whole side of beef and carving it at home, you **ask the butcher** to cut it the way you want.",
+        "code": "-- At the butcher's: a view on the source does the awkward logic\nCREATE VIEW dbo.vw_OrdersNumbered AS\nSELECT OrderID, CustomerID, Amount,\n       ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS OrderNumber\nFROM dbo.Orders\nWHERE OrderDate >= '2026-01-01';\n-- Power Query just reads dbo.vw_OrdersNumbered: a simple source,\n-- with no folding-breaking step left in M",
+        "why": "The SQL view is the butcher. Numbering each customer's orders would break folding in M; done at the source, Power Query only reads the result."
       }
     ],
     "context": [
@@ -360,6 +420,26 @@
         ],
         "correct": 1,
         "why": "PromoteHeaders turns the first row into the column headers."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The local supplier",
+        "scenario": "A restaurant chain's recipe says \"**use the local supplier**\". The same card works in every branch; only the supplier changes.",
+        "code": "// Parameter ServerName: \"sql-dev\" in Dev, \"sql-prod\" in Prod (the local supplier)\nlet\n    Source = Sql.Database(ServerName, \"SalesDB\"),\n    Orders = Source{[Schema = \"dbo\", Item = \"Orders\"]}[Data]\nin\n    Orders\n// moving to Prod: change ServerName; the query itself never changes",
+        "why": "The query is the recipe card and `ServerName` is the local supplier. A parameter makes one query reusable in every environment."
+      },
+      {
+        "title": "A rubber stamp for each letter",
+        "scenario": "An office makes **one rubber stamp** reading \"Received\", then **presses it on every letter** that arrives, instead of writing it out by hand each time.",
+        "code": "// Make the stamp once: a function that cleans one file\nCleanFile = (file as binary) as table =>\n    Table.PromoteHeaders(Csv.Document(file, [Delimiter = \",\", Encoding = 65001])),\n\n// Press it on every letter: each file in the folder\nFiles    = Folder.Files(\"C:\\exports\"),\nCleaned  = Table.AddColumn(Files, \"Data\", each CleanFile([Content])),\nCombined = Table.Combine(Cleaned[Data])",
+        "why": "`CleanFile` is the stamp: a custom function taking a file as its argument. `Table.AddColumn` presses it on every file, so dozens are cleaned the same way."
+      },
+      {
+        "title": "Tonight's archiving range",
+        "scenario": "A night cleaner gets the same instructions every night, \"**archive the folders in tonight's date range**\", but a different range each time: January, then February.",
+        "code": "// The instructions: always the same filter\nFiltered = Table.SelectRows(Orders,\n    each [ModifiedAt] >= RangeStart and [ModifiedAt] < RangeEnd)\n\n// Tonight's range: Power BI fills in the two parameters for each partition\n// RangeStart = 2026-12-01, RangeEnd = 2027-01-01 → December only\n// older partitions are kept, not refreshed again",
+        "why": "`RangeStart` and `RangeEnd` are tonight's range. Power BI sets them per partition, and filtering a date/time column lets the filter fold."
       }
     ],
     "context": [
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Changing types too early on raw text turns odd values like `N/A` into errors before you've had a chance to clean them.",
+    "examples": [
+      {
+        "title": "One bad egg",
+        "scenario": "Cracking eggs into a bowl, you find **one bad egg**. You note it and **carry on**, instead of throwing the whole cake away.",
+        "code": "// One row's date is \"unknown\": note it (null) and carry on\nSafeDate = Table.AddColumn(Source, \"OrderDateParsed\",\n    each try Date.From([OrderDate]) otherwise null, type nullable date)\n// \"2026-12-01\" → 2026-12-01\n// \"unknown\"    → null   (the refresh keeps going)",
+        "why": "The unparseable date is the bad egg. `try ... otherwise null` gives that row a fallback instead of failing the whole refresh."
+      },
+      {
+        "title": "A crate for the bad eggs",
+        "scenario": "Rather than binning bad eggs, you put them in a **marked crate**, so the supplier can see **how many and which**.",
+        "code": "// Main query: rows without errors go to the model\nGood = Table.RemoveRowsWithErrors(Typed, {\"Amount\"}),\n\n// A second query, \"Orders - Errors\": the marked crate\nErrors = Table.SelectRowsWithErrors(Typed, {\"Amount\"})\n// → 37 rows like Amount = \"N/A\", shown on a report page for the source team",
+        "why": "`Errors` is the crate. Bad rows are kept visible in their own query instead of silently disappearing, so someone can fix them at the source."
+      },
+      {
+        "title": "Two shifts meeting at 14:00",
+        "scenario": "The morning shift counts loaves **from 6:00 to 14:00** and the afternoon shift **from 14:00**. A loaf baked at exactly 14:00 ends up on **both reports**.",
+        "code": "from datetime import datetime as dt\n# Two shifts (refresh partitions): 06:00–14:00 and 14:00–22:00\nshifts = [(dt(2026, 12, 16, 6), dt(2026, 12, 16, 14)),\n          (dt(2026, 12, 16, 14), dt(2026, 12, 16, 22))]\nloaf = dt(2026, 12, 16, 14)   # baked at exactly 14:00\n\nboth_ends = sum(start <= loaf <= end for start, end in shifts)\nhalf_open = sum(start <= loaf < end for start, end in shifts)\nprint(\"counted with >= and <=:\", both_ends)   # counted with >= and <=: 2\nprint(\"counted with >= and <: \", half_open)   # counted with >= and <:  1",
+        "why": "The shifts are incremental-refresh partitions. `>=` on both ends counts the 14:00 row twice; `>=` start and `<` end gives every row exactly one partition."
+      }
+    ],
     "context": [
       {
         "term": "Fallback value",

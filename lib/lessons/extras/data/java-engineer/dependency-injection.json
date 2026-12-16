@@ -100,6 +100,26 @@
         "why": "With DI the class receives what it needs. Building `StripeGateway` inside the constructor ties the class to it, so a fake can't be swapped in."
       }
     ],
+    "examples": [
+      {
+        "title": "The test kitchen",
+        "scenario": "In the **test kitchen**, the chef is **handed practice ingredients** through the back door instead of shopping for them, so the dish comes out the **same every time**.",
+        "code": "interface Pantry { String get(String item); }\n\npublic class Chef {\n    private final Pantry pantry;                 // handed in, never bought\n\n    public Chef(Pantry pantry) { this.pantry = pantry; }\n\n    public String cook() { return \"Omelette with \" + pantry.get(\"eggs\"); }\n}\n\n// Real kitchen: Spring passes the real Pantry bean\n// Test kitchen: you pass practice ingredients yourself\nPantry practice = item -> \"2 test \" + item;\nSystem.out.println(new Chef(practice).cook());   // Omelette with 2 test eggs",
+        "why": "The constructor is the back door: `Chef` cooks with whatever `Pantry` it's handed. A test just calls `new Chef(practice)`, with no Spring needed."
+      },
+      {
+        "title": "Seatbelt before you drive",
+        "scenario": "The car **won't start until the seatbelt is buckled**. You physically can't drive off with something essential missing.",
+        "code": "@Component\npublic class Car {\n    private final Seatbelt seatbelt;     // final: set once, never missing\n    private final Engine engine;\n\n    public Car(Seatbelt seatbelt, Engine engine) {\n        this.seatbelt = seatbelt;\n        this.engine = engine;\n    }\n}\n\nnew Car(engine);    // compile error: no seatbelt\n// In Spring: no Seatbelt bean → the app won't start,\n// instead of a NullPointerException halfway down the motorway",
+        "why": "The constructor is the ignition: a `Car` can't exist without every dependency it lists, so you never get a half-built object with a `null` seatbelt."
+      },
+      {
+        "title": "The job advert for nine roles",
+        "scenario": "A job advert lists **nine unrelated roles** for one person. Written out **in full**, it's obvious the job should be **split up**.",
+        "code": "@Service\npublic class OfficeManager {\n    public OfficeManager(Payroll payroll, Printers printers,\n                         Canteen canteen, Parking parking,\n                         Reception reception, ItDesk itDesk,\n                         Mailroom mailroom, Security security,\n                         Cleaning cleaning) {   // nine dependencies in plain sight\n        ...\n    }\n}\n// The long list says: split this into smaller services.\n// With @Autowired fields, the same nine would hide in the class body.",
+        "why": "Constructor injection writes the whole advert out: every dependency is a parameter. A list this long is the warning sign that `OfficeManager` does too many jobs."
+      }
+    ],
     "context": [
       {
         "term": "`final` field",
@@ -191,6 +211,26 @@
       }
     ],
     "watchOut": "With `@Autowired(required = false)` the setter may never be called — so the field must already hold a working default.",
+    "examples": [
+      {
+        "title": "The optional sat-nav",
+        "scenario": "If a **sat-nav is plugged in**, the car uses it. If not, you still get there with the **paper map in the glovebox**.",
+        "code": "@Component\npublic class Car {\n    private Navigator nav = new PaperMap();      // the map in the glovebox\n\n    @Autowired(required = false)                 // only if a sat-nav is plugged in\n    public void setNavigator(Navigator satNav) {\n        this.nav = satNav;\n    }\n\n    public String route(String to) { return nav.directions(to); }\n}\n// No Navigator bean   → the setter is never called: PaperMap\n// A SatNav bean exists → setNavigator(satNav) swaps it in",
+        "why": "The setter is the sat-nav socket: Spring plugs one in only if a `Navigator` bean exists. The `PaperMap` default means `route` works either way."
+      },
+      {
+        "title": "A desk without its screws",
+        "scenario": "A flat-pack desk ships **without its screws**; **only the delivery team** brings them. Assemble it **yourself** and it collapses the moment you lean on it.",
+        "code": "@Component\npublic class Desk {\n    @Autowired\n    private Screws screws;              // only the delivery team (Spring) brings these\n\n    public String assemble() {\n        return \"Held by \" + screws.count() + \" screws\";\n    }\n}\n\n// Unit test, no Spring:\nDesk desk = new Desk();\ndesk.assemble();       // NullPointerException: screws is null\n// No constructor or setter to hand the screws in yourself",
+        "why": "The field is filled only by Spring, the delivery team. Built with `new` in a test, the `Desk` has no way to receive `Screws`, so the first use collapses."
+      },
+      {
+        "title": "The hidden saffron",
+        "scenario": "A recipe mentions its ingredients **only inside the steps**. You discover you need **saffron halfway through cooking**, when it's too late to shop.",
+        "code": "@Service\npublic class Paella {\n    @Autowired private Rice rice;\n    // ...forty lines of cooking...\n    @Autowired private Saffron saffron;      // spotted only halfway down\n\n    public Paella() { }                      // the \"ingredients list\" says: nothing\n}\n\n// Same class, ingredients listed on top:\n@Service\npublic class Paella {\n    public Paella(Rice rice, Saffron saffron) { ... }\n}",
+        "why": "With field injection the needs are scattered through the class, like ingredients hidden in the steps. The constructor version is the list at the top: you see everything before you start."
+      }
+    ],
     "context": [
       {
         "term": "Setter",
@@ -282,6 +322,26 @@
       }
     ],
     "watchOut": "The name in `@Qualifier(\"sms\")` must match the bean name exactly — a typo means no bean is found and startup fails.",
+    "examples": [
+      {
+        "title": "The house wine",
+        "scenario": "At a restaurant, you get the **house wine** unless you **name a specific bottle**. No choice gets the default; a named order gets exactly that.",
+        "code": "public interface Wine { String label(); }\n\n@Component @Primary                  // the house wine\npublic class HouseRed implements Wine { public String label() { return \"House red\"; } }\n\n@Component(\"rioja\")                  // a bottle you can ask for by name\npublic class Rioja implements Wine { public String label() { return \"Rioja 2019\"; } }\n\n@Service\npublic class Table {\n    public Table(Wine glass,                          // no choice → House red\n                 @Qualifier(\"rioja\") Wine special) {  // named → Rioja 2019\n        System.out.println(glass.label() + \", \" + special.label());\n    }\n}\n// House red, Rioja 2019",
+        "why": "Two `Wine` beans match. `@Primary` makes `HouseRed` what you get when you don't say, and `@Qualifier(\"rioja\")` names the exact bottle."
+      },
+      {
+        "title": "Main desk or reading room",
+        "scenario": "Most library visitors go to the **main desk**. **Researchers** are sent to the **quiet reading room**, by name.",
+        "code": "@Configuration\npublic class LibraryConfig {\n    @Bean @Primary\n    public Desk mainDesk() { return new Desk(\"Main desk\"); }\n    @Bean\n    public Desk readingRoom() { return new Desk(\"Reading room\"); }  // bean name: readingRoom\n}\n\n@Service\npublic class Visitor {\n    public Visitor(Desk desk) { ... }                              // → Main desk\n}\n@Service\npublic class Researcher {\n    public Researcher(@Qualifier(\"readingRoom\") Desk desk) { ... }  // → Reading room\n}",
+        "why": "A `@Bean` method's name is the bean's name. Ordinary visitors get the `@Primary` main desk; the researcher asks for `readingRoom` by name."
+      },
+      {
+        "title": "Two pens on the desk",
+        "scenario": "You ask **\"pass me the pen\"** at a desk with **two pens**. The request is fine, but someone has to **say which one**.",
+        "code": "public interface Pen { void write(String text); }\n\n@Component\npublic class BluePen implements Pen { public void write(String t) { } }\n\n@Component\npublic class RedPen implements Pen { public void write(String t) { } }\n\n@Service\npublic class Clerk {\n    public Clerk(Pen pen) { }      // \"pass me the pen\": which one?\n}\n// startup fails: NoUniqueBeanDefinitionException:\n// expected single matching bean but found 2: bluePen,redPen\n// Fix: @Primary on one pen, or @Qualifier(\"redPen\") here",
+        "why": "Spring matches by type, and two `Pen` beans fit. With no `@Primary` or `@Qualifier` to say which one, it refuses to guess and stops at startup."
+      }
+    ],
     "context": [
       {
         "term": "Injecting by type",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "An object you create with `new` isn't a bean — Spring never injects anything into it.",
+    "examples": [
+      {
+        "title": "After you, no, after you",
+        "scenario": "Two people each **refuse to go through a door** until the **other** has gone first. Nobody moves until a **third person** sorts it out.",
+        "code": "@Service\npublic class Ana {\n    public Ana(Ben ben) { }      // Ana waits for Ben\n}\n\n@Service\npublic class Ben {\n    public Ben(Ana ana) { }      // Ben waits for Ana\n}\n// startup fails:\n// The dependencies of some of the beans in the application context form a cycle:\n//   ana ↔ ben\n// Fix: move what they both need into a third bean, e.g. Doorman,\n//      and have Ana and Ben depend on it instead of on each other",
+        "why": "Spring must build one of them first, but each constructor needs the other. A third bean both depend on breaks the circle, just like the person who sorts out the doorway."
+      },
+      {
+        "title": "Skipping the onboarding",
+        "scenario": "You **hire someone directly** and skip the office's onboarding. They turn up **without a badge**, so their **first task fails**.",
+        "code": "@Component\npublic class NightGuard {\n    @Autowired\n    private Badge badge;               // handed out by onboarding (Spring)\n\n    public void patrol() { badge.swipe(\"Gate A\"); }\n}\n\n// Hired directly, skipping Spring:\nNightGuard guard = new NightGuard();\nguard.patrol();                        // NullPointerException: no badge\n\n// Through onboarding (injected by Spring):\n@Autowired NightGuard guard;           // badge filled in, patrol works",
+        "why": "Spring is the onboarding desk that hands out the badge. `new NightGuard()` skips it, so `badge` stays `null` and the first call that needs it fails."
+      },
+      {
+        "title": "Every juror has a say",
+        "scenario": "In a jury, **every member gives a verdict**. Adding a **new juror** means one more voice, without changing **how the court works**.",
+        "code": "public interface Juror { boolean guilty(String trial); }\n\n@Component public class Juror1 implements Juror { ... }\n@Component public class Juror2 implements Juror { ... }\n// ...one class per juror\n\n@Service\npublic class Court {\n    private final List<Juror> jury;              // every Juror bean, injected\n    public Court(List<Juror> jury) { this.jury = jury; }\n\n    public long guiltyVotes(String c) {\n        return jury.stream().filter(j -> j.guilty(c)).count();\n    }\n}\n// 12 Juror beans → 12 votes; add a 13th class, Court stays unchanged",
+        "why": "Injecting `List<Juror>` gives `Court` every `Juror` bean. A new juror class joins the list automatically, so the court's code never changes."
+      }
+    ],
     "context": [
       {
         "term": "Circular dependency",

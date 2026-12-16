@@ -95,6 +95,26 @@
         "why": "Advice is the code that runs at the selected join points. The pointcut only decides where it runs."
       }
     ],
+    "examples": [
+      {
+        "title": "The timekeeper at the finish",
+        "scenario": "The runners just run. One **timekeeper** stands at the **finish gate** and times **every runner in the 10K** as they pass. No runner carries their own stopwatch.",
+        "code": "@Aspect\n@Component                                   // the timekeeper (aspect), hired as a bean\npublic class Timekeeper {\n    // Pointcut: which runners: everyone in the 10K\n    @Around(\"execution(* com.race.tenk..*(..))\")\n    public Object time(ProceedingJoinPoint runner) throws Throwable { // join point: one runner passing\n        long start = System.nanoTime();      // advice: start the stopwatch\n        Object result = runner.proceed();    // the runner runs as normal\n        long ms = (System.nanoTime() - start) / 1_000_000;\n        log.info(\"{}: {} ms\", runner.getSignature().getName(), ms);\n        return result;\n    }\n}\n// log: sprintFinish: 412 ms",
+        "why": "`Timekeeper` is the aspect, \"everyone in the 10K\" is the pointcut, each runner passing is a join point, and the stopwatch code is the advice."
+      },
+      {
+        "title": "The bouncer at the VIP rooms",
+        "scenario": "The **VIP rooms** don't each check IDs. One **bouncer** at the **entrance** checks every guest **before** they go in and turns away anyone without a wristband.",
+        "code": "@Aspect\n@Component                                       // the bouncer\npublic class Bouncer {\n    // Pointcut: every room in the VIP area\n    @Before(\"execution(* com.club.vip..*(..))\")\n    public void checkWristband(JoinPoint guest) {   // join point: a guest entering a room\n        if (!currentUser.hasRole(\"VIP\")) {\n            throw new AccessDeniedException(\"No wristband\");  // turned away at the door\n        }\n    }\n}\n\n@Service\npublic class VipLounge {\n    public String serveDrinks() { return \"Champagne\"; }  // no ID check in here\n}",
+        "why": "`Bouncer` is the aspect, `com.club.vip..*` is the pointcut that picks the VIP rooms, and `checkWristband` is the advice that runs before each entry."
+      },
+      {
+        "title": "The stadium turnstile",
+        "scenario": "A **turnstile** at the stadium gate clicks once for every fan who walks **through it**. A fan who climbs **over the fence** isn't counted, because they never passed the turnstile.",
+        "code": "@Aspect\n@Component\npublic class Turnstile {\n    private final AtomicInteger clicks = new AtomicInteger();\n\n    @Before(\"execution(* com.stadium.Gate.enter(..))\")\n    public void click() { clicks.incrementAndGet(); }  // one click per fan\n}\n\n// Spring injects the Gate wrapped in the turnstile (a proxy)\ngate.enter(\"Ana\");            // through the turnstile → clicks = 1\ngate.enter(\"Ben\");            // clicks = 2\nGate fence = new Gate();      // over the fence: a plain object, no proxy\nfence.enter(\"Cal\");           // clicks still 2",
+        "why": "The turnstile is the proxy Spring weaves around `Gate`. Calls through the injected `gate` are counted; the object made with `new` has no proxy, so it's skipped."
+      }
+    ],
     "context": [
       {
         "term": "The five terms in one example",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null` instead of the real result.",
+    "examples": [
+      {
+        "title": "Closed for cleaning",
+        "scenario": "A **\"Closed for cleaning\"** sign hangs on the shop door. Customers are turned away **before** they reach the till, so no sale ever starts.",
+        "code": "@Aspect\n@Component\npublic class CleaningSign {\n    @Before(\"execution(* com.shop.Till.*(..))\")      // at the door, before the till\n    public void checkSign() {\n        if (shop.isCleaning()) {                       // the sign is up\n            throw new IllegalStateException(\"Closed for cleaning\");\n        }\n    }\n}\n\n// while shop.isCleaning() is true:\ntill.sell(\"bread\");\n// → IllegalStateException: Closed for cleaning\n// Till.sell never ran: no sale started",
+        "why": "`@Before` is the sign on the door: it runs before the till method. Throwing from it stops the call, so `sell` never starts and the caller gets the exception."
+      },
+      {
+        "title": "A receipt after approval",
+        "scenario": "The cashier prints a **receipt** only **after the card is approved**, with the amount on it. A **declined card** gets no receipt.",
+        "code": "@Aspect\n@Component\npublic class ReceiptPrinter {\n    @AfterReturning(pointcut = \"execution(* com.shop.Card.pay(..))\",\n                    returning = \"amount\")             // read what pay() handed back\n    public void printReceipt(BigDecimal amount) {\n        System.out.println(\"Receipt: $\" + amount);\n    }\n}\n\ncard.pay(new BigDecimal(\"12.50\"));   // approved → Receipt: $12.50\ncard.pay(new BigDecimal(\"999.00\"));  // declined: throws CardDeclinedException\n                                     // no receipt printed",
+        "why": "`@AfterReturning` only runs when `pay()` returns normally, and `returning = \"amount\"` hands it the result. A thrown exception skips it, just like a declined card."
+      },
+      {
+        "title": "Redialling a busy line",
+        "scenario": "The line is **busy**, so you **redial**, up to **three tries**. If it connects you talk; after the **third busy tone** you give up.",
+        "code": "@Aspect\n@Component\npublic class Redialler {\n    @Around(\"execution(* com.bank.PaymentLine.call(..))\")\n    public Object redial(ProceedingJoinPoint call) throws Throwable {\n        for (int attempt = 1; ; attempt++) {\n            try {\n                return call.proceed();           // dial; connected → hand back the answer\n            } catch (LineBusyException busy) {\n                if (attempt == 3) throw busy;    // third busy tone: give up\n            }\n        }\n    }\n}\n// busy, busy, connected → the caller gets the answer after 3 dials",
+        "why": "Only `@Around` can decide to dial again. Each redial is one `proceed()`, and returning its result hands the conversation back to the caller."
+      }
+    ],
     "context": [
       {
         "term": "`proceed()`",
@@ -269,6 +309,26 @@
       }
     ],
     "watchOut": "A custom annotation without `@Retention(RetentionPolicy.RUNTIME)` disappears before the program runs, so `@annotation(...)` never matches and nothing warns you.",
+    "examples": [
+      {
+        "title": "A camera on one floor",
+        "scenario": "One **security camera** covers the **whole third floor**. Anyone entering **any room on that floor** is recorded, including rooms added later. Other floors aren't covered.",
+        "code": "@Aspect\n@Component\npublic class FloorCamera {\n    // every class on the third floor, sub-areas included\n    @Before(\"within(com.hotel.floor3..*)\")\n    public void record(JoinPoint visit) {\n        log.info(\"Camera: {}\", visit.getSignature().toShortString());\n    }\n}\n// com.hotel.floor3.Room301.enter()     → Camera: Room301.enter()\n// com.hotel.floor3.spa.Sauna.enter()   → Camera: Sauna.enter()  (new room, covered)\n// com.hotel.floor2.Room201.enter()     → not recorded",
+        "why": "`within(com.hotel.floor3..*)` is the camera's view: every method of every class in that package, and `..` takes in sub-packages added later. Floor 2 is outside it."
+      },
+      {
+        "title": "The Fragile sticker",
+        "scenario": "Only parcels with a **\"Fragile\" sticker** are handled with care. But a sticker that **falls off in the van** is no use: the handlers at the depot never see it.",
+        "code": "@Target(ElementType.METHOD)\n@Retention(RetentionPolicy.RUNTIME)     // the glue: the sticker stays on at runtime\npublic @interface Fragile { }\n\n@Before(\"@annotation(com.post.Fragile)\")   // handle only stickered parcels\npublic void handleWithCare(JoinPoint parcel) {\n    log.info(\"Careful with {}\", parcel.getSignature().getName());\n}\n\n@Fragile\npublic void shipVase() { }      // → Careful with shipVase\npublic void shipBooks() { }     // no sticker: normal handling\n// Without RUNTIME retention the sticker falls off: nothing ever matches",
+        "why": "`@Fragile` is the sticker and `@annotation(...)` is the handlers' rule. `RUNTIME` retention keeps the sticker on while the app runs; without it the advice silently never fires."
+      },
+      {
+        "title": "Noting every checkout",
+        "scenario": "The store manager wants a note of **every checkout** in **any department**, whatever is being bought and however many items. Restocking a shelf isn't a checkout, so it isn't noted.",
+        "code": "@Aspect\n@Component\npublic class CheckoutLog {\n    //        any return | any department | checkout | any arguments\n    @AfterReturning(\"execution(* com.store.*.checkout(..))\")\n    public void note(JoinPoint jp) {\n        log.info(\"Checkout in {}\", jp.getTarget().getClass().getSimpleName());\n    }\n}\n// Bakery.checkout(List<Item> basket)   → Checkout in Bakery\n// Garden.checkout(Item plant, int qty) → Checkout in Garden\n// Bakery.restock(Item bread)           → not noted",
+        "why": "The `*` before `.checkout` stands for any department class, and `(..)` accepts any arguments, so every till is noted. `restock` doesn't match the method name."
+      }
+    ],
     "context": [
       {
         "term": "Reading a pointcut expression",
@@ -356,6 +416,26 @@
       }
     ],
     "watchOut": "An object you create with `new` has no proxy around it, so no aspect ever runs on it.",
+    "examples": [
+      {
+        "title": "Signed in at the front door",
+        "scenario": "The **receptionist** signs in every visitor at the **front door**. Once inside, people walking **between offices** are never signed in again.",
+        "code": "@Service\npublic class ImportService {\n    @Timed                                  // timed at the front door\n    public void importRow(Row r) { repo.save(r); }\n\n    public void importFile(List<Row> rows) {\n        for (Row r : rows) {\n            importRow(r);       // walking between offices: this.importRow(), no proxy\n        }\n    }\n}\n\nimportService.importRow(row);     // through the proxy → timed\nimportService.importFile(rows);   // 500 inner importRow calls → none timed",
+        "why": "Outside calls arrive through the proxy (the front door) and get the advice. `importFile` calls `importRow` on `this`, already inside, so the aspect never sees those 500 calls."
+      },
+      {
+        "title": "The agency's safety inspector",
+        "scenario": "The agency's **safety inspector** checks every builder the **agency sent**. A builder you **hired off the street** is never inspected: the inspector doesn't know they exist.",
+        "code": "@Aspect\n@Component\npublic class SafetyInspector {\n    @Before(\"execution(* com.build.Builder.work(..))\")\n    public void inspect() { System.out.println(\"Inspected\"); }\n}\n\n@Autowired Builder agencyBuilder;       // sent by the agency: a proxied Spring bean\nagencyBuilder.work();                   // Inspected, then the work\n\nBuilder streetBuilder = new Builder();  // hired off the street with new\nstreetBuilder.work();                   // just the work: no inspection",
+        "why": "Spring beans are the agency's builders, wrapped in a proxy that runs the advice. `new Builder()` is a plain object with no proxy, so the inspector never sees it."
+      },
+      {
+        "title": "The note never passed on",
+        "scenario": "A receptionist takes a patient's details for the **doctor** but **never passes the note on**. The patient leaves with **nothing**, and nobody sees an error.",
+        "code": "@Aspect\n@Component\npublic class Reception {\n    @Around(\"execution(* com.clinic.Doctor.book(..))\")\n    public Object takeNote(ProceedingJoinPoint visit) throws Throwable {\n        log.info(\"Patient arrived\");\n        return null;              // note never passed on: no proceed()\n        // fix: return visit.proceed();  // hand it to the doctor, return the answer\n    }\n}\n\nString slot = doctor.book(\"Ana\");\nSystem.out.println(slot);         // null (the doctor never saw Ana)",
+        "why": "The receptionist is the `@Around` advice and the doctor is the real method. Without `proceed()` the doctor never runs, and the caller just gets the advice's `null`."
+      }
+    ],
     "context": [
       {
         "term": "Self-invocation",

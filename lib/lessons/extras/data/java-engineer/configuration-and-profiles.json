@@ -100,6 +100,26 @@
         "why": "A `@Bean` method can build any object, including library classes like `HttpClient`, and register it as a bean."
       }
     ],
+    "examples": [
+      {
+        "title": "Setting up a ready-made bike",
+        "scenario": "You buy a **ready-made bike**. You didn't build it, but the shop **adjusts the saddle and gears** before handing it over, so it leaves **set up your way**.",
+        "code": "// Bike comes from a library: you can't put @Component on its class\n@Configuration\npublic class BikeShop {\n\n    @Bean                                     // the shop hands over the bike\n    public Bike bike() {\n        Bike bike = new Bike(\"CityRider\");    // ready-made\n        bike.setSaddleHeightCm(78);           // adjusted your way\n        bike.setGears(7);\n        return bike;\n    }\n}\n\n// Anywhere in the app:\npublic Commute(Bike bike) { ... }   // gets the adjusted CityRider",
+        "why": "The `@Bean` method is the shop's workbench: it builds a class you don't own, sets it up, and registers the result so Spring can hand it to anyone who needs a `Bike`."
+      },
+      {
+        "title": "One clock on the wall",
+        "scenario": "A shop hangs **one wall clock** every cashier reads, instead of each checking their own watch. To **rehearse New Year's Eve**, you only **change that one clock**.",
+        "code": "@Configuration\npublic class ShopConfig {\n    @Bean\n    public Clock wallClock() { return Clock.systemDefaultZone(); }  // the one clock\n}\n\n@Service\npublic class Cashier {\n    private final Clock clock;\n    public Cashier(Clock clock) { this.clock = clock; }\n\n    boolean lateNight() { return LocalTime.now(clock).getHour() >= 22; }\n}\n// Rehearsal: hand the cashier a clock stuck at 23:30 on Dec 31\nClock nye = Clock.fixed(Instant.parse(\"2026-12-31T23:30:00Z\"), ZoneOffset.UTC);\nSystem.out.println(new Cashier(nye).lateNight());   // true",
+        "why": "The `Clock` bean is the wall clock every cashier reads. Because it's injected, a rehearsal just swaps in a fixed clock; the `Cashier` code stays the same."
+      },
+      {
+        "title": "One van fleet, two departments",
+        "scenario": "Sales and Deliveries both **share the office's four vans**. Neither department buys its own; they book from the **same fleet**.",
+        "code": "@Configuration\npublic class FleetConfig {\n    @Bean\n    public VanFleet vans() { return new VanFleet(4); }          // the four vans\n\n    @Bean\n    public Sales sales() { return new Sales(vans()); }\n\n    @Bean\n    public Deliveries deliveries() { return new Deliveries(vans()); }  // same fleet\n}\n\n// sales.fleet() == deliveries.fleet()   → true: still four vans\n// Without @Configuration (e.g. on a @Component) each vans() call buys 4 more",
+        "why": "Both departments call `vans()`, but the `@Configuration` proxy catches the call and returns the existing singleton fleet instead of building a second one."
+      }
+    ],
     "context": [
       {
         "term": "`@Bean` method",
@@ -192,6 +212,26 @@
       }
     ],
     "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup.",
+    "examples": [
+      {
+        "title": "The porch light switch",
+        "scenario": "The wiring is already in the wall: **flip the switch** and the porch light comes on. If **nobody installed a switch**, the light just **stays off**.",
+        "code": "# application.properties\nporch.light=on\n\n@Component\npublic class House {\n    @Value(\"${porch.light:off}\")        // no switch installed? \"off\"\n    private String porchLight;\n\n    public String evening() { return \"Porch light \" + porchLight; }\n}\n// with the line above      → Porch light on\n// line removed from the file → Porch light off",
+        "why": "The property is the switch, and the text after the colon is the default for a house with no switch. `@Value` reads it once, so `House` never hard-codes the choice."
+      },
+      {
+        "title": "The pre-flight checklist",
+        "scenario": "Before take-off, the pilot runs **one checklist** with **every setting** for the flight. A **missing item stops the plane on the ground**, not in the air.",
+        "code": "# application.properties\nflight.destination=Lisbon\nflight.fuel-tonnes=12\n\n@Validated\n@ConfigurationProperties(prefix = \"flight\")      // the one checklist\npublic record PreFlightChecklist(\n        @NotBlank String destination,\n        @Min(1) int fuelTonnes,                   // from fuel-tonnes\n        @NotBlank String pilot) {\n}\n// No flight.pilot in the file → the app refuses to start:\n// Binding validation errors on flight ... field 'pilot': must not be blank",
+        "why": "Every `flight.*` setting lands in one typed record, and `@Validated` is the check on the ground: a missing pilot stops startup instead of failing mid-flight."
+      },
+      {
+        "title": "The party guest list",
+        "scenario": "The doorman reads names from **one printed guest list**. To let someone new in, you **change the list**, not retrain the doorman.",
+        "code": "# application.properties\nparty.guests=Ana,Ben,Cleo\n\n@ConfigurationProperties(prefix = \"party\")   // registered via @ConfigurationPropertiesScan\npublic record GuestList(List<String> guests) { }\n\n@Component\npublic class Doorman {\n    private final GuestList list;\n    public Doorman(GuestList list) { this.list = list; }\n\n    public boolean letIn(String name) { return list.guests().contains(name); }\n}\n// letIn(\"Ben\") → true     letIn(\"Dan\") → false\n// Adding Dan means editing party.guests only",
+        "why": "`party.guests` is the printed list, bound into `GuestList` as a real `List<String>`. The `Doorman` code never changes when the guests do."
+      }
+    ],
     "context": [
       {
         "term": "Property",
@@ -284,6 +324,26 @@
       }
     ],
     "watchOut": "With no profile active, neither the `dev` nor the `prod` `DataSource` exists — anything that needs one fails at startup.",
+    "examples": [
+      {
+        "title": "The dual-control car",
+        "scenario": "Learners practise in a **dual-control car**; the **real car** is only for drivers who have passed. Which **keys you're given** decides the car.",
+        "code": "public interface Car { String drive(); }\n\n@Component\n@Profile(\"learner\")                   // keys for learners\npublic class DualControlCar implements Car {\n    public String drive() { return \"Practice car: instructor can brake\"; }\n}\n\n@Component\n@Profile(\"licensed\")                  // keys for qualified drivers\npublic class RealCar implements Car {\n    public String drive() { return \"Real car\"; }\n}\n// --spring.profiles.active=learner   → Practice car: instructor can brake\n// --spring.profiles.active=licensed  → Real car",
+        "why": "The active profile is the set of keys you're handed. Only the `Car` bean whose `@Profile` matches is created, so the rest of the app just asks for a `Car`."
+      },
+      {
+        "title": "A note in the recipe margin",
+        "scenario": "The base recipe says **100 g of sugar** and 3 eggs. A **note in the margin** says \"for a party, **double the sugar**\". The note only applies on **party days**.",
+        "code": "# application.properties          (the base recipe)\ncake.sugar-grams=100\ncake.eggs=3\n\n# application-party.properties    (the note in the margin)\ncake.sugar-grams=200\n\n# Normal day:  java -jar bakery.jar\n#   sugar-grams=100, eggs=3\n# Party day:   java -jar bakery.jar --spring.profiles.active=party\n#   sugar-grams=200 (the note wins), eggs=3 (from the base recipe)",
+        "why": "`application-party.properties` is the margin note: it loads on top of the base file only when `party` is active, and anything it doesn't mention comes from the base."
+      },
+      {
+        "title": "Sport or eco mode",
+        "scenario": "A rental car has **sport and eco modes**. The car is **identical**; the driver just **presses a button** when they set off.",
+        "code": "# application-eco.properties\nengine.max-rpm=4000\n# application-sport.properties\nengine.max-rpm=7000\n\n# The same jar (the same car); pick the mode as you set off:\njava -jar car.jar --spring.profiles.active=eco\n# or with an environment variable on the server\nSPRING_PROFILES_ACTIVE=sport java -jar car.jar\n# → engine.max-rpm is 4000 in eco, 7000 in sport",
+        "why": "The jar is the identical car, and `spring.profiles.active` is the mode button. You pick it at launch (argument or environment variable) without rebuilding anything."
+      }
+    ],
     "context": [
       {
         "term": "Profile",
@@ -376,6 +436,26 @@
       }
     ],
     "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete the line.",
+    "examples": [
+      {
+        "title": "Sticky notes on the timetable",
+        "scenario": "The **printed timetable** says the bus leaves at 08:15. A **sticky note** on top says 08:30 and wins. A **note from the manager** on top of that wins again.",
+        "code": "# application.properties          (the printed timetable)\nbus.departure=08:15\n\n# Environment variable             (the sticky note)\nBUS_DEPARTURE=08:30 java -jar depot.jar\n# → bus.departure = 08:30\n\n# Command-line argument            (the manager's note)\nBUS_DEPARTURE=08:30 java -jar depot.jar --bus.departure=08:45\n# → bus.departure = 08:45",
+        "why": "The file is the printed default, the environment variable sits on top of it, and the command-line argument is the topmost note. The strongest source wins, with no rebuild."
+      },
+      {
+        "title": "The code is in the safe",
+        "scenario": "The hotel room card says **\"the code is in the safe\"**, not the code itself. Only the **guest who set it** knows the number.",
+        "code": "# application.properties  (committed to git: no secret here)\npayment.api-key=${PAYMENT_API_KEY}\n\n# On the production server only:\nexport PAYMENT_API_KEY=sk_live_51H...\njava -jar shop.jar\n\n# In code the key arrives as usual:\n#   @Value(\"${payment.api-key}\") String apiKey;",
+        "why": "The file in git is the room card: it only points to `PAYMENT_API_KEY`. The real key lives in the server's environment, the safe, so the repository never holds it."
+      },
+      {
+        "title": "The flat that was renumbered",
+        "scenario": "A driver is told to deliver to **\"Flat 3B\"**, but the building has **renumbered** its flats. The address **no longer exists**, so the delivery stops at the door.",
+        "code": "# application.properties, after someone renamed the key:\ndelivery.flat-number=3B\n\n@Component\npublic class Driver {\n    @Value(\"${delivery.flat}\")          // the old address, no default\n    private String flat;\n}\n// startup fails:\n// Could not resolve placeholder 'delivery.flat' in value \"${delivery.flat}\"\n// Fix: @Value(\"${delivery.flat-number}\")",
+        "why": "`delivery.flat` is the old flat number. With no property of that name and no default, Spring can't fill the field, so the app stops at startup rather than delivering nowhere."
+      }
+    ],
     "context": [
       {
         "term": "Override",

@@ -100,6 +100,26 @@
         "why": "PATCH is for changing part of a resource. PUT would replace the whole order, and `@RequestBody` isn't a mapping at all."
       }
     ],
+    "examples": [
+      {
+        "title": "The passports department",
+        "scenario": "At the town hall, the **Passports department** has its own floor. One counter **lists all applications**; the next **looks one up by its number**.",
+        "code": "@RestController\n@RequestMapping(\"/passports\")             // the Passports department's floor\npublic class PassportDesk {\n\n    @GetMapping                           // GET /passports: list them all\n    public List<String> all() { return List.of(\"P-1\", \"P-2\"); }\n\n    @GetMapping(\"/{number}\")              // GET /passports/P-2: look one up\n    public String one(@PathVariable String number) { return \"Passport \" + number; }\n}\n// GET /passports      → [\"P-1\",\"P-2\"]\n// GET /passports/P-2  → Passport P-2",
+        "why": "The department's floor is `@RequestMapping(\"/passports\")`, shared by every method. Each counter is a `@GetMapping` that adds its own bit of path."
+      },
+      {
+        "title": "One locker, three actions",
+        "scenario": "At **locker 7** you can **look inside**, **swap what's in it**, or **empty it**. Same locker number, different action.",
+        "code": "@RestController\n@RequestMapping(\"/lockers\")\npublic class LockerDesk {\n    @GetMapping(\"/{n}\")                   // look inside\n    public String look(@PathVariable int n) { return \"Looking in locker \" + n; }\n\n    @PutMapping(\"/{n}\")                   // swap what's in it\n    public String swap(@PathVariable int n, @RequestBody String item) {\n        return \"Locker \" + n + \" now holds \" + item;\n    }\n    @DeleteMapping(\"/{n}\")                // empty it\n    public String empty(@PathVariable int n) { return \"Locker \" + n + \" emptied\"; }\n}\n// GET /lockers/7 → Looking in locker 7      DELETE /lockers/7 → Locker 7 emptied",
+        "why": "The locker is the path `/lockers/7`; the action is the HTTP method. `@GetMapping`, `@PutMapping` and `@DeleteMapping` send the same path to different methods."
+      },
+      {
+        "title": "Today's menu board",
+        "scenario": "The chef says today's menu **in her own words**; the waiter writes it up on the board in the **standard format** every customer can read.",
+        "code": "record Menu(String dish, double price, boolean vegan) { }\n\n@RestController\npublic class CafeController {\n    @GetMapping(\"/today\")\n    public Menu today() {\n        return new Menu(\"Lentil soup\", 4.5, true);   // the chef answers in Java\n    }\n}\n// GET /today → the waiter (Jackson) writes it up as JSON:\n// {\"dish\":\"Lentil soup\",\"price\":4.5,\"vegan\":true}",
+        "why": "The chef's words are the returned `Menu` object; the waiter is Jackson. In a `@RestController`, the return value is converted to JSON for the response body."
+      }
+    ],
     "context": [
       {
         "term": "Jackson",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "A missing required `@RequestParam` makes Spring reply `400 Bad Request` before your code runs. Give optional ones a `defaultValue`.",
+    "examples": [
+      {
+        "title": "The address on the envelope",
+        "scenario": "The **street** and **house number** are part of the **address itself**. The postman reads them straight off the envelope.",
+        "code": "@GetMapping(\"/streets/{street}/houses/{number}\")\npublic String deliver(@PathVariable String street,\n                      @PathVariable int number) {\n    return \"Delivering to \" + number + \" \" + street;\n}\n// GET /streets/Elm/houses/12  → Delivering to 12 Elm",
+        "why": "The address is the URL path. Each `{placeholder}` is read by a matching `@PathVariable`, and Spring converts `12` to an `int` for you."
+      },
+      {
+        "title": "Ordering a coffee",
+        "scenario": "You must say **which drink**. **Size** and **sugar** are optional: if you don't mention them, you get a **regular** with **no sugar**.",
+        "code": "@GetMapping(\"/coffee\")\npublic String order(@RequestParam String drink,                       // must say\n                    @RequestParam(defaultValue = \"regular\") String size,\n                    @RequestParam(defaultValue = \"0\") int sugar) {\n    return size + \" \" + drink + \", \" + sugar + \" sugar\";\n}\n// GET /coffee?drink=latte&sugar=2   → regular latte, 2 sugar\n// GET /coffee?size=large            → 400 Bad Request (no drink chosen)",
+        "why": "The options are query parameters after the `?`. `drink` is required, so leaving it out gives 400; `defaultValue` fills in size and sugar when they're missing."
+      },
+      {
+        "title": "The parcel and its label",
+        "scenario": "A parcel has **contents inside the box** and a **tracking label** stuck on the outside. The depot reads both.",
+        "code": "record Parcel(String to, double kilos) { }\n\n@PostMapping(\"/parcels\")\npublic String send(@RequestBody Parcel parcel,                         // inside the box\n                   @RequestHeader(\"X-Tracking-Id\") String tracking) {  // the label\n    return tracking + \": \" + parcel.kilos() + \" kg to \" + parcel.to();\n}\n// POST /parcels\n// X-Tracking-Id: TRK-9\n// {\"to\":\"Lisbon\",\"kilos\":2.5}\n// → TRK-9: 2.5 kg to Lisbon",
+        "why": "The box's contents are the JSON body, turned into a `Parcel` by `@RequestBody`. The label is an HTTP header, read by `@RequestHeader`."
+      }
+    ],
     "context": [
       {
         "term": "Path variable vs query parameter",
@@ -271,6 +311,26 @@
         ],
         "correct": 0,
         "why": "`Location` points to the new resource, like `/api/orders/42`, so the client knows where to find it."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The cloakroom ticket",
+        "scenario": "You hand in your coat. The attendant says \"**done, it's new**\" and gives you a **ticket saying where to find it**.",
+        "code": "@PostMapping(\"/coats\")\npublic ResponseEntity<Coat> handIn(@RequestBody Coat coat) {\n    Coat stored = cloakroom.store(coat);                      // hang it up\n    return ResponseEntity\n        .created(URI.create(\"/coats/\" + stored.ticket()))     // the ticket\n        .body(stored);\n}\n// → 201 Created\n// → Location: /coats/57\n// → {\"ticket\":57,\"colour\":\"red\"}",
+        "why": "\"Done, it's new\" is `201 Created`; the ticket is the `Location` header. `ResponseEntity` lets you set both, instead of the default `200 OK`."
+      },
+      {
+        "title": "Is my coat here?",
+        "scenario": "You show a ticket. The attendant either **hands you the coat** or **shakes her head**: there's nothing with that number.",
+        "code": "@GetMapping(\"/coats/{ticket}\")\npublic ResponseEntity<Coat> find(@PathVariable int ticket) {\n    return cloakroom.find(ticket)                       // Optional<Coat>\n        .map(ResponseEntity::ok)                        // here it is: 200 + coat\n        .orElse(ResponseEntity.notFound().build());     // head shake: 404\n}\n// GET /coats/57  → 200 {\"ticket\":57,\"colour\":\"red\"}\n// GET /coats/99  → 404 Not Found",
+        "why": "Handing over the coat is `ResponseEntity.ok(...)`; the head shake is `notFound()`. Returning `ResponseEntity` lets one method choose the status code."
+      },
+      {
+        "title": "Cancelling a table",
+        "scenario": "You phone to **cancel a table booking**. The restaurant just says \"**done**\". There's **nothing to hand back**.",
+        "code": "@DeleteMapping(\"/bookings/{id}\")\n@ResponseStatus(HttpStatus.NO_CONTENT)      // \"done\", and nothing to hand back\npublic void cancel(@PathVariable long id) {\n    bookings.cancel(id);\n}\n// DELETE /bookings/8  → 204 No Content (empty body)",
+        "why": "\"Done, nothing to hand back\" is `204 No Content`. `@ResponseStatus` sets it for a `void` method, so a successful delete doesn't return a misleading `200` with no body."
       }
     ],
     "context": [
@@ -360,6 +420,26 @@
       }
     ],
     "watchOut": "A missing `@RequestBody` doesn't fail loudly — the object arrives with empty fields and the bad data flows on into your code.",
+    "examples": [
+      {
+        "title": "The room called soup",
+        "scenario": "You ask the waiter for **today's soup**, and instead of bringing it he leads you to **a room named after your question**. There's no such room.",
+        "code": "@Controller                                  // should be @RestController\npublic class SoupController {\n    @GetMapping(\"/api/soup\")\n    public Soup today() { return new Soup(\"tomato\"); }\n}\n// GET /api/soup\n// → Spring looks for a page template named \"api/soup\" to render\n// → an error page, never {\"flavour\":\"tomato\"}",
+        "why": "The waiter is `@Controller`: it treats the method's result as input for a view, not as the response body. `@RestController` would send the soup back as JSON."
+      },
+      {
+        "title": "The unopened parcel",
+        "scenario": "A clerk logs a parcel by reading only the **outside of the box**. He **never opens it**, so the record says it's empty, and **nobody complains**.",
+        "code": "public class Booking {\n    private String name;\n    private int guests;\n    // getters and setters\n}\n@PostMapping(\"/bookings\")\npublic String book(Booking booking) {          // forgot @RequestBody\n    return booking.getName() + \" x\" + booking.getGuests();\n}\n// POST /bookings  {\"name\":\"Ana\",\"guests\":4}\n// → null x0     ← the box was never opened, and no error\n// Fix: book(@RequestBody Booking booking)  → Ana x4",
+        "why": "Opening the box is `@RequestBody`. Without it, Spring fills `Booking` from query parameters (the outside), finds none, and leaves `null` and `0`."
+      },
+      {
+        "title": "The mislabelled box",
+        "scenario": "The form has a box labelled **\"room\"**, but the clerk looks for one labelled **\"roomNumber\"**. It isn't there, so **every form is rejected**.",
+        "code": "@GetMapping(\"/rooms/{room}\")\npublic String show(@PathVariable Long roomNumber) {   // looks for {roomNumber}\n    return \"Room \" + roomNumber;\n}\n// GET /rooms/12 → 500: MissingPathVariableException\n//   Required URI template variable 'roomNumber' ... is not present\n\n// Fix: name the box explicitly\n// show(@PathVariable(\"room\") Long roomNumber)   → Room 12",
+        "why": "The label is the `{room}` placeholder. A `@PathVariable` named `roomNumber` finds nothing, so every call fails until you match the name or write `@PathVariable(\"room\")`."
+      }
+    ],
     "context": [
       {
         "term": "Binding",

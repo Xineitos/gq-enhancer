@@ -94,6 +94,26 @@
         "why": "Query syntax reads like SQL, which can make joins and groupings easier to follow."
       }
     ],
+    "examples": [
+      {
+        "title": "Asking the cinema usher",
+        "scenario": "You ask an usher: \"Of tonight's films, **which still have seats**, **earliest first**, and just tell me **names and times**.\" Each part of your sentence is one step.",
+        "code": "List<Film> tonight =\n[\n    new(\"Dune\", \"21:00\", SeatsLeft: 12),\n    new(\"Up\", \"18:30\", SeatsLeft: 0),\n    new(\"Heat\", \"19:15\", SeatsLeft: 4),\n];\n\nvar answer = tonight\n    .Where(f => f.SeatsLeft > 0)            // which still have seats\n    .OrderBy(f => f.Time)                   // earliest first\n    .Select(f => $\"{f.Name} at {f.Time}\");  // just names and times\n\nConsole.WriteLine(string.Join(\", \", answer));   // Heat at 19:15, Dune at 21:00\n\nrecord Film(string Name, string Time, int SeatsLeft);",
+        "why": "Each method is one clause of your question: `Where` filters, `OrderBy` sorts, `Select` picks the fields. Method syntax chains them in the order you'd say them."
+      },
+      {
+        "title": "Matching coats to tickets",
+        "scenario": "In a cloakroom, the attendant matches each **coat to its owner** by **ticket number**: \"join the coats to the tickets where the numbers are equal.\"",
+        "code": "List<(int Ticket, string Owner)> tickets = [(7, \"Ana\"), (12, \"Ben\")];\nList<(int Ticket, string Coat)> coats = [(12, \"blue parka\"), (7, \"red mac\")];\n\n// Reads just like the attendant's instruction\nvar handBack =\n    from t in tickets\n    join c in coats on t.Ticket equals c.Ticket\n    select $\"{t.Owner} gets the {c.Coat}\";\n\nforeach (string line in handBack) Console.WriteLine(line);\n// Ana gets the red mac\n// Ben gets the blue parka",
+        "why": "Query syntax reads like the attendant's instruction: `join ... on ... equals` pairs each ticket with its coat. The compiler turns it into a `Join` method call."
+      },
+      {
+        "title": "Receipts into trays",
+        "scenario": "At the end of the day you **tip receipts into labelled trays**, one per category, then **add up each tray**.",
+        "code": "List<(string Category, decimal Amount)> receipts =\n    [(\"Food\", 12m), (\"Travel\", 30m), (\"Food\", 8m), (\"Travel\", 5m)];\n\nvar totals =\n    from r in receipts\n    group r by r.Category into tray          // one tray per category\n    select new { tray.Key, Total = tray.Sum(r => r.Amount) };   // add up each tray\n\nforeach (var t in totals) Console.WriteLine($\"{t.Key}: {t.Total}\");\n// Food: 20\n// Travel: 35",
+        "why": "`group ... by ... into tray` makes the labelled trays, and `tray.Sum` adds up each one. The same query in method syntax would be `GroupBy` then `Select`."
+      }
+    ],
     "context": [
       {
         "term": "Extension method",
@@ -181,6 +201,26 @@
       }
     ],
     "watchOut": "`Single` throws if there are zero or several matches. Use `First` if more than one match is fine.",
+    "examples": [
+      {
+        "title": "Emptying jars of buttons",
+        "scenario": "You **empty several jars** of buttons onto one table, **remove the duplicates**, then line them up in order.",
+        "code": "List<List<string>> jars =\n[\n    [\"red\", \"blue\"],\n    [\"blue\", \"green\"],\n    [\"red\", \"yellow\"],\n];\n\nvar buttons = jars\n    .SelectMany(jar => jar)   // empty every jar onto one table\n    .Distinct()               // remove the doubles\n    .OrderBy(b => b);         // line them up\n\nConsole.WriteLine(string.Join(\", \", buttons));   // blue, green, red, yellow",
+        "why": "`SelectMany` flattens the list of jars into one sequence of buttons, `Distinct` keeps one of each colour, and `OrderBy` lines them up alphabetically."
+      },
+      {
+        "title": "Reading a long noticeboard",
+        "scenario": "On a long noticeboard, you **cover the first 40 lines** with your hand, then **read the next 20**. That's page 3, at 20 lines per page.",
+        "code": "IEnumerable<int> lines = Enumerable.Range(1, 100);   // lines 1..100\nint page = 3, perPage = 20;\n\nvar onScreen = lines\n    .Skip((page - 1) * perPage)   // your hand covers the first 40\n    .Take(perPage);               // read the next 20\n\nConsole.WriteLine($\"{onScreen.First()}-{onScreen.Last()}\");   // 41-60",
+        "why": "`Skip` is the hand covering earlier pages and `Take` is how far you read. Together they give one page of results."
+      },
+      {
+        "title": "A pilot's checklist",
+        "scenario": "Before take-off: **\"Are all doors closed?\"** must be yes for every door, and **\"Who is the captain?\"** must have exactly one answer. Two captains is a problem.",
+        "code": "List<(string Door, bool Closed)> doors = [(\"front\", true), (\"rear\", true), (\"cargo\", true)];\nList<(string Name, string Role)> crew = [(\"Kim\", \"captain\"), (\"Raj\", \"first officer\")];\n\nbool allClosed = doors.All(d => d.Closed);                     // yes for every door?\nstring captain = crew.Single(c => c.Role == \"captain\").Name;   // exactly one answer\n\nConsole.WriteLine(allClosed);   // True\nConsole.WriteLine(captain);     // Kim\n// Two crew marked \"captain\" → Single throws InvalidOperationException",
+        "why": "`All` asks the yes/no question about every door. `Single` insists on exactly one captain, and throws if there are none or two, which exposes the problem."
+      }
+    ],
     "context": [
       {
         "term": "Aggregate",
@@ -273,6 +313,26 @@
       }
     ],
     "watchOut": "Call `ToList()` when you want a fixed snapshot; a deferred query always reads the latest data.",
+    "examples": [
+      {
+        "title": "A saved email search",
+        "scenario": "A **saved search** in your inbox isn't a fixed list. It's a question **asked again every time you open it**, so new emails show up.",
+        "code": "List<string> inbox = [\"Invoice #1\", \"Lunch?\"];\n\n// Saved search: nothing is searched yet\nvar invoices = inbox.Where(m => m.StartsWith(\"Invoice\"));\n\ninbox.Add(\"Invoice #2\");   // a new email arrives\n\n// Opening the search asks the question now\nConsole.WriteLine(string.Join(\", \", invoices));   // Invoice #1, Invoice #2",
+        "why": "`Where` only saves the question. It runs when `string.Join` enumerates it, against the inbox as it is then, so the email added afterwards is included."
+      },
+      {
+        "title": "A photo of the menu",
+        "scenario": "Instead of pointing at the menu board, you **take a photo** of it. The photo keeps **today's prices**, even when the board changes tomorrow.",
+        "code": "var board = new Dictionary<string, decimal> { [\"Latte\"] = 3.20m, [\"Tea\"] = 2.00m };\n\n// Snap the photo: ToList runs the query right now\nvar photo = board.Select(kv => $\"{kv.Key} {kv.Value}\").ToList();\n\nboard[\"Latte\"] = 3.50m;   // tomorrow the board changes\n\nConsole.WriteLine(string.Join(\", \", photo));   // Latte 3.20, Tea 2.00",
+        "why": "`ToList()` is the photo: it runs the query immediately and stores the results. Later changes to the board don't affect the list you already have."
+      },
+      {
+        "title": "A head count on a trip",
+        "scenario": "At the start of a school trip the teacher does a **head count** and writes the number down. It's a number now, not a promise to recount later.",
+        "code": "List<string> onBus = [\"Ava\", \"Ben\", \"Cal\"];\n\nint headCount = onBus.Count();                         // counted right now\nIEnumerable<string> rollCall = onBus.Select(c => c);   // deferred: read out later\n\nonBus.Add(\"Dev\");                                      // a late arrival\n\nConsole.WriteLine(headCount);          // 3, the number written down earlier\nConsole.WriteLine(rollCall.Count());   // 4, the deferred query sees Dev",
+        "why": "`Count()` is immediate: it runs straight away and returns a plain `int`, so the late arrival doesn't change it. The deferred `rollCall` counts again and sees Dev."
+      }
+    ],
     "context": [
       {
         "term": "Deferred execution",
@@ -355,6 +415,26 @@
       }
     ],
     "watchOut": "An `IEnumerable` variable doesn't show whether it's stored data or a live query. Call `ToList()` before using it more than once.",
+    "examples": [
+      {
+        "title": "Cooking a dish twice",
+        "scenario": "You ask the chef to **cook a dish** so you can taste it, then ask **again** for the same dish to photograph it. Cook once, and taste and photograph **the same plate**.",
+        "code": "int cooked = 0;\nIEnumerable<string> dish = new[] { \"risotto\" }\n    .Select(d => { cooked++; return $\"plated {d}\"; });   // the cooking\n\nConsole.WriteLine(dish.First());   // taste it   → cooks once\nConsole.WriteLine(dish.First());   // photograph → cooks again\nConsole.WriteLine(cooked);         // 2\n\nList<string> plate = dish.ToList();   // ✓ cook once (cooked is now 3)...\nConsole.WriteLine(plate[0]);          // ...then use the same plate\nConsole.WriteLine(plate[0]);          // no more cooking",
+        "why": "Each enumeration of `dish` re-runs the `Select`, so the chef cooks every time. `ToList()` cooks once and keeps the plate, and later uses read the list."
+      },
+      {
+        "title": "Phoning the warehouse three times",
+        "scenario": "You phone the warehouse: \"Any urgent parcels?\" Then call back: \"How many?\" Then again: \"List them.\" **One call asking for the list** answers all three.",
+        "code": "IQueryable<Parcel> urgent = db.Parcels.Where(p => p.Urgent);\n\n// ✗ Three phone calls: each line sends its own SQL query\nif (urgent.Any())\n    Console.WriteLine($\"{urgent.Count()} urgent: {string.Join(\", \", urgent.Select(p => p.Code))}\");\n\n// ✓ One call for the list, then answer every question from it\nList<Parcel> list = await urgent.ToListAsync();\nif (list.Count > 0)\n    Console.WriteLine($\"{list.Count} urgent: {string.Join(\", \", list.Select(p => p.Code))}\");",
+        "why": "`Any`, `Count` and the `Select` each enumerate the query, so the database is called three times. `ToListAsync` fetches once, and the rest works in memory."
+      },
+      {
+        "title": "Drawing raffle tickets",
+        "scenario": "You **draw raffle winners** from a hat and announce them, then **draw again** to hand out the prizes. Different names come out. Write the winners down the first time.",
+        "code": "var hat = new Random();\nIEnumerable<int> winners = Enumerable.Range(1, 3).Select(_ => hat.Next(1, 500));\n\nConsole.WriteLine(string.Join(\", \", winners));   // e.g. 17, 302, 88  (announced)\nConsole.WriteLine(string.Join(\", \", winners));   // e.g. 451, 9, 230  (a new draw!)\n\nList<int> written = winners.ToList();            // ✓ write them down once\nConsole.WriteLine(string.Join(\", \", written));   // the same three...\nConsole.WriteLine(string.Join(\", \", written));   // ...every time",
+        "why": "Each enumeration of `winners` re-runs `hat.Next`, drawing new tickets. `ToList()` writes the winners down so every later use sees the same numbers."
+      }
+    ],
     "context": [
       {
         "term": "`IEnumerable<T>`",
@@ -442,6 +522,26 @@
       }
     ],
     "watchOut": "Keep building the query on `IQueryable` until it's complete, then call `ToList()` once at the end.",
+    "examples": [
+      {
+        "title": "Posting an order form",
+        "scenario": "You fill in a catalogue **order form box by box**: colour, size, price limit. Then you **post it once**, and the warehouse sends **only what you asked for**.",
+        "code": "IQueryable<Shoe> form = db.Shoes;   // a blank form\n\nif (colour is not null) form = form.Where(s => s.Colour == colour);   // box 1\nif (size is not null)   form = form.Where(s => s.Size == size);       // box 2\nif (maxPrice is not null) form = form.Where(s => s.Price <= maxPrice); // box 3\n\n// Post it once: one SQL query with every filled-in box in its WHERE\nList<Shoe> results = await form.Take(20).ToListAsync();",
+        "why": "Each `Where` on the `IQueryable` fills in a box without sending anything. `ToListAsync` posts the finished form: one SQL query, filtered in the database."
+      },
+      {
+        "title": "Asking for every book",
+        "scenario": "To find one book, you ask the library to **post you every book they own** and search at home, instead of asking the librarian to **fetch that one book**.",
+        "code": "// ✗ Every book is posted to you, then searched at home\nBook? slow = db.Books.AsEnumerable()\n               .FirstOrDefault(b => b.Isbn == \"978-0141439518\");\n\n// ✓ The librarian fetches just that one\n// SQL: SELECT TOP(1) ... FROM Books WHERE Isbn = @isbn\nBook? fast = await db.Books\n               .FirstOrDefaultAsync(b => b.Isbn == \"978-0141439518\");",
+        "why": "After `AsEnumerable()` the filter runs in your app, so the whole table is downloaded first. Staying on `IQueryable` lets EF Core send the filter to the database."
+      },
+      {
+        "title": "Highlighting your statement",
+        "scenario": "You ask the bank for your statement, then **highlight it yourself at home**. The bank can't use your highlighter, so that step happens **after the statement arrives**.",
+        "code": "// The bank's part: filtering and paging, translated to SQL\nList<Payment> statement = await db.Payments\n    .Where(p => p.AccountId == id && p.Date.Month == 6)\n    .OrderBy(p => p.Date)\n    .ToListAsync();\n\n// Your highlighter: a C# method EF Core can't translate\nIEnumerable<string> lines = statement\n    .Select(p => Highlight(p));   // runs in memory, on rows already fetched\n\nstring Highlight(Payment p) => p.Amount > 500m ? $\"** {p.Payee} **\" : p.Payee;",
+        "why": "The `IQueryable` part is the bank's work, done in SQL. `Highlight` is your own C# method, so it runs after `ToListAsync`, only on the rows that came back."
+      }
+    ],
     "context": [
       {
         "term": "Expression tree",
@@ -529,6 +629,26 @@
       }
     ],
     "watchOut": "`FirstOrDefault` on an empty list of objects returns `null`. Check for `null` before using the result.",
+    "examples": [
+      {
+        "title": "The price on the fridge",
+        "scenario": "You leave a note: \"Buy whatever's cheaper than **the price on the fridge magnet**.\" Someone **moves the magnet** before you shop, so you follow the new price.",
+        "code": "List<decimal> prices = [4m, 9m, 15m];\ndecimal magnet = 10m;   // the price on the fridge\n\n// The note: it says \"check the magnet\", not \"10\"\nvar toBuy = prices.Where(p => p < magnet);\n\nmagnet = 5m;            // someone moves the magnet\n\nConsole.WriteLine(string.Join(\", \", toBuy));   // 4   (with the old magnet it would be 4, 9)",
+        "why": "The lambda captures the variable `magnet`, not its value. It reads it when the query runs, so the change made before `string.Join` is used."
+      },
+      {
+        "title": "Nobody at the counter",
+        "scenario": "At an empty counter you ask **\"who's first in the queue?\"** One clerk **panics**; another calmly says **\"nobody\"**.",
+        "code": "List<string> queue = [];\n\nstring? next = queue.FirstOrDefault();      // the calm clerk: \"nobody\"\nConsole.WriteLine(next ?? \"nobody\");        // nobody\n\nstring first = queue.First();               // the clerk who panics\n// InvalidOperationException: Sequence contains no elements",
+        "why": "`First` throws on an empty sequence. `FirstOrDefault` returns the default (`null` for a `string`), so you check for `null` instead of crashing."
+      },
+      {
+        "title": "Two keys tagged flat 4",
+        "scenario": "A key cutter asked for **\"the key to flat 4\"** finds **two different keys** with that tag. Rather than guess, they refuse, and the mix-up comes to light.",
+        "code": "List<(string Tag, string Key)> hooks =\n    [(\"flat 3\", \"brass\"), (\"flat 4\", \"silver\"), (\"flat 4\", \"black\")];\n\nstring key = hooks.Single(h => h.Tag == \"flat 4\").Key;\n// InvalidOperationException: Sequence contains more than one matching element\n\nstring any = hooks.First(h => h.Tag == \"flat 4\").Key;   // silver: guesses quietly",
+        "why": "`Single` is the careful key cutter: two matches throw, surfacing the duplicate data. `First` would quietly take the first one and hide the problem."
+      }
+    ],
     "context": [
       {
         "term": "Capturing a variable",

@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "Calling `start()` twice on one `Thread` throws `IllegalThreadStateException` — create a new `Thread` instead.",
+    "examples": [
+      {
+        "title": "A helper does the washing up",
+        "scenario": "You **ask a helper to wash up** while **you carry on cooking**. Before serving dinner, you **wait until the helper has finished**.",
+        "code": "Thread helper = new Thread(() -> System.out.println(\"Helper: washing up\"));\n\nhelper.start();                          // the helper starts, on their own thread\nSystem.out.println(\"You: cooking\");      // you carry on at the same time\nhelper.join();                           // wait until the washing up is done\nSystem.out.println(\"Dinner served\");\n\n// You: cooking / Helper: washing up   (these two in either order)\n// Dinner served                       (always last, thanks to join)",
+        "why": "`start()` hands the task to a new thread, the helper, so both lines can run at once. `join()` is waiting at the sink: dinner is only served once the helper's thread has finished."
+      },
+      {
+        "title": "Doing the note yourself",
+        "scenario": "You write **\"wash up\"** on a note for the helper, then **do it yourself** instead of handing it over. It still gets done, just **not alongside your cooking**.",
+        "code": "Thread helper = new Thread(() ->\n        System.out.println(\"Washing up on \" + Thread.currentThread().getName()));\n\nhelper.run();      // you do the note yourself\n// Washing up on main\n\nThread realHelper = new Thread(() ->\n        System.out.println(\"Washing up on \" + Thread.currentThread().getName()));\nrealHelper.start();  // handed over\nrealHelper.join();\n// Washing up on Thread-1",
+        "why": "`run()` just calls the task on your own thread (`main`), like doing the note yourself. Only `start()` gives it to a new thread that works alongside you."
+      },
+      {
+        "title": "A firework lights once",
+        "scenario": "A **firework** can only be **lit once**. For another bang, you need a **new firework**, not the burnt-out case.",
+        "code": "Thread rocket = new Thread(() -> System.out.println(\"Bang!\"));\nrocket.start();          // Bang!\nrocket.join();\n\ntry {\n    rocket.start();      // relighting the burnt-out case\n} catch (IllegalThreadStateException e) {\n    System.out.println(\"Already used\");    // Already used\n}\n\nThread another = new Thread(() -> System.out.println(\"Bang!\"));\nanother.start();         // Bang!   (a new firework)",
+        "why": "A `Thread` object is the firework: once started, it can't be started again. Calling `start()` twice throws, so you create a new `Thread` for each run."
+      }
+    ],
     "context": [
       {
         "term": "`start()` vs `run()`",
@@ -194,6 +214,26 @@
       }
     ],
     "watchOut": "Both threads must use the same lock — synchronizing on two different objects protects nothing.",
+    "examples": [
+      {
+        "title": "Two cashiers, one tally",
+        "scenario": "Two cashiers keep a **ticket tally on one sheet of paper**. Both **read 5** at the same moment, both **write 6**, and one sale is **lost**.",
+        "code": "class TicketTally {\n    int sold = 0;\n    void sell() { sold++; }     // read, add 1, write: three steps\n}\n\nTicketTally tally = new TicketTally();\nRunnable cashier = () -> { for (int i = 0; i < 10_000; i++) tally.sell(); };\n\nThread ana = new Thread(cashier), ben = new Thread(cashier);\nana.start(); ben.start();\nana.join(); ben.join();\n\nSystem.out.println(tally.sold);   // often less than 20000, e.g. 13874",
+        "why": "`sold++` is the cashier reading the sheet, adding one and writing it back. When both cashiers read the same number before either writes, one sale disappears."
+      },
+      {
+        "title": "The single bathroom key",
+        "scenario": "A café bathroom has **one key on a hook**. Whoever holds the key goes in; **everyone else waits** until it's back on the hook.",
+        "code": "class TicketTally {\n    int sold = 0;\n    synchronized void sell() { sold++; }   // take the key, sell, hang it back\n}\n\nTicketTally tally = new TicketTally();\nRunnable cashier = () -> { for (int i = 0; i < 10_000; i++) tally.sell(); };\n\nThread ana = new Thread(cashier), ben = new Thread(cashier);\nana.start(); ben.start();\nana.join(); ben.join();\n\nSystem.out.println(tally.sold);   // 20000, every time",
+        "why": "`synchronized` is the one key: its lock is the `tally` object, so only one thread runs `sell()` at a time, and no update is lost."
+      },
+      {
+        "title": "Two doors, two locks",
+        "scenario": "A storeroom has **two doors**, each with **its own lock**. Locking your door **doesn't keep anyone out** of the other, so two people can still grab the last box.",
+        "code": "int[] stock = {20_000};\n\nRunnable picker = () -> {\n    for (int i = 0; i < 10_000; i++) {\n        synchronized (new Object()) {   // BUG: each pass locks its own new door\n            stock[0]--;\n        }\n    }\n};\nThread ana = new Thread(picker), ben = new Thread(picker);\nana.start(); ben.start(); ana.join(); ben.join();\nSystem.out.println(stock[0]);   // often above 0, e.g. 3127\n\n// Fix: share one lock: final Object storeroom = new Object();\n//      synchronized (storeroom) { stock[0]--; }",
+        "why": "Every `synchronized (new Object())` locks a different door, so the threads never wait for each other. Only one shared lock object makes them take turns."
+      }
+    ],
     "context": [
       {
         "term": "Race condition",
@@ -282,6 +322,26 @@
       }
     ],
     "watchOut": "`volatile` suits one thread setting a flag that others read — not values several threads update.",
+    "examples": [
+      {
+        "title": "The closing bell",
+        "scenario": "The manager rings the **closing bell** once. Every worker must **hear it straight away** and stop, not keep working from **memory** of an open shop.",
+        "code": "class Shop {\n    private volatile boolean open = true;    // everyone hears the bell\n    void ringClosingBell() { open = false; }\n\n    void work() {\n        int served = 0;\n        while (open) served++;               // re-reads 'open' every pass\n        System.out.println(\"Closed after serving \" + served);\n    }\n}\nShop shop = new Shop();\nThread worker = new Thread(shop::work);\nworker.start();\nThread.sleep(100);\nshop.ringClosingBell();                      // worker stops promptly\nworker.join();                               // Closed after serving 85312904 (varies)",
+        "why": "Without `volatile`, the worker may keep a cached `open = true` and never stop. `volatile` makes every read see the manager's latest write: the bell is heard."
+      },
+      {
+        "title": "Everyone sees the scoreboard",
+        "scenario": "Everyone can **see the scoreboard** the moment it changes. But two scorers who **both read 5** and **both write 6** still lose a point.",
+        "code": "class Match {\n    volatile int score = 0;            // always visible...\n    void goal() { score++; }           // ...but still read, add, write\n}\n\nMatch match = new Match();\nRunnable scorer = () -> { for (int i = 0; i < 10_000; i++) match.goal(); };\n\nThread ana = new Thread(scorer), ben = new Thread(scorer);\nana.start(); ben.start();\nana.join(); ben.join();\n\nSystem.out.println(match.score);   // often less than 20000",
+        "why": "`volatile` makes the board visible to everyone, but `score++` is still three steps. Both scorers can read the same value, so goals still go missing."
+      },
+      {
+        "title": "The turnstile clicker",
+        "scenario": "A stadium **clicker** counts every fan through the gates. Its mechanism makes each press **one solid click**, so **no fan is missed**, even at four gates at once.",
+        "code": "AtomicInteger clicker = new AtomicInteger();\n\nRunnable gate = () -> {\n    for (int i = 0; i < 1_000; i++) clicker.incrementAndGet();   // one solid click\n};\n\nList<Thread> gates = List.of(new Thread(gate), new Thread(gate),\n                             new Thread(gate), new Thread(gate));\nfor (Thread g : gates) g.start();\nfor (Thread g : gates) g.join();\n\nSystem.out.println(clicker.get());   // 4000, every time",
+        "why": "`incrementAndGet()` does the read, add and write as one indivisible step, the solid click. Four gates press at once and every fan is counted, with no lock."
+      }
+    ],
     "context": [
       {
         "term": "`volatile`",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "Calling `get()` straight after each `submit()` makes tasks run one by one — submit them all first, then collect results.",
+    "examples": [
+      {
+        "title": "The taxi rank",
+        "scenario": "A taxi rank has **four taxis** that **come back for the next fare**. You don't buy a new taxi for every passenger.",
+        "code": "ExecutorService rank = Executors.newFixedThreadPool(4);    // four taxis\n\nfor (int ride = 1; ride <= 8; ride++) {\n    int r = ride;\n    rank.submit(() -> System.out.println(\"Ride \" + r + \" by \"\n            + Thread.currentThread().getName()));\n}\nrank.shutdown();                                  // no new fares; finish these\n\n// Ride 1 by pool-1-thread-1\n// Ride 2 by pool-1-thread-2\n// ...   8 rides, only pool-1-thread-1 to pool-1-thread-4 ever appear",
+        "why": "The pool is the rank: four threads reused for eight rides instead of eight new threads. `shutdown()` stops taking fares, so the program can exit once the rides finish."
+      },
+      {
+        "title": "Ordering three dishes at once",
+        "scenario": "You order **three dishes at once** and **collect them** when they're ready. Ordering one, waiting, then ordering the next would take **three times as long**.",
+        "code": "ExecutorService kitchen = Executors.newFixedThreadPool(3);\nlong start = System.currentTimeMillis();\n\n// Order everything first: each Callable returns the dish\nFuture<String> soup = kitchen.submit(() -> { Thread.sleep(300); return \"soup\"; });\nFuture<String> pasta = kitchen.submit(() -> { Thread.sleep(300); return \"pasta\"; });\nFuture<String> cake = kitchen.submit(() -> { Thread.sleep(300); return \"cake\"; });\n\n// Then collect: get() waits for each dish\nSystem.out.println(soup.get() + \", \" + pasta.get() + \", \" + cake.get());\nSystem.out.println(\"~\" + (System.currentTimeMillis() - start) / 100 * 100 + \" ms\");\nkitchen.shutdown();\n// soup, pasta, cake\n// ~300 ms   (calling get() right after each submit would take ~900 ms)",
+        "why": "Each `submit` is placing an order and gets a `Future`, the receipt. Ordering all three before calling `get()` lets the dishes cook side by side."
+      },
+      {
+        "title": "Closing up the restaurant",
+        "scenario": "At closing time you must **send the staff home**. Forget, and the **lights stay on** all night even though nobody is eating.",
+        "code": "ExecutorService staff = Executors.newFixedThreadPool(2);\nstaff.submit(() -> System.out.println(\"Last table served\"));\n// No staff.shutdown() → the pool's threads stay alive\n// and the program never exits: the lights stay on\n\n// Java 19+: try-with-resources sends everyone home for you\ntry (ExecutorService kitchen = Executors.newVirtualThreadPerTaskExecutor()) {\n    kitchen.submit(() -> System.out.println(\"Dessert served\"));\n}   // waits for the task, then shuts the executor down\n\nstaff.shutdown();   // lights off",
+        "why": "An executor's threads keep the JVM running until `shutdown()`, sending the staff home. With try-with-resources, the end of the block closes the executor after its tasks finish."
+      }
+    ],
     "context": [
       {
         "term": "Thread pool",
@@ -459,6 +539,26 @@
         ],
         "correct": 2,
         "why": "`supplyAsync` produces 5, `thenApply` doubles it, and `join()` waits for and returns the final value."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The fitting room queue",
+        "scenario": "You wait **up to two seconds** for a **fitting room**. If none frees up, you **keep browsing** instead of standing there forever.",
+        "code": "Lock fittingRoom = new ReentrantLock();\n\nif (fittingRoom.tryLock(2, TimeUnit.SECONDS)) {     // wait at most 2 s\n    try {\n        System.out.println(\"Trying on the jacket\");\n    } finally {\n        fittingRoom.unlock();                       // always free the room\n    }\n} else {\n    System.out.println(\"Busy, keep browsing\");      // gave up after 2 s\n}\n// Trying on the jacket   (the room was free)",
+        "why": "`tryLock` with a timeout is the limited wait `synchronized` can't do. The `unlock()` in `finally` frees the room even if trying on throws, so no one waits forever."
+      },
+      {
+        "title": "Votes for the best dish",
+        "scenario": "At a food fair, **hundreds of visitors** drop votes into **separate tubs** at once. Each tub counts its own votes safely, without **closing the whole fair**.",
+        "code": "Map<String, Integer> votes = new ConcurrentHashMap<>();\nList<String> dishes = List.of(\"tacos\", \"ramen\", \"tacos\", \"curry\");\n\nExecutorService visitors = Executors.newFixedThreadPool(8);\nfor (int i = 0; i < 1_000; i++) {\n    String pick = dishes.get(i % 4);\n    visitors.submit(() -> votes.merge(pick, 1, Integer::sum));   // one tub at a time\n}\nvisitors.shutdown();\nvisitors.awaitTermination(5, TimeUnit.SECONDS);\n\nSystem.out.println(new TreeMap<>(votes));   // {curry=250, ramen=250, tacos=500}",
+        "why": "Each dish key is a tub: `ConcurrentHashMap.merge` updates one key atomically without locking the whole map, so a thousand votes from eight threads all count."
+      },
+      {
+        "title": "Pay, pack and ship",
+        "scenario": "You order online and **walk away**. In the background the shop **takes payment**, **packs** the order, then **ships** it, each step starting when the last one is done.",
+        "code": "CompletableFuture<Void> order = CompletableFuture\n        .supplyAsync(() -> \"Order #7\",                    // in the background,\n                CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS))  // after 1 s\n        .thenApply(o -> o + \" paid\")                      // after payment...\n        .thenApply(o -> o + \", packed\")                   // ...pack...\n        .thenAccept(o -> System.out.println(o + \", shipped\"));   // ...ship\n\nSystem.out.println(\"You walk away\");   // not blocked by the order\norder.join();                          // (only so this demo waits for the end)\n// You walk away\n// Order #7 paid, packed, shipped",
+        "why": "`supplyAsync` starts the order on another thread, and each `then...` step runs when the previous one completes, so your thread isn't stuck at the counter."
       }
     ],
     "context": [
@@ -553,6 +653,26 @@
       }
     ],
     "watchOut": "A plain `HashMap` shared between threads can be corrupted — use `ConcurrentHashMap` instead.",
+    "examples": [
+      {
+        "title": "One knife, one fork",
+        "scenario": "Two diners share **one knife and one fork**. Each **grabs one** and **waits for the other**, so neither ever eats. The fix: **always pick up the fork first**.",
+        "code": "Object fork = new Object(), knife = new Object();\n\nThread ana = new Thread(() -> {\n    synchronized (fork) {              // Ana grabs the fork...\n        synchronized (knife) { System.out.println(\"Ana eats\"); }\n    }\n});\nThread ben = new Thread(() -> {\n    synchronized (knife) {             // ...Ben grabs the knife: deadlock risk\n        synchronized (fork) { System.out.println(\"Ben eats\"); }\n    }\n});\n// If each grabs one, both wait forever.\n// Fix: Ben also locks fork first, then knife: same order for everyone.",
+        "why": "Each diner holds one lock and waits for the other's, a deadlock. If both always take `fork` before `knife`, the second diner simply waits for the first to finish."
+      },
+      {
+        "title": "Napping with the key",
+        "scenario": "Someone **naps in the bathroom** while **holding the key**: everyone waits for the whole nap. Someone who **hangs the key back** while they wait lets others in.",
+        "code": "Object bathroomKey = new Object();\n\nsynchronized (bathroomKey) {\n    Thread.sleep(5_000);   // napping WITH the key: others blocked for 5 s\n}\n\nsynchronized (bathroomKey) {\n    bathroomKey.wait(5_000);   // hangs the key back while waiting\n}                              // others can use the bathroom meanwhile\n\n// bathroomKey.wait();  outside synchronized → IllegalMonitorStateException",
+        "why": "`Thread.sleep` keeps the lock, the key, for the whole nap. `wait()` releases it while waiting, which is why it must be called inside `synchronized` on that same object."
+      },
+      {
+        "title": "The torn sign-up sheet",
+        "scenario": "Eight people **scribble on one paper sign-up sheet** at once. Names get **written over** and some **go missing**. A sheet with **separate boxes** keeps every name.",
+        "code": "Map<Integer, String> sheet = new HashMap<>();             // one paper sheet\nMap<Integer, String> boxes = new ConcurrentHashMap<>();   // separate boxes\n\nExecutorService people = Executors.newFixedThreadPool(8);\nfor (int i = 0; i < 8_000; i++) {\n    int id = i;\n    people.submit(() -> { sheet.put(id, \"name\"); boxes.put(id, \"name\"); });\n}\npeople.shutdown();\npeople.awaitTermination(5, TimeUnit.SECONDS);\n\nSystem.out.println(sheet.size());   // often less than 8000, e.g. 7912\nSystem.out.println(boxes.size());   // 8000",
+        "why": "A plain `HashMap` isn't built for many writers, so concurrent `put`s can silently lose entries. `ConcurrentHashMap` is the sheet with separate boxes: every name survives."
+      }
+    ],
     "context": [
       {
         "term": "Deadlock",

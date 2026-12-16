@@ -92,6 +92,26 @@
       }
     ],
     "watchOut": "Despite its name, `401 Unauthorized` means \"we don't know who you are\". The \"you're not allowed\" code is `403`.",
+    "examples": [
+      {
+        "title": "The hotel key card",
+        "scenario": "Without a **key card**, the hotel doesn't know **who you are**. With Ana's card you're known, but it **won't open Ben's room**. Ben's card opens his own room.",
+        "code": "# No key card: the hotel doesn't know who you are\ncurl -i https://hotel.example.com/rooms/12/minibar\n# HTTP/1.1 401 Unauthorized\n# Ana's card: known guest, but room 12 is Ben's\ncurl -i -H \"Authorization: Bearer $ANA_CARD\" https://hotel.example.com/rooms/12/minibar\n# HTTP/1.1 403 Forbidden\n# Ben's card, his own room\ncurl -i -H \"Authorization: Bearer $BEN_CARD\" https://hotel.example.com/rooms/12/minibar\n# HTTP/1.1 200 OK",
+        "why": "No card fails authentication (\"who are you?\"): 401. Ana's card passes it but fails authorization (\"not your room\"): 403."
+      },
+      {
+        "title": "The line of guards",
+        "scenario": "Before a visitor reaches the office, they pass a **line of guards**: the gate, the ID check, the floor badge reader. The **office worker never sees** anyone who was turned away.",
+        "code": "// Request → [gate] → [ID check: token filter] → [badge reader: AuthorizationFilter]\n//         → OrderController\n@RestController\nclass OrderController {\n    @GetMapping(\"/api/orders\")\n    List<Order> all() {           // only visitors who passed every guard get here\n        return orders.findAll();\n    }\n}\n// No token → stopped at the ID check with 401; all() never runs",
+        "why": "The guards are Spring Security's filter chain. Each filter checks the request in turn, so a rejected request is answered before your controller is even called."
+      },
+      {
+        "title": "The visitor badge",
+        "scenario": "Once reception has checked your ID, they **pin a name badge** on you. Anyone inside the building can **read the badge** without asking for your ID again.",
+        "code": "@GetMapping(\"/api/me\")\npublic String whoAmI() {\n    // Read the badge reception pinned on you\n    Authentication badge = SecurityContextHolder.getContext().getAuthentication();\n    return \"You are \" + badge.getName();\n}\n// GET /api/me after Ana has logged in  → You are ana",
+        "why": "The badge is the `Authentication` stored in the `SecurityContext`. Once a filter has authenticated the request, any code handling it can read who the user is."
+      }
+    ],
     "context": [
       {
         "term": "Authentication vs authorization",
@@ -180,6 +200,26 @@
       }
     ],
     "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean instead.",
+    "examples": [
+      {
+        "title": "The museum's rules",
+        "scenario": "The museum's door rules: the **lobby is free** for anyone, the **vault is for curators**, and **every other room needs a ticket**.",
+        "code": "@Bean\nSecurityFilterChain museum(HttpSecurity http) throws Exception {\n    http.authorizeHttpRequests(auth -> auth\n        .requestMatchers(\"/lobby/**\").permitAll()          // free entry\n        .requestMatchers(\"/vault/**\").hasRole(\"CURATOR\")   // curators only\n        .anyRequest().authenticated());                    // other rooms: a ticket\n    return http.build();\n}\n// GET /lobby/map      → 200 for anyone\n// GET /vault/crown    → 403 with a plain ticket, 200 for a curator\n// GET /gallery/monet  → 401 without a ticket",
+        "why": "The door rules are the `SecurityFilterChain` bean. Each `requestMatchers` line is one room's rule, and `anyRequest()` is the catch-all for every other room."
+      },
+      {
+        "title": "First matching line wins",
+        "scenario": "The guard's list says \"**any ticket** gets into the galleries\", and **below** it \"only **curators** into the restoration room\". He stops at the **first line that fits**.",
+        "code": "http.authorizeHttpRequests(auth -> auth\n    .requestMatchers(\"/galleries/**\").authenticated()                // line 1: any ticket\n    .requestMatchers(\"/galleries/restoration/**\").hasRole(\"CURATOR\") // never reached\n    .anyRequest().permitAll());\n// A visitor with a plain ticket:\n// GET /galleries/restoration/vase  → 200   ← line 1 matched first\n\n// Fix: the specific rule goes first\n//   .requestMatchers(\"/galleries/restoration/**\").hasRole(\"CURATOR\")\n//   .requestMatchers(\"/galleries/**\").authenticated()",
+        "why": "The guard's list is checked top to bottom and the first match wins. The general galleries rule swallows the restoration path, so the specific rule must come first."
+      },
+      {
+        "title": "The festival wristband",
+        "scenario": "At a festival you show your **wristband** at every stage. The gates keep **no list** of who came in earlier, and nobody's wristband is shown **automatically** for them.",
+        "code": "http\n    // The gates keep no list of earlier visitors: no sessions\n    .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n    // Check the wristband (a JWT) on every single visit\n    .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))\n    // Browsers never send the wristband by themselves, so CSRF has nothing to ride on\n    .csrf(csrf -> csrf.disable());\n// GET /api/stages + \"Authorization: Bearer <wristband>\"  → 200\n// GET /api/stages with no header                         → 401",
+        "why": "The wristband is the token in the `Authorization` header and \"no list\" is `STATELESS`. Since a browser never attaches that header on its own, CSRF protection can be turned off."
+      }
+    ],
     "context": [
       {
         "term": "CSRF",
@@ -271,6 +311,26 @@
         "why": "`UserDetailsService` loads users. `PasswordEncoder` then checks the typed password against the stored hash."
       }
     ],
+    "examples": [
+      {
+        "title": "The PIN fingerprint",
+        "scenario": "The bank never writes down your PIN. It keeps a **scrambled fingerprint** of it. At the till it **scrambles what you type** and **compares the fingerprints**.",
+        "code": "PasswordEncoder bank = new BCryptPasswordEncoder();\n\nString fingerprint = bank.encode(\"4821\");      // stored: \"$2a$10$...\" (60 chars)\n\nSystem.out.println(bank.matches(\"4821\", fingerprint));   // true: same PIN\nSystem.out.println(bank.matches(\"4812\", fingerprint));   // false\n// Scrambling the same PIN again gives a different fingerprint (a new salt)\nSystem.out.println(bank.encode(\"4821\").equals(fingerprint));   // false",
+        "why": "The fingerprint is the BCrypt hash; `matches` is the comparison at the till. The hash can't be turned back into the PIN, and its random salt makes every hash different."
+      },
+      {
+        "title": "The member register",
+        "scenario": "The club doorman looks you up in the **member register**: your name, your **scrambled password**, and your **membership level**.",
+        "code": "@Service\nclass MemberRegister implements UserDetailsService {\n    private final MemberRepository members;\n    MemberRegister(MemberRepository members) { this.members = members; }\n\n    @Override\n    public UserDetails loadUserByUsername(String name) {\n        Member m = members.findByName(name)                 // look up the register\n            .orElseThrow(() -> new UsernameNotFoundException(name));\n        return User.withUsername(m.getName())\n                   .password(m.getPasswordHash())            // the stored BCrypt hash\n                   .roles(m.getLevel())                      // \"GOLD\" → ROLE_GOLD\n                   .build();\n    }\n}",
+        "why": "The register is the `UserDetailsService`. Spring calls it with the login name, then checks the typed password against the returned hash with the `PasswordEncoder`."
+      },
+      {
+        "title": "The gold lounge",
+        "scenario": "The lounge doorman asks for **GOLD** members. Your card reads **ROLE_GOLD**; he knows the prefix and **adds it himself**. A doorman who wants the card to say exactly \"GOLD\" turns you away.",
+        "code": "// Ana's card carries the authority \"ROLE_GOLD\"\nUser.withUsername(\"ana\").password(hash).roles(\"GOLD\");   // stored as ROLE_GOLD\n\n// Three doormen at /lounge:\n.requestMatchers(\"/lounge/**\").hasRole(\"GOLD\")             // checks ROLE_GOLD → in\n.requestMatchers(\"/lounge/**\").hasAuthority(\"ROLE_GOLD\")   // full name        → in\n.requestMatchers(\"/lounge/**\").hasAuthority(\"GOLD\")        // exact \"GOLD\"     → 403",
+        "why": "The card is the authority `ROLE_GOLD`. `hasRole(\"GOLD\")` adds the `ROLE_` prefix itself; `hasAuthority` compares the exact name, so it needs `ROLE_GOLD` in full."
+      }
+    ],
     "context": [
       {
         "term": "Authority",
@@ -358,6 +418,26 @@
       }
     ],
     "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone.",
+    "examples": [
+      {
+        "title": "A manager's signature",
+        "scenario": "At the bank, only a **manager** may close an account. The desk checks for the **manager's signature** before anything happens, but only if signature checks are **switched on**.",
+        "code": "@Configuration\n@EnableMethodSecurity                         // switch signature checks on\nclass MethodSecurityConfig { }\n\n@Service\nclass Branch {\n    @PreAuthorize(\"hasRole('MANAGER')\")       // a manager's signature required\n    public void closeAccount(long id) { /* ... */ }\n}\n// A teller calls branch.closeAccount(7)  → AccessDeniedException (403)\n// A manager calls it                     → account closed",
+        "why": "The signature check is `@PreAuthorize`, evaluated before the method runs. `@EnableMethodSecurity` is the switch: without it the annotation is silently ignored."
+      },
+      {
+        "title": "Only your own locker",
+        "scenario": "At the gym you may open **only the locker with your name on it**. Asking for someone else's locker gets you **turned away**.",
+        "code": "@Service\nclass LockerService {\n    // You may only open the locker with your own name on it\n    @PreAuthorize(\"#owner == authentication.name\")\n    public List<String> open(String owner) {\n        return lockers.contentsOf(owner);\n    }\n}\n// Logged in as \"ana\":\nlockerService.open(\"ana\");   // [gym bag, towel]\nlockerService.open(\"ben\");   // AccessDeniedException",
+        "why": "The name on the locker is the `owner` argument (`#owner`), compared with the logged-in user's name. The rule uses the method's own arguments."
+      },
+      {
+        "title": "The staff corridor",
+        "scenario": "The guard stands at the **front entrance**. Someone already **inside the building** can walk down the staff corridor into the same room, and **never meets the guard**.",
+        "code": "@Service\nclass Branch {\n    public void endOfDay(long id) {\n        closeAccount(id);             // called from inside: the staff corridor\n    }\n    @PreAuthorize(\"hasRole('MANAGER')\")\n    public void closeAccount(long id) { /* ... */ }\n}\n// A teller calls branch.closeAccount(7)  → AccessDeniedException\n// A teller calls branch.endOfDay(7)      → account closed! the check was skipped",
+        "why": "The guard is Spring's proxy around the bean. `endOfDay` calls `closeAccount` on `this`, not through the proxy, so `@PreAuthorize` never runs."
+      }
+    ],
     "context": [
       {
         "term": "SpEL",
@@ -439,6 +519,26 @@
       }
     ],
     "watchOut": "Turning off CSRF on a browser app that keeps users logged in with session cookies lets other sites send requests as your users.",
+    "examples": [
+      {
+        "title": "\"Everyone else\" first",
+        "scenario": "A bouncer's list starts with \"**everyone else: ticket needed**\", then adds \"**free-list guests walk in**\". The second line could never apply, so the manager **won't open** until it's fixed.",
+        "code": "http.authorizeHttpRequests(auth -> auth\n    .anyRequest().authenticated()                  // \"everyone else\" written first\n    .requestMatchers(\"/public/**\").permitAll());   // ...so this could never apply\n// Startup fails:\n// Can't configure requestMatchers after anyRequest\n\n// Fix: the catch-all goes last\n//   .requestMatchers(\"/public/**\").permitAll()\n//   .anyRequest().authenticated()",
+        "why": "\"Everyone else\" is `anyRequest()`. Since the first match wins, nothing after it could ever match, so Spring refuses to start until it's the last rule."
+      },
+      {
+        "title": "Calling \"Dr Dr Lee\"",
+        "scenario": "The receptionist always puts **\"Dr\"** before the name. You write \"**Dr Lee**\" on the form anyway, so she calls out \"**Dr Dr Lee**\", and the clinic stops you at the form.",
+        "code": ".requestMatchers(\"/admin/**\").hasRole(\"ROLE_ADMIN\")\n// Startup fails:\n// ROLE_ADMIN should not start with ROLE_ since ROLE_ is automatically prepended...\n\n.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")              // she adds the \"Dr\"\n.requestMatchers(\"/admin/**\").hasAuthority(\"ROLE_ADMIN\")    // or write it out in full",
+        "why": "The automatic \"Dr\" is the `ROLE_` prefix `hasRole` adds. Passing `ROLE_ADMIN` would double it, so Spring rejects it at startup; use `hasRole(\"ADMIN\")` or `hasAuthority(\"ROLE_ADMIN\")`."
+      },
+      {
+        "title": "\"Access denied\" to a stranger",
+        "scenario": "A visitor without a badge is told \"**access denied**\" instead of \"**please sign in at reception**\". So they **leave**, and never get the chance to sign in.",
+        "code": "// Wrong: strangers are told 403, \"access denied\"\nAuthenticationEntryPoint wrong = (req, res, ex) -> res.sendError(403);\n// The app shows \"You don't have access\", never a login screen\n\n// Right: strangers get 401, so the app sends them to sign in\nAuthenticationEntryPoint right = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);\nhttp.exceptionHandling(e -> e.authenticationEntryPoint(right));",
+        "why": "The stranger is an unauthenticated request. 401 means \"sign in first\", so the client shows a login; 403 means \"you're known but not allowed\", which leaves nowhere to go."
+      }
+    ],
     "context": [
       {
         "term": "Session cookie",

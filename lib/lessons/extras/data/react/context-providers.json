@@ -128,6 +128,26 @@
         "explain": "With prop drilling every layer has to pass the value on correctly; one renamed prop breaks the chain. That fragility is exactly what context avoids."
       }
     ],
+    "examples": [
+      {
+        "title": "Passing a note down the class",
+        "scenario": "A note for the kid in the **back row** has to travel desk to desk. Every pupil in between must **take it and hand it on**, though it isn't for them.",
+        "code": "function App() {\n  return <FrontRow note=\"Meet at the gate\" />;\n}\nfunction FrontRow({ note }) {\n  return <MiddleRow note={note} />; // not for me — just hand it on\n}\nfunction MiddleRow({ note }) {\n  return <BackRow note={note} />;   // not for me either — hand it on\n}\nfunction BackRow({ note }) {\n  return <p>Back row reads: {note}</p>; // the only one who uses it\n}",
+        "why": "The note is a prop. `FrontRow` and `MiddleRow` never use it but must accept and pass it on — that's prop drilling."
+      },
+      {
+        "title": "The paint colour message",
+        "scenario": "The owner tells the **foreman** the door colour, who tells the **site manager**, who tells the **painter**. Only the painter needs it — and renaming \"colour\" means briefing everyone again.",
+        "code": "// Only the painter needs the colour, but every layer must pass it on\nfunction owner(colour) { return foreman(colour); }\nfunction foreman(colour) { return siteManager(colour); } // just passes it\nfunction siteManager(colour) { return painter(colour); } // just passes it\nfunction painter(colour) { return \"Door painted \" + colour; }\n\nconsole.log(owner(\"forest green\")); // Door painted forest green",
+        "why": "`colour` is the drilled value: `foreman` and `siteManager` take it only to hand it on, so any change to it means editing every layer."
+      },
+      {
+        "title": "The school loudspeaker",
+        "scenario": "Instead of passing notes, the head teacher speaks over the **loudspeaker**. Any pupil in **any room, on any floor**, hears it directly — no one in between relays anything.",
+        "code": "const AnnouncementContext = createContext(\"\");\n\nfunction App() {\n  return (\n    // The loudspeaker: broadcasts to everyone inside\n    <AnnouncementContext.Provider value=\"Meet at the gate\">\n      <FrontRow />\n    </AnnouncementContext.Provider>\n  );\n}\nfunction FrontRow() { return <MiddleRow />; } // passes nothing\nfunction MiddleRow() { return <BackRow />; }  // passes nothing\nfunction BackRow() {\n  const note = useContext(AnnouncementContext); // tunes in directly\n  return <p>Back row hears: {note}</p>;\n}",
+        "why": "The Provider is the loudspeaker and `useContext` is a pupil listening. `FrontRow` and `MiddleRow` no longer carry the message at all."
+      }
+    ],
     "context": [
       {
         "term": "Prop drilling",
@@ -248,6 +268,26 @@
       }
     ],
     "watchOut": "The default is only a backup for components outside every Provider. It never sets or starts the Provider's value.",
+    "examples": [
+      {
+        "title": "The hotel's standard pillow",
+        "scenario": "Unless someone has **arranged** something for your room, the hotel gives you the **standard pillow**. Nobody arranged anything, so standard it is.",
+        "code": "// The fallback when nobody has arranged anything\nconst PillowContext = createContext(\"standard pillow\");\n\nfunction Room() {\n  const pillow = useContext(PillowContext);\n  return <p>Your room has: {pillow}</p>;\n}\n\nfunction App() {\n  return <Room />; // no Provider above → the default is used\n}\n// Screen: Your room has: standard pillow",
+        "why": "Nobody arranging = no Provider above `Room`. So `useContext` falls back to the value passed to `createContext`: the standard pillow."
+      },
+      {
+        "title": "The spare tyre in the boot",
+        "scenario": "A car's **spare tyre** is only used when there's **no proper wheel** fitted. Fit a wheel and the spare just stays in the boot — it's never the wheel's \"starting value\".",
+        "code": "const WheelContext = createContext(\"spare tyre\"); // the backup\n\nfunction Car({ name }) {\n  const wheel = useContext(WheelContext);\n  return <li>{name}: {wheel}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <WheelContext.Provider value=\"alloy wheel\">\n      <Car name=\"Fitted car\" />   {/* alloy wheel — the spare is ignored */}\n    </WheelContext.Provider>\n    <Car name=\"Bare car\" />       {/* no Provider → spare tyre */}\n  </ul>);\n}",
+        "why": "The spare is the `createContext` default. Under a Provider, `Car` gets the fitted `\"alloy wheel\"`; only the car outside every Provider falls back to the spare."
+      },
+      {
+        "title": "A blank order slip",
+        "scenario": "\"**Chef's choice**\" only applies if you **don't order at all**. If you hand in an order slip but leave it **blank**, the kitchen gets a blank — not chef's choice.",
+        "code": "const DishContext = createContext(\"chef's choice\");\n\nfunction Kitchen({ table }) {\n  const dish = useContext(DishContext);\n  return <li>{table}: {String(dish)}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <Kitchen table=\"No order\" />  {/* chef's choice */}\n    <DishContext.Provider value=\"pasta\"><Kitchen table=\"Ordered\" /></DishContext.Provider>  {/* pasta */}\n    <DishContext.Provider value={undefined}><Kitchen table=\"Blank slip\" /></DishContext.Provider>  {/* undefined */}\n  </ul>);\n}",
+        "why": "Not ordering is having no Provider, so the default applies. A blank slip is a Provider with `value={undefined}`: it still wins, so the reader gets `undefined`."
+      }
+    ],
     "context": [
       {
         "term": "Consumer",
@@ -362,6 +402,26 @@
         "hint": "`Switch` takes two things out of the context. How many does the Provider put in?",
         "solution": "const ThemeContext = createContext(null);\nfunction Switch() {\n  const { theme, setTheme } = useContext(ThemeContext);\n  useEffect(() => setTheme(\"dark\"), []);\n  console.log(\"theme: \" + theme);\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  return <ThemeContext.Provider value={{ theme, setTheme }}><Switch /></ThemeContext.Provider>;\n}",
         "explain": "Consumers only get what the Provider's `value` contains. Put the setter in too, and any component below can change the shared state, which re-renders every reader."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The kitchen's order board",
+        "scenario": "A restaurant kitchen has one **order board** on the wall. The **grill** and the **salad station** each read it directly, and when a new order goes up, **both see it**.",
+        "code": "const OrderContext = createContext(\"nothing yet\");\n\nfunction Grill() { return <li>Grill: {useContext(OrderContext)}</li>; }\nfunction Salad() { return <li>Salad: {useContext(OrderContext)}</li>; }\n\nfunction App() {\n  const [order, setOrder] = useState(\"Table 4: burger + side salad\");\n  return (\n    <OrderContext.Provider value={order}>  {/* the board on the wall */}\n      <button onClick={() => setOrder(\"Table 7: steak + caesar\")}>New order</button>\n      <ul><Grill /><Salad /></ul>          {/* both read the board */}\n    </OrderContext.Provider>\n  );\n}",
+        "why": "The board is the Provider's `value`. Each station reads it with `useContext`, and changing `order` re-renders both with the new ticket."
+      },
+      {
+        "title": "One thermostat, every room",
+        "scenario": "The hall **thermostat** sets the house temperature. The **bedroom display** upstairs shows it too — no one runs a wire through every room to tell it.",
+        "code": "const TempContext = createContext(18);\n\nfunction Upstairs() { return <Bedroom />; } // passes nothing on\nfunction Bedroom() {\n  const temp = useContext(TempContext);     // reads the thermostat directly\n  return <p>Bedroom display: {temp}°C</p>;\n}\nfunction App() {\n  const [temp, setTemp] = useState(20);\n  return (\n    <TempContext.Provider value={temp}>\n      <button onClick={() => setTemp(t => t + 1)}>Thermostat +1</button>\n      <Upstairs />\n    </TempContext.Provider>\n  );\n}",
+        "why": "The thermostat is the Provider holding `temp`. `Bedroom` reads it with `useContext`, two levels down, and updates whenever `temp` changes."
+      },
+      {
+        "title": "The fire alarm reaches everyone",
+        "scenario": "A hotel room with a **Do Not Disturb** sign skips housekeeping. But when the **fire alarm** goes off, that room hears it like every other.",
+        "code": "const AlarmContext = createContext(\"quiet\");\n// memo = the Do Not Disturb sign: skips re-renders from its parent\nconst Room = memo(function Room() {\n  const alarm = useContext(AlarmContext);\n  console.log(\"Room re-rendered:\", alarm);\n  return <p>Room 12 hears: {alarm}</p>;\n});\nfunction App() {\n  const [alarm, setAlarm] = useState(\"quiet\");\n  return (\n    <AlarmContext.Provider value={alarm}>\n      <button onClick={() => setAlarm(\"RINGING\")}>Pull the alarm</button>\n      <Room /> {/* re-renders anyway: its context changed */}\n    </AlarmContext.Provider>\n  );\n}",
+        "why": "`memo` is the Do Not Disturb sign, the alarm is the context value. When the Provider's `value` changes, every reader re-renders — `memo` can't block it."
       }
     ],
     "context": [
@@ -485,6 +545,26 @@
       }
     ],
     "watchOut": "Same contents isn't the same value: `{ user }` built twice gives two different objects, so every reader re-renders.",
+    "examples": [
+      {
+        "title": "Reprinting the same menu",
+        "scenario": "A café **reprints its menu** every morning: same dishes, **new sheet of paper**. Ask \"is this the same sheet as yesterday?\" and the answer is no — so staff re-read it.",
+        "code": "function printMenu() {\n  return { soup: \"tomato\", main: \"pasta\" }; // a new sheet every call\n}\nconst monday = printMenu();\nconst tuesday = printMenu();\n\n// React asks: \"is it the same sheet?\" — not \"are the dishes the same?\"\nconsole.log(monday === tuesday);            // false\nconsole.log(monday.soup === tuesday.soup);  // true",
+        "why": "Each call is a render building `{ ... }` inline. React compares context values by reference (`===`), so identical dishes still count as a changed value."
+      },
+      {
+        "title": "The guide who repeats everything",
+        "scenario": "A tour guide **re-announces the whole itinerary** every time anyone in the group speaks. Nothing changed — but **every tourist has to listen again**.",
+        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // logs on every chat click\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\");\n  const [chat, setChat] = useState(0);\n  return <TripContext.Provider value={{ city, setCity }}> {/* new object every render */}\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
+        "why": "Someone talking is the unrelated `chat` state. Each App render builds a new `{ city, setCity }` object, so `Tourist` re-renders even though `city` never changed."
+      },
+      {
+        "title": "Announce only real changes",
+        "scenario": "A good guide speaks up **only when the itinerary actually changes**. Chatter in the group doesn't trigger a new announcement.",
+        "code": "const TripContext = createContext(null);\nconst Tourist = memo(function Tourist() {\n  const { city } = useContext(TripContext);\n  console.log(\"Tourist re-listens: \" + city); // only when city changes\n  return <p>Next stop: {city}</p>;\n});\nfunction App() {\n  const [city, setCity] = useState(\"Rome\");\n  const [chat, setChat] = useState(0);\n  const trip = useMemo(() => ({ city, setCity }), [city]); // same object until city changes\n  return <TripContext.Provider value={trip}>\n      <button onClick={() => setChat(c => c + 1)}>Someone talks ({chat})</button>\n      <button onClick={() => setCity(\"Florence\")}>Change plan</button>\n      <Tourist />\n    </TripContext.Provider>;\n}",
+        "why": "`useMemo` keeps the same `trip` object across chat clicks, so `Tourist` stays quiet. Only \"Change plan\" makes a new object and a new announcement."
+      }
+    ],
     "context": [
       {
         "term": "Compared by reference",
@@ -603,6 +683,26 @@
         "hint": "Each `Box` gets the value of the **closest** Provider above it. Which Provider is closest to `main`?",
         "solution": "const ThemeContext = createContext(\"light\");\nfunction Box({ name }) { console.log(name + \": \" + useContext(ThemeContext)); return null; }\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\">\n    <Box name=\"main\" />\n    <ThemeContext.Provider value=\"blue\">\n      <Box name=\"sidebar\" />\n    </ThemeContext.Provider>\n  </ThemeContext.Provider>;\n}",
         "explain": "With nested Providers, the nearest one wins. Only the sidebar should sit inside the inner `blue` Provider; `main` belongs directly under the outer `dark` one."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Your booking beats the hotel",
+        "scenario": "The hotel's **standard check-out** is 11:00. Your **booking** says 13:00, so for you it's 13:00. A guest with **no booking** note gets the standard.",
+        "code": "const CheckoutContext = createContext(\"11:00\"); // the hotel's standard\n\nfunction Guest({ name }) {\n  return <li>{name}: check-out {useContext(CheckoutContext)}</li>;\n}\n\nfunction App() {\n  return (<ul>\n    <CheckoutContext.Provider value=\"13:00\">  {/* your booking */}\n      <Guest name=\"You\" />                    {/* 13:00 */}\n    </CheckoutContext.Provider>\n    <Guest name=\"Walk-in guest\" />            {/* 11:00 */}\n  </ul>);\n}",
+        "why": "The hotel standard is the `createContext` default; your booking is a Provider. Inside it the Provider's value fully replaces the default; outside, the default applies."
+      },
+      {
+        "title": "Language at the international school",
+        "scenario": "The **country** speaks French. Inside the **German school**, lessons are in German. A pupil in that school hears the language of the **nearest** setting: German.",
+        "code": "const LangContext = createContext(\"English\");\nfunction Pupil({ where }) {\n  return <li>{where}: {useContext(LangContext)}</li>;\n}\nfunction App() {\n  return (\n    <LangContext.Provider value=\"French\">       {/* the country */}\n      <ul>\n        <Pupil where=\"Local school\" />           {/* French */}\n        <LangContext.Provider value=\"German\">   {/* the German school */}\n          <Pupil where=\"German school\" />       {/* German — nearest wins */}\n        </LangContext.Provider>\n      </ul>\n    </LangContext.Provider>\n  );\n}",
+        "why": "The country and the school are nested Providers. Each `Pupil` reads the closest one above it, so the outer \"French\" never reaches the German school."
+      },
+      {
+        "title": "Finding today's dress code",
+        "scenario": "The **building** says formal. Your **floor** says casual Friday. Your **desk** has no rule. You look outward and follow the **first rule you find**: casual Friday.",
+        "code": "const companyDefault = \"smart\"; // like createContext(\"smart\")\n\n// Providers above your desk, nearest first: your floor, then the building\nfunction dressCode(providersNearestFirst) {\n  // the nearest rule wins; nothing above you at all → the default\n  return providersNearestFirst[0] ?? companyDefault;\n}\n\nconsole.log(dressCode([\"casual Friday\", \"formal\"])); // casual Friday\nconsole.log(dressCode([]));                          // smart",
+        "why": "Your floor and the building are Providers; `companyDefault` is the default. React looks up from the reader and uses the nearest Provider, falling back only when none exists."
       }
     ],
     "context": [

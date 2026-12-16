@@ -100,6 +100,26 @@
         "why": "After the type comes owner `rw-`, then group `r--`, then others `---`. So the group can only read."
       }
     ],
+    "examples": [
+      {
+        "title": "A recipe not marked ready",
+        "scenario": "You **own** a recipe card and can **read and edit** it, but nobody has marked it **\"ready to cook\"**, so you can't start cooking from it yet.",
+        "code": "ls -l bake.sh\n# -rw-r--r-- 1 ana ana 210 Dec 16 09:00 bake.sh\n#  rw-          owner ana: read, write, but no x\n\n./bake.sh\n# bash: ./bake.sh: Permission denied\n\nchmod u+x bake.sh                # mark it \"ready to cook\"\nls -l bake.sh\n# -rwxr--r-- 1 ana ana 210 Dec 16 09:00 bake.sh\n./bake.sh                        # now it runs",
+        "why": "The owner's group of bits is `rw-`: read and write, but no `x`, the missing \"ready to cook\" mark. Running it needs execute, even for the owner, so `u+x` fixes it."
+      },
+      {
+        "title": "The finance whiteboard",
+        "scenario": "A **whiteboard** in the finance office: the **finance team** can write on it, and **visitors walking past** can read it but have **no marker**.",
+        "code": "ls -l budget.csv\n# -rw-rw-r-- 1 ana finance 4.2K Dec 16 09:00 budget.csv\n# -            a regular file\n# rw-          owner ana: read, write\n# rw-          group finance: read, write   (the team's markers)\n# r--          others: read only            (visitors walking past)",
+        "why": "The ten characters read as type, then owner, group and others. The `finance` group has `rw-`, the markers; everyone else has `r--`, look but don't write."
+      },
+      {
+        "title": "Frosted glass doors",
+        "scenario": "A corridor has **frosted glass doors**: you can **walk through to a room** whose number you know, but you **can't see** what other rooms exist.",
+        "code": "ls -ld /srv/corridor\n# drwx--x--x 2 ana ana 4096 Dec 16 09:00 /srv/corridor\n#        --x   others: enter, but not list\n\n# As another user:\nls /srv/corridor\n# ls: cannot open directory '/srv/corridor': Permission denied\ncat /srv/corridor/room12.txt     # you know the room number\n# Meeting at 3pm",
+        "why": "On a directory, `x` lets you pass through and `r` lets you list it. Others have `x` without `r`: they can reach `room12.txt` by name but can't see the other rooms."
+      }
+    ],
     "context": [
       {
         "term": "Reading the 10 characters",
@@ -190,6 +210,26 @@
         "why": "Read is 4 and execute is 1, so together they make 5. 6 would be read and write."
       }
     ],
+    "examples": [
+      {
+        "title": "A PIN on a postcard",
+        "scenario": "A bank won't accept a **PIN that was written on a postcard**: the PIN is right, but it's **been where others could read it**.",
+        "code": "ls -l ~/.ssh/id_ed25519\n# -rw-r--r-- 1 ana ana 411 Dec 16 09:00 /home/ana/.ssh/id_ed25519\nssh ana@build-server\n# WARNING: UNPROTECTED PRIVATE KEY FILE!\n# Permissions 0644 for '/home/ana/.ssh/id_ed25519' are too open.\n\nchmod 600 ~/.ssh/id_ed25519     # rw------- : only the owner\nssh ana@build-server            # accepted",
+        "why": "644 lets the group and others read the key, the postcard. `ssh` refuses it; 600 (`rw-------`) keeps it readable only by the owner, so the key is accepted."
+      },
+      {
+        "title": "Adding up a menu order",
+        "scenario": "On the menu, **starter costs 4**, **main 2**, **dessert 1**. Each diner's bill is the **sum of what they ordered**: owner, group, then others.",
+        "code": "#        r=4  w=2  x=1\n# owner: r + w     = 4 + 2 = 6\n# group: r         = 4       = 4\n# other: nothing             = 0\n\nchmod 640 payroll.csv\nls -l payroll.csv\n# -rw-r----- 1 ana hr 9.1K Dec 16 09:00 payroll.csv",
+        "why": "Each digit is one diner's bill: `r` 4, `w` 2, `x` 1, added up. The owner ordered read and write (6), the group read only (4), and others nothing (0)."
+      },
+      {
+        "title": "The museum rules",
+        "scenario": "In a museum, the **corridors** are open for everyone to **walk through**, while the **exhibits** can be **looked at** but only **staff may change** them.",
+        "code": "# corridors (folders): everyone may enter and look around: 755\nfind /var/www/site -type d -exec chmod 755 {} +\n# exhibits (files): everyone may read, only the owner edits: 644\nfind /var/www/site -type f -exec chmod 644 {} +\n\nls -l /var/www/site\n# drwxr-xr-x 2 www www 4096 Dec 16 09:00 images\n# -rw-r--r-- 1 www www 8.3K Dec 16 09:00 index.html",
+        "why": "Folders get 755 (`rwxr-xr-x`), so visitors can walk in and list them; files get 644 (`rw-r--r--`), readable by all but changed only by the owner, the staff."
+      }
+    ],
     "context": [
       {
         "term": "Working out a digit",
@@ -270,6 +310,26 @@
         "why": "With no \"who\", `+x` applies to everyone except bits your `umask` blocks. `022` only blocks write, so all three get execute."
       }
     ],
+    "examples": [
+      {
+        "title": "Your own key to the machine",
+        "scenario": "You give **only yourself** the key to **start the machine**, while everything else about who can **look at it** stays as it was.",
+        "code": "ls -l installer.sh\n# -rw-r--r-- 1 ana ana 3.1K Dec 16 09:00 installer.sh\n\nchmod u+x installer.sh           # only the owner gains execute\nls -l installer.sh\n# -rwxr--r-- 1 ana ana 3.1K Dec 16 09:00 installer.sh\n#     ^^^^^^ group and others: unchanged",
+        "why": "`u+x` names one person (`u`, the owner) and one bit to add (`x`). Symbolic mode touches only that, so the group's and others' read access stays exactly as it was."
+      },
+      {
+        "title": "Pens for the team, blinds down",
+        "scenario": "You hand **your team pens** for the draft on the meeting-room table, and **pull the blinds** so **passers-by** can't read it.",
+        "code": "ls -l draft.docx\n# -rw-r--r-- 1 ana writers 22K Dec 16 09:00 draft.docx\n\nchmod g+w,o-r draft.docx    # team gets pens, passers-by lose the view\nls -l draft.docx\n# -rw-rw---- 1 ana writers 22K Dec 16 09:00 draft.docx",
+        "why": "Two changes in one command, separated by a comma: `g+w` adds write for the `writers` group (the pens) and `o-r` removes read for others (the blinds)."
+      },
+      {
+        "title": "Laminating the final report",
+        "scenario": "You **laminate** a signed report: **everyone can still read it**, but **nobody can write on it** by mistake.",
+        "code": "ls -l final-report.pdf\n# -rw-rw-r-- 1 ana team 1.2M Dec 16 09:00 final-report.pdf\n\nchmod a=r final-report.pdf    # all: exactly read, nothing else\nls -l final-report.pdf\n# -r--r--r-- 1 ana team 1.2M Dec 16 09:00 final-report.pdf",
+        "why": "`a=r` sets everyone (`a`) to exactly read: `=` replaces whatever was there, so every `w` disappears in one go, the lamination."
+      }
+    ],
     "context": [
       {
         "term": "Reading symbolic mode",
@@ -348,6 +408,26 @@
         ],
         "correct": 3,
         "why": "`chown owner:group` sets both, and `-R` applies it to the whole folder. Without `-R` only the folder itself changes."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A locker in the courier's name",
+        "scenario": "A delivery is left in a **locker under the courier's name**: it's in the **right building**, but the person it's for **can't open it** until it's **signed over**.",
+        "code": "sudo cp app.jar /opt/shop/\nls -l /opt/shop/app.jar\n# -rw------- 1 root root 48M Dec 16 09:00 /opt/shop/app.jar\n#              ^ in root's name: the shop user can't read it\n\nsudo chown shop:shop /opt/shop/app.jar     # sign it over\nls -l /opt/shop/app.jar\n# -rw------- 1 shop shop 48M Dec 16 09:00 /opt/shop/app.jar",
+        "why": "Copying with `sudo` makes `root` the owner, the courier. `chown shop:shop` signs owner and group over to the service account; it needs `sudo` because only root can give files away."
+      },
+      {
+        "title": "A meeting room for the team",
+        "scenario": "A **meeting room is assigned** to a department: the room now **belongs to the team**, and the **team is given keys** that open the door.",
+        "code": "sudo chgrp -R marketing /srv/campaigns     # the room now belongs to the team\nsudo chmod -R g+rwX /srv/campaigns         # and the team gets keys\n\nls -ld /srv/campaigns\n# drwxrwxr-x 4 ana marketing 4096 Dec 16 09:00 /srv/campaigns",
+        "why": "`chgrp -R` hands the folder and everything in it to the `marketing` group. `g+rwX` gives the group read and write, plus `x` on folders (capital `X`) so they can enter them."
+      },
+      {
+        "title": "Confidential paper by default",
+        "scenario": "A printer set to **always print on \"confidential\" paper**: you don't stamp each page afterwards; **they come out that way**.",
+        "code": "umask 077                 # remove every bit for group and others\ntouch backup.sql\nmkdir dumps\nls -ld backup.sql dumps\n# -rw------- 1 ana ana    0 Dec 16 09:00 backup.sql   (666 minus group/other bits)\n# drwx------ 2 ana ana 4096 Dec 16 09:00 dumps        (777 minus group/other bits)",
+        "why": "`umask 077` is the printer setting: every new file and folder starts with group and others' bits removed, so backups are private without a `chmod` afterwards."
       }
     ],
     "context": [
@@ -437,6 +517,26 @@
       }
     ],
     "watchOut": "`chmod 777` makes the error go away by letting anyone rewrite the file — fix the owner or group instead.",
+    "examples": [
+      {
+        "title": "Leaving the front door open",
+        "scenario": "You fix a **stuck front-door lock** by **leaving the door wide open**: you can get in now, and **so can everyone else**.",
+        "code": "./deploy.sh\n# bash: ./deploy.sh: Permission denied     (run as user deployer)\n\nchmod 777 deploy.sh       # door wide open: ANY user can now rewrite it\n# -rwxrwxrwx 1 ana ana 1.4K Dec 16 09:00 deploy.sh\n\n# The real fix: give the key to the right person\nsudo chown deployer deploy.sh\nchmod 750 deploy.sh\n# -rwxr-x--- 1 deployer ana 1.4K Dec 16 09:00 deploy.sh",
+        "why": "777 opens the door to every account on the machine, so anyone could slip commands into the script. Making `deployer` the owner with 750 lets in just the right person."
+      },
+      {
+        "title": "Reading the recipe aloud",
+        "scenario": "Instead of handing the cook a card **marked \"ready\"**, you **read the recipe aloud** to them. It works today, but **marking the card** is the lasting fix.",
+        "code": "./backup.sh\n# bash: ./backup.sh: Permission denied\n\nbash backup.sh            # read aloud: bash reads the file and runs it\n# Backup complete\n\nchmod +x backup.sh        # mark the card: now it runs on its own\n./backup.sh\n# Backup complete",
+        "why": "`bash backup.sh` only needs read permission, because bash reads the script itself. Adding `x` lets the file run directly, which cron jobs and other scripts expect."
+      },
+      {
+        "title": "The locked filing room",
+        "scenario": "The documents inside are **readable**, but the **filing room door is locked**, so you **can't get to them**.",
+        "code": "ls -l /srv/archive/report.txt      # (checked earlier, as the owner)\n# -rw-r--r-- 1 ana ana 2.0K Dec 16 09:00 report.txt     readable by all\n\nchmod o-x /srv/archive             # lock the door for others\nls -ld /srv/archive\n# drwxr-xr-- 2 ana ana 4096 Dec 16 09:00 /srv/archive\n\n# As another user:\ncat /srv/archive/report.txt\n# cat: /srv/archive/report.txt: Permission denied",
+        "why": "The file's own `r--` doesn't help: without `x` on the directory, others can't pass through the door to reach anything inside it."
+      }
+    ],
     "context": [
       {
         "term": "Why 777 is a security hole",

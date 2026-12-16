@@ -97,6 +97,26 @@
       }
     ],
     "watchOut": "Reading `.Value` without checking `HasValue` first crashes when it's empty — there's nothing inside to give back.",
+    "examples": [
+      {
+        "title": "Blank boxes on a report",
+        "scenario": "A school report has a box per subject. A **blank box** means **\"not graded yet\"**, which is very different from a grade of **zero**.",
+        "code": "int? maths = 72;\nint? art = null;   // blank box: not graded yet\nint pe = 0;        // a real zero (a plain int can't be blank)\n\nConsole.WriteLine(maths.HasValue);   // True\nConsole.WriteLine(art.HasValue);     // False\nConsole.WriteLine(art == null);      // True\n\nConsole.WriteLine(art.HasValue ? $\"Art: {art.Value}\" : \"Art: not graded yet\");\n// Art: not graded yet",
+        "why": "`int?` gives the grade its blank box. `art` is `null` (not graded), while `pe` is a real `0`, and `HasValue` tells the two cases apart."
+      },
+      {
+        "title": "An empty voucher slot",
+        "scenario": "Your wallet has a **voucher slot** that's often empty. At the till, an empty slot just counts as **no discount**, instead of making the cashier stop.",
+        "code": "int? voucherPercent = null;   // the slot is empty today\n\n// Empty slot → counts as 0, nothing stops\nint discount = voucherPercent.GetValueOrDefault();   // 0\nint sameThing = voucherPercent ?? 0;                 // 0\n\ndecimal total = 40m * (100 - discount) / 100;\nConsole.WriteLine(total);   // 40",
+        "why": "The voucher slot is the `int?`. `GetValueOrDefault()` and `?? 0` both treat an empty slot as zero, so the till keeps going instead of throwing."
+      },
+      {
+        "title": "Reaching into an envelope",
+        "scenario": "An envelope should hold the **delivery slip**. If it's empty, reaching in for the slip comes up with nothing. **Check whether there's anything inside** first.",
+        "code": "DateTime? deliverySlip = null;   // the envelope is empty\n\n// ✗ Reaching in blindly\n// DateTime when = deliverySlip.Value;   // InvalidOperationException\n\n// ✓ Look inside first\nif (deliverySlip.HasValue)\n    Console.WriteLine($\"Arrives {deliverySlip.Value:dd MMM}\");\nelse\n    Console.WriteLine(\"Delivery date not set yet\");   // Delivery date not set yet",
+        "why": "`.Value` is reaching into the envelope: on an empty `DateTime?` it throws. Checking `HasValue` first means you only read the slip when it's there."
+      }
+    ],
     "context": [
       {
         "term": "Value type vs reference type",
@@ -179,6 +199,26 @@
       }
     ],
     "watchOut": "These checks only happen while compiling — a `string` can still turn out to be `null` when the program runs.",
+    "examples": [
+      {
+        "title": "Phone number (optional)",
+        "scenario": "A contact form marks the phone box **\"(optional)\"**. Anyone reading the form knows to **check there's a number before dialling**.",
+        "code": "public class Contact\n{\n    public string Name { get; set; } = \"\";   // required: never null\n    public string? Phone { get; set; }        // \"(optional)\"\n}\n\nvoid Call(Contact c)\n{\n    // Dial(c.Phone);                       // warning CS8604: possible null argument\n    if (c.Phone is not null)\n        Dial(c.Phone);                       // checked first: no warning\n}\n\nvoid Dial(string number) => Console.WriteLine($\"Dialling {number}\");",
+        "why": "`string?` is the \"(optional)\" label. The compiler warns if you pass `Phone` where a non-null string is required, and the warning disappears once you've checked it."
+      },
+      {
+        "title": "A cloakroom ticket matched",
+        "scenario": "The cloakroom attendant only hands over a coat **after confirming your ticket matched**. Once they say **\"found it\"**, you know there's a coat in your hands.",
+        "code": "var cloakroom = new Dictionary<int, string> { [12] = \"blue parka\" };\n\nif (cloakroom.TryGetValue(12, out string? coat))\n{\n    // \"Found it\": the compiler knows coat isn't null in here\n    Console.WriteLine(coat.ToUpper());   // BLUE PARKA, no warning\n}\nelse\n{\n    // Not found: coat may be null here\n    Console.WriteLine(\"No coat for that ticket\");\n}",
+        "why": "`TryGetValue` returning `true` is the attendant's \"found it\". Its `[MaybeNullWhen(false)]` annotation tells the compiler `coat` is non-null in that branch."
+      },
+      {
+        "title": "Signing \"I confirm\"",
+        "scenario": "You sign **\"I confirm this is filled in\"** on a form, so the clerk stops asking. But if you were wrong, **the problem still shows up later**.",
+        "code": "string? apiKey = config[\"Weather:ApiKey\"];   // may be null\n\n// \"I confirm it's filled in\": the warning goes away\nstring key = apiKey!;\n\n// If the setting was missing, it still crashes later\nConsole.WriteLine(key.Length);   // NullReferenceException at runtime\n\n// Safer: check for real and fail with a clear message\nstring checkedKey = apiKey ?? throw new InvalidOperationException(\"Weather:ApiKey missing\");",
+        "why": "`!` is the signature: it silences the warning but changes nothing at runtime. If `apiKey` really is null, the crash just happens later; `?? throw` checks for real."
+      }
+    ],
     "context": [
       {
         "term": "Dereference",
@@ -270,6 +310,26 @@
         "why": "`??` returns the right side when the left is null. `?.` safely accesses a member but doesn't supply a default."
       }
     ],
+    "examples": [
+      {
+        "title": "Calling someone by name",
+        "scenario": "You call someone by their **nickname** if you know it, else their **first name**, else just **\"friend\"**.",
+        "code": "string? nickname = null;\nstring? firstName = \"Margaret\";\n\n// Go down the list to the first one you have\nstring greeting = nickname ?? firstName ?? \"friend\";\n\nConsole.WriteLine($\"Hi, {greeting}!\");   // Hi, Margaret!",
+        "why": "Each `??` moves down the list: `nickname` is null, so it tries `firstName`, which has a value. `\"friend\"` is used only if both are null."
+      },
+      {
+        "title": "No employer, no office",
+        "scenario": "You ask someone **\"what's your employer's office called?\"** They have **no employer**, so they just say \"none\" instead of the conversation collapsing.",
+        "code": "var freelancer = new Person(\"Sam\", Employer: null);\n\n// Any missing link → the whole answer is null, no crash\nstring? office = freelancer.Employer?.Office?.Name;\nConsole.WriteLine(office ?? \"none\");   // none\n\nrecord Person(string Name, Company? Employer);\nrecord Company(string Name, Office? Office);\nrecord Office(string Name);",
+        "why": "`?.` stops at the first null link: `Employer` is null, so the expression returns null instead of throwing. `??` then turns that null into \"none\"."
+      },
+      {
+        "title": "Filling the office kettle",
+        "scenario": "You **fill the office kettle only if it's empty**. If someone already filled it, you leave it alone.",
+        "code": "List<string>? kettle = null;\n\nkettle ??= [\"water\"];        // empty, so fill it\nkettle ??= [\"more water\"];   // already full: left alone\n\nConsole.WriteLine(string.Join(\", \", kettle));   // water",
+        "why": "`??=` assigns only when the variable is null. The first line fills the empty kettle; the second sees it's already full and does nothing."
+      }
+    ],
     "context": [
       {
         "term": "Chaining",
@@ -349,6 +409,26 @@
         ],
         "correct": 3,
         "why": "Relational patterns compare with `<`, `>`, `<=` or `>=`. The others are type, constant and property patterns."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Sorting the post",
+        "scenario": "Sorting the post: **\"if it's a bill, open it and read the amount\"**. Checking the type and opening the envelope happen in one move.",
+        "code": "object[] post = [new Bill(89.50m), new Postcard(\"Wish you were here\"), new Bill(12m)];\n\nforeach (object letter in post)\n{\n    // Is it a bill? If so, open it as 'bill' in the same step\n    if (letter is Bill bill && bill.Amount > 50m)\n        Console.WriteLine($\"Pay {bill.Amount} soon\");\n}\n// Pay 89.50 soon\n\nrecord Bill(decimal Amount);\nrecord Postcard(string Message);",
+        "why": "`letter is Bill bill` checks the type and creates the `bill` variable at once. Only bills over 50 pass, so only the first one is printed."
+      },
+      {
+        "title": "A bouncer's checklist",
+        "scenario": "A bouncer checks several things at once: **ticket paid**, **over 18**, and **not on the banned list**. All three must pass to get in.",
+        "code": "var guest = new Guest(\"Lena\", TicketPaid: true, Age: 24, Banned: false);\n\n// The checklist, read straight off the guest's details\nif (guest is { TicketPaid: true, Age: >= 18, Banned: false })\n    Console.WriteLine($\"{guest.Name}, come in\");   // Lena, come in\n\nrecord Guest(string Name, bool TicketPaid, int Age, bool Banned);",
+        "why": "The property pattern is the bouncer's checklist: it checks `TicketPaid`, `Age` and `Banned` together, and it's false if the guest is `null` too."
+      },
+      {
+        "title": "The fairground height sign",
+        "scenario": "A ride's sign says: **\"at least this tall, and no taller than that\"**. You fit if you're between the two marks.",
+        "code": "int height = 135;   // cm\n\n// The sign, written as a pattern\nif (height is >= 120 and <= 195)\n    Console.WriteLine(\"Enjoy the ride\");   // Enjoy the ride\n\nstring? name = \"\";\nif (name is null or \"\")\n    Console.WriteLine(\"Please write your name on the ticket\");",
+        "why": "`>= 120 and <= 195` combines two relational patterns, just like the two marks on the sign. `null or \"\"` combines a null check and a constant in the same way."
       }
     ],
     "context": [
@@ -442,6 +522,26 @@
       }
     ],
     "watchOut": "A broad arm placed early catches everything, so the arms below it can never be reached.",
+    "examples": [
+      {
+        "title": "A café price list",
+        "scenario": "A café wall lists prices **read top to bottom**: under 12 free, students 2, over 65 1.50, everyone else 3. You pay the **first line that fits you**.",
+        "code": "decimal Price(Customer c) => c switch\n{\n    { Age: < 12 }          => 0m,      // first line\n    { IsStudent: true }    => 2m,\n    { Age: >= 65 }         => 1.50m,\n    _                      => 3m,      // everyone else\n};\n\nConsole.WriteLine(Price(new Customer(Age: 8, IsStudent: true)));    // 0\nConsole.WriteLine(Price(new Customer(Age: 30, IsStudent: false)));  // 3\n\nrecord Customer(int Age, bool IsStudent);",
+        "why": "Each arm is a line on the wall. The 8-year-old student matches the first line, so the student line is never checked. `_` is \"everyone else\"."
+      },
+      {
+        "title": "A receptionist's stock replies",
+        "scenario": "A receptionist has a card of stock replies: **\"404 → we can't find that\"**, **\"401 → please sign in\"**. Anything not on the card gets **the general apology**.",
+        "code": "string Reply(int status) => status switch\n{\n    404 => \"We can't find that page\",\n    401 => \"Please sign in\",\n    >= 500 => \"Our side broke, sorry\",\n    _ => \"Something went wrong\",   // the general apology\n};\n\nConsole.WriteLine(Reply(401));   // Please sign in\nConsole.WriteLine(Reply(418));   // Something went wrong",
+        "why": "Each arm is a line on the card: constants for 404 and 401, a relational pattern for server errors, and `_` as the general apology."
+      },
+      {
+        "title": "A toll booth",
+        "scenario": "A toll booth charges by **vehicle type**: cars a flat fee, vans more, lorries **by number of axles**. The booth looks at the vehicle and its details.",
+        "code": "decimal Toll(Vehicle v) => v switch\n{\n    Car                      => 2.50m,\n    Van                      => 4m,\n    Lorry { Axles: > 3 } l   => 3m * l.Axles,   // big lorries pay per axle\n    Lorry                    => 9m,\n    _ => throw new ArgumentException(\"Unknown vehicle\"),\n};\n\nConsole.WriteLine(Toll(new Lorry(Axles: 5)));   // 15\n\nabstract record Vehicle;\nrecord Car : Vehicle;\nrecord Van : Vehicle;\nrecord Lorry(int Axles) : Vehicle;",
+        "why": "Type patterns pick the vehicle (`Car`, `Van`, `Lorry`), and a property pattern adds the detail. The specific lorry arm comes before the plain `Lorry` arm."
+      }
+    ],
     "context": [
       {
         "term": "Arm",
@@ -524,6 +624,26 @@
       }
     ],
     "watchOut": "Adding `!` just to clear warnings turns helpful early warnings back into crashes users will hit.",
+    "examples": [
+      {
+        "title": "A \"No dogs\" sign",
+        "scenario": "A **\"No dogs\" sign** on a shop door: polite customers obey it, but it doesn't **physically stop** a dog. A gate does.",
+        "code": "// The sign: string means \"never null\" to callers that use nullable warnings\npublic void Register(string email)\n{\n    // The gate: old or careless callers can still pass null at runtime\n    ArgumentNullException.ThrowIfNull(email);\n\n    _users.Add(email.Trim());\n}\n\n// From a project without <Nullable>enable</Nullable>:\n// Register(null);   → ArgumentNullException, not a crash deep inside",
+        "why": "The non-nullable `string` is only the sign: a compile-time warning. `ThrowIfNull` is the gate that actually stops a null when the method runs."
+      },
+      {
+        "title": "The London chute first",
+        "scenario": "A sorting machine's **first chute catches \"anything from London\"**, so the **\"London, urgent\"** chute below it never sees a parcel.",
+        "code": "string Chute(Parcel p) => p switch\n{\n    { City: \"London\" }               => \"London chute\",\n    { City: \"London\", Urgent: true } => \"London urgent\",   // error CS8510: already handled\n    _                                => \"General chute\",\n};\n\n// ✓ Put the specific chute first\n// { City: \"London\", Urgent: true } => ..., then { City: \"London\" } => ...\n\nrecord Parcel(string City, bool Urgent);",
+        "why": "Arms are tried top to bottom, so the broad London arm catches urgent parcels too. The compiler rejects the unreachable arm (CS8510), so put specific patterns first."
+      },
+      {
+        "title": "Is the seat really empty?",
+        "scenario": "You ask a friend **\"is that seat empty?\"** and they say yes, because they count **a coat on the seat** as empty. **Looking yourself** tells you whether anything is there.",
+        "code": "Seat seat = new(\"coat on it\");\n\nConsole.WriteLine(seat == null);   // True (the friend's answer: a buggy overload)\nConsole.WriteLine(seat is null);   // False (you looked yourself)\n\nclass Seat(string contents)\n{\n    public string Contents { get; } = contents;\n    // The friend's rule (a buggy overload): only a coat on it counts as null\n    public static bool operator ==(Seat? a, Seat? b) =>\n        b is null ? a is null || a.Contents == \"coat on it\" : ReferenceEquals(a, b);\n    public static bool operator !=(Seat? a, Seat? b) => !(a == b);\n}",
+        "why": "`==` asks the friend: it calls the type's overloaded operator, which can lie. `is null` always checks whether the reference really is null."
+      }
+    ],
     "context": [
       {
         "term": "`ArgumentNullException.ThrowIfNull`",

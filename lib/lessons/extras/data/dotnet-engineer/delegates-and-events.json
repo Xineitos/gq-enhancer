@@ -95,6 +95,26 @@
         "why": "`Where(rule)` keeps the orders for which the rule returns true, here those with `Total > 100`."
       }
     ],
+    "examples": [
+      {
+        "title": "A TV remote's buttons",
+        "scenario": "Each button on a TV remote is **set to do one thing**: power, mute, guide. Pressing a button doesn't care how the TV does it; it just runs whatever that button is set to.",
+        "code": "// Each button on the remote stores one action\nvar remote = new Dictionary<string, Action>\n{\n    [\"power\"] = () => Console.WriteLine(\"TV on\"),\n    [\"mute\"]  = () => Console.WriteLine(\"Sound off\"),\n    [\"guide\"] = () => Console.WriteLine(\"Showing the guide\"),\n};\n\n// Press a button: run whatever it's set to\nstring pressed = \"mute\";\nremote[pressed]();   // Sound off",
+        "why": "Each button is an `Action` stored in the dictionary. Pressing one looks up the delegate and calls it, so no `if` per button is needed."
+      },
+      {
+        "title": "A courier who retries",
+        "scenario": "A courier will try to deliver **any parcel** up to three times. They don't care what's inside; they just knock, and if nobody's home they come back later.",
+        "code": "// The parcel is the Func: the courier just \"knocks\" (calls it)\nstatic bool TryDeliver(Func<bool> knock, int attempts = 3)\n{\n    for (int i = 1; i <= attempts; i++)\n    {\n        if (knock()) return true;                 // someone answered\n        Console.WriteLine($\"Attempt {i}: nobody home\");\n    }\n    return false;\n}\n\nint visits = 0;\nbool delivered = TryDeliver(() => ++visits == 2);   // home on the 2nd visit\n// Attempt 1: nobody home\nConsole.WriteLine(delivered);                       // True",
+        "why": "`TryDeliver` is the courier and the `Func<bool>` is the parcel. Passing the work in as a delegate lets one retry helper handle any job."
+      },
+      {
+        "title": "The doorman's checklist",
+        "scenario": "A doorman has a list of **yes/no questions**: over 18? On the guest list? A guest who fails any question is turned away. New rules mean a new line on the list.",
+        "code": "// Each yes/no question is a Predicate\nList<(string Question, Predicate<int> Passes)> checklist =\n[\n    (\"Over 18?\",     age => age >= 18),\n    (\"Under 100?\",   age => age < 100),\n];\n\nint guestAge = 17;\n// Ask every question; report the ones the guest fails\nforeach (var (question, passes) in checklist)\n    if (!passes(guestAge)) Console.WriteLine($\"Turned away: {question}\");\n// Turned away: Over 18?",
+        "why": "Each question is a `Predicate<int>`: it takes the age and answers `true` or `false`. Adding a rule means adding a line, not changing the doorman's loop."
+      }
+    ],
     "context": [
       {
         "term": "Signature",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "A delegate with no methods is `null`, so calling it throws. Use `?.Invoke()` when it might be empty.",
+    "examples": [
+      {
+        "title": "A snow-day phone tree",
+        "scenario": "On a snow day, one announcement sets off the **phone tree**: every family on the list gets a call, **in the order they signed up**. New families just add their name.",
+        "code": "// One announcement rings every family on the list, in order\nAction snowDay = () => Console.WriteLine(\"Calling the Lees\");\nsnowDay += () => Console.WriteLine(\"Calling the Patels\");    // a family signs up\nsnowDay += () => Console.WriteLine(\"Calling the Okafors\");   // and another\n\nsnowDay();\n// Calling the Lees\n// Calling the Patels\n// Calling the Okafors",
+        "why": "`snowDay` is the phone tree. Each `+=` adds a family to its invocation list, and one call runs them all in the order they were added."
+      },
+      {
+        "title": "Leaving a newsletter",
+        "scenario": "A newsletter goes out to everyone on the list. Ben **unsubscribes**, so the next issue reaches the others but not him. If everyone leaves, there's nobody to send to.",
+        "code": "Action<string> newsletter = Ana;\nnewsletter += Ben;\nnewsletter(\"Spring issue\");      // Ana and Ben both get it\n\nnewsletter -= Ben;               // Ben unsubscribes\nnewsletter(\"Summer issue\");      // only Ana gets it\n\nnewsletter -= Ana;               // the list is now empty: newsletter is null\nnewsletter?.Invoke(\"Autumn\");    // nobody to send to, so nothing happens\n\nvoid Ana(string issue) => Console.WriteLine($\"Ana reads {issue}\");\nvoid Ben(string issue) => Console.WriteLine($\"Ben reads {issue}\");",
+        "why": "`-= Ben` takes one reader off the list and leaves the rest. When the last reader leaves the delegate is `null`, so `?.Invoke` sends nothing instead of throwing."
+      },
+      {
+        "title": "Asking three builders",
+        "scenario": "You ask three builders for a quote at once, but you only **hear the last one** who speaks. To get every quote, you have to ask them **one at a time**.",
+        "code": "Func<int> askForQuote = () => 900;   // builder A\naskForQuote += () => 750;            // builder B\naskForQuote += () => 820;            // builder C\n\n// Everyone answers, but you only hear the last one\nConsole.WriteLine(askForQuote());    // 820\n\n// Ask each builder in turn to hear every quote\nforeach (Func<int> builder in askForQuote.GetInvocationList().Cast<Func<int>>())\n    Console.WriteLine(builder());    // 900, then 750, then 820",
+        "why": "All three methods run, but a multicast `Func` returns only the last result. Looping `GetInvocationList()` calls each builder separately and keeps every answer."
+      }
+    ],
     "context": [
       {
         "term": "Invocation list",
@@ -269,6 +309,26 @@
       }
     ],
     "watchOut": "A public delegate field instead of an `event` lets any other code wipe out the subscribers or fire it whenever it likes.",
+    "examples": [
+      {
+        "title": "A shop doorbell",
+        "scenario": "When a customer comes in, the **doorbell rings**. Whoever is in the back comes out: the owner, the dog. The bell doesn't know who will answer, and passers-by can't ring it from outside.",
+        "code": "var shop = new Shop();\n// Whoever is in the back listens for the bell\nshop.DoorbellRang += (sender, name) => Console.WriteLine($\"Owner greets {name}\");\nshop.DoorbellRang += (sender, name) => Console.WriteLine(\"Dog barks\");\nshop.CustomerArrives(\"Maya\");   // Owner greets Maya, then: Dog barks\n\npublic class Shop\n{\n    // Outsiders may only listen (+=, -=); only the shop rings the bell\n    public event EventHandler<string>? DoorbellRang;\n\n    public void CustomerArrives(string name) => OnDoorbellRang(name);\n\n    protected virtual void OnDoorbellRang(string name) => DoorbellRang?.Invoke(this, name);\n}",
+        "why": "The `event` is the doorbell: listeners subscribe with `+=`, but only `Shop` can raise it, through `OnDoorbellRang`. It never knows who answers."
+      },
+      {
+        "title": "A pizza tracker",
+        "scenario": "The pizza shop **announces each step**: \"in the oven\", \"out for delivery\". Anyone watching the tracker sees the update, along with **which order** it's about.",
+        "code": "public class PizzaStatusEventArgs : EventArgs\n{\n    public required string Status { get; init; }   // the step being announced\n}\n\npublic class Kitchen\n{\n    public event EventHandler<PizzaStatusEventArgs>? StatusChanged;\n\n    public void Bake() { OnStatusChanged(\"In the oven\"); OnStatusChanged(\"Out for delivery\"); }\n\n    protected virtual void OnStatusChanged(string status)\n        => StatusChanged?.Invoke(this, new PizzaStatusEventArgs { Status = status });\n}\n// kitchen.StatusChanged += (s, e) => Console.WriteLine($\"Tracker: {e.Status}\");\n// Tracker: In the oven / Tracker: Out for delivery",
+        "why": "Each announcement is raised with the standard pattern: `this` as the sender and a `PizzaStatusEventArgs` carrying the step. The tracker is just a subscriber."
+      },
+      {
+        "title": "A sign-up sheet behind glass",
+        "scenario": "A club's sign-up sheet sits **behind glass**: you can add or remove your name through a slot, but you can't tear down the whole sheet. Pinned to an open board, anyone could.",
+        "code": "var club = new Club();\nclub.OpenBoard += name => Console.WriteLine($\"Remind {name}\");\nclub.OpenBoard = name => Console.WriteLine(\"Only me now\");   // ✗ everyone else torn off\n\nclub.BehindGlass += name => Console.WriteLine($\"Remind {name}\");   // ✓ through the slot\n// club.BehindGlass = null;   // compile error: outside code may only use += and -=\n\npublic class Club\n{\n    public Action<string>? OpenBoard;           // a plain delegate field: no glass\n    public event Action<string>? BehindGlass;   // an event: the glass\n}",
+        "why": "`OpenBoard` is a public delegate field, so `=` wipes every subscriber. `BehindGlass` is an `event`: outside code can only add or remove its own name."
+      }
+    ],
     "context": [
       {
         "term": "Raise an event",
@@ -360,6 +420,26 @@
       }
     ],
     "watchOut": "Short-lived objects subscribed to a long-lived object's event can't be cleaned up until they unsubscribe, so memory keeps growing.",
+    "examples": [
+      {
+        "title": "Moving away from a catalogue",
+        "scenario": "You give a shop your address for its catalogue, then move away. The shop **keeps you on its list** and keeps mailing, until you **ask to be taken off**.",
+        "code": "public class Shop                     // lives as long as the app\n{\n    public event EventHandler? CatalogueSent;\n}\n\npublic class Customer                 // comes and goes\n{\n    private readonly Shop _shop;\n    public Customer(Shop shop)\n    {\n        _shop = shop;\n        _shop.CatalogueSent += OnCatalogue;   // the shop now holds your address\n    }\n    private void OnCatalogue(object? s, EventArgs e) => Console.WriteLine(\"Catalogue arrives\");\n    public void MoveAway() => _shop.CatalogueSent -= OnCatalogue;   // off the list\n}",
+        "why": "The long-lived `Shop` holds a reference to every subscriber. Until `MoveAway` unsubscribes, the garbage collector can't free the `Customer`: that's the memory leak."
+      },
+      {
+        "title": "A relay runner trips",
+        "scenario": "In a relay, if the second runner **trips** and never hands over the baton, the third runner never runs. Give each runner **their own start** and one fall only costs one leg.",
+        "code": "Action race = () => Console.WriteLine(\"Runner 1 done\");\nrace += () => throw new Exception(\"Runner 2 tripped\");\nrace += () => Console.WriteLine(\"Runner 3 done\");\n\ntry { race(); }                                   // runner 3 never runs\ncatch (Exception ex) { Console.WriteLine(ex.Message); }\n// Runner 1 done / Runner 2 tripped\n\n// Each runner gets their own start\nforeach (Action runner in race.GetInvocationList().Cast<Action>())\n{\n    try { runner(); }\n    catch (Exception ex) { Console.WriteLine(ex.Message); }\n}\n// Runner 1 done / Runner 2 tripped / Runner 3 done",
+        "why": "Calling `race()` stops at the first exception, so later subscribers are skipped. Looping the invocation list with a `try` per runner lets the rest finish."
+      },
+      {
+        "title": "Cancelling a hotel booking",
+        "scenario": "To cancel a hotel booking you need your **booking reference**. Describing \"someone who looks just like me\" doesn't cancel anything, even if the description matches.",
+        "code": "var hotel = new Hotel();\n// ✗ A lookalike lambda is a different booking: -= finds nothing\nhotel.Arrived += (s, e) => Console.WriteLine(\"Room 12 ready\");\nhotel.Arrived -= (s, e) => Console.WriteLine(\"Room 12 ready\");\n\n// ✓ Keep the booking reference and cancel with it\nEventHandler booking = (s, e) => Console.WriteLine(\"Room 7 ready\");\nhotel.Arrived += booking;\nhotel.Arrived -= booking;        // cancelled\nhotel.CheckIn();                 // Room 12 ready (the lookalike never left)\n\npublic class Hotel\n{\n    public event EventHandler? Arrived;\n    public void CheckIn() => Arrived?.Invoke(this, EventArgs.Empty);\n}",
+        "why": "Each lambda creates a new delegate instance, so the lookalike `-=` removes nothing. The stored `booking` variable is the reference `-=` needs."
+      }
+    ],
     "context": [
       {
         "term": "Memory leak",

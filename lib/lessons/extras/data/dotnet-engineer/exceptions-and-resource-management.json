@@ -97,6 +97,26 @@
       }
     ],
     "watchOut": "A general `catch (Exception)` must come last, after every specific type, or the compiler rejects the code.",
+    "examples": [
+      {
+        "title": "The box-office clerk",
+        "scenario": "A box-office clerk has **ready replies** for common problems: \"seat taken, pick another\", \"system busy, try again\". For **anything strange**, she calls the manager.",
+        "code": "try { tickets.Book(seat: \"C12\"); }\ncatch (SeatTakenException)            // ready reply #1\n{\n    Console.WriteLine(\"Seat taken, pick another\");\n}\ncatch (TimeoutException)              // ready reply #2\n{\n    Console.WriteLine(\"System busy, try again\");\n}\ncatch (Exception ex)                  // anything strange: call the manager\n{\n    logger.LogError(ex, \"Booking failed\");\n    throw;\n}",
+        "why": "Each specific `catch` is a ready reply, checked top to bottom. The general `catch (Exception)` comes last, logs it and rethrows: calling the manager."
+      },
+      {
+        "title": "Switching off the oven",
+        "scenario": "You leave the kitchen and **switch off the oven**, whether the cake rose **or burned**. It gets done every time, no matter how baking went.",
+        "code": "oven.TurnOn(180);\ntry\n{\n    Cake cake = oven.Bake(recipe);      // might rise, might burn (throw)\n    Console.WriteLine(\"Cake ready\");\n}\ncatch (BurntException)\n{\n    Console.WriteLine(\"Cake burned\");\n}\nfinally\n{\n    oven.TurnOff();                     // every time, whatever happened\n    Console.WriteLine(\"Oven off\");\n}",
+        "why": "`finally` is switching off the oven: it runs after the `try` succeeds, after the `catch` handles a burn, and even if some other exception escapes."
+      },
+      {
+        "title": "Redial only when busy",
+        "scenario": "You **redial** only when you hear **\"all lines are busy\"**. If you're told \"this number doesn't exist\", redialling won't help, so you stop.",
+        "code": "try\n{\n    await support.CallAsync();\n}\ncatch (SqlException ex) when (ex.Number == 1205)   // \"all lines are busy\" (deadlock)\n{\n    await Task.Delay(500);\n    await support.CallAsync();                      // redial\n}\n// Any other SqlException (\"number doesn't exist\") isn't caught here:\n// the filter is false, so it carries on up with its stack trace intact",
+        "why": "The `when` filter listens for the busy message: only error 1205 is caught and retried. Any other error passes straight through, untouched, to the next handler."
+      }
+    ],
     "context": [
       {
         "term": "Exception type hierarchy",
@@ -189,6 +209,26 @@
       }
     ],
     "watchOut": "Catching an exception only to rethrow it adds clutter. If you can't handle it, let it pass up untouched.",
+    "examples": [
+      {
+        "title": "A note with the X-ray",
+        "scenario": "A nurse passes a patient to a specialist with a note, **\"fell off a ladder, left wrist\"**, and the **original X-ray still attached**.",
+        "code": "public Statement Import(string path)\n{\n    try\n    {\n        return parser.Parse(File.ReadAllText(path));\n    }\n    catch (FormatException ex)\n    {\n        // The note for the specialist, with the original X-ray attached\n        throw new ImportException($\"Statement {path} is malformed\", ex);\n    }\n}\n// ex.Message        → Statement june.csv is malformed\n// ex.InnerException → the original FormatException",
+        "why": "The new `ImportException` is the nurse's note adding context. Passing `ex` as the inner exception keeps the original X-ray, so nothing about the first error is lost."
+      },
+      {
+        "title": "Logging a complaint",
+        "scenario": "A receptionist **notes the time** of a complaint in the log book, then passes **the original letter** upstairs unchanged.",
+        "code": "try\n{\n    payments.Charge(order);\n}\ncatch (PaymentException ex)\n{\n    // Note it in the log book...\n    logger.LogWarning(ex, \"Charge failed for order {Id}\", order.Id);\n    // ...then pass the original letter upstairs, unchanged\n    throw;\n}",
+        "why": "Logging is noting the complaint; `throw;` passes the same exception object upward with its original stack trace, so the handler upstairs sees exactly where it began."
+      },
+      {
+        "title": "Re-posting a lost parcel",
+        "scenario": "A parcel goes wrong at the **warehouse**. If you re-post it from your own house, its **tracking history now starts at your door**, and nobody can see where it really went wrong.",
+        "code": "try\n{\n    warehouse.Dispatch(parcel);   // the real failure happens in here\n}\ncatch (DispatchException ex)\n{\n    // ✗ Re-posted from your door: the stack trace now starts on this line\n    throw ex;\n\n    // ✓ throw; keeps the history back to the warehouse\n}",
+        "why": "`throw ex;` resets the stack trace to this `catch`, like new tracking that starts at your door. `throw;` keeps the original trace into `Dispatch`."
+      }
+    ],
     "context": [
       {
         "term": "Stack trace",
@@ -275,6 +315,26 @@
         "why": "That constructor lets code wrap a lower-level error while adding context, keeping the original inside."
       }
     ],
+    "examples": [
+      {
+        "title": "A specific sold-out tag",
+        "scenario": "A shelf tag that says **\"Sold out: 2 left in size M\"** tells the shopper what to do next. A plain **\"Error\"** sign tells them nothing.",
+        "code": "public class OutOfStockException : Exception\n{\n    public string Size { get; }\n    public int Left { get; }   // the details the shopper can act on\n\n    public OutOfStockException(string size, int left)\n        : base($\"Sold out: {left} left in size {size}\")\n        => (Size, Left) = (size, left);\n\n    public OutOfStockException(string message, Exception inner) : base(message, inner) { }\n}\n// catch (OutOfStockException ex) → offer ex.Left items in size ex.Size",
+        "why": "The custom exception is the specific tag: its type and its `Size` and `Left` properties tell the caller exactly how to respond, unlike a generic `Exception`."
+      },
+      {
+        "title": "Coloured hospital wristbands",
+        "scenario": "At a hospital, a **coloured wristband** tells the front desk which department to send you to. Staff read the colour, not your whole story.",
+        "code": "app.UseExceptionHandler(errorApp => errorApp.Run(async context =>\n{\n    Exception? ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;\n\n    // Read the wristband colour (the exception type) and pick the department\n    context.Response.StatusCode = ex switch\n    {\n        OrderNotFoundException => StatusCodes.Status404NotFound,\n        OutOfStockException    => StatusCodes.Status409Conflict,\n        _                      => StatusCodes.Status500InternalServerError,\n    };\n    await context.Response.WriteAsync(ex?.Message ?? \"Error\");\n}));",
+        "why": "Each exception type is a wristband colour. The global handler reads the type and maps it to a status code, so controllers just throw and don't handle it themselves."
+      },
+      {
+        "title": "A blank cheque at the counter",
+        "scenario": "A cashier **refuses a blank or negative cheque** right at the counter, before it ever reaches the bank.",
+        "code": "public void Refund(Customer customer, decimal amount)\n{\n    // Checked at the counter, before anything else happens\n    ArgumentNullException.ThrowIfNull(customer);              // blank cheque\n    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount); // negative cheque\n\n    bank.Transfer(customer.Account, amount);\n}\n\nRefund(null!, 20m);\n// ArgumentNullException: Value cannot be null. (Parameter 'customer')",
+        "why": "The guard helpers are the cashier's check: bad input is rejected at the top of `Refund`, with a clear message naming the parameter, before the bank is ever called."
+      }
+    ],
     "context": [
       {
         "term": "Derive from (inheritance)",
@@ -356,6 +416,26 @@
       }
     ],
     "watchOut": "Without `using`, a disposable stays open until the garbage collector gets round to it, which could be much later. Meanwhile the file stays locked.",
+    "examples": [
+      {
+        "title": "Returning a library book",
+        "scenario": "You **return a library book** the moment you finish it, so the next reader can borrow it, instead of leaving it on your shelf for weeks.",
+        "code": "public async Task<int> CountOrdersAsync()\n{\n    // Borrow a connection from the pool\n    await using var connection = new SqlConnection(connectionString);\n    await connection.OpenAsync();\n\n    await using var command = new SqlCommand(\"SELECT COUNT(*) FROM Orders\", connection);\n    return (int)(await command.ExecuteScalarAsync())!;\n}   // returned here: the next query can borrow it",
+        "why": "The connection is the library book. `await using` returns it to the pool as soon as the method ends, instead of waiting for the garbage collector."
+      },
+      {
+        "title": "Sealing an envelope",
+        "scenario": "While you're still **writing the letter**, the courier can't take it. Once you **seal the envelope**, it's done and ready to go.",
+        "code": "// Writing the letter: the file is locked while it's open\nusing (var writer = new StreamWriter(\"export.csv\"))\n{\n    writer.WriteLine(\"id,total\");\n    writer.WriteLine(\"42,19.99\");\n}   // sealed: Dispose() flushes and closes the file here\n\n// Now the courier can take it\nFile.Copy(\"export.csv\", @\"\\\\share\\export.csv\");",
+        "why": "The `using` block is writing the letter. When it ends, `Dispose` flushes and closes the file (sealing the envelope), so other code can open it."
+      },
+      {
+        "title": "Turning off the tap",
+        "scenario": "You **turn off the tap** when you're done, **even if the phone rings** halfway through filling the bath.",
+        "code": "using var tap = File.OpenRead(\"big-download.zip\");   // tap on\nbyte[] buffer = new byte[8192];\n\nwhile (tap.Read(buffer) > 0)\n{\n    Process(buffer);   // might throw halfway: \"the phone rings\"\n}\n// End of scope: tap.Dispose() runs here, even after an exception",
+        "why": "The `using` declaration is the habit of turning the tap off: `Dispose` runs at the end of the scope whether the loop finishes or `Process` throws."
+      }
+    ],
     "context": [
       {
         "term": "Unmanaged resource",
@@ -443,6 +523,26 @@
       }
     ],
     "watchOut": "Calling `Dispose` twice should do no harm. Guard it with a `_disposed` flag.",
+    "examples": [
+      {
+        "title": "One key ring at checkout",
+        "scenario": "Checking out of a holiday rental, you hand back **one key ring** holding both the **house key and the garage key**. The owner doesn't chase two separate keys.",
+        "code": "public class HolidayRental : IDisposable\n{\n    private readonly FileStream _houseKey = File.Open(\"bookings.db\", FileMode.Open);\n    private readonly Timer _garageKey = new(_ => CheckHeating(), null, 0, 60_000);\n\n    // The key ring: one call hands back everything the class owns\n    public void Dispose()\n    {\n        _houseKey.Dispose();\n        _garageKey.Dispose();\n    }\n\n    private static void CheckHeating() { }\n}",
+        "why": "`Dispose()` is the key ring: the class owns two disposables and releases both in one call. No finalizer is needed because it owns no unmanaged handle itself."
+      },
+      {
+        "title": "Pressing off twice",
+        "scenario": "Pressing the **off** switch on a light that's **already off** does nothing harmful. The second press is simply ignored.",
+        "code": "public class Lamp : IDisposable\n{\n    private readonly Stream _power = File.OpenRead(\"lamp.cfg\");\n    private bool _disposed;   // is the light already off?\n\n    public void Dispose()\n    {\n        if (_disposed) return;     // already off: the second press does nothing\n        _power.Dispose();\n        _disposed = true;\n        GC.SuppressFinalize(this);\n    }\n}\n// lamp.Dispose(); lamp.Dispose();   // safe: the second call does nothing",
+        "why": "The `_disposed` flag remembers the light is off, so calling `Dispose` twice is harmless. `GC.SuppressFinalize` tells the GC there's nothing left to clean up."
+      },
+      {
+        "title": "A key card that expires",
+        "scenario": "A hotel **key card stops working at checkout**, even if you forget to hand it in. It **cleans up after itself**, so nobody has to chase you for it.",
+        "code": "public class NativeFile : IDisposable\n{\n    // SafeFileHandle is the self-expiring card: it has its own correct finalizer\n    private readonly SafeFileHandle _handle =\n        File.OpenHandle(\"data.bin\", FileMode.Open);\n\n    public void Dispose() => _handle.Dispose();   // hand it in on time\n\n    // No ~NativeFile() finalizer needed: if Dispose is forgotten,\n    // the SafeHandle still releases the OS handle when it's collected\n}",
+        "why": "`SafeFileHandle` is the key card that expires on its own: it wraps the OS handle with a ready-made finalizer, so you don't write a risky one yourself."
+      }
+    ],
     "context": [
       {
         "term": "Finalizer",
@@ -535,6 +635,26 @@
       }
     ],
     "watchOut": "`new HttpClient()` per request can use up all the server's network connections (sockets). Use `IHttpClientFactory` or one shared instance.",
+    "examples": [
+      {
+        "title": "A smoke alarm with no battery",
+        "scenario": "A smoke alarm with the **battery taken out** is lovely and quiet, until you find out **the house was on fire**.",
+        "code": "// ✗ Battery out: failures vanish without a trace\ntry { mailer.SendNewsletter(subscribers); }\ncatch (Exception) { }\n\n// ✓ Battery in: you hear about it\ntry { mailer.SendNewsletter(subscribers); }\ncatch (SmtpException ex)\n{\n    logger.LogError(ex, \"Newsletter failed for {Count} subscribers\", subscribers.Count);\n    throw;\n}",
+        "why": "The empty `catch` is the alarm with no battery: every error is swallowed and nobody knows the newsletter never went. Logging and rethrowing makes the failure visible."
+      },
+      {
+        "title": "Asking for a number politely",
+        "scenario": "A customer says **\"two\"** when asked how many. A good cashier **politely asks for a number**; a bad one **pulls the fire alarm**.",
+        "code": "string input = \"two\";\n\n// ✓ The polite question: no exception for an input you expect to be wrong\nif (int.TryParse(input, out int qty))\n    Console.WriteLine($\"Adding {qty}\");\nelse\n    Console.WriteLine(\"Please enter a number\");   // Please enter a number\n\n// ✗ The fire alarm: throwing and catching for an everyday mistake\n// try { qty = int.Parse(input); } catch (FormatException) { ... }",
+        "why": "Bad typing is expected, so `TryParse` just returns `false`: the polite question. `int.Parse` would throw, which is slow and treats an everyday mistake as an emergency."
+      },
+      {
+        "title": "A car park nobody leaves",
+        "scenario": "A car park has **100 spaces**, but drivers **never leave**. After 100 cars, the barrier stays down for everyone, even though the shop is half empty.",
+        "code": "// ✗ Every request parks a new car (a new client and socket) and never really leaves\npublic async Task<string> GetRateBad()\n{\n    using var http = new HttpClient();\n    return await http.GetStringAsync(\"https://rates.example.com/eur\");\n}\n\n// ✓ One shared fleet of cars from the factory\npublic class RatesClient(HttpClient http)   // registered with AddHttpClient<RatesClient>()\n{\n    public Task<string> GetRateAsync() => http.GetStringAsync(\"eur\");\n}",
+        "why": "Each `new HttpClient()` takes a socket that lingers after disposal, so under load the spaces run out. `IHttpClientFactory` reuses connections: the cars actually leave."
+      }
+    ],
     "context": [
       {
         "term": "Swallowing an exception",

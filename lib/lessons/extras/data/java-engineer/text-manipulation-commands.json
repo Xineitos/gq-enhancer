@@ -100,6 +100,26 @@
         "why": "`-f1,3` picks fields 1 and 3, and `cut` joins them with the same delimiter, a comma."
       }
     ],
+    "examples": [
+      {
+        "title": "Reading down the register",
+        "scenario": "The class register has **name, age, house** across each row. For the trip list you only need to **read down the name column**, or names plus houses.",
+        "code": "# The register: name,age,house\nprintf \"Ana,12,Red\\nBen,11,Blue\\nCy,12,Red\\n\" > register.csv\ncut -d',' -f1 register.csv      # read down the name column\n# Ana\n# Ben\n# Cy\ncut -d',' -f1,3 register.csv    # names and houses\n# Ana,Red\n# Ben,Blue\n# Cy,Red",
+        "why": "The commas between columns are the delimiter set with `-d','`. `-f1` picks the name column and `-f1,3` picks two columns, counting from 1."
+      },
+      {
+        "title": "Tearing off the stub",
+        "scenario": "Each concert ticket's code starts with a **3-letter event stub**, then a dash, then the **seat number**. You tear off the stub, or keep just the seat.",
+        "code": "# Ticket codes: event stub, dash, seat number\nprintf \"JAZ-0412\\nROK-0077\\nJAZ-0413\\n\" > tickets.txt\ncut -c1-3 tickets.txt     # tear off the event stub\n# JAZ\n# ROK\n# JAZ\ncut -c5- tickets.txt      # from character 5 to the end: the seat\n# 0412\n# 0077\n# 0413",
+        "why": "The stub is a fixed position, so `-c1-3` cuts by character rather than by field; `-c5-` means \"from character 5 to the end of the line\"."
+      },
+      {
+        "title": "The hotel guest book",
+        "scenario": "The hotel's guest book is written as **name:room:nights**. The housekeeper only needs the **room and number of nights**.",
+        "code": "printf \"ana:12:3\\nben:7:1\\n\" > guests.txt\ncut -d':' -f2-3 guests.txt    # fields 2 to 3: room and nights\n# 12:3\n# 7:1\ncut -d':' -f1 guests.txt      # just the names\n# ana\n# ben",
+        "why": "The colons are the delimiter (`-d':'`). `-f2-3` is a range of fields, and the output keeps the colon between the fields it prints."
+      }
+    ],
     "context": [
       {
         "term": "Delimiter and field",
@@ -179,6 +199,26 @@
         ],
         "correct": 1,
         "why": "Each comma is replaced by a newline character, so every item ends up on its own line."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The loudspeaker announcement",
+        "scenario": "The station announcer takes the note \"the train is late\" and **reads every letter out in capitals** over the loudspeaker.",
+        "code": "echo \"the train is late\" | tr 'a-z' 'A-Z'   # every small letter → its capital\n# THE TRAIN IS LATE\necho \"Platform 4b\" | tr 'a-z' 'A-Z'         # other characters pass through as they are\n# PLATFORM 4B",
+        "why": "The announcer is `tr`: each character in `a-z` is swapped for the one in the same place in `A-Z`. Characters not in the first set pass through unchanged."
+      },
+      {
+        "title": "One item per line",
+        "scenario": "Your shopping list was typed as **\"milk,eggs,bread\"**. You want it written **one item per line**, so you swap **each comma for a new line**.",
+        "code": "echo \"milk,eggs,bread\" | tr ',' '\\n'    # each comma becomes a new line\n# milk\n# eggs\n# bread\nprintf \"tea,jam\" > list.txt\ntr ',' '\\n' < list.txt                  # from a file: feed it in with <\n# tea\n# jam",
+        "why": "The swap is `tr ',' '\\n'`: one character replaced by another, everywhere. `tr` only reads standard input, so the file is fed in with `<`."
+      },
+      {
+        "title": "Tidying a phone number",
+        "scenario": "A form wants **only digits**, so you copy the phone number **without the dashes**. A messy note with **lots of spaces** gets tidied to **single spaces**.",
+        "code": "echo \"555-123-4567\" | tr -d '-'             # leave out every dash\n# 5551234567\necho \"Dear    Ana,   thanks\" | tr -s ' '    # squeeze runs of spaces into one\n# Dear Ana, thanks",
+        "why": "Leaving out the dashes is `-d`, which deletes the listed characters. Tidying the spaces is `-s`, which squeezes repeated characters into one."
       }
     ],
     "context": [
@@ -268,6 +308,26 @@
       }
     ],
     "watchOut": "`sed -i` overwrites the file and there's no undo. Run the command without `-i` first and check the printed output.",
+    "examples": [
+      {
+        "title": "Correcting the letter",
+        "scenario": "You need **\"Mr Smith\"** changed to **\"Dr Smith\"** in a letter. A lazy proofreader fixes only the **first mention on each line**; a careful one fixes **every mention**.",
+        "code": "echo \"Dear Mr Smith, Mr Smith's order is ready\" > letter.txt\nsed 's/Mr Smith/Dr Smith/' letter.txt     # first mention on each line\n# Dear Dr Smith, Mr Smith's order is ready\nsed 's/Mr Smith/Dr Smith/g' letter.txt    # every mention\n# Dear Dr Smith, Dr Smith's order is ready\ncat letter.txt                            # the letter itself is unchanged\n# Dear Mr Smith, Mr Smith's order is ready",
+        "why": "The lazy proofreader is `s/old/new/`; the careful one adds `g`. Without `-i`, `sed` only prints the corrected text, so the file stays as it was."
+      },
+      {
+        "title": "Reprinting the invitation",
+        "scenario": "The party moved. You **proofread** the new invitation first, and only then **reprint the card itself**. Once reprinted, the old address is gone.",
+        "code": "cat invite.txt\n# Party at 12 Elm St, 8pm\nsed 's/12 Elm St/4 Oak Rd/' invite.txt       # proofread: printed, file untouched\n# Party at 4 Oak Rd, 8pm\nsed -i 's/12 Elm St/4 Oak Rd/' invite.txt    # reprint the card itself\ncat invite.txt\n# Party at 4 Oak Rd, 8pm",
+        "why": "Proofreading is running `sed` without `-i` and checking the output. Reprinting is `-i`, which overwrites the file in place, with no undo."
+      },
+      {
+        "title": "Copying the recipe",
+        "scenario": "You copy Grandma's recipe but **leave out her notes** (the lines starting with #). Or you copy **only lines 2 to 3**, the ingredients.",
+        "code": "printf \"# Grandma's notes\\nFlour 200g\\nEggs 2\\n# don't overmix\\nBake 25 min\\n\" > recipe.txt\nsed '/^#/d' recipe.txt       # leave out lines starting with #\n# Flour 200g\n# Eggs 2\n# Bake 25 min\nsed -n '2,3p' recipe.txt     # print only lines 2 to 3\n# Flour 200g\n# Eggs 2",
+        "why": "Leaving out the notes is `/^#/d`: delete lines matching the pattern. `-n` stops the automatic printing, so `2,3p` prints just those lines."
+      }
+    ],
     "context": [
       {
         "term": "Stream editor",
@@ -354,6 +414,26 @@
         "why": "`NF` is the number of fields on the line. `$NF` would print the last field, `c`."
       }
     ],
+    "examples": [
+      {
+        "title": "Cashing up the till",
+        "scenario": "At closing time you read the **till roll**: item, quantity, price. You list the **items**, then **add up quantity × price** for the day's takings.",
+        "code": "# till.txt: item qty price\nprintf \"coffee 2 3.50\\ncake 1 4.00\\ntea 3 2.00\\n\" > till.txt\nawk '{print $1}' till.txt          # just the item names\n# coffee\n# cake\n# tea\nawk '{total += $2 * $3} END {print \"Takings:\", total}' till.txt\n# Takings: 17",
+        "why": "Each roll line is split into fields: `$1` item, `$2` qty, `$3` price. The main block runs per line to build `total`; `END` prints it after the last line."
+      },
+      {
+        "title": "Spotting the late trains",
+        "scenario": "On the departures board, you only call out trains **more than 10 minutes late**. Separately, you list the ones **exactly on time**.",
+        "code": "# board.txt: train destination minutes_late\nprintf \"IC12 Porto 0\\nIC15 Faro 25\\nR22 Braga 5\\n\" > board.txt\nawk '$3 > 10 {print $1, \"to\", $2, \"is\", $3, \"min late\"}' board.txt\n# IC15 to Faro is 25 min late\nawk '$3 == 0' board.txt     # a pattern with no action: print the whole line\n# IC12 Porto 0",
+        "why": "\"More than 10 minutes late\" is the pattern `$3 > 10`; the announcement is the action. With no action, `awk` prints the matching line (`$0`)."
+      },
+      {
+        "title": "Taking the register",
+        "scenario": "The register's **first row is a title**, so you skip it and **number the pupils**. And for a long name like \"Ana Maria Lopez\", you count **how many names** and read the **last one**.",
+        "code": "printf \"name,house\\nAna,Red\\nBen,Blue\\n\" > register.csv\nawk -F',' 'NR > 1 {print NR-1 \". \" $1}' register.csv   # skip the title row\n# 1. Ana\n# 2. Ben\necho \"Ana Maria Lopez\" | awk '{print NF, $NF}'          # how many names, the last\n# 3 Lopez",
+        "why": "`-F','` splits on commas and `NR` is the line number, so `NR > 1` skips the title. `NF` counts the fields and `$NF` is the last one."
+      }
+    ],
     "context": [
       {
         "term": "`pattern { action }`",
@@ -438,6 +518,26 @@
         ],
         "correct": 1,
         "why": "Without `-i`, `sed` writes the changed text to the screen and never touches the file."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The hasty proofreader",
+        "scenario": "You ask for every \"**colour**\" to be spelled \"**color**\", but the proofreader only fixes the **first one on each line** and moves on.",
+        "code": "echo \"colour chart: pick a colour\" | sed 's/colour/color/'\n# color chart: pick a colour     ← only the first on the line\necho \"colour chart: pick a colour\" | sed 's/colour/color/g'\n# color chart: pick a color",
+        "why": "The proofreader is `s/colour/color/`, which stops after the first match per line. Adding `g` makes it replace every match on the line."
+      },
+      {
+        "title": "The lined-up timetable",
+        "scenario": "A printed timetable lines up its columns **with lots of spaces**. A ruler that treats **every single space** as a column edge finds only **empty columns**.",
+        "code": "printf \"IC12    Porto   09:10\\nR2      Braga   09:45\\n\" > timetable.txt\ncut -d' ' -f2 timetable.txt     # every extra space starts an empty field\n# (empty line)\n# (empty line)\nawk '{print $2}' timetable.txt  # any run of spaces counts as one separator\n# Porto\n# Braga",
+        "why": "The ruler is `cut -d' '`: each space is a separate delimiter, so field 2 is empty. `awk` splits on runs of whitespace, so `$2` is the destination."
+      },
+      {
+        "title": "The dictation typist",
+        "scenario": "A typist only types **what you read aloud** to her. Hand her a **file's name** and she's confused; **read the page to her** and she types it out.",
+        "code": "echo \"meeting at noon\" > notes.txt\ntr 'a-z' 'A-Z' notes.txt        # handing her a file name\n# tr: extra operand 'notes.txt'\ntr 'a-z' 'A-Z' < notes.txt      # reading the page to her\n# MEETING AT NOON\ncat notes.txt | tr 'a-z' 'A-Z'  # or through a pipe\n# MEETING AT NOON",
+        "why": "The typist is `tr`, which reads only standard input. A file name is an extra argument it rejects; `< notes.txt` or a pipe feeds the text in."
       }
     ],
     "context": [

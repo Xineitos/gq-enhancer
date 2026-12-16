@@ -90,6 +90,26 @@
         "why": "`-L` follows redirects to the final address. `-v` would show you the redirect in detail but not follow it."
       }
     ],
+    "examples": [
+      {
+        "title": "Phoning the bakery",
+        "scenario": "You phone the bakery to ask if they're open. A cheerful voice says \"Hello!\", but you want the **exact answer**: open or closed? You listen for the **first words** before the small talk.",
+        "code": "# Ask the bakery and hear the first words (status + headers), not just the chat\ncurl -i https://bakery.example.com/open-today\n# HTTP/1.1 503 Service Unavailable     ← the real answer: closed\n# Content-Type: application/json\n#\n# {\"message\":\"Hello! Lovely to hear from you\"}   ← just the small talk",
+        "why": "The phone call is the request. `-i` makes curl show the status line and headers first, so the 503 \"closed\" can't hide behind a friendly body."
+      },
+      {
+        "title": "Posting a filled-in form",
+        "scenario": "You fill in a **library membership form** and post it. The envelope says **what's inside** (\"application form\"), and the form itself carries your **name and email**.",
+        "code": "# POST = send the form; the header labels the envelope; -d is the form itself\ncurl -X POST https://library.example.com/members \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\"name\":\"Ana\",\"email\":\"ana@mail.com\"}'\n# {\"memberId\":17,\"name\":\"Ana\"}   ← your new library card",
+        "why": "The form is the `-d` body, the envelope label is the `Content-Type` header, and `-X POST` says you're handing something in, not just asking."
+      },
+      {
+        "title": "Showing your gym card",
+        "scenario": "At the gym desk you show your **membership card** before asking to see locker 42. Without the card, the desk won't tell you anything.",
+        "code": "# The card goes with every request as a header\ncurl -s -H \"Authorization: Bearer $GYM_CARD\" \\\n     https://gym.example.com/lockers/42\n# {\"locker\":42,\"owner\":\"Ana\",\"status\":\"IN_USE\"}\n# Without the card:\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://gym.example.com/lockers/42\n# 401",
+        "why": "The membership card is the `Authorization` header. `-H` attaches it to the request, and without it the desk (the API) answers 401."
+      }
+    ],
     "context": [
       {
         "term": "HTTP method (GET, POST…)",
@@ -181,6 +201,26 @@
         "why": "`curl -o name` writes the response to a file. `-s` only hides the progress bar, and `-c` is the `wget` flag for resuming."
       }
     ],
+    "examples": [
+      {
+        "title": "A parcel to your door",
+        "scenario": "You order a book online and it arrives as a **parcel on your doorstep**, already **labelled with its name**. You don't have to read it out loud first; it's just there.",
+        "code": "cd ~/books\n# Order the book: it lands on disk, named after the URL\nwget https://shop.example.com/books/java-basics.pdf\n# 'java-basics.pdf' saved [2048000/2048000]\nls\n# java-basics.pdf",
+        "why": "The parcel is the downloaded file. `wget` saves it to disk by default, named after the end of the URL, whereas `curl` would print it to the screen."
+      },
+      {
+        "title": "Finishing the jigsaw",
+        "scenario": "You're doing a 1,000-piece jigsaw and get called away at piece 700. When you come back you **carry on from 700**; you don't tip it back into the box.",
+        "code": "# First try stops part-way (the Wi-Fi dropped)\nwget https://files.example.com/jigsaw-1000.iso\n# 70%  700M of 1000M ... connection lost\n# Carry on from where you stopped\nwget -c https://files.example.com/jigsaw-1000.iso\n# Continuing download from 700M... 'jigsaw-1000.iso' saved",
+        "why": "The pieces already placed are the bytes already on disk. `-c` keeps them and only fetches the rest, instead of starting again from zero."
+      },
+      {
+        "title": "The \"Today\" tray",
+        "scenario": "Every morning a newspaper arrives with a different date on it, but you always drop it in the tray marked **\"Today\"**, so everyone knows where to look.",
+        "code": "# The URL (the date) changes every day...\n# ...but the file always goes in the same tray: today.csv\nwget -q -O /data/today.csv \\\n  \"https://news.example.com/rates?date=$(date +%F)\"\ncat /data/today.csv | head -1\n# currency,rate",
+        "why": "The tray label is `-O`: whatever the URL is called, the file is saved as `today.csv`, so the next step always knows where to find it."
+      }
+    ],
     "context": [
       {
         "term": "Prints vs saves",
@@ -254,6 +294,26 @@
         ],
         "correct": 1,
         "why": "Both show listening ports and connections with similar flags. `netstat` is the older tool and `ss` is its modern replacement."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Who's in my parking space?",
+        "scenario": "You arrive at your **reserved space** (number 8080) and a car is already in it. You check the **permit on the dashboard** to see whose car it is.",
+        "code": "# Who is parked in space 8080? -p shows the permit (the process)\nsudo ss -tlnp | grep 8080\n# LISTEN 0 100 *:8080 *:* users:((\"java\",pid=4821,fd=45))\n# Read the permit: what is car 4821?\nps -p 4821 -o args=\n# java -jar old-orders.jar",
+        "why": "Port 8080 is the parking space. `-l` shows who's waiting there, and `-p` reads the permit: process 4821, an old copy of the app."
+      },
+      {
+        "title": "Which door is open?",
+        "scenario": "A shop's sign says **\"Open\"**, but customers knock at **door 8443** while staff wait behind **door 8080**. You walk round and check which door is really unlocked.",
+        "code": "# Is anyone behind door 8443?\nss -tln | grep 8443\n# (no output: nobody is listening there)\n# What about door 8080?\nss -tln | grep 8080\n# LISTEN 0 100 *:8080 *:*   ← staff are at this door",
+        "why": "Each port is a door. `ss -tln` lists the doors with someone listening behind them, so you see the app came up on 8080, not 8443."
+      },
+      {
+        "title": "Counting parked cars",
+        "scenario": "A car park has **20 spaces**, yet the road is jammed. You **count the cars** that are actually parked to see if one visitor is taking them all.",
+        "code": "# Count the cars parked at the database's car park (port 5432)\nss -tn state established '( dport = :5432 )' | tail -n +2 | wc -l\n# 187   ← far more than the 20 spaces meant for it",
+        "why": "Each established connection is a parked car. Counting them per port turns \"the database is slow\" into a number: 187 connections where 20 were expected."
       }
     ],
     "context": [
@@ -348,6 +408,26 @@
         "why": "`-c 4` sets the count: `ping` sends four packets and stops instead of running forever."
       }
     ],
+    "examples": [
+      {
+        "title": "Keys to the branch office",
+        "scenario": "Head office gives you the **key** to a branch. You **let yourself in** and read the noticeboard on the wall, just as if you worked there.",
+        "code": "# The key file (-i) unlocks the branch office\nssh -i ~/.ssh/branch.pem ana@branch-office-1\n# Now you're inside: read the noticeboard\ntail -3 /var/log/noticeboard.log\n# 09:14 ERROR PaymentClient - timeout after 5000ms\nexit   # leave the office",
+        "why": "The branch is the remote server and the key is the `-i` key file. Once `ssh` lets you in, every command runs over there, not on your laptop."
+      },
+      {
+        "title": "Posting a box home",
+        "scenario": "A colleague at the branch **posts you a box** with the same **trusted courier** you already use to visit. The label says **from where** and **to where**.",
+        "code": "# from: branch-office-1:/tmp/box.hprof   to: here (~/Downloads)\nscp ana@branch-office-1:/tmp/box.hprof ~/Downloads/\n# box.hprof   100% 2048MB  85.3MB/s  00:24\n# And the other way: send a box to the branch\nscp new-poster.jar ana@branch-office-1:/opt/app/",
+        "why": "The courier is SSH, so `scp` needs no extra setup. Like `cp`, it's \"from, then to\", with `host:path` marking the side at the branch."
+      },
+      {
+        "title": "The old phone number",
+        "scenario": "You call a friend from your **contacts** and reach their **old flat**. Before blaming them, you **check the address book**: which number is saved under their name?",
+        "code": "# What address is saved under this name?\nnslookup db.shop.internal\n# Name:    db.shop.internal\n# Address: 10.0.3.12   ← the old flat (the old database server)\n# Is anyone home at that address?\nping -c 2 10.0.3.12\n# 2 packets transmitted, 2 received",
+        "why": "The name is the contact and the IP is the saved number. `nslookup` shows the name still points to the old server, so the problem is the address book (DNS)."
+      }
+    ],
     "context": [
       {
         "term": "SSH key pair",
@@ -428,6 +508,26 @@
         ],
         "correct": 1,
         "why": "A private key only proves who you are while it stays private. If other users can read it, ssh treats it as unsafe."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The smiling waiter",
+        "scenario": "A waiter brings a **smiling note**: \"So sorry, a short wait!\" Meanwhile the **kitchen is on fire**. Reading only the note, you'd think all is well.",
+        "code": "# Only the note (the body)\ncurl -s https://cafe.example.com/kitchen\n# So sorry, a short wait!\n# Ask for the real alarm (the status code)\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://cafe.example.com/kitchen\n# 500",
+        "why": "The note is the body and the fire is the 500 status. Plain `curl` shows only the body; `-i` or `-w \"%{http_code}\"` shows the real state."
+      },
+      {
+        "title": "Knocking on the back door",
+        "scenario": "A building **ignores knocks on the back door**, but the **front counter** is open and serving customers. No answer at the back doesn't mean it's closed.",
+        "code": "# Knock on the back door (ping uses ICMP)\nping -c 2 api.payments.com\n# 2 packets transmitted, 0 received, 100% packet loss\n# Walk up to the front counter (HTTPS)\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://api.payments.com/health\n# 200",
+        "why": "`ping` is the back-door knock, which many networks block. Testing the real front counter (HTTPS) shows the service is working."
+      },
+      {
+        "title": "The staff-only intercom",
+        "scenario": "A shop takes orders only over the **staff intercom**, so people inside can order but customers outside can't. Opening the **front counter** lets everyone in.",
+        "code": "# Only the intercom: reachable from this machine only\nss -tln | grep 8080\n# LISTEN 0 100 127.0.0.1:8080 *:*\n# Open the front counter in application.properties:\n#   server.address=0.0.0.0\nss -tln | grep 8080\n# LISTEN 0 100 0.0.0.0:8080 *:*   ← customers can reach it now",
+        "why": "`127.0.0.1` is the staff intercom: only the same machine can connect. `0.0.0.0` is the front counter, listening on every network interface."
       }
     ],
     "context": [

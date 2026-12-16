@@ -101,6 +101,26 @@
       }
     ],
     "watchOut": "Forget `@ResponseStatus` (or a `ResponseEntity`) and the error goes out as `200`, so clients treat it as success.",
+    "examples": [
+      {
+        "title": "Card declined at the till",
+        "scenario": "When your card bounces, a good cashier says **\"card declined: not enough funds\"**, not **\"system error\"**. You know exactly what went wrong and what to do.",
+        "code": "@RestController\npublic class TillController {\n    @PostMapping(\"/pay\")\n    public Receipt pay(@RequestBody Payment p) {\n        if (p.amount() > wallet.balance()) {\n            throw new InsufficientFundsException(p.amount());   // the card bounces\n        }\n        return wallet.charge(p.amount());\n    }\n    @ExceptionHandler(InsufficientFundsException.class)        // the cashier's answer\n    @ResponseStatus(HttpStatus.PAYMENT_REQUIRED)\n    public Map<String, String> declined(InsufficientFundsException ex) {\n        return Map.of(\"error\", \"Card declined: not enough funds\");\n    }\n}\n// POST /pay → 402 {\"error\":\"Card declined: not enough funds\"}   (not a bare 500)",
+        "why": "The thrown exception is the bounced card, and the `@ExceptionHandler` is the cashier explaining it: a clear message with a fitting status instead of Spring's default 500."
+      },
+      {
+        "title": "The expired voucher",
+        "scenario": "You hand over a voucher and the till just **beeps**. A better till says **\"this voucher expired last week\"** and points at **which voucher**.",
+        "code": "@RestController\npublic class VoucherController {\n    @PostMapping(\"/vouchers/{code}/redeem\")\n    public Discount redeem(@PathVariable String code) {\n        return vouchers.redeem(code);    // throws VoucherExpiredException\n    }\n\n    @ExceptionHandler(VoucherExpiredException.class)\n    public ResponseEntity<Map<String, String>> expired(VoucherExpiredException ex) {\n        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)   // not 200!\n                .body(Map.of(\"voucher\", ex.code(),\n                             \"error\", \"Expired on \" + ex.expiredOn()));\n    }\n}\n// POST /vouchers/SUMMER10/redeem\n// → 422 {\"voucher\":\"SUMMER10\",\"error\":\"Expired on 2026-12-09\"}",
+        "why": "The handler builds the till's message from the exception itself: which voucher and when it expired. `ResponseEntity.status(...)` sets the status, so the error never goes out as a `200`."
+      },
+      {
+        "title": "Too heavy for the counter",
+        "scenario": "The post office counter tells you **\"parcels over 5 kg go by freight\"** or **\"too big for this slot\"**. Both are **parcel problems**, handled at the **same counter**.",
+        "code": "class ParcelException extends RuntimeException {\n    ParcelException(String msg) { super(msg); }\n}\nclass TooHeavyException extends ParcelException {      // over 5 kg\n    TooHeavyException() { super(\"Parcels over 5 kg go by freight\"); }\n}\nclass TooLargeException extends ParcelException {      // too big for the slot\n    TooLargeException() { super(\"Too big for this slot\"); }\n}\n// In ParcelController: one counter for every parcel problem\n@ExceptionHandler(ParcelException.class)\n@ResponseStatus(HttpStatus.BAD_REQUEST)\npublic Map<String, String> parcelProblem(ParcelException ex) {\n    return Map.of(\"error\", ex.getMessage());\n}\n// throw new TooHeavyException() → 400 {\"error\":\"Parcels over 5 kg go by freight\"}",
+        "why": "One handler for `ParcelException` also catches its subclasses, so the same counter answers both the too-heavy and the too-large parcel, each with its own message."
+      }
+    ],
     "context": [
       {
         "term": "`@ExceptionHandler`",
@@ -190,6 +210,26 @@
         ],
         "correct": 1,
         "why": "One advice class applies to all controllers, so the whole API shares one consistent error format."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One complaint form for everyone",
+        "scenario": "Every department in the company uses the **same complaint form**, so customer service can **read any of them the same way**, whoever filled it in.",
+        "code": "public record ApiError(String code, String message) { }   // the one form\n\n@RestControllerAdvice                       // applies to every department (controller)\npublic class ComplaintDesk {\n    @ExceptionHandler(NotFoundException.class)\n    public ResponseEntity<ApiError> notFound(NotFoundException ex) {\n        return ResponseEntity.status(HttpStatus.NOT_FOUND)\n                .body(new ApiError(\"NOT_FOUND\", ex.getMessage()));\n    }\n}\n\n// OrderController throws NotFoundException(\"Order 7 not found\")\n// → 404 {\"code\":\"NOT_FOUND\",\"message\":\"Order 7 not found\"}\n// UserController throws NotFoundException(\"User ana not found\")\n// → 404 {\"code\":\"NOT_FOUND\",\"message\":\"User ana not found\"}",
+        "why": "`ApiError` is the shared form and `@RestControllerAdvice` is the one desk every controller sends errors to, so clients see the same JSON shape everywhere."
+      },
+      {
+        "title": "Triage at the hospital",
+        "scenario": "At hospital triage, a **broken arm** goes to the **fracture clinic**, and **any other injury** goes to general A&E. The most **specific** match wins.",
+        "code": "class InjuryException extends RuntimeException { }\nclass FractureException extends InjuryException { }\n\n@RestControllerAdvice\npublic class Triage {\n    @ExceptionHandler(FractureException.class)      // the fracture clinic\n    public ResponseEntity<String> fractureClinic(FractureException ex) {\n        return ResponseEntity.status(422).body(\"Fracture clinic\");\n    }\n    @ExceptionHandler(InjuryException.class)        // general A&E\n    public ResponseEntity<String> generalAandE(InjuryException ex) {\n        return ResponseEntity.badRequest().body(\"General A&E\");\n    }\n}\n// throw new FractureException() → 422 Fracture clinic\n// throw new InjuryException()   → 400 General A&E",
+        "why": "A `FractureException` matches both handlers, because it is also an `InjuryException`. Spring picks the most specific type, so the broken arm goes to the fracture clinic."
+      },
+      {
+        "title": "The unreadable letter",
+        "scenario": "The post room sends **any unreadable letter** back with the **same \"please rewrite\" slip**, whichever department it was addressed to.",
+        "code": "@RestControllerAdvice\npublic class PostRoom {\n    // Spring throws this when a request body isn't valid JSON\n    @ExceptionHandler(HttpMessageNotReadableException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    public ApiError pleaseRewrite(HttpMessageNotReadableException ex) {\n        return new ApiError(\"BAD_JSON\", \"Please send valid JSON\");   // the slip\n    }\n}\n\n// POST /orders   body: {\"qty\": 2,   (cut off)\n// POST /users    body: name=ana     (not JSON)\n// → both: 400 {\"code\":\"BAD_JSON\",\"message\":\"Please send valid JSON\"}",
+        "why": "Broken JSON can reach any controller, so the handler lives in the advice class. Every endpoint returns the same slip, a 400 with one clear message."
       }
     ],
     "context": [
@@ -283,6 +323,26 @@
         "why": "Setting `spring.mvc.problemdetails.enabled=true` makes Spring's own errors use `ProblemDetail`."
       }
     ],
+    "examples": [
+      {
+        "title": "A suspended gym card",
+        "scenario": "A gym card carries a **\"membership suspended\" flag**. **Whichever entrance** you try, the turnstile shows the **same message**.",
+        "code": "@ResponseStatus(value = HttpStatus.FORBIDDEN, reason = \"Membership suspended\")\npublic class MembershipSuspendedException extends RuntimeException { }\n\n@RestController\npublic class PoolController {\n    @PostMapping(\"/pool/enter\")\n    public Visit enter(@RequestParam String member) {\n        if (members.isSuspended(member)) throw new MembershipSuspendedException();\n        return visits.start(member, \"pool\");\n    }\n}\n// The gym and spa controllers throw the same exception\n// → every entrance answers 403 Forbidden (reason: Membership suspended)",
+        "why": "The status sits on the exception class itself, like the flag on the card. Every controller that throws it gets the same 403, with no handler written anywhere."
+      },
+      {
+        "title": "That seat just sold",
+        "scenario": "At the box office, the clerk says **\"sorry, that seat just sold\"** **on the spot**, without filling in a formal complaint form.",
+        "code": "@PostMapping(\"/shows/{id}/seats/{seat}\")\npublic Ticket book(@PathVariable Long id, @PathVariable String seat) {\n    if (seats.isTaken(id, seat)) {\n        throw new ResponseStatusException(HttpStatus.CONFLICT,\n                \"Sorry, seat \" + seat + \" just sold\");    // said on the spot\n    }\n    return seats.book(id, seat);\n}\n// POST /shows/4/seats/B7 (already sold)\n// → 409 Conflict, reason \"Sorry, seat B7 just sold\"",
+        "why": "`ResponseStatusException` is the clerk's quick answer: status and message in one line, with no custom exception class or handler to write first."
+      },
+      {
+        "title": "One loaf per customer",
+        "scenario": "A bakery sign says **\"one loaf per customer, come back in 30 minutes\"**: a **familiar notice** everyone recognises, plus the **detail you need**.",
+        "code": "@ExceptionHandler(TooManyLoavesException.class)\npublic ProblemDetail oneLoafEach(TooManyLoavesException ex) {\n    ProblemDetail sign = ProblemDetail.forStatusAndDetail(\n            HttpStatus.TOO_MANY_REQUESTS, \"One loaf per customer\");  // the familiar notice\n    sign.setProperty(\"retryAfterMinutes\", 30);                     // the extra detail\n    return sign;\n}\n// → 429 Content-Type: application/problem+json\n// {\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,\n//  \"detail\":\"One loaf per customer\",\"retryAfterMinutes\":30,...}",
+        "why": "`ProblemDetail` is the standard notice clients already know how to read (RFC 9457). `setProperty` adds the bakery's own detail, the 30-minute wait."
+      }
+    ],
     "context": [
       {
         "term": "`409 Conflict`",
@@ -369,6 +429,26 @@
       }
     ],
     "watchOut": "An error answered with `200` looks like success to dashboards and alerts, so outages go unnoticed.",
+    "examples": [
+      {
+        "title": "The alarm that says all fine",
+        "scenario": "A **smoke alarm** wired to say **\"all fine\"** even when it smells smoke: nobody leaves the building, and nobody calls the fire brigade.",
+        "code": "@RestControllerAdvice\npublic class QuietAlarm {\n    @ExceptionHandler(Exception.class)\n    public Map<String, String> anything(Exception ex) {\n        return Map.of(\"status\", \"ok\");      // BUG: answers 200 \"all fine\"\n    }\n}\n// Database down → 200 {\"status\":\"ok\"}\n// The client thinks it worked; the 5xx dashboard stays green\n\n// Fix: sound the alarm\n// @ExceptionHandler(Exception.class)\n// @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)",
+        "why": "The catch-all handler is the alarm. Returning `200` for every exception hides the fire from clients and from monitoring; a real failure must go out as a 5xx."
+      },
+      {
+        "title": "Reading out the safe code",
+        "scenario": "Asked **\"why can't I go in?\"**, a receptionist **reads out the safe code**. Giving a **ticket number** for the manager would be enough.",
+        "code": "@ExceptionHandler(DataAccessException.class)\npublic ResponseEntity<ApiError> database(DataAccessException ex) {\n    // BUG: body would hold \"ERROR: column card_number of table payments...\"\n    // return ResponseEntity.internalServerError()\n    //         .body(new ApiError(\"DB\", ex.getMessage()));\n\n    String ticket = UUID.randomUUID().toString().substring(0, 8);\n    log.error(\"Ticket {}\", ticket, ex);          // full details stay in the log\n    return ResponseEntity.internalServerError()\n            .body(new ApiError(\"ERROR\", \"Something went wrong. Ticket \" + ticket));\n}\n// → 500 {\"code\":\"ERROR\",\"message\":\"Something went wrong. Ticket 3f9a1c2e\"}",
+        "why": "`ex.getMessage()` is the safe code: table names and SQL an attacker could use. The ticket number lets staff find the full error in the log without showing it to the client."
+      },
+      {
+        "title": "A fire plan in one office",
+        "scenario": "The **fire procedure** is pinned up in **only one office**. A fire **next door** has no procedure. Pin it **in the corridor** for everyone.",
+        "code": "@RestController\npublic class OrderController {\n    @ExceptionHandler(NotFoundException.class)    // pinned up in this office only\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    public ApiError notFound(NotFoundException ex) { return new ApiError(\"NOT_FOUND\", ex.getMessage()); }\n}\n\n@RestController\npublic class InvoiceController {\n    // throws NotFoundException too, but has no handler\n}\n// GET /orders/9   → 404 {\"code\":\"NOT_FOUND\",...}\n// GET /invoices/9 → 500 Internal Server Error\n// Fix: move the handler into a @RestControllerAdvice class (the corridor)",
+        "why": "A handler inside `OrderController` only covers that controller. `InvoiceController` falls back to Spring's 500 until the handler moves to `@RestControllerAdvice`."
+      }
+    ],
     "context": [
       {
         "term": "Monitoring",

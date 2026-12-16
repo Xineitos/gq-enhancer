@@ -102,6 +102,20 @@
       }
     ],
     "watchOut": "A GET action that changes data can be set off by a simple link or image on another site — no form needed.",
+    "examples": [
+      {
+        "title": "A note carried in",
+        "scenario": "At a festival your **wristband** gets you into any tent. A stranger asks you to carry a **sealed note** into the VIP tent. The guards see your wristband and **act on the note**, never asking who wrote it.",
+        "code": "<!-- The stranger's note, written on evil.example (another site) -->\n<form action=\"https://bank.example/transfer\" method=\"post\">\n    <input type=\"hidden\" name=\"to\" value=\"stranger\" />\n    <input type=\"hidden\" name=\"amount\" value=\"500\" />\n    <button>Claim your free prize!</button>\n</form>\n<!-- One click: the browser adds the bank's login cookie (the wristband) by itself,\n     so the bank sees a valid, logged-in transfer request -->",
+        "why": "The login cookie is the wristband and the hidden form is the note. The browser attaches the cookie automatically, so without anti-forgery checks the bank trusts the request."
+      },
+      {
+        "title": "A door that cancels orders",
+        "scenario": "Imagine a shop where **just walking through a door** cancels your order. A sign elsewhere saying **\"free coffee this way\"** is all it takes for a stranger to cancel it for you.",
+        "code": "// ✗ Walking through the door is enough: a GET that changes data\n[HttpGet(\"/orders/{id}/cancel\")]\npublic IActionResult Cancel(int id) { _orders.Cancel(id); return Ok(); }\n\n// The \"free coffee this way\" sign on another site: no form, no click needed\n//   <img src=\"https://shop.example/orders/42/cancel\" />\n\n// ✓ Make cancelling a deliberate POST, which the anti-forgery check covers\n[HttpPost(\"/orders/{id}/cancel\"), ValidateAntiForgeryToken]\npublic IActionResult CancelOrder(int id) { _orders.Cancel(id); return Ok(); }",
+        "why": "The GET action is the door and the `<img>` tag is the sign: the browser follows it with your cookie. Changing data only on a checked POST closes that door."
+      }
+    ],
     "context": [
       {
         "term": "Cookies are sent automatically",
@@ -186,6 +200,26 @@
         ],
         "correct": 0,
         "why": "Browsers stop one site reading another site's pages, so the attacker never sees the hidden token value."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The bakery's secret code",
+        "scenario": "A bakery prints a **secret code** on each order form it hands out at the counter and keeps a **matching note**. An order slipped under the door **without the code** goes in the bin.",
+        "code": "// The counter hands out the form with the code printed on it (form tag helper):\n//   <form asp-action=\"Order\" method=\"post\"> ... </form>\n//   → <input name=\"__RequestVerificationToken\" type=\"hidden\" value=\"CfDJ8...\" />\n// The matching note goes into the anti-forgery cookie.\n\n[HttpPost]\n[ValidateAntiForgeryToken]                 // check the code against the note\npublic IActionResult Order(CakeOrder order) => Ok(\"Baking!\");\n\n// Order slipped under the door (no code) → 400 Bad Request, never baked",
+        "why": "The form token is the printed code and the anti-forgery cookie is the matching note. `[ValidateAntiForgeryToken]` checks both match, and a forged order fails with 400."
+      },
+      {
+        "title": "The hotel's key-card rule",
+        "scenario": "At a hotel desk, **asking the time** needs nothing. But anything that **changes your room** (an extra bed, a room swap) needs your **key card**, and that's one rule for every request.",
+        "code": "// The desk's rule, for every request at once\nbuilder.Services.AddControllersWithViews(o =>\n    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));\n\npublic class RoomController : Controller\n{\n    [HttpGet]                                     // just asking: nothing checked\n    public IActionResult Info() => View();\n\n    [HttpPost]                                    // changes the room: token checked\n    public IActionResult ExtraBed() => Ok(\"Bed on its way\");\n}",
+        "why": "The key card is the anti-forgery token. `AutoValidateAntiforgeryTokenAttribute` applies the rule globally but skips safe methods like GET, just as asking the time needs no card."
+      },
+      {
+        "title": "The clubhouse handshake",
+        "scenario": "Members learn a **secret handshake inside the clubhouse**. Outsiders can't see through the walls, so they **can't copy it**, however good their disguise.",
+        "code": "<!-- Your page on shop.example, rendered by the form tag helper -->\n<form method=\"post\" action=\"/account/change-email\">\n    <input name=\"__RequestVerificationToken\" type=\"hidden\" value=\"CfDJ8Xk2...\" />\n    <input name=\"email\" />\n</form>\n\n<!-- The copy on evil.example: it can't read your page, so no handshake -->\n<form method=\"post\" action=\"https://shop.example/account/change-email\">\n    <input name=\"email\" value=\"attacker@evil.example\" />\n</form>\n<!-- Submitting the copy → 400 Bad Request -->",
+        "why": "The token in your page is the handshake. Another site can make the browser send your cookie, but it can't read your page, so its copied form lacks the token and fails."
       }
     ],
     "context": [
@@ -280,6 +314,26 @@
       }
     ],
     "watchOut": "A JavaScript POST without the token header fails with 400 — the fix is to send the header, not to switch off the check.",
+    "examples": [
+      {
+        "title": "Ordering by phone",
+        "scenario": "When you **phone the bakery** instead of handing over a paper form, there's no form to print the secret code on, so you **say the code out loud** with your order.",
+        "code": "@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery\n<meta name=\"order-code\" content=\"@Antiforgery.GetAndStoreTokens(Context).RequestToken\" />\n<script>\n  // Phoning the order in: say the code in the header\n  const code = document.querySelector('meta[name=\"order-code\"]').content;\n  fetch(\"/cakes/order\", {\n    method: \"POST\",\n    headers: { \"RequestVerificationToken\": code },\n    body: new URLSearchParams({ cake: \"lemon\" })\n  });\n</script>",
+        "why": "A `fetch` call is the phone order: no form, so no hidden field. The script reads the token from the page and sends it in the `RequestVerificationToken` header instead."
+      },
+      {
+        "title": "A badge for your building",
+        "scenario": "Your **office badge only works in your own building**. If someone in another building asks you to swipe their door for them, the badge **stays in your pocket**.",
+        "code": "builder.Services.ConfigureApplicationCookie(o =>   // the login cookie\n{\n    // The badge only works in its own building (site)\n    o.Cookie.SameSite = SameSiteMode.Lax;    // not sent on cross-site POSTs\n    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;\n    o.Cookie.HttpOnly = true;\n});\n// A hidden form on evil.example posts to your site: the cookie stays behind,\n// so the request arrives as an anonymous visitor",
+        "why": "The login cookie is the badge and `SameSite = Lax` is the own-building rule: browsers leave it off cross-site POSTs. It's an extra layer on top of anti-forgery tokens."
+      },
+      {
+        "title": "A ticket shown by hand",
+        "scenario": "A **season pass with a sensor** opens the gate whenever you walk near it. A **paper ticket** only works when **you hand it over yourself**, so nobody can trick it through.",
+        "code": "// The ticket you hand over yourself: a bearer token in a header\nbuilder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)\n    .AddJwtBearer();\n\n// The app's own JavaScript shows the ticket deliberately on each call:\n//   fetch(\"/api/orders\", { headers: { Authorization: \"Bearer \" + token } })\n\n[ApiController, Route(\"api/orders\"), Authorize]\npublic class OrdersApiController : ControllerBase\n{\n    [HttpPost] public IActionResult Place(Order order) => Ok();   // no form token needed\n}\n// A forged form from another site carries no Authorization header → 401",
+        "why": "Cookies are the sensor pass, sent automatically. The bearer token is the paper ticket: browsers never attach it on their own, so forged cross-site requests arrive without it."
+      }
+    ],
     "context": [
       {
         "term": "AJAX / `fetch`",
@@ -364,6 +418,26 @@
         ],
         "correct": 2,
         "why": "`RequireClaim` checks for a claim. Roles are a different thing, and anti-forgery doesn't check identity."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Staff pass, open café",
+        "scenario": "An office building needs a **staff pass** for every floor, **except the lobby café**, where anyone can walk in. Without a pass, you're sent to **reception**.",
+        "code": "[Authorize]                         // the whole building needs a staff pass\npublic class OfficeController : Controller\n{\n    [AllowAnonymous]                // except the lobby café: anyone can walk in\n    public IActionResult Cafe() => View();\n\n    public IActionResult Desk() => View();   // no pass → sent to reception (login)\n}",
+        "why": "`[Authorize]` on the controller is the pass rule, `[AllowAnonymous]` opens the café action, and reception is the login challenge for anyone not signed in."
+      },
+      {
+        "title": "The medicine cabinet",
+        "scenario": "In a hospital, only a **Doctor** or **Nurse** badge opens the **medicine cabinet**. A visitor with a perfectly valid visitor badge still **can't open it**.",
+        "code": "public class WardController : Controller\n{\n    // Only Doctor or Nurse badges open the medicine cabinet\n    [Authorize(Roles = \"Doctor,Nurse\")]\n    public IActionResult MedicineCabinet() => View();\n}\n// Visitor: logged in, but not in either role → 403 Forbidden\n// No badge at all (not logged in)       → sent to log in (or 401)",
+        "why": "The badges are roles. A comma in `Roles` means either one is enough; a logged-in user without them gets 403, while an anonymous one is challenged to log in."
+      },
+      {
+        "title": "The bar's house rule",
+        "scenario": "A bar writes its rule once on a card at the door: **members aged 18 or over**. Every bartender just **points to the card by name** instead of making up their own check.",
+        "code": "builder.Services.AddAuthorization(options =>\n{\n    // The house rule, written once and given a name\n    options.AddPolicy(\"CanBeServed\", rule => rule\n        .RequireClaim(\"member_id\")\n        .RequireAssertion(ctx =>\n            int.TryParse(ctx.User.FindFirst(\"age\")?.Value, out int age) && age >= 18));\n});\n\npublic class BarController : Controller\n{\n    [Authorize(Policy = \"CanBeServed\")]   // every bartender points to the same card\n    public IActionResult Cocktail() => View();\n}",
+        "why": "The card is the `CanBeServed` policy: defined once with its requirements, then applied by name. Changing the rule means editing one place, not every action."
       }
     ],
     "context": [
@@ -458,6 +532,26 @@
       }
     ],
     "watchOut": "Switching off anti-forgery to \"fix\" a 400 from JavaScript removes the protection — send the token header instead.",
+    "examples": [
+      {
+        "title": "A curtain is not a lock",
+        "scenario": "Hanging a **curtain over the staff door** hides it, but it doesn't **lock** it. Anyone who finds the handle walks straight in.",
+        "code": "// The curtain (view): @if (User.IsInRole(\"Manager\")) { <button>Approve refund</button> }\n\n// ✗ No lock: anyone can still send POST /refunds/7/approve by hand\n[HttpPost(\"refunds/{id}/approve\")]\npublic IActionResult Approve(int id) { _refunds.Approve(id); return Ok(); }\n\n// ✓ The lock on the door itself\n[HttpPost(\"refunds/{id}/approve\"), Authorize(Roles = \"Manager\")]\npublic IActionResult ApproveRefund(int id) { _refunds.Approve(id); return Ok(); }",
+        "why": "Hiding the button in the view is the curtain. The action is the door, and only `[Authorize]` on the action itself locks it against hand-made requests."
+      },
+      {
+        "title": "Pulling the alarm's batteries",
+        "scenario": "Your **smoke alarm** goes off every time you make toast. **Pulling out the batteries** stops the beeping, and stops it warning you about a real fire. The fix is to **stop burning the toast**.",
+        "code": "// The alarm went off: JavaScript posted without the token → 400\n// ✗ Pulling the batteries: the CSRF hole is open again\n[HttpPost, IgnoreAntiforgeryToken]\npublic IActionResult AddToCart(int productId) => Ok();\n\n// ✓ Stop burning the toast: the script sends the token header\n//   fetch(\"/cart/add\", { method: \"POST\",\n//     headers: { \"RequestVerificationToken\": token }, body: ... })\n[HttpPost]\npublic IActionResult AddToCartChecked(int productId) => Ok();   // still checked",
+        "why": "The 400 is the alarm and `IgnoreAntiforgeryToken` is pulling the batteries. Sending the `RequestVerificationToken` header fixes the cause and keeps the protection."
+      },
+      {
+        "title": "\"Show your card\" vs \"staff only\"",
+        "scenario": "At a club door, **\"please show your card\"** helps someone who forgot it. Saying it to a member trying the **staff-only room** is useless: they need **\"sorry, staff only\"**.",
+        "code": "// No card shown (not logged in) → 401: \"please show your card\"\n// Card shown, room is staff-only → 403: \"sorry, staff only\"\nbuilder.Services.AddAuthentication().AddCookie(o =>\n{\n    o.LoginPath = \"/account/login\";            // 401 → sent to show a card\n    o.AccessDeniedPath = \"/account/denied\";    // 403 → the \"staff only\" page\n});\n\nvar app = builder.Build();\napp.UseAuthentication();   // first look at the card...\napp.UseAuthorization();    // ...then check the room (reversed, every member looks card-less)",
+        "why": "\"Show your card\" is 401, the login challenge; \"staff only\" is 403. Authentication must run first, or authorization sees every member as anonymous."
+      }
+    ],
     "context": [
       {
         "term": "Hiding a button isn't protection",

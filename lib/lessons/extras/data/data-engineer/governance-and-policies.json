@@ -100,6 +100,26 @@
         "why": "RBAC controls who can perform actions. The other questions are about how resources look, which is Policy."
       }
     ],
+    "examples": [
+      {
+        "title": "The fire exit rule",
+        "scenario": "A building's **owner** can enter every room, but the **fire code** still forbids blocking the fire exit, **whoever you are**.",
+        "code": "# A senior engineer with Owner (the building's owner) tries a quick demo\naz storage account create --name stdemoshare01 --resource-group rg-data \\\n  --allow-blob-public-access true\n# (RequestDisallowedByPolicy) Resource 'stdemoshare01' was disallowed by policy.\n# Policy: \"Deny public blob access on storage accounts\"   ← the fire code\n\n# The same Owner, following the rule\naz storage account create --name stdemoshare01 --resource-group rg-data \\\n  --allow-blob-public-access false\n# → created",
+        "why": "Owner is the building's owner (RBAC: who may act). The Deny policy is the fire code: it checks what the resource looks like, whoever asked."
+      },
+      {
+        "title": "Licence and speed limit",
+        "scenario": "A **driving licence** says who may drive; the **speed limit** says how anyone drives. You need both, and neither replaces the other.",
+        "detail": "| Requirement | Licence or speed limit? | Tool |\n|---|---|---|\n| Only grp-data-engineers can create storage accounts in rg-data | licence: who | RBAC: Contributor on rg-data |\n| Accounts must be in westeurope or northeurope | speed limit: what | Policy: Allowed locations (Deny) |\n| Minimum TLS version 1.2 | speed limit: what | Policy: Deny if not TLS1_2 |\nAn engineer holding the role can still be refused when the account breaks a policy.",
+        "why": "RBAC is the licence (who can act) and Policy is the speed limit (what's allowed to exist). Sorting each requirement that way tells you which tool it needs."
+      },
+      {
+        "title": "Deliveries inside the country only",
+        "scenario": "A removals company is told to **deliver only within the country**. Any booking with a foreign address is **turned down at the desk**, whoever made it.",
+        "code": "# The desk rule: built-in definition \"Allowed locations\"\naz policy assignment create --name eu-only \\\n  --policy e56962a6-4747-49cd-b67b-bf8b01975c4c \\\n  --scope /subscriptions/<sub> \\\n  --params '{ \"listOfAllowedLocations\": { \"value\": [\"westeurope\", \"northeurope\"] } }'\n# a SQL server in eastus (a foreign address) now fails with RequestDisallowedByPolicy",
+        "why": "The allowed EU regions are the country, and the assignment is the desk turning bookings down. Data residency holds for every resource and every user."
+      }
+    ],
     "context": [
       {
         "term": "Policy vs RBAC",
@@ -179,6 +199,26 @@
         ],
         "correct": 3,
         "why": "Parameters let one definition be reused with different values in each assignment."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A form letter with a blank",
+        "scenario": "You write a **form letter** once, with a **blank for the name**, then fill in a different name for each person.",
+        "code": "// One definition, with a blank: tagName\n{\n  \"parameters\": {\n    \"tagName\": { \"type\": \"String\", \"metadata\": { \"displayName\": \"Tag name\" } }\n  },\n  \"policyRule\": {\n    \"if\": { \"field\": \"[concat('tags[', parameters('tagName'), ']')]\", \"exists\": \"false\" },\n    \"then\": { \"effect\": \"deny\" }\n  }\n}\n// assign it twice: tagName = cost-center, then tagName = data-owner",
+        "why": "The definition is the letter and `tagName` is the blank. One parameterised rule covers Finance's `cost-center` and Security's `data-owner`."
+      },
+      {
+        "title": "The loading bay exception",
+        "scenario": "A **\"no parking\"** rule covers the whole street, except one **marked loading bay** where it doesn't apply.",
+        "code": "# The whole street: the subscription. The loading bay: rg-sandbox.\naz policy assignment create --name require-cost-center \\\n  --policy <require-tag-definition-id> \\\n  --params '{ \"tagName\": { \"value\": \"cost-center\" } }' \\\n  --scope /subscriptions/<sub> \\\n  --not-scopes /subscriptions/<sub>/resourceGroups/rg-sandbox\n# everything else in the subscription must carry cost-center",
+        "why": "The subscription scope is the street and `--not-scopes` marks the loading bay. Everything is covered by default, and the one exception is visible."
+      },
+      {
+        "title": "The hygiene inspection checklist",
+        "scenario": "A restaurant's **hygiene inspection** covers fridge temperature, hand-washing and labelling in **one visit**, and the result is **one score** on the door.",
+        "detail": "Security has six rules: no public blob access, TLS 1.2, EU regions, required tags, diagnostic logs, private SQL.\n1. Create an initiative **Data platform baseline** holding the six definitions (the checklist).\n2. Assign it once, at the data management group (one visit).\n3. Compliance shows one score, e.g. 92% (184 of 200 resources), with a drill-down per rule.\n4. A seventh rule later means editing the initiative, not every subscription.",
+        "why": "The initiative is the inspection checklist: related definitions assigned, tracked and reported together as one standard with one score."
       }
     ],
     "context": [
@@ -272,6 +312,26 @@
         "why": "The rule checks `tags['cost-center']` `exists: false` and its effect is deny, so the request is blocked."
       }
     ],
+    "examples": [
+      {
+        "title": "The class name on a lunchbox",
+        "scenario": "A school **writes the class name** on any lunchbox brought in without one, **copying it from the classroom door**.",
+        "code": "// No cost-center tag? Copy it from the resource group (the classroom door)\n{\n  \"if\": { \"field\": \"tags['cost-center']\", \"exists\": \"false\" },\n  \"then\": {\n    \"effect\": \"modify\",\n    \"details\": {\n      \"roleDefinitionIds\": [ \"/providers/microsoft.authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c\" ],\n      \"operations\": [ { \"operation\": \"add\", \"field\": \"tags['cost-center']\",\n                        \"value\": \"[resourceGroup().tags['cost-center']]\" } ]\n    }\n  }\n}",
+        "why": "The resource group's tag is the name on the classroom door. `Modify` writes it onto the request, so deployments succeed and every resource ends up tagged."
+      },
+      {
+        "title": "A smoke detector in every room",
+        "scenario": "A hotel **fits a smoke detector** in every new room as it's built, instead of inspecting later and writing up the rooms without one.",
+        "detail": "Effect: **DeployIfNotExists** on `Microsoft.Sql/servers/databases`.\n1. A new room is built: database `sqldb-sales` is created.\n2. Policy looks for its smoke detector: a diagnostic setting sending logs to `law-data-central`. None found.\n3. Policy's managed identity fits it automatically.\n4. Logs flow within minutes, with nobody touching the database.\n`AuditIfNotExists` would only have written the room up as non-compliant.",
+        "why": "The diagnostic setting is the smoke detector. `DeployIfNotExists` adds the missing related resource itself, so the logging standard holds without anyone remembering."
+      },
+      {
+        "title": "The inspector's notebook",
+        "scenario": "A health inspector **writes down** every kitchen without a thermometer, but **doesn't close any** of them yet.",
+        "code": "// Write down accounts still accepting old TLS; block nothing yet\n{\n  \"if\": {\n    \"allOf\": [\n      { \"field\": \"type\", \"equals\": \"Microsoft.Storage/storageAccounts\" },\n      { \"field\": \"Microsoft.Storage/storageAccounts/minimumTlsVersion\", \"notEquals\": \"TLS1_2\" }\n    ]\n  },\n  \"then\": { \"effect\": \"audit\" }\n}",
+        "why": "`audit` is the inspector's notebook: old integrations keep working while the compliance view lists exactly which accounts still accept TLS 1.0."
+      }
+    ],
     "context": [
       {
         "term": "Effect",
@@ -358,6 +418,26 @@
       }
     ],
     "watchOut": "Locks are separate from Policy — a lock protects one resource or group from being deleted or changed; it doesn't enforce any standard.",
+    "examples": [
+      {
+        "title": "Tagging the bikes already inside",
+        "scenario": "A new rule says every bike in the shed needs a **name tag**. New bikes get one at the door, but someone still has to **tag the bikes already inside**.",
+        "code": "# New bikes are tagged at the door by the Modify policy.\n# The 40 bikes already inside: a remediation task.\naz policy remediation create --name fix-cost-center \\\n  --policy-assignment inherit-cost-center \\\n  --resource-group rg-data\naz policy remediation show --name fix-cost-center --resource-group rg-data \\\n  --query deploymentSummary\n# → { \"totalDeployments\": 40, \"successfulDeployments\": 40, \"failedDeployments\": 0 }",
+        "why": "The 40 old resources are the bikes already in the shed. A policy doesn't change existing resources by itself; the remediation task tags them."
+      },
+      {
+        "title": "A painting bolted to the wall",
+        "scenario": "In a museum, a painting is **bolted to the wall**. Visitors can look at it all day, but nobody can **carry it out** without unbolting it first.",
+        "code": "# A clean-up script aimed at the wrong resource group\naz storage account delete --name stlakeprod --resource-group rg-data-prod --yes\n# (ScopeLocked) The scope '.../storageAccounts/stlakeprod' cannot perform delete\n# operation because following scope(s) are locked: '.../resourceGroups/rg-data-prod'.\n# the CanNotDelete lock (the bolt) kept the production lake on the wall",
+        "why": "The `CanNotDelete` lock is the bolt: the lake is still used and changed normally, but the mistaken delete becomes an error message instead of a disaster."
+      },
+      {
+        "title": "A cabinet sealed too tight",
+        "scenario": "Someone seals a filing cabinet **so firmly** that even the **clerk can't open it** to file today's papers.",
+        "detail": "A **ReadOnly** lock goes on the lake's storage account. That night, a pipeline that signs in with the account key fails.\n1. The pipeline asks for the storage keys: a list-keys call is a POST request (opening the drawer).\n2. ReadOnly allows only reads, so it's refused, and the pipeline can't authenticate.\n3. Scaling, firewall changes and new private endpoints are blocked too.\nFix: use **CanNotDelete** instead, and move the pipeline to a managed identity.",
+        "why": "ReadOnly is the over-sealed cabinet: it blocks everyday operations too. CanNotDelete still stops deletion while letting the clerk work."
+      }
+    ],
     "context": [
       {
         "term": "Remediation task",
@@ -440,6 +520,26 @@
       }
     ],
     "watchOut": "Switching a new rule straight to `Deny` can break deployment pipelines that relied on the old behaviour — every deploy fails until the templates are fixed.",
+    "examples": [
+      {
+        "title": "A dress code trial week",
+        "scenario": "A new **dress code** starts with a **trial week**: staff get reminders, not sent home, until everyone has had a chance to adjust.",
+        "detail": "New rule: SQL servers must not allow public network access.\n1. Weeks 1–2 (the trial week): assign it as **Audit**. Compliance shows 37 non-compliant servers.\n2. Trace them: 3 shared Bicep templates set `publicNetworkAccess: 'Enabled'`.\n3. Fix and redeploy the templates; non-compliant drops to 0.\n4. Switch the assignment to **Deny**.\nNo pipeline failed, and new servers can't break the rule.",
+        "why": "Audit is the trial week's reminders; Deny is being sent home. Auditing first shows who'd break, so templates are fixed before the block."
+      },
+      {
+        "title": "A no-smoking sign per room",
+        "scenario": "You put a **\"no smoking\" sign in each room** by hand, and the newly built room has none. A rule for the **whole building** covers it from day one.",
+        "code": "# The whole building: the management group, not each room (subscription)\naz policy assignment create --name deny-public-blob \\\n  --policy <deny-public-blob-definition-id> \\\n  --scope /providers/Microsoft.Management/managementGroups/mg-data\n# every subscription under mg-data, including new ones,\n# gets the rule automatically",
+        "why": "Each subscription is a room and `mg-data` is the building. Assigning at the management group means the new analytics subscription inherits the rule at once."
+      },
+      {
+        "title": "Milk, milk 2% and MLK",
+        "scenario": "In a shared kitchen, milk is labelled **\"Milk\"**, **\"milk 2%\"** and **\"MLK\"**. The shopping list says you're almost out when the fridge is full.",
+        "detail": "| Tag key in use | Monthly cost |\n|---|---|\n| cost-center | $41,000 |\n| CostCenter | $12,000 |\n| cost_center | $7,000 |\n1. The cost report by `cost-center` shows $41,000 of the real $60,000.\n2. Agree one label: `cost-center`.\n3. Use that exact name in every policy and template, and rename the old tags.",
+        "why": "The three tag spellings are the three milk labels. A tag policy checks one exact name, so only one agreed spelling makes chargeback add up."
+      }
+    ],
     "context": [
       {
         "term": "Management group",

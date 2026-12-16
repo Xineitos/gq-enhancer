@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Only one trigger per function — but a function can have many input and output bindings.",
+    "examples": [
+      {
+        "title": "The doorbell and the trays",
+        "scenario": "The **doorbell** is what makes you go to the door. The **letterbox** and the **out-tray** by the door are just where post comes in and goes out.",
+        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# The doorbell (trigger): a message lands on the \"orders\" queue\n@app.queue_trigger(arg_name=\"msg\", queue_name=\"orders\", connection=\"LakeConn\")\n# The out-tray (output binding): write a blob, with no storage code of your own\n@app.blob_output(arg_name=\"out\", path=\"processed/{rand-guid}.json\", connection=\"LakeConn\")\ndef handle_order(msg: func.QueueMessage, out: func.Out[str]):\n    out.set(msg.get_body().decode(\"utf-8\"))",
+        "why": "The queue trigger is the doorbell that starts the function. The blob output binding is the out-tray: `out.set(...)` writes the file without connection code."
+      },
+      {
+        "title": "An alarm clock",
+        "scenario": "An **alarm clock** set for \"**weekdays at 6:30**\" wakes you on schedule, whether or not anything happened overnight.",
+        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# The alarm: sec min hour day month weekday → 06:30, Monday to Friday\n@app.timer_trigger(arg_name=\"timer\", schedule=\"0 30 6 * * 1-5\")\ndef morning_extract(timer: func.TimerRequest):\n    if timer.past_due:\n        print(\"overslept: the last alarm was missed, catching up\")\n    # ...pull yesterday's file from the partner API",
+        "why": "The Timer trigger is the alarm clock: its CRON schedule starts the function at 06:30 on weekdays. `past_due` says an alarm was missed."
+      },
+      {
+        "title": "One doorbell, many trays",
+        "scenario": "A house has **one doorbell**, but it can have **many trays**: one for letters in, one for outgoing post, one for parcels.",
+        "code": "import json\nimport azure.functions as func\napp = func.FunctionApp()\n\n@app.route(route=\"price/{sku}\")                                    # the one doorbell\n@app.blob_input(arg_name=\"prices\", path=\"ref/prices.json\", connection=\"LakeConn\")      # tray in\n@app.queue_output(arg_name=\"audit\", queue_name=\"price-lookups\", connection=\"LakeConn\")  # tray out\ndef get_price(req: func.HttpRequest, prices: str, audit: func.Out[str]) -> func.HttpResponse:\n    sku = req.route_params[\"sku\"]\n    audit.set(sku)                       # drop a note in the out-tray\n    return func.HttpResponse(str(json.loads(prices).get(sku, \"unknown\")))",
+        "why": "The HTTP route is the single trigger. The blob input and queue output are two of the trays: a function has one trigger but can have many bindings."
+      }
+    ],
     "context": [
       {
         "term": "Trigger vs binding",
@@ -187,6 +207,26 @@
         "why": "The Dedicated plan runs functions on the App Service plan VMs you already pay for."
       }
     ],
+    "examples": [
+      {
+        "title": "On call or on shift",
+        "scenario": "A cleaner **on call** is paid per job but needs time to arrive. Staff **already on shift** start straight away, but are paid even when it's quiet.",
+        "detail": "| Plan | Like | Billing | Cold start | Run limit |\n|---|---|---|---|---|\n| Consumption | on-call cleaner | per run, scales to zero | yes | 5 min default, max 10 |\n| Flex Consumption | on call, faster to arrive | per run | reduced | longer |\n| Premium | staff kept on shift | pre-warmed instances | no | longer |\n| Dedicated (App Service plan) | staff you already employ | the plan you pay for | no | longer |\nFlex Consumption and Premium can also reach private networks (VNet integration).",
+        "why": "Consumption is the on-call cleaner: cheap per run, scaling to zero, but with cold starts and a time limit. Premium keeps warm instances on shift."
+      },
+      {
+        "title": "Waiting for the cleaner",
+        "scenario": "The on-call cleaner **goes home** after a quiet spell. The next job waits while they **travel back in**; jobs right after that start at once.",
+        "code": "# Consumption: after a quiet spell the app scales to zero (the cleaner goes home)\nCOLD_START_S, RUN_S = 6.0, 0.3     # illustrative numbers\ncalls = [(\"09:00\", True), (\"09:01\", False), (\"09:40\", True)]   # (time, app asleep?)\n\nfor t, asleep in calls:\n    total = RUN_S + (COLD_START_S if asleep else 0)\n    note = \" (cold start)\" if asleep else \"\"\n    print(f\"{t} {total:.1f} s{note}\")\n# 09:00 6.3 s (cold start)\n# 09:01 0.3 s\n# 09:40 6.3 s (cold start)",
+        "why": "Each \"asleep\" call pays the cold start: the instance has to be started first. Premium's pre-warmed instances are staff already on shift, so they skip it."
+      },
+      {
+        "title": "A pass for the inner offices",
+        "scenario": "Only people with a **building pass** can reach the inner offices. A **freelancer** from outside can't get there, however good they are.",
+        "detail": "A function must read a SQL database that only has a private endpoint.\n1. **Consumption** plan: the function runs outside your network (the freelancer). The connection times out.\n2. Move it to **Flex Consumption** or **Premium** and turn on VNet integration (the building pass).\n3. Outbound calls now leave through your VNet, and DNS resolves the database to its private IP.\n4. The connection succeeds.",
+        "why": "VNet integration is the building pass. Consumption functions can't reach private resources; Flex Consumption and Premium can."
+      }
+    ],
     "context": [
       {
         "term": "Hosting plans",
@@ -276,6 +316,26 @@
         ],
         "correct": 1,
         "why": "Function chaining runs steps in sequence, passing each result to the next."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The wedding planner",
+        "scenario": "A **wedding planner** doesn't bake the cake or play the music. She keeps the **checklist** and calls each **supplier** in turn, ticking things off.",
+        "code": "import azure.durable_functions as df\n\n# The planner (orchestrator): decides the order and ticks the list\ndef wedding_planner(context: df.DurableOrchestrationContext):\n    raw = yield context.call_activity(\"DownloadExport\", \"partner-a\")   # supplier 1\n    clean = yield context.call_activity(\"CleanRows\", raw)             # supplier 2\n    yield context.call_activity(\"LoadToWarehouse\", clean)             # supplier 3\n    return \"all done\"\n\nmain = df.Orchestrator.create(wedding_planner)",
+        "why": "The orchestrator is the planner and each activity is a supplier doing real work. This is function chaining: each step's result feeds the next."
+      },
+      {
+        "title": "Marking papers in parallel",
+        "scenario": "A head teacher hands **one stack of exam papers to each marker**, waits until **every marker is done**, then adds up the scores.",
+        "code": "from concurrent.futures import ThreadPoolExecutor\n\ndef mark(stack):                        # one marker (activity) marks one stack\n    return sum(stack)\n\nstacks = [[7, 9, 6], [8, 8], [5, 10, 9, 7]]   # one stack of scores per marker\n\n# Fan out: every marker works at the same time\nwith ThreadPoolExecutor() as markers:\n    totals = list(markers.map(mark, stacks))\n\n# Fan in: once all are back, one summary step\nprint(totals, \"school total:\", sum(totals))   # [22, 16, 31] school total: 69\n# in Durable Functions, task_all does this reliably across machines",
+        "why": "Handing out stacks is fan-out; adding up after every marker finishes is fan-in. Durable's `task_all` gives the same shape, with checkpoints."
+      },
+      {
+        "title": "A saved game",
+        "scenario": "A video game **saves at each checkpoint**. After a power cut you carry on from the last save, instead of **starting again at level 1**.",
+        "detail": "Orchestration: Download → Clean → Load.\n1. Download finishes: its result is saved to the history (checkpoint 1).\n2. Clean finishes: saved (checkpoint 2).\n3. The host restarts during Load (the power cut).\n4. On restart, the orchestrator replays its history: Download and Clean are **not run again**, their saved results are reused.\n5. Load is called and the workflow finishes.",
+        "why": "The history table is the save file. Durable Functions checkpoints after each activity, so a crash resumes from the last completed step."
       }
     ],
     "context": [
@@ -370,6 +430,26 @@
         "why": "If a replay makes different decisions than the first run, the history doesn't match and the orchestration fails."
       }
     ],
+    "examples": [
+      {
+        "title": "Replaying the match footage",
+        "scenario": "A referee reviews **match footage**: the replay must show **exactly the same play** every time, or the review means nothing.",
+        "code": "from itertools import count\nclock = count(9)          # the real clock moves on between runs: 9, 10, 11...\n\ndef orchestrator(now):\n    # a decision based on the hour\n    return \"LoadNightly\" if now < 10 else \"LoadDaytime\"\n\nrecorded = orchestrator(next(clock))   # first run at 9: decision saved in history\nreplayed = orchestrator(next(clock))   # replay at 10: the real clock has moved\nprint(recorded, replayed, \"OK\" if replayed == recorded else \"history mismatch\")\n# LoadNightly LoadDaytime history mismatch\n\n# context.current_utc_datetime comes from the history: same value on every replay\nprint(orchestrator(9) == recorded)     # True",
+        "why": "The replay is the footage. Reading the real clock lets a replay decide differently from the first run; a time taken from the history keeps it deterministic."
+      },
+      {
+        "title": "The time on the footage",
+        "scenario": "Reviewing CCTV, you read the **time printed on the footage**, not **your own watch**. The footage shows the same time on every replay.",
+        "code": "import azure.durable_functions as df\nfrom datetime import timedelta\n\ndef orchestrator(context: df.DurableOrchestrationContext):\n    # The time on the footage: identical on every replay\n    # (not datetime.utcnow(), your watch, which differs each time)\n    started = context.current_utc_datetime\n    # Wait an hour with a durable timer, not time.sleep\n    yield context.create_timer(started + timedelta(hours=1))\n    yield context.call_activity(\"CheckPartnerFile\", started.isoformat())\n\nmain = df.Orchestrator.create(orchestrator)",
+        "why": "`context.current_utc_datetime` is the time on the footage: it's replayed from history, so every replay sees the same moment."
+      },
+      {
+        "title": "The script and the actor",
+        "scenario": "A film **script** says \"the actor phones the bank\". The **actor** makes the call on set; the script itself never picks up a phone.",
+        "code": "import azure.durable_functions as df\n\ndef orchestrator(context: df.DurableOrchestrationContext):\n    # ✗ The script picking up the phone: a web call here runs again\n    #   on every replay and may get a different answer\n    # rates = requests.get(\"https://api.partner.com/rates\").json()\n\n    # ✓ The actor makes the call: an activity, whose result is saved in history\n    rates = yield context.call_activity(\"FetchRates\", \"EUR\")\n    yield context.call_activity(\"ConvertOrders\", rates)\n\nmain = df.Orchestrator.create(orchestrator)",
+        "why": "The orchestrator is the script and `FetchRates` is the actor. I/O belongs in activities, so replays reuse the saved result instead of calling the API again."
+      }
+    ],
     "context": [
       {
         "term": "Replay",
@@ -462,6 +542,26 @@
       }
     ],
     "watchOut": "Keep connection strings out of code: anyone with repo access sees the secret, and changing it needs a redeploy. Use app settings or identity-based connections.",
+    "examples": [
+      {
+        "title": "A ten-minute parking meter",
+        "scenario": "A **parking meter** gives you **at most 10 minutes**. If your errand takes longer you get a ticket, however close you were to finishing.",
+        "code": "// host.json on the Consumption plan: the meter's maximum\n{\n  \"version\": \"2.0\",\n  \"functionTimeout\": \"00:10:00\"\n}\n// a 25-minute transformation is stopped at 10:00 on every run\n// → move it to Data Factory or Databricks (or a Premium / Flex plan)",
+        "why": "`functionTimeout` is the meter. On Consumption it can't go past 10 minutes, so long transformations fail every time and belong elsewhere."
+      },
+      {
+        "title": "A doorbell, not a walk",
+        "scenario": "You can **walk to the letterbox** every so often to check for post, or fit a **doorbell** that rings the moment it arrives. With heavy post, the walks fall behind.",
+        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# The doorbell: Event Grid announces each new blob the moment it lands\n@app.blob_trigger(arg_name=\"blob\", path=\"landing/{name}\", connection=\"LakeConn\",\n                  source=func.BlobSource.EVENT_GRID)\ndef on_landing(blob: func.InputStream):\n    print(f\"new file: {blob.name}\")\n# the default Blob trigger polls the container (the walk to the letterbox),\n# which gets slower as the container fills",
+        "why": "Polling is the walk to the letterbox; Event Grid is the doorbell. On very busy containers, the Event Grid source is faster and more reliable."
+      },
+      {
+        "title": "The combination in the manual",
+        "scenario": "Someone writes the **safe's combination** inside the **staff manual** that every new hire reads. Changing it means reprinting every manual.",
+        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# ✗ The combination in the manual: in source control for everyone with repo access\n# CONN = \"DefaultEndpointsProtocol=https;AccountName=lakeprod;AccountKey=abc123...\"\n\n# ✓ The code names an app setting; the value lives outside the code\n@app.blob_trigger(arg_name=\"blob\", path=\"landing/{name}\", connection=\"LakeConn\")\ndef validate(blob: func.InputStream):\n    ...\n# better still, identity-based: app setting\n# LakeConn__serviceUri = https://lakeprod.blob.core.windows.net (no key at all)",
+        "why": "A connection string in code is the combination in the manual: anyone with repo access sees it, and changing it needs a redeploy. App settings or identity keep it out."
+      }
+    ],
     "context": [
       {
         "term": "Event Grid",

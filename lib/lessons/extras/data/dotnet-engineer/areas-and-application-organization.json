@@ -96,6 +96,26 @@
         "why": "Areas let controllers with the same name live side by side, because the area is part of how each is routed."
       }
     ],
+    "examples": [
+      {
+        "title": "Dining room and kitchen",
+        "scenario": "A restaurant has a **dining room** and a **kitchen** behind a door. Both have an **\"orders\" board**, each kept its own way, and nobody mixes them up because they're in different rooms.",
+        "code": "// Controllers/OrdersController.cs: the dining room's board (public site)\npublic class OrdersController : Controller\n{\n    public IActionResult Index() => View();   // Views/Orders/Index.cshtml\n}\n\n// Areas/Kitchen/Controllers/OrdersController.cs: the kitchen's board,\n// in its own namespace (Bistro.Areas.Kitchen.Controllers)\n[Area(\"Kitchen\")]\npublic class OrdersController : Controller\n{\n    public IActionResult Index() => View();   // Areas/Kitchen/Views/Orders/Index.cshtml\n}",
+        "why": "The two `OrdersController`s are the two boards. `[Area(\"Kitchen\")]` puts one in the kitchen, with its own namespace and views, so the names never clash."
+      },
+      {
+        "title": "Asking on the right floor",
+        "scenario": "In a department store, ask a member of staff on the **electronics floor** for a cable and they look **on that floor first**, not in the whole building.",
+        "code": "namespace Store.Areas.Electronics.Controllers;\n\n[Area(\"Electronics\")]                        // this controller works on the electronics floor\npublic class CablesController : Controller\n{\n    public IActionResult Index() => View();\n    // Looks on this floor first:\n    //   /Areas/Electronics/Views/Cables/Index.cshtml\n    //   /Areas/Electronics/Views/Shared/Index.cshtml\n    // then the building's shared shelf:\n    //   /Views/Shared/Index.cshtml\n}",
+        "why": "The floor is the area. Because of `[Area(\"Electronics\")]`, `View()` searches the area's own `Views` folders before falling back to the main `Views/Shared`."
+      },
+      {
+        "title": "The staff room notice board",
+        "scenario": "The staff room has its **own notice board**. Rules pinned there apply to **everyone in that room**, but not to customers out on the shop floor.",
+        "code": "@* Areas/Admin/Views/_ViewStart.cshtml: pinned on the staff room board *@\n@{\n    Layout = \"_AdminLayout\";          // every admin page uses the staff layout\n}\n\n@* Areas/Admin/Views/_ViewImports.cshtml: also only for this room *@\n@using Store.Areas.Admin.Models\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n\n@* The public Views/_ViewStart.cshtml keeps Layout = \"_Layout\" *@",
+        "why": "Each area's `_ViewStart` and `_ViewImports` are its notice board: they apply only to views inside that area, so the admin pages get their own layout and usings."
+      }
+    ],
     "context": [
       {
         "term": "View location convention",
@@ -183,6 +203,26 @@
       }
     ],
     "watchOut": "Routes are tried in order. If the area route comes after the default route, the default route grabs area URLs first and they 404.",
+    "examples": [
+      {
+        "title": "A porter reading the address",
+        "scenario": "A hotel porter reads a room address. If the first word is a **real wing** (\"East\"), he heads to that wing; if not, he uses the **main building**.",
+        "code": "// \"Is the first word a real wing?\" → go to that wing\napp.MapControllerRoute(\n    name: \"areas\",\n    pattern: \"{area:exists}/{controller=Dashboard}/{action=Index}/{id?}\");\n\n// Otherwise: the main building\napp.MapControllerRoute(\n    name: \"default\",\n    pattern: \"{controller=Home}/{action=Index}/{id?}\");\n\n// /Admin/Products/Edit/5 → Admin area, ProductsController.Edit(5)\n// /Products/Edit/5       → main site, ProductsController.Edit(5)",
+        "why": "The wing is the area. `{area:exists}` only matches names of real areas, so `/Admin/...` goes to the Admin area and anything else falls to the default route."
+      },
+      {
+        "title": "A plaque on each door",
+        "scenario": "Instead of one big map at reception, each office has a **plaque on its own door** saying exactly where it is: \"Partners wing, Invoices\".",
+        "code": "[Area(\"Partners\")]\n[Route(\"partners/api/invoices\")]           // the plaque on this door\npublic class InvoicesController : ControllerBase\n{\n    [HttpGet(\"{id:int}\")]                   // partners/api/invoices/42\n    public IActionResult Get(int id) => Ok(new { id });\n\n    [HttpGet]                               // partners/api/invoices\n    public IActionResult List() => Ok(Array.Empty<int>());\n}",
+        "why": "The `[Route]` attribute is the plaque: the full URL, including the area's prefix, sits on the controller itself instead of in the central route table."
+      },
+      {
+        "title": "Rules read top to bottom",
+        "scenario": "A receptionist follows a **list of rules from the top**. If \"send everyone to the main hall\" comes first, visitors for the East wing are sent to the hall and **never reach the wing**.",
+        "code": "// ✗ The general rule first: it grabs everything\napp.MapControllerRoute(\"default\", \"{controller=Home}/{action=Index}/{id?}\");\napp.MapControllerRoute(\"areas\", \"{area:exists}/{controller=Dashboard}/{action=Index}/{id?}\");\n// /Admin/Products → controller \"Admin\", action \"Products\" → 404\n\n// ✓ The wing rule first, then the general one\napp.MapControllerRoute(\"areas\", \"{area:exists}/{controller=Dashboard}/{action=Index}/{id?}\");\napp.MapControllerRoute(\"default\", \"{controller=Home}/{action=Index}/{id?}\");\n// /Admin/Products → Admin area, ProductsController.Index",
+        "why": "Conventional routes are tried in order, like the receptionist's list. With `default` first, `/Admin/Products` is read as controller `Admin`, so the area route must come first."
+      }
+    ],
     "context": [
       {
         "term": "`{area:exists}` constraint",
@@ -263,6 +303,26 @@
         "why": "Both tag helpers and URL helpers reuse the current area by default."
       }
     ],
+    "examples": [
+      {
+        "title": "The \"To shop floor\" door",
+        "scenario": "In a staff corridor, a door is labelled **\"To shop floor\"**. Without that label, the door you pick just leads to **another staff room**.",
+        "code": "@* We're inside the Admin area (the staff corridor) *@\n\n@* ✗ No area given: stays in Admin → /Admin/Home *@\n<a asp-controller=\"Home\" asp-action=\"Index\">Back to store</a>\n\n@* ✓ asp-area=\"\" is the \"To shop floor\" label → / *@\n<a asp-area=\"\" asp-controller=\"Home\" asp-action=\"Index\">Back to store</a>",
+        "why": "Links keep the current area by default, like a corridor of staff doors. `asp-area=\"\"` names the shop floor, so the link leaves Admin for the main site."
+      },
+      {
+        "title": "A staff-only shortcut",
+        "scenario": "Next to a display on the shop floor there's a **\"Staff only: edit this display\"** door. Only employees see it, and it leads **straight to the right shelf** in the back office.",
+        "code": "@* Views/Products/Details.cshtml (main site, the shop floor) *@\n@model ProductViewModel\n\n@if (User.IsInRole(\"Admin\"))\n{\n    @* The staff door: into the Admin area, straight to this product *@\n    <a asp-area=\"Admin\" asp-controller=\"Products\" asp-action=\"Edit\"\n       asp-route-id=\"@Model.Id\">Edit this product</a>\n}\n@* Renders: <a href=\"/Admin/Products/Edit/42\">Edit this product</a> *@",
+        "why": "The staff door is the link with `asp-area=\"Admin\"`, and `asp-route-id` is the right shelf. The `IsInRole` check hides it from customers."
+      },
+      {
+        "title": "Sending managers upstairs",
+        "scenario": "A receptionist checks badges at the door. **Managers** are sent up to the **management floor**; everyone else goes to the **main hall**.",
+        "code": "[HttpPost]\npublic async Task<IActionResult> SignIn(SignInForm form)\n{\n    var user = await _signIn.CheckAsync(form);\n\n    if (await _users.IsInRoleAsync(user, \"Manager\"))\n        // Up to the management floor: name the area\n        return RedirectToAction(\"Index\", \"Dashboard\", new { area = \"Admin\" });\n\n    // The main hall: area \"\" leaves any area\n    return RedirectToAction(\"Index\", \"Home\", new { area = \"\" });\n}",
+        "why": "The floor is the `area` route value. Naming it in `RedirectToAction` sends managers to the Admin dashboard and everyone else to the main site's home page."
+      }
+    ],
     "context": [
       {
         "term": "Route values",
@@ -341,6 +401,26 @@
         ],
         "correct": 1,
         "why": "Whether by layer or by feature, the aim is the same: keep code that belongs together in one place."
+      }
+    ],
+    "examples": [
+      {
+        "title": "One price binder",
+        "scenario": "A shop keeps **one price binder** that both the till and the website team read. Change a price once and **both** use the new one; nobody keeps their own copy.",
+        "code": "// The price binder: one place for the discount rules\npublic class PricingService(IClock clock) : IPricingService\n{\n    public decimal PriceFor(Product p, Customer c)\n        => c.IsMember && clock.Today.DayOfWeek == DayOfWeek.Tuesday\n            ? p.Price * 0.9m\n            : p.Price;\n}\n\n// The till (MVC) and the website API both just read the binder\npublic class CheckoutController(IPricingService pricing) : Controller\n{\n    public IActionResult Total(Product p, Customer c) => Json(pricing.PriceFor(p, c));\n}",
+        "why": "`PricingService` is the binder. The thin controller only asks it for a price, so the rule lives in one place and can be tested without HTTP."
+      },
+      {
+        "title": "The visit summary",
+        "scenario": "After a check-up the doctor prints you a **visit summary**, not the full file with internal notes. You get only what you need to read.",
+        "code": "// The full file (entity): internal notes included\npublic class Patient\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public string InternalNotes { get; set; } = \"\";\n    public string PasswordHash { get; set; } = \"\";\n}\n\n// The visit summary (view model): only what the page shows\npublic record VisitSummary(string Name, DateOnly NextVisit);\n\n// In the action: return View(new VisitSummary(patient.Name, nextVisit));",
+        "why": "`Patient` is the full file and `VisitSummary` is the printout. Giving the view a view model means it can't show, or accidentally post back, the internal notes."
+      },
+      {
+        "title": "A kettle and a socket",
+        "scenario": "A kettle plugs into a **standard socket**, not straight into the power station. **Change electricity supplier** and the kettle never notices.",
+        "code": "// The socket (Application layer): the shape every supplier must fit\npublic interface IPaymentStore\n{\n    Task SaveAsync(Payment payment);\n}\n\n// One supplier (Infrastructure layer)\npublic class SqlPaymentStore(AppDbContext db) : IPaymentStore\n{\n    public async Task SaveAsync(Payment p) { db.Payments.Add(p); await db.SaveChangesAsync(); }\n}\n\n// Program.cs: plug the kettle in; switching supplier is one line\nbuilder.Services.AddScoped<IPaymentStore, SqlPaymentStore>();",
+        "why": "`IPaymentStore` is the socket and `SqlPaymentStore` is today's supplier. The web project depends only on the interface, so swapping the data layer doesn't touch it."
       }
     ],
     "context": [
@@ -435,6 +515,26 @@
       }
     ],
     "watchOut": "The folder name doesn't protect anything. Without `[Authorize]`, anyone who guesses `/Admin/...` can open those pages.",
+    "examples": [
+      {
+        "title": "A worker with no badge",
+        "scenario": "A new employee works in the warehouse but was **never given a warehouse badge**. The door system doesn't know they belong there, so they can't get in.",
+        "code": "// Areas/Warehouse/Controllers/StockController.cs\nnamespace Shop.Areas.Warehouse.Controllers;\n\n// ✗ In the warehouse folder, but no badge: area routes can't find it,\n//   and View() doesn't look in Areas/Warehouse/Views\npublic class StockController : Controller\n{\n    public IActionResult Index() => View();\n}\n\n// ✓ The badge\n// [Area(\"Warehouse\")]\n// public class StockController : Controller { ... }",
+        "why": "The folder is the room; `[Area(\"Warehouse\")]` is the badge. Without it, `/Warehouse/Stock` 404s and the area's views aren't found."
+      },
+      {
+        "title": "A sign with no lock",
+        "scenario": "A door says **\"Staff only\"** but has **no lock**. The sign doesn't stop anyone who decides to walk in; only the **lock** does.",
+        "code": "// ✗ The sign: the area is called Admin, nothing more\n[Area(\"Admin\")]\npublic class UsersController : Controller\n{\n    public IActionResult Delete(int id) => View();   // anyone at /Admin/Users/Delete/3\n}\n\n// ✓ The lock\n[Area(\"Admin\")]\n[Authorize(Roles = \"Admin\")]\npublic class RolesController : Controller\n{\n    public IActionResult Index() => View();          // non-admins get 403 or a login\n}",
+        "why": "The area name is the sign; `[Authorize(Roles = \"Admin\")]` is the lock. Only the attribute actually stops someone who guesses an `/Admin/...` URL."
+      },
+      {
+        "title": "Pressing a lift button",
+        "scenario": "You're in the **East wing** and press **\"5\"** in the lift. You get the East wing's floor 5, not the **main building's**. To go there, you must say which building.",
+        "code": "@* Inside the Admin area (the East wing) *@\n\n@* ✗ No building named: stays in Admin → /Admin/Orders *@\n<a asp-controller=\"Orders\" asp-action=\"Index\">My orders</a>\n\n@* ✓ Name the building: the main site → /Orders *@\n<a asp-area=\"\" asp-controller=\"Orders\" asp-action=\"Index\">My orders</a>",
+        "why": "The wing is the current area, which links keep by default. Setting `asp-area` explicitly is saying which building, so the link reaches the right `OrdersController`."
+      }
+    ],
     "context": [
       {
         "term": "Securing an area",

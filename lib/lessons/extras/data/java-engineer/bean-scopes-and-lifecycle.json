@@ -101,6 +101,26 @@
         "why": "`request` scope creates one instance per HTTP request. `session` would keep it for the user's whole session."
       }
     ],
+    "examples": [
+      {
+        "title": "The exchange-rate board",
+        "scenario": "A bank has **one exchange-rate board** on the wall. Every customer reads the **same board**; nobody gets a personal copy.",
+        "code": "@Service                       // one board on the wall: singleton by default\npublic class RateBoard {\n    public double usdToEur() { return 0.92; }\n}\n\n// Two customers ask Spring for the board\nRateBoard ana = context.getBean(RateBoard.class);\nRateBoard ben = context.getBean(RateBoard.class);\nSystem.out.println(ana == ben);   // true: the very same board",
+        "why": "`RateBoard` has no `@Scope`, so it's a singleton: Spring makes one and hands that same object to everyone who asks, just like the board on the wall."
+      },
+      {
+        "title": "A ticket at the deli counter",
+        "scenario": "At the deli counter each customer pulls **their own numbered ticket**. It's used **while they're served**, then thrown away. The next customer gets a new number.",
+        "code": "@Component\n@RequestScope                  // a new ticket for every customer (HTTP request)\npublic class DeliTicket {\n    private static final AtomicInteger dispenser = new AtomicInteger();\n    private final int number = dispenser.incrementAndGet();\n\n    public int number() { return number; }\n}\n\n// GET /order from Ana → every bean in her request sees ticket 1\n// GET /order from Ben → ticket 2\n// When a request ends, its ticket is thrown away",
+        "why": "Each HTTP request is one customer at the counter. `@RequestScope` gives that request its own `DeliTicket`, shared inside the request and discarded when it ends."
+      },
+      {
+        "title": "A fresh paper bag",
+        "scenario": "At the till, every shopper gets a **fresh paper bag**. You'd never pass the **same bag** from one customer to the next with their shopping still inside.",
+        "code": "@Component\n@Scope(\"prototype\")            // a fresh bag for every shopper\npublic class PaperBag {\n    final List<String> items = new ArrayList<>();\n}\n\nPaperBag first = context.getBean(PaperBag.class);\nfirst.items.add(\"apples\");\nPaperBag second = context.getBean(PaperBag.class);\nSystem.out.println(second.items);      // []   (a fresh bag, no apples)\nSystem.out.println(first == second);   // false",
+        "why": "`prototype` means every `getBean` call is a new shopper at the till: Spring builds a brand-new `PaperBag`, so one shopper's apples never end up in the next one's bag."
+      }
+    ],
     "context": [
       {
         "term": "Spring container",
@@ -193,6 +213,26 @@
       }
     ],
     "watchOut": "The bug never shows when you test alone — only when two users check out at the same moment.",
+    "examples": [
+      {
+        "title": "One whiteboard at the desk",
+        "scenario": "Two receptionists add up guests' bills on **one shared whiteboard**. When both check someone out at once, the **totals get mixed**. A **notepad per bill** keeps them apart.",
+        "code": "@Service\npublic class FrontDesk {\n    private int total;                    // BUG: the one shared whiteboard\n\n    public int checkOut(List<Integer> charges) {\n        total = 0;                        // another receptionist may wipe it mid-sum\n        for (int c : charges) total += c;\n        return total;\n    }\n}\n// Ana's bill [100, 200] and Ben's [50] at the same moment\n// → Ana can be told 350\n// Fix: int total = 0; inside checkOut — a notepad per bill",
+        "why": "The singleton `FrontDesk` is the shared desk, and the `total` field is the whiteboard every request writes on. A local variable is a private notepad for each bill."
+      },
+      {
+        "title": "Two clerks, one sticky note",
+        "scenario": "Two bank clerks write the **account number** for their transfer on the **same sticky note**. Before the first clerk uses it, the second **overwrites** it.",
+        "code": "@Service\npublic class TransferClerk {\n    private String account;              // BUG: the shared sticky note\n\n    public void transfer(String from, int amount) {\n        this.account = from;             // clerk writes the account on the note\n        fraudCheck(amount);              // ...meanwhile the other clerk writes theirs\n        ledger.debit(this.account, amount);\n    }\n}\n// Clerk 1: transfer(\"ACC-1\", 50)   Clerk 2: transfer(\"ACC-2\", 900)\n// → ACC-2 can be debited twice and ACC-1 never\n// Fix: use the parameter: ledger.debit(from, amount);",
+        "why": "The `account` field is the sticky note shared by every thread using the singleton. Passing `from` straight through keeps each clerk's account number in their own hands."
+      },
+      {
+        "title": "The museum tally counter",
+        "scenario": "A museum has **one tally counter** at the entrance, shared **on purpose**: everyone should be counted together. Its mechanism makes sure **no click is lost** when two guards press at once.",
+        "code": "@Service\npublic class EntranceCounter {\n    // shared on purpose, and safe: no click is lost\n    private final AtomicLong visitors = new AtomicLong();\n\n    public long click() {\n        return visitors.incrementAndGet();\n    }\n}\n// 1,000 visitors through 8 turnstiles at the same time → 1000 exactly\n// With a plain `long visitors; visitors++` you could end up with 987",
+        "why": "Sharing is the point here, so the state lives in the singleton. `AtomicLong` is the counter's mechanism: concurrent `click()` calls never lose a count."
+      }
+    ],
     "context": [
       {
         "term": "Thread",
@@ -280,6 +320,26 @@
       }
     ],
     "watchOut": "A prototype bean that opens files or connections must be cleaned up by you — its `@PreDestroy` is never called.",
+    "examples": [
+      {
+        "title": "Keys first, then the shelves",
+        "scenario": "A shop assistant **arrives**, **collects the keys** from the manager, and **only then** unlocks the storeroom and stocks the shelves before the shop opens.",
+        "code": "@Component\npublic class ShopAssistant {\n    private final Storeroom storeroom;       // the keys, handed over by the manager\n    private List<String> shelves;\n\n    public ShopAssistant(Storeroom storeroom) {   // 1. arrives with the keys\n        this.storeroom = storeroom;\n    }\n\n    @PostConstruct\n    void stockShelves() {                    // 2. keys in hand: stock up\n        shelves = storeroom.fetch(\"bread\", \"milk\");\n        System.out.println(\"Shelves stocked\");\n    }\n}\n// Startup: create → inject → Shelves stocked → shop opens (bean in use)",
+        "why": "Spring is the manager: it creates the bean, hands over its dependencies, then calls `@PostConstruct`. The shelves are stocked before any customer (caller) uses the bean."
+      },
+      {
+        "title": "The waiter at closing time",
+        "scenario": "At **closing time**, a waiter types the **last few orders** from their notepad into the till **before going home**, so nothing is lost.",
+        "code": "@Component\npublic class Waiter {\n    private final List<String> notepad = new ArrayList<>();\n    private final Till till;\n\n    public Waiter(Till till) { this.till = till; }\n\n    public void takeOrder(String order) { notepad.add(order); }\n\n    @PreDestroy\n    void closingTime() {                     // the app is shutting down\n        till.enter(notepad);\n        System.out.println(\"Typed in \" + notepad.size() + \" orders\");\n    }\n}\n// app shutdown → Typed in 3 orders",
+        "why": "Shutting the application down is closing time. Spring calls `@PreDestroy` on the singleton first, so the orders still on the notepad reach the till."
+      },
+      {
+        "title": "A rented coffee machine",
+        "scenario": "The office **rents a coffee machine**. You can't rewire it, but the office checklist says **\"switch on at opening, switch off at closing\"**.",
+        "code": "// CoffeeMachine comes from a library: you can't add annotations to it\n@Configuration\npublic class OfficeConfig {\n\n    @Bean(initMethod = \"switchOn\", destroyMethod = \"switchOff\")  // the checklist\n    public CoffeeMachine coffeeMachine() {\n        return new CoffeeMachine(\"Model X\");\n    }\n}\n\n// startup  → coffeeMachine.switchOn()\n// shutdown → coffeeMachine.switchOff()",
+        "why": "The rented machine is a class you can't edit, so `@PostConstruct` is impossible. `initMethod` and `destroyMethod` on `@Bean` are the office checklist naming its own switches."
+      }
+    ],
     "context": [
       {
         "term": "Callback",
@@ -372,6 +432,26 @@
       }
     ],
     "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh copy.",
+    "examples": [
+      {
+        "title": "One answer sheet for every team",
+        "scenario": "At a pub quiz, the organiser hands an **answer sheet** to the first team **once**, then gives that **same sheet** to every later team, already full of answers.",
+        "code": "@Component\n@Scope(\"prototype\")\npublic class AnswerSheet { final List<String> answers = new ArrayList<>(); }\n\n@Service\npublic class QuizHost {\n    private final AnswerSheet sheet;         // handed over once, at startup\n\n    public QuizHost(AnswerSheet sheet) { this.sheet = sheet; }\n\n    public AnswerSheet nextTeam() { return sheet; }   // the SAME sheet each time\n}\n// team 1 writes \"Paris\"; team 2 gets its sheet → [Paris]\n// Fix: inject ObjectProvider<AnswerSheet>, call getObject() per team",
+        "why": "`QuizHost` is a singleton, so its constructor runs once and the prototype is injected once. `ObjectProvider.getObject()` is asking the organiser for a fresh sheet each time."
+      },
+      {
+        "title": "The room 12 extension",
+        "scenario": "Calling **extension 12** at a hotel always reaches **whoever is staying in room 12 right now**. The number never changes, but the guest does.",
+        "code": "@Component\n@RequestScope                  // a scoped proxy is added for you\npublic class RoomGuest {\n    private String name;\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n}\n\n@Service\npublic class Reception {\n    private final RoomGuest room12;          // the extension, not a person\n    public Reception(RoomGuest room12) { this.room12 = room12; }\n\n    public String greet() { return \"Hello \" + room12.getName(); }\n}\n// request from Ana → Hello Ana     request from Ben → Hello Ben",
+        "why": "The singleton `Reception` holds a proxy, the extension number. Each `getName()` call rings through to the `RoomGuest` of the current request, the guest staying now."
+      },
+      {
+        "title": "Cooking before the groceries",
+        "scenario": "The chef starts **cooking the moment they arrive**, but the **groceries are delivered after** that. The recipe is fine; the fridge is just **still empty**.",
+        "code": "@Component\npublic class Chef {\n    @Autowired\n    private Fridge fridge;              // delivered AFTER the constructor runs\n\n    public Chef() {\n        fridge.take(\"eggs\");            // NullPointerException: fridge is still null\n    }\n\n    // Fix: cook once the groceries are in\n    // @PostConstruct\n    // void prep() { fridge.take(\"eggs\"); }\n}",
+        "why": "The constructor is the chef arriving, and field injection is the grocery delivery that comes later. `@PostConstruct` runs after the delivery, so the fridge is full."
+      }
+    ],
     "context": [
       {
         "term": "Why the prototype stops being fresh",

@@ -95,6 +95,26 @@
         "why": "Lower-case `@model` sets the view's model type. Capital `@Model` is the object passed in."
       }
     ],
+    "examples": [
+      {
+        "title": "A fill-in birthday card",
+        "scenario": "A printed birthday card says **\"Happy birthday, ____! You're ____ today.\"** It's made for **one kind of person**: someone with a name and an age. You fill in the blanks and it's done.",
+        "code": "@* The card is made for a Person: a name and an age *@\n@model Person\n\n<div class=\"card\">\n    <h2>Happy birthday, @Model.Name!</h2>     @* first blank *@\n    <p>You're @Model.Age today.</p>          @* second blank *@\n</div>\n\n@* With Person(\"Ana\", 30) → Happy birthday, Ana! You're 30 today. *@\n@* @Model.Nmae would fail the build, not print an empty blank *@",
+        "why": "`@model Person` says what the card is made for, and each `@Model...` fills a blank. Because the view is strongly typed, a misspelled property is a compile error."
+      },
+      {
+        "title": "Marking dishes sold out",
+        "scenario": "A café prints its menu each morning: **one line per dish**, and if a dish has **run out**, the line says \"Sold out\" instead of a price.",
+        "code": "@model List<Dish>\n\n<ul>\n    @foreach (var dish in Model)                    @* one line per dish *@\n    {\n        if (dish.InStock)\n        {\n            <li>@dish.Name: @dish.Price.ToString(\"C\")</li>\n        }\n        else\n        {\n            <li>@dish.Name: Sold out</li>             @* run out: no price *@\n        }\n    }\n</ul>",
+        "why": "The menu is the list, `@foreach` prints one line per dish, and `if` picks which line: a price when `InStock`, \"Sold out\" otherwise."
+      },
+      {
+        "title": "The literal sign painter",
+        "scenario": "You ask a sign painter to paint **\"Turn off the lights\"**. They paint **those letters** on the sign; they don't go and switch the lights off. Whatever you hand over, they paint it **as text**.",
+        "code": "@model Review\n\n@* A visitor typed this as their review: *@\n@* <script>stealCookies()</script> *@\n\n<p>@Model.Text</p>\n\n@* Razor paints it as letters, not as a command: *@\n@* <p>&lt;script&gt;stealCookies()&lt;/script&gt;</p> *@",
+        "why": "`@Model.Text` is the painter: Razor HTML-encodes it, so the `<script>` tag shows up as text on the page instead of running. That default is what blocks XSS."
+      }
+    ],
     "context": [
       {
         "term": "Razor `@` syntax",
@@ -187,6 +207,26 @@
       }
     ],
     "watchOut": "`required: false` matters — without it, any view that doesn't fill that section causes an error.",
+    "examples": [
+      {
+        "title": "Same frame, new photo",
+        "scenario": "A photo frame on the wall stays the same: **border, glass, hook**. You just **slide a different photo** into the middle.",
+        "code": "<!-- _Layout.cshtml: the frame every page shares -->\n<!DOCTYPE html>\n<html>\n<body>\n    <header><partial name=\"_Nav\" /></header>      <!-- the border -->\n    <main>@RenderBody()</main>                    <!-- the photo slot -->\n    <footer>&copy; 2026 Bistro</footer>\n</body>\n</html>\n\n<!-- About.cshtml: just the photo -->\n<h1>About us</h1>\n<p>Family-run since 1998.</p>",
+        "why": "`_Layout.cshtml` is the frame and `@RenderBody()` is where the photo goes. `About.cshtml` supplies only its own content, and the frame wraps it."
+      },
+      {
+        "title": "An optional weather box",
+        "scenario": "A newspaper page has a spot for a **weather box**. Some pages fill it, others don't, and a page without weather **still prints fine**.",
+        "code": "<!-- _Layout.cshtml: a spot for the weather box -->\n<aside>\n    @await RenderSectionAsync(\"Weather\", required: false)\n</aside>\n\n<!-- Travel.cshtml fills the box -->\n@section Weather {\n    <p>Lisbon: 24°C, sunny</p>\n}\n\n<!-- Sports.cshtml doesn't, and still renders -->\n<h1>Match report</h1>",
+        "why": "The weather box is a named section. `Travel` fills it with `@section Weather`, and `required: false` lets `Sports` leave it out without an error."
+      },
+      {
+        "title": "Letterhead in every printer",
+        "scenario": "Every office printer is loaded with **company letterhead** by default. For a rare plain page, you **swap in blank paper** just for that one job.",
+        "code": "@* Views/_ViewStart.cshtml: letterhead in every printer *@\n@{\n    Layout = \"_Layout\";\n}\n\n@* Views/_ViewImports.cshtml: shared for every view *@\n@using Bistro.Models\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n\n@* Views/Orders/PrintReceipt.cshtml: blank paper for this one job *@\n@{\n    Layout = null;\n}",
+        "why": "`_ViewStart` loads the letterhead (the default layout) for every view. A view that sets `Layout = null` swaps in plain paper just for itself."
+      }
+    ],
     "context": [
       {
         "term": "Layout and page shell",
@@ -273,6 +313,26 @@
         "why": "A view component's logic lives in `Invoke` or `InvokeAsync`, which returns a view result."
       }
     ],
+    "examples": [
+      {
+        "title": "A rubber stamp",
+        "scenario": "A shop has a **rubber stamp** for price labels. You **ink it with a product's details** and press it on any shelf: the same look every time.",
+        "code": "@* Views/Shared/_PriceLabel.cshtml: the stamp *@\n@model Product\n<div class=\"label\">\n    <strong>@Model.Name</strong>\n    <span>@Model.Price.ToString(\"C\")</span>\n</div>\n\n@* Home page, search results, category page: press the stamp *@\n@foreach (var p in Model.Products)\n{\n    <partial name=\"_PriceLabel\" model=\"p\" />    @* ink it with this product *@\n}",
+        "why": "`_PriceLabel` is the stamp and `model=\"p\"` is the ink. A partial view just shows the data it's handed, so the same markup is reused everywhere."
+      },
+      {
+        "title": "A clock on every wall",
+        "scenario": "A **wall clock** in each room **keeps its own time**. When you hang it, you don't have to tell it what time it is; it works that out itself.",
+        "code": "// The clock: fetches its own data through DI\npublic class CartSummaryViewComponent(ICartService cart) : ViewComponent\n{\n    public async Task<IViewComponentResult> InvokeAsync()\n    {\n        CartSummary summary = await cart.GetSummaryAsync(HttpContext.User);\n        return View(summary);       // Views/Shared/Components/CartSummary/Default.cshtml\n    }\n}\n\n// _Layout.cshtml: hang it on every page; no data passed in\n// <vc:cart-summary></vc:cart-summary>",
+        "why": "The view component is the clock: it gets `ICartService` from DI and loads its own summary, so any page can show it without its model knowing about the cart."
+      },
+      {
+        "title": "A weather display per city",
+        "scenario": "A weather display in a hotel lobby is **set to a city** when it's put up. From then on, it **looks up the forecast itself** for that city.",
+        "code": "public class WeatherViewComponent(IForecastService forecasts) : ViewComponent\n{\n    // The city is the setting; the forecast it fetches itself\n    public async Task<IViewComponentResult> InvokeAsync(string city)\n    {\n        Forecast today = await forecasts.TodayAsync(city);\n        return View(today);\n    }\n}\n\n// In any view: set the city, the display does the rest\n// <vc:weather city=\"Lisbon\"></vc:weather>\n// <vc:weather city=\"Oslo\"></vc:weather>",
+        "why": "`city` is the setting passed in as a tag attribute; the forecast is data the component fetches itself. That mix of a parameter plus its own loading is what partials can't do."
+      }
+    ],
     "context": [
       {
         "term": "Partial view vs view component",
@@ -357,6 +417,26 @@
         ],
         "correct": 0,
         "why": "Custom tag helpers derive from `TagHelper` and override `Process` to shape the output."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A pre-filled form",
+        "scenario": "At the doctor's, the receptionist prints a form with each box **labelled and already filled in** from your file, with a space under it for any **problem** to be noted.",
+        "code": "@model PatientForm\n\n<form asp-action=\"Update\" method=\"post\">\n    <label asp-for=\"Phone\"></label>                @* the box's label *@\n    <input asp-for=\"Phone\" />                      @* filled from the file *@\n    <span asp-validation-for=\"Phone\"></span>       @* space for a problem *@\n    <button type=\"submit\">Save</button>\n</form>\n\n@* With [Phone] on the property: <input type=\"tel\" id=\"Phone\" name=\"Phone\" value=\"555 0101\" ... /> *@\n@* The form also gets a hidden anti-forgery token automatically *@",
+        "why": "`asp-for=\"Phone\"` fills in the label, name, id, type and current value from the model, and `asp-validation-for` reserves the space for errors."
+      },
+      {
+        "title": "Directions that follow roadworks",
+        "scenario": "Instead of writing \"take the second left\" by hand, you **ask the sat-nav** for the café. If the **roads change**, it still finds the right way.",
+        "code": "@* ✗ Hand-written directions: break when the route changes *@\n<a href=\"/Products/Details?id=@p.Id\">@p.Name</a>\n\n@* ✓ Ask the sat-nav: built from the current routes *@\n<a asp-controller=\"Products\" asp-action=\"Details\" asp-route-id=\"@p.Id\">@p.Name</a>\n\n@* With [HttpGet(\"products/{id:int}\")] on Details, it renders: *@\n@* <a href=\"/products/42\">Headphones</a> *@",
+        "why": "`asp-controller`, `asp-action` and `asp-route-id` are the sat-nav: the URL is generated from your routes, so it stays right when a route template changes."
+      },
+      {
+        "title": "A secretary's shorthand",
+        "scenario": "You jot **\"PHONE: 555 0101\"** in your notes, and your secretary types it up as a proper, **clickable phone link**. You write the short version; they expand it.",
+        "code": "// The secretary: turns <phone number=\"...\"> into a real link\n[HtmlTargetElement(\"phone\")]\npublic class PhoneTagHelper : TagHelper\n{\n    public string Number { get; set; } = \"\";\n\n    public override void Process(TagHelperContext context, TagHelperOutput output)\n    {\n        output.TagName = \"a\";\n        output.Attributes.SetAttribute(\"href\", $\"tel:{Number.Replace(\" \", \"\")}\");\n        output.Content.SetContent(Number);\n    }\n}\n// <phone number=\"555 0101\"></phone>\n// → <a href=\"tel:5550101\">555 0101</a>",
+        "why": "`<phone>` is the shorthand and `PhoneTagHelper` is the secretary: `Process` rewrites the element into an `<a>` with a `tel:` link before it reaches the browser."
       }
     ],
     "context": [
@@ -446,6 +526,26 @@
       }
     ],
     "watchOut": "A custom tag helper does nothing until it's switched on with `@addTagHelper` in `_ViewImports.cshtml` — the raw tag is just sent as-is.",
+    "examples": [
+      {
+        "title": "Pinning notes unread",
+        "scenario": "A shop pins **customers' notes** on its board **without reading them first**. One note says \"Shop closed, go home\", and customers believe it and leave.",
+        "code": "@model Review\n\n@* ✗ Pinned unread: a review of <script>...</script> runs for every visitor *@\n<p>@Html.Raw(Model.Text)</p>\n\n@* ✓ Shown as plain text, the default *@\n<p>@Model.Text</p>\n\n@* Html.Raw only for HTML you produced yourself, never for user input *@",
+        "why": "`@Html.Raw` is pinning the note unread: the text goes out as real HTML, so a visitor's script runs. Plain `@Model.Text` encodes it and keeps it harmless."
+      },
+      {
+        "title": "Labels on unmarked boxes",
+        "scenario": "You store things in **unmarked boxes** and remember them by name. Ask for \"Christmas lights\" when you wrote \"Xmas lights\" and you get **an empty hand**, not an error.",
+        "code": "// Controller: dropping things into unmarked boxes\nViewBag.PageTitle = \"Spring menu\";\n\n@* View: a typo finds an empty box, and the page just shows nothing *@\n<h1>@ViewBag.PageTilte</h1>\n\n@* ✓ A labelled box: a view model property, checked at build time *@\n@model MenuViewModel\n<h1>@Model.PageTitle</h1>     @* @Model.PageTilte → compile error *@",
+        "why": "`ViewBag` is the unmarked box: it's dynamic, so a misspelled name renders nothing. A view model's properties are checked when the app builds."
+      },
+      {
+        "title": "A stamp never unpacked",
+        "scenario": "The office bought a new **PAID stamp** but never unpacked it. Staff mark where it should go, but nothing stamps the invoices, so they go out **unstamped** and nobody is warned.",
+        "code": "@* Views/Invoices/Show.cshtml *@\n<paid-stamp date=\"2026-12-01\"></paid-stamp>\n\n@* ✗ Not registered: sent as-is; the browser doesn't know <paid-stamp>, so nothing shows *@\n\n@* ✓ Views/_ViewImports.cshtml: unpack the stamp *@\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n@addTagHelper *, Bistro.Web          @* the assembly with PaidStampTagHelper *@",
+        "why": "The custom tag helper is the stamp in its box. Until `@addTagHelper` registers its assembly in `_ViewImports`, Razor ignores it and sends the raw `<paid-stamp>` tag."
+      }
+    ],
     "context": [
       {
         "term": "`@Html.Raw`",

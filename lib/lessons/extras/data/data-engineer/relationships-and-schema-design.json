@@ -95,6 +95,26 @@
         "why": "The lesson suggests flattening snowflakes in Power Query before the data reaches the model."
       }
     ],
+    "examples": [
+      {
+        "title": "The till roll and shelf labels",
+        "scenario": "A shop's **till roll** records only product codes and prices. The **shelf labels** hold the names and categories. To total \"Outdoor\" sales, you read the labels, then add up the matching till lines.",
+        "code": "# The shelf labels (dimension): one row per product, the descriptions\ndim_product = {1: {\"name\": \"Tent\", \"category\": \"Outdoor\"},\n               2: {\"name\": \"Kettle\", \"category\": \"Kitchen\"}}\n# The till roll (fact): one row per sale, a key and a number\nfact_sales = [(1, 199.0), (2, 25.0), (1, 199.0), (2, 30.0)]\n\n# A slicer on Category = \"Outdoor\" filters the till roll through the key\noutdoor = [amt for key, amt in fact_sales if dim_product[key][\"category\"] == \"Outdoor\"]\nprint(len(outdoor), sum(outdoor))   # 2 398.0",
+        "why": "`fact_sales` is the till roll (keys and numbers) and `dim_product` holds the labels. The dimension's category filters the fact through the product key."
+      },
+      {
+        "title": "One sign or three",
+        "scenario": "Looking for the toilets, one sign says \"**Toilets: first floor**\". Another says \"see the map\", the map says \"see wing B\", and wing B says \"first floor\". Same answer, **three hops**.",
+        "detail": "Filtering sales by Category = \"Outdoor\":\n| Model | Filter path | Hops |\n|---|---|---|\n| Star | DimProduct[Category] → FactSales | 1 |\n| Snowflake | DimCategory → DimSubcategory → DimProduct → FactSales | 3 |\n1. The snowflake follows three relationships for every visual that uses Category.\n2. The star keeps Category on DimProduct: one relationship, one hop.\nSame numbers, simpler and faster filter paths.",
+        "why": "The star is the single sign: one dimension table straight to the fact. A snowflake adds hops through sub-tables, which Power BI's engine handles less well."
+      },
+      {
+        "title": "Copying the sauce into the recipe",
+        "scenario": "A recipe says \"**see page 12 for the sauce**\". Copying the sauce steps **into the recipe itself** means the cook never has to turn pages.",
+        "code": "// Product only has a SubcategoryKey: \"see page 12\"\n// (the Subcategory query already brought in CategoryName)\nlet\n    Merged   = Table.NestedJoin(Product, {\"SubcategoryKey\"},\n                   Subcategory, {\"SubcategoryKey\"}, \"Sub\", JoinKind.LeftOuter),\n    // Copy the words in: subcategory and category on every product row\n    Expanded = Table.ExpandTableColumn(Merged, \"Sub\", {\"SubcategoryName\", \"CategoryName\"}),\n    Flat     = Table.RemoveColumns(Expanded, {\"SubcategoryKey\"})\nin\n    Flat\n// load Flat as DimProduct: one table, no sub-tables",
+        "why": "The merge copies the \"page 12\" details onto each product. Flattening in Power Query turns the snowflake into one star dimension before it reaches the model."
+      }
+    ],
     "context": [
       {
         "term": "Foreign key",
@@ -185,6 +205,26 @@
         "why": "A bridge table between two one-to-many relationships is preferred over a direct many-to-many."
       }
     ],
+    "examples": [
+      {
+        "title": "One book, many loans",
+        "scenario": "A library has **one catalogue entry per book**, but each book appears on the **loans list many times**, once for every time it's borrowed.",
+        "code": "catalogue = [\"B1\", \"B2\", \"B3\"]                   # the \"one\" side: book IDs\nloans = [\"B1\", \"B1\", \"B2\", \"B1\", \"B3\", \"B2\"]     # the \"many\" side\n\n# The one side must have no repeated keys\nprint(\"catalogue keys unique:\", len(catalogue) == len(set(catalogue)))\n# Each book relates to many loans\nprint(\"loans per book:\", {b: loans.count(b) for b in catalogue})\n# catalogue keys unique: True\n# loans per book: {'B1': 3, 'B2': 2, 'B3': 1}",
+        "why": "The catalogue is the dimension (one side, unique keys); the loans list is the fact (many side). That's a one-to-many relationship."
+      },
+      {
+        "title": "Two cards for one book",
+        "scenario": "The catalogue has **two cards with the same book number**. When that book is borrowed, nobody can say **which card** the loan belongs to.",
+        "detail": "DimProduct was loaded twice for ProductKey 1042 (a duplicate from the source).\n1. You try to create a one-to-many relationship to FactSales.\n2. Power BI refuses: the cardinality isn't valid, because the \"one\" side has a repeated key.\n3. Find the duplicates: group DimProduct by ProductKey, keep counts above 1.\n4. Remove the extra card (Table.Distinct on the key in Power Query) and create the relationship.",
+        "why": "The \"one\" side is the catalogue: its keys must be unique, or a fact row can't point at exactly one dimension row."
+      },
+      {
+        "title": "Joint bank accounts",
+        "scenario": "A **joint account** belongs to two people, and one person can hold several accounts. A separate **list of who holds which account** links them cleanly.",
+        "detail": "Ana holds A1 (200) and the joint A2 (500); Leo holds only A2.\nDirect many-to-many, balance by customer:\n| Customer | Balance shown |\n|---|---|\n| Ana | 700 |\n| Leo | 500 |\n| **Total** | **700**, not 700 + 500 = 1,200 |\nThe joint 500 appears under both people, so the rows don't add up to the total.\nBridge table CustomerAccount (Ana–A1, Ana–A2, Leo–A2): two one-to-many relationships whose behaviour you can reason about.",
+        "why": "The holder list is the bridge table. It makes the shared account explicit, so you can explain why a total isn't the sum of its rows."
+      }
+    ],
     "context": [
       {
         "term": "Cardinality",
@@ -269,6 +309,26 @@
         ],
         "correct": 1,
         "why": "It counts unique customer keys. CROSSFILTER lets the sales filter reach DimCustomer, so only buyers remain."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A one-way street",
+        "scenario": "On a **one-way street**, cars flow in from the main road, but **never back out** the same way.",
+        "detail": "Relationship DimProduct → FactSales → DimCustomer, both single direction (the default).\n1. Pick \"Tent\" in a Product slicer: FactSales is filtered to tent sales (traffic flows in).\n2. The Customer slicer on the same page still lists all 8,000 customers: FactSales doesn't filter DimCustomer (no traffic back out).\n3. A tent-sales-by-city visual still works, because DimCustomer filters FactSales in its own direction.",
+        "why": "Single direction is the one-way street: each dimension filters the fact table, but the fact table doesn't filter dimensions back."
+      },
+      {
+        "title": "Two-way traffic surprises",
+        "scenario": "A one-way street is opened to **two-way traffic**. Suddenly cars appear **in side streets they never used to reach**, and nobody planned for them.",
+        "detail": "Set FactSales → DimCustomer to **Both**.\n1. Pick \"Tent\" in the Product slicer.\n2. The filter flows through FactSales back into DimCustomer: the Customer slicer shrinks to the 120 tent buyers.\n3. A \"Customers\" card on another visual quietly drops from 8,000 to 120.\n4. With more two-way links, there can be two paths between tables, and queries slow down.",
+        "why": "Bi-directional filtering is the two-way traffic: filters flow back through the fact table into other dimensions, silently changing other visuals."
+      },
+      {
+        "title": "Opened both ways for a parade",
+        "scenario": "For **one parade**, the council opens a one-way street both ways **for that afternoon only**, rather than changing the road for good.",
+        "code": "-- Open the road both ways for this one number only\nTent Buyers =\nCALCULATE(\n    COUNTROWS(DimCustomer),\n    DimProduct[Name] = \"Tent\",\n    CROSSFILTER(FactSales[CustomerKey], DimCustomer[CustomerKey], BOTH)\n)\n-- → 120; the model's relationship stays single direction everywhere else",
+        "why": "`CROSSFILTER(..., BOTH)` is the parade-day opening: two-way filtering inside one measure, while every other visual keeps the safe single direction."
       }
     ],
     "context": [
@@ -362,6 +422,26 @@
         "why": "`USERELATIONSHIP(FactSales[ShipDateKey], DimDate[DateKey])` makes the ship-date link active for that measure."
       }
     ],
+    "examples": [
+      {
+        "title": "The front door and side door",
+        "scenario": "A house has a **front door** used every day and a **side door** kept locked. You **unlock the side door** only when a delivery needs it.",
+        "code": "-- Front door (active): FactSales[OrderDateKey] → DimDate[DateKey]\nOrders Placed = COUNTROWS(FactSales)\n\n-- Side door (inactive, dotted line): unlock it for this measure only\nOrders Shipped =\nCALCULATE(\n    COUNTROWS(FactSales),\n    USERELATIONSHIP(FactSales[ShipDateKey], DimDate[DateKey])\n)\n-- by month: March placed 1,200 | March shipped 1,050",
+        "why": "OrderDate is the front door: the active relationship. ShipDate is the locked side door, which `USERELATIONSHIP` opens inside one measure."
+      },
+      {
+        "title": "Two roads to the town",
+        "scenario": "Two roads lead from your village to the same town. If they're both open and equally good, the **satnav can't choose** and refuses to give directions.",
+        "detail": "Region can filter FactSales two ways:\n- DimRegion → DimStore → FactSales\n- DimRegion → DimCustomer → FactSales\n1. Both relationships active: a Region filter has two routes to the sales, which may give different answers (store's region vs customer's region).\n2. Power BI won't allow it: the second relationship is created inactive.\n3. Decide which route \"Region\" means, and use the other one only in a named measure with `USERELATIONSHIP`.",
+        "why": "The two active routes are the two roads: ambiguity. Power BI keeps only one active so every filter has a single, predictable path."
+      },
+      {
+        "title": "Choosing the main door",
+        "scenario": "Some families use the **back door** every day, so they treat it as the **main door** and keep the front door for guests.",
+        "detail": "The warehouse team reports almost everything by **ship date**; only one finance page needs order date.\n1. Make FactSales[ShipDateKey] → DimDate the **active** relationship (the everyday door).\n2. Leave OrderDateKey inactive.\n3. Write one measure `Sales by Order Date` with `USERELATIONSHIP(FactSales[OrderDateKey], DimDate[DateKey])`.\nNow 30 visuals work without extra measures, and only the finance page uses the side door.",
+        "why": "Only one relationship can be active, so make it the one most reports use. The other date stays inactive and is switched on in a few measures."
+      }
+    ],
     "context": [
       {
         "term": "Active vs inactive relationship",
@@ -444,6 +524,26 @@
       }
     ],
     "watchOut": "Auto date/time quietly creates a hidden date table for every date column, which bloats the model — turn it off and use your own Date table.",
+    "examples": [
+      {
+        "title": "A planner with every day",
+        "scenario": "A wall planner prints **every day of the year**, including days with nothing on. Counting \"days until the holiday\" only works because **no pages are missing**.",
+        "code": "let\n    // Every day printed, even quiet ones: 2024-01-01 to 2026-12-31\n    Days      = List.Dates(#date(2024, 1, 1), 1096, #duration(1, 0, 0, 0)),\n    DateTable = Table.FromList(Days, Splitter.SplitByNothing(), {\"Date\"}),\n    Typed     = Table.TransformColumnTypes(DateTable, {{\"Date\", type date}})\nin\n    Typed\n// load as DimDate (1,096 rows), then: Mark as date table > DimDate[Date]",
+        "why": "The planner is the Date table: one row per day, no gaps, built in Power Query. Marking it lets time intelligence trust it."
+      },
+      {
+        "title": "A diary page per minute",
+        "scenario": "A diary with a **page for every minute** would be enormous. One **page per day**, with times written on it, stays thin.",
+        "code": "from datetime import datetime, timedelta\n# One sale every 30 seconds for a year\nstart = datetime(2026, 1, 1)\nstamps = [start + timedelta(seconds=30 * i) for i in range(365 * 2880)]\n\n# One timestamp column vs separate date and time columns\nprint(f\"distinct timestamps: {len(set(stamps)):,}\")\nprint(f\"distinct dates: {len({s.date() for s in stamps}):,}\")\nprint(f\"distinct times: {len({s.time() for s in stamps}):,}\")\n# distinct timestamps: 1,051,200\n# distinct dates: 365\n# distinct times: 2,880",
+        "why": "A timestamp column is the page-per-minute diary: a million distinct values to store. Split into date and time, each column has few values and compresses well."
+      },
+      {
+        "title": "A calendar in every room",
+        "scenario": "A hotel hangs **a calendar in every room** when **one calendar at reception** would do for everyone.",
+        "detail": "FactSales has 6 date columns: OrderDate, ShipDate, DueDate, PaidDate, CreatedAt, UpdatedAt.\n1. With **auto date/time** on, Power BI builds a hidden date table for each one: 6 calendars.\n2. Each spans every year in its column, so the model grows with tables nobody sees.\n3. Turn auto date/time off (Options > Data Load).\n4. Relate the date columns to one marked DimDate: the reception calendar.",
+        "why": "Auto date/time hangs a hidden calendar on every date column. One shared, marked Date table does the same job without bloating the model."
+      }
+    ],
     "context": [
       {
         "term": "Time intelligence",

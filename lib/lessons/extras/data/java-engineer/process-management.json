@@ -96,6 +96,26 @@
         "why": "In `top`, M sorts by memory and P sorts by CPU. q quits."
       }
     ],
+    "examples": [
+      {
+        "title": "Ticket numbers at the deli",
+        "scenario": "At the deli counter everyone takes a **numbered ticket**. The staff can look at the **list of everyone waiting**: who they are, their number, and how much of the counter's time they're taking.",
+        "code": "# Everyone in the shop, with their ticket number (PID)\nps aux | head -4\n# USER   PID  %CPU %MEM ... COMMAND         (some columns trimmed)\n# root     1   0.0  0.1 ... /sbin/init\n# ana   4821  12.5  8.3 ... java -jar orders-service.jar\n# ana   4977   0.0  0.0 ... ps aux",
+        "why": "Each ticket is a PID. `ps aux` is the full list of everyone in the shop: user, ticket number, CPU and memory use, and the command they're running."
+      },
+      {
+        "title": "\"Ticket for orders-service?\"",
+        "scenario": "You don't want the whole queue, you just ask: \"**What number is** the orders-service customer?\" and get **only the number** back, ready to call out.",
+        "code": "# \"Ticket number for orders-service, please?\" Just the number back\npgrep -f orders-service\n# 4821\n# The number is ready to hand straight to another command\nkill $(pgrep -f orders-service)",
+        "why": "The question is `pgrep -f`: it matches the full command line and prints only PIDs, so the number can go straight into `kill`."
+      },
+      {
+        "title": "The busiest checkout",
+        "scenario": "The supermarket manager watches a **live screen** of the checkouts, with the **busiest till at the top**, updating every few seconds.",
+        "code": "top        # live screen; press P to sort by CPU, M by memory, q to quit\n#   PID USER   %CPU %MEM COMMAND\n#  4821 ana    98.7  8.3 java       ← the busiest till, top of the screen\n#  1203 root    2.0  0.4 nginx\n#   977 root    0.3  0.1 sshd",
+        "why": "The live screen is `top`. Sorted by CPU, the process pinning the processor (the busiest till) rises to the first row, with its PID ready to act on."
+      }
+    ],
     "context": [
       {
         "term": "Process",
@@ -181,6 +201,26 @@
         "why": "`pkill` sends a signal to processes matched by name. `pgrep` only prints the PIDs and `kill` needs a PID."
       }
     ],
+    "examples": [
+      {
+        "title": "Closing time at the bar",
+        "scenario": "At closing time the barman calls **\"last orders, please\"**. Staff **wipe the tables and lock the till**, then everyone leaves tidily.",
+        "code": "# The bar: on \"closing time\" (SIGTERM) it tidies up, then leaves\nbar() {\n  trap 'echo \"Wiping tables, locking the till\"; exit 0' TERM\n  while true; do sleep 1; done\n}\nbar &\nkill $!       # no number given = SIGTERM, \"closing time, please\"\n# Wiping tables, locking the till",
+        "why": "\"Last orders\" is SIGTERM, `kill`'s default. The process can catch it and clean up first, just as a Spring Boot app runs its shutdown hooks."
+      },
+      {
+        "title": "The bouncer",
+        "scenario": "A guest who won't leave gets **carried out by the bouncer**. No goodbyes, no coat, no finishing the drink. It's instant and they **can't refuse**.",
+        "code": "party() {\n  trap 'echo \"Saying goodbyes, fetching coat\"' TERM   # only for a polite request\n  while true; do sleep 1; done\n}\nparty &\nkill -9 $!    # SIGKILL: the bouncer\n# Killed       ← no goodbyes: the trap never runs",
+        "why": "The bouncer is SIGKILL (9). The process can't catch or ignore it, so its cleanup code never runs. That's why it's the last resort."
+      },
+      {
+        "title": "\"Everyone called Sam, please leave\"",
+        "scenario": "Instead of reading out ticket numbers, the teacher says \"**everyone called Sam**, home time\". Or she just **taps one pupil's shoulder** to stop what they're doing.",
+        "code": "# \"Everyone whose command line says orders-service: please leave\" (SIGTERM by name)\npkill -f orders-service\npgrep -f orders-service || echo \"nobody left with that name\"\n# nobody left with that name\n# The shoulder tap: pressing Ctrl+C on a foreground job sends SIGINT (2)",
+        "why": "Calling out a name is `pkill` (or `killall`): it sends the signal by matching name, not PID. The shoulder tap is Ctrl+C, which sends SIGINT."
+      }
+    ],
     "context": [
       {
         "term": "Signal",
@@ -260,6 +300,26 @@
         ],
         "correct": 2,
         "why": "`fg %1` brings job 1 to the foreground. `bg` resumes a paused job in the background."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Laundry while you cook",
+        "scenario": "You **start the washing machine** and walk away. You don't stand and watch it; you get on with **cooking dinner** while it runs.",
+        "code": "# Start the wash and walk away: you get the kitchen back at once\n./washing-machine.sh &\n# [1] 5120\n./cook-dinner.sh            # you carry on in the foreground\njobs\n# [1]+  Running    ./washing-machine.sh &",
+        "why": "The wash is the background job started with `&`: you get your prompt back at once, and `jobs` shows it still running."
+      },
+      {
+        "title": "Pausing the film",
+        "scenario": "The doorbell rings, so you **pause the film**. Then you let it **play on in the other room** while you chat, and later **bring it back** to the sofa.",
+        "code": "./watch-film.sh             # playing in front of you (foreground)\n# Ctrl+Z                    # pause it to answer the door\n# [1]+  Stopped    ./watch-film.sh\nbg %1                       # let it play on in the other room\n# [1]+ ./watch-film.sh &\nfg %1                       # bring it back to the sofa",
+        "why": "Pausing is Ctrl+Z, playing on in the other room is `bg`, and bringing it back is `fg`. `%1` is the job's number in `jobs`."
+      },
+      {
+        "title": "The garden sprinkler",
+        "scenario": "When you leave, the house **switches everything off**. But the **sprinkler** is set to keep going after you've gone, and it writes its readings in a **notebook**.",
+        "code": "# Leaving (logout) normally sends a hangup that stops your jobs\n# nohup: this one ignores the hangup; its notes go in garden.log\nnohup ./water-garden.sh > garden.log 2>&1 &\n# [1] 6001\nexit                        # you leave; the watering carries on\n# Without \"> garden.log\", the notes would land in nohup.out",
+        "why": "Leaving is logout, which sends SIGHUP. `nohup` makes the job ignore it, and the notebook is the redirect (otherwise output goes to `nohup.out`)."
       }
     ],
     "context": [
@@ -354,6 +414,26 @@
       }
     ],
     "watchOut": "Try plain `kill` and wait a few seconds before `kill -9`. Forcing it skips cleanup, so connections and half-written files get left behind.",
+    "examples": [
+      {
+        "title": "Asking before unplugging",
+        "scenario": "Before switching off a colleague's computer, you **ask them to save** and wait a moment. Only if they don't respond do you **pull the plug**.",
+        "code": "# Ask nicely first, and give it time to save its work\nkill 4821\nsleep 10\n# Still there? Only then pull the plug\nif kill -0 4821 2>/dev/null; then\n  kill -9 4821\nfi",
+        "why": "Asking is plain `kill` (SIGTERM) and pulling the plug is `kill -9`. Waiting in between lets the app close connections and finish files; `kill -0` only checks it's still alive."
+      },
+      {
+        "title": "Counting yourself in",
+        "scenario": "You shout \"**who's here for the Java meeting?**\" and count the hands. But one hand is **yours**, the person asking, so the room looks busy even when it's empty.",
+        "code": "ps aux | grep java\n# ana  5301  0.0  0.0 ... grep java    ← that's you, the one asking\nps aux | grep [j]ava\n# (no output: really nobody here)\npgrep java || echo \"nobody\"\n# nobody",
+        "why": "Your own hand is the `grep java` process, whose command line contains \"java\". `[j]ava` still matches \"java\" but not itself; `pgrep` never counts itself."
+      },
+      {
+        "title": "Keeping your table",
+        "scenario": "In a café you leave your **jacket on the chair** to keep your table. You can step out, even lose signal on your phone, and come back to find **everything as you left it**.",
+        "code": "ssh ana@build-server\ntmux new -s report             # your table, with your jacket on it\n./nightly-report.sh            # the long job runs at the table\n# Ctrl+B then D                # step away; the table stays yours\nexit                           # the Wi-Fi can drop now, the job keeps going\nssh ana@build-server\ntmux attach -t report          # back at your table, job still running",
+        "why": "The table is a `tmux` session on the server. A job started with plain `&` would die when SSH drops; inside `tmux` it isn't tied to your connection."
+      }
+    ],
     "context": [
       {
         "term": "The `[j]ava` trick",

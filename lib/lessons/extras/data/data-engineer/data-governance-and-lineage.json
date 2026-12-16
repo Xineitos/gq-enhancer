@@ -95,6 +95,26 @@
         "why": "Governance is the rules, standards and roles around data. It isn't a single tool or team that moves or reports on data."
       }
     ],
+    "examples": [
+      {
+        "title": "The rare-books room",
+        "scenario": "In a library's rare-books room, the **head librarian** decides who gets a reading pass and for how long. The **archivist** makes sure each catalogue card says what the book really contains.",
+        "detail": "An analyst asks to read `gold.employee_salaries` for a pay-gap study.\n1. The catalog names the **owner** (head librarian): the HR Director. The **steward** (archivist): an HR data analyst.\n2. The request goes to the owner, who grants a \"reading pass\": read access to a version without names, for 90 days.\n3. The steward confirms the definition (\"base salary, excluding bonus\") and that the column is classified **Restricted**.\n4. The platform team grants exactly that access, nothing more.",
+        "why": "The HR Director is the head librarian, accountable and approving access; the steward is the archivist keeping definitions right. IT no longer has to guess."
+      },
+      {
+        "title": "House numbers on a street",
+        "scenario": "On a well-run street, houses are numbered **odd on one side, even on the other**. Anyone can find number 42 without asking, but only if **every house follows the rule**.",
+        "code": "import re\n# The street's numbering rule: layer_domain_entity\nstreet_rule = re.compile(r\"^(bronze|silver|gold)_[a-z]+_[a-z_]+$\")\ntables = [\"gold_sales_orders\", \"silver_crm_customers\", \"SalesFinal_v2\", \"tmp_test\"]\n\n# Walk the street: does every house follow the rule?\nfor t in tables:\n    print(t, \"ok\" if street_rule.match(t) else \"breaks the standard\")\n# gold_sales_orders ok\n# silver_crm_customers ok\n# SalesFinal_v2 breaks the standard\n# tmp_test breaks the standard",
+        "why": "The naming standard is the numbering rule and each table is a house. Checking it before a release keeps names predictable, so people can find tables without asking."
+      },
+      {
+        "title": "Clearing the fridge",
+        "scenario": "The office fridge rule says **leftovers go after three days**. It only works if someone actually **clears the shelf** every evening; otherwise the fridge fills with old food.",
+        "code": "-- The rule: click logs are kept 90 days\n-- The evening clear-out: a nightly job after the day's load\nDELETE FROM bronze.web_clicks\nWHERE event_date < DATEADD(day, -90, CAST(GETDATE() AS date));\n-- first run: about 33 months of old rows gone\n-- every run after that: one day's worth",
+        "why": "The 90-day retention period is the fridge rule; the scheduled `DELETE` is the evening clear-out that makes the rule actually happen."
+      }
+    ],
     "context": [
       {
         "term": "Data owner vs data steward",
@@ -179,6 +199,26 @@
         ],
         "correct": 1,
         "why": "A data catalog is a searchable inventory of data assets, with definitions and owners, so people can find trusted data."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A library catalogue card",
+        "scenario": "A library **catalogue card** gives the title, the shelf, a short summary, who's responsible and when it was last checked. You pick the right book **without opening ten**.",
+        "detail": "An analyst searches the catalog for `net revenue` and gets one card:\n- **Title and shelf (technical):** gold.fact_revenue, 14 columns, Delta table in the lake\n- **Summary (business):** Net Revenue = gross sales - returns - discounts, excluding tax\n- **Responsible:** Finance Controller (owner), FP&A analyst (steward)\n- **Last checked (operational):** refreshed today 06:10; quality score 99.8%; used by 12 reports\nThey use it as it is and get the same number as Finance.",
+        "why": "The card's parts are the three kinds of metadata: technical (where), business (what it means), operational (fresh and trusted). Together they let anyone pick the right table."
+      },
+      {
+        "title": "The airport baggage scanner",
+        "scenario": "At the airport **every bag goes through the scanner** automatically. It spots the item **nobody declared** on the form.",
+        "code": "import re\n# The scanner looks for this shape: 16 digits, maybe spaced\ncard = re.compile(r\"\\b(?:\\d{4}[ -]?){3}\\d{4}\\b\")\nnotes = [\"Customer called about delivery\",\n         \"Paid with 4111 1111 1111 1111, please refund\",\n         \"Wants invoice re-sent\"]\n\n# Every sampled row goes through the scanner\nhits = sum(1 for n in notes if card.search(n))\nprint(f\"{hits} of {len(notes)} sampled rows look like card numbers\")\n# 1 of 3 sampled rows look like card numbers",
+        "why": "The catalog's scan is the baggage scanner. It samples every column automatically and flags card numbers in a free-text `notes` column nobody declared as sensitive."
+      },
+      {
+        "title": "Best-before date on the milk",
+        "scenario": "You check the **best-before date** on a carton of milk **before pouring**, not after tasting it.",
+        "code": "from datetime import date\n# Each table's \"best before\": how often it should be refreshed\ncatalog = {\"silver.inventory\": {\"every_days\": 1, \"last_updated\": date(2026, 12, 7)},\n           \"gold.fact_sales\":  {\"every_days\": 1, \"last_updated\": date(2026, 12, 15)}}\ntoday = date(2026, 12, 16)\n\n# Check the date before pouring\nfor name, m in catalog.items():\n    age = (today - m[\"last_updated\"]).days\n    print(name, \"STALE\" if age > m[\"every_days\"] else \"fresh\", f\"(age: {age}d)\")\n# silver.inventory STALE (age: 9d)\n# gold.fact_sales fresh (age: 1d)",
+        "why": "Freshness is operational metadata, the carton's date. Checking it before building today's dashboard stops nine-day-old stock levels being shown as current."
       }
     ],
     "context": [
@@ -272,6 +312,26 @@
         "why": "Lineage is captured automatically from tools like Data Factory, Spark and dbt, or emitted using a standard such as OpenLineage."
       }
     ],
+    "examples": [
+      {
+        "title": "Following the leaking pipe",
+        "scenario": "To find a leak, you start at the **wet patch on the ceiling** and **follow the pipe back** to the one loose joint, instead of lifting every floorboard.",
+        "detail": "The wet patch: the Revenue Dashboard shows net revenue 8% lower than last week.\nColumn-level lineage (the pipe):\nReport Net Revenue ← gold.fact_sales.net_amount ← silver.orders.amount - silver.orders.discount ← erp.orders.discount\n1. Check each joint from the report backwards: gold and silver logic hasn't changed.\n2. The loose joint: `erp.orders.discount` changed on Friday from a percentage (10) to an amount (10.00).\n3. Silver still treats it as a percentage.\nFound in one trace instead of 30 tables.",
+        "why": "The wrong report figure is the wet patch, and column-level lineage is the pipe. Root-cause analysis follows it back to the exact source column that changed."
+      },
+      {
+        "title": "Which lights go out?",
+        "scenario": "Before switching off a **fuse**, you check which **rooms are on that circuit**, so you know exactly which lights will go out before you flip it.",
+        "code": "# The wiring: what each column feeds\nlineage = {\n    \"crm.customers.segment\": [\"silver.customers.segment\"],\n    \"silver.customers.segment\": [\"gold.dim_customer.segment\"],\n    \"gold.dim_customer.segment\": [\"Customer Report\", \"Churn Model\"],\n}\n\n# Follow the circuit from the fuse to every light on it\ndef downstream(node):\n    for child in lineage.get(node, []):\n        yield child\n        yield from downstream(child)\n\nprint(list(downstream(\"crm.customers.segment\")))\n# ['silver.customers.segment', 'gold.dim_customer.segment', 'Customer Report', 'Churn Model']",
+        "why": "`crm.customers.segment` is the fuse; walking the lineage downstream lists every \"light\" (table, report, model) that goes out if it's dropped. That's impact analysis."
+      },
+      {
+        "title": "Stamped at every depot",
+        "scenario": "A parcel's delivery note is **stamped at every depot** it passes through. The journey is recorded as it happens, so you can **prove the route** later.",
+        "code": "// The load job \"stamps the note\" itself when it finishes\n{\n  \"eventType\": \"COMPLETE\",\n  \"eventTime\": \"2026-12-15T02:14:00Z\",\n  \"run\": { \"runId\": \"0f6e1c2a-7d3b-4e8a-9b51-2c4d8e6f1a90\" },\n  \"job\": { \"namespace\": \"adf-prod\", \"name\": \"load_fact_sales\" },\n  \"inputs\": [ { \"namespace\": \"lake\", \"name\": \"silver.orders\" },\n              { \"namespace\": \"lake\", \"name\": \"silver.customers\" } ],\n  \"outputs\": [ { \"namespace\": \"lake\", \"name\": \"gold.fact_sales\" } ],\n  \"producer\": \"https://example.com/our-pipelines\"\n}",
+        "why": "Each OpenLineage event is a depot stamp: this run read `inputs` and wrote `outputs`. Auditors get the route for any night without anyone writing it down."
+      }
+    ],
     "context": [
       {
         "term": "Bronze, silver and gold layers",
@@ -360,6 +420,26 @@
         ],
         "correct": 0,
         "why": "Row-level security limits which rows each user can see, such as only their region's customers."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Tagging guests' belongings",
+        "scenario": "A hotel **tags every guest's belongings** at check-in. When a guest asks for everything back, staff know exactly **which rooms and lockers** to open.",
+        "code": "-- The tags: columns classified as 'Contact Info'\nSELECT SCHEMA_NAME(o.schema_id) AS schema_name, o.name AS table_name,\n       c.name AS column_name, sc.label\nFROM sys.sensitivity_classifications sc\nJOIN sys.objects o ON o.object_id = sc.major_id\nJOIN sys.columns c ON c.object_id = sc.major_id AND c.column_id = sc.minor_id\nWHERE sc.information_type = 'Contact Info';\n-- → which \"lockers\" to open: dbo.Customers.Email, dbo.Customers.Phone,\n--   sales.Invoices.BillingEmail",
+        "why": "Classification tags are the luggage tags. When a customer asks to be forgotten, one query lists every column holding their contact details."
+      },
+      {
+        "title": "A key card for your floor",
+        "scenario": "Everyone in a hotel uses the **same building and lifts**, but each guest's **key card** only opens the doors on their own floor.",
+        "code": "-- The key card check: does this row's region match the user's card?\nCREATE FUNCTION sec.fn_region(@Region AS nvarchar(20))\nRETURNS TABLE WITH SCHEMABINDING\nAS RETURN SELECT 1 AS ok\n   WHERE @Region = CAST(SESSION_CONTEXT(N'region') AS nvarchar(20));\nGO\n-- Fit the lock to the shared table\nCREATE SECURITY POLICY sec.RegionFilter\nADD FILTER PREDICATE sec.fn_region(Region) ON sales.Orders\nWITH (STATE = ON);\n-- a European manager's card says 'EU' → only EU rows open",
+        "why": "`sales.Orders` is the shared building and the region in the session is the key card. Row-level security applies it in the database, so every report gets it."
+      },
+      {
+        "title": "Coat-check tickets",
+        "scenario": "At the coat check, staff match **ticket 57** to the same coat every time, without ever knowing **whose coat** it is.",
+        "code": "import hmac, hashlib\nkey = b\"kv-secret-key\"   # the cloakroom's secret, kept in Key Vault\n\n# Swap the email for a ticket number\ndef token(email):\n    return hmac.new(key, email.strip().lower().encode(), hashlib.sha256).hexdigest()[:12]\n\nprint(token(\"ana@mail.com\"))    # 1a821fb0755f\nprint(token(\" ANA@mail.com\"))   # 1a821fb0755f  (same person, same ticket)\nprint(token(\"leo@shop.io\"))     # 02120f59505c",
+        "why": "The token is the coat-check ticket: the same email always gets the same one, so analysts can join and count repeat customers without seeing an address."
       }
     ],
     "context": [
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Deleting a customer from one table doesn't make them \"forgotten\" — copies in other layers, exports and backups still hold their data.",
+    "examples": [
+      {
+        "title": "Rehearsing with stand-ins",
+        "scenario": "A film crew **rehearses with stand-ins** instead of the stars: same moves, same timing, but the **real actors aren't on set**.",
+        "code": "-- Straight after every restore into dev, before anyone gets access:\n-- swap the real people for stand-ins\nUPDATE dev.customers\nSET full_name = CONCAT('Customer ', customer_id),\n    email     = CONCAT('user', customer_id, '@example.com'),\n    phone     = NULL;\n-- keys and row counts stay the same, so joins and tests still work",
+        "why": "Fake names and emails are the stand-ins: the pipeline is tested on realistic shapes, while the real PII stays out of dev, where access is looser."
+      },
+      {
+        "title": "Front door locked, garage open",
+        "scenario": "You **lock the front door** but leave the **garage door open**. Anyone who knows about the garage walks straight into the same house.",
+        "detail": "| Way in | Who can use it | What they see |\n|---|---|---|\n| Front door: warehouse `dbo.Customers` | 200 analysts | aXXX@XXXX.com (masked) |\n| Garage: lake `silver/customers/*.parquet` | 40 people with Storage Blob Data Reader | ana@mail.com (raw) |\nClosing the garage:\n1. Remove broad reader access on the lake folder.\n2. Tokenise emails before they land in silver.\n3. Point everyone at the masked warehouse table.",
+        "why": "Masking in the warehouse locks one door. The lake files hold the same raw values, so they need locking too, or masking protects nothing."
+      },
+      {
+        "title": "A printed bus timetable",
+        "scenario": "A **printed timetable** at the bus stop is right the day it's put up, and wrong after the first route change. A **live arrivals screen** updates itself.",
+        "detail": "March: someone writes the sales tables up on a wiki page (the printed timetable): 120 columns across 9 tables.\nDecember: 14 columns renamed, 6 dropped, 2 new tables, none on the wiki.\nSwitching to the live screen:\n1. Register the sources in the catalog and scan them every night.\n2. Write only the human parts by hand: descriptions, glossary terms, owners.\n3. Renames appear the next morning, with nobody having to remember.",
+        "why": "The wiki page is the printed timetable: stale from day one. Automatic scanning is the live screen, keeping technical metadata current on its own."
+      }
+    ],
     "context": [
       {
         "term": "Production vs development",

@@ -96,6 +96,26 @@
         "why": "`--subnet-prefixes` sets the subnet's range; `--address-prefixes` sets the whole VNet's space."
       }
     ],
+    "examples": [
+      {
+        "title": "A gated estate with streets",
+        "scenario": "A **gated estate** owns house numbers 0 to 65,535, split into **streets** of 256 houses. Residents visit each other **without going onto the public road**.",
+        "code": "import ipaddress\nestate = ipaddress.ip_network(\"10.0.0.0/16\")        # the whole estate: the VNet\nstreets = list(estate.subnets(new_prefix=24))       # streets of 256: the subnets\n\nprint(estate.num_addresses)                         # 65536\nprint(len(streets), \"streets, e.g.\", streets[1])    # 256 streets, e.g. 10.0.1.0/24\nprint(ipaddress.ip_address(\"10.0.1.4\") in streets[1])\n# True: house 10.0.1.4 is on street 10.0.1.0/24",
+        "why": "The `/16` is the estate's whole address range and each `/24` is a street (subnet). Resources inside the VNet talk privately, like neighbours."
+      },
+      {
+        "title": "A private road between estates",
+        "scenario": "Two estates build a **private road** between them, so residents can drive across **without using the public motorway**. The gates at **both ends** have to open.",
+        "code": "# The private road, opened from both ends\naz network vnet peering create --name hub-to-data --resource-group rg-net \\\n  --vnet-name vnet-hub --remote-vnet vnet-data --allow-vnet-access\naz network vnet peering create --name data-to-hub --resource-group rg-net \\\n  --vnet-name vnet-data --remote-vnet vnet-hub --allow-vnet-access\n# traffic between the two VNets now travels over Microsoft's backbone",
+        "why": "Peering is the private road: two VNets connected directly, created from each side. Their resources reach each other on private addresses."
+      },
+      {
+        "title": "Two houses called 12 Oak Street",
+        "scenario": "Two estates **both have a \"12 Oak Street\"**. Join them with a road and the post becomes undeliverable: nobody knows **which** 12 Oak Street is meant.",
+        "code": "import ipaddress\noffice    = ipaddress.ip_network(\"10.0.0.0/16\")    # the on-premises network\nvnet_data = ipaddress.ip_network(\"10.0.0.0/16\")    # same house numbers\nvnet_new  = ipaddress.ip_network(\"10.20.0.0/16\")   # its own numbers\n\nprint(office.overlaps(vnet_data))   # True: VPN or peering can't route this\nprint(office.overlaps(vnet_new))    # False: safe to connect",
+        "why": "Overlapping ranges are the two \"12 Oak Streets\": an address could mean either network. Plan non-overlapping ranges before you peer or connect the office."
+      }
+    ],
     "context": [
       {
         "term": "VNet and peering",
@@ -188,6 +208,26 @@
       }
     ],
     "watchOut": "The firewall rule only matches traffic from that VNet's subnet — peered VNets and on-premises machines aren't covered, so they're refused.",
+    "examples": [
+      {
+        "title": "A sticker for one street",
+        "scenario": "A depot's guard lets in vans **from one particular street**, recognised by their **street sticker**. But the depot still has its **public gate on the main road**.",
+        "code": "# Give the street its sticker: a Storage service endpoint on the subnet\naz network vnet subnet update --resource-group rg-data --vnet-name vnet-data \\\n  --name snet-etl --service-endpoints Microsoft.Storage\n\n# The guard's list: let in vans from snet-etl, turn everyone else away\naz storage account network-rule add --resource-group rg-data --account-name lakeprod \\\n  --vnet-name vnet-data --subnet snet-etl\naz storage account update --resource-group rg-data --name lakeprod --default-action Deny\n# lakeprod.blob.core.windows.net still resolves to a public IP: the main-road gate",
+        "why": "The service endpoint is the sticker: Storage recognises traffic from `snet-etl`. Its firewall allows only that subnet, but the account still uses its public endpoint."
+      },
+      {
+        "title": "The members' lane",
+        "scenario": "A stadium has a **members' lane** at its public entrance. Members get through quicker, but it's **still the public entrance**: you can't close it to the public without closing it to members too.",
+        "detail": "With a service endpoint on snet-etl:\n1. `nslookup lakeprod.blob.core.windows.net` → a **public** IP (the public entrance).\n2. Traffic from snet-etl travels over the Azure backbone and is recognised (the members' lane).\n3. Try to set public network access to **Disabled**: snet-etl is cut off too, because it uses that public endpoint.\nTo switch public access off completely you need a private endpoint.",
+        "why": "The members' lane is the service endpoint: recognised traffic, but through the public endpoint. That's why public access can't be fully switched off."
+      },
+      {
+        "title": "Stickers from this estate only",
+        "scenario": "The guard only knows **stickers from the depot's own estate**. Vans from the **neighbouring estate**, even down a private road, have no sticker and are **turned away**.",
+        "detail": "lakeprod allows only `vnet-data/snet-etl` (service endpoint).\n| Caller | Path | Result |\n|---|---|---|\n| VM in snet-etl | service endpoint | allowed |\n| VM in peered vnet-hub | via the peering | refused (403) |\n| Self-hosted IR in the office | via VPN | refused (403) |\n1. The firewall rule only matches traffic from that VNet's subnet.\n2. Peered VNets and on-premises machines need a private endpoint instead.",
+        "why": "The sticker is tied to one VNet's subnet. Peered VNets and on-premises callers don't carry it, so the service firewall refuses them."
+      }
+    ],
     "context": [
       {
         "term": "Service endpoint",
@@ -272,6 +312,26 @@
         ],
         "correct": 1,
         "why": "Private endpoints work from peered VNets and from on-premises over VPN or ExpressRoute."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A private door from your corridor",
+        "scenario": "Instead of queueing at a shop's street entrance, your office gets a **private door** from **your own corridor** straight into the shop.",
+        "code": "# The private door, in your own corridor (subnet), into lakeprod's dfs service\naz network private-endpoint create --name pe-lake-dfs \\\n  --resource-group rg-data --vnet-name vnet-data --subnet snet-private-endpoints \\\n  --private-connection-resource-id <lakeprod-id> \\\n  --group-id dfs --connection-name lake-dfs-conn\n\n# The door's number on your corridor: a private IP from the subnet\naz network private-endpoint show --name pe-lake-dfs --resource-group rg-data \\\n  --query \"customDnsConfigs[0].ipAddresses\" -o tsv\n# 10.0.1.5",
+        "why": "The private endpoint is the door: a network interface with a private IP in your subnet, leading to one resource's dfs service."
+      },
+      {
+        "title": "Bricking up the street entrance",
+        "scenario": "Once everyone uses the private door, the shop **bricks up its street entrance**. Someone on the street with a stolen key **can't even reach a door**.",
+        "detail": "1. Private endpoint and DNS are in place; all pipelines use 10.0.1.4 (the private door).\n2. Disable public network access on lakeprod (brick up the entrance).\n3. From a laptop on the internet with a leaked SAS token: the request is refused before the token is even checked.\n4. From VMs in the VNet: everything still works.\nA leaked password or a wrong permission alone is no longer enough to reach the data.",
+        "why": "Disabling public access is bricking up the entrance. With traffic on private IPs, someone on the internet can't reach the account at all."
+      },
+      {
+        "title": "Visitors down the private road",
+        "scenario": "The private door opens onto your corridor, so it also works for visitors who come **down the private road** from the neighbouring estate or **through the tunnel** from head office.",
+        "detail": "Private endpoint pe-lake-blob: 10.0.1.4 in vnet-data.\n| Caller | Path | Result |\n|---|---|---|\n| VM in vnet-data | same VNet | reaches 10.0.1.4 |\n| Databricks in peered vnet-hub | VNet peering (the private road) | reaches 10.0.1.4 |\n| Self-hosted IR in the office | VPN / ExpressRoute (the tunnel) | reaches 10.0.1.4 |\nEach needs DNS that resolves lakeprod to 10.0.1.4.",
+        "why": "Unlike a service endpoint, a private endpoint is a private IP, so it works from peered VNets and on-premises over VPN or ExpressRoute."
       }
     ],
     "context": [
@@ -366,6 +426,26 @@
       }
     ],
     "watchOut": "Don't point connection strings at the private IP — the TLS certificate is issued for the name, so secure connections fail. Fix DNS instead.",
+    "examples": [
+      {
+        "title": "The office phone book",
+        "scenario": "The office **phone book** lists \"Lake team\" with an **internal extension**. Everyone still dials by **name**; the phone book quietly gives them the internal number.",
+        "code": "# The internal phone book: a Private DNS zone\naz network private-dns zone create --resource-group rg-data \\\n  --name privatelink.blob.core.windows.net\n# Hand it out to everyone in the VNet\naz network private-dns link vnet create --resource-group rg-data \\\n  --zone-name privatelink.blob.core.windows.net --name link-vnet-data \\\n  --virtual-network vnet-data --registration-enabled false\n# Write the entry: lakeprod → its private endpoint IP\naz network private-endpoint dns-zone-group create --resource-group rg-data \\\n  --endpoint-name pe-lake-blob --name default \\\n  --private-dns-zone privatelink.blob.core.windows.net --zone-name blob",
+        "why": "The Private DNS zone is the phone book, linked to the VNet. Apps keep using `lakeprod.blob.core.windows.net`; the zone answers with the private IP."
+      },
+      {
+        "title": "Last year's phone book",
+        "scenario": "A branch office still has **last year's phone book**, so they dial the **old public number**. That line has been **disconnected**.",
+        "code": "# From a VM in a VNet that ISN'T linked to the zone (last year's phone book)\nnslookup lakeprod.blob.core.windows.net\n#   lakeprod.privatelink.blob.core.windows.net\n#   Address: 20.60.40.4        ← a public IP: the disconnected number\n# public access is disabled, so the connection fails\n\n# Fix: link this VNet to privatelink.blob.core.windows.net as well",
+        "why": "The unlinked VNet has the old phone book: DNS still returns the public IP, so traffic goes to the disabled public endpoint and fails."
+      },
+      {
+        "title": "A boarding pass with no name",
+        "scenario": "At the gate, staff compare the **name on your boarding pass** with your **passport**. A pass that just says \"**seat 14C**\" can't be matched, so you don't board.",
+        "code": "# ✗ Asking for the IP: the certificate is issued to the name, not the number\ncurl https://10.0.1.4/\n# curl: (60) SSL: no alternative certificate subject name matches target host name '10.0.1.4'\n\n# ✓ Ask for the name; DNS turns it into 10.0.1.4 behind the scenes\ncurl -I https://lakeprod.blob.core.windows.net/",
+        "why": "The TLS certificate is the passport, issued to `lakeprod.blob.core.windows.net`. Connecting by IP is the seat-only pass: names don't match, so fix DNS instead."
+      }
+    ],
     "context": [
       {
         "term": "Private DNS zone",
@@ -452,6 +532,26 @@
       }
     ],
     "watchOut": "Switching off public access first breaks every pipeline until DNS is fixed — do it last.",
+    "examples": [
+      {
+        "title": "New signs before bricking up",
+        "scenario": "A shop moving its entrance **puts up the new signs first**, and only then **bricks up the old door**. The other way round, customers walk into a wall.",
+        "detail": "Safe order for lakeprod:\n1. Create the private endpoints (the new door).\n2. Create the Private DNS zones and link every VNet that calls the lake (the signs).\n3. From each caller, `nslookup` returns 10.0.1.x.\n4. Run every pipeline once; all succeed.\n5. **Last**: set public network access to Disabled.\nDisabling first breaks every pipeline until DNS is fixed.",
+        "why": "DNS is the signs and disabling public access is bricking up the door. Do it last, once every caller already resolves to the private IP."
+      },
+      {
+        "title": "A courier from outside",
+        "scenario": "A **courier firm** isn't part of your building, so it can't use your private corridor door. Either it gets **its own registered door**, or **someone inside** carries things out.",
+        "detail": "Data Factory must copy from lakeprod (public access disabled).\n1. Its default Azure integration runtime runs outside your VNet (the courier): connections fail.\n2. Option A (its own door): turn on the **managed virtual network**, create a **managed private endpoint** to lakeprod, and approve it on the storage account.\n3. Option B (someone inside): run a **self-hosted integration runtime** on a VM inside vnet-data.\nEither way, traffic reaches the lake on a private IP.",
+        "why": "Data Factory is the courier from outside. A managed private endpoint gives it its own approved door; a self-hosted runtime is the colleague inside."
+      },
+      {
+        "title": "The door to one counter only",
+        "scenario": "A bank gives you a private door to the **cash counter**, but your errand is at the **mortgage desk**. Its only door is the street entrance, which is **bricked up**.",
+        "code": "# A private endpoint exists for blob only; public access is Disabled\nnslookup lakeprod.blob.core.windows.net\n#   Address: 10.0.1.4      ← private door to the cash counter\nnslookup lakeprod.dfs.core.windows.net\n#   Address: 20.60.40.5    ← public: no private door to this desk\n# Spark reading abfss://curated@lakeprod.dfs.core.windows.net/ fails\n# Fix: add a dfs private endpoint and the privatelink.dfs.core.windows.net zone",
+        "why": "`blob` and `dfs` are separate counters. ADLS Gen2 calls (`abfss://`) use dfs, so each sub-resource needs its own private endpoint."
+      }
+    ],
     "context": [
       {
         "term": "Safe order of steps",

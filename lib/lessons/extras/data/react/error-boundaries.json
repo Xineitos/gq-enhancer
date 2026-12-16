@@ -129,6 +129,26 @@
         "explain": "Error boundaries must be class components that extend `Component` (there's no hook version). Without `extends`, React tried to call the class like a function and failed."
       }
     ],
+    "examples": [
+      {
+        "title": "A fuse for the kitchen",
+        "scenario": "The kettle shorts out. Only the **kitchen fuse trips** — the kitchen goes dark, but the **living-room lamp stays on**. One fault doesn't black out the house.",
+        "code": "class Fuse extends Component {\n  state = { tripped: false };\n  static getDerivedStateFromError() { return { tripped: true }; } // trip!\n  render() {\n    if (this.state.tripped) return <p>{this.props.room}: fuse tripped</p>;\n    return this.props.children; // all fine: power through\n  }\n}\nfunction Kettle() {\n  const [on, setOn] = useState(false);\n  if (on) throw new Error(\"kettle short-circuited\"); // crash while rendering\n  return <button onClick={() => setOn(true)}>Switch kettle on</button>;\n}\nfunction App() {\n  return (<><Fuse room=\"Kitchen\"><Kettle /></Fuse><p>Living-room lamp: still on</p></>);\n}",
+        "why": "`Fuse` is the error boundary around the kitchen. When `Kettle` throws during render, only that part swaps to the fallback; the lamp outside the fuse keeps rendering."
+      },
+      {
+        "title": "One broken shop screen",
+        "scenario": "A shop window has a row of price screens. **One screen breaks**, so it shows **\"Out of order\"** while the **others keep working**.",
+        "code": "class OutOfOrder extends Component {\n  state = { broken: false };\n  static getDerivedStateFromError() { return { broken: true }; }\n  render() {\n    return this.state.broken ? <li>Screen out of order</li> : this.props.children;\n  }\n}\nfunction PriceScreen({ item }) {\n  return <li>{item.name}: £{item.price.toFixed(2)}</li>; // crashes with no price\n}\nconst items = [{ name: \"Lamp\", price: 25 }, { name: \"Rug\" }, { name: \"Vase\", price: 12.5 }];\nfunction App() {\n  return <ul>{items.map(i => <OutOfOrder key={i.name}><PriceScreen item={i} /></OutOfOrder>)}</ul>;\n}\n// Screen: Lamp: £25.00 / Screen out of order / Vase: £12.50",
+        "why": "Each screen has its own `OutOfOrder` boundary. The rug has no `price`, so only its screen crashes and shows the fallback; the lamp and vase render normally."
+      },
+      {
+        "title": "The circus safety net",
+        "scenario": "A **safety net** is rigged under the trapeze. If the acrobat **slips**, the net catches them and **the show goes on** — the clowns keep performing.",
+        "code": "// The one class you write — there's no hook version of this\nclass SafetyNet extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() {\n    if (this.state.error) return this.props.fallback; // caught\n    return this.props.children;\n  }\n}\nfunction Trapeze() { throw new Error(\"slipped!\"); }\nfunction App() {\n  return (<>\n    <SafetyNet fallback={<p>Caught by the net</p>}><Trapeze /></SafetyNet>\n    <p>Clowns: still performing</p>\n  </>);\n}",
+        "why": "`SafetyNet` is the boundary, `Trapeze` the child that throws. It has to be a class, but you write it once and reuse it with any `fallback`."
+      }
+    ],
     "context": [
       {
         "term": "Class component",
@@ -254,6 +274,26 @@
       }
     ],
     "watchOut": "Don't log or call APIs from `getDerivedStateFromError`. It runs during rendering and should only return new state.",
+    "examples": [
+      {
+        "title": "Whistle first, report later",
+        "scenario": "When a foul happens, the referee **blows the whistle** at once to stop play. **After** the match, they **write it in the report**.",
+        "code": "class Referee extends Component {\n  state = { stopped: false };\n  static getDerivedStateFromError() {\n    return { stopped: true }; // whistle: only change what's shown\n  }\n  componentDidCatch(error) {\n    console.log(\"Match report: \" + error.message); // afterwards: write it down\n  }\n  render() {\n    return this.state.stopped ? <p>Play stopped</p> : this.props.children;\n  }\n}\nfunction Player() { throw new Error(\"foul in minute 12\"); }\nfunction App() { return <Referee><Player /></Referee>; }\n// Logs: Match report: foul in minute 12",
+        "why": "The whistle is `getDerivedStateFromError`: it just returns state so the fallback shows. The report is `componentDidCatch`, which runs after the update and does the logging."
+      },
+      {
+        "title": "The car's warning light",
+        "scenario": "The engine faults: the **dashboard light** comes on showing **what's wrong**, and separately the **garage's log** is sent a record of it.",
+        "code": "class Dashboard extends Component {\n  state = { warning: null };\n  static getDerivedStateFromError(error) {\n    return { warning: error.message }; // the light, with what's wrong\n  }\n  componentDidCatch(error, info) {\n    console.log(\"Garage log:\", error.message); // send the record\n  }\n  render() {\n    if (this.state.warning) return <p>Warning: {this.state.warning}</p>;\n    return this.props.children;\n  }\n}\nfunction Engine() { throw new Error(\"Oil pressure low\"); }\nfunction App() { return <Dashboard><Engine /></Dashboard>; }",
+        "why": "The light is state set by `getDerivedStateFromError`, so it can show `error.message`. The garage log is the side effect, so it belongs in `componentDidCatch`."
+      },
+      {
+        "title": "Board first, texts after",
+        "scenario": "A flight is delayed. First the **departures board** changes to DELAYED. Only **after** it's updated does the airline **send the text messages**.",
+        "code": "const steps = [];\n// Render phase: only decide what the board shows — no side effects\nfunction getDerivedStateFromError(error) {\n  steps.push(\"board: DELAYED\");\n  return { delayed: true };\n}\n// Commit phase: the board is up — side effects are safe now\nfunction componentDidCatch(error) {\n  steps.push(\"texts sent: \" + error.message);\n}\n// What React does when a child throws\nconst error = new Error(\"crew late\");\ngetDerivedStateFromError(error);\nsteps.push(\"screen updated\");\ncomponentDidCatch(error);\nconsole.log(steps.join(\" → \")); // board: DELAYED → screen updated → texts sent: crew late",
+        "why": "The board change is the render-phase method returning state; the texts are the commit-phase side effect. React always runs them in that order."
+      }
+    ],
     "context": [
       {
         "term": "Static method",
@@ -383,6 +423,26 @@
       }
     ],
     "watchOut": "A boundary can't catch its own errors — only errors from components inside it. Put another boundary around it if needed.",
+    "examples": [
+      {
+        "title": "A heater's own cut-out",
+        "scenario": "The house **fuse box** covers wiring inside the walls. A **portable heater** you switch on yourself needs **its own safety cut-out** — the fuse box won't catch that.",
+        "code": "function Heater() {\n  const [msg, setMsg] = useState(\"Heater ready\");\n  function switchOn() {\n    try {\n      throw new Error(\"overheated\");          // error inside a click handler\n    } catch (e) {\n      setMsg(\"Cut-out tripped: \" + e.message); // handled here, by you\n    }\n  }\n  return <p>{msg} <button onClick={switchOn}>Switch on</button></p>;\n}\nfunction App() {\n  // A boundary around Heater would NOT catch the click error\n  return <Heater />;\n}",
+        "why": "The click handler is the heater you switch on. Its error happens outside rendering, so no boundary sees it; `try/catch` plus state is the cut-out."
+      },
+      {
+        "title": "A parcel that fails later",
+        "scenario": "The post office clerk checks your parcel **while you're at the counter**. If delivery fails **two days later**, the counter can't help — the courier must **text you** themselves.",
+        "code": "function Delivery() {\n  const [status, setStatus] = useState(\"Out for delivery…\");\n  useEffect(() => {\n    const later = new Promise((ok, fail) =>\n      setTimeout(() => fail(new Error(\"address not found\")), 1000));\n    later\n      .then(() => setStatus(\"Delivered\"))\n      .catch(e => setStatus(\"Failed: \" + e.message)); // the courier's text\n  }, []);\n  return <p>{status}</p>;\n}\nfunction App() { return <Delivery />; }\n// After 1 second: Failed: address not found",
+        "why": "Rendering is the counter; the rejected Promise is the later failure. A boundary only watches rendering, so the `.catch` puts the error into state itself."
+      },
+      {
+        "title": "A net can't catch itself",
+        "scenario": "A safety net catches falling acrobats — but if **its own ropes snap**, it can't catch itself. You need **another net below** it.",
+        "code": "class Net extends Component {\n  state = { caught: false };\n  static getDerivedStateFromError() { return { caught: true }; }\n  render() {\n    const name = this.props.name.toUpperCase(); // the net's OWN ropes: crashes with no name\n    return this.state.caught ? <p>{name} caught it</p> : this.props.children;\n  }\n}\nfunction App() {\n  return (\n    <Net name=\"lower net\">                 {/* the net below */}\n      <Net><p>Acrobat swinging</p></Net>  {/* no name → this Net itself crashes */}\n    </Net>\n  );\n}",
+        "why": "The inner `Net` throws in its own `render`, so it can't catch that error. It goes up to the outer `Net`, the net below, which shows its fallback."
+      }
+    ],
     "context": [
       {
         "term": "`try` / `catch`",

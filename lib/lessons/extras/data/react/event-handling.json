@@ -128,6 +128,26 @@
         "explain": "The synthetic event exposes the real element as `e.target`, so you use the same properties as in plain JavaScript: `checked` for checkboxes, `value` for text inputs."
       }
     ],
+    "examples": [
+      {
+        "title": "A universal travel adapter",
+        "scenario": "Every country has different sockets. A **travel adapter** gives your charger the **same plug shape everywhere**, so the charger never has to care where you are.",
+        "code": "function App() {\n  const [info, setInfo] = useState(\"Not plugged in yet\");\n\n  // e = React's adapter: the same shape in Chrome, Safari and Firefox\n  function handleClick(e) {\n    setInfo(\"Got a \" + e.type + \" on the \" + e.target.textContent + \" button\");\n  }\n\n  return (<>\n    <button onClick={handleClick}>Charge</button>\n    <p>{info}</p>\n  </>);\n}\n// Click → Got a click on the Charge button",
+        "why": "The adapter is React's `SyntheticEvent`. `handleClick` reads `e.type` and `e.target` the same way in every browser, just as the charger fits every socket."
+      },
+      {
+        "title": "The concierge's request card",
+        "scenario": "Hotel guests ask in many languages, but the concierge always fills in the **same request card** — so staff always know where to find **what was asked for**.",
+        "code": "function App() {\n  const [drink, setDrink] = useState(\"nothing yet\");\n  return (<>\n    {/* Whatever the browser, e.target.value is where the request is */}\n    <select onChange={e => setDrink(e.target.value)} defaultValue=\"\">\n      <option value=\"\" disabled>Room service drink…</option>\n      <option>Tea</option>\n      <option>Orange juice</option>\n    </select>\n    <p>Request card: {drink}</p>\n  </>);\n}",
+        "why": "The request card is the event object. Staff (your handler) always read `e.target.value`, whichever browser the request came from."
+      },
+      {
+        "title": "The doorbell camera snapshot",
+        "scenario": "When someone rings, the doorbell app **automatically hands you a snapshot** of who's there. You don't ask for it — it arrives **with the ring**.",
+        "code": "function App() {\n  const [last, setLast] = useState(\"nobody yet\");\n\n  // React passes the event in automatically — the snapshot of what happened\n  function handleKeyDown(e) {\n    setLast(e.key);\n  }\n\n  return (<>\n    <input onKeyDown={handleKeyDown} placeholder=\"Press any key here\" />\n    <p>Last key pressed: {last}</p>\n  </>);\n}",
+        "why": "The ring is the key press, the snapshot is `e`. React calls `handleKeyDown` with it, so `e.key` tells you exactly which key was pressed."
+      }
+    ],
     "context": [
       {
         "term": "Native event",
@@ -248,6 +268,26 @@
       }
     ],
     "watchOut": "`preventDefault()` only stops the browser's own reaction. Your handler still runs, and the event still bubbles up to parents.",
+    "examples": [
+      {
+        "title": "Checking the order first",
+        "scenario": "By default, the waiter takes your order **straight to the kitchen**. You say \"**wait** — let me read it back first\", and handle it yourself.",
+        "code": "function App() {\n  const [dish, setDish] = useState(\"\");\n  const [status, setStatus] = useState(\"\");\n\n  function handleSubmit(e) {\n    e.preventDefault(); // \"wait\": no page reload, nothing sent off\n    setStatus(\"You ordered: \" + dish + \". Correct?\"); // your own handling\n  }\n\n  return (\n    <form onSubmit={handleSubmit}>\n      <input value={dish} onChange={e => setDish(e.target.value)} placeholder=\"Dish\" />\n      <button>Order</button> <p>{status}</p>\n    </form>\n  );\n}",
+        "why": "Taking it to the kitchen is the browser's default submit, which reloads the page. `e.preventDefault()` says \"wait\", so your own code reads the order back."
+      },
+      {
+        "title": "The guide brings the catalogue",
+        "scenario": "A museum sign **points to the gift shop**: normally you'd walk there. On the tour, the guide says \"**stay here**\" and **brings the catalogue to you**.",
+        "code": "function App() {\n  const [view, setView] = useState(\"Gallery\");\n\n  function handleClick(e) {\n    e.preventDefault();  // \"stay here\": the browser doesn't leave the page\n    setView(\"Gift shop catalogue\"); // shown right here instead\n  }\n\n  return (<>\n    <a href=\"/gift-shop\" onClick={handleClick}>To the gift shop</a>\n    <p>Now showing: {view}</p>\n  </>);\n}",
+        "why": "The sign is the link's `href`; walking there is the browser's navigation. `preventDefault()` keeps you on the page, and your code shows the catalogue instead."
+      },
+      {
+        "title": "Reserving a café table",
+        "scenario": "Sitting at a café table normally gets you the **standard menu**. Put a **Reserved card** on it and the waiter **skips that routine** — the table is handled your way.",
+        "code": "function App() {\n  const [reserved, setReserved] = useState(false);\n\n  // Right-click normally opens the browser's standard menu\n  function handleContextMenu(e) {\n    e.preventDefault();          // skip the standard menu\n    setReserved(r => !r);        // do your own thing instead\n  }\n\n  return (\n    <p onContextMenu={handleContextMenu} style={{ padding: 16, background: \"#eee\" }}>\n      Table 6 {reserved ? \"— RESERVED\" : \"(right-click to reserve)\"}\n    </p>\n  );\n}",
+        "why": "The standard menu is the browser's right-click menu. `preventDefault()` cancels only that; your handler still runs and toggles the Reserved card."
+      }
+    ],
     "context": [
       {
         "term": "Default behaviour",
@@ -370,6 +410,26 @@
         "hint": "The button's click bubbles into the content, which stops it. Who's left to call `onClose`?",
         "solution": "function Modal() {\n  const ref = useRef(null);\n  const onClose = () => console.log(\"modal closed\");\n  useEffect(() => ref.current.click(), []);\n  return <div onClick={onClose}>\n    <div onClick={e => e.stopPropagation()}>\n      <button ref={ref} onClick={onClose}>Close</button>\n    </div>\n  </div>;\n}",
         "explain": "The button's own handler runs first, then the click bubbles to the content, where `stopPropagation()` ends it. So anything inside the content that should close the modal needs its own handler."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A complaint goes up the chain",
+        "scenario": "A guest complains in their **room**. The **front desk** hears about it, then the **manager** — the message travels **upward**, one level at a time.",
+        "code": "function App() {\n  const [heard, setHeard] = useState([]);\n  const hear = who => setHeard(h => [...h, who]);\n  return (\n    <div onClick={() => hear(\"manager\")} style={{ padding: 12, background: \"#ddd\" }}>\n      <div onClick={() => hear(\"front desk\")} style={{ padding: 12, background: \"#eee\" }}>\n        <button onClick={() => hear(\"room\")}>Complain</button>\n      </div>\n      <p>Heard by: {heard.join(\" → \")}</p>\n    </div>\n  );\n}\n// Click → Heard by: room → front desk → manager",
+        "why": "The click starts on the button (the room) and bubbles up through each parent `div`, so all three `onClick` handlers run, innermost first."
+      },
+      {
+        "title": "One concierge for every bell",
+        "scenario": "Instead of a butler for every room, **one concierge** at the end of the corridor hears **any room's bell** and checks **which room** rang.",
+        "code": "function App() {\n  const [rang, setRang] = useState(\"none\");\n\n  // One handler on the corridor (the list), not one per room\n  function handleBell(e) {\n    if (e.target.dataset.room) setRang(e.target.dataset.room);\n  }\n\n  return (<>\n    <ul onClick={handleBell}>\n      {[101, 102, 103].map(n => <li key={n}><button data-room={n}>Ring {n}</button></li>)}\n    </ul>\n    <p>Room that rang: {rang}</p>\n  </>);\n}",
+        "why": "The concierge is the single `onClick` on the `ul`. Every button's click bubbles up to it, and `e.target` says which room rang — event delegation."
+      },
+      {
+        "title": "Handled at the front desk",
+        "scenario": "Asking for **extra towels** is dealt with at the **front desk**. It's **not passed up** to the manager — no need to bother them.",
+        "code": "function App() {\n  const [heard, setHeard] = useState([]);\n  const hear = who => setHeard(h => [...h, who]);\n  return (\n    <div onClick={() => hear(\"manager\")} style={{ padding: 12, background: \"#ddd\" }}>\n      <div onClick={e => { hear(\"front desk\"); e.stopPropagation(); }}> {/* stops here */}\n        <button onClick={() => hear(\"room\")}>Ask for towels</button>\n      </div>\n      <p>Heard by: {heard.join(\" → \")}</p>\n    </div>\n  );\n}\n// Click → Heard by: room → front desk (the manager never hears it)",
+        "why": "The front desk's handler calls `e.stopPropagation()`, so the click stops bubbling there and the outer `div` (the manager) never runs its handler."
       }
     ],
     "context": [
@@ -499,6 +559,26 @@
         "explain": "Setting state to the same object reference is treated as \"no change\", so React skips the re-render. Copy it with `{ ...user, name: \"Ana\" }` to get a new object."
       }
     ],
+    "examples": [
+      {
+        "title": "The porch light switch",
+        "scenario": "Each press of the **porch switch** flips the light: off to on, on to off. The bulb shows **the new state** right after you press.",
+        "code": "function App() {\n  const [on, setOn] = useState(false);\n  return (<>\n    {/* the press calls the setter → React re-renders with the new value */}\n    <button onClick={() => setOn(prev => !prev)}>Porch switch</button>\n    <p>Porch light: {on ? \"ON\" : \"off\"}</p>\n  </>);\n}",
+        "why": "The press is the click handler, flipping is `setOn(prev => !prev)`. Calling the setter makes React re-render, so the bulb (`<p>`) shows the new value."
+      },
+      {
+        "title": "One trip to the kitchen",
+        "scenario": "A waiter takes **the whole table's order** — starter, main, drink — and walks to the kitchen **once**, not once per dish.",
+        "code": "function App() {\n  const [starter, setStarter] = useState(\"-\");\n  const [main, setMain] = useState(\"-\");\n  const [drink, setDrink] = useState(\"-\");\n  console.log(\"Kitchen gets a ticket\"); // = one render\n\n  function takeOrder() {\n    setStarter(\"soup\");  // batched\n    setMain(\"risotto\");  // batched\n    setDrink(\"water\");   // batched — one trip after the handler ends\n  }\n  return <p>{starter} / {main} / {drink} <button onClick={takeOrder}>Order</button></p>;\n}\n// Each click logs \"Kitchen gets a ticket\" once, not three times",
+        "why": "The three dishes are three state updates in one handler. React batches them, so there's a single re-render (one trip) after `takeOrder` finishes."
+      },
+      {
+        "title": "The late post round",
+        "scenario": "Even on a **late round**, the postman drops **all the street's letters** in each box before knocking **once** on your door.",
+        "code": "function App() {\n  const [letters, setLetters] = useState(0);\n  const [parcels, setParcels] = useState(0);\n  console.log(\"Knock (render)\");\n\n  function lateRound() {\n    setTimeout(() => {\n      setLetters(l => l + 2); // still batched in React 18,\n      setParcels(p => p + 1); // even inside a timer\n    }, 500);\n  }\n  return <p>{letters} letters, {parcels} parcels <button onClick={lateRound}>Late round</button></p>;\n}\n// Each click logs one \"Knock (render)\", half a second later",
+        "why": "The late round is the `setTimeout`. Since React 18, updates there are batched too, so both counts change in one re-render — one knock."
+      }
+    ],
     "context": [
       {
         "term": "Updater function (`prev => !prev`)",
@@ -621,6 +701,26 @@
       }
     ],
     "watchOut": "No error at first: `handleClick()` runs during every render, and the button gets `undefined`, so clicking does nothing.",
+    "examples": [
+      {
+        "title": "The TV decides, the remote sends",
+        "scenario": "A remote's **channel-up button** doesn't know what channel comes next. It just **tells the TV** \"up\" — the TV decides and **remembers** the channel.",
+        "code": "// The button only reports the press\nfunction RemoteButton({ onPress, label }) {\n  return <button onClick={onPress}>{label}</button>;\n}\n\nfunction App() {\n  const [channel, setChannel] = useState(1); // the TV's memory\n  function handleChannelUp() { setChannel(c => c + 1); } // the TV's logic\n\n  return (<>\n    <p>Channel {channel}</p>\n    <RemoteButton label=\"CH +\" onPress={handleChannelUp} />\n  </>);\n}",
+        "why": "`RemoteButton` is the remote, `App` the TV. The TV passes `handleChannelUp` down as the `onPress` prop, so the logic stays in the parent."
+      },
+      {
+        "title": "Note for later, or shout now",
+        "scenario": "Hand the waiter a **note to deliver when asked**, and it happens when asked. **Shout your order** the moment you sit down, and the waiter is left holding **nothing**.",
+        "code": "function App() {\n  function callWaiter() {\n    console.log(\"Waiter called\");\n    return undefined; // nothing left to hand over\n  }\n  return (<>\n    {/* A note: runs only when clicked */}\n    <button onClick={callWaiter}>Call (right)</button>\n    {/* Shouted now: runs during render, the button gets undefined */}\n    <button onClick={callWaiter()}>Call (wrong)</button>\n  </>);\n}\n// On load: \"Waiter called\" (from the wrong one). Clicking \"wrong\" does nothing.",
+        "why": "`onClick={callWaiter}` hands over the note (a function reference). `callWaiter()` shouts now, during render, and passes its result, `undefined`, to `onClick`."
+      },
+      {
+        "title": "Snack machine buttons",
+        "scenario": "Each **snack button** on a vending machine just says **which snack** was chosen. The **machine** decides what happens next — drop it and show the price.",
+        "code": "function SnackButton({ snack, onChoose }) {\n  // Reports WHICH snack — the arrow waits for the click\n  return <button onClick={() => onChoose(snack)}>{snack}</button>;\n}\n\nfunction App() {\n  const [chosen, setChosen] = useState(\"nothing\");\n  return (<>\n    {[\"Crisps\", \"Chocolate\", \"Apple\"].map(s =>\n      <SnackButton key={s} snack={s} onChoose={setChosen} />)}\n    <p>Machine drops: {chosen}</p>\n  </>);\n}",
+        "why": "`onChoose` is the machine's handler, named with `on`. The button wraps it in an arrow so it runs on click, passing up which snack was picked."
+      }
+    ],
     "context": [
       {
         "term": "Function reference vs function call",
@@ -737,6 +837,26 @@
       }
     ],
     "watchOut": "For uncontrolled inputs use `defaultValue`. Using `value` without `onChange` freezes the box so the user can't type.",
+    "examples": [
+      {
+        "title": "The suggestion box",
+        "scenario": "Staff drop **slips into a suggestion box**. Nobody tracks each slip as it's written — the manager just **opens the box** at the end of the day.",
+        "code": "function App() {\n  const box = useRef(null);\n  const [read, setRead] = useState(\"\");\n\n  function openBox(e) {\n    e.preventDefault();\n    setRead(box.current.value); // read the slip only now\n  }\n\n  return (\n    <form onSubmit={openBox}>\n      <input ref={box} defaultValue=\"More coffee, please\" /> {/* the browser holds it */}\n      <button>Open the box</button> <p>{read}</p>\n    </form>\n  );\n}",
+        "why": "The box is an uncontrolled input: the browser keeps the text and `defaultValue` only fills it once. You read it through the ref when the form is sent."
+      },
+      {
+        "title": "The name tag printer",
+        "scenario": "A conference **name tag printer** shows your name **in capitals as you type** — it decides how every letter appears.",
+        "code": "function App() {\n  const [tag, setTag] = useState(\"\");\n  return (<>\n    <input\n      value={tag}                                         // the printer decides what shows\n      onChange={e => setTag(e.target.value.toUpperCase())} // every key goes through it\n      placeholder=\"Your name\"\n    />\n    <p>Tag preview: {tag || \"…\"}</p>\n  </>);\n}",
+        "why": "The printer is React state: `value={tag}` drives the input and `onChange` runs on every key, so you can reformat each letter — a controlled input."
+      },
+      {
+        "title": "Behind the display glass",
+        "scenario": "In a **shop display window** you can see the item but **can't reach in** to change it. A **sample on the counter** you can pick up and use.",
+        "code": "function App() {\n  return (<>\n    {/* Behind glass: value with no onChange → read-only (React warns) */}\n    <input value=\"Display model\" />\n\n    {/* Sample on the counter: defaultValue, then it's yours to edit */}\n    <input defaultValue=\"Try me\" />\n  </>);\n}",
+        "why": "The display glass is `value` with no `onChange`: React keeps forcing that text, so typing does nothing. `defaultValue` just sets the starting text."
+      }
+    ],
     "context": [
       {
         "term": "Ref (`useRef`)",

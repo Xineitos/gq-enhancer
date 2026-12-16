@@ -135,6 +135,26 @@
         "explain": "`this` isn't fixed where a method is written; it's the object before the dot at call time. `ben.hi()` runs the same function with `this` = `ben`."
       }
     ],
+    "examples": [
+      {
+        "title": "Whose basket is at the till",
+        "scenario": "The cashier always says the same line: \"**your** total is...\". Who \"your\" means depends on **whose basket is at the till** right now, not on who wrote the line.",
+        "code": "// One line for the cashier; \"this\" = whoever is at the till\nfunction readTotal() {\n  return `${this.name}, your total is ${this.total}`;\n}\n\nconst ana = { name: \"Ana\", total: 12, readTotal };\nconst ben = { name: \"Ben\", total: 30, readTotal };\n\nconsole.log(ana.readTotal());   // Ana, your total is 12\nconsole.log(ben.readTotal());   // Ben, your total is 30",
+        "why": "`readTotal` is the cashier's line. The object left of the dot (`ana` or `ben`) is the basket at the till, so it becomes `this` for that call."
+      },
+      {
+        "title": "A note with no sender",
+        "scenario": "A note says \"call **me** back\". On the desk of the person who wrote it, that's clear. **Found on the floor**, with nobody attached, \"me\" means **no one**.",
+        "code": "\"use strict\";\nconst note = {\n  sender: \"Priya\",\n  callMeBack() { return `Call ${this.sender} back`; },\n};\nconsole.log(note.callMeBack());   // Call Priya back\n\n// Picked up off the floor: no object in front of the call\nconst found = note.callMeBack;\ntry { found(); }\ncatch (e) { console.log(e.name); }   // TypeError (this is undefined)",
+        "why": "Called as `note.callMeBack()`, `this` is `note`. Copied into `found` and called plainly, there's no object in front, so in strict mode `this` is `undefined`."
+      },
+      {
+        "title": "Filling in a new passport",
+        "scenario": "At the passport office, the clerk takes a **blank new passport** and fills it in: \"write the name in **this** passport\". \"This\" is the fresh one being made.",
+        "code": "function Passport(name, country) {\n  // \"this\" = the blank passport being filled in\n  this.name = name;\n  this.country = country;\n}\n\n// new: hand over a blank passport, fill it in, give it back\nconst leo = new Passport(\"Leo\", \"Spain\");\nconsole.log(leo);   // Passport { name: \"Leo\", country: \"Spain\" }",
+        "why": "`new` creates the blank passport and makes it `this` inside `Passport`, so each assignment fills in that new object, which is then returned."
+      }
+    ],
     "context": [
       {
         "term": "The \"left of the dot\" rule",
@@ -262,6 +282,26 @@
       }
     ],
     "watchOut": "`bind` doesn't run anything — `fn.bind(obj)` on its own does nothing until you call the function it gives back.",
+    "examples": [
+      {
+        "title": "Reading the welcome script",
+        "scenario": "A hotel has one welcome script. The receptionist reads it **right now** for the guest at the desk, saying the **room and floor** out loud one after the other.",
+        "code": "function welcome(room, floor) {\n  return `Welcome, ${this.name}: room ${room}, floor ${floor}`;\n}\n\nconst guest = { name: \"Ana\" };\n\n// Read the script now, for this guest, details one by one\nconsole.log(welcome.call(guest, 12, 3));\n// Welcome, Ana: room 12, floor 3",
+        "why": "`call` runs `welcome` straight away. Its first argument, `guest`, is who `this` means; the room and floor follow as separate arguments."
+      },
+      {
+        "title": "The booking slip",
+        "scenario": "This time the guest's details arrive on a **printed booking slip**: a list with the room and floor. The receptionist reads the same script **straight from the slip**.",
+        "code": "function welcome(room, floor) {\n  return `Welcome, ${this.name}: room ${room}, floor ${floor}`;\n}\n\nconst guest = { name: \"Ben\" };\nconst slip = [7, 1];   // [room, floor]\n\n// Same script, read now, details taken from the slip (an array)\nconsole.log(welcome.apply(guest, slip));\n// Welcome, Ben: room 7, floor 1",
+        "why": "`apply` also runs the function immediately with `guest` as `this`, but takes the arguments as one array: the slip."
+      },
+      {
+        "title": "Recording a voicemail greeting",
+        "scenario": "You **record** your voicemail greeting once, in your own name. It doesn't play now; it plays **later**, whenever someone calls, and nobody can swap their name into it.",
+        "code": "function greeting() {\n  return `Hi, you've reached ${this.name}.`;\n}\n\n// Record it now in Mia's name; nothing plays yet\nconst miasVoicemail = greeting.bind({ name: \"Mia\" });\n\nconsole.log(miasVoicemail());                     // Hi, you've reached Mia.\n// Someone else can't swap their name in\nconsole.log(miasVoicemail.call({ name: \"Tom\" })); // Hi, you've reached Mia.",
+        "why": "`bind` records the greeting: it returns a new function with `this` fixed to Mia, runs only when called, and even `call` can't change it."
+      }
+    ],
     "context": [
       {
         "term": "`thisArg`",
@@ -376,6 +416,26 @@
         "hint": "`call` sets `this`, but only for functions that have their own `this`. Arrow functions don't.",
         "solution": "const describe = function () { return `Total: ${this.total}`; };\nconst order = { total: 20 };\nconsole.log(describe.call(order));",
         "explain": "An arrow function's `this` is locked to where it was written; `call`, `apply` and `bind` can't change it. A regular `function` takes `this` from `call`."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A teacher's roll call",
+        "scenario": "A teacher asks each pupil to say \"I'm in **Ms Reed's** class\". The pupils use the **teacher's** name, the one who asked, not their own.",
+        "code": "const teacher = {\n  name: \"Ms Reed\",\n  pupils: [\"Zara\", \"Omar\"],\n  rollCall() {\n    // The arrow uses the \"this\" of rollCall: the teacher who asked\n    return this.pupils.map(p => `${p} is in ${this.name}'s class`);\n  },\n};\n\nconsole.log(teacher.rollCall());\n// [ \"Zara is in Ms Reed's class\", \"Omar is in Ms Reed's class\" ]",
+        "why": "The arrow passed to `map` has no `this` of its own, so it uses `rollCall`'s `this`: the teacher. Each pupil's line names the teacher's class."
+      },
+      {
+        "title": "An oven timer",
+        "scenario": "You set the oven timer for the lasagne and walk away. When it beeps later, it still knows **which dish** it was set for: \"the **lasagne** is ready\".",
+        "code": "const oven = {\n  dish: \"lasagne\",\n  startTimer() {\n    // The arrow remembers the oven that set the timer\n    setTimeout(() => console.log(`The ${this.dish} is ready`), 10);\n  },\n};\n\noven.startTimer();\n// (a moment later) The lasagne is ready",
+        "why": "The callback runs later, but as an arrow it keeps `startTimer`'s `this`, the oven. A regular `function` here would lose it."
+      },
+      {
+        "title": "A photo of a room",
+        "scenario": "A **photo** shows the room where it was taken. Hang it in another house and it still shows the **old room**, not the new one.",
+        "code": "\"use strict\";\nconst counter = {\n  total: 5,\n  // The arrow was \"taken\" outside the object: its this is the outer one\n  totalArrow: () => this?.total,\n  totalRegular() { return this.total; },\n};\n\nconsole.log(counter.totalArrow());               // undefined\nconsole.log(counter.totalArrow.call(counter));   // undefined (can't rehang it)\nconsole.log(counter.totalRegular());             // 5",
+        "why": "The arrow's `this` was fixed where it was written, outside `counter`, and even `call` can't move it. As an object method, use a regular function."
       }
     ],
     "context": [
@@ -504,6 +564,26 @@
         "explain": "A field holding a regular function behaves like a method: called as `handler()`, `this` is `undefined`. An arrow class field captures the instance as `this` when it's created."
       }
     ],
+    "examples": [
+      {
+        "title": "A note for the pet sitter",
+        "scenario": "You leave the pet sitter a note: \"feed **my** cat\". Handed over on its own, the sitter doesn't know **whose** cat. Writing \"feed **Ana's** cat\" fixes it.",
+        "code": "class Owner {\n  cat = \"Tom\";\n  feedCat() { return `Feeding ${this.cat}`; }\n}\nconst ana = new Owner();\n// The sitter just runs whatever job is handed over\nconst sitter = { doJob(job) { return job(); } };\n\ntry { sitter.doJob(ana.feedCat); }               // \"my cat\": whose?\ncatch (e) { console.log(e.name); }               // TypeError\n\n// Wrap it so the job says whose cat\nconsole.log(sitter.doJob(() => ana.feedCat()));  // Feeding Tom",
+        "why": "Passing `ana.feedCat` hands over the method without `ana`, so `this` is `undefined` when the sitter calls it. The arrow wrapper calls it on `ana`."
+      },
+      {
+        "title": "A pre-addressed return label",
+        "scenario": "A shop prints its **return label** once, when it sets up. Whoever posts the parcel, whichever courier carries it, it still goes **back to that shop**.",
+        "code": "class Shop {\n  name = \"Corner Books\";\n  constructor() {\n    // Printed once, when the shop is set up\n    this.returnLabel = this.returnLabel.bind(this);\n  }\n  returnLabel() { return `Return to ${this.name}`; }\n}\n\nconst shop = new Shop();\nconst courier = { deliver(label) { return label(); } };\nconsole.log(courier.deliver(shop.returnLabel));   // Return to Corner Books",
+        "why": "Binding in the constructor prints the label: the instance's `returnLabel` has `this` fixed to the shop, so handing it to the courier doesn't lose it."
+      },
+      {
+        "title": "Name badges sewn in",
+        "scenario": "Each new waiter gets a uniform with **their own name sewn in**. Whoever reads the badge out, over the speaker or at the table, it names that waiter.",
+        "code": "class Waiter {\n  constructor(name) { this.name = name; }\n  // Sewn in for each waiter when they're created\n  introduce = () => `I'm ${this.name}, your waiter`;\n}\n\nconst kim = new Waiter(\"Kim\");\nconst speaker = { announce(line) { return line(); } };\nconsole.log(speaker.announce(kim.introduce));   // I'm Kim, your waiter\n\n// Each waiter has their own sewn-in badge\nconsole.log(kim.introduce === new Waiter(\"Jo\").introduce);   // false",
+        "why": "An arrow class field is created per instance with `this` fixed to it, like a badge sewn into each uniform. It survives being passed around."
+      }
+    ],
     "context": [
       {
         "term": "DOM",
@@ -630,6 +710,26 @@
       }
     ],
     "watchOut": "At the top level of an ES module file, `this` is `undefined`, not the global object.",
+    "examples": [
+      {
+        "title": "A coupon torn off",
+        "scenario": "A flyer says \"10% off at **this store**\" next to the store's name. **Tear the coupon off** and \"this store\" no longer says which store.",
+        "code": "class Flyer {\n  store = \"Greenmart\";\n  coupon() { return `10% off at ${this.store}`; }\n}\nconst flyer = new Flyer();\nconsole.log(flyer.coupon());   // 10% off at Greenmart\n\n// Torn off the flyer: the coupon no longer knows its store\nconst { coupon } = flyer;\ntry { coupon(); }\ncatch (e) { console.log(e.name); }   // TypeError",
+        "why": "Destructuring copies `coupon` out of `flyer` without its object. Called alone, `this` is `undefined` (classes are strict), so reading `this.store` throws."
+      },
+      {
+        "title": "A stand-in announcer",
+        "scenario": "A captain asks a **stand-in from another club** to read the line-up: \"Ana plays for **our** team\". The stand-in doesn't know which team \"our\" means.",
+        "code": "class Team {\n  name = \"Blue\";\n  players = [\"Ana\", \"Ben\"];\n  lineUpStandIn() {\n    // A regular inner function gets its own \"this\", not the team\n    return this.players.map(function (p) { return `${p} plays for ${this?.name}`; });\n  }\n  lineUp() {\n    return this.players.map(p => `${p} plays for ${this.name}`);\n  }\n}\nconst blue = new Team();\nconsole.log(blue.lineUpStandIn());   // [ \"Ana plays for undefined\", \"Ben plays for undefined\" ]\nconsole.log(blue.lineUp());          // [ \"Ana plays for Blue\", \"Ben plays for Blue\" ]",
+        "why": "The inner `function` is the stand-in: it has its own `this` (`undefined` here), not the team. The arrow in `lineUp` uses the method's `this`, so the team is named."
+      },
+      {
+        "title": "Printing a new gym card",
+        "scenario": "The gym's desk registers your **membership card**. If you print a **new card** every visit, you can't cancel with it: it's a different card. Keep **one card** for both.",
+        "code": "const register = new Set();   // the gym desk's register of cards\nconst member = { name: \"Ana\", checkIn() { return `${this.name} in`; } };\n\nregister.add(member.checkIn.bind(member));      // card printed at sign-up\nregister.delete(member.checkIn.bind(member));   // a NEW card: no match\nconsole.log(register.size);                     // 1 (still registered)\nconsole.log(member.checkIn.bind(member) === member.checkIn.bind(member));   // false\n\n// Keep one card and use it to register and to cancel\nconst card = member.checkIn.bind(member);\nregister.add(card);\nregister.delete(card);\nconsole.log(register.size);                     // 1 (only the lost first card)",
+        "why": "Each `bind` makes a new function, like printing a new card, so `delete` (or `removeEventListener`) can't find the first. Keep one bound function and reuse it."
+      }
+    ],
     "context": [
       {
         "term": "Detached method",

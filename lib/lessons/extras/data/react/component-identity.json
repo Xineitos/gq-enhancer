@@ -139,6 +139,26 @@
         "explain": "The type is the exact component reference. `memo(Light)` is a different reference from `Light`, so swapping between them remounts. Use one type and change only the prop."
       }
     ],
+    "examples": [
+      {
+        "title": "Dressing the shop window",
+        "scenario": "A shop window has one **spot**. Change the mannequin's **outfit** and it's the same mannequin, still in its pose. Swap the mannequin for a **sofa**, and the mannequin is carried out and the sofa built from scratch.",
+        "code": "function Mannequin({ outfit }) {\n  const [poses, setPoses] = useState(0); // the mannequin's own memory\n  return <p>Mannequin in {outfit}, posed {poses} times <button onClick={() => setPoses(p => p + 1)}>Pose</button></p>;\n}\nfunction Sofa() { return <p>A sofa display</p>; }\n\nfunction App() {\n  const [display, setDisplay] = useState(\"a coat\");\n  return (<>\n    {[\"a coat\", \"a T-shirt\", \"sofa\"].map(d => <button key={d} onClick={() => setDisplay(d)}>{d}</button>)}\n    {/* Same spot: coat ↔ T-shirt keeps the mannequin (and its poses); sofa replaces it */}\n    {display === \"sofa\" ? <Sofa /> : <Mannequin outfit={display} />}\n  </>);\n}",
+        "why": "The window spot is the tree position. Coat ↔ T-shirt is the same type with new props, so poses survive; `Sofa` is a different type, so `Mannequin` is removed, then rebuilt at 0."
+      },
+      {
+        "title": "Day desk, night guard",
+        "scenario": "The front desk has a **day receptionist** and a **night guard**. At shift change, the guard doesn't inherit the receptionist's scribbled notes — **a different person** sits down with a blank pad.",
+        "code": "function Receptionist() {\n  const [notes, setNotes] = useState(\"\");\n  return <input value={notes} onChange={e => setNotes(e.target.value)} placeholder=\"Receptionist's notes\" />;\n}\nfunction NightGuard() {\n  const [notes, setNotes] = useState(\"\");\n  return <input value={notes} onChange={e => setNotes(e.target.value)} placeholder=\"Guard's notes\" />;\n}\nfunction App() {\n  const [night, setNight] = useState(false);\n  return (<>\n    <button onClick={() => setNight(n => !n)}>Change shift</button>\n    {/* Different person at the desk = different type → fresh, empty notes */}\n    {night ? <NightGuard /> : <Receptionist />}\n  </>);\n}",
+        "why": "The desk is one position; the receptionist and guard are two component types. Swapping them unmounts one and mounts the other, so any typed notes are gone when you switch back."
+      },
+      {
+        "title": "Checking a cloakroom hook",
+        "scenario": "At **hook 5** the attendant looks at what's hanging there. **Same coat** back? She just adds the scarf. A **different coat**? She takes the old one down and hangs the new one.",
+        "code": "function Counter() {}\nfunction Login() {}\n\n// What React does at one spot (hook 5): compare the type\nfunction atHook5(before, after) {\n  return before.type === after.type\n    ? \"same coat: just update it\"          // keep it, apply new props\n    : \"different coat: take down, hang new\"; // unmount + mount\n}\n\nconsole.log(atHook5({ type: Counter, props: { color: \"red\" } }, { type: Counter, props: { color: \"blue\" } }));\n// same coat: just update it\nconsole.log(atHook5({ type: Login }, { type: Counter }));\n// different coat: take down, hang new",
+        "why": "Each JSX element is an object with a `type`. At the same spot, React compares `type` only: same function means update with new props; a different one means remove and rebuild."
+      }
+    ],
     "context": [
       {
         "term": "Component tree",
@@ -271,6 +291,26 @@
       }
     ],
     "watchOut": "Nothing warns you. The inner component quietly loses its state, typed text and open menus every time the parent re-renders.",
+    "examples": [
+      {
+        "title": "A new barista every time",
+        "scenario": "Imagine a café that **hires a new barista** every time the menu board is redrawn. You told the last one your **usual order** — the new one has never met you.",
+        "code": "function App() {\n  const [menu, setMenu] = useState(1);\n\n  // BAD: a brand-new Barista is \"hired\" on every App render\n  function Barista() {\n    const [usual, setUsual] = useState(\"\");\n    return <input value={usual} onChange={e => setUsual(e.target.value)} placeholder=\"Your usual order\" />;\n  }\n\n  return (<>\n    <button onClick={() => setMenu(m => m + 1)}>Redraw menu ({menu})</button>\n    <Barista /> {/* type in your order, redraw the menu: it's forgotten */}\n  </>);\n}",
+        "why": "Each App render creates a new `Barista` function, so React sees a new type and remounts it. Your typed order (its state) is wiped every time the menu redraws."
+      },
+      {
+        "title": "The barista who stays",
+        "scenario": "A good café keeps **the same barista** all day. The menu board changes, but she's still behind the counter and still **remembers your usual**.",
+        "code": "// GOOD: the barista is hired once, outside the café's redraws\nfunction Barista() {\n  const [usual, setUsual] = useState(\"\");\n  return <input value={usual} onChange={e => setUsual(e.target.value)} placeholder=\"Your usual order\" />;\n}\n\nfunction App() {\n  const [menu, setMenu] = useState(1);\n  return (<>\n    <button onClick={() => setMenu(m => m + 1)}>Redraw menu ({menu})</button>\n    <Barista /> {/* same barista every redraw: your order stays */}\n  </>);\n}",
+        "why": "`Barista` is defined at the top of the file, so it's the same function on every App render. Same type, same spot: React keeps it and its state."
+      },
+      {
+        "title": "A new lock every visit",
+        "scenario": "If your landlord **fits a brand-new lock** every time you visit, yesterday's key never fits — even though the locks look identical. A **lock fitted once** keeps matching your key.",
+        "code": "function visitFlat() {\n  function Lock() {} // a brand-new lock fitted on every visit\n  return Lock;\n}\nconsole.log(visitFlat() === visitFlat()); // false — looks the same, isn't the same\n\nfunction SteadyLock() {} // fitted once, at the top of the file\nfunction visitHome() {\n  return SteadyLock;\n}\nconsole.log(visitHome() === visitHome()); // true — React would keep this one",
+        "why": "`visitFlat` is a render and `Lock` an inner component: each call makes a new function, so `===` fails and React sees a new type. `SteadyLock` is defined once, so it matches."
+      }
+    ],
     "context": [
       {
         "term": "New function on every call",
@@ -394,6 +434,26 @@
       }
     ],
     "watchOut": "Two separate JSX lines aren't two components. If type and spot match, React treats them as one and keeps its state.",
+    "examples": [
+      {
+        "title": "One till, two shifts",
+        "scenario": "The shop has **one till in one spot**. The morning cashier leaves and the evening cashier swaps the **name sign** on it — but the money counted so far is **still in the drawer**.",
+        "code": "function Till({ cashier }) {\n  const [sales, setSales] = useState(0); // the drawer's count\n  return <p>{cashier}'s till: {sales} sales <button onClick={() => setSales(s => s + 1)}>Sell</button></p>;\n}\n\nfunction App() {\n  const [evening, setEvening] = useState(false);\n  return (<>\n    <button onClick={() => setEvening(e => !e)}>Change shift</button>\n    {/* Two JSX lines, but the same type in the same spot = one till */}\n    {evening ? <Till cashier=\"Evening\" /> : <Till cashier=\"Morning\" />}\n  </>);\n}",
+        "why": "The till is a `Till` at one spot. Switching shifts only changes the `cashier` prop, so `sales` (its state) carries over — React treats both lines as the same component."
+      },
+      {
+        "title": "Flipping the notebook label",
+        "scenario": "You have one school notepad and just flip its **cover label** from Maths to English. Open it and your **Maths notes are still on the page** — it was never a new notebook.",
+        "code": "function Notebook({ subject }) {\n  const [text, setText] = useState(\"\");\n  return <textarea value={text} onChange={e => setText(e.target.value)} placeholder={subject + \" notes\"} />;\n}\n\nfunction App() {\n  const [subject, setSubject] = useState(\"Maths\");\n  return (<>\n    <button onClick={() => setSubject(s => s === \"Maths\" ? \"English\" : \"Maths\")}>Flip label</button>\n    {/* Only the label (prop) changes — the written text stays */}\n    {subject === \"Maths\" ? <Notebook subject=\"Maths\" /> : <Notebook subject=\"English\" />}\n  </>);\n}",
+        "why": "The cover label is the `subject` prop; the written page is `text` state. Same `Notebook` type in the same spot, so flipping the label keeps what you wrote."
+      },
+      {
+        "title": "Resetting the hall scoreboard",
+        "scenario": "A sports hall has one scoreboard. When basketball ends and volleyball starts, staff must **reset it** — or volleyball starts at 54. Each sport needs **its own fresh board**.",
+        "code": "function Scoreboard({ sport }) {\n  const [points, setPoints] = useState(0);\n  return <p>{sport}: {points} <button onClick={() => setPoints(p => p + 1)}>+1</button></p>;\n}\n\nfunction App() {\n  const [sport, setSport] = useState(\"Basketball\");\n  return (<>\n    <button onClick={() => setSport(s => s === \"Basketball\" ? \"Volleyball\" : \"Basketball\")}>Next game</button>\n    {/* A different key per sport = a fresh board, starting at 0 */}\n    <Scoreboard key={sport} sport={sport} />\n  </>);\n}",
+        "why": "Without `key`, the same `Scoreboard` at the same spot would keep its points. Giving it `key={sport}` makes each sport a different component, so the board resets."
+      }
+    ],
     "context": [
       {
         "term": "Conditional rendering",
@@ -509,6 +569,26 @@
         "hint": "Changing the `round` prop only updates the same `Game`. How do you make React build a new one for each round?",
         "solution": "function Game({ round }) {\n  const [lives, setLives] = useState(3);\n  useEffect(() => setLives(2), []);\n  console.log(\"round \" + round + \": \" + lives + \" lives\");\n}\nfunction App() {\n  const [round, setRound] = useState(1);\n  useEffect(() => setRound(2), []);\n  return <Game key={round} round={round} />;\n}",
         "explain": "With only a prop change, the state is preserved: lives stayed at 2. A new `key` remounts `Game`, so every `useState` goes back to its starting value and every effect runs again."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Recolouring the thermostat",
+        "scenario": "You switch the thermostat's screen to **dark mode**. It's the same thermostat: the **temperature you set** is **still there**.",
+        "code": "function Thermostat({ dark }) {\n  const [temp, setTemp] = useState(20); // what you set — its memory\n  return (\n    <p style={{ background: dark ? \"#333\" : \"#eee\", color: dark ? \"#fff\" : \"#000\" }}>\n      {temp}°C <button onClick={() => setTemp(t => t + 1)}>+</button>\n    </p>\n  );\n}\n\nfunction App() {\n  const [dark, setDark] = useState(false);\n  return (<>\n    <button onClick={() => setDark(d => !d)}>Toggle screen</button>\n    <Thermostat dark={dark} /> {/* state preserved: temp stays put */}\n  </>);\n}",
+        "why": "Changing `dark` is just a new prop for the same component, so React updates the colours and leaves `temp` alone: state preserved."
+      },
+      {
+        "title": "Unplugging the games console",
+        "scenario": "Pull the console's plug and plug it back in: it **boots up again** from the start screen, and the **level you reached is gone**.",
+        "code": "function Console() {\n  const [level, setLevel] = useState(1);\n  useEffect(() => {\n    console.log(\"booting up\");               // effect: runs on every mount\n    return () => console.log(\"powering off\"); // cleanup: runs on unmount\n  }, []);\n  return <p>Level {level} <button onClick={() => setLevel(l => l + 1)}>Next level</button></p>;\n}\n\nfunction App() {\n  const [plugged, setPlugged] = useState(true);\n  return (<>\n    <button onClick={() => setPlugged(p => !p)}>Plug / unplug</button>\n    {plugged ? <Console /> : <p>No power</p>} {/* replug = remount, back to level 1 */}\n  </>);\n}",
+        "why": "Unplugging unmounts `Console` (cleanup logs \"powering off\"); plugging in mounts a new one: \"booting up\" again and `level` back to 1. That's remounted."
+      },
+      {
+        "title": "Minimise vs force-close",
+        "scenario": "On your phone, **minimising** the notes app keeps your half-written note. **Force-closing** it and reopening starts a **brand-new app** with an empty draft.",
+        "code": "// Your notes app, the way React treats a component\nlet notesApp = { draft: \"Buy milk\" };\n\n// Preserved: just a new setting (prop) — same app, same draft\nnotesApp.fontSize = 18;\nconsole.log(notesApp.draft); // Buy milk\n\n// Remounted: force-closed and reopened — a brand-new app\nnotesApp = { draft: \"\" };\nconsole.log(notesApp.draft || \"(empty draft)\"); // (empty draft)",
+        "why": "Changing `fontSize` keeps the same object, like a preserved component keeps its state. Replacing the whole object is a remount: every value starts over."
       }
     ],
     "context": [

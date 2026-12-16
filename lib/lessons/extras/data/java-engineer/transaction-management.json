@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "`@Transactional` on a `private` method does nothing — Spring's wrapper can't reach it, so no transaction starts and nothing warns you.",
+    "examples": [
+      {
+        "title": "The voucher at checkout",
+        "scenario": "You hand over a **voucher** and the shop rings up your **order**. If the item turns out to be **out of stock**, they **give the voucher back** and cancel the order. Never one without the other.",
+        "code": "@Transactional                          // the voucher and the order go together\npublic Order checkout(Long voucherId, Cart cart) {\n    Voucher v = vouchers.findById(voucherId).orElseThrow();\n    v.markUsed();                       // tear the voucher\n    Order order = orders.save(new Order(cart, v.getDiscount()));\n    stock.reserve(cart);                // throws OutOfStockException (a RuntimeException)...\n    return order;\n}   // ...so the voucher is un-torn and the order is never saved",
+        "why": "The voucher and order are two changes in one transaction. When `reserve` throws, Spring rolls back both, so you never lose a voucher without getting an order."
+      },
+      {
+        "title": "The self-checkout",
+        "scenario": "At the self-checkout you **scan items one by one**, but nothing is **paid until you finish**. If the machine breaks on the third item, the **first two aren't charged** either.",
+        "code": "@Transactional\npublic void restockShelf(List<Item> deliveries) {\n    for (Item item : deliveries) {\n        shelf.save(item);         // scanned... but not paid yet\n    }\n}   // returns normally → COMMIT: every item saved together\n\n// If save throws on the 3rd item → ROLLBACK:\n// items 1 and 2 aren't saved either",
+        "why": "Scanning is each `save` inside the transaction; paying is the commit when the method returns normally. An exception means rollback, so nothing is half-done."
+      },
+      {
+        "title": "Look, don't touch",
+        "scenario": "A museum ticket says \"**look, don't touch**\". Because nobody touched anything, staff **skip checking every exhibit** for fingerprints when you leave.",
+        "code": "@Transactional(readOnly = true)          // a \"look, don't touch\" visit\npublic List<Exhibit> tour(String room) {\n    return exhibits.findByRoom(room);    // only reading\n}\n// At the end, Hibernate skips checking each loaded exhibit for changes\n// (no dirty checking), and the query may go to a read-only replica",
+        "why": "The ticket is `readOnly = true`. It tells Hibernate no writes will happen, so it skips dirty checking at commit, which saves work on big reads."
+      }
+    ],
     "context": [
       {
         "term": "Dirty checking",
@@ -178,6 +198,26 @@
       }
     ],
     "watchOut": "A `try`/`catch` that swallows the exception inside a `@Transactional` method quietly commits the half-finished work.",
+    "examples": [
+      {
+        "title": "Not home vs flat tyre",
+        "scenario": "A delivery round: a **flat tyre** is a real failure and **cancels the whole round**. A \"**recipient not home**\" card is a normal outcome, so the parcels **already delivered stay delivered**.",
+        "code": "// NotHomeException extends Exception: a checked, \"expected\" outcome\n@Transactional\npublic void deliverAll(List<Parcel> parcels) throws NotHomeException {\n    for (Parcel p : parcels) {\n        if (p.recipientAway()) throw new NotHomeException(p);  // checked: COMMITS\n        p.markDelivered();\n    }\n}\n// NotHomeException            → parcels delivered so far are saved\n// IllegalStateException (tyre) → unchecked: everything rolls back",
+        "why": "\"Not home\" is a checked exception, which Spring treats as a business outcome and commits. The flat tyre is a `RuntimeException`, which rolls everything back."
+      },
+      {
+        "title": "The driver's house rules",
+        "scenario": "The depot gives its driver two rules: treat \"**not home**\" like a flat tyre and **undo the round**, but a **late arrival** is no reason to undo anything.",
+        "code": "// Rule 1: \"not home\" now undoes the whole round\n@Transactional(rollbackFor = NotHomeException.class)\npublic void deliverAll(List<Parcel> parcels) throws NotHomeException {\n    // ...\n}\n\n// Rule 2: a late arrival (a RuntimeException) keeps the work done\n@Transactional(noRollbackFor = LateArrivalException.class)\npublic void deliverEvening(List<Parcel> parcels) {\n    // ...\n}",
+        "why": "The house rules override the defaults: `rollbackFor` adds a checked exception that rolls back, and `noRollbackFor` keeps the changes for a specific runtime exception."
+      },
+      {
+        "title": "The hidden broken vase",
+        "scenario": "A driver **breaks a vase**, **hides it** and says nothing. The office only knows what it's told, so it records the round as **complete**.",
+        "code": "@Transactional\npublic void deliverAll(List<Parcel> parcels) {\n    try {\n        parcels.forEach(Parcel::markDelivered);\n        van.unload();                               // throws: the vase broke\n    } catch (RuntimeException e) {\n        log.warn(\"Something broke, carrying on\");   // hidden from Spring\n    }\n}   // Spring sees a normal return → COMMIT: the round is saved as delivered",
+        "why": "Hiding the vase is the swallowed exception. Spring only sees exceptions that leave the method, so a caught one means the half-finished work is committed."
+      }
+    ],
     "context": [
       {
         "term": "Checked vs unchecked exception",
@@ -261,6 +301,26 @@
         ],
         "correct": 1,
         "why": "The current transaction is paused while the new one runs and commits or rolls back on its own."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The table's shared tab",
+        "scenario": "A friend's drink goes **on the table's tab**. If the restaurant **voids the whole tab**, the friend's drink is voided **with it**.",
+        "code": "@Service class Bar {\n    @Transactional                         // REQUIRED (default): join the tab\n    public void addDrink(String drink) { tab.save(new Line(drink)); }\n}\n@Service class Table {\n    @Transactional                         // opens the table's tab\n    public void order() {\n        bar.addDrink(\"lemonade\");          // joins the same tab\n        kitchen.addDish(\"pizza\");          // throws: the oven is broken\n    }   // the whole tab is voided, lemonade included\n}",
+        "why": "The tab is one transaction. `addDrink` uses `REQUIRED`, so it joins the tab that `order()` opened, and rolls back with everything else."
+      },
+      {
+        "title": "The visitor book",
+        "scenario": "Guests **sign the visitor book** at the hotel door. Even if their **check-in falls through**, the signature **stays in the book**.",
+        "code": "@Service class VisitorBook {\n    @Transactional(propagation = Propagation.REQUIRES_NEW)   // its own page\n    public void sign(String name) { entries.save(new Entry(name)); }\n}\n@Service class CheckIn {\n    @Transactional\n    public void checkIn(String guest) {\n        visitorBook.sign(guest);      // committed on its own, right away\n        rooms.assign(guest);          // throws: no rooms left\n    }   // the check-in rolls back; the signature stays\n}",
+        "why": "The visitor book is `REQUIRES_NEW`: it pauses the check-in's transaction and commits its own, so the check-in failing can't undo the signature."
+      },
+      {
+        "title": "Refunds need an open till",
+        "scenario": "A **refund** can only be done while a **till session is open**. Walk up when no till is open and the cashier **refuses outright**.",
+        "code": "@Service class Till {\n    @Transactional(propagation = Propagation.MANDATORY)   // only inside an open session\n    public void refund(long saleId) { sales.markRefunded(saleId); }\n}\n\ntill.refund(7);   // called with no transaction running\n// IllegalTransactionStateException: No existing transaction found for\n//   transaction marked with propagation 'mandatory'\n\n// Called from a @Transactional method → joins that session and works",
+        "why": "The open till is an existing transaction. `MANDATORY` never starts one itself: it joins the caller's, or throws if there isn't one."
       }
     ],
     "context": [
@@ -351,6 +411,26 @@
       }
     ],
     "watchOut": "Calling your own `@Transactional` method fails silently: no error, no warning — just no transaction, so a failure leaves half-saved data.",
+    "examples": [
+      {
+        "title": "Talking across the desk",
+        "scenario": "The **switchboard operator** logs every call that comes **through her**. Two colleagues in the same office just **talk across the desk**, and she never knows.",
+        "code": "@Service\npublic class Office {\n    public void endOfDay() {\n        this.fileReports();          // across the desk: the switchboard never hears it\n    }\n\n    @Transactional\n    public void fileReports() {\n        reports.save(new Report(\"Q4\"));\n        reports.save(new Report(null));   // throws: a report needs a title\n    }\n}\n// Via endOfDay(): no transaction, so the Q4 report stays saved",
+        "why": "The switchboard is Spring's proxy. `this.fileReports()` goes straight to the real object, so no transaction starts and the first save isn't rolled back."
+      },
+      {
+        "title": "Ringing the other department",
+        "scenario": "To make sure the call is logged, you put the work in **another department** and **ring them through the switchboard**.",
+        "code": "@Service\npublic class Filing {                         // a separate department (bean)\n    @Transactional\n    public void fileReports() { /* ... */ }\n}\n\n@Service\npublic class Office {\n    private final Filing filing;\n    Office(Filing filing) { this.filing = filing; }   // the line is the proxy\n\n    public void endOfDay() {\n        filing.fileReports();                 // through the proxy: transaction starts\n    }\n}",
+        "why": "The other department is a separate bean. Spring injects its proxy, so calling `filing.fileReports()` goes through the switchboard and the transaction starts."
+      },
+      {
+        "title": "The phoneless back room",
+        "scenario": "The switchboard can only connect calls to **public extensions**. A **private back room** has no phone line, so nothing that happens there is logged.",
+        "code": "@Service\npublic class Importer {\n    public void importAll(List<Row> rows) {\n        saveBatch(rows);\n    }\n\n    @Transactional                    // ignored: private, the proxy can't reach it\n    private void saveBatch(List<Row> rows) {\n        rows.forEach(rowRepo::save);  // each save commits on its own\n    }\n}\n// Fix: make it public, move it to a separate bean, call it through that bean",
+        "why": "The back room is a `private` method. The proxy can't override it, so `@Transactional` is ignored with no warning, and a failure leaves earlier rows saved."
+      }
+    ],
     "context": [
       {
         "term": "Proxy",

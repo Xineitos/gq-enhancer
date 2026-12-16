@@ -142,6 +142,26 @@
       }
     ],
     "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
+    "examples": [
+      {
+        "title": "The piano arrives when needed",
+        "scenario": "In a new flat, the **piano** is only delivered **the first time you open the music room**. Until then, nobody waits for it or pays for the van.",
+        "code": "function Piano() { return <p>Piano: ready to play</p>; }\n\n// Stand-in for lazy(() => import(\"./Piano\")): the delivery takes 1.5 s\nconst LazyPiano = lazy(() => new Promise(resolve =>\n  setTimeout(() => resolve({ default: Piano }), 1500)));\n\nfunction App() {\n  const [open, setOpen] = useState(false);\n  return (<>\n    <button onClick={() => setOpen(true)}>Open the music room</button>\n    <Suspense fallback={<p>Piano on its way…</p>}>\n      {open && <LazyPiano />} {/* the delivery starts only now */}\n    </Suspense>\n  </>);\n}",
+        "why": "Opening the music room is the first render of `LazyPiano`; only then does `lazy` call its function and start the download (here, a 1.5 s Promise)."
+      },
+      {
+        "title": "Relabelling the crate",
+        "scenario": "The delivery driver only unloads the crate labelled **\"main item\"**. Your sofa came in a crate labelled \"Sofa\", so you **relabel it** first.",
+        "code": "// Stand-in for import(\"./Sofa\"): a module with only a named export\nconst importSofa = () => Promise.resolve({ Sofa: function Sofa() {} });\n\nconst plain = await importSofa();\nconsole.log(plain.default); // undefined — lazy would fail: \"Element type is invalid\"\n\n// Relabel: lazy(() => import(\"./Sofa\").then(m => ({ default: m.Sofa })))\nconst relabelled = await importSofa().then(m => ({ default: m.Sofa }));\nconsole.log(typeof relabelled.default); // function — lazy can use this",
+        "why": "The \"main item\" label is the module's `default` export. `lazy` reads only `default`, so a named export like `Sofa` must be mapped onto it."
+      },
+      {
+        "title": "Ordering the cake once",
+        "scenario": "The **wedding cake** is ordered only when the **reception starts** — and only **once**, however many times guests wander off and come back.",
+        "code": "function Cake() { return <p>Cake: on the table</p>; }\n\nconst LazyCake = lazy(() => {\n  console.log(\"Ordering the cake…\"); // runs the first time only\n  return new Promise(r => setTimeout(() => r({ default: Cake }), 1000));\n});\n\nfunction App() {\n  const [reception, setReception] = useState(false);\n  return (<>\n    <button onClick={() => setReception(r => !r)}>{reception ? \"End\" : \"Start\"} reception</button>\n    <Suspense fallback={<p>Cake coming…</p>}>{reception && <LazyCake />}</Suspense>\n  </>);\n}\n// Start, End, Start again: \"Ordering the cake…\" is logged just once",
+        "why": "The reception starting is the first render of `LazyCake`. `lazy` calls the loader then and remembers the result, so later renders use it straight away."
+      }
+    ],
     "context": [
       {
         "term": "Promise",
@@ -270,6 +290,26 @@
       }
     ],
     "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
+    "examples": [
+      {
+        "title": "Fresh bread coming",
+        "scenario": "While the baker fetches **fresh bread from the back**, a sign on the counter says \"**Fresh bread coming…**\". When the bread arrives, the **sign is swapped** for it.",
+        "code": "function Bread() { return <p>Fresh bread: here!</p>; }\nconst LazyBread = lazy(() => new Promise(r =>\n  setTimeout(() => r({ default: Bread }), 2000))); // fetching from the back\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Fresh bread coming…</p>}> {/* the sign */}\n      <LazyBread />\n    </Suspense>\n  );\n}\n// 0–2 s: Fresh bread coming…   then: Fresh bread: here!",
+        "why": "The sign is the `fallback`. It shows while `LazyBread`'s Promise is pending; when it resolves, React swaps the fallback for the real component."
+      },
+      {
+        "title": "Serving the whole table",
+        "scenario": "A good waiter brings **the whole table's food at once**. The soup is ready fast, but everyone waits until the **slow roast** is done too.",
+        "code": "const after = (ms, text) => lazy(() =>\n  new Promise(r => setTimeout(() => r({ default: () => <p>{text}</p> }), ms)));\n\nconst Soup = after(500, \"Soup served\");\nconst Roast = after(2500, \"Roast served\");\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Waiter: the table's food is coming…</p>}>\n      <Soup />\n      <Roast /> {/* the slowest dish decides when the table is served */}\n    </Suspense>\n  );\n}\n// 0–2.5 s: the fallback; then both dishes appear together",
+        "why": "Both dishes share one `Suspense`, the waiter. Its fallback stays until every lazy child inside it has loaded, so they appear together."
+      },
+      {
+        "title": "A shop with no sign",
+        "scenario": "If there's **no sign at all** while the baker is in the back, the shop looks **completely closed** — even the shelves that were ready.",
+        "code": "function Bread() { return <p>Fresh bread: here!</p>; }\nconst LazyBread = lazy(() => new Promise(r =>\n  setTimeout(() => r({ default: Bread }), 2000)));\n\nfunction App() {\n  return (<>\n    <h3>The Bakery</h3> {/* not shown either: the whole app waits */}\n    <LazyBread />       {/* no Suspense above: nothing to show meanwhile */}\n  </>);\n}\n// For 2 s the page is blank, then everything appears at once",
+        "why": "With no `Suspense` above `LazyBread`, there's no fallback to show. In React 18 the whole app renders nothing until the code arrives."
+      }
+    ],
     "context": [
       {
         "term": "Pending and resolved",
@@ -391,6 +431,26 @@
         "explain": "Boundaries control how fine-grained loading is: each lazy part uses its nearest `Suspense`, so separate boundaries give separate skeletons that can be replaced independently."
       }
     ],
+    "examples": [
+      {
+        "title": "The jewellery case still stocking",
+        "scenario": "The **shop opens** with one sign on the door. Inside, only the **jewellery case** is still being stocked, with **its own small sign** — the rest of the shop is ready.",
+        "code": "const after = (ms, Comp) => lazy(() => new Promise(r => setTimeout(() => r({ default: Comp }), ms)));\nconst ShopFloor = after(1000, ({ children }) => <div><h3>Shop floor</h3>{children}</div>);\nconst Jewellery = after(3000, () => <p>Jewellery case: stocked</p>);\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Shop opening…</p>}>                 {/* door sign */}\n      <ShopFloor>\n        <p>Shelves: ready</p>\n        <Suspense fallback={<p>Jewellery case: stocking…</p>}> {/* case sign */}\n          <Jewellery />\n        </Suspense>\n      </ShopFloor>\n    </Suspense>\n  );\n}",
+        "why": "The door sign is the outer `Suspense`, the case sign the inner one. `Jewellery` uses its nearest boundary, so only the case waits once the floor has loaded."
+      },
+      {
+        "title": "Food court stalls",
+        "scenario": "In a food court **each stall** has its own \"Preparing…\" sign. The **noodle stall** serves you while the **pizza stall** is still baking.",
+        "code": "const after = (ms, text) => lazy(() =>\n  new Promise(r => setTimeout(() => r({ default: () => <p>{text}</p> }), ms)));\nconst Noodles = after(800, \"Noodles: served\");\nconst Pizza = after(3000, \"Pizza: served\");\n\nfunction App() {\n  return (<>\n    <Suspense fallback={<p>Noodles: preparing…</p>}><Noodles /></Suspense>\n    <Suspense fallback={<p>Pizza: preparing…</p>}><Pizza /></Suspense>\n  </>);\n}\n// 0.8 s: noodles served; pizza still \"preparing…\" until 3 s",
+        "why": "Each stall is its own `Suspense` boundary. A slow `Pizza` only holds back its own fallback, so `Noodles` shows as soon as it's ready."
+      },
+      {
+        "title": "The late lead actor",
+        "scenario": "If the **lead actor** is late, the **whole curtain** stays down. If only the **backdrop** is late, a small screen covers just the backdrop.",
+        "code": "const after = (ms, text) => lazy(() =>\n  new Promise(r => setTimeout(() => r({ default: () => <p>{text}</p> }), ms)));\nconst Lead = after(2000, \"Lead actor: on stage\");\nconst Backdrop = after(4000, \"Backdrop: painted forest\");\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Curtain down…</p>}>     {/* the whole stage */}\n      <Lead />                                      {/* no inner boundary: uses the curtain */}\n      <Suspense fallback={<p>Backdrop coming…</p>}><Backdrop /></Suspense>\n    </Suspense>\n  );\n}\n// 0–2 s: Curtain down…  2–4 s: Lead + \"Backdrop coming…\"  4 s: everything",
+        "why": "`Lead` has no boundary of its own, so it uses the outer one and hides the whole stage. `Backdrop` uses its inner boundary and hides only itself."
+      }
+    ],
     "context": [
       {
         "term": "Granularity",
@@ -506,6 +566,26 @@
         "hint": "Loading inside an effect is invisible to Suspense. Which React function turns a code import into a component that suspends while rendering?",
         "solution": "function Chart() { console.log(\"Chart\"); return <p>Chart</p>; }\nfunction Spinner() { console.log(\"Loading chart...\"); return null; }\nconst chartFile = Promise.resolve({ default: Chart });\nconst LazyChart = lazy(() => chartFile);\nfunction App() { return <Suspense fallback={<Spinner />}><LazyChart /></Suspense>; }",
         "explain": "A `lazy` component suspends **during render** while its code loads, which Suspense catches. Loading in an effect happens after render, so Suspense never knows to show its fallback."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Waiting for a phone order",
+        "scenario": "You phone a takeaway. The restaurant doesn't put up a sign for **your** order — **you** keep track and say \"still waiting\" until it arrives.",
+        "code": "function fetchMenu() { return new Promise(r => setTimeout(() => r([\"Pizza\", \"Pasta\"]), 1500)); }\n\nfunction Menu() {\n  const [menu, setMenu] = useState(null);                 // our own \"still waiting\"\n  useEffect(() => { fetchMenu().then(setMenu); }, []);    // fetched in an effect\n  if (!menu) return <p>Menu: still waiting… (our own message)</p>;\n  return <p>Menu: {menu.join(\", \")}</p>;\n}\n\nfunction App() {\n  return (\n    <Suspense fallback={<p>Suspense fallback</p>}> {/* never shown */}\n      <Menu />\n    </Suspense>\n  );\n}",
+        "why": "The phone order is the fetch inside `useEffect`. It happens after render, so `Suspense` never notices; the `menu` state is our own \"still waiting\"."
+      },
+      {
+        "title": "Asking for the bill",
+        "scenario": "You ask the waiter for the bill. The restaurant puts up **no sign** while it's printed — **you** notice you're waiting and say so.",
+        "code": "function App() {\n  const [status, setStatus] = useState(\"Enjoying dinner\");\n\n  async function askForBill() {\n    setStatus(\"Waiting for the bill…\"); // our own loading message\n    await new Promise(r => setTimeout(r, 1500)); // the bill being printed\n    setStatus(\"Bill: £42\");\n  }\n\n  return (\n    <Suspense fallback={<p>Suspense fallback</p>}> {/* never shown for clicks */}\n      <p>{status} <button onClick={askForBill}>Ask for the bill</button></p>\n    </Suspense>\n  );\n}",
+        "why": "Asking is an event handler. The waiting happens in your own `async` code, not during render, so `Suspense` does nothing; `status` tracks it."
+      },
+      {
+        "title": "Cake on display, coffee to order",
+        "scenario": "In a café the **cake** must be fetched before the counter can show it, so a **sign goes up**. Your **coffee** is made after you order; no sign — the barista calls out.",
+        "code": "const Cake = lazy(() => new Promise(r =>\n  setTimeout(() => r({ default: () => <p>Cake: here</p> }), 1500)));\n\nfunction Coffee() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => { const id = setTimeout(() => setReady(true), 1500); return () => clearTimeout(id); }, []);\n  return <p>Coffee: {ready ? \"here\" : \"brewing… (Coffee's own message)\"}</p>;\n}\n\nfunction App() {\n  return (<>\n    <Suspense fallback={<p>Cake: sign up</p>}><Cake /></Suspense>       {/* waits in render → sign */}\n    <Suspense fallback={<p>Coffee: sign up</p>}><Coffee /></Suspense>   {/* waits in an effect → no sign */}\n  </>);\n}",
+        "why": "`Cake` is lazy, so it waits during render and its fallback shows. `Coffee` renders at once and waits in an effect, so its fallback never appears."
       }
     ],
     "context": [

@@ -99,6 +99,26 @@
         "why": "Calculated columns are evaluated row by row in row context, using that row's quantity and price."
       }
     ],
+    "examples": [
+      {
+        "title": "Coloured price stickers",
+        "scenario": "A shop puts a **coloured sticker** on every item: green for cheap, amber for mid-range, red for premium. Once each item has its sticker, customers can browse \"all the red-sticker items\".",
+        "code": "-- Calculated column on DimProduct: one sticker per product, stored at refresh\nPrice Band =\nSWITCH(\n    TRUE(),\n    DimProduct[ListPrice] < 20, \"Budget\",       -- green sticker\n    DimProduct[ListPrice] < 100, \"Mid-range\",   -- amber sticker\n    \"Premium\"                                   -- red sticker\n)\n-- → appears in the field list: put it in a slicer or on an axis",
+        "why": "Each product's band is its sticker: a fixed value stored per row. Slicers and axes need exactly that, which is what calculated columns are for."
+      },
+      {
+        "title": "Adding up the class's percentages",
+        "scenario": "A teacher adds up every pupil's percentage and announces the class scored **1,800%**. The class result is really **total marks ÷ total possible**.",
+        "code": "-- Wrong: a % stored on every row, then summed by the visual\nMargin % Col = DIVIDE(FactSales[Profit], FactSales[Amount])\n-- region total: 3,240%  (every row's % added up)\n\n-- Right: a measure, worked out from the totals for each cell\nMargin % = DIVIDE(SUM(FactSales[Profit]), SUM(FactSales[Amount]))\n-- region total: 32.4%  (total profit ÷ total sales)",
+        "why": "Each sales row's % is one pupil's score. A measure divides the totals for whatever cell is shown, so a ratio is right at every level."
+      },
+      {
+        "title": "Running totals on every receipt",
+        "scenario": "Imagine writing each customer's **running total on every receipt** in the filing cabinet, instead of **adding the receipts up** only when someone asks.",
+        "detail": "A 60-million-row sales table hits the dataset size limit.\n1. `Line Total`, `Line Tax` and `Line Margin` were calculated columns: three values **written on every receipt**, 180 million stored values.\n2. Visuals only ever show their totals.\n3. Replace each with a measure, e.g. `Line Total = SUMX(FactSales, FactSales[Quantity] * FactSales[UnitPrice])`.\n4. Measures **add up when asked** and store nothing: the model shrinks, and visuals show the same numbers.",
+        "why": "Calculated columns are the totals written on every receipt, using memory. Measures add up at query time, so aggregations cost no storage."
+      }
+    ],
     "context": [
       {
         "term": "Calculated column vs measure",
@@ -191,6 +211,26 @@
       }
     ],
     "watchOut": "If `CALCULATE` filters a column that's already filtered, it replaces that filter rather than adding to it — Blue becomes Red, not Blue-and-Red.",
+    "examples": [
+      {
+        "title": "A player's share of team goals",
+        "scenario": "To find what **share of the team's goals** one player scored, you keep looking at the **same team**, but count every player's goals for the total.",
+        "code": "-- The team's total: forget which player (city), keep the team (region)\nRegion Sales =\nCALCULATE([Total Sales], REMOVEFILTERS(DimStore[City]))\n\n-- The player's share\n% of Region = DIVIDE([Total Sales], [Region Sales])\n-- North / Leeds: 120k of 400k → 30%",
+        "why": "The city is the player and the region is the team. `REMOVEFILTERS` drops only the city filter, so the bottom number is the whole region's sales."
+      },
+      {
+        "title": "Same shoes, from online stock",
+        "scenario": "You ask a shop assistant for **the same size and colour**, but from the **online stock**. Everything you already picked stays; only the channel changes.",
+        "code": "-- Change one thing: the channel. Keep everything else picked on the page.\nOnline Sales =\nCALCULATE([Total Sales], DimChannel[Channel] = \"Online\")\n-- date slicer = March, region = West → online sales for March in the West",
+        "why": "The date and region slicers are the size and colour you picked. `CALCULATE` changes only the channel filter, so the card stays in sync with the page."
+      },
+      {
+        "title": "Counting only the A grades",
+        "scenario": "A teacher counts **only the A-grade papers** in each class. Same classes, same term, just **one extra condition**.",
+        "code": "-- One extra condition on top of each cell's filters\nBig Order Sales =\nCALCULATE([Total Sales], FactSales[Amount] > 1000)   -- the \"A grades\"\n\nBig Order Share = DIVIDE([Big Order Sales], [Total Sales])\n-- January: 84k of 210k from big orders → 40%",
+        "why": "Each month in the table is a class; orders over $1,000 are the A grades. The filter argument adds that condition to every cell's existing context."
+      }
+    ],
     "context": [
       {
         "term": "Filter context",
@@ -277,6 +317,26 @@
         "why": "Row context means \"the current row\". It exists in calculated columns and iterator functions like SUMX, AVERAGEX and FILTER."
       }
     ],
+    "examples": [
+      {
+        "title": "Discounts on each receipt line",
+        "scenario": "On a till receipt, each line is **quantity × price minus that line's own discount**. Only then is the bill added up.",
+        "code": "-- Work out each line first, then add up the bill\nNet Revenue =\nSUMX(\n    FactSales,\n    FactSales[Quantity] * FactSales[UnitPrice] * (1 - FactSales[DiscountPct])\n)\n-- 2 lines: 10 × $5 at 0% = $50, 1 × $100 at 20% = $80 → $130\n-- multiplying column totals instead: 11 × $105 = $1,155, meaningless",
+        "why": "`SUMX` is the till: row context does each line's maths with its own discount, then adds the lines. Column totals can't do that."
+      },
+      {
+        "title": "One member's library loans",
+        "scenario": "A librarian takes **each member's card** and counts only **that member's loans**, instead of reading out the library's total for everybody.",
+        "code": "-- Calculated columns on DimCustomer (each row = one member's card)\n\n-- Without the card: every row shows the library's grand total\nLifetime Sales Wrong = SUM(FactSales[Amount])\n\n-- CALCULATE turns \"this card\" into a filter: context transition\nLifetime Sales = CALCULATE(SUM(FactSales[Amount]))\n-- Ana → 2,340   Leo → 515   Mia → 12,880",
+        "why": "Row context is \"this card\", but alone it doesn't filter FactSales. `CALCULATE` turns the current customer row into a filter, so each gets their own total."
+      },
+      {
+        "title": "The monthly household budget",
+        "scenario": "To find your **average monthly spending**, you total **each month** first, then average the twelve totals, rather than averaging single receipts.",
+        "code": "-- For each month: total it, then average the monthly totals\nAvg Monthly Sales =\nAVERAGEX(\n    VALUES(DimDate[YearMonth]),   -- the twelve months\n    [Total Sales]                 -- each month's total\n)\n-- [Total Sales] is a measure, so inside AVERAGEX it's filtered to each month\n-- 2026: 12 monthly totals averaged → 412k",
+        "why": "`VALUES` lists the months and `[Total Sales]` totals each one. The measure reference triggers context transition, so every month is totalled before averaging."
+      }
+    ],
     "context": [
       {
         "term": "Row context",
@@ -361,6 +421,26 @@
         ],
         "correct": 0,
         "why": "`SAMEPERIODLASTYEAR` shifts the dates back one year. `TOTALYTD` gives year-to-date, not last year."
+      }
+    ],
+    "examples": [
+      {
+        "title": "A step counter that resets",
+        "scenario": "A fitness band shows **steps so far this month** and starts again at **zero on the 1st**, without you ever resetting it.",
+        "code": "-- \"So far this month\", reset automatically on the 1st\nSales MTD = TOTALMTD([Total Sales], DimDate[Date])\n-- on 16 December: sales from 1 to 16 December\n-- on 1 January: just that day",
+        "why": "`TOTALMTD` is the band's counter: it works out the month-to-date range from the Date table, so the card always shows \"this month so far\"."
+      },
+      {
+        "title": "The last 38 matches",
+        "scenario": "A football team is judged on its **last 38 matches**, not \"this season so far\". The window **moves forward one match** at a time.",
+        "code": "Sales Rolling 12M =\nVAR LastDay = MAX(DimDate[Date])           -- the latest match\nRETURN\nCALCULATE(\n    [Total Sales],\n    DATESINPERIOD(DimDate[Date], LastDay, -12, MONTH)   -- the last 12 months\n)\n-- March 2026 point = April 2025 to March 2026",
+        "why": "Each month on the line is the latest match, and `DATESINPERIOD` takes the 12 months before it. The moving window smooths out seasonal ups and downs."
+      },
+      {
+        "title": "A school year from September",
+        "scenario": "A school year runs **September to July**. \"This year so far\" means **since September**, not since January.",
+        "code": "-- The financial year ends on 30 June, so \"so far\" starts on 1 July\nSales FYTD = TOTALYTD([Total Sales], DimDate[Date], \"06-30\")\n-- in October 2026: sales from 1 July 2026 to the current date",
+        "why": "The `\"06-30\"` year-end argument is the school calendar. Year-to-date follows the company's own financial year, not January to December."
       }
     ],
     "context": [
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Use `DIVIDE`, not `/` — with a zero or blank bottom number, `/` shows Infinity or NaN in the chart; `DIVIDE` returns blank.",
+    "examples": [
+      {
+        "title": "Red cars in a car park",
+        "scenario": "To find every **red car** in a car park you can **walk every row**, or ask the attendant, who keeps **a list by colour**.",
+        "code": "-- Walking every row: FILTER tests all 80 million FactSales rows\nOnline Sales Slow =\nCALCULATE([Total Sales], FILTER(FactSales, FactSales[Channel] = \"Online\"))\n\n-- Asking the attendant: a simple column filter\nOnline Sales =\nCALCULATE([Total Sales], FactSales[Channel] = \"Online\")\n-- page load: 20 s → under 1 s",
+        "why": "`FILTER` on the whole table walks every row; a column filter uses the column's compressed list of values, the attendant's list by colour."
+      },
+      {
+        "title": "How much has the baby grown?",
+        "scenario": "Asking **how much a newborn has grown** since last year has no sensible answer, so on the form you **leave the box empty**.",
+        "code": "-- A product launched this year: no sales last year\nGrowth Bad = ([Total Sales] - [Sales LY]) / [Sales LY]\n-- (5,000 - blank) / blank → Infinity\n\nGrowth % = DIVIDE([Total Sales] - [Sales LY], [Sales LY])\n-- → blank: the box is left empty",
+        "why": "The new product is the newborn: last year is blank. `/` shows Infinity, while `DIVIDE` returns blank, an empty cell instead of a nonsense number."
+      },
+      {
+        "title": "A calendar with pages torn out",
+        "scenario": "Someone **tears the quiet days** out of a desk calendar. Counting \"days since 1 January\" goes wrong as soon as **pages are missing**.",
+        "code": "-- A full calendar: every day, whether or not anything was sold\nDimDate =\nADDCOLUMNS(\n    CALENDAR(DATE(2024, 1, 1), DATE(2026, 12, 31)),\n    \"Year\", YEAR([Date]),\n    \"YearMonth\", FORMAT([Date], \"YYYY-MM\")\n)\n-- then: Table tools > Mark as date table > DimDate[Date]",
+        "why": "A Date table built from order dates is the torn calendar. `CALENDAR` gives one row per day with no gaps, and marking it lets time intelligence trust it."
+      }
+    ],
     "context": [
       {
         "term": "Why `FILTER` on a table is slower",

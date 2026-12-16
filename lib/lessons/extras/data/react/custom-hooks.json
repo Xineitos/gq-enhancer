@@ -135,6 +135,26 @@
         "explain": "A custom hook is an ordinary function: its arguments only matter where you use them. Pass `initialValue` into `useState` so each caller picks its own start."
       }
     ],
+    "examples": [
+      {
+        "title": "The doorman's clicker",
+        "scenario": "A museum doorman counts visitors with a **hand clicker**: click for each person, reset at closing. The clicker's workings are **built once**, then handed to any door.",
+        "code": "// The clicker, built once: a function starting with \"use\" that calls useState\nfunction useClicker(start = 0) {\n  const [count, setCount] = useState(start);\n  const click = () => setCount(c => c + 1);\n  const reset = () => setCount(start);\n  return { count, click, reset };\n}\n\nfunction App() {\n  const { count, click, reset } = useClicker(); // the doorman picks one up\n  return (<>\n    <p>Visitors today: {count}</p>\n    <button onClick={click}>Click</button> <button onClick={reset}>Closing time</button>\n  </>);\n}",
+        "why": "`useClicker` is the clicker's workings: state plus the click and reset actions. The doorman's component just calls it and uses what it returns."
+      },
+      {
+        "title": "Wiring the same light switch",
+        "scenario": "Every room's **light switch** works the same way: on, off, on. The electrician uses **one switch design** and fits a copy in the kitchen and on the porch.",
+        "code": "// One switch design\nfunction useSwitch() {\n  const [on, setOn] = useState(false);\n  const flip = () => setOn(o => !o);\n  return [on, flip];\n}\n\nfunction Light({ room }) {\n  const [on, flip] = useSwitch(); // fit a copy of the design here\n  return <p>{room}: {on ? \"light on\" : \"dark\"} <button onClick={flip}>Flip</button></p>;\n}\n\nfunction App() {\n  return (<><Light room=\"Kitchen\" /><Light room=\"Porch\" /></>);\n}",
+        "why": "`useSwitch` is the switch design, written once. Each `Light` calls it to get a working switch, without copying the `useState` logic into every room."
+      },
+      {
+        "title": "Filling in name tags",
+        "scenario": "At a conference, every **name tag** is filled the same way: write on it, and what you see is what you wrote. The organisers hand each attendee **the same kind of blank tag**.",
+        "code": "// The blank tag: holds what's written and updates it as you write\nfunction useField(initial = \"\") {\n  const [value, setValue] = useState(initial);\n  return { value, onChange: e => setValue(e.target.value) };\n}\n\nfunction App() {\n  const name = useField();             // one tag for your name\n  const company = useField(\"Freelance\"); // one for your company\n  return (<>\n    <input {...name} placeholder=\"Your name\" />\n    <input {...company} />\n    <p>Hello, I'm {name.value || \"…\"} from {company.value}</p>\n  </>);\n}",
+        "why": "`useField` is the blank tag: `value` plus an `onChange` that updates it. Spreading `{...name}` onto an input wires it up in one go."
+      }
+    ],
     "context": [
       {
         "term": "Hook",
@@ -263,6 +283,26 @@
       }
     ],
     "watchOut": "Calling the same hook in two components doesn't link them. To keep them in sync, the data must live in a shared parent or a Context.",
+    "examples": [
+      {
+        "title": "Two bowling lanes",
+        "scenario": "Two bowling lanes follow **the same scoring rules**, but each lane has **its own score**. A strike on lane 1 doesn't add a point to lane 2.",
+        "code": "function useScore() {\n  const [score, setScore] = useState(0);\n  return [score, () => setScore(s => s + 10)];\n}\n\nfunction Lane({ name }) {\n  const [score, strike] = useScore(); // this lane's own score\n  return <p>{name}: {score} <button onClick={strike}>Strike</button></p>;\n}\n\nfunction App() {\n  // Same rules (hook), separate scores (state)\n  return (<><Lane name=\"Lane 1\" /><Lane name=\"Lane 2\" /></>);\n}",
+        "why": "`useScore` is the shared rulebook; each `Lane` that calls it gets a separate `score`. The hook shares code, not data."
+      },
+      {
+        "title": "The family shopping list",
+        "scenario": "Two kids each have a notepad, but the shop needs **one list**. So the list goes **on the fridge**, and both kids write on that same list.",
+        "code": "function Kid({ name, add }) {\n  return <button onClick={() => add(name + \"'s snack\")}>{name} adds</button>;\n}\n\nfunction App() {\n  const [list, setList] = useState([]); // the list on the fridge (parent state)\n  const add = item => setList(l => [...l, item]);\n  return (<>\n    <Kid name=\"Mia\" add={add} />\n    <Kid name=\"Leo\" add={add} />\n    <p>Fridge list: {list.join(\", \") || \"empty\"}</p>\n  </>);\n}",
+        "why": "To share data, the list lives in the parent (`App`) and both `Kid`s get `add` as a prop. Each calling its own hook would give each a separate notepad."
+      },
+      {
+        "title": "Your own mug, one kettle",
+        "scenario": "In the office, **everyone has their own mug**, but there's **one kettle**. Ana's three sips don't empty Ben's mug — but every cup comes from the same kettle.",
+        "code": "let kettleCups = 0; // module-level: ONE kettle for the whole office\n\nfunction makeMug() {\n  let sips = 0;     // created fresh for each person (like hook state)\n  return () => { kettleCups++; return ++sips; };\n}\n\nconst anaDrinks = makeMug();\nconst benDrinks = makeMug();\nanaDrinks(); anaDrinks();\nconsole.log(anaDrinks(), benDrinks()); // 3 1 — separate mugs\nconsole.log(kettleCups);              // 4 — the kettle is shared",
+        "why": "`sips` is like state inside a hook: every call gets its own. `kettleCups` is a module-level variable — one copy, shared by everyone in the app."
+      }
+    ],
     "context": [
       {
         "term": "Component instance",
@@ -390,6 +430,26 @@
       }
     ],
     "watchOut": "Breaking the hook rules doesn't crash straight away. When the condition flips, hooks get each other's state, or React throws 'Rendered more hooks…'.",
+    "examples": [
+      {
+        "title": "Badges on the ward",
+        "scenario": "Hospital staff wear a **badge** so security knows the ward rules apply to them. Someone **without a badge** walks past unchecked.",
+        "code": "// No badge: the checker (ESLint) doesn't treat this as a hook\nfunction getVisitor() {\n  const [name] = useState(\"Ana\");\n  return name;\n}\n\n// Badge on: the \"use\" name tells React and ESLint the hook rules apply\nfunction useVisitor() {\n  const [name] = useState(\"Ana\");\n  return name;\n}\n\nfunction App() {\n  const visitor = useVisitor(); // checked: called at the top level ✓\n  return <p>Visitor: {visitor}</p>;\n}",
+        "why": "The `use` prefix is the badge. `getVisitor` does the same work, but ESLint won't check how it's called, so misuse slips past."
+      },
+      {
+        "title": "Sneaking past the gate",
+        "scenario": "A festival gate counts people by their **wristbands**. Someone without one slips in mid-show; the gate never counted them, and the **headcount stops adding up**.",
+        "code": "function getNickname() { // no \"use\": the linter won't flag it inside an if\n  const [nick] = useState(\"Speedy\");\n  return nick;\n}\n\nfunction App() {\n  const [vip, setVip] = useState(false);\n  let nick = \"guest\";\n  if (vip) nick = getNickname(); // a hook slipped in under a condition\n  return <p>{nick} <button onClick={() => setVip(true)}>Become VIP</button></p>;\n}\n// Click → React: \"Rendered more hooks than during the previous render\"",
+        "why": "The hidden `useState` inside `getNickname` is the person without a wristband. Once `vip` flips, React counts one more hook than before and throws."
+      },
+      {
+        "title": "What the checker looks for",
+        "scenario": "A bouncer checks one thing: does the wristband say **VIP-** then a **capital letter**? \"VIP-Ana\" gets the VIP rules; \"Ana\" and \"VIPs\" don't.",
+        "code": "// The hooks linter's test for \"this is a hook\"\nconst isHookName = name => /^use[A-Z0-9]/.test(name);\n\nconsole.log(isHookName(\"useVisitor\")); // true  — hook rules checked\nconsole.log(isHookName(\"getVisitor\")); // false — calls go unchecked\nconsole.log(isHookName(\"user\"));       // false — needs a capital after \"use\"",
+        "why": "The wristband is the function's name: `use` plus a capital letter. Only names that pass this test get the Rules of Hooks checks."
+      }
+    ],
     "context": [
       {
         "term": "Linter (ESLint)",
@@ -508,6 +568,26 @@
       }
     ],
     "watchOut": "Wrapping `useState` in `if (show)` breaks the rules. Call the hook every time and put the condition on what you return.",
+    "examples": [
+      {
+        "title": "Coats returned by position",
+        "scenario": "A cloakroom returns coats **by queue position**, not by name. If **Ana skips the queue** one night, Ben is handed her red coat.",
+        "code": "// Stored on the first night, by position — like React's hook list\nconst rail = [\"red coat\", \"blue scarf\", \"green hat\"];\n\nfunction collect(queue) {\n  return queue.map((who, i) => who + \" gets \" + rail[i]).join(\", \");\n}\n\nconsole.log(collect([\"Ana\", \"Ben\", \"Cal\"]));\n// Ana gets red coat, Ben gets blue scarf, Cal gets green hat\nconsole.log(collect([\"Ben\", \"Cal\"])); // Ana skipped (a hook inside an if)\n// Ben gets red coat, Cal gets blue scarf",
+        "why": "React stores hook state by call position, like the rail. Skip one call (a hook inside an `if`) and every later hook reads the wrong slot."
+      },
+      {
+        "title": "Keeping your locker on rest days",
+        "scenario": "A gym member **keeps their locker** all year, even on weeks they don't come in — they just don't open it. Giving it up would **reshuffle the numbering**.",
+        "code": "function Locker({ visiting }) {\n  const [items, setItems] = useState(0); // always claimed, every render\n  if (!visiting) return <p>Locker kept, not opened today</p>; // condition the OUTPUT\n  return <p>{items} items <button onClick={() => setItems(i => i + 1)}>Store one</button></p>;\n}\n\nfunction App() {\n  const [visiting, setVisiting] = useState(true);\n  return (<>\n    <button onClick={() => setVisiting(v => !v)}>Toggle visit</button>\n    <Locker visiting={visiting} />\n  </>);\n}",
+        "why": "Claiming the locker is calling `useState` at the top, every render. The rest-day check comes after it, so the hook order never changes and `items` survives."
+      },
+      {
+        "title": "Staff room only",
+        "scenario": "Only **staff** may use the staff room. A customer wandering in **from the shop floor** is turned away — they ask staff to fetch things instead.",
+        "code": "function App() {\n  const [likes, setLikes] = useState(0); // ✓ staff: top level of a component\n\n  function handleClick() {\n    // ✗ const [x] = useState(0);  a hook from a handler → \"Invalid hook call\"\n    setLikes(l => l + 1);           // ✓ handlers ask the setter instead\n  }\n\n  return <button onClick={handleClick}>Like ({likes})</button>;\n}",
+        "why": "The component body is the staff room. `handleClick` is the shop floor: it can't call hooks, but it can call `setLikes`, which the hook already handed out."
+      }
+    ],
     "context": [
       {
         "term": "Top level",
@@ -629,6 +709,26 @@
       }
     ],
     "watchOut": "`removeEventListener` must get the exact same function you added. A new function that looks the same removes nothing.",
+    "examples": [
+      {
+        "title": "Watching the town hall clock",
+        "scenario": "While you're in the **town square** you glance at the **clock** every second. When you **leave**, you stop looking — nobody keeps checking it for you.",
+        "code": "function useClock() {\n  const [time, setTime] = useState(() => new Date().toLocaleTimeString());\n  useEffect(() => {\n    const id = setInterval(() => setTime(new Date().toLocaleTimeString()), 1000); // start looking\n    return () => clearInterval(id); // leave the square: stop looking\n  }, []);\n  return time;\n}\nfunction Square() { return <p>Town hall clock: {useClock()}</p>; }\nfunction App() {\n  const [here, setHere] = useState(true);\n  return (<>\n    <button onClick={() => setHere(h => !h)}>{here ? \"Leave\" : \"Enter\"} the square</button>\n    {here && <Square />}\n  </>);\n}",
+        "why": "Entering the square mounts `Square`, so the effect starts the interval. Leaving unmounts it, and the cleanup's `clearInterval` stops the ticking."
+      },
+      {
+        "title": "Fitting a doorbell",
+        "scenario": "When you move in you **fit a doorbell**; when you move out you **take that same bell** down. Removing a different bell that looks alike leaves yours ringing.",
+        "code": "function useLastKey() {\n  const [key, setKey] = useState(\"none yet\");\n  useEffect(() => {\n    function ring(e) { setKey(e.key); }                       // your doorbell\n    window.addEventListener(\"keydown\", ring);                 // move in: fit it\n    return () => window.removeEventListener(\"keydown\", ring); // move out: remove THAT one\n  }, []);\n  return key;\n}\n\nfunction App() {\n  const key = useLastKey();\n  return <p>Click here, then press a key. Last key: {key}</p>;\n}",
+        "why": "The listener `ring` is the doorbell. The cleanup removes the very same `ring` function it added, so no stray listener keeps firing after unmount."
+      },
+      {
+        "title": "Returning the right book",
+        "scenario": "To clear your loan you must return **the exact copy** you borrowed. Bringing back **another copy of the same title** doesn't clear it.",
+        "code": "const loans = new Set();          // works like a list of listeners\nconst myCopy = () => \"Dune\";      // the copy you borrowed\nloans.add(myCopy);\n\nloans.delete(() => \"Dune\");       // another copy, same title\nconsole.log(loans.size);          // 1 — still on loan\n\nloans.delete(myCopy);             // the exact copy\nconsole.log(loans.size);          // 0 — loan cleared",
+        "why": "A function is matched by identity, not by looks. `removeEventListener` works the same way: only the exact function you added is removed."
+      }
+    ],
     "context": [
       {
         "term": "Event listener",

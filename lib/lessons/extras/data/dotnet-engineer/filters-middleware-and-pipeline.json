@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Middleware that doesn't call `next()` ends the request there (\"short-circuits\"): nothing after it runs for that request.",
+    "examples": [
+      {
+        "title": "Closed for stocktaking",
+        "scenario": "A shop puts a **\"Closed for stocktaking\"** sign on the **front door**. Customers are turned away at the entrance, so nobody ever reaches the tills.",
+        "code": "bool stocktaking = true;\n\n// The front door: if the sign is up, nobody gets past the entrance\napp.Use(async (context, next) =>\n{\n    if (stocktaking)\n    {\n        context.Response.StatusCode = 503;\n        await context.Response.WriteAsync(\"Closed for stocktaking, back in 10 minutes\");\n        return;                 // no next(): the tills (controllers) never see it\n    }\n    await next(context);        // sign down: walk on in\n});\napp.MapControllers();",
+        "why": "The middleware is the front door and the controllers are the tills. Not calling `next` short-circuits the pipeline, so every URL gets the sign without touching a controller."
+      },
+      {
+        "title": "The leaflet rack by the door",
+        "scenario": "A **leaflet rack by the entrance** lets visitors grab a leaflet and leave, **without queuing at reception**. Only people who need a person go further in.",
+        "code": "// The leaflet rack by the entrance: grab one and leave, no queue\napp.UseStaticFiles();      // /css/site.css, /img/logo.png are served here and stop\n\n// Reception: only requests that need a person get this far\napp.UseRouting();\napp.UseAuthentication();\napp.UseAuthorization();\napp.MapControllers();",
+        "why": "`UseStaticFiles` is the rack, placed before reception (routing, authentication, controllers). A request for a file is answered there and short-circuits the rest."
+      },
+      {
+        "title": "The guard, then the lift",
+        "scenario": "In an office lobby, first the **guard checks your ID badge** (who are you?), then the **lift checks whether your badge opens floor 9** (are you allowed?). Swap them and the lift sees no badge at all.",
+        "code": "// ✗ The lift checks floor 9 before the guard has looked at your badge\napp.UseAuthorization();\napp.UseAuthentication();\n\n// ✓ Guard first (who are you?), then the lift (may you go to floor 9?)\napp.UseAuthentication();\napp.UseAuthorization();\n\n[Authorize(Roles = \"Admin\")]   // floor 9\npublic class AdminController : Controller { }",
+        "why": "`UseAuthentication` is the guard and `UseAuthorization` is the lift. Middleware runs in the order it's added, so authorization placed first sees an anonymous user."
+      }
+    ],
     "context": [
       {
         "term": "Middleware",
@@ -187,6 +207,26 @@
         "why": "Inline middleware uses `app.Use` with a delegate. A class is for reusable middleware."
       }
     ],
+    "examples": [
+      {
+        "title": "The doorman's hello and goodbye",
+        "scenario": "A doorman **greets you as you come in** and **says goodbye as you leave**. He doesn't follow you round the shop: whatever happens inside happens between his two lines.",
+        "code": "app.Use(async (context, next) =>\n{\n    Console.WriteLine($\"Doorman: welcome, {context.Request.Path}\");      // on the way in\n    await next(context);                                                  // the visit itself\n    Console.WriteLine($\"Doorman: goodbye ({context.Response.StatusCode})\"); // on the way out\n});\n// Doorman: welcome, /menu\n// Doorman: goodbye (200)",
+        "why": "The inline `app.Use` lambda is the doorman. Code before `await next(context)` runs on the way in, code after it on the way out, and the rest of the pipeline is the visit."
+      },
+      {
+        "title": "A tag on your badge",
+        "scenario": "At a hotel, the receptionist **reads the conference name on your badge** and **clips on a coloured tag**, so every later desk knows which event you're with.",
+        "code": "public class ConferenceTagMiddleware\n{\n    private readonly RequestDelegate _next;\n    public ConferenceTagMiddleware(RequestDelegate next) => _next = next;\n\n    public async Task InvokeAsync(HttpContext context)\n    {\n        // Read the badge (acme.bookit.app → \"acme\") and clip on a tag\n        string conference = context.Request.Host.Host.Split('.')[0];\n        context.Items[\"Tenant\"] = conference;\n        await _next(context);   // every later desk can read the tag\n    }\n}\n\napp.UseMiddleware<ConferenceTagMiddleware>();",
+        "why": "The class is the receptionist: it takes `RequestDelegate next` and does its work in `InvokeAsync`. The subdomain is the badge and `context.Items` is the tag later code reads."
+      },
+      {
+        "title": "The parcel desk's log",
+        "scenario": "A parcel desk **notes when a parcel arrives**. When it's **handed back**, it writes how long delivery took and how it went. That second note can only be written on the way out.",
+        "code": "public class ParcelDeskMiddleware(RequestDelegate next, ILogger<ParcelDeskMiddleware> log)\n{\n    public async Task InvokeAsync(HttpContext context)\n    {\n        long arrived = Stopwatch.GetTimestamp();   // note when the parcel arrives\n        await next(context);                       // off it goes to be delivered\n\n        // Handed back: now we know how long it took and how it went\n        TimeSpan took = Stopwatch.GetElapsedTime(arrived);\n        if (took > TimeSpan.FromSeconds(2))\n            log.LogWarning(\"{Path} took {Ms} ms, status {Status}\",\n                context.Request.Path, took.TotalMilliseconds, context.Response.StatusCode);\n    }\n}",
+        "why": "The time and status code only exist after `await next(context)` returns, so the slow-request warning is written on the way out, just like the desk's second note."
+      }
+    ],
     "context": [
       {
         "term": "`HttpContext`",
@@ -273,6 +313,26 @@
       }
     ],
     "watchOut": "If an authorization filter stops the request, everything after it is skipped: later filters and the action never run.",
+    "examples": [
+      {
+        "title": "A notary at the signing",
+        "scenario": "A **notary sits in on every signing** and writes down **who signed what** just before the pen touches paper. She sees the actual documents, not just who walked in.",
+        "code": "public class NotaryFilter(ILogger<NotaryFilter> log) : IActionFilter\n{\n    // Just before the signing: note who signs what, with which arguments\n    public void OnActionExecuting(ActionExecutingContext ctx)\n        => log.LogInformation(\"{User} signs {Action} with {@Args}\",\n               ctx.HttpContext.User.Identity?.Name,\n               ctx.ActionDescriptor.DisplayName,\n               ctx.ActionArguments);              // e.g. { productId: 42 }\n\n    public void OnActionExecuted(ActionExecutedContext ctx) { }\n}\n\n// builder.Services.AddScoped<NotaryFilter>();\n[ServiceFilter(typeof(NotaryFilter))]   // sits in on every admin action\npublic class AdminController : Controller { }",
+        "why": "The action filter is the notary: it runs right beside the action and sees `ActionArguments`, the documents. Middleware only sees the request walking in."
+      },
+      {
+        "title": "Sandwiches already made",
+        "scenario": "A café keeps **pre-made sandwiches on the counter**. If yours is there you take it, and the **kitchen never starts cooking**. Fresh ones go on the counter for the next customer.",
+        "code": "public class SandwichCounterFilter(IMemoryCache counter) : IResourceFilter\n{\n    public void OnResourceExecuting(ResourceExecutingContext ctx)\n    {\n        // Already on the counter? Take it: the kitchen never starts\n        if (counter.TryGetValue(ctx.HttpContext.Request.Path, out IActionResult? ready))\n            ctx.Result = ready;   // skips model binding and the action\n    }\n\n    public void OnResourceExecuted(ResourceExecutedContext ctx)\n    {\n        // Freshly made: put one on the counter for the next customer\n        if (ctx.Result is not null)\n            counter.Set(ctx.HttpContext.Request.Path, ctx.Result, TimeSpan.FromMinutes(1));\n    }\n}",
+        "why": "The resource filter is the counter, checked before the kitchen (model binding and the action). Setting `ctx.Result` short-circuits everything after it."
+      },
+      {
+        "title": "The ticket inspector's gate",
+        "scenario": "A **ticket inspector at the platform gate**: no ticket, no train. Nobody without one reaches the carriages, whatever they planned to do on board.",
+        "code": "public class TicketInspectorFilter : IAuthorizationFilter\n{\n    public void OnAuthorization(AuthorizationFilterContext ctx)\n    {\n        // No ticket, no train: stop here before anything else in MVC runs\n        string? ticket = ctx.HttpContext.Request.Headers[\"X-Api-Key\"];\n        if (ticket != \"partner-ticket-123\")\n            ctx.Result = new UnauthorizedResult();   // later filters and the action never run\n    }\n}\n\n[TypeFilter(typeof(TicketInspectorFilter))]\npublic class PartnerController : Controller { }",
+        "why": "Authorization filters run first, so the inspector checks the `X-Api-Key` ticket before resource filters, action filters or the action (the carriages) get a look."
+      }
+    ],
     "context": [
       {
         "term": "Action arguments",
@@ -365,6 +425,26 @@
       }
     ],
     "watchOut": "An exception filter won't catch errors thrown while a view renders, because that happens after the action. Use exception-handling middleware for those.",
+    "examples": [
+      {
+        "title": "The floor manager steps in",
+        "scenario": "When a customer's **card is declined at any till**, the **floor manager steps in** and explains politely. The cashiers don't each need their own speech.",
+        "code": "public class FloorManagerFilter : IExceptionFilter\n{\n    public void OnException(ExceptionContext context)\n    {\n        // A card declined at any till (action)? The manager steps in\n        if (context.Exception is CardDeclinedException)\n        {\n            context.Result = new ViewResult { ViewName = \"CardDeclined\" };\n            context.ExceptionHandled = true;   // handled: no crash page\n        }\n    }\n}\n// Registered globally, so no cashier (action) needs their own speech:\n// builder.Services.AddControllersWithViews(o => o.Filters.Add<FloorManagerFilter>());",
+        "why": "The tills are the actions and the manager is the exception filter: it catches `CardDeclinedException` from any action, sets a friendly view and marks it handled."
+      },
+      {
+        "title": "Stamping every envelope",
+        "scenario": "A post room **stamps \"Private\" on every envelope just before it goes out**, whatever letter is inside and whoever wrote it.",
+        "code": "public class PrivateStampFilter : IResultFilter\n{\n    // Just before the envelope (response) goes out, stamp it, whatever's inside\n    public void OnResultExecuting(ResultExecutingContext ctx)\n        => ctx.HttpContext.Response.Headers.CacheControl = \"no-store\";\n\n    public void OnResultExecuted(ResultExecutedContext ctx) { }   // too late to stamp now\n}\n\n[TypeFilter(typeof(PrivateStampFilter))]\npublic class AccountController : Controller { }",
+        "why": "The envelope is the response and the letter is the result (view or JSON). The result filter adds `Cache-Control: no-store` just before it's written, however it was produced."
+      },
+      {
+        "title": "Trouble in the car park",
+        "scenario": "A shop's **till desk** only handles problems **at the till**. If your bag splits **in the car park afterwards**, that goes to the main customer service line instead.",
+        "code": "// The till desk: only handles problems that happen at the till (in the action)\nbuilder.Services.AddControllersWithViews(o => o.Filters.Add<TillDeskFilter>());\n\npublic IActionResult Receipt() => View(new ReceiptModel { Customer = null });  // fine at the till\n\n// Receipt.cshtml is rendered AFTER the action (the car park):\n//   <p>@Model.Customer.Name</p>   → NullReferenceException; TillDeskFilter never fires\n\n// The main customer service line: exception-handling middleware catches it\napp.UseExceptionHandler(\"/Home/Error\");",
+        "why": "The action is the till and rendering the view is the car park. Exception filters only cover the action, so errors while rendering go to `UseExceptionHandler` middleware."
+      }
+    ],
     "context": [
       {
         "term": "`NotFoundResult`",
@@ -446,6 +526,26 @@
       }
     ],
     "watchOut": "Changing headers after `next()` throws once the response has started, because the headers have already been sent.",
+    "examples": [
+      {
+        "title": "The packing machine at the exit",
+        "scenario": "A warehouse has a **vacuum-packing machine at the exit** that shrinks **every parcel**, whatever department it came from. It doesn't need to know what's inside.",
+        "code": "// The packing machine at the warehouse exit: every parcel, any department\nbuilder.Services.AddResponseCompression(o => o.EnableForHttps = true);\n\nvar app = builder.Build();\napp.UseResponseCompression();          // before everything that produces a response\n\napp.UseStaticFiles();                  // CSS and JS: packed too\napp.MapControllers();                  // MVC pages and JSON: packed too\napp.MapGet(\"/ping\", () => \"pong\");     // a minimal API: packed too",
+        "why": "Compression is the packing machine: it applies to every response, MVC or not, and needs no MVC details. That's why it's middleware placed early, not a filter."
+      },
+      {
+        "title": "The form-checking desk",
+        "scenario": "A **form-checking desk** sits in front of every clerk. **Incomplete forms are handed back** before the clerk even sees them. The desk has to read each form to do that.",
+        "code": "public class FormCheckDeskFilter : IActionFilter\n{\n    public void OnActionExecuting(ActionExecutingContext ctx)\n    {\n        // Incomplete form? Hand it back before the clerk (action) sees it\n        if (!ctx.ModelState.IsValid && ctx.Controller is Controller clerk)\n            ctx.Result = clerk.View(ctx.ActionArguments.Values.FirstOrDefault());\n    }\n\n    public void OnActionExecuted(ActionExecutedContext ctx) { }\n}\n\n// Replaces \"if (!ModelState.IsValid) return View(model);\" in twenty actions\nbuilder.Services.AddControllersWithViews(o => o.Filters.Add<FormCheckDeskFilter>());",
+        "why": "Reading the form means reading `ModelState` and the action's arguments: MVC details only a filter can see. So this desk is an action filter, not middleware."
+      },
+      {
+        "title": "Readdressing a posted envelope",
+        "scenario": "You can't **change the address on an envelope** once it's **in the postbox**. Write it before you post it.",
+        "code": "app.Use(async (context, next) =>\n{\n    await next(context);   // the envelope is in the postbox: the body has started\n    // ✗ Too late to change the address\n    context.Response.Headers[\"X-Server-Region\"] = \"eu-west\";\n    // InvalidOperationException: Headers are read-only, response has already started.\n});\n\n// ✓ Address it before posting\napp.Use(async (context, next) =>\n{\n    context.Response.Headers[\"X-Server-Region\"] = \"eu-west\";\n    await next(context);\n});",
+        "why": "The headers are the address and sending the body is posting it. Once the response has started, headers are read-only, so set them before `next` (or in `OnStarting`)."
+      }
+    ],
     "context": [
       {
         "term": "Response has started",

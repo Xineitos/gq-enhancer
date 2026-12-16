@@ -102,6 +102,26 @@
       }
     ],
     "watchOut": "`with` doesn't change the original record. It gives back a new one — if you don't store it, the change is lost.",
+    "examples": [
+      {
+        "title": "Two identical receipts",
+        "scenario": "The till prints a receipt, then a **reprint**. They're two slips of paper, but the details match, so the accountant treats them as **the same receipt**.",
+        "code": "var original = new Receipt(\"Bakery\", \"Sourdough\", 4.50m);\nvar reprint  = new Receipt(\"Bakery\", \"Sourdough\", 4.50m);   // a second slip\n\nConsole.WriteLine(original == reprint);                 // True: same details\nConsole.WriteLine(ReferenceEquals(original, reprint));  // False: two slips\nConsole.WriteLine(reprint);\n// Receipt { Shop = Bakery, Item = Sourdough, Total = 4.50 }\n\npublic record Receipt(string Shop, string Item, decimal Total);",
+        "why": "`Receipt` is a record, so `==` compares the details, not the slips. The generated `ToString` prints every detail, which is handy in logs and tests."
+      },
+      {
+        "title": "Moving a hotel booking",
+        "scenario": "When you move your stay, the hotel doesn't scribble on the old confirmation. It sends a **new confirmation** with the new date, and the **original stays as it was**.",
+        "code": "var first = new Booking(\"Ana\", \"Room 12\", \"1 June\");\n\n// A new confirmation: same booking, one detail changed\nvar moved = first with { Arrival = \"3 June\" };\n\nConsole.WriteLine(first.Arrival);   // 1 June: the original is untouched\nConsole.WriteLine(moved.Arrival);   // 3 June\n// first.Arrival = \"5 June\";        // compile error: init-only, no scribbling\n\npublic record Booking(string Guest, string Room, string Arrival);",
+        "why": "`with` is the new confirmation: a copy of `first` with `Arrival` changed. The init-only properties stop anyone scribbling on the original."
+      },
+      {
+        "title": "Reading a parcel label",
+        "scenario": "A courier glances at a parcel label and reads off just the **street and town**. The name on the first line doesn't matter for the drive.",
+        "code": "var label = new ParcelLabel(\"Ana Ruiz\", \"12 Mill Lane\", \"Leeds\");\n\n// Read off the street and town; skip the name with _\nvar (_, street, town) = label;\n\nConsole.WriteLine($\"Drive to {street}, {town}\");   // Drive to 12 Mill Lane, Leeds\n\npublic record ParcelLabel(string Name, string Street, string Town);",
+        "why": "The positional record gets a `Deconstruct` method for free, so the label unpacks into variables in order. `_` skips the name the courier doesn't need."
+      }
+    ],
     "context": [
       {
         "term": "Init-only property",
@@ -188,6 +208,26 @@
       }
     ],
     "watchOut": "Without a `where` rule, the compiler knows nothing about `T`, so you can only use basics like `ToString()` on it.",
+    "examples": [
+      {
+        "title": "A labelled storage box",
+        "scenario": "A storage box labelled **\"Shoes only\"**: you put shoes in and take shoes out without checking what you've got. The **same box design** works with a different label.",
+        "code": "// The label decides what goes in: shoes only\nvar shoeBox = new StorageBox<string>();\nshoeBox.Put(\"trainers\");\nstring shoe = shoeBox.TakeFirst();    // no checking what came out\n// shoeBox.Put(42);                   // compile error: not a shoe\n\nvar coinBox = new StorageBox<int>();  // same design, different label\n\npublic class StorageBox<T>\n{\n    private readonly List<T> _contents = new();\n    public void Put(T item) => _contents.Add(item);\n    public T TakeFirst() => _contents[0];\n}",
+        "why": "`T` is the label. `StorageBox<string>` only accepts and returns strings, checked by the compiler, while `StorageBox<int>` reuses the same code for ints."
+      },
+      {
+        "title": "A kennel's entry rule",
+        "scenario": "A kennel takes **any kind of animal**, as long as it's a pet with a **vaccination record**. Because of that rule, staff can always check the record at the door.",
+        "code": "var kennel = new Kennel<Dog>();\nkennel.CheckIn(new Dog(\"Rex\", true));    // Rex checked in\nkennel.CheckIn(new Dog(\"Bo\", false));    // Bo: vaccinate first\n\npublic interface IPet { string Name { get; } bool Vaccinated { get; } }\npublic record Dog(string Name, bool Vaccinated) : IPet;\n// The rule: any T, as long as it's an IPet\npublic class Kennel<T> where T : IPet\n{\n    private readonly List<T> _guests = new();\n    public void CheckIn(T pet)\n    {\n        if (!pet.Vaccinated) { Console.WriteLine($\"{pet.Name}: vaccinate first\"); return; }\n        _guests.Add(pet); Console.WriteLine($\"{pet.Name} checked in\");\n    }\n}",
+        "why": "`where T : IPet` is the entry rule. It's what lets the kennel read `pet.Vaccinated` and `pet.Name`; without it the compiler knows nothing about `T`."
+      },
+      {
+        "title": "A sack versus an egg carton",
+        "scenario": "A plain **sack** takes anything, so every egg has to be **wrapped** going in and checked coming out. An **egg carton** only takes eggs, so they go straight in and out.",
+        "code": "using System.Collections;\n\n// The sack takes anything: each number is wrapped (boxed) going in\nvar sack = new ArrayList();\nsack.Add(12);\nint fromSack = (int)sack[0]!;     // unwrap and check on the way out\nsack.Add(\"oops\");                 // nothing stops the wrong thing going in\n\n// The carton only takes ints: no wrapping, no checking\nvar carton = new List<int>();\ncarton.Add(12);\nint fromCarton = carton[0];       // already an int\n// carton.Add(\"oops\");            // compile error",
+        "why": "`ArrayList` is the sack: it stores `object`, so ints are boxed and need a cast back. `List<int>` is the carton: typed by the generic, no boxing, no casts."
+      }
+    ],
     "context": [
       {
         "term": "Type parameter `T`",
@@ -280,6 +320,26 @@
       }
     ],
     "watchOut": "If you override `Equals` but leave `==` alone, `a.Equals(b)` and `a == b` give different answers.",
+    "examples": [
+      {
+        "title": "Two ten-pound notes",
+        "scenario": "Two **£10 notes** are different pieces of paper, but a shop treats them as **the same amount**. Your own class has to be told that, or only the very same note counts as equal.",
+        "code": "var a = new Note(10m, \"GBP\");\nvar b = new Note(10m, \"GBP\");\nConsole.WriteLine(a == b);     // False: a class asks \"the very same note?\"\n\nvar c = new Cash(10m, \"GBP\");\nvar d = new Cash(10m, \"GBP\");\nConsole.WriteLine(c == d);     // True: a record compares the amount\n\npublic class Note(decimal amount, string currency)\n{\n    public decimal Amount { get; } = amount;\n    public string Currency { get; } = currency;\n}\npublic record Cash(decimal Amount, string Currency);",
+        "why": "`Note` is a plain class, so `==` checks it's the same object. `Cash` is a record, so two notes with the same amount and currency are equal."
+      },
+      {
+        "title": "Two customers named Sam",
+        "scenario": "Two customers are both called **Sam Lee**. Same name, but **different people**: their orders must never be mixed up. Only the same person is the same customer.",
+        "code": "var sam1 = new Customer { Name = \"Sam Lee\" };\nvar sam2 = new Customer { Name = \"Sam Lee\" };   // a different person, same name\nvar sameSam = sam1;                             // another way to refer to sam1\n\nConsole.WriteLine(sam1 == sam2);      // False: different people\nConsole.WriteLine(sam1 == sameSam);   // True: the very same person\n\npublic class Customer\n{\n    public string Name { get; init; } = \"\";\n}",
+        "why": "Here reference equality is exactly right: `sam1` and `sam2` hold the same data but are different customers. `sameSam` points to the same object, so it's equal."
+      },
+      {
+        "title": "Two border officers disagree",
+        "scenario": "One officer checks the **passport number**: same number, same traveller. Another only accepts **the very same booklet** he saw before. Show both a reprinted passport and they disagree.",
+        "code": "var mine = new Passport { Number = \"X123\" };\nvar scan = new Passport { Number = \"X123\" };   // a reprinted booklet\nConsole.WriteLine(mine.Equals(scan));   // True: same number\nConsole.WriteLine(mine == scan);        // False: == still asks \"same booklet?\"\n\npublic sealed class Passport : IEquatable<Passport>\n{\n    public string Number { get; init; } = \"\";\n    public bool Equals(Passport? other) => other is not null && Number == other.Number;\n    public override bool Equals(object? obj) => Equals(obj as Passport);\n    public override int GetHashCode() => Number.GetHashCode();\n    // ✗ No operator == / != here, so == compares references\n}",
+        "why": "`Equals` is the officer checking numbers; `==` is the one checking booklets. Overriding `Equals` without `==` leaves them disagreeing, so add both operators."
+      }
+    ],
     "context": [
       {
         "term": "Reference equality vs value equality",
@@ -372,6 +432,26 @@
       }
     ],
     "watchOut": "Change a property used in the hash code after adding the object to a `HashSet`, and the set can't find it any more.",
+    "examples": [
+      {
+        "title": "A cloakroom's rails",
+        "scenario": "A cloakroom hangs coats on **rails picked by your ticket's last digit**, then checks the **number** on that rail. If the rail were picked some other way, they'd search the wrong rail and say your coat isn't there.",
+        "code": "var cloakroom = new HashSet<Ticket> { new Ticket(42) };\nConsole.WriteLine(cloakroom.Contains(new Ticket(42)));\n// False: Equals matches, but the rail (hash code) was picked another way\n\npublic class Ticket(int number)\n{\n    public int Number { get; } = number;\n    public override bool Equals(object? obj) => obj is Ticket t && t.Number == Number;\n    // ✗ Missing: public override int GetHashCode() => Number;\n}",
+        "why": "`GetHashCode` picks the rail, `Equals` checks the number. Without the override each `Ticket` gets an object-based hash, so equal tickets land on different rails."
+      },
+      {
+        "title": "Relabelling a shelved book",
+        "scenario": "A library shelves books **by the author's surname**. If someone relabels the spine after the book is shelved, the librarian looks on the new shelf and **can't find it**.",
+        "code": "var shelves = new HashSet<Book>();\nvar book = new Book { Author = \"Austen\" };\nshelves.Add(book);                          // shelved under A\n\nbook.Author = \"Bronte\";                     // spine relabelled after shelving\nConsole.WriteLine(shelves.Contains(book));  // False: searched under B\n\npublic class Book\n{\n    public string Author { get; set; } = \"\";\n    public override bool Equals(object? o) => o is Book b && b.Author == Author;\n    public override int GetHashCode() => Author.GetHashCode();   // ✗ from a changeable property\n}",
+        "why": "The hash code is the shelf, worked out from `Author` when the book was added. Changing `Author` afterwards changes the hash, so the set looks in the wrong place."
+      },
+      {
+        "title": "The lost-property desk",
+        "scenario": "A lost-property desk files items **by description**. A red umbrella handed in today goes in a drawer; tomorrow you describe **a red umbrella** and the clerk goes straight to that drawer.",
+        "code": "var lostProperty = new Dictionary<Item, string>\n{\n    [new Item(\"red\", \"umbrella\")] = \"Drawer 3\",   // handed in today\n};\n\n// Tomorrow: a new description with the same details\nvar yours = new Item(\"red\", \"umbrella\");\nConsole.WriteLine(lostProperty[yours]);   // Drawer 3\n\n// A record overrides Equals AND GetHashCode for you\npublic record Item(string Colour, string Kind);",
+        "why": "The description is a record key. Equal items give the same hash code, so the dictionary picks the right drawer, then `Equals` confirms the match."
+      }
+    ],
     "context": [
       {
         "term": "Hash code",
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Two records holding lists with the same items still aren't equal — the lists are compared as objects, not by their contents.",
+    "examples": [
+      {
+        "title": "A laminated recipe card",
+        "scenario": "A recipe card is **laminated**: nobody can change its title. But it's clipped to a **notebook** of steps, and anyone holding the card can still scribble a new step in that.",
+        "code": "var soup = new Recipe(\"Soup\", new List<string> { \"Chop\", \"Boil\" });\n\n// soup.Name = \"Stew\";        // compile error: the card is laminated\nsoup.Steps.Add(\"Burn it\");    // ✗ but the notebook clipped to it isn't\nConsole.WriteLine(soup.Steps.Count);   // 3\n\npublic record Recipe(string Name, List<string> Steps);\n// Fix: use IReadOnlyList<string> or ImmutableList<string> for Steps",
+        "why": "The record's properties are the lamination, but `Steps` is a `List` that can still change. Records are only read-only on the surface."
+      },
+      {
+        "title": "Two identical shopping lists",
+        "scenario": "Two people write the **same shopping list** on two scraps of paper. A strict checker asks \"is this **the same scrap**?\" and says no, even though every item matches.",
+        "code": "var mine  = new Basket(\"Ana\", new List<string> { \"milk\", \"eggs\" });\nvar yours = new Basket(\"Ana\", new List<string> { \"milk\", \"eggs\" });\n\nConsole.WriteLine(mine == yours);                          // False: two scraps\nConsole.WriteLine(mine.Items.SequenceEqual(yours.Items));  // True: same items\n\npublic record Basket(string Owner, List<string> Items);",
+        "why": "The record compares `Items` by reference, like the strict checker comparing scraps. To compare the contents, use `SequenceEqual` yourself."
+      },
+      {
+        "title": "A library card, not a photocopy",
+        "scenario": "The library tracks **your card**, that one specific card. A **photocopy** with the same details isn't your card, so loans written on it are never recorded.",
+        "code": "// ✗ A record entity: with makes a photocopy that EF Core isn't tracking\nvar card = await db.MemberRecords.FindAsync(7);\nvar copy = card! with { Name = \"Ana Ruiz\" };\nawait db.SaveChangesAsync();                  // nothing saved\n\n// ✓ A class entity: change the very card EF Core is tracking\nvar member = await db.Members.FindAsync(7);\nmember!.Name = \"Ana Ruiz\";\nawait db.SaveChangesAsync();                  // UPDATE saved\n\npublic record MemberRecord(int Id, string Name);\npublic class Member { public int Id { get; set; } public string Name { get; set; } = \"\"; }",
+        "why": "EF Core tracks the one object it loaded, like the library tracking your card. `with` makes a photocopy it never sees, so use a class and change it in place."
+      }
+    ],
     "context": [
       {
         "term": "Shallow vs deep immutability",

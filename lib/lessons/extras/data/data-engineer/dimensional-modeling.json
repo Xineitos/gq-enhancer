@@ -95,6 +95,26 @@
         "why": "Dimension tables hold descriptive context used to filter and group, like a product's category."
       }
     ],
+    "examples": [
+      {
+        "title": "A till receipt",
+        "scenario": "A supermarket receipt can list **every item** you bought, or just the **total**. Once it's printed with only the total, nobody can ever tell whether you bought bread.",
+        "code": "# Itemised receipt: one row per item = the grain\nreceipt_lines = [(\"bread\", 1.20), (\"milk\", 0.90), (\"bread\", 1.20)]\n# Total-only receipt: one row per shop visit\nreceipt_total = [(\"visit-1\", 3.30)]\n\n# \"How much bread did we sell?\" needs the item lines\nprint(sum(p for item, p in receipt_lines if item == \"bread\"))  # 2.4\n\n# The item lines still add up to the total...\nprint(round(sum(p for _, p in receipt_lines), 2))  # 3.3\n# ...but the total-only receipt can never be split back into items",
+        "why": "Each receipt line is one fact row, so the grain is \"one row per item\". That grain answers the bread question and still adds up; the total-only grain can't."
+      },
+      {
+        "title": "Item codes and the catalogue",
+        "scenario": "A receipt shows **item codes** and prices. The shop's **catalogue** says what each code is and which aisle it lives in. To total the dairy sales, you look up each code, then add up the prices.",
+        "code": "-- receipt_lines = the fact: item code + price paid\n-- catalogue     = the dimension: what each code means\nSELECT c.aisle, SUM(r.price_paid) AS sales\nFROM receipt_lines r\nJOIN catalogue c ON c.item_code = r.item_code   -- look up each code\nWHERE c.aisle = 'Dairy'\nGROUP BY c.aisle;\n-- → Dairy  412.80",
+        "why": "`receipt_lines` holds the numbers (the fact); `catalogue` holds the descriptions (the dimension). Every \"total by X\" question is this same look-up-then-add pattern."
+      },
+      {
+        "title": "The order number on a slip",
+        "scenario": "Every line of a parcel's **packing slip** has the **order number** printed on it. You can see which items belong together without opening a separate order book.",
+        "code": "-- The slip's lines are fact rows; order_number is printed on each one\nSELECT p.product_name, s.quantity\nFROM fact_packing_slip s\nJOIN dim_product p ON p.product_key = s.product_key\nWHERE s.order_number = 'SO-1042';   -- no separate \"order book\" table needed\n-- → Tent 1 | Sleeping bag 2 | Stove 1",
+        "why": "`order_number` is a degenerate dimension: it sits on the fact rows themselves, like the number on each slip line, so grouping an order needs no extra table."
+      }
+    ],
     "context": [
       {
         "term": "Grain",
@@ -186,6 +206,26 @@
       }
     ],
     "watchOut": "Averaging stored percentages gives the wrong answer — add up the top and bottom numbers first, then divide.",
+    "examples": [
+      {
+        "title": "Two test scores",
+        "scenario": "You score **1 out of 10** on a quiz and **90 out of 100** on the final. Averaging 10% and 90% says 50%, but you really got **91 out of 110**.",
+        "code": "# Your two tests: (marks scored, marks possible)\ntests = {\"Quiz\": (1, 10), \"Final\": (90, 100)}\n\n# Averaging the two percentages\navg = sum(s / p for s, p in tests.values()) / len(tests)\nprint(f\"average of percentages: {avg:.0%}\")  # average of percentages: 50%\n\n# Add up the marks first, then divide\nscored = sum(s for s, p in tests.values())\npossible = sum(p for s, p in tests.values())\nprint(f\"real score: {scored}/{possible} = {scored / possible:.0%}\")\n# real score: 91/110 = 83%",
+        "why": "A percentage is non-additive. Keeping the marks scored and marks possible (numerator and denominator) lets any total recompute the real ratio: 91/110."
+      },
+      {
+        "title": "Counting people in a building",
+        "scenario": "At 5 pm you count the people on each **floor** and add the floors up. But you'd never add **Monday's** count to **Tuesday's**: the same people would be counted twice.",
+        "code": "-- fact_floor_count: one row per floor per day at 5 pm (a periodic snapshot)\n-- Across floors: adding up is fine\nSELECT count_date, SUM(people) AS in_building\nFROM fact_floor_count\nGROUP BY count_date;\n-- → Mon 340 | Tue 352\n\n-- Across days: pick one point in time, never a sum\nSELECT SUM(people) FROM fact_floor_count\nWHERE count_date = 'Tue';   -- 352 people right now\n-- Mon + Tue would say 692: the same staff counted twice",
+        "why": "The headcount is semi-additive: `SUM` across floors works, but over time you take one day. A bank balance behaves exactly the same way."
+      },
+      {
+        "title": "A parcel tracking page",
+        "scenario": "A parcel's **tracking page** has one entry per parcel. A date is filled in as it's **collected**, **sorted** and **delivered**, so you can see where it got stuck.",
+        "code": "-- One row per parcel; each milestone date is filled in when it happens\n-- parcel | collected  | sorted     | delivered\n-- P-7    | 2026-03-02 | 2026-03-03 | NULL\nUPDATE fact_parcel_journey\nSET delivered_date = '2026-03-05'      -- delivered: fill in the date\nWHERE parcel_id = 'P-7';\n\nSELECT parcel_id,\n       DATEDIFF(day, collected_date, delivered_date) AS days_to_deliver\nFROM fact_parcel_journey;\n-- → P-7  3\n-- parcels with a NULL sorted_date are stuck at the depot right now",
+        "why": "The tracking page is an accumulating snapshot: one row per parcel, updated at each milestone, so the time between steps is a simple subtraction."
+      }
+    ],
     "context": [
       {
         "term": "Why ratios can't be summed",
@@ -278,6 +318,26 @@
       }
     ],
     "watchOut": "Type 1 wipes out history — fine for fixing a typo, wrong when reports need to show the old value.",
+    "examples": [
+      {
+        "title": "Reprinting a name badge",
+        "scenario": "Your name badge says **Lpoes** instead of **Lopes**. The office just **reprints it**: nobody needs to remember the misspelling.",
+        "code": "-- The badge was wrong: reprint it (overwrite in place)\nUPDATE dim_customer\nSET last_name = 'Lopes'\nWHERE customer_id = 'C17';\n-- no copy of \"Lpoes\" is kept:\n-- every past and future sale now shows \"Lopes\"",
+        "why": "Type 1 overwrites, like reprinting the badge. The old value was simply wrong, so there's no history worth keeping."
+      },
+      {
+        "title": "Stamps in a passport",
+        "scenario": "When you move abroad, your passport gets a **new stamp**. The **old stamps stay**, so they still prove where you lived back then.",
+        "code": "-- Ana moves from Spain to France on 1 July: close the old stamp...\nUPDATE dim_traveller\nSET valid_to = '2026-06-30', is_current = 0\nWHERE traveller_id = 'T08' AND is_current = 1;\n\n-- ...and add a new stamp: a new row with its own surrogate key\nINSERT INTO dim_traveller\n  (traveller_key, traveller_id, name, country, valid_from, valid_to, is_current)\nVALUES (2045, 'T08', 'Ana', 'France', '2026-07-01', '9999-12-31', 1);\n-- trips before July keep the old key (Spain); new trips get 2045 (France)",
+        "why": "Each stamp is a Type 2 row with its own key and dates. Old facts keep pointing at the old key, so they still report under Spain."
+      },
+      {
+        "title": "Formerly Main Street",
+        "scenario": "A station sign reads **Central Station (formerly Main Street)**. It shows the new name and **just one** previous name, not every name the station ever had.",
+        "code": "-- Room on the sign for one old name\nALTER TABLE dim_station ADD previous_name VARCHAR(40);\n\nUPDATE dim_station\nSET previous_name = station_name,      -- \"formerly Main Street\"\n    station_name  = 'Central Station'  -- the new name\nWHERE station_id = 'ST04';\n-- reports can use the new name or the previous one, but nothing older",
+        "why": "Type 3 adds one column for the previous value, like the sign's \"formerly\" line, so you keep exactly the last change."
+      }
+    ],
     "context": [
       {
         "term": "Slowly changing dimension (SCD)",
@@ -362,6 +422,26 @@
         ],
         "correct": 1,
         "why": "Splitting a dimension into normalised sub-tables is a snowflake design."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Shop floor and stockroom",
+        "scenario": "The **shop floor** and the **stockroom** use the **same product numbers**. \"Item 1042\" means the same thing on both lists, so what was sold and what's left line up.",
+        "code": "-- Both facts share one dim_product: the same product numbers\nWITH shop AS (SELECT p.category, SUM(f.sales_amount) AS sold\n              FROM fact_sales f JOIN dim_product p ON p.product_key = f.product_key\n              GROUP BY p.category),\n     stockroom AS (SELECT p.category, SUM(f.units_on_hand) AS in_stock\n              FROM fact_inventory f JOIN dim_product p ON p.product_key = f.product_key\n              WHERE f.date_key = 20261215\n              GROUP BY p.category)\nSELECT shop.category, shop.sold, stockroom.in_stock\nFROM shop JOIN stockroom ON stockroom.category = shop.category;\n-- → Outdoor  91,750  1,240 | Kitchen  40,100  3,410",
+        "why": "`dim_product` is the conformed dimension. Sales and inventory use its keys and categories, so the shop floor and stockroom totals match category for category."
+      },
+      {
+        "title": "Planning a new town",
+        "scenario": "Planning a new town, you build the **main roads** that every neighbourhood needs first. Each new street then **connects to them** instead of laying its own.",
+        "detail": "| Process (fact) | Date | Product | Store | Customer | Supplier |\n|---|---|---|---|---|---|\n| Sales | x | x | x | x | |\n| Returns | x | x | x | x | |\n| Inventory | x | x | x | | |\n| Purchasing | x | x | | | x |\n1. Date and Product are needed by all four: they're the **main roads**, built once and first.\n2. Store is used by three, so it's shared too.\n3. Each new fact table is a **new street**: it plugs into the same dimensions, so reports across processes agree.",
+        "why": "The bus matrix shows which conformed dimensions are the main roads: build them once, then every fact table connects to the same ones."
+      },
+      {
+        "title": "The full address on an envelope",
+        "scenario": "Writing the **full address** on an envelope beats writing \"see card 3, then card 7\". Whoever reads it gets **everything in one place**.",
+        "code": "-- Snowflake: product → subcategory card → category card\n-- Star: write the full \"address\" into one dimension\nCREATE VIEW dim_product AS\nSELECT p.product_key, p.product_name,\n       s.subcategory_name AS subcategory,\n       c.category_name    AS category\nFROM product p\nJOIN product_subcategory s ON s.subcategory_id = p.subcategory_id\nJOIN product_category c    ON c.category_id = s.category_id;\n-- reports now join fact_sales to dim_product only",
+        "why": "The view does the \"see card 3, then card 7\" joins once. Reports read one denormalised star dimension, with fewer joins and simpler queries."
       }
     ],
     "context": [
@@ -451,6 +531,26 @@
       }
     ],
     "watchOut": "Don't add up a balance over time — it's semi-additive. A steady £100 balance summed over 30 days reports £3,000.",
+    "examples": [
+      {
+        "title": "One service charge per table",
+        "scenario": "A table of three gets **one $6 service charge**, but the waiter writes it on **every guest's line** of the bill. Add up the lines and the charge is paid three times.",
+        "code": "# One table, one $6 charge, written on every guest's line\nbill = [{\"table\": 9, \"guest\": \"Ana\", \"service\": 6},\n        {\"table\": 9, \"guest\": \"Ben\", \"service\": 6},\n        {\"table\": 9, \"guest\": \"Cy\", \"service\": 6}]\n\n# Adding up the lines: the charge is counted three times\nprint(\"charge reported:\", sum(g[\"service\"] for g in bill))  # charge reported: 18\n\n# One charge per table: the real amount\nper_table = {g[\"table\"]: g[\"service\"] for g in bill}\nprint(\"charge paid:\", sum(per_table.values()))  # charge paid: 6",
+        "why": "The charge belongs to the table (order grain), not to each guest line. Mixing the two grains in one fact table multiplies it."
+      },
+      {
+        "title": "The lost-property tray",
+        "scenario": "Items handed in with **no name** go in the **lost-property tray**. They're still kept and counted, not thrown away because nobody can be matched to them.",
+        "code": "-- The tray: one \"Unknown\" row that unmatched items can point at\nINSERT INTO dim_customer (customer_key, customer_id, name, city)\nVALUES (-1, 'UNKNOWN', 'Unknown customer', 'Unknown');\n\n-- Loading facts: a sale with no loyalty card goes in the tray (-1)\nSELECT COALESCE(c.customer_key, -1) AS customer_key, s.amount\nFROM staging.sales s\nLEFT JOIN dim_customer c\n  ON c.customer_id = s.customer_id AND c.is_current = 1;\n-- → sales without a card still count, under \"Unknown customer\"",
+        "why": "The `-1` row is the tray. Every fact gets a valid key, so inner joins keep it and revenue totals stay complete."
+      },
+      {
+        "title": "Two J. Silvas at one house",
+        "scenario": "A letter addressed just to **\"J. Silva\"** arrives at a house where **two J. Silvas** have lived. Both get a copy, and you count two letters for one.",
+        "detail": "fact_sales: one sale of 100 that stores customer_id **C42** (just \"J. Silva\").\ndim_customer: two rows with customer_id C42 (Lisbon, then Porto).\n1. Join on customer_id: the sale matches **both** rows, like the letter reaching both J. Silvas.\n2. Report by city: Lisbon 100, Porto 100. Total 200 for one 100 sale.\n3. With a surrogate key the sale stores 1001 (the Lisbon row), matches one row, and the total is 100.",
+        "why": "A natural key like `C42` is the bare \"J. Silva\": it matches every version. A surrogate key names exactly one row, which Type 2 history needs."
+      }
+    ],
     "context": [
       {
         "term": "Double counting",

@@ -95,6 +95,26 @@
         "why": "`-o` prints only the part that matched: three digits followed by `ms`."
       }
     ],
+    "examples": [
+      {
+        "title": "Counting turned-away visitors",
+        "scenario": "The receptionist **flips through the visitor book** and **counts every entry marked \"turned away\"**, without reading the rest aloud.",
+        "code": "cat visitors.log\n# 09:02 Ana    signed in\n# 09:15 Ben    TURNED AWAY\n# 09:40 Cleo   signed in\n# 10:05 Dan    TURNED AWAY\n\ngrep -c \"TURNED AWAY\" visitors.log     # count, don't read them out\n# 2\ngrep -n \"TURNED AWAY\" visitors.log     # or show which lines they are on\n# 2:09:15 Ben    TURNED AWAY\n# 4:10:05 Dan    TURNED AWAY",
+        "why": "`grep` flips through the book for the pattern. `-c` only gives the count, like the receptionist's tally, and `-n` adds each matching line's number."
+      },
+      {
+        "title": "Covering the margin notes",
+        "scenario": "You read a textbook with **all the margin notes covered up**, so **only the printed text** remains.",
+        "code": "cat app.conf\n# # database settings\n# db.host=10.0.0.5\n# # db.host=localhost   (old)\n# db.port=5432\n\ngrep -v \"^#\" app.conf          # hide every line that starts with #\n# db.host=10.0.0.5\n# db.port=5432",
+        "why": "The comment lines are the margin notes. `-v` flips grep round to print only lines that do not match `^#`, so just the real settings are left."
+      },
+      {
+        "title": "Cutting out highlighted words",
+        "scenario": "A **highlighter that cuts out** just the highlighted words and hands you **the scraps**, leaving the rest of the page behind.",
+        "code": "cat orders.log\n# 10:01 paid ORD-1042 by card\n# 10:07 refund ORD-0977 requested\n# 10:12 page viewed\n# 10:15 paid ORD-1043 and ORD-1044\n\ngrep -o \"ORD-[0-9]*\" orders.log    # only the highlighted part\n# ORD-1042\n# ORD-0977\n# ORD-1043\n# ORD-1044",
+        "why": "`-o` prints only the text the pattern matched, one scrap per line, so the line with two orders gives two scraps and the line with none gives nothing."
+      }
+    ],
     "context": [
       {
         "term": "Pattern (regex)",
@@ -178,6 +198,26 @@
         ],
         "correct": 1,
         "why": "`sort -u` sorts and drops duplicates in one step. `uniq -c` alone would miss duplicates that aren't next to each other."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Lining up suitcases by weight",
+        "scenario": "The labels say **\"900 g\", \"15 kg\" and \"2 kg\"**. To line the suitcases up by weight you have to **understand the units**, not just compare the digits.",
+        "code": "du -sh /srv/*\n# 900K  /srv/docs\n# 15G   /srv/backups\n# 2G    /srv/logs\n\ndu -sh /srv/* | sort -n         # digits only: 2G, 15G, 900K  (wrong)\ndu -sh /srv/* | sort -rh        # understands K, M, G; biggest first\n# 15G   /srv/backups\n# 2G    /srv/logs\n# 900K  /srv/docs",
+        "why": "Plain `-n` only reads the digits, so 900K looks heaviest. `-h` understands the units on the labels, and `-r` puts the heaviest suitcase first."
+      },
+      {
+        "title": "Index cards by the third box",
+        "scenario": "You sort a stack of **index cards** by the **number in the third box** on each card, **biggest on top**.",
+        "code": "cat staff.csv\n# Ana,Sales,52000\n# Ben,IT,61000\n# Cleo,HR,48000\n\nsort -t',' -k3,3 -rn staff.csv   # boxes split by commas; use box 3; biggest first\n# Ben,IT,61000\n# Ana,Sales,52000\n# Cleo,HR,48000",
+        "why": "`-t','` says the boxes are separated by commas, `-k3,3` picks the third box, and `-rn` compares it as a number with the biggest on top."
+      },
+      {
+        "title": "Merging two diaries",
+        "scenario": "You merge **two people's diaries** into one. Because **every entry starts with the date**, written year first, putting them **in alphabetical order** also puts them in **time order**.",
+        "code": "cat ana-diary.txt\n# 2026-12-03 Ana: deployed v2\n# 2026-12-09 Ana: rolled back\ncat ben-diary.txt\n# 2026-12-01 Ben: wrote tests\n# 2026-12-05 Ben: fixed login\n\ncat ana-diary.txt ben-diary.txt | sort\n# 2026-12-01 Ben: wrote tests\n# 2026-12-03 Ana: deployed v2\n# 2026-12-05 Ben: fixed login\n# 2026-12-09 Ana: rolled back",
+        "why": "Plain `sort` compares text from the left. With dates written year-month-day, the alphabetical order is the time order, so the two diaries interleave correctly."
       }
     ],
     "context": [
@@ -264,6 +304,26 @@
         ],
         "correct": 1,
         "why": "`awk '{print $1}'` prints the first field of each line, which is the IP address in an access log."
+      }
+    ],
+    "examples": [
+      {
+        "title": "Piles of coins",
+        "scenario": "You sort a bag of coins **into piles by value**, **count each pile**, and put the **biggest pile at the front**.",
+        "code": "cat coins.txt\n# 10c\n# 50c\n# 10c\n# 1$\n# 10c\n# 50c\n\nsort coins.txt | uniq -c | sort -rn   # piles, counts, biggest pile first\n#       3 10c\n#       2 50c\n#       1 1$",
+        "why": "`sort` puts equal coins next to each other (the piles), `uniq -c` counts each pile, and `sort -rn` orders by that count with the biggest first."
+      },
+      {
+        "title": "Two permission slips",
+        "scenario": "A teacher puts the **permission slips in alphabetical order** and pulls out **any name that has two slips**.",
+        "code": "cat slips.txt\n# Maya\n# Leo\n# Ava\n# Leo\n# Zoe\n\nsort slips.txt | uniq -d     # only names that appear more than once\n# Leo",
+        "why": "Sorting brings Leo's two slips together, and `uniq -d` prints only lines that repeat, once each, so the teacher sees just the doubled name."
+      },
+      {
+        "title": "Cards with one stamp",
+        "scenario": "A café goes through its **loyalty cards** and picks out the customers who have **exactly one stamp**: they came once and never returned.",
+        "code": "cat stamps.txt        # one line per visit\n# Ana\n# Ben\n# Ana\n# Cleo\n# Ana\n\nsort stamps.txt | uniq -u    # only names that appear exactly once\n# Ben\n# Cleo",
+        "why": "Each line is a stamp. After sorting, `uniq -u` keeps only the lines with no duplicate, the customers who visited exactly once."
       }
     ],
     "context": [
@@ -354,6 +414,26 @@
         ],
         "correct": 2,
         "why": "`-o` prints each match on its own line, and `wc -l` counts those lines. `-c` would count each line only once."
+      }
+    ],
+    "examples": [
+      {
+        "title": "The forgetful doorman",
+        "scenario": "A doorman only notices a repeat visitor if they **come straight back in**. Anyone who returns **later** is counted as **new**.",
+        "code": "cat door.log\n# Ana\n# Ana\n# Ben\n# Ana\n\nuniq door.log | wc -l           # only straight-back repeats are merged\n# 3                             (Ana, Ben, Ana)\nsort door.log | uniq | wc -l    # sorted: every repeat sits together\n# 2                             (Ana, Ben)",
+        "why": "`uniq` only compares each line with the one before it, like the doorman. Sorting first lines up every visit by the same person, so all repeats merge."
+      },
+      {
+        "title": "Filing invoices by first digit",
+        "scenario": "Filing invoices by their **first digit only** puts **invoice 9 after invoice 120**, because 9 is bigger than 1.",
+        "code": "cat invoices.txt\n# 120\n# 9\n# 35\n\nsort invoices.txt       # compares character by character\n# 120\n# 35\n# 9\nsort -n invoices.txt    # compares the whole number\n# 9\n# 35\n# 120",
+        "why": "Plain `sort` reads text, so it compares \"1\" with \"9\" first and files 120 early. `-n` reads each line as a number, so 9 comes first."
+      },
+      {
+        "title": "Pages versus mentions",
+        "scenario": "You count **how many pages** of a book mention a name, when what you wanted was **how many times** the name appears.",
+        "code": "cat app.log\n# 10:00 timeout calling payments, timeout calling stock\n# 10:05 order 42 ok\n# 10:09 timeout calling payments\n\ngrep -c \"timeout\" app.log               # pages (lines) that mention it\n# 2\ngrep -o \"timeout\" app.log | wc -l       # every single mention\n# 3",
+        "why": "`-c` counts matching lines, so the first line's two timeouts count once. `-o` prints each match on its own line, and `wc -l` counts them all."
       }
     ],
     "context": [

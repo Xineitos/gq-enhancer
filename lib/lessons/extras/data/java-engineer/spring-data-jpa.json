@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "Adding a constructor with arguments removes Java's free empty one — keep an explicit no-argument constructor, or loading fails at runtime.",
+    "examples": [
+      {
+        "title": "The library catalogue card",
+        "scenario": "A library keeps **one catalogue card per book** in a drawer. Every card gets a **number stamped by the library**, and a card **must have a title**. New cards start **blank** and are filled in.",
+        "code": "@Entity                                // one catalogue card per book\n@Table(name = \"books\")                 // the drawer the cards live in\npublic class Book {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;                   // the number the library stamps\n\n    @Column(nullable = false)\n    private String title;              // every card must have a title\n\n    private String author;\n\n    protected Book() { }               // a blank card, for JPA to fill in\n    public Book(String title, String author) { this.title = title; this.author = author; }\n}",
+        "why": "The card is the entity and the drawer is the `books` table. `@Id` with `@GeneratedValue` is the stamped number, and `@Column(nullable = false)` makes the title required."
+      },
+      {
+        "title": "No blank forms left",
+        "scenario": "To copy a file into the system, the clerk **takes a blank form** from the pile, then fills it in from the record. If there are **no blank forms**, nothing can be loaded at all.",
+        "code": "@Entity\npublic class Guest {\n    @Id @GeneratedValue\n    private Long id;\n    private String name;\n\n    public Guest(String name) { this.name = name; }\n    // The free empty constructor is gone, so there are no blank forms\n}\n// Loading a guest fails at runtime:\n// InstantiationException: No default constructor for entity 'Guest'\n\n// Fix: a blank form JPA can take, then fill in\n// protected Guest() { }",
+        "why": "The blank form is the no-argument constructor: JPA creates an empty `Guest`, then sets its fields from the row. Adding `Guest(String)` removed Java's free one."
+      },
+      {
+        "title": "The vet's files",
+        "scenario": "At the vet, each **pet's card** has its **owner's card number** written on it. One owner can have **many pets**; looking at the owner, you can list all their pets.",
+        "code": "@Entity\npublic class Pet {\n    @Id @GeneratedValue private Long id;\n    private String name;\n\n    @ManyToOne                        // many pets, one owner\n    @JoinColumn(name = \"owner_id\")    // the owner's number on the pet's card\n    private Owner owner;\n}\n@Entity\npublic class Owner {\n    @Id @GeneratedValue private Long id;\n    private String name;\n    @OneToMany(mappedBy = \"owner\")    // the owner's list of pets\n    private List<Pet> pets = new ArrayList<>();\n}",
+        "why": "The owner's number on each pet card is the `owner_id` foreign key from `@ManyToOne`. `@OneToMany(mappedBy = \"owner\")` is the same link seen from the owner's side."
+      }
+    ],
     "context": [
       {
         "term": "Entity",
@@ -187,6 +207,26 @@
         "why": "`existsById` returns `true` or `false`. `count()` counts every row, and `findAll()` loads them all."
       }
     ],
+    "examples": [
+      {
+        "title": "The library desk",
+        "scenario": "You don't train the librarian. You just say \"**shelve this book**\", \"**fetch book 7**\", \"**how many books** do we have?\", and the desk already knows how.",
+        "code": "// The desk: just say what it looks after (Book, with Long ids)\npublic interface BookDesk extends JpaRepository<Book, Long> { }\n\n@Service\nclass Library {\n    private final BookDesk desk;\n    Library(BookDesk desk) { this.desk = desk; }   // Spring built the desk\n\n    void demo() {\n        Book b = desk.save(new Book(\"Dune\", \"Herbert\"));    // shelve it\n        Optional<Book> found = desk.findById(b.getId());     // fetch it back\n        System.out.println(found.map(Book::getTitle).orElse(\"?\"));   // Dune\n        System.out.println(desk.count());                    // 1\n    }\n}",
+        "why": "The desk is the repository interface: extending `JpaRepository<Book, Long>` gives `save`, `findById` and `count`, and Spring injects a ready-made implementation."
+      },
+      {
+        "title": "The coat check",
+        "scenario": "You hand in a **ticket number** at the cloakroom. There **might be a coat** for it, or **might not**. The attendant can also tell you if a ticket **has a coat** and hand one back.",
+        "code": "public interface CoatCheck extends JpaRepository<Coat, Long> { }\n\nOptional<Coat> coat = coatCheck.findById(99L);   // ticket 99: maybe a coat\nString answer = coat.map(Coat::getColour)\n                    .orElse(\"No coat for that ticket\");\nSystem.out.println(answer);                       // No coat for that ticket\n\nSystem.out.println(coatCheck.existsById(12L));    // true: ticket 12 has one\ncoatCheck.deleteById(12L);                        // hand it back",
+        "why": "The ticket is the ID. `findById` returns an `Optional`, the \"maybe a coat\", so you decide what happens when it's empty instead of getting a null."
+      },
+      {
+        "title": "Reading the catalogue",
+        "scenario": "A printed catalogue lists **a million books**. You read it **20 books per page**, **A to Z**, and turn to the **next page** when you're ready.",
+        "code": "// Page 0, 20 books per page, sorted by title A to Z\nPage<Book> page = desk.findAll(PageRequest.of(0, 20, Sort.by(\"title\")));\n\nSystem.out.println(page.getContent().size());   // 20       (this page)\nSystem.out.println(page.getTotalElements());    // 1000000  (the whole catalogue)\nSystem.out.println(page.getTotalPages());       // 50000\n\nPage<Book> next = desk.findAll(page.nextPageable());   // turn the page",
+        "why": "Each printed page is a `Page`. `PageRequest.of(0, 20, Sort.by(\"title\"))` asks for page 0 with 20 books, sorted, so only those 20 rows are loaded."
+      }
+    ],
     "context": [
       {
         "term": "Repository",
@@ -274,6 +314,26 @@
       }
     ],
     "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts. That's annoying, but better than failing when a user first runs that search.",
+    "examples": [
+      {
+        "title": "Asking in a sentence",
+        "scenario": "You ask the librarian in plain words: \"**books by Herbert** that are **on the shelf**\", \"**how many** are out on loan?\", \"**is there** a book called Dune?\"",
+        "code": "public interface BookDesk extends JpaRepository<Book, Long> {\n    // \"Books by this author that are on the shelf\"\n    List<Book> findByAuthorAndAvailableTrue(String author);\n    // \"How many books are out on loan?\"\n    long countByAvailableFalse();\n    // \"Is there a book with this title?\"\n    boolean existsByTitle(String title);\n}\ndesk.findByAuthorAndAvailableTrue(\"Herbert\");\n// → select ... from books where author = ? and available = true",
+        "why": "Each sentence is a method name. Spring reads `findBy` / `countBy` / `existsBy`, then the fields (`Author`, `Available`) and keywords like `And` and `True`, and builds the query."
+      },
+      {
+        "title": "The shirt rack",
+        "scenario": "In a shop you ask: \"the **3 cheapest** shirts with **'linen'** somewhere in the name\", or \"everything **between 20 and 40**\".",
+        "code": "public interface ShirtRack extends JpaRepository<Shirt, Long> {\n    // \"The 3 cheapest shirts with 'linen' in the name, any case\"\n    List<Shirt> findTop3ByNameContainingIgnoreCaseOrderByPriceAsc(String word);\n    // \"Everything priced between 20 and 40\"\n    List<Shirt> findByPriceBetween(BigDecimal low, BigDecimal high);\n}\nrack.findTop3ByNameContainingIgnoreCaseOrderByPriceAsc(\"linen\");\n// → where upper(name) like upper('%linen%') order by price asc  (first 3)\nrack.findByPriceBetween(new BigDecimal(\"20\"), new BigDecimal(\"40\"));\n// → where price between 20 and 40",
+        "why": "The request is the name: `Top3` limits, `Containing` + `IgnoreCase` builds a case-blind `like`, `OrderByPriceAsc` sorts, and `Between` takes two values."
+      },
+      {
+        "title": "The misspelled section",
+        "scenario": "You leave a request for the \"**Histroy**\" section. The librarian spots it **at opening time**, \"no such section\", rather than when a reader is standing at the desk.",
+        "code": "public interface BookDesk extends JpaRepository<Book, Long> {\n    List<Book> findBySecton(String section);   // typo: Book's field is \"section\"\n}\n// Compiles fine, but the app refuses to start:\n// No property 'secton' found for type 'Book'; Did you mean 'section'",
+        "why": "The misspelled request is `findBySecton`. Spring checks derived names against the entity's fields at startup, so the typo fails when the app boots, not in front of a user."
+      }
+    ],
     "context": [
       {
         "term": "Reading a derived method name",
@@ -355,6 +415,26 @@
       }
     ],
     "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring assumes every query only reads.",
+    "examples": [
+      {
+        "title": "A handwritten slip",
+        "scenario": "The sentence would be ridiculously long, so you **hand the librarian a written slip** using the **catalogue's own words**. For the archive downstairs, you write in **the archive's own codes** instead.",
+        "code": "public interface BookDesk extends JpaRepository<Book, Long> {\n    // The slip, in the catalogue's words: class Book, fields author/available/year\n    @Query(\"SELECT b FROM Book b WHERE b.author = :author \" +\n           \"AND b.available = true AND b.year >= :since\")\n    List<Book> onShelfSince(@Param(\"author\") String author, @Param(\"since\") int since);\n\n    // In the archive's own codes: table and column names (native SQL)\n    @Query(value = \"SELECT * FROM books WHERE published_year >= :since\",\n           nativeQuery = true)\n    List<Book> sinceNative(@Param(\"since\") int since);\n}",
+        "why": "The slip is `@Query`. By default it's JPQL, written with class and field names; `nativeQuery = true` switches to raw SQL with table and column names."
+      },
+      {
+        "title": "Boxes on the form",
+        "scenario": "A form has a **box for your name**. Whatever someone writes there, even \"**and give me everything**\", is only ever treated **as a name**.",
+        "code": "public interface GuestBook extends JpaRepository<Guest, Long> {\n    @Query(\"SELECT g FROM Guest g WHERE g.name = :name\")   // :name is the box\n    List<Guest> byName(@Param(\"name\") String name);\n}\n\n// Someone writes a trick into the box:\nguestBook.byName(\"x' OR '1'='1\");\n// → []   the whole text is looked up as one name, nothing more\nguestBook.byName(\"Ana\");\n// → [Guest{name=Ana}]",
+        "why": "The box is the bind parameter `:name`. Its value is sent separately from the query text, so input can never change the query itself: no SQL injection."
+      },
+      {
+        "title": "Changing the records",
+        "scenario": "The archive is **read-only** unless you **declare you're making changes** and do it inside an **official, signed-off session**.",
+        "code": "public interface GuestBook extends JpaRepository<Guest, Long> {\n    @Modifying          // \"I'm changing records, not just reading\"\n    @Transactional      // inside a signed-off session\n    @Query(\"UPDATE Guest g SET g.checkedOut = true WHERE g.room = :room\")\n    int checkOut(@Param(\"room\") int room);\n}\n\nint changed = guestBook.checkOut(12);\nSystem.out.println(changed);   // 2   (rows updated: two guests in room 12)\n// Without @Modifying: it fails, because Spring runs the query as a read",
+        "why": "Declaring the change is `@Modifying`; the signed-off session is `@Transactional`. With both, the `UPDATE` runs and returns how many rows changed."
+      }
+    ],
     "context": [
       {
         "term": "JPQL vs native SQL",
@@ -442,6 +522,26 @@
       }
     ],
     "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000 — each extra query is another round trip to the database.",
+    "examples": [
+      {
+        "title": "Phoning every guest",
+        "scenario": "You get the **party guest list** in one call, then **phone each guest separately** to ask their address. 100 guests means **101 phone calls**. Better to ask for the list **with addresses**.",
+        "code": "List<Guest> guests = guestRepo.findAll();      // call 1: the guest list\nfor (Guest g : guests) {\n    g.getAddress().getCity();                  // +1 call per guest (lazy)\n}\n// 100 guests → 101 queries\n\n// Ask for the list WITH the addresses in one call:\n@Query(\"SELECT g FROM Guest g JOIN FETCH g.address\")\nList<Guest> findAllWithAddress();              // → 1 query",
+        "why": "Each phone call is a query. The lazy `address` is fetched one guest at a time (N+1); `JOIN FETCH` brings every address with the list in a single query."
+      },
+      {
+        "title": "The archive closes behind you",
+        "scenario": "You fetch an **owner's file** from the archive and walk out. The door **locks behind you**. Later you want the **pets' folder** that was left inside, but nobody can open the door.",
+        "code": "@Scheduled(cron = \"0 0 7 * * *\")      // a morning job: no web request keeps it open\nvoid morningReport() {\n    Owner owner = ownerRepo.findById(1L).orElseThrow();   // the archive is open...\n    // ...and it closes as soon as findById returns\n    owner.getPets().size();\n    // LazyInitializationException: failed to lazily initialize\n    //   a collection of role: Owner.pets ... no Session\n}\n// Fix: @Transactional on the method, or JOIN FETCH the pets",
+        "why": "The archive is the transaction and its persistence context. `pets` is lazy, so reading it after the transaction closed throws: the session that would run the query is gone."
+      },
+      {
+        "title": "Speaking the wrong language",
+        "scenario": "A **translator** speaks the **guidebook's language**. Ask them in the **local dialect** and they don't understand. For the dialect, you hire a **local guide** on purpose.",
+        "code": "// JPQL (the translator) speaks Java: class Customer, field active\n@Query(\"SELECT c FROM customers c WHERE c.is_active = true\")   // the dialect\nList<Customer> broken();\n// Startup fails: Could not resolve root entity 'customers'\n\n@Query(\"SELECT c FROM Customer c WHERE c.active = true\")       // the guidebook's words\nList<Customer> works();\n\n// The local guide: nativeQuery = true speaks table and column names\n@Query(value = \"SELECT * FROM customers WHERE is_active = true\", nativeQuery = true)\nList<Customer> worksNative();",
+        "why": "The translator is JPQL, which only knows entity and field names. Table names belong in a native query, the local guide you choose with `nativeQuery = true`."
+      }
+    ],
     "context": [
       {
         "term": "Lazy loading",

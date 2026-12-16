@@ -96,6 +96,26 @@
         "why": "A delta load handles rows that are new or changed since the last successful run."
       }
     ],
+    "examples": [
+      {
+        "title": "Reprinting the phone list",
+        "scenario": "The office phone list is **one page**. Each morning someone just **reprints the whole thing**: it takes seconds, so nobody tracks which numbers changed.",
+        "code": "-- A one-page table: reprint the whole list every night\nBEGIN TRANSACTION;\nTRUNCATE TABLE dw.dim_staff_phone;                  -- bin last night's copy\nINSERT INTO dw.dim_staff_phone (staff_id, name, extension)\nSELECT staff_id, name, extension FROM src.staff;    -- print a fresh one\nCOMMIT;\n-- → 180 rows in under a second; any old mistake disappears too",
+        "why": "The full load is the reprint. For a small table it's cheap and self-correcting, so building watermark logic isn't worth it."
+      },
+      {
+        "title": "The encyclopaedia's errata page",
+        "scenario": "You wouldn't **re-read a whole encyclopaedia** every night to find a few corrections. You read the **errata page**: just what changed since last time.",
+        "detail": "The orders table has grown to 400 million rows (the encyclopaedia).\n| | Full load | Incremental load |\n|---|---|---|\n| Rows read | 400,000,000 | about 120,000 changed today (the errata) |\n| Run time | 2 h 45 min | 3 min |\n| Source database | heavy table scan | small indexed query |\n1. Switch the nightly job to incremental on `last_modified`.\n2. Dashboards refresh on time, and the source stops slowing down at night.",
+        "why": "Reading only the errata page keeps the load time tied to the day's changes, not to the table's ever-growing size."
+      },
+      {
+        "title": "Counting the till on Friday",
+        "scenario": "Every sale is rung up during the week, but on Friday you still **count the cash in the till**. That's how you find the one sale that wasn't.",
+        "code": "# Monthly (rows, total) in the source vs the warehouse: the Friday count\nsource = {\"2026-10\": (52_310, 1_204_880.50), \"2026-11\": (55_002, 1_310_442.00)}\ntarget = {\"2026-10\": (52_310, 1_204_880.50), \"2026-11\": (54_988, 1_309_811.25)}\n\nfor month, (n, total) in source.items():\n    tn, ttotal = target[month]\n    ok = (n, total) == (tn, ttotal)\n    print(month, \"ok\" if ok else f\"DRIFT: {n - tn} rows, {total - ttotal:.2f} missing\")\n# 2026-10 ok\n# 2026-11 DRIFT: 14 rows, 630.75 missing\n# → fully reload November only",
+        "why": "The daily incremental loads are the sales rung up; this comparison is the Friday till count, catching drift the daily loads let build up."
+      }
+    ],
     "context": [
       {
         "term": "Truncate",
@@ -182,6 +202,26 @@
       }
     ],
     "watchOut": "Moving the watermark before the load succeeds means a failed run's rows are skipped for good — the next run starts after them.",
+    "examples": [
+      {
+        "title": "A bookmark in a novel",
+        "scenario": "You start reading **after your bookmark**, and only **move the bookmark** once you've actually finished the next chapter.",
+        "code": "source = [(\"o1\", \"2026-12-07 08:00\"), (\"o2\", \"2026-12-07 09:30\"), (\"o3\", \"2026-12-07 10:15\")]\nbookmark = {\"orders\": \"2026-12-07 08:00\"}       # the control table\nrun_started_at = \"2026-12-07 10:00\"\n\n# Read only what's after the bookmark, up to when this run started\nbatch = [oid for oid, ts in source if bookmark[\"orders\"] < ts <= run_started_at]\nprint(\"loading:\", batch)                         # loading: ['o2']\n\n# Chapter finished (load succeeded): now move the bookmark\nbookmark[\"orders\"] = run_started_at\nprint(\"new watermark:\", bookmark[\"orders\"])      # new watermark: 2026-12-07 10:00\n# o3 (10:15) waits for the next run",
+        "why": "The bookmark is the watermark in the control table. Each run starts after it, and it only moves once the load succeeds."
+      },
+      {
+        "title": "Numbered tickets at the deli",
+        "scenario": "At a deli counter everyone takes a **numbered ticket**. The server only needs to **remember the last number** served to know who's next.",
+        "code": "-- The last ticket number served\nDECLARE @last bigint =\n  (SELECT CAST(last_value AS bigint) FROM etl.watermarks WHERE table_name = 'click_events');\n\n-- Serve everyone with a higher number\nINSERT INTO dw.fact_clicks (event_id, page, user_id, event_time)\nSELECT event_id, page, user_id, event_time\nFROM src.click_events WHERE event_id > @last;\n\n-- Remember the new last number\nUPDATE etl.watermarks\nSET last_value = (SELECT MAX(event_id) FROM dw.fact_clicks)\nWHERE table_name = 'click_events';",
+        "why": "Click events are only ever added, each with a higher `event_id`, just like tickets. The ID is the watermark, with no clock precision to worry about."
+      },
+      {
+        "title": "Signing the delivery log",
+        "scenario": "A courier only **signs the delivery log** once the parcel is in your hands. If the van breaks down, the log still says **not delivered**, so it's tried again.",
+        "detail": "Watermark (the log) before Tuesday's run: Mon 23:59.\n1. Tue 01:00: the run reads orders changed Mon 23:59 to Tue 01:00 (8,200 rows).\n2. The load fails at row 5,000 (the van breaks down) and rolls back.\n3. The watermark update is never reached: the log still says Mon 23:59.\n4. Wed 01:00: the run reads from Mon 23:59 again: all 8,200 rows plus Tuesday's changes.\nNothing is skipped, because the log is only signed after success.",
+        "why": "Moving the watermark only after a successful load is signing on delivery: a failure just makes the next run cover the same ground."
+      }
+    ],
     "context": [
       {
         "term": "Watermark",
@@ -273,6 +313,26 @@
         "why": "Comparing keys in the target with keys in the source shows which rows no longer exist."
       }
     ],
+    "examples": [
+      {
+        "title": "Updating a phone contact",
+        "scenario": "When a friend gets a new number you **update their contact**, not add a second \"Ana\". You keep **one entry** with the newest number.",
+        "code": "changes = [{\"id\": \"C7\", \"email\": \"ana@old.com\"}, {\"id\": \"C7\", \"email\": \"ana@new.com\"}]\ninserted, contacts = [], {}\n\nfor row in changes:\n    inserted.append(row)          # plain INSERT: a second \"Ana\"\n    contacts[row[\"id\"]] = row     # MERGE on the key: update Ana's entry\n\nprint(\"INSERT rows for C7:\", len(inserted))\nprint(\"MERGE rows for C7:\", len(contacts), contacts[\"C7\"][\"email\"])\n# INSERT rows for C7: 2\n# MERGE rows for C7: 1 ana@new.com",
+        "why": "`contacts` keyed by `id` is the phone book. Upserting on the business key turns a changed row into an update instead of a duplicate customer."
+      },
+      {
+        "title": "Guest list against the room",
+        "scenario": "At a party you compare the **guest list** with **who's actually in the room**. Anyone on the list but not in the room has left.",
+        "code": "-- staging.product_keys = everyone \"in the room\": all product_ids in the source now\nUPDATE p\nSET p.is_active = 0, p.deactivated_at = SYSUTCDATETIME()\nFROM dw.dim_product p                      -- the guest list\nWHERE p.is_active = 1\n  AND NOT EXISTS (SELECT 1 FROM staging.product_keys k\n                  WHERE k.product_id = p.product_id);   -- not in the room\n-- → 300 discontinued products marked inactive",
+        "why": "The warehouse is the guest list and the source keys are the room. A hard-deleted row is never a \"changed row\", so only comparing keys finds it."
+      },
+      {
+        "title": "Crossing out, not tearing out",
+        "scenario": "In an accounts book you **cross out** a cancelled line instead of tearing out the page. It no longer counts, but anyone can see it was there.",
+        "code": "MERGE INTO dw.fact_orders AS t\nUSING staging.order_changes AS s ON t.order_id = s.order_id\nWHEN MATCHED AND s.is_deleted = 1 THEN\n  UPDATE SET is_deleted = 1, deleted_at = s.last_modified   -- cross it out\nWHEN MATCHED THEN\n  UPDATE SET status = s.status, amount = s.amount\nWHEN NOT MATCHED THEN\n  INSERT (order_id, status, amount, is_deleted)\n  VALUES (s.order_id, s.status, s.amount, 0);\n-- reports read is_deleted = 0; the crossed-out lines stay for audit",
+        "why": "The `is_deleted` flag is the line through the entry. `MERGE` treats the delete as one more update, so Finance can still see the cancelled order."
+      }
+    ],
     "context": [
       {
         "term": "Upsert / `MERGE`",
@@ -359,6 +419,26 @@
       }
     ],
     "watchOut": "Apply changes out of order and an older update can overwrite a newer one — the target ends up with stale values.",
+    "examples": [
+      {
+        "title": "Replaying the CCTV tape",
+        "scenario": "Instead of walking the aisles to see what's moved, the shop **replays the CCTV tape**. It shows everything that happened, in order, including what was taken away.",
+        "code": "-- Switch the \"camera\" on for the orders table\nEXEC sys.sp_cdc_enable_db;\nEXEC sys.sp_cdc_enable_table @source_schema = N'dbo',\n     @source_name = N'orders', @role_name = NULL;\n\n-- Replay the tape from the oldest to the newest change\nDECLARE @from binary(10) = sys.fn_cdc_get_min_lsn('dbo_orders'),\n        @to   binary(10) = sys.fn_cdc_get_max_lsn();\nSELECT __$start_lsn, __$operation, order_id, status\nFROM cdc.fn_cdc_get_all_changes_dbo_orders(@from, @to, N'all');\n-- __$operation: 1 = delete, 2 = insert, 4 = update",
+        "why": "CDC reads the transaction log, the database's own tape, so you get every insert, update and delete without scanning the busy tables."
+      },
+      {
+        "title": "Diary pages on the floor",
+        "scenario": "A diary falls apart and the **pages land in a jumble**. Read them as they fell and the story ends on the wrong day, so you **sort by date** first.",
+        "code": "changes = [(103, \"U\", \"SHIPPED\"), (101, \"I\", \"PENDING\"), (102, \"U\", \"PAID\")]  # (lsn, op, status)\n\ndef apply(rows):\n    status = None\n    for lsn, op, s in rows:\n        status = s            # each page overwrites the last\n    return status\n\nprint(\"as they fell:\", apply(changes))\nprint(\"sorted by LSN:\", apply(sorted(changes)))\n# as they fell: PAID\n# sorted by LSN: SHIPPED",
+        "why": "The change records are the pages and the LSN is the date on each. Sorting by LSN stops an older update overwriting a newer one."
+      },
+      {
+        "title": "A photo versus a recording",
+        "scenario": "A **daily photo** of a football pitch shows the final score but not the goals. A **match recording** shows every goal and when it happened.",
+        "detail": "Order 501 during Monday:\n| Time | Change |\n|---|---|\n| 09:02 | inserted, PENDING |\n| 09:40 | updated, PAID |\n| 16:15 | updated, SHIPPED |\n1. Watermark load at midnight (the photo): one row, SHIPPED. Pay time is lost.\n2. CDC (the recording): three change records with their LSNs and times.\n3. Time to ship = 16:15 - 09:40 = 6 h 35 min, only possible with CDC.",
+        "why": "The watermark load is the photo: only the latest state. CDC is the recording, capturing every in-between change."
+      }
+    ],
     "context": [
       {
         "term": "Change data capture (CDC)",
@@ -450,6 +530,26 @@
         "why": "If a plain `INSERT` reruns after a failure, it adds the same rows again. The others replace or match rows."
       }
     ],
+    "examples": [
+      {
+        "title": "Rewriting the whiteboard",
+        "scenario": "Before rewriting the day's schedule, you **wipe the whiteboard**. However many times you rewrite it, the board shows **one schedule**.",
+        "code": "BEGIN TRANSACTION;\n-- Wipe the board for that day...\nDELETE FROM dw.fact_sales WHERE sale_date = '2026-12-15';\n-- ...then write the day out again\nINSERT INTO dw.fact_sales (sale_id, sale_date, store_key, amount)\nSELECT sale_id, sale_date, store_key, amount\nFROM staging.sales WHERE sale_date = '2026-12-15';\nCOMMIT;\n-- run once or five times: 15 December holds exactly one copy",
+        "why": "The day's partition is the whiteboard. Delete-then-insert makes the load idempotent, so a rerun after a scheduler glitch can't double it."
+      },
+      {
+        "title": "Pressing the lift button twice",
+        "scenario": "Press a **lift button twice** and the lift still comes **once**. A good retry of a data load should behave the same way.",
+        "code": "target = {}\ndef load(batch):\n    for row in batch:\n        target[row[\"order_id\"]] = row   # upsert on the key\n\nbatch = [{\"order_id\": 1, \"amount\": 20}, {\"order_id\": 2, \"amount\": 35}]\nload(batch)                              # first press\nfirst = (len(target), sum(r[\"amount\"] for r in target.values()))\nload(batch)                              # second press: a retry\nsecond = (len(target), sum(r[\"amount\"] for r in target.values()))\n\nprint(first, second, \"idempotent\" if first == second else \"NOT idempotent\")\n# (2, 55) (2, 55) idempotent",
+        "why": "Loading the same batch twice is the double press. Equal counts and totals afterwards prove the load is safe to retry."
+      },
+      {
+        "title": "A fire drill",
+        "scenario": "In a **fire drill** you pull the alarm on purpose on a normal day, to prove everyone gets out, rather than finding out during a real fire.",
+        "detail": "1. Start loading a batch of 10,000 rows and **kill the job** after 4,000 (the alarm).\n2. Check the target: 0 or 4,000 new rows, depending on transactions.\n3. Check the watermark: unchanged.\n4. Rerun the job.\n5. Expect: 10,000 rows, no duplicates (the key-duplicate query returns 0), watermark moved once.\nIf step 5 shows 14,000 rows, the load isn't idempotent: fix it before release, not during a real outage.",
+        "why": "Killing the run deliberately is the drill. It proves a rerun recovers cleanly before a real server restart tests it for you."
+      }
+    ],
     "context": [
       {
         "term": "Delete-then-insert a partition",
@@ -531,6 +631,26 @@
       }
     ],
     "watchOut": "An overlap window re-reads some rows on purpose, so it only works together with `MERGE` — with plain `INSERT` it creates duplicates.",
+    "examples": [
+      {
+        "title": "Closing the shop at five",
+        "scenario": "A shop closes **at 5 o'clock**. Let in everyone who arrives at 5 and some are served twice; shut the door at 5 sharp and someone who arrived at 5 is **left outside**.",
+        "code": "rows = {\"o1\": \"10:00:00\", \"o2\": \"10:00:05\", \"o3\": \"10:00:05\"}\nwm = \"10:00:05\"   # last run loaded o1 and o2; o3 committed later that second\n\n# Let in everyone \"at 5\": o2 is served twice\nprint(\">= reloads:\", [k for k, t in rows.items() if t >= wm])\n# Shut at 5 sharp: o3 is left outside\nprint(\">  loads:  \", [k for k, t in rows.items() if t > wm])\n# >= reloads: ['o2', 'o3']\n# >  loads:   []",
+        "why": "The watermark is closing time. `>=` reloads boundary rows (duplicates without `MERGE`); `>` with whole-second times skips o3 for good."
+      },
+      {
+        "title": "A letter posted on Friday",
+        "scenario": "A letter **posted Friday** arrives Monday. If you only open post dated after Friday, you'll never read it; **glancing back a few days** catches it.",
+        "code": "-- Glance back: re-read a 10-minute overlap before the watermark\nSELECT * FROM src.orders\nWHERE last_modified > DATEADD(minute, -10, @watermark)\n  AND last_modified <= @run_started_at;\n-- the order written 23:58 but committed 00:03 falls inside the overlap\n-- MERGE on order_id turns rows already loaded into harmless updates",
+        "why": "The late-committed order is Friday's letter. The overlap window glances back to catch it, and `MERGE` makes re-reading old rows safe."
+      },
+      {
+        "title": "Shelf price, old till price",
+        "scenario": "A manager changes the **price on the shelf** but not in the **till system**. The shelf is right, yet every receipt still prints the old price.",
+        "code": "-- What was run: the shelf changed, last_modified did not\nUPDATE src.products SET vat_rate = 0.21 WHERE country = 'NL';\n\n-- What the incremental load needs to see it\nUPDATE src.products\nSET vat_rate = 0.21, last_modified = SYSUTCDATETIME()\nWHERE country = 'NL';\n-- → the next run picks up all 12,000 products",
+        "why": "The source row is the shelf and the warehouse is the till. A change that doesn't touch `last_modified` is invisible to the watermark."
+      }
+    ],
     "context": [
       {
         "term": "Timestamp precision",

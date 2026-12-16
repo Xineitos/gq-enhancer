@@ -96,6 +96,26 @@
       }
     ],
     "watchOut": "`string` is a reference type, even though it often behaves like a value.",
+    "examples": [
+      {
+        "title": "Writing on a photocopy",
+        "scenario": "You **photocopy** a filled-in form and correct the age on the copy. The **original** in the file still shows the old age: the copy is a whole separate sheet.",
+        "code": "var original = new Form { Name = \"Ana\", Age = 30 };\nvar photocopy = original;      // a struct: the whole form is copied\n\nphotocopy.Age = 31;            // write on the photocopy\nConsole.WriteLine(original.Age);    // 30: the original is untouched\nConsole.WriteLine(photocopy.Age);   // 31\n\npublic struct Form { public string Name; public int Age; }",
+        "why": "`Form` is a struct, a value type, so `photocopy = original` copies every field. Changing the copy leaves the original alone."
+      },
+      {
+        "title": "Two keys, one house",
+        "scenario": "You give your flatmate a **second key** to the same house. When they **move the sofa**, you see it moved too: there's only one house.",
+        "code": "var myKey = new House();\nvar flatmateKey = myKey;                  // a second key, same house\n\nflatmateKey.SofaSpot = \"by the door\";     // the flatmate moves the sofa\nConsole.WriteLine(myKey.SofaSpot);        // by the door\n\npublic class House { public string SofaSpot = \"by the window\"; }",
+        "why": "`House` is a class, so assigning it copies the key (the reference), not the house. Both variables lead to the same object."
+      },
+      {
+        "title": "Lending a notebook",
+        "scenario": "You **lend your notebook** to a friend and **tell them your score**. They write in the notebook, and you see it. They cross out the score they jotted down, and your real score doesn't change.",
+        "code": "var myNotebook = new List<string> { \"my note\" };\nint myScore = 87;\n\nBorrow(myNotebook, myScore);\nConsole.WriteLine(myNotebook.Count);   // 2: they wrote in YOUR notebook\nConsole.WriteLine(myScore);            // 87: they only changed their copy\n\nvoid Borrow(List<string> notebook, int score)\n{\n    notebook.Add(\"friend's note\");     // same notebook object\n    score = 0;                         // their own copy of the number\n}",
+        "why": "The notebook is a `List`, a reference type, so the method gets the same object. The score is an `int`, a value type, so the method gets a copy."
+      }
+    ],
     "context": [
       {
         "term": "Reference",
@@ -183,6 +203,26 @@
       }
     ],
     "watchOut": "\"Value types always live on the stack\" is a myth — an `int` field inside a class lives on the heap with its object.",
+    "examples": [
+      {
+        "title": "Desk notes and the warehouse",
+        "scenario": "At work, quick numbers go on **sticky notes on your desk** and are binned when you leave. Big items go in the **warehouse**; your desk only keeps the **ticket**, and a cleaner clears unclaimed items later.",
+        "code": "void PackOrder()\n{\n    int boxes = 3;                  // sticky note on your desk (the stack)\n    var crate = new Crate();        // desk keeps the ticket; the crate goes in the warehouse (heap)\n    crate.Label = \"Fragile\";\n}   // leaving the desk: note and ticket go; the crate waits for the cleaner (the GC)\n\nclass Crate { public string Label = \"\"; }",
+        "why": "`boxes` and the `crate` reference are locals, typically on the stack. The `Crate` object lives on the managed heap until the garbage collector frees it."
+      },
+      {
+        "title": "A weight on a crate's label",
+        "scenario": "A crate's **weight is written on its label**. It's just a number, but it travels **with the crate** into the warehouse. Jotting it on your desk pad gives you a separate copy.",
+        "code": "var crate = new Crate { Weight = 12 };\n\nint noted = crate.Weight;     // jotted on your desk pad: a copy\nnoted = 99;\nConsole.WriteLine(crate.Weight);   // 12: the label didn't change\n\nclass Crate\n{\n    public int Weight;        // an int, but it lives inside the crate on the heap\n}",
+        "why": "`Weight` is a value type stored on the heap as part of the `Crate`. Where it lives doesn't matter much: reading it into `noted` still copies it."
+      },
+      {
+        "title": "The last ticket thrown away",
+        "scenario": "The warehouse keeps an item while **anyone still holds a ticket** for it. When the **last ticket** is thrown away, the cleaner removes it on their next round, not instantly.",
+        "code": "Crate? ticket = new Crate();   // the crate is in the warehouse; you hold a ticket\nCrate? spare  = ticket;        // a second ticket for the same crate\n\nticket = null;                 // one ticket gone: spare still points to the crate\nspare = null;                  // last ticket gone: the crate can now be collected\n// The GC frees it on a later round, not on this line\n\nclass Crate { public string Label = \"\"; }",
+        "why": "References are the tickets. Once no reference points to the `Crate`, the garbage collector may free it, but on its own schedule."
+      }
+    ],
     "context": [
       {
         "term": "Stack",
@@ -276,6 +316,26 @@
       }
     ],
     "watchOut": "Forgetting a struct is copied: changes made inside a method quietly vanish unless you pass it with `ref`.",
+    "examples": [
+      {
+        "title": "Lending a copy of your map",
+        "scenario": "You give a friend a **photocopy of your map** and they draw a route on it. Your map stays clean. To get the route on **your** map, you have to hand over the **original**.",
+        "code": "var myMap = new Map { Route = \"none\" };\n\nDrawOnCopy(myMap);\nConsole.WriteLine(myMap.Route);    // none\nDrawOnOriginal(ref myMap);\nConsole.WriteLine(myMap.Route);    // via the bridge\n\nvoid DrawOnCopy(Map copy) => copy.Route = \"via the bridge\";      // the photocopy\nvoid DrawOnOriginal(ref Map map) => map.Route = \"via the bridge\"; // your map\n\nstruct Map { public string Route; }",
+        "why": "Passing the `Map` struct normally hands over a photocopy, so the drawing vanishes. `ref` hands over the original, so the change sticks."
+      },
+      {
+        "title": "A laminated price tag",
+        "scenario": "Shop price tags are **laminated**: nobody can write on them. To change a price, the shop **prints a new tag** and the old one still shows the old price.",
+        "code": "var tag = new PriceTag(4.99m);\n// tag.Price = 3.99m;               // compile error: laminated\nvar sale = tag.WithPrice(3.99m);    // print a new tag\n\nConsole.WriteLine($\"{tag.Price} -> {sale.Price}\");   // 4.99 -> 3.99\n\npublic readonly struct PriceTag\n{\n    public decimal Price { get; }\n    public PriceTag(decimal price) => Price = price;\n    public PriceTag WithPrice(decimal price) => new(price);\n}",
+        "why": "`readonly struct` is the lamination: the compiler rejects any change. A new price means a new `PriceTag`, so copies can never get out of step."
+      },
+      {
+        "title": "Showing your passport",
+        "scenario": "At the gate you **show** your passport. The officer reads it without **making a copy**, and can't write in it.",
+        "code": "var mine = new Passport(\"X123\", 2027);\nConsole.WriteLine(CanBoard(in mine));   // True\n\n// in: the officer reads your passport, no copy made, no writing allowed\nbool CanBoard(in Passport p) => p.ExpiryYear >= 2026;\n// void Stamp(in Passport p) => p.ExpiryYear = 2030;   // compile error: read-only\n\npublic readonly record struct Passport(string Number, int ExpiryYear);",
+        "why": "`in` passes the struct by reference, so no copy is made, but read-only, so the method can't change it. Useful for larger structs."
+      }
+    ],
     "context": [
       {
         "term": "Pass by value vs pass by reference",
@@ -362,6 +422,26 @@
       }
     ],
     "watchOut": "Every boxing creates a new heap object. In a hot loop that's millions of objects for the garbage collector to clean up.",
+    "examples": [
+      {
+        "title": "Wrapping every coin",
+        "scenario": "A cashier who **wraps every coin** in paper before dropping it in the till spends all day wrapping, and someone has to **throw all that paper away** later.",
+        "code": "using System.Collections;\n\n// ✗ The old till takes \"anything\": every coin gets wrapped (boxed)\nvar oldTill = new ArrayList();\nfor (int i = 0; i < 1_000_000; i++) oldTill.Add(1);    // a million wrappers on the heap\n\n// ✓ A coins-only till: no wrapping\nvar coinTill = new List<int>();\nfor (int i = 0; i < 1_000_000; i++) coinTill.Add(1);   // ints stored directly",
+        "why": "Each `Add` on the `ArrayList` boxes the `int` into a new heap object: the wrapping paper the GC must clear. `List<int>` stores the ints as they are."
+      },
+      {
+        "title": "Describing your bag exactly",
+        "scenario": "The cloakroom only hands a bag back if you describe it **exactly**. \"A small black rucksack\" works; \"a black bag, roughly\" is **refused**, even though it's close.",
+        "code": "short ticketNo = 7;\nobject bag = ticketNo;            // a short goes into the bag\n\ntry\n{\n    int roughly = (int)bag;       // ✗ \"a number, roughly\": refused\n}\ncatch (InvalidCastException) { Console.WriteLine(\"Refused: it's a short\"); }\n\nint exact = (short)bag;           // ✓ name it exactly, then widen to int\nConsole.WriteLine(exact);         // 7",
+        "why": "Unboxing must name the exact type that was boxed: `(short)`. Casting straight to `int` throws, even though a `short` converts to `int` normally."
+      },
+      {
+        "title": "Framing a copy of a photo",
+        "scenario": "You frame a **print** of a photo. Drawing a moustache on the **original** afterwards doesn't change the framed print: it was copied when it went in the frame.",
+        "code": "var photo = new Photo { Caption = \"Beach\" };\nobject frame = photo;              // boxing copies the struct into a new frame\n\nphoto.Caption = \"Beach, 2019\";     // change the original afterwards\nConsole.WriteLine(((Photo)frame).Caption);   // Beach: the frame holds the old copy\n\nstruct Photo { public string Caption; }",
+        "why": "Boxing a struct copies it into a new heap object. Later changes to `photo` don't reach the boxed copy, because the frame holds its own value."
+      }
+    ],
     "context": [
       {
         "term": "Boxing and unboxing",
@@ -454,6 +534,26 @@
       }
     ],
     "watchOut": "Using `+=` in a loop over thousands of items makes a new string every time, each copying all the text so far — the loop gets slower and slower.",
+    "examples": [
+      {
+        "title": "Reprinting the menu",
+        "scenario": "A **printed menu** can't be edited. To add a dish, the restaurant **prints a new menu**; diners still holding the old one see the old list.",
+        "code": "string menu = \"Soup, Salad\";\nstring tableMenu = menu;          // the table gets the same printed menu\n\nmenu += \", Pie\";                  // prints a NEW menu; nothing is edited\nConsole.WriteLine(tableMenu);     // Soup, Salad\nConsole.WriteLine(menu);          // Soup, Salad, Pie",
+        "why": "Strings are immutable. `+=` builds a new string and points `menu` at it, while `tableMenu` still refers to the old one."
+      },
+      {
+        "title": "Copying out the whole letter",
+        "scenario": "Adding a line to a letter by **copying the whole letter out again** on fresh paper gets slower with every line. A **notepad** you keep writing on just grows.",
+        "code": "// ✗ Each += copies everything so far onto a new string\nstring letter = \"\";\nfor (int line = 1; line <= 5000; line++) letter += $\"Line {line}\\n\";\n\n// ✓ The notepad: one growing buffer\nvar notepad = new StringBuilder();\nfor (int line = 1; line <= 5000; line++)\n    notepad.Append(\"Line \").Append(line).Append('\\n');\nstring finished = notepad.ToString();",
+        "why": "Each `+=` copies the whole letter into a new string, so the loop slows as it grows. `StringBuilder` appends into one buffer and builds the string once."
+      },
+      {
+        "title": "Two signs saying OPEN",
+        "scenario": "Two shop signs, **painted separately**, both say **OPEN**. Anyone reading them says they say the same thing, even though they're two signs.",
+        "code": "string signA = \"OPEN\";\nstring signB = new string(new[] { 'O', 'P', 'E', 'N' });   // painted separately\n\nConsole.WriteLine(signA == signB);                  // True: same words\nConsole.WriteLine(ReferenceEquals(signA, signB));   // False: two signs",
+        "why": "`string` is a reference type, but `==` compares the text. That's why strings feel like values, even when they're two separate objects."
+      }
+    ],
     "context": [
       {
         "term": "Immutable string",
@@ -536,6 +636,26 @@
       }
     ],
     "watchOut": "Two different objects with identical data are not `==` unless the class defines its own equality.",
+    "examples": [
+      {
+        "title": "Filling in a photocopied form",
+        "scenario": "You ask for a form from the **filing cabinet** and get a **photocopy**. Filling it in changes nothing in the cabinet until you **file it back**.",
+        "code": "var cabinet = new List<Form> { new Form { Name = \"Ana\" } };\n// cabinet[0].Name = \"Ana Ruiz\";    // compile error: cabinet[0] is a photocopy\n\nvar copy = cabinet[0];\ncopy.Name = \"Ana Ruiz\";              // filled in on the photocopy\nConsole.WriteLine(cabinet[0].Name);  // Ana: the cabinet hasn't changed\n\ncabinet[0] = copy;                   // file it back\nConsole.WriteLine(cabinet[0].Name);  // Ana Ruiz\n\nstruct Form { public string Name; }",
+        "why": "The `List` indexer returns a copy of the struct. Changing `copy` does nothing to the list until you assign it back with `cabinet[0] = copy`."
+      },
+      {
+        "title": "A copied mileage card",
+        "scenario": "You ask the garage for your car's **mileage card** and they hand you a **copy**. Writing 100 extra miles on it doesn't change the car's **real record**.",
+        "code": "var car = new Car();\ncar.Mileage.Add(100);                   // ✗ writes on the copy the property handed out\nConsole.WriteLine(car.Mileage.Miles);   // 0: the real record is unchanged\n\npublic class Car\n{\n    public MileageCard Mileage { get; } = new();   // a property returns a copy\n}\npublic struct MileageCard\n{\n    public int Miles;\n    public void Add(int miles) => Miles += miles;  // a mutable struct: the trap\n}\n// Fix: make MileageCard a readonly struct, so the mistake can't compile",
+        "why": "Reading `car.Mileage` returns a copy, and `Add` changes that copy, which is then thrown away. The compiler allows it, so make such structs `readonly`."
+      },
+      {
+        "title": "Two identical model cars",
+        "scenario": "Two **identical model cars** come out of the same box. Asking \"is this **the same car**?\" gets a no, however alike they look.",
+        "code": "var first  = new ModelCar { Colour = \"red\", Model = \"Mini\" };\nvar second = new ModelCar { Colour = \"red\", Model = \"Mini\" };\n\nConsole.WriteLine(first == second);   // False: two cars, however alike\nConsole.WriteLine(first.Colour == second.Colour && first.Model == second.Model);  // True\n\npublic class ModelCar { public string Colour = \"\"; public string Model = \"\"; }\n// To compare by data: use a record, or override Equals and ==",
+        "why": "`==` on two class objects asks \"same object?\", so identical data isn't enough. Compare the fields yourself, or give the type value equality."
+      }
+    ],
     "context": [
       {
         "term": "Indexer",
