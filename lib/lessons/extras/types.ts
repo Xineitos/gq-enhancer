@@ -23,8 +23,14 @@ export interface ConceptExtra {
     title: string;
     /** The real-world situation, 1–3 short sentences. */
     scenario: string;
-    /** A small runnable snippet showing the concept in that situation (console output in comments). */
-    code: string;
+    /** "In real life": an everyday comparison that maps onto this example's code / walk-through
+     *  (e.g. a reserved restaurant table for a variable in the temporal dead zone). */
+    analogy?: string;
+    /** A small snippet showing the concept in that situation (console output in comments)… */
+    code?: string;
+    /** …or, for lessons without code, a short worked walk-through (numbers, steps, a message, a
+     *  timeline) in the same formatting as `explain`. Every example has one of the two. */
+    detail?: string;
     /** One sentence: what the concept buys you here. */
     why: string;
   }[];

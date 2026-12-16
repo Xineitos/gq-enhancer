@@ -617,9 +617,22 @@ function ConceptExamples({ examples, onClose }: { examples: NonNullable<ConceptE
             <Rich text={ex.scenario} />
           </div>
         </div>
-        <div className="p-3">
-          <ContextCode code={ex.code} />
-        </div>
+        {ex.analogy && (
+          <div className="mx-3 mt-3 rounded-control border border-warning/25 bg-warning-tint px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-warning mb-1">In real life</p>
+            <Rich text={ex.analogy} />
+          </div>
+        )}
+        {ex.code ? (
+          <div className="p-3">
+            <ContextCode code={ex.code} />
+          </div>
+        ) : ex.detail ? (
+          <div className="px-4 py-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-1">How it plays out</p>
+            <Rich text={ex.detail} />
+          </div>
+        ) : null}
         <div className="flex gap-2.5 px-4 py-3 border-t border-line bg-success-tint/60">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-success mt-[3px] shrink-0">Why it helps</span>
           <p className="text-[13px] leading-relaxed text-ink">
