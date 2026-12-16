@@ -419,6 +419,189 @@
         "why": "The thread number tells you which virtual user hit the problem, which helps when only some users fail."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The PostProcessor runs right after the login page request. `body` gets the whole HTML response as text, which contains `<input name=\"csrf\" value=\"a1b2c3\">`.",
+          "state": [
+            [
+              "body",
+              "\"...<input name=\\\"csrf\\\" value=\\\"a1b2c3\\\">...\""
+            ],
+            [
+              "Match",
+              "-"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "passed"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`=~` prepares a Matcher. The pattern is the literal `name=\"csrf\" value=\"`, then `(.+?)` captures **as few characters as possible** until the next `\"`. Nothing is searched until `find()`.",
+          "state": [
+            [
+              "body",
+              "\"...name=\\\"csrf\\\" value=\\\"a1b2c3\\\"...\""
+            ],
+            [
+              "Match",
+              "not searched yet"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "passed"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`find()` scans the body and matches `name=\"csrf\" value=\"a1b2c3\"`. Because `+?` is lazy, group 1 stops at the first closing quote: `a1b2c3`. A greedy `(.+)` could run on to a later quote. Found, so the `if` branch runs.",
+          "state": [
+            [
+              "body",
+              "\"...name=\\\"csrf\\\" value=\\\"a1b2c3\\\"...\""
+            ],
+            [
+              "Match",
+              "name=\"csrf\" value=\"a1b2c3\""
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "passed"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`vars.put` saves `a1b2c3` as `csrf` for **this** virtual user. The next request sends `${csrf}` and becomes `a1b2c3`.",
+          "state": [
+            [
+              "body",
+              "\"...value=\\\"a1b2c3\\\"...\""
+            ],
+            [
+              "Match",
+              "name=\"csrf\" value=\"a1b2c3\""
+            ],
+            [
+              "csrf",
+              "a1b2c3"
+            ],
+            [
+              "Sample",
+              "passed"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Now another user's login page comes back as an error page with no csrf field. `find()` returns false, so the `else` branch runs instead.",
+          "state": [
+            [
+              "body",
+              "\"<h1>Service unavailable</h1>\""
+            ],
+            [
+              "Match",
+              "none"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "passed"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`setSuccessful(false)` marks the sample as **failed**, even if the HTTP code was 200. The error shows up in the report against this request, where the problem really is.",
+          "state": [
+            [
+              "body",
+              "\"<h1>Service unavailable</h1>\""
+            ],
+            [
+              "Match",
+              "none"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "failed"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The response message becomes \"CSRF token not found\", so View Results Tree and the report say exactly why it failed.",
+          "state": [
+            [
+              "body",
+              "\"<h1>Service unavailable</h1>\""
+            ],
+            [
+              "Match",
+              "none"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "failed: CSRF token not found"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "An error goes to jmeter.log with the thread number (0-based), say 3. Without this branch the next request would send the literal text `${csrf}` and fail with a confusing server error.",
+          "state": [
+            [
+              "body",
+              "\"<h1>Service unavailable</h1>\""
+            ],
+            [
+              "Match",
+              "none"
+            ],
+            [
+              "csrf",
+              "(not set)"
+            ],
+            [
+              "Sample",
+              "failed: CSRF token not found"
+            ]
+          ],
+          "output": [
+            "ERROR CSRF missing for user 3"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Cashier checks the receipt",
@@ -519,6 +702,82 @@
         "why": "JMeter variables are stored as strings. `as int` turns the count into a number so it can be compared and used with `nextInt`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say the extractor found 3 product ids, so JMeter created `productId_1` = 12, `productId_2` = 17, `productId_3` = 25 and `productId_matchNr` = \"3\". Variables are strings, so `as int` turns \"3\" into the number 3.",
+          "state": [
+            [
+              "n",
+              "3"
+            ],
+            [
+              "Random index",
+              "-"
+            ],
+            [
+              "pickedProduct",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "3 > 0, so there is something to pick. If the page had no products, `n` would be 0 and `pickedProduct` would stay unset.",
+          "state": [
+            [
+              "n",
+              "3"
+            ],
+            [
+              "Random index",
+              "-"
+            ],
+            [
+              "pickedProduct",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`nextInt(3)` returns 0, 1 or 2; `+ 1` shifts it to 1–3 to match the variable names. Say it returns 1, so the index is 2 and the name is `productId_2`.",
+          "state": [
+            [
+              "n",
+              "3"
+            ],
+            [
+              "Random index",
+              "2"
+            ],
+            [
+              "pickedProduct",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`vars.get(\"productId_2\")` reads `17` and `vars.put` saves it as `pickedProduct`. The next request uses `/product/${pickedProduct}` → `/product/17`; another user will likely pick a different one.",
+          "state": [
+            [
+              "n",
+              "3"
+            ],
+            [
+              "Random index",
+              "2"
+            ],
+            [
+              "pickedProduct",
+              "17"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Drawing a numbered ball",

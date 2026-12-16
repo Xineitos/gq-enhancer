@@ -202,6 +202,219 @@
       }
     ],
     "watchOut": "In `@Around`, return what `jp.proceed()` gives back — otherwise the caller receives `null` instead of the real result.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring finds this class: `@Aspect` marks it as holding advice, and `@Component` (line 2) makes it a **bean** — without that second annotation Spring would never see it.",
+          "state": [
+            [
+              "Call",
+              "(startup)"
+            ],
+            [
+              "Proxy",
+              "being created"
+            ],
+            [
+              "start",
+              "—"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Spring reads the pointcut and wraps every bean in `com.shop.service` (and sub-packages) in a **proxy**. Say a controller now calls `orderService.place(order)` — the call lands on the proxy, not the real bean.",
+          "state": [
+            [
+              "Call",
+              "orderService.place(order)"
+            ],
+            [
+              "Proxy",
+              "intercepts the call"
+            ],
+            [
+              "start",
+              "—"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Because the method matches, the proxy runs the `@Around` advice first. `jp` describes the intercepted call — its name `place` and its arguments.",
+          "state": [
+            [
+              "Call",
+              "orderService.place(order)"
+            ],
+            [
+              "Proxy",
+              "running time()"
+            ],
+            [
+              "start",
+              "—"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The advice records the clock **before** the real work starts.",
+          "state": [
+            [
+              "Call",
+              "orderService.place(order)"
+            ],
+            [
+              "Proxy",
+              "running time()"
+            ],
+            [
+              "start",
+              "clock reading T"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`jp.proceed()` calls the **real** `place` method. Without this line the real method would never run. Suppose it takes 42 ms and returns the saved order.",
+          "state": [
+            [
+              "Call",
+              "real place() runs"
+            ],
+            [
+              "Proxy",
+              "waiting in proceed()"
+            ],
+            [
+              "start",
+              "clock reading T"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The `finally` block runs whatever happened — success or exception. It works out the elapsed time: 42 ms.",
+          "state": [
+            [
+              "Call",
+              "place() returned"
+            ],
+            [
+              "Proxy",
+              "in finally"
+            ],
+            [
+              "start",
+              "clock reading T"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The timing line is logged, then the value from `proceed()` is handed back to the controller. The caller never knew the aspect was there.",
+          "state": [
+            [
+              "Call",
+              "result → controller"
+            ],
+            [
+              "Proxy",
+              "done"
+            ],
+            [
+              "start",
+              "clock reading T"
+            ],
+            [
+              "Log",
+              "place took 42 ms"
+            ]
+          ],
+          "output": [
+            "place took 42 ms"
+          ]
+        },
+        {
+          "line": 16,
+          "text": "Now suppose a later call, `orderService.cancel(9)`, throws. `@AfterThrowing` matches the same methods but only fires on an **exception**; `throwing = \"ex\"` binds it to the `ex` parameter.",
+          "state": [
+            [
+              "Call",
+              "orderService.cancel(9)"
+            ],
+            [
+              "Proxy",
+              "real cancel() threw"
+            ],
+            [
+              "start",
+              "clock reading T2"
+            ],
+            [
+              "Log",
+              "place took 42 ms"
+            ]
+          ],
+          "output": [
+            "place took 42 ms"
+          ]
+        },
+        {
+          "line": 18,
+          "text": "The error is logged — but the advice does **not** swallow it. The exception keeps travelling up through `time()`'s `finally` (which still logs the timing, say 3 ms) and on to the caller.",
+          "state": [
+            [
+              "Call",
+              "exception → controller"
+            ],
+            [
+              "Proxy",
+              "rethrowing"
+            ],
+            [
+              "start",
+              "clock reading T2"
+            ],
+            [
+              "Log",
+              "Service failed, cancel took 3 ms"
+            ]
+          ],
+          "output": [
+            "place took 42 ms",
+            "Service failed",
+            "cancel took 3 ms"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Closed for cleaning",
@@ -309,6 +522,142 @@
       }
     ],
     "watchOut": "A custom annotation without `@Retention(RetentionPolicy.RUNTIME)` disappears before the program runs, so `@annotation(...)` never matches and nothing warns you.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`@Audited` is a custom annotation. `RUNTIME` retention keeps it in the compiled class so Spring can still see it while the app runs — without it the pointcut would never match.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "(none yet)"
+            ],
+            [
+              "Call",
+              "—"
+            ],
+            [
+              "Audit log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "At startup Spring reads this pointcut: \"any method carrying `@Audited`\". It scans the beans looking for that annotation.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "(scanning beans)"
+            ],
+            [
+              "Call",
+              "—"
+            ],
+            [
+              "Audit log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`AccountService.close` carries `@Audited`, so it matches. Spring wraps the `AccountService` bean in a **proxy** that runs the advice before `close`.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "AccountService.close"
+            ],
+            [
+              "Call",
+              "—"
+            ],
+            [
+              "Audit log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Later a caller runs `accountService.close(7L)`. The call reaches the **proxy** first, which sees a matching method.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "AccountService.close"
+            ],
+            [
+              "Call",
+              "close(7) → proxy"
+            ],
+            [
+              "Audit log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The `@Before` advice runs first. `jp.getSignature().toShortString()` gives `\"AccountService.close(..)\"`, which is written to the audit log.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "AccountService.close"
+            ],
+            [
+              "Call",
+              "audit() running"
+            ],
+            [
+              "Audit log",
+              "AccountService.close(..)"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Only now does the real `close` body run. `@Before` can't skip the method (unless it throws) — it just runs first.",
+          "state": [
+            [
+              "Annotation",
+              "@Audited (kept at runtime)"
+            ],
+            [
+              "Matched methods",
+              "AccountService.close"
+            ],
+            [
+              "Call",
+              "real close(7) runs"
+            ],
+            [
+              "Audit log",
+              "AccountService.close(..)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A camera on one floor",

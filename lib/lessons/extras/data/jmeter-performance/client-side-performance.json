@@ -90,6 +90,64 @@
         "why": "The Core Web Vitals are LCP, INP and CLS. TTFB, FCP and Total Blocking Time are also worth watching, but are not among the three."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`npx` finds the `lighthouse` package (downloading it the first time) and runs it. Lighthouse starts a headless **Chrome** and opens `http://localhost:3000` with simulated mobile throttling.",
+          "state": [
+            [
+              "Browser",
+              "Chrome loading the page"
+            ],
+            [
+              "Measured",
+              "(nothing yet)"
+            ],
+            [
+              "Report",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "While the page loads it records the timeline: when the first content and the largest element appear (**FCP**, **LCP**), how long the main thread was blocked (**TBT**) and how much the layout shifted (**CLS**).",
+          "state": [
+            [
+              "Browser",
+              "page loaded"
+            ],
+            [
+              "Measured",
+              "FCP, LCP, TBT, CLS, TTFB"
+            ],
+            [
+              "Report",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "It scores the results, writes an HTML report to the current folder and, because of `--view`, opens it in your browser. Compare LCP against 2.5 s and CLS against 0.1. INP needs real interactions, so a page load shows TBT instead.",
+          "state": [
+            [
+              "Browser",
+              "closed"
+            ],
+            [
+              "Measured",
+              "FCP, LCP, TBT, CLS, TTFB"
+            ],
+            [
+              "Report",
+              "saved and opened"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Opening night at the theatre",
@@ -302,6 +360,100 @@
         "why": "`findElement` returns the first element that matches the CSS selector, and `.click()` clicks it in the browser."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`By` is imported so the script can describe how to find elements on the page. `WDS` (the browser and the sample) is provided by the plugin.",
+          "state": [
+            [
+              "Browser",
+              "open, blank"
+            ],
+            [
+              "Timer",
+              "not started"
+            ],
+            [
+              "Sample time",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`sampleStart()` starts the **timer**. Only what happens between start and end is measured, so setup work before this line doesn't count.",
+          "state": [
+            [
+              "Browser",
+              "open, blank"
+            ],
+            [
+              "Timer",
+              "running"
+            ],
+            [
+              "Sample time",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`get` opens the home page in the real browser. It waits until the page's load event has fired, so this includes downloading, parsing, running JavaScript and rendering, unlike an HTTP Request.",
+          "state": [
+            [
+              "Browser",
+              "home page loaded"
+            ],
+            [
+              "Timer",
+              "running"
+            ],
+            [
+              "Sample time",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`findElement` finds the first element matching the CSS selector `mat-card` (the first product card) and `click()` clicks it, starting the navigation to the product page.",
+          "state": [
+            [
+              "Browser",
+              "product page opening"
+            ],
+            [
+              "Timer",
+              "running"
+            ],
+            [
+              "Sample time",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`sampleEnd()` stops the timer and the sample is recorded with that time, say 1850 ms. Note `click()` doesn't wait for the next page to finish rendering; add an explicit wait before this line to time the product page fully.",
+          "state": [
+            [
+              "Browser",
+              "product page"
+            ],
+            [
+              "Timer",
+              "stopped"
+            ],
+            [
+              "Sample time",
+              "e.g. 1850 ms"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Mystery shoppers in a crowd",
@@ -407,6 +559,85 @@
         "why": "Some apps add Server-Timing to responses to report how long parts of the work, such as the database, took."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The PostProcessor runs after each sample. `getResponseHeaders()` returns all response headers as **one string**, one header per line, for example `...Server-Timing: db;dur=123, app;dur=250...`.",
+          "state": [
+            [
+              "h",
+              "\"...Server-Timing: db;dur=123, app;dur=250...\""
+            ],
+            [
+              "Match",
+              "-"
+            ],
+            [
+              "group(1)",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`=~` builds a **Matcher** for the pattern `db;dur=(\\d+)`: the literal text `db;dur=` followed by one or more digits, which the brackets capture as group 1. Nothing is searched yet.",
+          "state": [
+            [
+              "h",
+              "\"...db;dur=123, app;dur=250...\""
+            ],
+            [
+              "Match",
+              "not searched yet"
+            ],
+            [
+              "group(1)",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`find()` scans the headers and stops at `db;dur=123`. `\\d+` takes the digits `123` and stops at the comma. `app;dur=250` doesn't start with `db;`, so it's ignored. `find()` returns true.",
+          "state": [
+            [
+              "h",
+              "\"...db;dur=123, app;dur=250...\""
+            ],
+            [
+              "Match",
+              "db;dur=123"
+            ],
+            [
+              "group(1)",
+              "123"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The log line shows the sample's label (say `Home`) and the captured `123`. If a response has no `db;dur=`, `find()` returns false and nothing is logged.",
+          "state": [
+            [
+              "h",
+              "\"...db;dur=123, app;dur=250...\""
+            ],
+            [
+              "Match",
+              "db;dur=123"
+            ],
+            [
+              "group(1)",
+              "123"
+            ]
+          ],
+          "output": [
+            "INFO Home db time 123 ms"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The receipt's line items",

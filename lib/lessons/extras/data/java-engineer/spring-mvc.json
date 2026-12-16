@@ -100,6 +100,186 @@
         "why": "PATCH is for changing part of a resource. PUT would replace the whole order, and `@RequestBody` isn't a mapping at all."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring creates the `OrderController` bean. `@RestController` means every method's return value becomes the **response body**, converted to JSON.",
+          "state": [
+            [
+              "Phase",
+              "startup"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Handler",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Spring calls the constructor and **injects** the `OrderService` bean, which is stored in the final field on line 7.",
+          "state": [
+            [
+              "Phase",
+              "startup: injecting OrderService"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Handler",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Spring builds its routing table. `@RequestMapping(\"/api/orders\")` is the **base path**, prefixed to every method's mapping: `GET /api/orders` → `all()`, `GET /api/orders/{id}` → `one()`.",
+          "state": [
+            [
+              "Phase",
+              "startup: mapping routes"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Handler",
+              "GET /api/orders, GET /api/orders/{id}"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "A request `GET /api/orders` arrives. Method and path match `@GetMapping` with no extra path, so Spring picks `all()`.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders"
+            ],
+            [
+              "Handler",
+              "all()"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`all()` asks the service for every order and returns the `List<Order>`. Jackson writes it as a **JSON array** with status **200 OK**.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders"
+            ],
+            [
+              "Handler",
+              "all()"
+            ],
+            [
+              "Response",
+              "200 OK  [ {…}, {…} ]"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Next request: `GET /api/orders/42`. It matches `/{id}`, so Spring picks `one()`.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders/42"
+            ],
+            [
+              "Handler",
+              "one()"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "`@PathVariable Long id` takes the `{id}` part of the path — the text `\"42\"` — and **converts** it to the `Long` 42.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders/42"
+            ],
+            [
+              "Handler",
+              "one(id = 42)"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "The service finds order 42, and the returned `Order` is sent back as a **JSON object** with 200 OK.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders/42"
+            ],
+            [
+              "Handler",
+              "one(id = 42)"
+            ],
+            [
+              "Response",
+              "200 OK  { \"id\": 42, … }"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The passports department",
@@ -207,6 +387,136 @@
       }
     ],
     "watchOut": "A missing required `@RequestParam` makes Spring reply `400 Bad Request` before your code runs. Give optional ones a `defaultValue`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 6,
+          "text": "Request: `GET /api/products/search?category=books`. The path matches `@GetMapping(\"/search\")` on line 1, so Spring prepares to call `search`.",
+          "state": [
+            [
+              "Request",
+              "GET …/search?category=books"
+            ],
+            [
+              "Bound values",
+              "—"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`@RequestParam String category` reads the **query parameter** `category` from the URL: `\"books\"`.",
+          "state": [
+            [
+              "Request",
+              "GET …/search?category=books"
+            ],
+            [
+              "Bound values",
+              "category = \"books\""
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "There's no `page` in the URL, so `defaultValue = \"0\"` is used and converted to the int `0`. The method runs.",
+          "state": [
+            [
+              "Request",
+              "GET …/search?category=books"
+            ],
+            [
+              "Bound values",
+              "category = \"books\", page = 0"
+            ],
+            [
+              "Outcome",
+              "search(\"books\", 0) runs"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Request: `GET /api/products/search` with **no** `category`. `@RequestParam` is **required by default**, so Spring rejects it with **400 Bad Request** — `search` never runs.",
+          "state": [
+            [
+              "Request",
+              "GET …/search"
+            ],
+            [
+              "Bound values",
+              "category missing"
+            ],
+            [
+              "Outcome",
+              "400 Bad Request"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Request: `POST` to the controller's base path with header `X-Request-Id: abc-123` and a JSON body like `{\"item\":\"book\",\"qty\":2}`. It matches `@PostMapping`.",
+          "state": [
+            [
+              "Request",
+              "POST (JSON body + header)"
+            ],
+            [
+              "Bound values",
+              "—"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`@RequestBody` hands the JSON body to Jackson, which **builds a `CreateOrderRequest`** with item `book` and qty `2`.",
+          "state": [
+            [
+              "Request",
+              "POST (JSON body + header)"
+            ],
+            [
+              "Bound values",
+              "body = CreateOrderRequest(book, 2)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`@RequestHeader(\"X-Request-Id\")` reads that **header**: `requestId` is `\"abc-123\"`. Now `create` runs with both values.",
+          "state": [
+            [
+              "Request",
+              "POST (JSON body + header)"
+            ],
+            [
+              "Bound values",
+              "body = CreateOrderRequest(book, 2), requestId = \"abc-123\""
+            ],
+            [
+              "Outcome",
+              "create(…) runs"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The address on the envelope",
@@ -313,6 +623,164 @@
         "why": "`Location` points to the new resource, like `/api/orders/42`, so the client knows where to find it."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Request: `POST /api/orders` with a JSON body. `@RequestBody` turns it into `req`, and `create` runs.",
+          "state": [
+            [
+              "Request",
+              "POST /api/orders"
+            ],
+            [
+              "saved",
+              "—"
+            ],
+            [
+              "Status",
+              "—"
+            ],
+            [
+              "Headers / body",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The service stores the order. Say the database gives it id `7`: `saved` is that Order.",
+          "state": [
+            [
+              "Request",
+              "POST /api/orders"
+            ],
+            [
+              "saved",
+              "Order(id = 7)"
+            ],
+            [
+              "Status",
+              "—"
+            ],
+            [
+              "Headers / body",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`ResponseEntity.created(uri)` sets status **201 Created** and a **Location** header pointing at the new resource: `/api/orders/7`.",
+          "state": [
+            [
+              "Request",
+              "POST /api/orders"
+            ],
+            [
+              "saved",
+              "Order(id = 7)"
+            ],
+            [
+              "Status",
+              "201 Created"
+            ],
+            [
+              "Headers / body",
+              "Location: /api/orders/7"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`.body(saved)` adds the order as the **JSON body** and finishes the ResponseEntity. Spring sends exactly this status, header and body.",
+          "state": [
+            [
+              "Request",
+              "POST /api/orders"
+            ],
+            [
+              "saved",
+              "Order(id = 7)"
+            ],
+            [
+              "Status",
+              "201 Created"
+            ],
+            [
+              "Headers / body",
+              "Location: /api/orders/7 + { \"id\": 7, … }"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Request: `DELETE /api/orders/7`. It matches `@DeleteMapping(\"/{id}\")`; `id` is `7`.",
+          "state": [
+            [
+              "Request",
+              "DELETE /api/orders/7"
+            ],
+            [
+              "saved",
+              "—"
+            ],
+            [
+              "Status",
+              "—"
+            ],
+            [
+              "Headers / body",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The service deletes order 7. The method is `void`, so there's no body.",
+          "state": [
+            [
+              "Request",
+              "DELETE /api/orders/7"
+            ],
+            [
+              "saved",
+              "—"
+            ],
+            [
+              "Status",
+              "—"
+            ],
+            [
+              "Headers / body",
+              "(no body)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "When the method returns normally, `@ResponseStatus(HttpStatus.NO_CONTENT)` sets the status: **204 No Content** instead of the default 200.",
+          "state": [
+            [
+              "Request",
+              "DELETE /api/orders/7"
+            ],
+            [
+              "saved",
+              "—"
+            ],
+            [
+              "Status",
+              "204 No Content"
+            ],
+            [
+              "Headers / body",
+              "(no body)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The cloakroom ticket",

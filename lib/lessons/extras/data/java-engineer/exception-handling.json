@@ -101,6 +101,120 @@
       }
     ],
     "watchOut": "Forget `@ResponseStatus` (or a `ResponseEntity`) and the error goes out as `200`, so clients treat it as success.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "A client sends `GET /orders/7`. Spring routes it to `get` and binds the path part `7` to `id`.",
+          "state": [
+            [
+              "Request",
+              "GET /orders/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "Exception",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`findById(7)` returns an **empty** `Optional` — no such order. `orElseThrow` runs the lambda and throws `OrderNotFoundException`.",
+          "state": [
+            [
+              "Request",
+              "GET /orders/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The exception leaves `get`. Before falling back to a 500, Spring checks this controller for an `@ExceptionHandler` for that type — and finds one.",
+          "state": [
+            [
+              "Request",
+              "GET /orders/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Response",
+              "handled by notFound()"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`@ResponseStatus(NOT_FOUND)` sets the status to **404**. Without it the error body would go out with 200 OK.",
+          "state": [
+            [
+              "Request",
+              "GET /orders/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Response",
+              "404"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The returned map becomes the JSON body, e.g. `{\"error\":\"Order 7 not found\"}`. The client gets a clear 404 instead of a bare 500.",
+          "state": [
+            [
+              "Request",
+              "GET /orders/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Response",
+              "404 {\"error\":\"Order 7 not found\"}"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Card declined at the till",
@@ -212,6 +326,186 @@
         "why": "One advice class applies to all controllers, so the whole API shares one consistent error format."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring registers this advice: its handlers now apply to **every** controller. Say a client POSTs an order with a blank `name` and a negative `quantity`.",
+          "state": [
+            [
+              "Exception",
+              "—"
+            ],
+            [
+              "Handler chosen",
+              "—"
+            ],
+            [
+              "msg",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`@Valid` on the controller's `@RequestBody` fails, so Spring throws `MethodArgumentNotValidException` before the controller body even runs. Both this handler and the `Exception` catch-all match — Spring picks the **most specific** type.",
+          "state": [
+            [
+              "Exception",
+              "MethodArgumentNotValidException"
+            ],
+            [
+              "Handler chosen",
+              "invalid()"
+            ],
+            [
+              "msg",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`getFieldErrors()` returns one entry per failed field: `name` and `quantity`.",
+          "state": [
+            [
+              "Exception",
+              "MethodArgumentNotValidException"
+            ],
+            [
+              "Handler chosen",
+              "invalid()"
+            ],
+            [
+              "msg",
+              "(2 field errors)"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Each error becomes `field: message`, e.g. `\"name: must not be blank\"` and `\"quantity: must be greater than 0\"`.",
+          "state": [
+            [
+              "Exception",
+              "MethodArgumentNotValidException"
+            ],
+            [
+              "Handler chosen",
+              "invalid()"
+            ],
+            [
+              "msg",
+              "(2 strings)"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "`joining(\", \")` combines them into one string.",
+          "state": [
+            [
+              "Exception",
+              "MethodArgumentNotValidException"
+            ],
+            [
+              "Handler chosen",
+              "invalid()"
+            ],
+            [
+              "msg",
+              "\"name: must not be blank, quantity: must be greater than 0\""
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "`badRequest()` sets **400** and the `ApiError` is written as the JSON body.",
+          "state": [
+            [
+              "Exception",
+              "MethodArgumentNotValidException"
+            ],
+            [
+              "Handler chosen",
+              "invalid()"
+            ],
+            [
+              "msg",
+              "\"name: must not be blank, quantity: must be greater than 0\""
+            ],
+            [
+              "Response",
+              "400 VALIDATION_FAILED"
+            ]
+          ]
+        },
+        {
+          "line": 18,
+          "text": "A different request hits a bug — a `NullPointerException`. No specific handler matches, so the **catch-all** `Exception` handler takes it.",
+          "state": [
+            [
+              "Exception",
+              "NullPointerException"
+            ],
+            [
+              "Handler chosen",
+              "unexpected()"
+            ],
+            [
+              "msg",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "The full error was logged on line 20 for developers; the client only gets **500** with a safe generic message — no stack trace leaks out.",
+          "state": [
+            [
+              "Exception",
+              "NullPointerException"
+            ],
+            [
+              "Handler chosen",
+              "unexpected()"
+            ],
+            [
+              "msg",
+              "—"
+            ],
+            [
+              "Response",
+              "500 \"Something went wrong\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One complaint form for everyone",
@@ -323,6 +617,118 @@
         "why": "Setting `spring.mvc.problemdetails.enabled=true` makes Spring's own errors use `ProblemDetail`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Code calls `new OrderNotFoundException(7L)`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`super(...)` passes the text to `RuntimeException`, so `getMessage()` will return `\"Order 7 not found\"`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "\"Order 7 not found\""
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "If it's thrown and **no handler** catches it, Spring reads the class's `@ResponseStatus` and replies 404 instead of the default 500.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "\"Order 7 not found\""
+            ],
+            [
+              "Response",
+              "404 (from @ResponseStatus)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The one-off alternative: no custom class, the status travels inside the exception. Spring answers **409 Conflict** with reason \"Email already registered\".",
+          "state": [
+            [
+              "Exception",
+              "ResponseStatusException"
+            ],
+            [
+              "Message",
+              "\"Email already registered\""
+            ],
+            [
+              "Response",
+              "409"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Back to the 404 case, but now with a handler: when `OrderNotFoundException` is thrown, this method runs instead — a handler takes priority over the class's `@ResponseStatus`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "\"Order 7 not found\""
+            ],
+            [
+              "Response",
+              "handled by notFound()"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "It builds a standard **ProblemDetail**: status 404, title \"Not Found\" (from the status) and `detail` set to the message. Spring writes it as `application/problem+json`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "\"Order 7 not found\""
+            ],
+            [
+              "Response",
+              "404 {\"title\":\"Not Found\",\"status\":404,\"detail\":\"Order 7 not found\",…}"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A suspended gym card",

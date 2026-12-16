@@ -298,6 +298,136 @@
       }
     ],
     "watchOut": "Logs and dumps often contain tokens and personal data. Mask them before pasting anything into an AI tool.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The prompt opens with a **role**. It tells the model which expertise and vocabulary to use, so it answers like a performance engineer rather than a general chatbot.",
+          "state": [
+            [
+              "Model knows",
+              "its role"
+            ],
+            [
+              "Still missing",
+              "stack, NFRs, test, data, tasks"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "**Context** about the system: Tomcat has 200 worker threads and Hikari holds 20 database connections. These limits let the model reason about where queues will form (20 DB connections run out long before 200 threads).",
+          "state": [
+            [
+              "Model knows",
+              "role, stack and limits"
+            ],
+            [
+              "Still missing",
+              "NFRs, test, data, tasks"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The **NFRs** give the model a pass/fail line for every number: p95 under 1500 ms, errors under 1%, CPU under 70%. Without them it can only describe the results, not judge them.",
+          "state": [
+            [
+              "Model knows",
+              "role, stack, limits, NFRs"
+            ],
+            [
+              "Still missing",
+              "test, data, tasks"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The **test shape**: four steps of 25, 50, 100 and 150 users, 3 minutes each. Now the model knows the data will come in four blocks and can compare them step by step.",
+          "state": [
+            [
+              "Model knows",
+              "role, stack, NFRs, test shape"
+            ],
+            [
+              "Still missing",
+              "data, tasks"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Here you paste the **real data**: statistics.json and CPU/heap/GC for each step. Text, not screenshots, so the model can read exact figures instead of guessing from a chart.",
+          "state": [
+            [
+              "Model knows",
+              "everything but the tasks"
+            ],
+            [
+              "Still missing",
+              "tasks"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Task 1 asks for a **table**, a fixed structure that is easy to check against statistics.json line by line.",
+          "state": [
+            [
+              "Model knows",
+              "everything"
+            ],
+            [
+              "Answer will have",
+              "NFR table"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Task 2 asks for the **knee** in users and TPS and makes the model show its working with **Little's Law** (users = TPS × (response time + think time)), so you can recompute it yourself.",
+          "state": [
+            [
+              "Model knows",
+              "everything"
+            ],
+            [
+              "Answer will have",
+              "NFR table, knee"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Task 3 asks for three **hypotheses**, each with its evidence and a next check. This stops the model from naming one cause with false certainty.",
+          "state": [
+            [
+              "Model knows",
+              "everything"
+            ],
+            [
+              "Answer will have",
+              "table, knee, 3 hypotheses"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Task 4 makes the model **state its limits**. Answers that admit what the data can't show are the ones you can trust most, and they tell you what to measure next.",
+          "state": [
+            [
+              "Model knows",
+              "everything"
+            ],
+            [
+              "Answer will have",
+              "table, knee, hypotheses, gaps"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Briefing a builder",
@@ -507,6 +637,172 @@
         "why": "It writes the payload into the connection's output stream, which is the body of the POST request."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Two Groovy helpers are imported: `JsonOutput` turns a map into JSON text, `JsonSlurper` turns JSON text back into maps and lists.",
+          "state": [
+            [
+              "stats",
+              "(not read yet)"
+            ],
+            [
+              "payload",
+              "(not built yet)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The whole report file `report/statistics.json` is read into `stats` as **one string**, the JSON that JMeter's HTML report wrote.",
+          "state": [
+            [
+              "stats",
+              "\"{ \\\"Login\\\": { ... } ... }\""
+            ],
+            [
+              "payload",
+              "(not built yet)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A Groovy map is built and converted with `JsonOutput.toJson` into the request body. `model` comes from the `LLM_MODEL` environment variable and the answer is capped at 800 tokens.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "{\"model\":..., \"max_tokens\":800, ...}"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The one message is the instruction (p95<1500ms, errors<1%) followed by a newline and the **entire** statistics text, so the model sees both the rule and the numbers.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "{..., \"messages\":[{\"role\":\"user\", ...}]}"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "A connection object is created for the URL in `LLM_API_URL`. **Nothing is sent yet**: it is only prepared.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "JSON body ready"
+            ],
+            [
+              "Request",
+              "to LLM_API_URL (not sent)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Lines 11–13 make it a `POST`, allow a request body (`setDoOutput(true)`) and say the body is JSON.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "JSON body ready"
+            ],
+            [
+              "Request",
+              "POST, Content-Type: application/json"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "The API key is read from `LLM_API_KEY` at run time and added as a `Bearer` header. The key is **never written in the script**, so it can't leak through the repository.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "JSON body ready"
+            ],
+            [
+              "Request",
+              "POST + JSON + Authorization"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "The payload is written into the request body; `withWriter` closes the stream afterwards, which finishes the upload.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "sent"
+            ],
+            [
+              "Request",
+              "body uploaded"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "Reading `conn.inputStream` waits for the HTTP response. `JsonSlurper` parses the reply into a map and `println` prints it, including the model's summary text. The exact shape depends on your provider.",
+          "state": [
+            [
+              "stats",
+              "\"{ ... }\""
+            ],
+            [
+              "payload",
+              "sent"
+            ],
+            [
+              "Request",
+              "response parsed and printed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ordering a cake by post",
@@ -607,6 +903,273 @@
         "why": "A simple statistical rule gives you something to compare AI results against."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "This JSR223 Listener runs **after every sample**. `prev` is the sample that just finished; say its label is `Login`, so the key is `stats_Login`. Each label keeps its own statistics.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "-"
+            ],
+            [
+              "s.mean",
+              "-"
+            ],
+            [
+              "s.m2",
+              "-"
+            ],
+            [
+              "x",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`props` is shared by all threads and survives between samples. The first time there is nothing stored, so `?:` falls back to a fresh map with count 0, mean 0 and m2 0.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "0"
+            ],
+            [
+              "s.mean",
+              "0.0"
+            ],
+            [
+              "s.m2",
+              "0.0"
+            ],
+            [
+              "x",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`x` is this sample's response time in ms. Say the first Login took 200 ms.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "0"
+            ],
+            [
+              "s.mean",
+              "0.0"
+            ],
+            [
+              "s.m2",
+              "0.0"
+            ],
+            [
+              "x",
+              "200.0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**Welford's running update**: count becomes 1, `d` = 200 − 0 = 200, mean moves by 200/1 to 200, m2 adds 200 × (200 − 200) = 0. No list of past samples is kept.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "1"
+            ],
+            [
+              "s.mean",
+              "200.0"
+            ],
+            [
+              "s.m2",
+              "0.0"
+            ],
+            [
+              "x",
+              "200.0"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The updated map is stored back under `stats_Login` for the next sample.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "1"
+            ],
+            [
+              "s.mean",
+              "200.0"
+            ],
+            [
+              "s.m2",
+              "0.0"
+            ],
+            [
+              "x",
+              "200.0"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Only 1 sample so far, not more than 30, so the check is skipped. With too few samples the standard deviation would be meaningless.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "1"
+            ],
+            [
+              "s.mean",
+              "200.0"
+            ],
+            [
+              "s.m2",
+              "0.0"
+            ],
+            [
+              "x",
+              "200.0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Second Login takes 300 ms: n = 2, `d` = 300 − 200 = 100, mean = 200 + 100/2 = 250, m2 += 100 × (300 − 250) = 5000.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "2"
+            ],
+            [
+              "s.mean",
+              "250.0"
+            ],
+            [
+              "s.m2",
+              "5000.0"
+            ],
+            [
+              "x",
+              "300.0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "…the same update runs for every Login. Say after 30 samples the mean is 250 ms and m2 is 11600. Sample 31 takes 400 ms: `d` = 150, mean = 250 + 150/31 ≈ 254.8, m2 += 150 × 145.2 ≈ 33374.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "31"
+            ],
+            [
+              "s.mean",
+              "254.8"
+            ],
+            [
+              "s.m2",
+              "33374"
+            ],
+            [
+              "x",
+              "400.0"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Now n = 31 > 30, so the check runs. Standard deviation = √(33374 / 30) = √1112.5 ≈ 33.4 ms.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "31"
+            ],
+            [
+              "s.mean",
+              "254.8"
+            ],
+            [
+              "s.m2",
+              "33374"
+            ],
+            [
+              "x",
+              "400.0"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The limit is mean + 3 × sd = 254.8 + 100.1 ≈ 354.9 ms. 400 is above it, so a **warning** is written to jmeter.log. `s.mean.round()` rounds 254.8 to 255.",
+          "state": [
+            [
+              "key",
+              "stats_Login"
+            ],
+            [
+              "s.n",
+              "31"
+            ],
+            [
+              "s.mean",
+              "254.8"
+            ],
+            [
+              "s.m2",
+              "33374"
+            ],
+            [
+              "x",
+              "400.0"
+            ]
+          ],
+          "output": [
+            "WARN Anomaly: Login 400.0 ms (mean 255 ms)"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The bus that's always late",

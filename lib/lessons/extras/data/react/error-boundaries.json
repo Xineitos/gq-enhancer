@@ -129,6 +129,164 @@
         "explain": "Error boundaries must be class components that extend `Component` (there's no hook version). Without `extends`, React tried to call the class like a function and failed."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Picture `<ErrorBoundary><Chart /></ErrorBoundary>`. React creates the boundary: the constructor runs and sets the starting state.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "hasError",
+              "false"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 19,
+          "text": "`render()` runs. `hasError` is false, so it returns `this.props.children` — the `Chart` — and React goes on to render it.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "hasError",
+              "false"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary, Chart"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`Chart` **throws** while rendering (bad data). React stops, throws away the half-built child tree, finds the nearest boundary above it and calls `getDerivedStateFromError(error)`.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "hasError",
+              "false"
+            ],
+            [
+              "Rendered",
+              "Chart threw ✗"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "It returns `{ hasError: true }`. React merges that into the boundary's state — straight away, during this same render pass.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "hasError",
+              "true"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary (again)"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "React renders the boundary again. Now `hasError` is true, so it returns the fallback `<h1>` instead of its children.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "hasError",
+              "true"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary (fallback)"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "**Commit**: the fallback goes on screen. The rest of the app outside this boundary is untouched and keeps working.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "hasError",
+              "true"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary (fallback)"
+            ],
+            [
+              "DOM",
+              "<h1>Something went wrong.</h1>"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "During the commit React also calls `componentDidCatch` — the place for side effects. `logError` sends the error and the component stack (\"at Chart, at ErrorBoundary…\") to your logger.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "hasError",
+              "true"
+            ],
+            [
+              "Rendered",
+              "ErrorBoundary (fallback)"
+            ],
+            [
+              "DOM",
+              "<h1>Something went wrong.</h1>"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A fuse for the kitchen",
@@ -274,6 +432,109 @@
       }
     ],
     "watchOut": "Don't log or call APIs from `getDerivedStateFromError`. It runs during rendering and should only return new state.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "A child (say `Chart`) throws `new Error(\"Bad data\")` while rendering. React calls this **static** method first, in the render phase. It has no `this`, so it can only return state.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "Boundary state",
+              "{ hasError: false }"
+            ],
+            [
+              "Screen",
+              "(child never shown)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "It returns `{ hasError: true, message: \"Bad data\" }`. React merges it in and re-renders the boundary, which now returns its fallback.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "Boundary state",
+              "{ hasError: true, message: \"Bad data\" }"
+            ],
+            [
+              "Screen",
+              "(not yet committed)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**Commit**: the fallback is put on screen. Then React calls `componentDidCatch` with the same error and an `info` object; here `componentStack` is pulled straight out of it.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "Boundary state",
+              "{ hasError: true, message: \"Bad data\" }"
+            ],
+            [
+              "Screen",
+              "fallback UI"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The first log: `\"Error:\"` followed by the error object itself.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "Boundary state",
+              "{ hasError: true, message: \"Bad data\" }"
+            ],
+            [
+              "Screen",
+              "fallback UI"
+            ]
+          ],
+          "output": [
+            "Error: Error: Bad data"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The second log prints the **component stack** — which components the error passed through, innermost first. (Real output also includes file locations.)",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "Boundary state",
+              "{ hasError: true, message: \"Bad data\" }"
+            ],
+            [
+              "Screen",
+              "fallback UI"
+            ]
+          ],
+          "output": [
+            "Error: Error: Bad data",
+            "Stack:",
+            "    at Chart",
+            "    at ErrorBoundary"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Whistle first, report later",
@@ -423,6 +684,120 @@
       }
     ],
     "watchOut": "A boundary can't catch its own errors — only errors from components inside it. Put another boundary around it if needed.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 6,
+          "text": "`Button` renders fine and its button is committed. `handleClick` is only attached — it hasn't run.",
+          "state": [
+            [
+              "When",
+              "render + commit"
+            ],
+            [
+              "React running?",
+              "yes, rendering"
+            ],
+            [
+              "Boundary catches?",
+              "-"
+            ],
+            [
+              "Screen",
+              "<button>Click</button>"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The user clicks. `handleClick` runs and throws. This is **not** during rendering — React isn't building the tree — so no boundary is consulted.",
+          "state": [
+            [
+              "When",
+              "click handler"
+            ],
+            [
+              "React running?",
+              "no, event handler"
+            ],
+            [
+              "Boundary catches?",
+              "no"
+            ],
+            [
+              "Screen",
+              "<button>Click</button>"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The error goes to the console as an uncaught error. No fallback appears; the button stays on screen. Wrap the body in `try/catch` if you need to react to it.",
+          "state": [
+            [
+              "When",
+              "after click"
+            ],
+            [
+              "React running?",
+              "no"
+            ],
+            [
+              "Boundary catches?",
+              "no — console only"
+            ],
+            [
+              "Screen",
+              "<button>Click</button>"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`AsyncComponent` renders and commits. After paint its effect runs: it only **schedules** a timer and returns. The effect finishes without error.",
+          "state": [
+            [
+              "When",
+              "effect (after paint)"
+            ],
+            [
+              "React running?",
+              "yes, running effects"
+            ],
+            [
+              "Boundary catches?",
+              "-"
+            ],
+            [
+              "Screen",
+              "(AsyncComponent renders nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "1 second later the timer callback throws. React's code is long gone from the call stack, so no boundary can catch it — again it lands in the console as uncaught.",
+          "state": [
+            [
+              "When",
+              "timer, 1 s later"
+            ],
+            [
+              "React running?",
+              "no"
+            ],
+            [
+              "Boundary catches?",
+              "no — console only"
+            ],
+            [
+              "Screen",
+              "(unchanged)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A heater's own cut-out",

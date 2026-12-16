@@ -212,6 +212,118 @@
       }
     ],
     "watchOut": "With TLS checking off, the Agent can't tell the real kubelet from a fake one — use `tlsVerify: false` on local clusters only.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Helm merges these values into the chart's defaults. The API key isn't in the file: `apiKeyExistingSecret` tells the Agent pods to read it from the Kubernetes secret `datadog-secret`.",
+          "state": [
+            [
+              "Node Agents",
+              "key from datadog-secret"
+            ],
+            [
+              "Collects",
+              "metrics"
+            ],
+            [
+              "Cluster Agent",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`site` sends data to your Datadog region, and `clusterName: dd-lab` tags everything with the cluster name so you can tell clusters apart.",
+          "state": [
+            [
+              "Node Agents",
+              "→ your site, cluster dd-lab"
+            ],
+            [
+              "Collects",
+              "metrics"
+            ],
+            [
+              "Cluster Agent",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Log collection is on, and `containerCollectAll` collects stdout/stderr from **every** container on each node without per-pod setup.",
+          "state": [
+            [
+              "Node Agents",
+              "→ your site, cluster dd-lab"
+            ],
+            [
+              "Collects",
+              "metrics + all container logs"
+            ],
+            [
+              "Cluster Agent",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`apm.portEnabled` opens port 8126 on each node (hostPort), so tracers in pods can send spans to the Agent on their own node.",
+          "state": [
+            [
+              "Node Agents",
+              "→ your site, cluster dd-lab"
+            ],
+            [
+              "Collects",
+              "metrics + logs + traces"
+            ],
+            [
+              "Cluster Agent",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "kind and minikube kubelets use self-signed certificates, so the Agent is told not to verify TLS when reading kubelet stats. On a real cluster leave this out.",
+          "state": [
+            [
+              "Node Agents",
+              "kubelet TLS not verified"
+            ],
+            [
+              "Collects",
+              "metrics + logs + traces"
+            ],
+            [
+              "Cluster Agent",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "One **Cluster Agent** is deployed. It talks to the Kubernetes API for all node Agents, collects cluster events and runs the admission controller that injects tracers into labelled pods.",
+          "state": [
+            [
+              "Node Agents",
+              "one per node (DaemonSet)"
+            ],
+            [
+              "Collects",
+              "metrics + logs + traces"
+            ],
+            [
+              "Cluster Agent",
+              "1 pod, enabled"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Home recipe, restaurant kitchen",
@@ -323,6 +435,120 @@
       }
     ],
     "watchOut": "`latest` can quietly change to a new tracer version on any restart — pin an exact version outside the lab.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`kind` creates a Kubernetes cluster called `dd-lab` inside Docker containers and points `kubectl` at it.",
+          "state": [
+            [
+              "Cluster",
+              "dd-lab running"
+            ],
+            [
+              "Secret",
+              "-"
+            ],
+            [
+              "Datadog pods",
+              "-"
+            ],
+            [
+              "App image",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "A generic secret `datadog-secret` is created with one key, `api-key`, holding your key. The values.yaml refers to this secret instead of the key itself.",
+          "state": [
+            [
+              "Cluster",
+              "dd-lab running"
+            ],
+            [
+              "Secret",
+              "datadog-secret (api-key)"
+            ],
+            [
+              "Datadog pods",
+              "-"
+            ],
+            [
+              "App image",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`helm repo add` registers Datadog's chart repository under the name `datadog`. Only if that works (`&&`), `helm repo update` downloads its latest chart list.",
+          "state": [
+            [
+              "Cluster",
+              "dd-lab running"
+            ],
+            [
+              "Secret",
+              "datadog-secret (api-key)"
+            ],
+            [
+              "Datadog pods",
+              "-"
+            ],
+            [
+              "App image",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Installs the `datadog/datadog` chart as release `datadog-agent`, with your `values.yaml` on top of the defaults. Kubernetes starts one Agent pod per node and the Cluster Agent.",
+          "state": [
+            [
+              "Cluster",
+              "dd-lab running"
+            ],
+            [
+              "Secret",
+              "datadog-secret (api-key)"
+            ],
+            [
+              "Datadog pods",
+              "node Agent + Cluster Agent"
+            ],
+            [
+              "App image",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Your locally built image `order-service:1.0.0` is copied into the kind nodes. Kind can't see your local Docker images otherwise, and pods would fail with ImagePullBackOff.",
+          "state": [
+            [
+              "Cluster",
+              "dd-lab running"
+            ],
+            [
+              "Secret",
+              "datadog-secret (api-key)"
+            ],
+            [
+              "Datadog pods",
+              "node Agent + Cluster Agent"
+            ],
+            [
+              "App image",
+              "order-service:1.0.0 loaded"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ingredients still at home",

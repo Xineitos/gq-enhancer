@@ -102,6 +102,154 @@
       }
     ],
     "watchOut": "`status = 'PAID' AND region = 'EU' OR region = 'UK'` also returns unpaid UK orders. Put brackets round the `OR`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Evaluation starts at **FROM**, not SELECT. Say `orders` has five rows: #1 PAID EU 120 (Dec 3), #2 PAID US 300 (Dec 5), #3 NEW EU 80 (Dec 4), #4 PAID UK 50 (Dec 2), #5 PAID EU 200 (Nov 28).",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #2, #3, #4, #5"
+            ],
+            [
+              "Order",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**WHERE** tests each row. `status = 'PAID'` drops #3 (NEW).",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #2, #4, #5"
+            ],
+            [
+              "Order",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The bracketed region test keeps EU **or** UK, so #2 (US) goes. Without the brackets, `AND` would bind first and the query would become `(PAID AND EU) OR (UK AND date)` — UK rows would pass whatever their status.",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #4, #5"
+            ],
+            [
+              "Order",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`order_date >= DATE '2026-12-01'` drops #5 (Nov 28). All three conditions are joined by AND, so a row must pass every one.",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #4"
+            ],
+            [
+              "Order",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "**SELECT** now picks the three columns `order_id`, `customer_id`, `amount` from the surviving rows. Only those columns are read out.",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #4"
+            ],
+            [
+              "Order",
+              "(none)"
+            ],
+            [
+              "Result",
+              "#1 (120), #4 (50)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**ORDER BY amount DESC** sorts largest first: 120 then 50.",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #4"
+            ],
+            [
+              "Order",
+              "amount high → low"
+            ],
+            [
+              "Result",
+              "#1 (120), #4 (50)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "**LIMIT 10** runs last and keeps at most 10 rows. We only have 2, so both are returned.",
+          "state": [
+            [
+              "Rows kept",
+              "#1, #4"
+            ],
+            [
+              "Order",
+              "amount high → low"
+            ],
+            [
+              "Result",
+              "#1 (120), #4 (50)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Separate query: it reads `region` from all five rows (EU, US, EU, UK, EU), then **DISTINCT** removes duplicates. Without ORDER BY, the order of the three values isn't guaranteed.",
+          "state": [
+            [
+              "Rows kept",
+              "all 5"
+            ],
+            [
+              "Order",
+              "(not guaranteed)"
+            ],
+            [
+              "Result",
+              "EU, US, UK"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Choosing from a menu",
@@ -209,6 +357,66 @@
       }
     ],
     "watchOut": "`name LIKE 'ana%'` misses `'Ana Silva'` in Redshift, PostgreSQL and Athena, because `a` and `A` differ. Lower-case the column first.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `orders` is #1 PAID 10, #2 SHIPPED 150, #3 NEW 100, #4 PAID 9.99. `IN ('PAID', 'SHIPPED')` is shorthand for `status = 'PAID' OR status = 'SHIPPED'`, so #3 is dropped.",
+          "state": [
+            [
+              "Table read",
+              "orders (#1–#4)"
+            ],
+            [
+              "Rows kept",
+              "#1, #2, #4"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`BETWEEN 10 AND 100` means `amount >= 10 AND amount <= 100` — **both ends included**. 10 and 100 pass; 150 and 9.99 don't.",
+          "state": [
+            [
+              "Table read",
+              "orders (#1–#4)"
+            ],
+            [
+              "Rows kept",
+              "#1 (10), #3 (100)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Say `customers` holds ana@gmail.com, Bo@GMAIL.COM and cy@gmail.co.uk. `%` matches any run of characters, so the pattern means “ends with `@gmail.com`”. It's case-sensitive here, so only ana's matches.",
+          "state": [
+            [
+              "Table read",
+              "customers"
+            ],
+            [
+              "Rows kept",
+              "ana@gmail.com"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Names Ana Silva, ANAND and Diana. `LOWER(name)` makes them `ana silva`, `anand`, `diana` **before** matching, so `'ana%'` (starts with ana) keeps the first two. Diana contains “ana” but doesn't start with it.",
+          "state": [
+            [
+              "Table read",
+              "customers"
+            ],
+            [
+              "Rows kept",
+              "Ana Silva, ANAND"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Shoes from size 38 to 40",
@@ -316,6 +524,94 @@
       }
     ],
     "watchOut": "A single `NULL` in a `NOT IN` subquery quietly empties the result — no error, just zero rows.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `orders` is #1 (customer 7), #2 (customer NULL), #3 (customer 9). `customer_id = NULL` is **unknown** for every row — even #2 — and WHERE keeps only rows that are true.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`IS NULL` is the special test that really answers true or false, so #2 is found.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "#2"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "No WHERE, so all three rows come back. Say #1 has discount 5 and the others NULL: **COALESCE** returns the first non-NULL value, giving 5, 0, 0.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "#1 → 5, #2 → 0, #3 → 0"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Say `blocked_customers` holds 9 and NULL. For #1, `7 NOT IN (9, NULL)` means `7 <> 9 AND 7 <> NULL` — true AND unknown = **unknown**, so #1 is dropped. Every row fails the same way: **zero rows**.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`NOT EXISTS` runs the inner query per outer row and asks only “did it find a match?” #1: no row with 7 → kept. #3: 9 is blocked → dropped.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "#1"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "#2: `b.customer_id = NULL` never matches anything, so nothing is found and #2 is **kept**. The blocked NULL no longer wipes out the result.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (7), #2 (NULL), #3 (9)"
+            ],
+            [
+              "Rows kept",
+              "#1, #2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A blank on the survey",
@@ -427,6 +723,136 @@
         "why": "`CASE` stops at the first true condition. 750 passes `>= 500` first, so it's `large`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Say `orders` has amounts 50, 120, 700 (#1–#3). The scalar subquery runs first, on the whole table: `AVG(amount)` = 870 / 3 = **290**.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (50), #2 (120), #3 (700)"
+            ],
+            [
+              "Value / CTE",
+              "AVG = 290"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The outer WHERE becomes `amount > 290`. Only #3 (700) passes, and `SELECT *` returns it.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (50), #2 (120), #3 (700)"
+            ],
+            [
+              "Value / CTE",
+              "AVG = 290"
+            ],
+            [
+              "Result",
+              "#3"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Second query. `WITH recent AS (...)` **names** a subquery. Say #1 and #2 are from the last 7 days and #3 is older.",
+          "state": [
+            [
+              "Rows read",
+              "#1, #2, #3"
+            ],
+            [
+              "Value / CTE",
+              "recent (to build)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Inside the CTE, `order_date >= CURRENT_DATE - 7` keeps #1 and #2. `recent` now acts like a small table of those rows.",
+          "state": [
+            [
+              "Rows read",
+              "#1, #2, #3"
+            ],
+            [
+              "Value / CTE",
+              "recent = #1 (50), #2 (120)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The main query's **FROM** reads `recent`, so only those two rows are seen.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (50), #2 (120)"
+            ],
+            [
+              "Value / CTE",
+              "recent = #1 (50), #2 (120)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "**CASE** is checked top to bottom for each row and the first true branch wins. #1: 50 isn't ≥ 500 or ≥ 100, so it falls to ELSE.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (50), #2 (120)"
+            ],
+            [
+              "Value / CTE",
+              "recent = #1 (50), #2 (120)"
+            ],
+            [
+              "Result",
+              "#1 small"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "#2: 120 fails `>= 500` but passes `>= 100`, so it's `medium`. The new column is named `size_band`.",
+          "state": [
+            [
+              "Rows read",
+              "#1 (50), #2 (120)"
+            ],
+            [
+              "Value / CTE",
+              "recent = #1 (50), #2 (120)"
+            ],
+            [
+              "Result",
+              "#1 small, #2 medium"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Taller than the class average",
@@ -539,6 +965,64 @@
       }
     ],
     "watchOut": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a date-time stops at midnight at the start of the 7th. Use `< '2026-12-08'`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Although `SELECT` is written first, **FROM orders** is evaluated first. Say the rows have amounts 50, 90 and 100.",
+          "state": [
+            [
+              "Stage",
+              "FROM"
+            ],
+            [
+              "Rows kept",
+              "50, 90, 100"
+            ],
+            [
+              "Known names",
+              "amount, …"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "**WHERE** runs next — before SELECT. `gross` only gets defined in SELECT, so at this stage it **doesn't exist yet**: PostgreSQL, SQL Server and Athena stop with an “unknown column” error.",
+          "state": [
+            [
+              "Stage",
+              "WHERE (error)"
+            ],
+            [
+              "Rows kept",
+              "50, 90, 100"
+            ],
+            [
+              "Known names",
+              "amount, … (no gross)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The portable fix: write `WHERE amount * 1.2 > 100`, or compute `gross` in a CTE and filter in the outer query. Then 90 (108) and 100 (120) pass and 50 (60) doesn't. (DuckDB and SQLite accept the alias.)",
+          "state": [
+            [
+              "Stage",
+              "WHERE → SELECT (fixed)"
+            ],
+            [
+              "Rows kept",
+              "90 → 108, 100 → 120"
+            ],
+            [
+              "Known names",
+              "amount, gross"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Badges at the conference door",

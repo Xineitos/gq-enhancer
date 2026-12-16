@@ -207,6 +207,136 @@
         "why": "Silver is cleaned, deduplicated and typed. Aggregates belong in gold, and bronze is never deleted."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "**Bronze**: the ingestion job drops each day's file in its own `ingest_date=` folder, exactly as received. Nothing here is edited or deleted, so you can **always reprocess** from it.",
+          "state": [
+            [
+              "Zone",
+              "bronze"
+            ],
+            [
+              "DataFrame",
+              "-"
+            ],
+            [
+              "Rows",
+              "files as received"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**Silver** is a Delta table holding the cleaned, deduplicated, typed orders. **Gold** (line 4) holds aggregates such as daily revenue by region, built from silver for reports.",
+          "state": [
+            [
+              "Zone",
+              "silver / gold"
+            ],
+            [
+              "DataFrame",
+              "-"
+            ],
+            [
+              "Rows",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`spark.read.json` reads every file under the bronze folder. Sample records: order 1 (\"19.99\"), order 2 (\"5\"), order 2 again (a resend), and one with no `order_id` (\"7.50\"). `amount` comes in as **text**.",
+          "state": [
+            [
+              "Zone",
+              "bronze → memory"
+            ],
+            [
+              "DataFrame",
+              "raw"
+            ],
+            [
+              "Rows",
+              "1, 2, 2, null (4 rows)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`dropDuplicates([\"order_id\"])` keeps **one row per `order_id`**, so the resent order 2 goes. Which copy survives isn't guaranteed. The null-key row is still here because null counts as one value.",
+          "state": [
+            [
+              "Zone",
+              "transform"
+            ],
+            [
+              "DataFrame",
+              "clean (building)"
+            ],
+            [
+              "Rows",
+              "1, 2, null (3 rows)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`.filter(\"order_id IS NOT NULL\")` drops the record with no key. It can't be joined or deduplicated reliably, so it doesn't belong in silver.",
+          "state": [
+            [
+              "Zone",
+              "transform"
+            ],
+            [
+              "DataFrame",
+              "clean (building)"
+            ],
+            [
+              "Rows",
+              "1, 2 (2 rows)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`.withColumn` replaces `amount` with a **decimal(12,2)** version: \"19.99\" → 19.99, \"5\" → 5.00. Text that can't be converted would become null (Spark's default, non-ANSI mode), so check it in a quality rule.",
+          "state": [
+            [
+              "Zone",
+              "transform"
+            ],
+            [
+              "DataFrame",
+              "clean"
+            ],
+            [
+              "Rows",
+              "1 → 19.99, 2 → 5.00"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Spark is lazy: only this **write** actually runs the read and transforms. The result is saved as Delta in silver with `overwrite`, which replaces the whole table in one atomic commit. Readers see the old version or the new one, never half.",
+          "state": [
+            [
+              "Zone",
+              "silver"
+            ],
+            [
+              "DataFrame",
+              "clean → written"
+            ],
+            [
+              "Rows",
+              "1 → 19.99, 2 → 5.00"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Store room, prep and the pass",
@@ -317,6 +447,100 @@
         "why": "Delta adds MERGE, UPDATE and DELETE through its transaction log. Plain files don't support these safely."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Sample history: `silver.orders` is at **version 14**. `VERSION AS OF 12` reads `_delta_log` to find which Parquet files made up version 12 and reads only those. Back then, order 2 was 5.00 and order 3 didn't exist.",
+          "state": [
+            [
+              "Delta log",
+              "versions 0 … 14"
+            ],
+            [
+              "Rows returned",
+              "v12: 1 → 19.99, 2 → 5.00"
+            ],
+            [
+              "Current version",
+              "14"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`TIMESTAMP AS OF '2026-12-06'` picks the **latest version committed at or before** 2026-12-06 00:00:00 (say version 11) and reads that snapshot. Time travel only works while those old files haven't been removed by `VACUUM`.",
+          "state": [
+            [
+              "Delta log",
+              "versions 0 … 14"
+            ],
+            [
+              "Rows returned",
+              "v11 snapshot"
+            ],
+            [
+              "Current version",
+              "14"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "MERGE starts. The `updates` table has order 2 (now 6.00) and order 3 (new, 12.00). `ON t.order_id = s.order_id` pairs them with the target: 2 matches, 3 doesn't.",
+          "state": [
+            [
+              "Delta log",
+              "versions 0 … 14"
+            ],
+            [
+              "Rows returned",
+              "2 ↔ 2, 3 ↔ (none)"
+            ],
+            [
+              "Current version",
+              "14"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`UPDATE SET *` copies **every column** from the source row, so order 2 becomes 6.00. Parquet files can't be edited, so Delta writes a **new file** containing the changed row.",
+          "state": [
+            [
+              "Delta log",
+              "versions 0 … 14"
+            ],
+            [
+              "Rows returned",
+              "2 → 6.00 (pending)"
+            ],
+            [
+              "Current version",
+              "14"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`INSERT *` adds order 3 with all its columns. Delta then commits **version 15** to `_delta_log`. Readers switch to it all at once, and versions 12 and 14 can still be read.",
+          "state": [
+            [
+              "Delta log",
+              "versions 0 … 15"
+            ],
+            [
+              "Rows returned",
+              "1 → 19.99, 2 → 6.00, 3 → 12.00"
+            ],
+            [
+              "Current version",
+              "15"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Paper forms or one column",
@@ -428,6 +652,82 @@
         "why": "The lesson suggests files in the hundreds of megabytes, large enough to avoid small-file overhead."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`partitionBy(\"order_date\")` writes one **folder per date**, such as `order_date=2026-12-06/` and `order_date=2026-12-07/`, with Parquet files inside. The `order_date` value is in the folder name.",
+          "state": [
+            [
+              "Folders",
+              "order_date=2026-12-06/, =2026-12-07/"
+            ],
+            [
+              "Files in 12-07",
+              "a few"
+            ],
+            [
+              "Query WHERE 12-07, C42",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "A query filtering `order_date = '2026-12-07'` opens only that folder and **skips** the rest. But if the table gets small appends every few minutes, the 12-07 folder ends up with **hundreds of tiny files**.",
+          "state": [
+            [
+              "Folders",
+              "order_date=2026-12-06/, =2026-12-07/"
+            ],
+            [
+              "Files in 12-07",
+              "300 small files"
+            ],
+            [
+              "Query WHERE 12-07, C42",
+              "opens 300 files"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`OPTIMIZE` rewrites each partition's small files into a **few large ones** (about 1 GB by default) and commits a new version. The old small files stay until `VACUUM` removes them.",
+          "state": [
+            [
+              "Folders",
+              "order_date=2026-12-06/, =2026-12-07/"
+            ],
+            [
+              "Files in 12-07",
+              "3 large files"
+            ],
+            [
+              "Query WHERE 12-07, C42",
+              "opens ≤ 3 files"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`ZORDER BY (customer_id)` sorts rows by customer **while** compacting, so each file covers a narrow range of `customer_id`. File min/max statistics then let a query for C42 skip the files that can't contain it.",
+          "state": [
+            [
+              "Folders",
+              "order_date=2026-12-06/, =2026-12-07/"
+            ],
+            [
+              "Files in 12-07",
+              "3 large files, sorted by customer"
+            ],
+            [
+              "Query WHERE 12-07, C42",
+              "opens 1 file"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A drawer for each month",

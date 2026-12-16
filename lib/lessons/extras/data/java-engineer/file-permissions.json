@@ -100,6 +100,135 @@
         "why": "After the type comes owner `rw-`, then group `r--`, then others `---`. So the group can only read."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`ls -l` on one file prints a single line of details about it (line 2).",
+          "state": [
+            [
+              "Type",
+              "—"
+            ],
+            [
+              "Owner (ana)",
+              "—"
+            ],
+            [
+              "Group (devs)",
+              "—"
+            ],
+            [
+              "Others",
+              "—"
+            ]
+          ],
+          "output": [
+            "-rwxr-x---  1 ana devs  512 Dec 7 10:00 deploy.sh"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Read the 10-character string from the left. Character 1 is the **type**: `-` means a regular file (`d` would be a directory).",
+          "state": [
+            [
+              "Type",
+              "- regular file"
+            ],
+            [
+              "Owner (ana)",
+              "—"
+            ],
+            [
+              "Group (devs)",
+              "—"
+            ],
+            [
+              "Others",
+              "—"
+            ]
+          ],
+          "output": [
+            "-rwxr-x---  1 ana devs  512 Dec 7 10:00 deploy.sh"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Characters 2–4 belong to the **owner**, shown later on the line as `ana`: `rwx` — read, write and execute.",
+          "state": [
+            [
+              "Type",
+              "- regular file"
+            ],
+            [
+              "Owner (ana)",
+              "rwx: read, write, run"
+            ],
+            [
+              "Group (devs)",
+              "—"
+            ],
+            [
+              "Others",
+              "—"
+            ]
+          ],
+          "output": [
+            "-rwxr-x---  1 ana devs  512 Dec 7 10:00 deploy.sh"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Characters 5–7 are for the **group** `devs`: `r-x`. A `-` in a slot means that permission is missing — group members can read and run it, but not change it.",
+          "state": [
+            [
+              "Type",
+              "- regular file"
+            ],
+            [
+              "Owner (ana)",
+              "rwx: read, write, run"
+            ],
+            [
+              "Group (devs)",
+              "r-x: read, run"
+            ],
+            [
+              "Others",
+              "—"
+            ]
+          ],
+          "output": [
+            "-rwxr-x---  1 ana devs  512 Dec 7 10:00 deploy.sh"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Characters 8–10 are for **everyone else**: `---`, no access at all.",
+          "state": [
+            [
+              "Type",
+              "- regular file"
+            ],
+            [
+              "Owner (ana)",
+              "rwx: read, write, run"
+            ],
+            [
+              "Group (devs)",
+              "r-x: read, run"
+            ],
+            [
+              "Others",
+              "---: nothing"
+            ]
+          ],
+          "output": [
+            "-rwxr-x---  1 ana devs  512 Dec 7 10:00 deploy.sh"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A recipe not marked ready",
@@ -210,6 +339,98 @@
         "why": "Read is 4 and execute is 1, so together they make 5. 6 would be read and write."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Each digit is a sum: r=4, w=2, x=1. `7` = 4+2+1 = `rwx` for the owner, `5` = 4+1 = `r-x` for group and others.",
+          "state": [
+            [
+              "deploy.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "config.yml",
+              "—"
+            ],
+            [
+              "secrets.env",
+              "—"
+            ],
+            [
+              "/opt/app",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`6` = 4+2 = `rw-` for the owner, `4` = `r--` for group and others. Readable by all, editable by the owner only.",
+          "state": [
+            [
+              "deploy.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "config.yml",
+              "rw-r--r--"
+            ],
+            [
+              "secrets.env",
+              "—"
+            ],
+            [
+              "/opt/app",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`6` for the owner and `0` (nothing) for group and others: only the owner can read or write the secrets.",
+          "state": [
+            [
+              "deploy.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "config.yml",
+              "rw-r--r--"
+            ],
+            [
+              "secrets.env",
+              "rw-------"
+            ],
+            [
+              "/opt/app",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`-R` applies `750` to `/opt/app` **and everything inside**: owner `rwx`, group `r-x` (5), others nothing (0). Note it gives every file execute too.",
+          "state": [
+            [
+              "deploy.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "config.yml",
+              "rw-r--r--"
+            ],
+            [
+              "secrets.env",
+              "rw-------"
+            ],
+            [
+              "/opt/app",
+              "rwxr-x--- (and all contents)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A PIN on a postcard",
@@ -310,6 +531,98 @@
         "why": "With no \"who\", `+x` applies to everyone except bits your `umask` blocks. `022` only blocks write, so all three get execute."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `run.sh` starts as `rw-r--r--` and the umask is 022. `+x` with no \"who\" adds execute for **all** (except bits the umask blocks — 022 blocks only write).",
+          "state": [
+            [
+              "run.sh",
+              "rw-r--r-- → rwxr-xr-x"
+            ],
+            [
+              "file",
+              "rw-rw-r--"
+            ],
+            [
+              "secrets.env",
+              "rw-r--r--"
+            ],
+            [
+              "report.txt",
+              "rw-rw-r--"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Two changes separated by a comma: `u+x` adds execute for the owner, `g-w` removes write from the group. Everything else is left as it was.",
+          "state": [
+            [
+              "run.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "file",
+              "rw-rw-r-- → rwxr--r--"
+            ],
+            [
+              "secrets.env",
+              "rw-r--r--"
+            ],
+            [
+              "report.txt",
+              "rw-rw-r--"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`o-rwx` removes all three bits from others. Owner and group are untouched.",
+          "state": [
+            [
+              "run.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "file",
+              "rwxr--r--"
+            ],
+            [
+              "secrets.env",
+              "rw-r--r-- → rw-r-----"
+            ],
+            [
+              "report.txt",
+              "rw-rw-r--"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`=` sets the group **exactly** to `r`, so its `w` disappears — unlike `+r`, which would have left the write bit.",
+          "state": [
+            [
+              "run.sh",
+              "rwxr-xr-x"
+            ],
+            [
+              "file",
+              "rwxr--r--"
+            ],
+            [
+              "secrets.env",
+              "rw-r-----"
+            ],
+            [
+              "report.txt",
+              "rw-rw-r-- → rw-r--r--"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Your own key to the machine",
@@ -410,6 +723,151 @@
         "why": "`chown owner:group` sets both, and `-R` applies it to the whole folder. Without `-R` only the folder itself changes."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `app.jar` belongs to `ana:devs`. Only root may give a file away, hence `sudo`. The owner becomes `appuser`; the group stays `devs`.",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "ana:devs"
+            ],
+            [
+              "shared/",
+              "ana:ana"
+            ],
+            [
+              "New items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`owner:group` sets both, and `-R` does it for `/opt/app` and everything under it.",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "appuser:appgroup (all contents)"
+            ],
+            [
+              "shared/",
+              "ana:ana"
+            ],
+            [
+              "New items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`chgrp` changes only the group. No `sudo` needed when you own it and belong to `devs`.",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "appuser:appgroup (all contents)"
+            ],
+            [
+              "shared/",
+              "ana:devs"
+            ],
+            [
+              "New items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`umask` with no argument prints the current mask: `0022`, meaning \"remove **write** from group and others\" on everything new.",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "appuser:appgroup (all contents)"
+            ],
+            [
+              "shared/",
+              "ana:devs"
+            ],
+            [
+              "New items",
+              "—"
+            ]
+          ],
+          "output": [
+            "0022"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "New files start from `666` (`rw-rw-rw-`). Removing the 022 bits takes `w` off group and others: `rw-r--r--` (644).",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "appuser:appgroup (all contents)"
+            ],
+            [
+              "shared/",
+              "ana:devs"
+            ],
+            [
+              "New items",
+              "new.txt rw-r--r--"
+            ]
+          ],
+          "output": [
+            "0022"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Directories start from `777`. With the same bits removed: `rwxr-xr-x` (755).",
+          "state": [
+            [
+              "app.jar",
+              "appuser:devs"
+            ],
+            [
+              "/opt/app",
+              "appuser:appgroup (all contents)"
+            ],
+            [
+              "shared/",
+              "ana:devs"
+            ],
+            [
+              "New items",
+              "new.txt rw-r--r--, newdir rwxr-xr-x"
+            ]
+          ],
+          "output": [
+            "0022"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A locker in the courier's name",

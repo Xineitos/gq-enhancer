@@ -94,6 +94,142 @@
         "why": "Query syntax reads like SQL, which can make joins and groupings easier to follow."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Say `orders` holds #1 (£50), #2 (£250) and #3 (£120). Lines 2–5 build a **query description** — `bigOrders` holds the recipe, and no order has been looked at yet.",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "(not run)"
+            ],
+            [
+              "After OrderBy",
+              "(not run)"
+            ],
+            [
+              "After Select",
+              "(not run)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "When something enumerates `bigOrders` (a `foreach`, `ToList()`…), orders flow through. `Where` keeps those over £100: #1 is dropped.",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After OrderBy",
+              "(not run)"
+            ],
+            [
+              "After Select",
+              "(not run)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`OrderByDescending` sorts by total, biggest first. (Sorting must see every item before it can hand out the first one.)",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After OrderBy",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After Select",
+              "(not run)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`Select` turns each order into a small **anonymous object** with just `Id` and `Total`.",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After OrderBy",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After Select",
+              "{ Id = 2, Total = 250 }, { Id = 3, Total = 120 }"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Query syntax: `from o in orders` names each item `o`. The compiler **rewrites** this whole expression into method calls…",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "(compiled to .Where)"
+            ],
+            [
+              "After OrderBy",
+              "(compiled to .OrderByDescending)"
+            ],
+            [
+              "After Select",
+              "(compiled to .Select)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "…`where` → `.Where`, `orderby … descending` → `.OrderByDescending`, `select` → `.Select`. So `bigOrders2` is the **same query** and gives the same two items when enumerated.",
+          "state": [
+            [
+              "orders",
+              "#1 £50, #2 £250, #3 £120"
+            ],
+            [
+              "After Where",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After OrderBy",
+              "#2 £250, #3 £120"
+            ],
+            [
+              "After Select",
+              "{ Id = 2, Total = 250 }, { Id = 3, Total = 120 }"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Asking the cinema usher",
@@ -201,6 +337,172 @@
       }
     ],
     "watchOut": "`Single` throws if there are zero or several matches. Use `First` if more than one match is fine.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `orders` is: #1 C1 £50, #2 C2 £300, #3 C1 £80 (REFUNDED), #4 C3 £120. Lines 2–5 are deferred; `ToList()` on line 6 is what runs them all.",
+          "state": [
+            [
+              "Stage",
+              "start (4 orders)"
+            ],
+            [
+              "Data",
+              "#1 C1 50, #2 C2 300, #3 C1 80, #4 C3 120"
+            ],
+            [
+              "Result",
+              "(not run)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`GroupBy` makes one group per customer. Each group has a `Key` (the CustomerId) and its orders.",
+          "state": [
+            [
+              "Stage",
+              "GroupBy"
+            ],
+            [
+              "Data",
+              "C1: [#1, #3], C2: [#2], C3: [#4]"
+            ],
+            [
+              "Result",
+              "(running)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`Select` turns each group into `{ CustomerId, Spent }`, where `Spent` sums the group's totals: C1 = 50 + 80 = **130**.",
+          "state": [
+            [
+              "Stage",
+              "Select"
+            ],
+            [
+              "Data",
+              "C1 130, C2 300, C3 120"
+            ],
+            [
+              "Result",
+              "(running)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Sorted by `Spent`, biggest first.",
+          "state": [
+            [
+              "Stage",
+              "OrderByDescending"
+            ],
+            [
+              "Data",
+              "C2 300, C1 130, C3 120"
+            ],
+            [
+              "Result",
+              "(running)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Take(10)` keeps up to 10 — there are only 3. `ToList()` stores them in a real list.",
+          "state": [
+            [
+              "Stage",
+              "Take → ToList"
+            ],
+            [
+              "Data",
+              "C2 300, C1 130, C3 120"
+            ],
+            [
+              "Result",
+              "topCustomers = 3 items"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`Any` runs immediately and **stops at the first match**: #1 no, #2 no, #3 REFUNDED → `true`. #4 is never checked.",
+          "state": [
+            [
+              "Stage",
+              "Any"
+            ],
+            [
+              "Data",
+              "checked #1, #2, #3 ✓"
+            ],
+            [
+              "Result",
+              "anyRefunds = true"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`SelectMany` flattens: instead of 4 lists of lines, one sequence of **all** order lines (deferred until used).",
+          "state": [
+            [
+              "Stage",
+              "SelectMany"
+            ],
+            [
+              "Data",
+              "lines of #1, then #2, #3, #4"
+            ],
+            [
+              "Result",
+              "allItems = one flat sequence"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "No order has Id 42, so `FirstOrDefault` returns the default — `null`. (`First` would throw instead.)",
+          "state": [
+            [
+              "Stage",
+              "FirstOrDefault"
+            ],
+            [
+              "Data",
+              "no Id 42"
+            ],
+            [
+              "Result",
+              "first = null"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Commented out: `Single` insists on **exactly one** match. Zero or two or more matches throw `InvalidOperationException`.",
+          "state": [
+            [
+              "Stage",
+              "Single (not run)"
+            ],
+            [
+              "Data",
+              "(n/a)"
+            ],
+            [
+              "Result",
+              "throws unless exactly 1"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Emptying jars of buttons",
@@ -313,6 +615,149 @@
       }
     ],
     "watchOut": "Call `ToList()` when you want a fixed snapshot; a deferred query always reads the latest data.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`numbers` is a real list holding 1, 2, 3.",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3 ]"
+            ],
+            [
+              "evens",
+              "(not set)"
+            ],
+            [
+              "snapshot",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`Where` **doesn't filter anything yet**. `evens` just remembers \"the items of `numbers` where n is even\".",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3 ]"
+            ],
+            [
+              "evens",
+              "query (not run)"
+            ],
+            [
+              "snapshot",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "4 is added to the list. The query hasn't run, so it will see it.",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3, 4 ]"
+            ],
+            [
+              "evens",
+              "query (not run)"
+            ],
+            [
+              "snapshot",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`string.Join` enumerates `evens`, so the filter **runs now**, over the list as it is: 2 and 4 pass.",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3, 4 ]"
+            ],
+            [
+              "evens",
+              "→ 2, 4"
+            ],
+            [
+              "snapshot",
+              "(not set)"
+            ]
+          ],
+          "output": [
+            "2,4"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`ToList()` runs the query **immediately**: 2, 3, 4 are greater than 1, and they're copied into a new list.",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3, 4 ]"
+            ],
+            [
+              "evens",
+              "query (not run)"
+            ],
+            [
+              "snapshot",
+              "[ 2, 3, 4 ]"
+            ]
+          ],
+          "output": [
+            "2,4"
+          ]
+        },
+        {
+          "line": 8,
+          "text": "5 is added to `numbers` — but `snapshot` is a separate list that was already built.",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3, 4, 5 ]"
+            ],
+            [
+              "evens",
+              "query (not run)"
+            ],
+            [
+              "snapshot",
+              "[ 2, 3, 4 ]"
+            ]
+          ],
+          "output": [
+            "2,4"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`snapshot.Count` is **3**, not 4. (Enumerating `evens` again now would give 2, 4 — it re-runs every time.)",
+          "state": [
+            [
+              "numbers",
+              "[ 1, 2, 3, 4, 5 ]"
+            ],
+            [
+              "evens",
+              "query (not run)"
+            ],
+            [
+              "snapshot",
+              "[ 2, 3, 4 ]"
+            ]
+          ],
+          "output": [
+            "2,4",
+            "3"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A saved email search",
@@ -415,6 +860,100 @@
       }
     ],
     "watchOut": "An `IEnumerable` variable doesn't show whether it's stored data or a live query. Call `ToList()` before using it more than once.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`db.Orders.Where(...)` builds an EF Core query; **no SQL is sent**. Storing it as `IEnumerable<Order>` means later `Any`/`Count` calls are the in-memory LINQ versions, which run the query and read the rows.",
+          "state": [
+            [
+              "pending",
+              "query (not run)"
+            ],
+            [
+              "SQL queries sent",
+              "0"
+            ],
+            [
+              "Rows downloaded",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`Any()` enumerates: EF sends `SELECT … WHERE Status = 'PENDING'`, reads the **first** row and stops. Say there are 500 pending orders.",
+          "state": [
+            [
+              "pending",
+              "query (not run)"
+            ],
+            [
+              "SQL queries sent",
+              "1"
+            ],
+            [
+              "Rows downloaded",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`Count()` enumerates **again**: the same SQL runs a second time, and all 500 rows are read just to count them.",
+          "state": [
+            [
+              "pending",
+              "query (not run)"
+            ],
+            [
+              "SQL queries sent",
+              "2"
+            ],
+            [
+              "Rows downloaded",
+              "501"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The `foreach` enumerates a **third** time — another round trip, another 500 rows. Three queries for one piece of data, and it could even change between them.",
+          "state": [
+            [
+              "pending",
+              "query (not run)"
+            ],
+            [
+              "SQL queries sent",
+              "3"
+            ],
+            [
+              "Rows downloaded",
+              "1,001"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The fix, used **instead of** lines 3–6: `ToList()` runs the SQL once. Then `pendingList.Count > 0`, `.Count` and `foreach` all work on the list in memory, with no more queries. (As written here, it's a 4th query.)",
+          "state": [
+            [
+              "pending",
+              "query"
+            ],
+            [
+              "SQL queries sent",
+              "1 (with the fix)"
+            ],
+            [
+              "Rows downloaded",
+              "500"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Cooking a dish twice",
@@ -522,6 +1061,100 @@
       }
     ],
     "watchOut": "Keep building the query on `IQueryable` until it's complete, then call `ToList()` once at the end.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`db.Orders` is an `IQueryable`. `Where` adds to an **expression tree** — a description EF can read — instead of running C#.",
+          "state": [
+            [
+              "Query so far",
+              "Orders WHERE Total > 100"
+            ],
+            [
+              "SQL sent",
+              "(none)"
+            ],
+            [
+              "Rows returned",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`OrderByDescending` and `Take(10)` are added to the same tree. Still no database call.",
+          "state": [
+            [
+              "Query so far",
+              "TOP 10 … WHERE Total > 100 ORDER BY Total DESC"
+            ],
+            [
+              "SQL sent",
+              "(none)"
+            ],
+            [
+              "Rows returned",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`ToListAsync()` executes it. EF translates the whole tree to **one SQL statement**, and the database does the filtering, sorting and limiting.",
+          "state": [
+            [
+              "Query so far",
+              "TOP 10 … WHERE Total > 100 ORDER BY Total DESC"
+            ],
+            [
+              "SQL sent",
+              "SELECT TOP(10) … WHERE Total > 100 ORDER BY Total DESC"
+            ],
+            [
+              "Rows returned",
+              "10"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The ✗ version: `db.Orders.ToList()` runs **immediately** as `SELECT … FROM Orders` with no WHERE — say 1,000,000 rows come over the network into memory.",
+          "state": [
+            [
+              "Query so far",
+              "all of Orders"
+            ],
+            [
+              "SQL sent",
+              "SELECT … FROM Orders"
+            ],
+            [
+              "Rows returned",
+              "1,000,000"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`.Where` and `.Take` are now plain **in-memory** LINQ on that list (and deferred — they run when `slow` is enumerated). The result is the same matching orders, but the database's indexes were never used. (Unlike `top`, it isn't sorted.)",
+          "state": [
+            [
+              "Query so far",
+              "in memory: Where → Take(10)"
+            ],
+            [
+              "SQL sent",
+              "SELECT … FROM Orders"
+            ],
+            [
+              "Rows returned",
+              "1,000,000 (all downloaded)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Posting an order form",
@@ -629,6 +1262,82 @@
       }
     ],
     "watchOut": "`FirstOrDefault` on an empty list of objects returns `null`. Check for `null` before using the result.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `numbers` holds 5, 50 and 500. `minimum` starts at 10.",
+          "state": [
+            [
+              "minimum",
+              "10"
+            ],
+            [
+              "query",
+              "(not set)"
+            ],
+            [
+              "result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The lambda **captures the variable** `minimum` itself, not its current value. Nothing is filtered yet.",
+          "state": [
+            [
+              "minimum",
+              "10"
+            ],
+            [
+              "query",
+              "n > minimum (not run)"
+            ],
+            [
+              "result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`minimum` becomes 100. The query hasn't run, so this changes what it will do.",
+          "state": [
+            [
+              "minimum",
+              "100"
+            ],
+            [
+              "query",
+              "n > minimum (not run)"
+            ],
+            [
+              "result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`ToList()` runs the query now. The lambda reads `minimum` **at this moment**: 100. Only 500 passes — not `[ 50, 500 ]` as the value at line 2 would suggest.",
+          "state": [
+            [
+              "minimum",
+              "100"
+            ],
+            [
+              "query",
+              "n > minimum (ran with 100)"
+            ],
+            [
+              "result",
+              "[ 500 ]"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The price on the fridge",

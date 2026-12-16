@@ -571,6 +571,208 @@
         "why": "`free -m` shows used and free memory in MB. `ss -s` summarizes sockets."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`-n` runs JMeter without the GUI, `-t` names the plan, `-l` writes every sample to `out.jtl`. After the run, `-e -o report/` builds the HTML dashboard into `report/` (the folder must be empty or missing).",
+          "state": [
+            [
+              "Purpose",
+              "load test + HTML report"
+            ],
+            [
+              "Reads",
+              "plan.jmx"
+            ],
+            [
+              "Writes",
+              "out.jtl, report/"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`-J` sets JMeter **properties** from the command line: `users` = 100 and `duration` = 600. The plan reads them with `${__P(users)}`, so one plan runs at any size without editing it.",
+          "state": [
+            [
+              "Purpose",
+              "same plan, 100 users, 600 s"
+            ],
+            [
+              "Reads",
+              "plan.jmx + properties"
+            ],
+            [
+              "Writes",
+              "out.jtl"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`-g` runs **no test**. It reads an existing `out.jtl` and only generates a fresh HTML report into `report2/`, useful after a run that skipped `-e -o`.",
+          "state": [
+            [
+              "Purpose",
+              "report only"
+            ],
+            [
+              "Reads",
+              "out.jtl"
+            ],
+            [
+              "Writes",
+              "report2/"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`-R` sends the plan to the two workers at 10.0.1.11 and 10.0.1.12. `-G` sets `users` = 200 as a **global** property on every worker, so each runs 200 users: 400 in total. Results stream back into one `out.jtl`.",
+          "state": [
+            [
+              "Purpose",
+              "distributed run, 2 × 200 users"
+            ],
+            [
+              "Reads",
+              "plan.jmx (sent to workers)"
+            ],
+            [
+              "Writes",
+              "out.jtl on the controller"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`jps -l` lists running Java processes with their ids and main class or jar, so you find the `<pid>` of the app server.",
+          "state": [
+            [
+              "Purpose",
+              "find the JVM's pid"
+            ],
+            [
+              "Reads",
+              "running JVMs"
+            ],
+            [
+              "Writes",
+              "(screen)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`jcmd <pid> Thread.print` asks that JVM for a **thread dump** (every thread's state and stack) and `>` saves it to `td.txt`. Take three, a few seconds apart, to see which threads stay stuck.",
+          "state": [
+            [
+              "Purpose",
+              "thread dump"
+            ],
+            [
+              "Reads",
+              "the app's threads"
+            ],
+            [
+              "Writes",
+              "td.txt"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`GC.heap_dump` writes every object in the heap to `/tmp/app.hprof` for MAT. It **pauses the JVM** while writing, so avoid it in the middle of a measured test.",
+          "state": [
+            [
+              "Purpose",
+              "heap dump"
+            ],
+            [
+              "Reads",
+              "the app's heap"
+            ],
+            [
+              "Writes",
+              "/tmp/app.hprof"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`jstat -gcutil <pid> 5000` prints one line every 5000 ms: how full each heap area is (%) and the GC counts and times. An old gen (`O`) that keeps rising after full GCs points to a leak.",
+          "state": [
+            [
+              "Purpose",
+              "GC stats every 5 s"
+            ],
+            [
+              "Reads",
+              "the JVM's GC counters"
+            ],
+            [
+              "Writes",
+              "(screen)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`top -H -p <pid>` shows that process's **threads** sorted by CPU. Take the busiest thread id, say 12345, and `printf '%x\\n' 12345` prints `3039`, the `nid=0x3039` to search for in the thread dump.",
+          "state": [
+            [
+              "Purpose",
+              "find the hot thread"
+            ],
+            [
+              "Reads",
+              "per-thread CPU"
+            ],
+            [
+              "Writes",
+              "hex id, e.g. 3039"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Four OS checks every 5 s: `vmstat` (CPU, run queue, swapping), `iostat -x` (disk utilisation and wait), `ss -s` (socket counts) and `free -m` (memory in MB). Note `vmstat 5` keeps running until you stop it, so the later commands only start after Ctrl+C.",
+          "state": [
+            [
+              "Purpose",
+              "OS bottleneck check"
+            ],
+            [
+              "Reads",
+              "CPU, disk, sockets, RAM"
+            ],
+            [
+              "Writes",
+              "(screen)"
+            ]
+          ]
+        },
+        {
+          "line": 18,
+          "text": "`npx` runs the Lighthouse package without a global install. It loads the page in Chrome, measures LCP, TBT, CLS and the scores, and `--view` opens the HTML report in your browser.",
+          "state": [
+            [
+              "Purpose",
+              "client-side audit"
+            ],
+            [
+              "Reads",
+              "http://localhost:3000"
+            ],
+            [
+              "Writes",
+              "HTML report"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A car's dashboard and toolkit",

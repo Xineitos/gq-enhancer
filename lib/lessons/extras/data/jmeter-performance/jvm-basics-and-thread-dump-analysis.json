@@ -90,6 +90,98 @@
         "why": "It saves a heap dump to /tmp when an out-of-memory error happens, so you can investigate later. It does not prevent the error."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup the JVM reserves its heap. `-Xms512m` is the starting size and `-Xmx512m` the maximum; setting them equal means the heap never has to grow or shrink during the test.",
+          "state": [
+            [
+              "Heap",
+              "512 MB fixed"
+            ],
+            [
+              "Collector",
+              "(default)"
+            ],
+            [
+              "GC log",
+              "off"
+            ],
+            [
+              "On OOM",
+              "just crash"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`-XX:+UseG1GC` picks the G1 collector (already the default since Java 9) and `MaxGCPauseMillis=200` gives it a **target**, not a guarantee, of pauses under 200 ms.",
+          "state": [
+            [
+              "Heap",
+              "512 MB fixed"
+            ],
+            [
+              "Collector",
+              "G1, aim ≤ 200 ms pauses"
+            ],
+            [
+              "GC log",
+              "off"
+            ],
+            [
+              "On OOM",
+              "just crash"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`-Xlog:gc*` turns on all GC log messages and `:file=gc.log` writes them to a file. Every collection is now recorded with its pause time and heap before and after, ready for GCeasy.",
+          "state": [
+            [
+              "Heap",
+              "512 MB fixed"
+            ],
+            [
+              "Collector",
+              "G1, aim ≤ 200 ms pauses"
+            ],
+            [
+              "GC log",
+              "gc.log"
+            ],
+            [
+              "On OOM",
+              "just crash"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "If the heap ever runs out, the JVM first writes a heap dump into `/tmp` (named like `java_pid1234.hprof`), so you have the evidence of what filled memory without having to reproduce it.",
+          "state": [
+            [
+              "Heap",
+              "512 MB fixed"
+            ],
+            [
+              "Collector",
+              "G1, aim ≤ 200 ms pauses"
+            ],
+            [
+              "GC log",
+              "gc.log"
+            ],
+            [
+              "On OOM",
+              "dump to /tmp, then die"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A kitchen's two worktops",
@@ -196,6 +288,66 @@
         "why": "`jcmd <pid> Thread.print` prints the dump, and `>` saves it to td1.txt."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`jps -l` lists the Java processes you own with their **pid** and main class or jar, e.g. `4321 shop.jar`. That pid goes into the next commands.",
+          "state": [
+            [
+              "pid",
+              "4321"
+            ],
+            [
+              "Dump goes to",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`jcmd 4321 Thread.print` asks the JVM for every thread's name, state and stack trace; `>` saves it in `td1.txt`. Repeat as `td2`, `td3` 5–10 s apart to compare.",
+          "state": [
+            [
+              "pid",
+              "4321"
+            ],
+            [
+              "Dump goes to",
+              "td1.txt"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`jstack -l` prints the same kind of dump to your terminal. `-l` adds **lock details**: which locks each thread holds, useful for contention and deadlocks.",
+          "state": [
+            [
+              "pid",
+              "4321"
+            ],
+            [
+              "Dump goes to",
+              "your terminal"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`kill -3` sends signal SIGQUIT. The JVM doesn't stop: it prints a thread dump to **its own** stdout (the app's console or log file), not your terminal. Useful when the JDK tools aren't installed.",
+          "state": [
+            [
+              "pid",
+              "4321"
+            ],
+            [
+              "Dump goes to",
+              "the app's stdout/log"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Photos of a traffic jam",
@@ -511,6 +663,144 @@
         "why": "fastThread.io analyses uploaded dumps. IBM TMDA, VisualVM and JMC also help, and grep works on plain text."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`args[0]` is the file name from the command line, `td1.txt`. The whole dump is read into `text`. Say it's from the /lock test with 60 threads.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "-"
+            ],
+            [
+              "locks",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The regex finds every `java.lang.Thread.State: XXX` line and `\\w+` captures the state word, e.g. `TIMED_WAITING` from `TIMED_WAITING (sleeping)`. `collect` keeps group 1 of each match.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "[RUNNABLE, ..., BLOCKED, ...] (60)"
+            ],
+            [
+              "locks",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`countBy` counts each state, in the order each first appears. `padRight(15)` pads the name to 15 characters so the numbers line up.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "RUNNABLE 8, TIMED_WAITING 1, BLOCKED 45, WAITING 6"
+            ],
+            [
+              "locks",
+              "-"
+            ]
+          ],
+          "output": [
+            "RUNNABLE        8",
+            "TIMED_WAITING   1",
+            "BLOCKED         45",
+            "WAITING         6"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Each BLOCKED thread has a line `- waiting to lock <0x000000076ab62208>`. The regex captures the hex address, giving a list of 45 addresses, all the same one here.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "RUNNABLE 8, TIMED_WAITING 1, BLOCKED 45, WAITING 6"
+            ],
+            [
+              "locks",
+              "[0x...62208 × 45]"
+            ]
+          ],
+          "output": [
+            "RUNNABLE        8",
+            "TIMED_WAITING   1",
+            "BLOCKED         45",
+            "WAITING         6"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The addresses are counted, sorted by count, highest first (`-it.value`), and the top 3 kept. There's only one lock, so one line prints: **one monitor is holding up 45 threads**.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "RUNNABLE 8, TIMED_WAITING 1, BLOCKED 45, WAITING 6"
+            ],
+            [
+              "locks",
+              "0x...62208: 45"
+            ]
+          ],
+          "output": [
+            "RUNNABLE        8",
+            "TIMED_WAITING   1",
+            "BLOCKED         45",
+            "WAITING         6",
+            "Lock 0x000000076ab62208: 45 threads waiting"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The JVM writes `Found one Java-level deadlock` into the dump only when it detects one. It isn't there, so nothing more is printed. The one TIMED_WAITING thread is the lock holder, sleeping inside `synchronized`.",
+          "state": [
+            [
+              "Input",
+              "td1.txt (60 threads)"
+            ],
+            [
+              "states",
+              "RUNNABLE 8, TIMED_WAITING 1, BLOCKED 45, WAITING 6"
+            ],
+            [
+              "locks",
+              "0x...62208: 45"
+            ]
+          ],
+          "output": [
+            "RUNNABLE        8",
+            "TIMED_WAITING   1",
+            "BLOCKED         45",
+            "WAITING         6",
+            "Lock 0x000000076ab62208: 45 threads waiting"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Counting the queue by type",
@@ -611,6 +901,118 @@
         "why": "A root cause analysis links what was seen, the proof, the cause, the change and what happened after it."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "At startup one plain `Object` is created and kept in the static field `LOCK`. Every request will use this **same** object as its lock.",
+          "state": [
+            [
+              "Holding LOCK",
+              "nobody"
+            ],
+            [
+              "BLOCKED threads",
+              "0"
+            ],
+            [
+              "Throughput",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Request A arrives on Tomcat thread exec-1 and calls `lock()`.",
+          "state": [
+            [
+              "Holding LOCK",
+              "nobody"
+            ],
+            [
+              "BLOCKED threads",
+              "0"
+            ],
+            [
+              "Throughput",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "exec-1 enters `synchronized (LOCK)` because it's free, then sleeps 200 ms **while holding it**. In a thread dump it shows as TIMED_WAITING (sleeping) with `- locked <0x...>`.",
+          "state": [
+            [
+              "Holding LOCK",
+              "exec-1 (sleeping)"
+            ],
+            [
+              "BLOCKED threads",
+              "0"
+            ],
+            [
+              "Throughput",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "With 50 JMeter users, 49 more requests reach the same line on other threads. They can't enter, so they are **BLOCKED**, each showing `waiting to lock <0x...>` with the same address.",
+          "state": [
+            [
+              "Holding LOCK",
+              "exec-1 (sleeping)"
+            ],
+            [
+              "BLOCKED threads",
+              "49"
+            ],
+            [
+              "Throughput",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "After 200 ms exec-1 leaves the block, releasing the lock, and returns `ok`. One waiting thread gets the lock and sleeps 200 ms; the rest stay BLOCKED.",
+          "state": [
+            [
+              "Holding LOCK",
+              "exec-7 (sleeping)"
+            ],
+            [
+              "BLOCKED threads",
+              "48 (+ new arrivals)"
+            ],
+            [
+              "Throughput",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Requests go through **one at a time**, 200 ms each: at most 1 / 0.2 s = **5 TPS**, however many users you add. By Little's Law, 50 users ÷ 5 TPS = about 10 s response time.",
+          "state": [
+            [
+              "Holding LOCK",
+              "one thread at a time"
+            ],
+            [
+              "BLOCKED threads",
+              "~49"
+            ],
+            [
+              "Throughput",
+              "max 5 TPS"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One changing room",

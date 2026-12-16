@@ -90,6 +90,82 @@
         "why": "A heap dump holds every object, including sensitive data such as passwords or personal data, so handle it securely."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`jcmd` connects to the running JVM with that process id and asks it to run `GC.heap_dump`. By default it first runs a **full GC**, so only objects still reachable are written.",
+          "state": [
+            [
+              "App",
+              "paused for the dump"
+            ],
+            [
+              "Objects written",
+              "live (reachable) only"
+            ],
+            [
+              "File",
+              "writing /tmp/app.hprof"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Every live object, its fields and who references it go into `/tmp/app.hprof`. The file is roughly the size of the used heap, and requests in flight wait until it's finished.",
+          "state": [
+            [
+              "App",
+              "running again"
+            ],
+            [
+              "Objects written",
+              "live (reachable) only"
+            ],
+            [
+              "File",
+              "/tmp/app.hprof ready"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The older `jmap` tool does the same job. `live` forces a full GC first so garbage is left out, `format=b` writes the binary hprof format that MAT reads, and `file=app.hprof` names the output (relative to the current folder).",
+          "state": [
+            [
+              "App",
+              "paused for the dump"
+            ],
+            [
+              "Objects written",
+              "live (reachable) only"
+            ],
+            [
+              "File",
+              "writing app.hprof"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "When it finishes the app resumes. Open the file in Eclipse MAT. It may hold passwords or personal data, so keep it off shared drives and delete it when done.",
+          "state": [
+            [
+              "App",
+              "running again"
+            ],
+            [
+              "Objects written",
+              "live (reachable) only"
+            ],
+            [
+              "File",
+              "app.hprof ready"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Photographing the whole warehouse",
@@ -610,6 +686,100 @@
         "why": "The leak keeps adding memory GC cannot free, so the heap after GC climbs step by step until the error."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "When the class loads, one `ArrayList` is created and kept in a **static** field. A static field is a GC root: anything in this list can never be collected while the app runs.",
+          "state": [
+            [
+              "CACHE size",
+              "0"
+            ],
+            [
+              "Memory held",
+              "~0 KB"
+            ],
+            [
+              "Heap (-Xmx512m)",
+              "mostly free"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The first `GET /leak` allocates a new 100,000-byte array and adds it to `CACHE`, then returns `ok`. The method ends but the array is still in the list, so it **stays reachable**.",
+          "state": [
+            [
+              "CACHE size",
+              "1"
+            ],
+            [
+              "Memory held",
+              "~100 KB"
+            ],
+            [
+              "Heap (-Xmx512m)",
+              "mostly free"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "With 20 JMeter users the same happens on every request. After 1,000 requests the list holds about 100 MB. Each full GC frees other garbage but **not** these arrays: heap after GC rises in a staircase.",
+          "state": [
+            [
+              "CACHE size",
+              "1,000"
+            ],
+            [
+              "Memory held",
+              "~100 MB"
+            ],
+            [
+              "Heap (-Xmx512m)",
+              "filling up"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Near 5,000 requests the list holds ~500 MB, close to the 512 MB limit. GC runs almost non-stop and response times climb.",
+          "state": [
+            [
+              "CACHE size",
+              "~5,000"
+            ],
+            [
+              "Memory held",
+              "~500 MB"
+            ],
+            [
+              "Heap (-Xmx512m)",
+              "nearly full, GC constant"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The next `new byte[100_000]` can't be satisfied even after a full GC, so the JVM throws `OutOfMemoryError: Java heap space` and writes the heap dump. MAT will show `CACHE` retaining almost all of it.",
+          "state": [
+            [
+              "CACHE size",
+              "~5,000"
+            ],
+            [
+              "Memory held",
+              "~500 MB"
+            ],
+            [
+              "Heap (-Xmx512m)",
+              "OutOfMemoryError"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A bucket under a leak",

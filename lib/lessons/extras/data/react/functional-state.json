@@ -132,6 +132,100 @@
       }
     ],
     "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render: `count` is 0. Every function made during this render — including `handleClick` — sees `count` as **0**, a fixed snapshot.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Click. `count + 1` is worked out **now**: 0 + 1 = 1. So this queues \"set to 1\". `count` itself doesn't change.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "set to 1"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Same snapshot, same sum: 0 + 1 = 1. The queue now holds \"set to 1\" twice.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "set to 1, set to 1"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The handler ends. React works through the queue: set to 1, then set to 1 again → **1**. One re-render (the two updates are batched).",
+          "state": [
+            [
+              "count (this render)",
+              "1"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The button shows 1, not 2. One of the two clicks' worth of work was lost.",
+          "state": [
+            [
+              "count (this render)",
+              "1"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>1</button>"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Counting from the same photo",
@@ -269,6 +363,118 @@
         "explain": "React applies queued updates in order: an updater builds on the previous result, but a plain value (`0 + 5`) simply replaces it, losing the +1."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render: `count` is 0; the button shows 0.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Click. This time we queue a **function**, not a number. React will run it later with the latest value.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "prev => prev + 1"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "A second function joins the queue.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "prev => prev + 1, prev => prev + 1"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The handler ends; React re-renders and processes the queue. The first updater gets `prev` = 0 → returns 1.",
+          "state": [
+            [
+              "count (this render)",
+              "1 (in progress)"
+            ],
+            [
+              "Update queue",
+              "prev => prev + 1"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The second updater gets the **result of the first**: `prev` = 1 → returns 2.",
+          "state": [
+            [
+              "count (this render)",
+              "2"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "One re-render, and the button shows 2 — both increments counted.",
+          "state": [
+            [
+              "count (this render)",
+              "2"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "DOM",
+              "<button>2</button>"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Adding to the live board",
@@ -408,6 +614,100 @@
         "explain": "Delayed callbacks keep the values from when they were created, even if renders happened in between. The second timer still saw 0. With the updater each one starts from the current count."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`AsyncCounter` renders with `count` = 0. `handleClick` is created in this render, so its `count` is frozen at 0.",
+          "state": [
+            [
+              "count on screen",
+              "0"
+            ],
+            [
+              "handleClick sees",
+              "count = 0"
+            ],
+            [
+              "Waiting",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Click. `handleClick` starts and hits `await` — it **pauses** here until the operation finishes. The component is free to keep updating.",
+          "state": [
+            [
+              "count on screen",
+              "0"
+            ],
+            [
+              "handleClick sees",
+              "count = 0"
+            ],
+            [
+              "Waiting",
+              "someAsyncOperation()"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "While it waits, other code raises `count` to 3 (more clicks, say). New renders happen — but this paused call still has its old `count` = 0.",
+          "state": [
+            [
+              "count on screen",
+              "3"
+            ],
+            [
+              "handleClick sees",
+              "count = 0 (stale)"
+            ],
+            [
+              "Waiting",
+              "someAsyncOperation()"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The operation finishes and the function resumes. `prev => prev + 1` is handed the **real** current value, 3, and returns 4.",
+          "state": [
+            [
+              "count on screen",
+              "4"
+            ],
+            [
+              "handleClick sees",
+              "count = 0 (stale)"
+            ],
+            [
+              "Waiting",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Had we written `setCount(count + 1)`, it would compute 0 + 1 = 1 and **overwrite** 3 with 1 — losing the other updates.",
+          "state": [
+            [
+              "count on screen",
+              "(would be 1 ✗)"
+            ],
+            [
+              "handleClick sees",
+              "count = 0 (stale)"
+            ],
+            [
+              "Waiting",
+              "-"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Paying from the till balance",
@@ -544,6 +844,118 @@
       }
     ],
     "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "First render: `localStorage.getItem(\"token\")` runs (say it returns \"abc\") and its result becomes the initial state.",
+          "state": [
+            [
+              "Render",
+              "1 (mount)"
+            ],
+            [
+              "Work done",
+              "getItem ×1"
+            ],
+            [
+              "State",
+              "token = \"abc\""
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Every later render, JavaScript **still evaluates the argument** before calling `useState` — another read. React ignores the result; the state is still \"abc\".",
+          "state": [
+            [
+              "Render",
+              "2, 3, …"
+            ],
+            [
+              "Work done",
+              "getItem again (×2, ×3…)"
+            ],
+            [
+              "State",
+              "token = \"abc\""
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The lazy version passes a **function**. On the first render React calls it once → \"abc\".",
+          "state": [
+            [
+              "Render",
+              "1 (mount)"
+            ],
+            [
+              "Work done",
+              "getItem ×1"
+            ],
+            [
+              "State",
+              "token = \"abc\""
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "On later renders a new arrow function is created, but React **never calls it** — it already has state. Still 1 read in total.",
+          "state": [
+            [
+              "Render",
+              "2, 3, …"
+            ],
+            [
+              "Work done",
+              "getItem ×1 (total)"
+            ],
+            [
+              "State",
+              "token = \"abc\""
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "The WRONG form: `processLargeDataset(rawInput)` has `()` after it, so it runs **right here, every render**, and only its result is passed in.",
+          "state": [
+            [
+              "Render",
+              "every render"
+            ],
+            [
+              "Work done",
+              "processLargeDataset: runs every render"
+            ],
+            [
+              "State",
+              "data = result"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "The CORRECT form wraps the call in `() => …`. React calls that wrapper only on mount, so the heavy work happens once.",
+          "state": [
+            [
+              "Render",
+              "every render"
+            ],
+            [
+              "Work done",
+              "processLargeDataset: runs once (mount)"
+            ],
+            [
+              "State",
+              "data = result"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Packing the welcome pack once",

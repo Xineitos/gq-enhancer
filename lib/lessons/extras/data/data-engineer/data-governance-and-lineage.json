@@ -312,6 +312,118 @@
         "why": "Lineage is captured automatically from tools like Data Factory, Spark and dbt, or emitted using a standard such as OpenLineage."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Lineage reads left to right, following the data. It starts at a **source column**: `email` in the CRM's `customers` table. This is column-level detail.",
+          "state": [
+            [
+              "Current node",
+              "crm.customers.email"
+            ],
+            [
+              "Upstream",
+              "(source)"
+            ],
+            [
+              "Downstream so far",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A second source, the ERP's `orders` table, also flows in. Both arrows meet at the `├` on line 2 — one transformation combines them.",
+          "state": [
+            [
+              "Current node",
+              "erp.orders"
+            ],
+            [
+              "Upstream",
+              "(source)"
+            ],
+            [
+              "Downstream so far",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Both sources feed **`silver.customers`**, the cleaned table. Every column built from `email` here inherits a dependency on that source column.",
+          "state": [
+            [
+              "Current node",
+              "silver.customers"
+            ],
+            [
+              "Upstream",
+              "crm.customers.email, erp.orders"
+            ],
+            [
+              "Downstream so far",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`silver.customers` feeds **`gold.dim_customer`**, which feeds the Power BI **Customer Report**. That's one full path from source to report.",
+          "state": [
+            [
+              "Current node",
+              "gold.dim_customer"
+            ],
+            [
+              "Upstream",
+              "silver.customers"
+            ],
+            [
+              "Downstream so far",
+              "dim_customer, Customer Report"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The `│` / `└─►` under `silver.customers` shows a **second branch**: it also feeds `gold.fact_sales`, which feeds the **Revenue Dashboard**.",
+          "state": [
+            [
+              "Current node",
+              "gold.fact_sales"
+            ],
+            [
+              "Upstream",
+              "silver.customers"
+            ],
+            [
+              "Downstream so far",
+              "dim_customer, Customer Report, fact_sales, Revenue Dashboard"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**Impact analysis** walks the graph downstream from the column you want to change. From `crm.customers.email` you reach both gold tables and both reports — four things to check or notify owners about before renaming it.",
+          "state": [
+            [
+              "Current node",
+              "crm.customers.email (rename?)"
+            ],
+            [
+              "Upstream",
+              "(source)"
+            ],
+            [
+              "Downstream so far",
+              "2 gold tables, 2 reports affected"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Following the leaking pipe",
@@ -422,6 +534,76 @@
         "why": "Row-level security limits which rows each user can see, such as only their region's customers."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`ALTER TABLE dbo.Customers` targets the customers table. No data is copied or changed — masking is applied **when results are returned**.",
+          "state": [
+            [
+              "Email column",
+              "no mask"
+            ],
+            [
+              "Stored value",
+              "alice@contoso.com"
+            ],
+            [
+              "Analyst sees",
+              "alice@contoso.com"
+            ],
+            [
+              "UNMASK holder sees",
+              "alice@contoso.com"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`ADD MASKED WITH (FUNCTION = 'email()')` puts the built-in **email mask** on `Email`. The stored value stays exactly the same.",
+          "state": [
+            [
+              "Email column",
+              "masked: email()"
+            ],
+            [
+              "Stored value",
+              "alice@contoso.com"
+            ],
+            [
+              "Analyst sees",
+              "—"
+            ],
+            [
+              "UNMASK holder sees",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "An analyst without `UNMASK` runs `SELECT Email`: they get the first letter, then `XXX@XXXX.com` — **`aXXX@XXXX.com`**. A user with `UNMASK` (or a db owner) sees the real address.",
+          "state": [
+            [
+              "Email column",
+              "masked: email()"
+            ],
+            [
+              "Stored value",
+              "alice@contoso.com"
+            ],
+            [
+              "Analyst sees",
+              "aXXX@XXXX.com"
+            ],
+            [
+              "UNMASK holder sees",
+              "alice@contoso.com"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Tagging guests' belongings",

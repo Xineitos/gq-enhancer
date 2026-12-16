@@ -100,6 +100,82 @@
         "why": "A `@Bean` method can build any object, including library classes like `HttpClient`, and register it as a bean."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring finds `HttpConfig`. Because it's a `@Configuration` class, Spring doesn't use it as-is: it creates a **proxy subclass** that intercepts every call to a `@Bean` method.",
+          "state": [
+            [
+              "Container",
+              "HttpConfig (proxied)"
+            ],
+            [
+              "httpClient bean",
+              "not created"
+            ],
+            [
+              "paymentClient bean",
+              "not created"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Spring calls `httpClient()` to build that bean: an `HttpClient` with a 5-second connect timeout. It is stored as a singleton — call it client #1.",
+          "state": [
+            [
+              "Container",
+              "HttpConfig (proxied)"
+            ],
+            [
+              "httpClient bean",
+              "client #1 (5 s timeout)"
+            ],
+            [
+              "paymentClient bean",
+              "not created"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Next Spring calls `paymentClient()` to build the second bean.",
+          "state": [
+            [
+              "Container",
+              "HttpConfig (proxied)"
+            ],
+            [
+              "httpClient bean",
+              "client #1 (5 s timeout)"
+            ],
+            [
+              "paymentClient bean",
+              "being built"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The call `httpClient()` here goes through the **proxy**, which sees the bean already exists and returns client #1 — the method body doesn't run again. Without the proxy you'd get a second, separate client.",
+          "state": [
+            [
+              "Container",
+              "HttpConfig (proxied)"
+            ],
+            [
+              "httpClient bean",
+              "client #1 (5 s timeout)"
+            ],
+            [
+              "paymentClient bean",
+              "PaymentClient → client #1"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Setting up a ready-made bike",
@@ -212,6 +288,120 @@
       }
     ],
     "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "At startup Spring Boot loads `application.properties` into its **Environment**: two keys under the `payment.` prefix. There is no `payment.retries`.",
+          "state": [
+            [
+              "Environment",
+              "payment.url, payment.timeout-seconds"
+            ],
+            [
+              "paymentUrl",
+              "—"
+            ],
+            [
+              "retries",
+              "—"
+            ],
+            [
+              "PaymentProperties",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "When the bean holding this field is created, `${payment.url}` is looked up and injected.",
+          "state": [
+            [
+              "Environment",
+              "payment.url, payment.timeout-seconds"
+            ],
+            [
+              "paymentUrl",
+              "\"https://pay.example.com\""
+            ],
+            [
+              "retries",
+              "—"
+            ],
+            [
+              "PaymentProperties",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`payment.retries` isn't set anywhere, so the **default after the colon** is used: 3. Without `:3` startup would fail with \"Could not resolve placeholder\".",
+          "state": [
+            [
+              "Environment",
+              "payment.url, payment.timeout-seconds"
+            ],
+            [
+              "paymentUrl",
+              "\"https://pay.example.com\""
+            ],
+            [
+              "retries",
+              "3"
+            ],
+            [
+              "PaymentProperties",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "`@ConfigurationPropertiesScan` makes Spring look for classes annotated with `@ConfigurationProperties` and register them as beans. It finds `PaymentProperties`.",
+          "state": [
+            [
+              "Environment",
+              "payment.url, payment.timeout-seconds"
+            ],
+            [
+              "paymentUrl",
+              "\"https://pay.example.com\""
+            ],
+            [
+              "retries",
+              "3"
+            ],
+            [
+              "PaymentProperties",
+              "found, binding…"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Every `payment.*` key is bound to a record component: `url` ← `payment.url`, and `timeoutSeconds` ← `payment.timeout-seconds` (kebab-case maps to camelCase). The text `\"10\"` becomes the int **10**.",
+          "state": [
+            [
+              "Environment",
+              "payment.url, payment.timeout-seconds"
+            ],
+            [
+              "paymentUrl",
+              "\"https://pay.example.com\""
+            ],
+            [
+              "retries",
+              "3"
+            ],
+            [
+              "PaymentProperties",
+              "url=https://pay.example.com, timeoutSeconds=10"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The porch light switch",
@@ -324,6 +514,82 @@
       }
     ],
     "watchOut": "With no profile active, neither the `dev` nor the `prod` `DataSource` exists — anything that needs one fails at startup.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 17,
+          "text": "The app is started with `--spring.profiles.active=prod`, so the **active profile** is `prod`.",
+          "state": [
+            [
+              "Active profile",
+              "prod"
+            ],
+            [
+              "Property files",
+              "—"
+            ],
+            [
+              "DataSource bean",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 18,
+          "text": "Spring Boot loads `application.properties` first, then `application-prod.properties` on top — any key in both takes the prod value.",
+          "state": [
+            [
+              "Active profile",
+              "prod"
+            ],
+            [
+              "Property files",
+              "application + application-prod"
+            ],
+            [
+              "DataSource bean",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Scanning `DataSourceConfig`, Spring reaches `devDb()`. Its `@Profile(\"dev\")` doesn't match the active profile, so the method is **skipped** — no embedded database.",
+          "state": [
+            [
+              "Active profile",
+              "prod"
+            ],
+            [
+              "Property files",
+              "application + application-prod"
+            ],
+            [
+              "DataSource bean",
+              "devDb skipped"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`@Profile(\"prod\")` matches, so Spring calls `prodDb()` and registers its result. The app ends up with exactly **one** `DataSource`, the production one.",
+          "state": [
+            [
+              "Active profile",
+              "prod"
+            ],
+            [
+              "Property files",
+              "application + application-prod"
+            ],
+            [
+              "DataSource bean",
+              "prodDb"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The dual-control car",
@@ -436,6 +702,76 @@
       }
     ],
     "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete the line.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`application.properties` is the **weakest** source here. On its own it sets the port to 8080.",
+          "state": [
+            [
+              "application.properties",
+              "8080"
+            ],
+            [
+              "SERVER_PORT env var",
+              "—"
+            ],
+            [
+              "Command line",
+              "—"
+            ],
+            [
+              "server.port used",
+              "8080"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "If the environment variable `SERVER_PORT=9090` is set, Spring Boot maps it to `server.port`. Environment variables rank **above** the file, so the port becomes 9090.",
+          "state": [
+            [
+              "application.properties",
+              "8080"
+            ],
+            [
+              "SERVER_PORT env var",
+              "9090"
+            ],
+            [
+              "Command line",
+              "—"
+            ],
+            [
+              "server.port used",
+              "9090"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Command-line arguments rank **above both**. Starting with `--server.port=7070` wins: the app listens on 7070.",
+          "state": [
+            [
+              "application.properties",
+              "8080"
+            ],
+            [
+              "SERVER_PORT env var",
+              "9090"
+            ],
+            [
+              "Command line",
+              "7070"
+            ],
+            [
+              "server.port used",
+              "7070"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sticky notes on the timetable",

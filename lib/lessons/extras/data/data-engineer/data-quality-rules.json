@@ -201,6 +201,122 @@
         "why": "Rules are written as a query returning bad rows (expect zero) or a metric compared with a threshold, like NULL rate under 1%."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Sample data: `staging.orders` holds 6 rows (order 103 was loaded twice). **FROM** runs first, so the completeness check starts with all 6 rows in play.",
+          "state": [
+            [
+              "Rows in play",
+              "101, 102, 103, 103, 104, 105"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "**WHERE** `customer_id IS NULL` keeps only order 102, then `COUNT(*)` counts it. The rule expects **0**, so a result of 1 means the check **fails**.",
+          "state": [
+            [
+              "Rows in play",
+              "102 (customer_id NULL)"
+            ],
+            [
+              "Check result",
+              "COUNT = 1 → fail"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Uniqueness check. **FROM** reads all 6 rows again and **GROUP BY** `order_id` puts rows with the same key in one group, giving 5 groups.",
+          "state": [
+            [
+              "Rows in play",
+              "groups: 101×1, 102×1, 103×2, 104×1, 105×1"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**HAVING** `COUNT(*) > 1` runs after grouping and keeps only groups with more than one row. Only 103 survives, so **SELECT** returns `103 | 2`: a duplicate key.",
+          "state": [
+            [
+              "Rows in play",
+              "group 103×2"
+            ],
+            [
+              "Check result",
+              "103 | 2 → fail"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Validity check. **FROM** brings back all 6 rows. Their status/quantity: 101 PAID/2, 102 PENDING/1, 103 SHIPPED/1 (twice), 104 REFUND/0, 105 NULL/3.",
+          "state": [
+            [
+              "Rows in play",
+              "101, 102, 103, 103, 104, 105"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "**WHERE** tests each row. 104 fails both tests (REFUND isn't allowed, 0 ≤ 0), so it's kept. 105's NULL status makes `NOT IN` **unknown**, and unknown OR false is unknown, so 105 is **silently dropped**.",
+          "state": [
+            [
+              "Rows in play",
+              "104"
+            ],
+            [
+              "Check result",
+              "row 104 → fail (105 missed)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Referential check. **FROM** orders **LEFT JOIN** `dim_product` (which holds only P1 and P2). Every order is kept; the two 103 rows point at P9, which doesn't exist, so their `p.product_id` is NULL.",
+          "state": [
+            [
+              "Rows in play",
+              "101→P1, 102→P2, 103→NULL, 103→NULL, 104→P1, 105→P2"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "**WHERE** `p.product_id IS NULL` keeps only the rows that found no product: the **orphans**. **SELECT** `o.order_id` returns 103 twice, because it was loaded twice.",
+          "state": [
+            [
+              "Rows in play",
+              "103, 103"
+            ],
+            [
+              "Check result",
+              "103, 103 → fail"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Rejected at the post counter",
@@ -307,6 +423,136 @@
         "why": "1,000 to 600 is a 40% drop, over 30%. The others are changes of 10%, 20% and 25%."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Business rule. Sample rows: A (ordered 12-10, shipped 12-11), B (ordered 12-12, shipped 12-09), C (not shipped, `ship_date` NULL). **WHERE** keeps only B. C's NULL comparison is unknown, so it's skipped.",
+          "state": [
+            [
+              "Rows in play",
+              "B (shipped before ordered)"
+            ],
+            [
+              "daily",
+              "(not built yet)"
+            ],
+            [
+              "Final result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`WITH daily AS (...)` names a temporary result set that the main query can read like a table. Today is 2026-12-16 in this example.",
+          "state": [
+            [
+              "Rows in play",
+              "(new query)"
+            ],
+            [
+              "daily",
+              "(defined, not built yet)"
+            ],
+            [
+              "Final result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Inside the CTE, **FROM** reads `staging.orders` and **WHERE** `load_date >= CURRENT_DATE - 14` keeps rows loaded from 12-02 onward: 14 past days **plus today**, 15 days in all.",
+          "state": [
+            [
+              "Rows in play",
+              "orders loaded 12-02 … 12-16"
+            ],
+            [
+              "daily",
+              "(not built yet)"
+            ],
+            [
+              "Final result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**GROUP BY** `load_date` makes one group per day and `COUNT(*) AS n` counts each one. `daily` now has 15 rows: about 1,000 rows on each past day, but only **600** today.",
+          "state": [
+            [
+              "Rows in play",
+              "15 day groups"
+            ],
+            [
+              "daily",
+              "12-02: 1000 … 12-15: 1000, 12-16: 600"
+            ],
+            [
+              "Final result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The main query runs: **FROM** `daily` **WHERE** `load_date = CURRENT_DATE` keeps just today's row.",
+          "state": [
+            [
+              "Rows in play",
+              "12-16: n = 600"
+            ],
+            [
+              "daily",
+              "12-02: 1000 … 12-15: 1000, 12-16: 600"
+            ],
+            [
+              "Final result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "For that row, the subquery reads `daily` again, keeps the 14 days **before** today (so today's low count doesn't drag the baseline down) and averages them: `avg_14d` = 1000.",
+          "state": [
+            [
+              "Rows in play",
+              "12-16: n = 600"
+            ],
+            [
+              "daily",
+              "12-02: 1000 … 12-15: 1000, 12-16: 600"
+            ],
+            [
+              "Final result",
+              "avg_14d = 1000"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "**SELECT** returns `today` = 600 and `avg_14d` = 1000: a **40% drop**, far past a 30% threshold, so the load is flagged. Note: if today had **no rows at all**, the query would return no row instead of 0.",
+          "state": [
+            [
+              "Rows in play",
+              "12-16: n = 600"
+            ],
+            [
+              "daily",
+              "12-02: 1000 … 12-15: 1000, 12-16: 600"
+            ],
+            [
+              "Final result",
+              "today 600 | avg_14d 1000 → 40% drop"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The till won't over-refund",
@@ -413,6 +659,118 @@
       }
     ],
     "watchOut": "Turning a critical rule into a mere warning lets bad data be published — duplicate keys in a fact table should stop the run.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "dbt reads this YAML when it parses the project. `models:` lists the models that have tests declared next to them.",
+          "state": [
+            [
+              "Model",
+              "(none yet)"
+            ],
+            [
+              "Tests queued",
+              "(empty)"
+            ],
+            [
+              "Test results",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`name: fact_orders` ties the tests below to the `fact_orders` model, the table built by `fact_orders.sql`.",
+          "state": [
+            [
+              "Model",
+              "fact_orders"
+            ],
+            [
+              "Tests queued",
+              "(empty)"
+            ],
+            [
+              "Test results",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "For column `order_id`, dbt creates two tests. `unique` becomes a query returning any `order_id` that appears more than once. `not_null` becomes a query returning rows where `order_id` IS NULL.",
+          "state": [
+            [
+              "Model",
+              "fact_orders"
+            ],
+            [
+              "Tests queued",
+              "unique(order_id), not_null(order_id)"
+            ],
+            [
+              "Test results",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "For `product_id`, `relationships` creates an **orphan check**: `fact_orders` rows whose `product_id` has no match in `dim_product.product_id`. `ref('dim_product')` also tells dbt to build `dim_product` before running the test.",
+          "state": [
+            [
+              "Model",
+              "fact_orders"
+            ],
+            [
+              "Tests queued",
+              "unique, not_null, relationships(product_id → dim_product)"
+            ],
+            [
+              "Test results",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "On `dbt test` (or `dbt build`), each test query runs. A test **passes when it returns 0 rows**. In this example, `unique` finds order 103 twice, so it fails; the other two pass.",
+          "state": [
+            [
+              "Model",
+              "fact_orders"
+            ],
+            [
+              "Tests queued",
+              "unique, not_null, relationships"
+            ],
+            [
+              "Test results",
+              "unique FAIL (1), not_null PASS, relationships PASS"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Tests fail with severity `error` by default, so `dbt build` **skips models that depend on `fact_orders`** and bad data isn't published. Setting `severity: warn` on a test would log it and carry on.",
+          "state": [
+            [
+              "Model",
+              "fact_orders"
+            ],
+            [
+              "Tests queued",
+              "unique, not_null, relationships"
+            ],
+            [
+              "Test results",
+              "unique FAIL → downstream skipped"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Bruised apples set aside",

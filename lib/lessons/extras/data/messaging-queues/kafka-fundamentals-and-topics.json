@@ -421,6 +421,118 @@
         "why": "With only one copy, losing the broker's disk loses the data, so production commonly uses 3."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Every `kafka-topics.sh` call first contacts a broker at `localhost:9092`. The `\\` at the end of each line continues the same command on the next line.",
+          "state": [
+            [
+              "Topic orders",
+              "does not exist"
+            ],
+            [
+              "Partitions",
+              "-"
+            ],
+            [
+              "Console shows",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`--create --topic orders` asks the cluster to create a topic called `orders`.",
+          "state": [
+            [
+              "Topic orders",
+              "being created"
+            ],
+            [
+              "Partitions",
+              "-"
+            ],
+            [
+              "Console shows",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`--partitions 3` splits it into partitions 0, 1 and 2, each its own ordered log, so up to 3 consumers in one group can read in parallel.",
+          "state": [
+            [
+              "Topic orders",
+              "being created"
+            ],
+            [
+              "Partitions",
+              "0, 1, 2"
+            ],
+            [
+              "Console shows",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`--replication-factor 1` keeps **one copy** of each partition, all that a single broker can hold. The topic is created.",
+          "state": [
+            [
+              "Topic orders",
+              "created"
+            ],
+            [
+              "Partitions",
+              "0, 1, 2 (1 copy each)"
+            ],
+            [
+              "Console shows",
+              "Created topic orders."
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`--list` prints the name of every topic in the cluster, one per line, and now includes `orders`.",
+          "state": [
+            [
+              "Topic orders",
+              "created"
+            ],
+            [
+              "Partitions",
+              "0, 1, 2 (1 copy each)"
+            ],
+            [
+              "Console shows",
+              "orders"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "`--describe --topic orders` prints a summary line (`PartitionCount: 3`, `ReplicationFactor: 1`) then one line per partition showing its **leader** broker, replicas and in-sync replicas (`Isr`).",
+          "state": [
+            [
+              "Topic orders",
+              "created"
+            ],
+            [
+              "Partitions",
+              "0, 1, 2 (1 copy each)"
+            ],
+            [
+              "Console shows",
+              "PartitionCount: 3, one line per partition"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Contract copies in three offices",
@@ -526,6 +638,66 @@
         "why": "Ctrl+C exits the console producer. `END` is for MQSC, and an empty line is IBM MQ's `amqsput`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The console producer connects to the broker at `localhost:9092` and will send to the `orders` topic. It then waits for you to type; nothing is sent yet.",
+          "state": [
+            [
+              "Waiting for input",
+              "yes"
+            ],
+            [
+              "Records in orders",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "You type this line and press Enter: it becomes **one record**, the JSON as its value, with no key. Kafka picks the partition; say it goes to partition 0 at offset 0.",
+          "state": [
+            [
+              "Waiting for input",
+              "yes"
+            ],
+            [
+              "Records in orders",
+              "1 (p0: offset 0)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The second line becomes a second record. A small unkeyed batch often stays on the same partition: say partition 0, offset 1.",
+          "state": [
+            [
+              "Waiting for input",
+              "yes"
+            ],
+            [
+              "Records in orders",
+              "2 (p0: offsets 0–1)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The third record lands at partition 0, offset 2. Ctrl+C exits the producer. The records stay in the topic for the retention period whether anyone reads them or not.",
+          "state": [
+            [
+              "Waiting for input",
+              "no (Ctrl+C)"
+            ],
+            [
+              "Records in orders",
+              "3 (p0: offsets 0–2)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One folder per patient",
@@ -632,6 +804,110 @@
       }
     ],
     "watchOut": "Forgetting `--from-beginning` makes a topic that's working fine look empty.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The console consumer connects to the broker and subscribes to the `orders` topic.",
+          "state": [
+            [
+              "Group order-readers",
+              "-"
+            ],
+            [
+              "Starts reading at",
+              "-"
+            ],
+            [
+              "Committed offsets",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`--group order-readers` joins that consumer group. It's the only member, so it gets all 3 partitions. The group is new, so it has **no saved position** yet.",
+          "state": [
+            [
+              "Group order-readers",
+              "1 member, p0–p2"
+            ],
+            [
+              "Starts reading at",
+              "-"
+            ],
+            [
+              "Committed offsets",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`--from-beginning` applies only because there's no saved position: it starts at the **earliest** retained offset of each partition, offset 0, instead of the end.",
+          "state": [
+            [
+              "Group order-readers",
+              "1 member, p0–p2"
+            ],
+            [
+              "Starts reading at",
+              "offset 0 in each partition"
+            ],
+            [
+              "Committed offsets",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "It polls and prints each record's value: the three orders. Then it keeps waiting for new events, and the group commits its position, p0 at offset 3.",
+          "state": [
+            [
+              "Group order-readers",
+              "1 member, p0–p2"
+            ],
+            [
+              "Starts reading at",
+              "offset 0 in each partition"
+            ],
+            [
+              "Committed offsets",
+              "p0 = 3"
+            ]
+          ],
+          "output": [
+            "{\"orderId\":\"1001\",\"status\":\"CREATED\"}",
+            "{\"orderId\":\"1002\",\"status\":\"CREATED\"}",
+            "{\"orderId\":\"1003\",\"status\":\"CREATED\"}"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Stop it and rerun the same command: the group now has a saved position, so `--from-beginning` is **ignored**. It starts at offset 3 and prints nothing until a new event arrives.",
+          "state": [
+            [
+              "Group order-readers",
+              "1 member, p0–p2"
+            ],
+            [
+              "Starts reading at",
+              "saved offset (p0 = 3)"
+            ],
+            [
+              "Committed offsets",
+              "p0 = 3"
+            ]
+          ],
+          "output": [
+            "{\"orderId\":\"1001\",\"status\":\"CREATED\"}",
+            "{\"orderId\":\"1002\",\"status\":\"CREATED\"}",
+            "{\"orderId\":\"1003\",\"status\":\"CREATED\"}"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Arriving halfway through a film",

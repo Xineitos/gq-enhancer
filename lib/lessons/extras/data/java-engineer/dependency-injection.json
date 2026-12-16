@@ -100,6 +100,100 @@
         "why": "With DI the class receives what it needs. Building `StripeGateway` inside the constructor ties the class to it, so a fake can't be swapped in."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring finds `OrderService` and must build it. It has **one** constructor, so Spring knows exactly what it needs: a `PaymentGateway` and an `OrderRepository`.",
+          "state": [
+            [
+              "Step",
+              "planning OrderService"
+            ],
+            [
+              "gateway",
+              "—"
+            ],
+            [
+              "repo",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Spring creates (or reuses) those two beans first, then calls the constructor with them. No `@Autowired` needed for a single constructor.",
+          "state": [
+            [
+              "Step",
+              "calling constructor"
+            ],
+            [
+              "gateway",
+              "(passed in)"
+            ],
+            [
+              "repo",
+              "(passed in)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The gateway is stored in a **final** field — it can never be swapped or left null later.",
+          "state": [
+            [
+              "Step",
+              "filling fields"
+            ],
+            [
+              "gateway",
+              "PaymentGateway bean"
+            ],
+            [
+              "repo",
+              "(passed in)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The repository is stored too. When the constructor returns, the object is **complete** — it can't exist half-built.",
+          "state": [
+            [
+              "Step",
+              "OrderService ready"
+            ],
+            [
+              "gateway",
+              "PaymentGateway bean"
+            ],
+            [
+              "repo",
+              "OrderRepository bean"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "In a unit test there's no Spring at all: you call the same constructor yourself with fakes, and the service uses them.",
+          "state": [
+            [
+              "Step",
+              "unit test (no Spring)"
+            ],
+            [
+              "gateway",
+              "FakeGateway"
+            ],
+            [
+              "repo",
+              "InMemoryRepo"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The test kitchen",
@@ -211,6 +305,66 @@
       }
     ],
     "watchOut": "With `@Autowired(required = false)` the setter may never be called — so the field must already hold a working default.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Spring calls the constructor. The field initializer runs as part of it, so `formatter` starts as a `DefaultFormatter`. `audit` is still `null`.",
+          "state": [
+            [
+              "formatter",
+              "DefaultFormatter"
+            ],
+            [
+              "audit",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "After construction Spring looks at `@Autowired` setters. `required = false` means: call it only if a `Formatter` bean exists. Suppose none does — the setter is **skipped** and the default stays.",
+          "state": [
+            [
+              "formatter",
+              "DefaultFormatter (no bean found)"
+            ],
+            [
+              "audit",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "If a `Formatter` bean *did* exist, Spring would call `setFormatter` with it and this line would replace the default.",
+          "state": [
+            [
+              "formatter",
+              "Formatter bean (if one exists)"
+            ],
+            [
+              "audit",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Spring then sets the private field directly by reflection. Until this moment `audit` was `null` — and a test that does `new ReportService()` would leave it null forever.",
+          "state": [
+            [
+              "formatter",
+              "Formatter bean (if one exists)"
+            ],
+            [
+              "audit",
+              "AuditLog bean"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The optional sat-nav",
@@ -322,6 +476,82 @@
       }
     ],
     "watchOut": "The name in `@Qualifier(\"sms\")` must match the bean name exactly — a typo means no bean is found and startup fails.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 7,
+          "text": "At startup Spring registers `EmailNotifier` as a `Notifier` bean (default name `emailNotifier`) and notes it is `@Primary`.",
+          "state": [
+            [
+              "Notifier beans",
+              "emailNotifier (primary)"
+            ],
+            [
+              "defaultNotifier",
+              "—"
+            ],
+            [
+              "urgentNotifier",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`SmsNotifier` is registered under the explicit name `\"sms\"`. Now **two** beans match the type `Notifier`.",
+          "state": [
+            [
+              "Notifier beans",
+              "emailNotifier (primary), sms"
+            ],
+            [
+              "defaultNotifier",
+              "—"
+            ],
+            [
+              "urgentNotifier",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 19,
+          "text": "To build `AlertService`, Spring resolves each constructor parameter by **type**. Two `Notifier`s match the first one, so it picks the `@Primary` one: `EmailNotifier`.",
+          "state": [
+            [
+              "Notifier beans",
+              "emailNotifier (primary), sms"
+            ],
+            [
+              "defaultNotifier",
+              "EmailNotifier"
+            ],
+            [
+              "urgentNotifier",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 20,
+          "text": "The second parameter has `@Qualifier(\"sms\")`, which overrides `@Primary` and asks for the bean named `sms`: `SmsNotifier`. Without `@Primary` or a qualifier, startup would fail with `NoUniqueBeanDefinitionException`.",
+          "state": [
+            [
+              "Notifier beans",
+              "emailNotifier (primary), sms"
+            ],
+            [
+              "defaultNotifier",
+              "EmailNotifier"
+            ],
+            [
+              "urgentNotifier",
+              "SmsNotifier"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The house wine",

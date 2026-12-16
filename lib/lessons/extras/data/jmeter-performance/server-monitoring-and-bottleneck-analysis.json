@@ -203,6 +203,100 @@
         "why": "APM tools trace requests through the code. OS tools like `vmstat` and `iostat` only show machine-level numbers."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`vmstat 5` prints a new line every **5 seconds** until you stop it (the first line is an average since boot, so skip it). Watch `r` (run queue), `us`/`sy` (user and system CPU %) and `si`/`so` (swapping).",
+          "state": [
+            [
+              "CPU",
+              "us 45 sy 5, r 2"
+            ],
+            [
+              "Disk",
+              "-"
+            ],
+            [
+              "JVM heap/GC",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "At the 100-user step a line shows `us 82 sy 12` and `r 9` on a 4-core box: CPU is above 80% and more threads want CPU than there are cores. **CPU is saturating**.",
+          "state": [
+            [
+              "CPU",
+              "us 82 sy 12, r 9 (4 cores)"
+            ],
+            [
+              "Disk",
+              "-"
+            ],
+            [
+              "JVM heap/GC",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`iostat -x 5` prints extended stats per disk every 5 seconds. `%util` near 100 and a rising `r_await`/`w_await` (ms per I/O) mean the disk is the limit. Here `%util 15`: disk is fine.",
+          "state": [
+            [
+              "CPU",
+              "us 82 sy 12, r 9 (4 cores)"
+            ],
+            [
+              "Disk",
+              "%util 15, await 2 ms"
+            ],
+            [
+              "JVM heap/GC",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`jstat -gcutil <pid> 5000` prints the app JVM's heap use in % per area every 5000 ms: `E` (Eden), `O` (old gen), plus GC counts and times (`YGC`, `FGC`, `GCT`).",
+          "state": [
+            [
+              "CPU",
+              "us 82 sy 12, r 9 (4 cores)"
+            ],
+            [
+              "Disk",
+              "%util 15, await 2 ms"
+            ],
+            [
+              "JVM heap/GC",
+              "O 40%, FGC 0"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "If `O` kept rising after each full GC, or `GCT` grew by more than 5–10% of the elapsed time, GC would be the problem. Here it stays near 40%, so the first bottleneck at the knee is **CPU**.",
+          "state": [
+            [
+              "CPU",
+              "us 82 sy 12, r 9 (4 cores)"
+            ],
+            [
+              "Disk",
+              "%util 15, await 2 ms"
+            ],
+            [
+              "JVM heap/GC",
+              "O ~40% steady, FGC 0"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Glancing at the dashboard",

@@ -100,6 +100,120 @@
         "why": "`GetConnectionString(\"Shop\")` is a shortcut for `ConnectionStrings:Shop`. Plain `[\"Shop\"]` looks at the top level."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "The app starts in **Production**. `CreateBuilder` loads `appsettings.json` first: the `Payments` section becomes the flat keys `Payments:ApiUrl` and `Payments:TimeoutSeconds`.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Payments:ApiUrl",
+              "https://sandbox.pay.example (appsettings.json)"
+            ],
+            [
+              "Payments:TimeoutSeconds",
+              "10"
+            ],
+            [
+              "ConnectionStrings:Shop",
+              "(not loaded yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The same file adds the connection string under `ConnectionStrings:Shop`. Next, `appsettings.Production.json` would load (none here), then environment variables.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Payments:ApiUrl",
+              "https://sandbox.pay.example (appsettings.json)"
+            ],
+            [
+              "Payments:TimeoutSeconds",
+              "10"
+            ],
+            [
+              "ConnectionStrings:Shop",
+              "Server=localhost;Database=Shop"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The server has the environment variable `Payments__ApiUrl`. The **double underscore** becomes `:`, so it's the same key — and environment variables load **later**, so they **win**.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Payments:ApiUrl",
+              "https://api.pay.example (env var)"
+            ],
+            [
+              "Payments:TimeoutSeconds",
+              "10"
+            ],
+            [
+              "ConnectionStrings:Shop",
+              "Server=localhost;Database=Shop"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`Configuration[\"Payments:ApiUrl\"]` reads the merged result: `url` is **`https://api.pay.example`**. The code never knows which source it came from. (`!` just tells the compiler it won't be null.)",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Payments:ApiUrl",
+              "https://api.pay.example (env var)"
+            ],
+            [
+              "Payments:TimeoutSeconds",
+              "10"
+            ],
+            [
+              "ConnectionStrings:Shop",
+              "Server=localhost;Database=Shop"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`GetConnectionString(\"Shop\")` is shorthand for `Configuration[\"ConnectionStrings:Shop\"]`. Nothing overrode it, so `conn` is `Server=localhost;Database=Shop`.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Payments:ApiUrl",
+              "https://api.pay.example (env var)"
+            ],
+            [
+              "Payments:TimeoutSeconds",
+              "10"
+            ],
+            [
+              "ConnectionStrings:Shop",
+              "Server=localhost;Database=Shop"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A recipe card with a note",
@@ -211,6 +325,100 @@
         "why": "A test can build the options object directly, for example with `Options.Create(...)`, with no config files."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`PaymentOptions` is a plain class whose property names match the JSON keys. `Section` holds the section name so it isn't typed as a string in many places. Config holds `ApiUrl = https://api.pay.example`, `TimeoutSeconds = 10`.",
+          "state": [
+            [
+              "Registered",
+              "(nothing yet)"
+            ],
+            [
+              "PaymentOptions",
+              "(not created)"
+            ],
+            [
+              "PaymentClient",
+              "(not created)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "At startup, `Configure<PaymentOptions>(section)` only **registers** how to build the options. Nothing is read or bound yet.",
+          "state": [
+            [
+              "Registered",
+              "IOptions<PaymentOptions> ← \"Payments\""
+            ],
+            [
+              "PaymentOptions",
+              "(not created)"
+            ],
+            [
+              "PaymentClient",
+              "(not created)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "The first time DI creates a `PaymentClient`, it injects `IOptions<PaymentOptions>`. Reading `.Value` makes a new `PaymentOptions` (defaults `\"\"`, `30`)…",
+          "state": [
+            [
+              "Registered",
+              "IOptions<PaymentOptions> ← \"Payments\""
+            ],
+            [
+              "PaymentOptions",
+              "{ ApiUrl: \"\", TimeoutSeconds: 30 }"
+            ],
+            [
+              "PaymentClient",
+              "being constructed"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "…then **binds** the `Payments` section onto it: each key overwrites the matching property. `TimeoutSeconds` goes from 30 to **10**; the default only survives if the key is missing.",
+          "state": [
+            [
+              "Registered",
+              "IOptions<PaymentOptions> ← \"Payments\""
+            ],
+            [
+              "PaymentOptions",
+              "{ ApiUrl: \"https://api.pay.example\", TimeoutSeconds: 10 }"
+            ],
+            [
+              "PaymentClient",
+              "being constructed"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The client keeps the typed object in `_options`. Its code reads `_options.TimeoutSeconds` (an `int`) instead of parsing strings from `IConfiguration`. `IOptions` caches the value, so later clients get the **same instance**.",
+          "state": [
+            [
+              "Registered",
+              "IOptions<PaymentOptions> ← \"Payments\""
+            ],
+            [
+              "PaymentOptions",
+              "{ ApiUrl: \"https://api.pay.example\", TimeoutSeconds: 10 }"
+            ],
+            [
+              "PaymentClient",
+              "ready, holds _options"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A delivery form's boxes",
@@ -318,6 +526,100 @@
       }
     ],
     "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and saving it loses the live updates. Read it each time you need it.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "`FeatureService` is a singleton, created once. It asks for `IOptionsMonitor<FeatureOptions>`, also a singleton — safe to inject. Say config has `Enabled: [\"search\"]`.",
+          "state": [
+            [
+              "CurrentValue.Enabled",
+              "[ \"search\" ]"
+            ],
+            [
+              "Listeners",
+              "(none)"
+            ],
+            [
+              "Console",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`OnChange` registers a callback to run whenever the options are reloaded. It doesn't run now.",
+          "state": [
+            [
+              "CurrentValue.Enabled",
+              "[ \"search\" ]"
+            ],
+            [
+              "Listeners",
+              "1 (prints \"Features changed\")"
+            ],
+            [
+              "Console",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "A request calls `IsEnabled(\"reviews\")`. `CurrentValue.Enabled` doesn't contain it → **false**.",
+          "state": [
+            [
+              "CurrentValue.Enabled",
+              "[ \"search\" ]"
+            ],
+            [
+              "Listeners",
+              "1 (prints \"Features changed\")"
+            ],
+            [
+              "Console",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Someone edits `appsettings.json` to `[\"search\", \"reviews\"]`. The file is reloaded, the monitor rebuilds the options and calls the listener.",
+          "state": [
+            [
+              "CurrentValue.Enabled",
+              "[ \"search\", \"reviews\" ]"
+            ],
+            [
+              "Listeners",
+              "1 (prints \"Features changed\")"
+            ],
+            [
+              "Console",
+              "Features changed"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The next `IsEnabled(\"reviews\")` reads `CurrentValue` again and gets **true** — no restart. An `IOptions<T>` here would still say false, because it reads the value only once.",
+          "state": [
+            [
+              "CurrentValue.Enabled",
+              "[ \"search\", \"reviews\" ]"
+            ],
+            [
+              "Listeners",
+              "1 (prints \"Features changed\")"
+            ],
+            [
+              "Console",
+              "Features changed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A café's chalkboard",
@@ -425,6 +727,164 @@
         "why": "The problem shows up immediately during deployment instead of later, when some user happens to hit that code."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "The rules live on the class: `ApiUrl` must be present and a valid URL; `TimeoutSeconds` must be 1–120. Picture a **Production** server where someone forgot the `Payments__ApiUrl` variable.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "(not bound yet)"
+            ],
+            [
+              "Checks",
+              "(registered, not run)"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`AddOptions<PaymentOptions>()` starts a builder chain. Each call below adds a step; **none runs yet**.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "(not bound yet)"
+            ],
+            [
+              "Checks",
+              "(registered, not run)"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`ValidateOnStart()` means: build and validate these options **when the host starts**, not when some request first uses them. `app.Run()` begins startup, which triggers it.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "(binding…)"
+            ],
+            [
+              "Checks",
+              "(about to run)"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`Bind` copies the `Payments` section in. Only `appsettings.json` has it, so `ApiUrl` is the **sandbox** URL and `TimeoutSeconds` is 10.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "ApiUrl=https://sandbox.pay.example, Timeout=10"
+            ],
+            [
+              "Checks",
+              "(about to run)"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`ValidateDataAnnotations()` checks the attributes: the URL is present and well formed ✓, 10 is within 1–120 ✓.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "ApiUrl=https://sandbox.pay.example, Timeout=10"
+            ],
+            [
+              "Checks",
+              "annotations ✓"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The custom rule: `!ApiUrl.Contains(\"sandbox\")` is false, and `IsDevelopment()` is false in Production, so the whole condition is **false** → validation fails with the message on line 11.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "ApiUrl=https://sandbox.pay.example, Timeout=10"
+            ],
+            [
+              "Checks",
+              "annotations ✓, sandbox rule ✗"
+            ],
+            [
+              "App",
+              "starting"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "An `OptionsValidationException` (\"Sandbox URL is not allowed outside Development\") is thrown and the app **refuses to start**. The mistake shows up at deploy time, not when a customer pays.",
+          "state": [
+            [
+              "Environment",
+              "Production"
+            ],
+            [
+              "Bound values",
+              "ApiUrl=https://sandbox.pay.example, Timeout=10"
+            ],
+            [
+              "Checks",
+              "annotations ✓, sandbox rule ✗"
+            ],
+            [
+              "App",
+              "crashed at startup"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A pre-flight checklist",

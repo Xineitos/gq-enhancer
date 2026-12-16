@@ -90,6 +90,120 @@
         "why": "Settings decide both how the next row is chosen and when it updates: each iteration, each occurrence or once."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Example data file `users.dat` has rows user01/pass01, user02/pass02, user03/pass03, set to **unique, update each iteration**. Vuser 1, iteration 1 starts building a POST to `/login`.",
+          "state": [
+            [
+              "Vuser / iteration",
+              "Vuser 1 / iter 1"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "{Password}",
+              "pass01"
+            ],
+            [
+              "Request body",
+              "(building)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`ITEMDATA` starts the list of form fields to send.",
+          "state": [
+            [
+              "Vuser / iteration",
+              "Vuser 1 / iter 1"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "{Password}",
+              "pass01"
+            ],
+            [
+              "Request body",
+              "(building)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`\"Value={Username}\"` is not sent literally: LoadRunner **substitutes the parameter's current value**, so the field is `user=user01`.",
+          "state": [
+            [
+              "Vuser / iteration",
+              "Vuser 1 / iter 1"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "{Password}",
+              "pass01"
+            ],
+            [
+              "Request body",
+              "user=user01"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Same for `{Password}`: the field becomes `pass=pass01`, taken from the **same row** as the username.",
+          "state": [
+            [
+              "Vuser / iteration",
+              "Vuser 1 / iter 1"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "{Password}",
+              "pass01"
+            ],
+            [
+              "Request body",
+              "user=user01&pass=pass01"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`LAST` ends the arguments and the request is sent. Another Vuser running at the same time gets **its own unique row** — e.g. user02/pass02 — so no two Vusers log in as the same account.",
+          "state": [
+            [
+              "Vuser / iteration",
+              "Vuser 2 / iter 1"
+            ],
+            [
+              "{Username}",
+              "user02"
+            ],
+            [
+              "{Password}",
+              "pass02"
+            ],
+            [
+              "Request body",
+              "user=user02&pass=pass02"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Hotel room keys",
@@ -202,6 +316,82 @@
       }
     ],
     "watchOut": "Correlation functions are registered before the request, not after — they watch the response that comes next.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`web_reg_save_param_ex` **doesn't search anything yet** — it *registers* a capture for the **next** request's response, to be saved in `{CsrfToken}`.",
+          "state": [
+            [
+              "Registered capture",
+              "CsrfToken (waiting)"
+            ],
+            [
+              "{CsrfToken}",
+              "—"
+            ],
+            [
+              "Sent with login",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The value is whatever sits between the **left boundary** `name=\"csrf\" value=\"` and the **right boundary** `\"`, searched in the response **body** only.",
+          "state": [
+            [
+              "Registered capture",
+              "CsrfToken (waiting)"
+            ],
+            [
+              "{CsrfToken}",
+              "—"
+            ],
+            [
+              "Sent with login",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`web_url` GETs the login page. Say the HTML contains `<input name=\"csrf\" value=\"9f3a7c\">`: the text between the boundaries, **`9f3a7c`**, is saved. A new token each run.",
+          "state": [
+            [
+              "Registered capture",
+              "used up"
+            ],
+            [
+              "{CsrfToken}",
+              "9f3a7c"
+            ],
+            [
+              "Sent with login",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The login POST sends `csrf={CsrfToken}`, which is replaced by **`9f3a7c`** — the token the server just issued, not the stale one from recording. The server accepts the login.",
+          "state": [
+            [
+              "Registered capture",
+              "used up"
+            ],
+            [
+              "{CsrfToken}",
+              "9f3a7c"
+            ],
+            [
+              "Sent with login",
+              "csrf=9f3a7c"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A cloakroom ticket",
@@ -308,6 +498,64 @@
         "why": "If you can't keep think time out, exclude it in Analysis so the response times aren't inflated."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`lr_start_transaction(\"02_Search\")` **starts the timer** for this business step. Say the clock reads 0.00 s.",
+          "state": [
+            [
+              "Transaction",
+              "02_Search"
+            ],
+            [
+              "Timer",
+              "running (0.00 s)"
+            ],
+            [
+              "Status",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The search request is sent and VuGen waits for the full response. Say it takes **1.2 s**. There's no think time in here, so only the real server time is measured.",
+          "state": [
+            [
+              "Transaction",
+              "02_Search"
+            ],
+            [
+              "Timer",
+              "running (1.20 s)"
+            ],
+            [
+              "Status",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`lr_end_transaction(..., LR_AUTO)` **stops the timer** at 1.2 s. `LR_AUTO` sets the status from what happened: the request succeeded, so it's recorded as **Pass**. The name must match the start exactly.",
+          "state": [
+            [
+              "Transaction",
+              "02_Search"
+            ],
+            [
+              "Timer",
+              "stopped at 1.20 s"
+            ],
+            [
+              "Status",
+              "Pass (LR_AUTO)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Timing a pit stop",
@@ -515,6 +763,98 @@
         "why": "`lr_output_message` and `lr_log_message` write messages to help you debug a script."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`web_reg_find` **registers** a text check for the next response: look for `Welcome back`. Because of `SaveCount`, it won't fail the step — it saves the **number of matches** in `{WelcomeCount}`.",
+          "state": [
+            [
+              "Check registered",
+              "\"Welcome back\""
+            ],
+            [
+              "{WelcomeCount}",
+              "—"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The login request runs. Suppose the server returns **HTTP 200** with an error page saying *Invalid session* — no `Welcome back`. The count saved is `0`.",
+          "state": [
+            [
+              "Check registered",
+              "used up"
+            ],
+            [
+              "{WelcomeCount}",
+              "0"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`lr_eval_string(\"{WelcomeCount}\")` gives the **string** `\"0\"`, and `atoi` turns it into the int `0`. `0 == 0` is true…",
+          "state": [
+            [
+              "Check registered",
+              "used up"
+            ],
+            [
+              "{WelcomeCount}",
+              "0"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "Log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "…so `lr_error_message` writes **`Login failed for user01`** to the log as an error (`%s` replaced by the username). On a good login the count would be 1 or more and nothing is logged.",
+          "state": [
+            [
+              "Check registered",
+              "used up"
+            ],
+            [
+              "{WelcomeCount}",
+              "0"
+            ],
+            [
+              "{Username}",
+              "user01"
+            ],
+            [
+              "Log",
+              "Error: Login failed for user01"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "An empty plate",

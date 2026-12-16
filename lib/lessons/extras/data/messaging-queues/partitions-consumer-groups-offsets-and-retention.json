@@ -90,6 +90,118 @@
         "why": "For records without a key, Kafka chooses the partition."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The topic `orders` has three partitions, each a separate ordered log. Orders are dealt out in turn here to keep it simple.",
+          "state": [
+            [
+              "Partition 0",
+              "(empty)"
+            ],
+            [
+              "Partition 1",
+              "(empty)"
+            ],
+            [
+              "Partition 2",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Order 1001 goes to partition 0, where it gets offset 0.",
+          "state": [
+            [
+              "Partition 0",
+              "1001"
+            ],
+            [
+              "Partition 1",
+              "(empty)"
+            ],
+            [
+              "Partition 2",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Order 1002 goes to partition 1, and…",
+          "state": [
+            [
+              "Partition 0",
+              "1001"
+            ],
+            [
+              "Partition 1",
+              "1002"
+            ],
+            [
+              "Partition 2",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "…order 1003 to partition 2. Each partition can sit on a different broker and be read by a different consumer **at the same time**.",
+          "state": [
+            [
+              "Partition 0",
+              "1001"
+            ],
+            [
+              "Partition 1",
+              "1002"
+            ],
+            [
+              "Partition 2",
+              "1003"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The round starts again: 1004 to partition 0, then 1005 to partition 1 (line 9) and 1006 to partition 2 (line 13).",
+          "state": [
+            [
+              "Partition 0",
+              "1001, 1004"
+            ],
+            [
+              "Partition 1",
+              "1002, 1005"
+            ],
+            [
+              "Partition 2",
+              "1003, 1006"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Within partition 0, 1001 is always read before 1004. But nothing says 1003 is read before 1004: ordering holds **per partition**, not across the topic. A key (e.g. customer id) keeps related orders in one partition.",
+          "state": [
+            [
+              "Partition 0",
+              "1001, 1004"
+            ],
+            [
+              "Partition 1",
+              "1002, 1005"
+            ],
+            [
+              "Partition 2",
+              "1003, 1006"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "An encyclopedia over several shelves",
@@ -298,6 +410,100 @@
         "why": "A consumer group shares one topic's partitions among its consumers, so the work is split."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The topic `orders` has 3 partitions, which caps how many consumers in one group can work at once.",
+          "state": [
+            [
+              "Consumer 1",
+              "-"
+            ],
+            [
+              "Consumer 2",
+              "-"
+            ],
+            [
+              "Consumer 3",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Three instances of the same app start with `group.id = order-processors`. Kafka sees one group with three members and runs a **rebalance** to share out the partitions.",
+          "state": [
+            [
+              "Consumer 1",
+              "joining"
+            ],
+            [
+              "Consumer 2",
+              "joining"
+            ],
+            [
+              "Consumer 3",
+              "joining"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Each consumer is assigned exactly one partition, so each order is processed by **one** member of the group, and the three work in parallel.",
+          "state": [
+            [
+              "Consumer 1",
+              "Partition 0"
+            ],
+            [
+              "Consumer 2",
+              "Partition 1"
+            ],
+            [
+              "Consumer 3",
+              "Partition 2"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "If Consumer 3 crashes, a rebalance hands Partition 2 to one of the others, say Consumer 1, which now reads two partitions. A 4th consumer would sit **idle** as a standby.",
+          "state": [
+            [
+              "Consumer 1",
+              "Partitions 0, 2"
+            ],
+            [
+              "Consumer 2",
+              "Partition 1"
+            ],
+            [
+              "Consumer 3",
+              "(crashed)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A second group, e.g. `analytics`, reading `orders` gets its **own** assignment and positions. Both groups see every order; neither affects the other.",
+          "state": [
+            [
+              "Consumer 1",
+              "Partitions 0, 2"
+            ],
+            [
+              "Consumer 2",
+              "Partition 1"
+            ],
+            [
+              "Consumer 3",
+              "(crashed)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Covering a sick cashier",
@@ -406,6 +612,100 @@
       }
     ],
     "watchOut": "Committing an offset before processing finishes can lose that record if the consumer crashes in between.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Partition 0 holds four records at offsets 0–3. A new consumer group with `auto.offset.reset=earliest` has no committed offset, so it starts at offset 0 and processes **Order 1001**.",
+          "state": [
+            [
+              "Processing",
+              "offset 0 (1001)"
+            ],
+            [
+              "Committed offset",
+              "(none)"
+            ],
+            [
+              "Lag",
+              "4 (nothing committed)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "It processes offset 1 (Order 1004) and commits offset **2**: the committed offset is the next record to read, the last processed plus 1.",
+          "state": [
+            [
+              "Processing",
+              "offset 1 (1004)"
+            ],
+            [
+              "Committed offset",
+              "2"
+            ],
+            [
+              "Lag",
+              "2"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "It processes offset 2 (Order 1007) but **crashes before committing**. Kafka still has 2 as the group's committed offset.",
+          "state": [
+            [
+              "Processing",
+              "offset 2 (1007), crashed"
+            ],
+            [
+              "Committed offset",
+              "2"
+            ],
+            [
+              "Lag",
+              "2"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "On restart it resumes from the committed offset 2, so Order 1007 is processed **again**, a duplicate. This is why consumers should handle repeats safely.",
+          "state": [
+            [
+              "Processing",
+              "offset 2 (1007) again"
+            ],
+            [
+              "Committed offset",
+              "2"
+            ],
+            [
+              "Lag",
+              "2"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "It processes offset 3 (Order 1010) and commits 4. The log-end offset is 4, so lag = 4 − 4 = **0**. The records stay in the partition until retention removes them.",
+          "state": [
+            [
+              "Processing",
+              "offset 3 (1010)"
+            ],
+            [
+              "Committed offset",
+              "4"
+            ],
+            [
+              "Lag",
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ticking off a to-do item",

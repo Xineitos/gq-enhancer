@@ -95,6 +95,100 @@
         "why": "The lesson suggests flattening snowflakes in Power Query before the data reaches the model."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "`FactSales` sits in the middle with one key column per dimension. Sample: 6 sales, S1–S6. With no slicers set, every visual sees all 6.",
+          "state": [
+            [
+              "Filters",
+              "(none)"
+            ],
+            [
+              "FactSales rows",
+              "S1, S2, S3, S4, S5, S6"
+            ],
+            [
+              "Customer slicer shows",
+              "Ana, Ben, Cy"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "A slicer sets `DimDate` Year = 2026. The filter flows **down** the one-to-many line into `FactSales`, leaving only the 2026 sales.",
+          "state": [
+            [
+              "Filters",
+              "Year = 2026"
+            ],
+            [
+              "FactSales rows",
+              "S2, S3, S4, S5"
+            ],
+            [
+              "Customer slicer shows",
+              "Ana, Ben, Cy"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Picking Product = Mug in `DimProduct` flows into `FactSales` the same way. Both filters apply together, so only 2026 Mug sales remain.",
+          "state": [
+            [
+              "Filters",
+              "Year = 2026, Product = Mug"
+            ],
+            [
+              "FactSales rows",
+              "S2, S4"
+            ],
+            [
+              "Customer slicer shows",
+              "Ana, Ben, Cy"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The filters **don't flow back out** of `FactSales` into `DimCustomer` (single direction). A customer slicer still lists Ana, Ben and Cy, even though Cy bought no mugs in 2026.",
+          "state": [
+            [
+              "Filters",
+              "Year = 2026, Product = Mug"
+            ],
+            [
+              "FactSales rows",
+              "S2, S4"
+            ],
+            [
+              "Customer slicer shows",
+              "Ana, Ben, Cy (unfiltered)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Store = York on `DimStore` filters the fact table as well. S2 and S4 were both sold in York, so they stay. Every path is just **dimension → fact**: short and unambiguous.",
+          "state": [
+            [
+              "Filters",
+              "Year = 2026, Product = Mug, Store = York"
+            ],
+            [
+              "FactSales rows",
+              "S2, S4"
+            ],
+            [
+              "Customer slicer shows",
+              "Ana, Ben, Cy (unfiltered)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The till roll and shelf labels",
@@ -311,6 +405,100 @@
         "why": "It counts unique customer keys. CROSSFILTER lets the sales filter reach DimCustomer, so only buyers remain."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Example: a card visual with the slicer Product = Mug. Mug sales are S1 (Ana), S2 (Ben) and S4 (Ana), and the model has 3 customers: Ana, Ben, Cy.",
+          "state": [
+            [
+              "Relationship",
+              "single (Customer → Fact)"
+            ],
+            [
+              "Customers visible",
+              "Ana, Ben, Cy"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Without the `CROSSFILTER` line, the product filter reaches `FactSales` but **can't flow back** to `DimCustomer`. `DISTINCTCOUNT` would count all 3 customers, which is wrong.",
+          "state": [
+            [
+              "Relationship",
+              "single (Customer → Fact)"
+            ],
+            [
+              "Customers visible",
+              "Ana, Ben, Cy"
+            ],
+            [
+              "Result",
+              "3 (wrong)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`CALCULATE` applies its modifiers first. `CROSSFILTER(…, BOTH)` makes the Fact–Customer relationship **bi-directional for this calculation only**. The model and other visuals are unchanged.",
+          "state": [
+            [
+              "Relationship",
+              "BOTH (this measure only)"
+            ],
+            [
+              "Customers visible",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The filter now flows **Product → FactSales → DimCustomer**. The Mug sales S1, S2 and S4 belong to Ana and Ben, so only those 2 customers stay visible.",
+          "state": [
+            [
+              "Relationship",
+              "BOTH (this measure only)"
+            ],
+            [
+              "Customers visible",
+              "Ana, Ben"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`DISTINCTCOUNT(DimCustomer[CustomerKey])` counts the visible customers: **2** customers bought Mug. When the measure finishes, the relationship is single-direction again.",
+          "state": [
+            [
+              "Relationship",
+              "single (restored)"
+            ],
+            [
+              "Customers visible",
+              "Ana, Ben"
+            ],
+            [
+              "Result",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A one-way street",
@@ -422,6 +610,98 @@
         "why": "`USERELATIONSHIP(FactSales[ShipDateKey], DimDate[DateKey])` makes the ship-date link active for that measure."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Sample sales: S1 ordered 2026-12-30, shipped 2027-01-02, 100. S2 ordered 12-15, shipped 12-17, 50. S3 ordered 2027-01-03, shipped 01-05, 70. Plain `SUM` uses the **active** OrderDate relationship: Dec 2026 = 100 + 50 = 150.",
+          "state": [
+            [
+              "Active relationship",
+              "OrderDateKey (solid line)"
+            ],
+            [
+              "Visual cell",
+              "Dec 2026"
+            ],
+            [
+              "Rows counted",
+              "S1, S2"
+            ],
+            [
+              "Result",
+              "150 (by order date)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "In `Sales by Ship Date`, `CALCULATE` first applies `USERELATIONSHIP`. The dotted ShipDateKey line becomes active for this calculation and OrderDateKey is **switched off**, so only one path is used.",
+          "state": [
+            [
+              "Active relationship",
+              "ShipDateKey (this measure only)"
+            ],
+            [
+              "Visual cell",
+              "Dec 2026"
+            ],
+            [
+              "Rows counted",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Now `SUM(FactSales[Amount])` sees the sales **shipped** in Dec 2026. S1 shipped in January, so only S2 counts: **50**.",
+          "state": [
+            [
+              "Active relationship",
+              "ShipDateKey (this measure only)"
+            ],
+            [
+              "Visual cell",
+              "Dec 2026"
+            ],
+            [
+              "Rows counted",
+              "S2"
+            ],
+            [
+              "Result",
+              "50"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "In the Jan 2027 cell, S1 (shipped 01-02) and S3 (shipped 01-05) count: 100 + 70 = **170**. By order date, January would show only 70.",
+          "state": [
+            [
+              "Active relationship",
+              "ShipDateKey (this measure only)"
+            ],
+            [
+              "Visual cell",
+              "Jan 2027"
+            ],
+            [
+              "Rows counted",
+              "S1, S3"
+            ],
+            [
+              "Result",
+              "170"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The front door and side door",

@@ -96,6 +96,100 @@
       }
     ],
     "watchOut": "Adding a constructor with arguments removes Java's free empty one — keep an explicit no-argument constructor, or loading fails at runtime.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup, JPA (Hibernate) finds `@Entity` on `Customer` and maps the class to a table. `@Table(name = \"customers\")` names the table; without it, the table would default to the entity name, `Customer`.",
+          "state": [
+            [
+              "Phase",
+              "startup: mapping"
+            ],
+            [
+              "Table",
+              "customers"
+            ],
+            [
+              "Columns mapped",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`@Id` marks `id` as the **primary key**. `@GeneratedValue(IDENTITY)` (line 5) means Java leaves it `null` and the **database** assigns it (an auto-increment column) on insert.",
+          "state": [
+            [
+              "Phase",
+              "startup: mapping"
+            ],
+            [
+              "Table",
+              "customers"
+            ],
+            [
+              "Columns mapped",
+              "id (PK, DB-generated)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`@Column(nullable = false)` makes `name` a **NOT NULL** column (enforced if Hibernate generates the schema). `city` and `active` need no annotation: every field is a column by default.",
+          "state": [
+            [
+              "Phase",
+              "startup: mapping"
+            ],
+            [
+              "Table",
+              "customers"
+            ],
+            [
+              "Columns mapped",
+              "id, name (NOT NULL), city, active"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Later, a query loads the row `(1, 'Ana', 'Lisbon', true)`. JPA first calls this **no-arg constructor** to get an empty `Customer` — it can be `protected`, so your own code can't misuse it.",
+          "state": [
+            [
+              "Phase",
+              "loading row id=1"
+            ],
+            [
+              "Table",
+              "customers"
+            ],
+            [
+              "Columns mapped",
+              "object: id=null, name=null, city=null, active=false"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Then JPA **fills in the fields** from the row's columns. Without the no-arg constructor, this load would fail at runtime.",
+          "state": [
+            [
+              "Phase",
+              "loading row id=1"
+            ],
+            [
+              "Table",
+              "customers"
+            ],
+            [
+              "Columns mapped",
+              "object: id=1, name=Ana, city=Lisbon, active=true"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The library catalogue card",
@@ -207,6 +301,120 @@
         "why": "`existsById` returns `true` or `false`. `count()` counts every row, and `findAll()` loads them all."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "You write only this interface — no class, no annotation. At startup Spring Boot sees it extends `JpaRepository<Customer, Long>` and **generates an implementation**, registered as a bean you can inject as `repo`.",
+          "state": [
+            [
+              "Call",
+              "(startup)"
+            ],
+            [
+              "SQL sent",
+              "(none)"
+            ],
+            [
+              "customers table",
+              "(empty)"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`save` gets a new Customer whose `id` is `null`, so it's treated as **new** and inserted. The database generates id `1`, and the returned object `c` has `id` = 1.",
+          "state": [
+            [
+              "Call",
+              "save(Ana, Lisbon)"
+            ],
+            [
+              "SQL sent",
+              "INSERT INTO customers …"
+            ],
+            [
+              "customers table",
+              "1 Ana Lisbon"
+            ],
+            [
+              "Result",
+              "c (id = 1)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`findById(1)` looks up the primary key. It returns an **Optional** — here `Optional[Customer 1]`; for an id that doesn't exist it would be `Optional.empty`, not `null`.",
+          "state": [
+            [
+              "Call",
+              "findById(1)"
+            ],
+            [
+              "SQL sent",
+              "SELECT … WHERE id = 1"
+            ],
+            [
+              "customers table",
+              "1 Ana Lisbon"
+            ],
+            [
+              "Result",
+              "Optional[Customer 1]"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`count()` runs a count query; `total` is `1`.",
+          "state": [
+            [
+              "Call",
+              "count()"
+            ],
+            [
+              "SQL sent",
+              "SELECT count(*) FROM customers"
+            ],
+            [
+              "customers table",
+              "1 Ana Lisbon"
+            ],
+            [
+              "Result",
+              "total = 1"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`PageRequest.of(0, 20, Sort.by(\"name\"))` asks for **page 0** (the first), **20 rows**, ordered by name. Spring adds ORDER BY and a row limit, plus a count query so the `Page` knows the total.",
+          "state": [
+            [
+              "Call",
+              "findAll(page 0, size 20)"
+            ],
+            [
+              "SQL sent",
+              "SELECT … ORDER BY name LIMIT 20 OFFSET 0 (+ count)"
+            ],
+            [
+              "customers table",
+              "1 Ana Lisbon"
+            ],
+            [
+              "Result",
+              "Page: 1 item, 1 page in total"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The library desk",
@@ -314,6 +522,136 @@
       }
     ],
     "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts. That's annoying, but better than failing when a user first runs that search.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring **parses every method name** into a query. Imagine the table holds: Ana (Lisbon, active), Bruno (Porto, active), Carla (Lisbon, inactive). Results below use that data.",
+          "state": [
+            [
+              "Method",
+              "(startup: parsing names)"
+            ],
+            [
+              "Generated WHERE",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`findBy` + property `City` → `WHERE c.city = ?`. `findByCity(\"Lisbon\")` returns Ana and Carla.",
+          "state": [
+            [
+              "Method",
+              "findByCity(\"Lisbon\")"
+            ],
+            [
+              "Generated WHERE",
+              "city = 'Lisbon'"
+            ],
+            [
+              "Result",
+              "[Ana, Carla]"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`And` joins two conditions; `ActiveTrue` needs **no parameter** — it means `active = true`. Lisbon + active leaves only Ana.",
+          "state": [
+            [
+              "Method",
+              "findByCityAndActiveTrue(\"Lisbon\")"
+            ],
+            [
+              "Generated WHERE",
+              "city = 'Lisbon' AND active = true"
+            ],
+            [
+              "Result",
+              "[Ana]"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Containing` wraps the value in `%…%` (a LIKE), and `IgnoreCase` compares upper-cased. `findByNameContainingIgnoreCase(\"AR\")` matches Carla.",
+          "state": [
+            [
+              "Method",
+              "findByNameContainingIgnoreCase(\"AR\")"
+            ],
+            [
+              "Generated WHERE",
+              "UPPER(name) LIKE '%AR%'"
+            ],
+            [
+              "Result",
+              "[Carla]"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`First` limits to **one row**; `OrderByIdDesc` sorts by id, highest first. So it returns the newest customer, Carla (id 3), wrapped in an Optional.",
+          "state": [
+            [
+              "Method",
+              "findFirstByOrderByIdDesc()"
+            ],
+            [
+              "Generated WHERE",
+              "(none) ORDER BY id DESC, limit 1"
+            ],
+            [
+              "Result",
+              "Optional[Carla]"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`countBy` returns a **number** instead of entities. `ActiveFalse` → `active = false`: just Carla, so `1`.",
+          "state": [
+            [
+              "Method",
+              "countByActiveFalse()"
+            ],
+            [
+              "Generated WHERE",
+              "active = false"
+            ],
+            [
+              "Result",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`existsBy` returns a **boolean**: is there at least one row with that name? `existsByName(\"Bruno\")` → `true`. A misspelt property (say `existsByNmae`) would have failed at startup.",
+          "state": [
+            [
+              "Method",
+              "existsByName(\"Bruno\")"
+            ],
+            [
+              "Generated WHERE",
+              "name = 'Bruno'"
+            ],
+            [
+              "Result",
+              "true"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Asking in a sentence",
@@ -415,6 +753,136 @@
       }
     ],
     "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring assumes every query only reads.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "This is **JPQL**: it names the **entity** `Customer` and its fields (`c.city`), not the table. Data again: Ana (Lisbon, active), Bruno (Porto, active), Carla (Lisbon, inactive).",
+          "state": [
+            [
+              "Query type",
+              "JPQL (entities)"
+            ],
+            [
+              "Parameter :city",
+              "—"
+            ],
+            [
+              "Rows affected/returned",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`activeIn(\"Lisbon\")`: `@Param(\"city\")` binds the argument to `:city`. The value is **sent separately** from the query text, so input can't inject SQL. Returns Ana.",
+          "state": [
+            [
+              "Query type",
+              "JPQL (entities)"
+            ],
+            [
+              "Parameter :city",
+              "Lisbon"
+            ],
+            [
+              "Rows affected/returned",
+              "[Ana]"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`nativeQuery = true` sends **raw SQL**, so here you use the **table** name `customers`. Spring maps each returned row to a `Customer`.",
+          "state": [
+            [
+              "Query type",
+              "native SQL (tables)"
+            ],
+            [
+              "Parameter :city",
+              "—"
+            ],
+            [
+              "Rows affected/returned",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`nativeByCity(\"Lisbon\")` returns both Lisbon rows, active or not.",
+          "state": [
+            [
+              "Query type",
+              "native SQL (tables)"
+            ],
+            [
+              "Parameter :city",
+              "Lisbon"
+            ],
+            [
+              "Rows affected/returned",
+              "[Ana, Carla]"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "An **UPDATE** in JPQL. On its own Spring would try to run it as a read and fail.",
+          "state": [
+            [
+              "Query type",
+              "JPQL UPDATE"
+            ],
+            [
+              "Parameter :city",
+              "—"
+            ],
+            [
+              "Rows affected/returned",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`@Modifying` tells Spring it's a **write**, so it calls `executeUpdate()`. `@Transactional` (line 8) opens the transaction JPA needs for any write.",
+          "state": [
+            [
+              "Query type",
+              "JPQL UPDATE"
+            ],
+            [
+              "Parameter :city",
+              "—"
+            ],
+            [
+              "Rows affected/returned",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`deactivateCity(\"Lisbon\")` sets `active = false` for Ana and Carla. The `int` returned is the **number of rows updated**: `2` (Carla was already inactive but still matched).",
+          "state": [
+            [
+              "Query type",
+              "JPQL UPDATE"
+            ],
+            [
+              "Parameter :city",
+              "Lisbon"
+            ],
+            [
+              "Rows affected/returned",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A handwritten slip",
@@ -522,6 +990,82 @@
       }
     ],
     "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000 — each extra query is another round trip to the database.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Say there are 100 orders. The trap first: plain `findAll()` loads the orders in **1 query**, with each lazy `customer` left unloaded.",
+          "state": [
+            [
+              "Approach",
+              "findAll() + lazy customer"
+            ],
+            [
+              "Queries so far",
+              "1"
+            ],
+            [
+              "o.customer",
+              "not loaded (lazy proxy)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Looping and calling `order.getCustomer().getName()` fires **one extra query per order**: 1 + 100 = **101 round trips**. That's the N+1 problem.",
+          "state": [
+            [
+              "Approach",
+              "findAll() + lazy customer"
+            ],
+            [
+              "Queries so far",
+              "101"
+            ],
+            [
+              "o.customer",
+              "loaded one by one"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "The fix: `JOIN FETCH o.customer` tells JPA to load each order **and its customer in the same SQL**, using a join.",
+          "state": [
+            [
+              "Approach",
+              "JOIN FETCH"
+            ],
+            [
+              "Queries so far",
+              "0"
+            ],
+            [
+              "o.customer",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`findAllWithCustomer()` runs **one** query. Every `Order` comes back with its `customer` already filled in, so the loop triggers no extra queries — and no LazyInitializationException later.",
+          "state": [
+            [
+              "Approach",
+              "JOIN FETCH"
+            ],
+            [
+              "Queries so far",
+              "1"
+            ],
+            [
+              "o.customer",
+              "already loaded"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Phoning every guest",

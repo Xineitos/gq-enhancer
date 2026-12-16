@@ -102,6 +102,186 @@
       }
     ],
     "watchOut": "An exception inside an `async void` method can't be caught by the caller and can crash the whole app.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "A request calls `GetOrderAsync(7)`. Code in an async method runs **synchronously on the caller's thread** until the first `await` that has to wait.",
+          "state": [
+            [
+              "Thread",
+              "pool thread #4 (running)"
+            ],
+            [
+              "Waiting on",
+              "(nothing)"
+            ],
+            [
+              "order",
+              "(not set)"
+            ],
+            [
+              "Caller holds",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`FindAsync(7)` sends the query to the database. The result isn't back, so `await` **pauses the method** and returns an unfinished `Task<Order>` to the caller. Thread #4 goes back to the pool to serve other requests.",
+          "state": [
+            [
+              "Thread",
+              "#4 released to the pool"
+            ],
+            [
+              "Waiting on",
+              "database query"
+            ],
+            [
+              "order",
+              "(not set)"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> (running)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The database answers. The rest of the method (the **continuation**) is scheduled on a pool thread — maybe a different one, #9. `order` gets the row for order 7.",
+          "state": [
+            [
+              "Thread",
+              "pool thread #9 (running)"
+            ],
+            [
+              "Waiting on",
+              "(nothing)"
+            ],
+            [
+              "order",
+              "Order 7 (CustomerId 12)"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> (running)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`order` isn't null, so no exception. (If it were, the exception would be **stored in the Task** and rethrown wherever the caller `await`s it.)",
+          "state": [
+            [
+              "Thread",
+              "pool thread #9 (running)"
+            ],
+            [
+              "Waiting on",
+              "(nothing)"
+            ],
+            [
+              "order",
+              "Order 7 (CustomerId 12)"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> (running)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`GetCustomerAsync(12)` calls the CRM over HTTP. Another `await` that has to wait: the thread is freed again until the reply comes.",
+          "state": [
+            [
+              "Thread",
+              "#9 released to the pool"
+            ],
+            [
+              "Waiting on",
+              "CRM HTTP call"
+            ],
+            [
+              "order",
+              "Order 7 (CustomerId 12)"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> (running)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The CRM replies; the method resumes on some pool thread and sets `order.Customer`.",
+          "state": [
+            [
+              "Thread",
+              "pool thread #3 (running)"
+            ],
+            [
+              "Waiting on",
+              "(nothing)"
+            ],
+            [
+              "order",
+              "Order 7 + Customer 12"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> (running)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`return order` doesn't return to anyone directly — it **completes the Task** with that value, and the caller's `await` resumes with the order.",
+          "state": [
+            [
+              "Thread",
+              "pool thread #3 (finishing)"
+            ],
+            [
+              "Waiting on",
+              "(nothing)"
+            ],
+            [
+              "order",
+              "Order 7 + Customer 12"
+            ],
+            [
+              "Caller holds",
+              "Task<Order> ✓ completed"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`async void` returns **no Task**, so there's nothing for the caller to await and nowhere to store an exception. It's allowed only for event handlers like this one, whose signature must return `void`.",
+          "state": [
+            [
+              "Thread",
+              "(UI thread for a click)"
+            ],
+            [
+              "Waiting on",
+              "(n/a)"
+            ],
+            [
+              "order",
+              "(n/a)"
+            ],
+            [
+              "Caller holds",
+              "nothing — void"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Doing laundry while cooking",
@@ -214,6 +394,136 @@
       }
     ],
     "watchOut": "Putting `await` on each call as you start it makes them run one after another again.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Sequential version. `GetUserAsync` starts, and `await` waits for it before moving on.",
+          "state": [
+            [
+              "Running",
+              "user"
+            ],
+            [
+              "Done",
+              "(none)"
+            ],
+            [
+              "Elapsed",
+              "0 → 100 ms"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Only now does `GetOrdersAsync` even **start**. Another 100 ms of waiting.",
+          "state": [
+            [
+              "Running",
+              "orders"
+            ],
+            [
+              "Done",
+              "user"
+            ],
+            [
+              "Elapsed",
+              "100 → 200 ms"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "And prefs starts last. Three independent calls, one after another: about **300 ms** in total.",
+          "state": [
+            [
+              "Running",
+              "prefs"
+            ],
+            [
+              "Done",
+              "user, orders"
+            ],
+            [
+              "Elapsed",
+              "200 → 300 ms"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Concurrent version, clock reset to 0. Calling `GetUserAsync` **without await** starts the call and hands back its Task straight away.",
+          "state": [
+            [
+              "Running",
+              "user"
+            ],
+            [
+              "Done",
+              "(none)"
+            ],
+            [
+              "Elapsed",
+              "0 ms"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Lines 8 and 9 start orders and prefs the same way, a moment later. All **three are in flight at once**.",
+          "state": [
+            [
+              "Running",
+              "user, orders, prefs"
+            ],
+            [
+              "Done",
+              "(none)"
+            ],
+            [
+              "Elapsed",
+              "≈0 ms"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`Task.WhenAll` gives one Task that completes when **all three** have. They overlap, so it's done after the slowest one: about **100 ms**.",
+          "state": [
+            [
+              "Running",
+              "(none)"
+            ],
+            [
+              "Done",
+              "user, orders, prefs"
+            ],
+            [
+              "Elapsed",
+              "≈100 ms"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`userTask.Result` would normally block, but the task has **already completed**, so it just reads the value. (`await userTask` works too and is the usual style.)",
+          "state": [
+            [
+              "Running",
+              "(none)"
+            ],
+            [
+              "Done",
+              "user, orders, prefs"
+            ],
+            [
+              "Elapsed",
+              "≈100 ms"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ordering food and drink",
@@ -321,6 +631,164 @@
       }
     ],
     "watchOut": "Accepting a token but not passing it to the async calls inside means nothing actually stops.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 12,
+          "text": "Execution starts here. A `CancellationTokenSource` with a 30-second timer: when it fires, `cts.Token` becomes **cancelled**. `using var` disposes it (and its timer) at the end of the scope.",
+          "state": [
+            [
+              "Token",
+              "not cancelled"
+            ],
+            [
+              "Clock",
+              "0 s"
+            ],
+            [
+              "rows",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`BuildReportAsync(2026, cts.Token)` is called and the token is passed in as `ct`.",
+          "state": [
+            [
+              "Token",
+              "not cancelled"
+            ],
+            [
+              "Clock",
+              "0 s"
+            ],
+            [
+              "rows",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The query for 2026 is sent with `ToListAsync(ct)` — the token is **passed down**, so the database driver can abort the query itself if the token fires. It returns, say, 50,000 rows after 4 s.",
+          "state": [
+            [
+              "Token",
+              "not cancelled"
+            ],
+            [
+              "Clock",
+              "4 s"
+            ],
+            [
+              "rows",
+              "50,000 sales"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Each loop pass first calls `ThrowIfCancellationRequested()`. The token isn't cancelled, so it does nothing…",
+          "state": [
+            [
+              "Token",
+              "not cancelled"
+            ],
+            [
+              "Clock",
+              "4 s"
+            ],
+            [
+              "rows",
+              "50,000 sales"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "…and `Aggregate(row)` processes the row. Suppose this work is slow and the loop is still going when the clock passes 30 s.",
+          "state": [
+            [
+              "Token",
+              "not cancelled"
+            ],
+            [
+              "Clock",
+              "→ 30 s"
+            ],
+            [
+              "rows",
+              "50,000 sales"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The timer fires and the token flips to cancelled. On the next pass, `ThrowIfCancellationRequested()` throws **`OperationCanceledException`**, ending the loop early.",
+          "state": [
+            [
+              "Token",
+              "CANCELLED"
+            ],
+            [
+              "Clock",
+              "30 s"
+            ],
+            [
+              "rows",
+              "50,000 sales"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`Finish()` never runs. The exception comes out of the `await` on line 13, where the caller can catch `OperationCanceledException` as an **expected** stop, not log it as an error.",
+          "state": [
+            [
+              "Token",
+              "CANCELLED"
+            ],
+            [
+              "Clock",
+              "30 s"
+            ],
+            [
+              "rows",
+              "50,000 sales"
+            ],
+            [
+              "Result",
+              "OperationCanceledException"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Walking out of a restaurant",
@@ -428,6 +896,100 @@
       }
     ],
     "watchOut": "One blocking `.Result` deep in a chain of calls can freeze a desktop app or an old (classic) ASP.NET site.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Old-style code calls the sync `GetOrder(7)`. It calls `GetOrderAsync(7)`, which runs until its first `await` and returns an **unfinished Task**.",
+          "state": [
+            [
+              "Calling thread",
+              "running GetOrder"
+            ],
+            [
+              "Task",
+              "running (DB query)"
+            ],
+            [
+              "Sync context",
+              "UI / classic ASP.NET"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`.Result` **blocks** the calling thread: it sits doing nothing until the task finishes.",
+          "state": [
+            [
+              "Calling thread",
+              "BLOCKED on .Result"
+            ],
+            [
+              "Task",
+              "running (DB query)"
+            ],
+            [
+              "Sync context",
+              "UI / classic ASP.NET"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The query returns. The `await` inside `GetOrderAsync` captured the sync context, so its continuation must run **on that same thread** — the one that is blocked. Thread waits for task, task waits for thread: **deadlock**.",
+          "state": [
+            [
+              "Calling thread",
+              "BLOCKED on .Result"
+            ],
+            [
+              "Task",
+              "waiting for the blocked thread"
+            ],
+            [
+              "Sync context",
+              "UI / classic ASP.NET"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "In ASP.NET Core there's no sync context, so the continuation runs on another pool thread and it doesn't deadlock — but a thread sat idle the whole time. Under load, those idle threads **starve the pool**.",
+          "state": [
+            [
+              "Calling thread",
+              "blocked, then freed"
+            ],
+            [
+              "Task",
+              "completed on another pool thread"
+            ],
+            [
+              "Sync context",
+              "none (ASP.NET Core)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The fix: make the caller async and `await`. While the query runs, the thread is **released**, and the method resumes when the result is ready. (Callers of this method must await it too — \"async all the way\".)",
+          "state": [
+            [
+              "Calling thread",
+              "released while waiting"
+            ],
+            [
+              "Task",
+              "completed → order returned"
+            ],
+            [
+              "Sync context",
+              "any"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "After you, no after you",
@@ -534,6 +1096,100 @@
       }
     ],
     "watchOut": "Code after `ConfigureAwait(false)` may run on a background thread, and updating a UI control from there throws an error.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Imagine a WPF app calls this library method from the **UI thread**, which has a synchronization context.",
+          "state": [
+            [
+              "Current thread",
+              "UI thread"
+            ],
+            [
+              "Resume on",
+              "(n/a)"
+            ],
+            [
+              "response",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`GetAsync(url)` starts the HTTP call. `.ConfigureAwait(false)` tells the await **not to capture** the UI context, so the UI thread is free while waiting.",
+          "state": [
+            [
+              "Current thread",
+              "UI thread (released)"
+            ],
+            [
+              "Resume on",
+              "any pool thread"
+            ],
+            [
+              "response",
+              "(waiting)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The response arrives. The method continues on a **thread-pool thread** instead of queueing back to the busy UI thread. `response` is set.",
+          "state": [
+            [
+              "Current thread",
+              "pool thread #7"
+            ],
+            [
+              "Resume on",
+              "any pool thread"
+            ],
+            [
+              "response",
+              "200 OK, headers read"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Reading the body is awaited the same way, so the method stays off the UI thread. The string completes the returned Task.",
+          "state": [
+            [
+              "Current thread",
+              "pool thread #7 (or another)"
+            ],
+            [
+              "Resume on",
+              "any pool thread"
+            ],
+            [
+              "response",
+              "body read as string"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Bonus: if a caller **blocks** with `.Result` on the UI thread, the library's continuations don't need that thread, so they can finish and **no deadlock** happens. That's why library code uses `ConfigureAwait(false)`.",
+          "state": [
+            [
+              "Current thread",
+              "pool thread"
+            ],
+            [
+              "Resume on",
+              "any pool thread"
+            ],
+            [
+              "response",
+              "body read as string"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Leave it at any door",
@@ -636,6 +1292,64 @@
       }
     ],
     "watchOut": "The compiler warns (CS4014) when an async call isn't awaited. Don't ignore that warning.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`SaveAuditAsync(entry)` starts and returns a Task, but nobody keeps or awaits it. The next line of the caller runs **immediately**.",
+          "state": [
+            [
+              "Audit task",
+              "running, unobserved"
+            ],
+            [
+              "Caller",
+              "already moved on"
+            ],
+            [
+              "If it fails",
+              "exception lost"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Suppose the database write throws. The exception is stored in the Task that no one looks at, so it **vanishes silently**; the request may even finish before the save does.",
+          "state": [
+            [
+              "Audit task",
+              "Faulted (unobserved)"
+            ],
+            [
+              "Caller",
+              "never knows"
+            ],
+            [
+              "If it fails",
+              "exception lost"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "With `await`, the caller waits for the save to finish, and if it throws, the exception is **rethrown right here**, where it can be caught or logged.",
+          "state": [
+            [
+              "Audit task",
+              "awaited"
+            ],
+            [
+              "Caller",
+              "waits, then continues"
+            ],
+            [
+              "If it fails",
+              "exception rethrown here"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A letter with no return address",

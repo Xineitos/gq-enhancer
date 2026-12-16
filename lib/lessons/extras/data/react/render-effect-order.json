@@ -130,6 +130,134 @@
       }
     ],
     "watchOut": "Never count on a render running exactly once. Anything that must happen once belongs in an effect.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "React starts the **render phase** for `Component`: it simply calls the function.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "count",
+              "-"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The log runs as part of the function body — synchronously, during render.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "count",
+              "-"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "render phase"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`useState(0)` returns the current state: 0 on this first render.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "render phase"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The return value only **describes** the UI: an object meaning \"a div containing 0\". No DOM has been touched yet.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "render phase"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Now the **commit phase**: React takes that description and creates the real `<div>0</div>` in the page.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "DOM",
+              "<div>0</div>"
+            ]
+          ],
+          "output": [
+            "render phase"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "If `setCount(1)` is called later, React renders again: the **whole body runs again**, so the log prints a second time, then the commit changes the text to 1.",
+          "state": [
+            [
+              "Phase",
+              "render → commit"
+            ],
+            [
+              "count",
+              "1"
+            ],
+            [
+              "DOM",
+              "<div>1</div>"
+            ]
+          ],
+          "output": [
+            "render phase",
+            "render phase"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A drawing that orders bricks",
@@ -272,6 +400,172 @@
       }
     ],
     "watchOut": "Mount effects don't run top-down. A child's effect fires before its parent's, so the parent's effect can't prepare things for the child.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Mount. React renders `Parent`. `useEffect` only **registers** the effect — it doesn't run yet.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "Effects waiting",
+              "parent"
+            ],
+            [
+              "Mounted",
+              "(none yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Parent` returns `<Child />`, so React renders `Child` next.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "Effects waiting",
+              "parent"
+            ],
+            [
+              "Mounted",
+              "(none yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`Child` registers its effect too.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "Effects waiting",
+              "parent, child"
+            ],
+            [
+              "Mounted",
+              "(none yet)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Rendering is done. React **commits** both components to the DOM; then the browser paints. Still no effect has run.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "Effects waiting",
+              "parent, child"
+            ],
+            [
+              "Mounted",
+              "Parent, Child"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Effects run **child first**: React finishes the deepest component before its parent, so the child's effect fires first.",
+          "state": [
+            [
+              "Phase",
+              "effects"
+            ],
+            [
+              "Effects waiting",
+              "parent"
+            ],
+            [
+              "Mounted",
+              "Parent, Child"
+            ]
+          ],
+          "output": [
+            "child effect"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Then the parent's effect. Each effect's returned cleanup is saved for later.",
+          "state": [
+            [
+              "Phase",
+              "effects"
+            ],
+            [
+              "Effects waiting",
+              "(none)"
+            ],
+            [
+              "Mounted",
+              "Parent, Child"
+            ]
+          ],
+          "output": [
+            "child effect",
+            "parent effect"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Later the whole tree is removed. On unmount the order flips: React walks down from the top, so the **parent's cleanup** runs first…",
+          "state": [
+            [
+              "Phase",
+              "unmount"
+            ],
+            [
+              "Effects waiting",
+              "(none)"
+            ],
+            [
+              "Mounted",
+              "(being removed)"
+            ]
+          ],
+          "output": [
+            "child effect",
+            "parent effect",
+            "parent cleanup"
+          ]
+        },
+        {
+          "line": 12,
+          "text": "…then the child's cleanup. Both components are gone.",
+          "state": [
+            [
+              "Phase",
+              "unmount"
+            ],
+            [
+              "Effects waiting",
+              "(none)"
+            ],
+            [
+              "Mounted",
+              "(none)"
+            ]
+          ],
+          "output": [
+            "child effect",
+            "parent effect",
+            "parent cleanup",
+            "child cleanup"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Rooms signed off before the house",
@@ -417,6 +711,186 @@
         "explain": "The cleanup runs after the new render, so a ref already says 1. Reading `n` uses the value captured when that effect was created, so `cleanup: 0` pairs with `effect: 0`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Mount: `Counter` renders with `n` = 0. The effect is registered with deps `[0]`.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "n",
+              "0"
+            ],
+            [
+              "DOM",
+              "(empty)"
+            ],
+            [
+              "Saved cleanup",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "React commits the button showing 0.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "n",
+              "0"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ],
+            [
+              "Saved cleanup",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "After the commit the effect runs. There's no previous cleanup on the first mount. Its cleanup (which remembers `n` = 0) is saved.",
+          "state": [
+            [
+              "Phase",
+              "effect"
+            ],
+            [
+              "n",
+              "0"
+            ],
+            [
+              "DOM",
+              "<button>0</button>"
+            ],
+            [
+              "Saved cleanup",
+              "cleanup with n = 0"
+            ]
+          ],
+          "output": [
+            "effect: 0"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Click: `setN(0 + 1)` schedules a re-render. `Counter` renders with `n` = 1; deps went `[0]` → `[1]`, so the effect must re-run. React commits the new text.",
+          "state": [
+            [
+              "Phase",
+              "render + commit"
+            ],
+            [
+              "n",
+              "1"
+            ],
+            [
+              "DOM",
+              "<button>1</button>"
+            ],
+            [
+              "Saved cleanup",
+              "cleanup with n = 0"
+            ]
+          ],
+          "output": [
+            "effect: 0"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Before the new effect, React runs the **old cleanup**. It closed over the old render, so it prints 0, not 1.",
+          "state": [
+            [
+              "Phase",
+              "cleanup"
+            ],
+            [
+              "n",
+              "1"
+            ],
+            [
+              "DOM",
+              "<button>1</button>"
+            ],
+            [
+              "Saved cleanup",
+              "(none)"
+            ]
+          ],
+          "output": [
+            "effect: 0",
+            "cleanup: 0"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Now the new effect runs with `n` = 1, and its own cleanup (n = 1) is saved.",
+          "state": [
+            [
+              "Phase",
+              "effect"
+            ],
+            [
+              "n",
+              "1"
+            ],
+            [
+              "DOM",
+              "<button>1</button>"
+            ],
+            [
+              "Saved cleanup",
+              "cleanup with n = 1"
+            ]
+          ],
+          "output": [
+            "effect: 0",
+            "cleanup: 0",
+            "effect: 1"
+          ]
+        },
+        {
+          "line": 14,
+          "text": "The second click repeats the pattern: render 2, commit, cleanup from the previous render (1), new effect (2).",
+          "state": [
+            [
+              "Phase",
+              "cleanup → effect"
+            ],
+            [
+              "n",
+              "2"
+            ],
+            [
+              "DOM",
+              "<button>2</button>"
+            ],
+            [
+              "Saved cleanup",
+              "cleanup with n = 2"
+            ]
+          ],
+          "output": [
+            "effect: 0",
+            "cleanup: 0",
+            "effect: 1",
+            "cleanup: 1",
+            "effect: 2"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Changing the specials board",
@@ -555,6 +1029,154 @@
       }
     ],
     "watchOut": "Slow work in `useLayoutEffect` holds up the whole screen update. Keep it to quick measurements and small adjustments.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "`useEffect` version. First render: `pos` is `{ top: 0, left: 0 }`, so the tooltip is placed at the top-left corner.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "pos",
+              "{ top: 0, left: 0 }"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "React commits the DOM. On mount, the browser usually **paints now**, before `useEffect` runs — the tooltip is visible at 0,0.",
+          "state": [
+            [
+              "Phase",
+              "commit → paint"
+            ],
+            [
+              "pos",
+              "{ top: 0, left: 0 }"
+            ],
+            [
+              "On screen",
+              "tooltip at 0,0"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The effect runs after paint and measures the anchor: say its bottom is 120 and left is 40.",
+          "state": [
+            [
+              "Phase",
+              "effect"
+            ],
+            [
+              "pos",
+              "{ top: 0, left: 0 }"
+            ],
+            [
+              "On screen",
+              "tooltip at 0,0"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`setPos` triggers a second render and commit, then another paint. The tooltip **jumps** from 0,0 to 120,40 — the flicker.",
+          "state": [
+            [
+              "Phase",
+              "re-render → paint"
+            ],
+            [
+              "pos",
+              "{ top: 120, left: 40 }"
+            ],
+            [
+              "On screen",
+              "0,0 then 120,40 (flicker)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "`useLayoutEffect` version. Same first render with `pos` at 0,0.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "pos",
+              "{ top: 0, left: 0 }"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "React commits the DOM, then runs the layout effect **immediately, before the browser can paint**.",
+          "state": [
+            [
+              "Phase",
+              "commit → layout effect"
+            ],
+            [
+              "pos",
+              "{ top: 0, left: 0 }"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 18,
+          "text": "It measures (120, 40) and calls `setPos`. React re-renders and commits **synchronously**, still before paint.",
+          "state": [
+            [
+              "Phase",
+              "re-render (sync)"
+            ],
+            [
+              "pos",
+              "{ top: 120, left: 40 }"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 25,
+          "text": "Only now does the browser paint — and the first thing the user sees is already the right position. No flicker.",
+          "state": [
+            [
+              "Phase",
+              "paint"
+            ],
+            [
+              "pos",
+              "{ top: 120, left: 40 }"
+            ],
+            [
+              "On screen",
+              "tooltip at 120,40"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A name tag cut to fit",

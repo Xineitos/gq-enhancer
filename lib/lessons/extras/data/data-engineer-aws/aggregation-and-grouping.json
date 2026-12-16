@@ -96,6 +96,94 @@
       }
     ],
     "watchOut": "`COUNT(customer_id)` and `COUNT(*)` give different answers whenever some `customer_id` values are `NULL`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 6,
+          "text": "**FROM** first. Say `orders` has four rows: #1 customer A, 100, discount 10 · #2 A, 50, NULL · #3 B, 30, NULL · #4 C, 20, discount 5. No WHERE or GROUP BY, so all four rows form **one group**.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`COUNT(*)` counts **rows**, whatever they contain: 4.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "total_rows 4"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`COUNT(discount)` counts only **non-NULL** values. #2 and #3 are NULL, so it's 2.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "4 · rows_with_discount 2"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`COUNT(DISTINCT customer_id)` collapses A, A, B, C to the unique set {A, B, C}: 3.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "4 · 2 · unique_customers 3"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`SUM(amount)` adds 100 + 50 + 30 + 20 = 200.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "4 · 2 · 3 · revenue 200"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`AVG(amount)` is 200 / 4 = 50. The whole table has been **collapsed into one result row**.",
+          "state": [
+            [
+              "Rows in the group",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result so far",
+              "4 · 2 · 3 · 200 · avg_order 50"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Totting up the bake sale",
@@ -197,6 +285,80 @@
         "why": "`GROUP BY` collapses rows into one result row per distinct combination of the grouping columns, usually with aggregates worked out per group. It is not a sort."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "**FROM** reads `orders`. Say: #1 EU Dec 1, 100 · #2 EU Dec 1, 50 · #3 US Dec 1, 300 · #4 EU Dec 2, 80.",
+          "state": [
+            [
+              "Rows / groups",
+              "#1, #2, #3, #4"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**GROUP BY region, order_date** puts rows with the same pair together: (EU, Dec 1) = #1, #2 · (US, Dec 1) = #3 · (EU, Dec 2) = #4. Three groups.",
+          "state": [
+            [
+              "Rows / groups",
+              "EU·Dec1 {#1,#2}, US·Dec1 {#3}, EU·Dec2 {#4}"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "**SELECT** makes one row per group. `region` and `order_date` are grouping columns, so they have one value per group; `SUM` and `COUNT` summarise the rows inside.",
+          "state": [
+            [
+              "Rows / groups",
+              "EU·Dec1 {#1,#2}, US·Dec1 {#3}, EU·Dec2 {#4}"
+            ],
+            [
+              "Result",
+              "EU Dec1 150 2 · US Dec1 300 1 · EU Dec2 80 1"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "**ORDER BY** sorts by date, then highest revenue within a date. Dec 1: US 300 before EU 150; then Dec 2. `revenue` is a SELECT alias, which ORDER BY can use because it runs later.",
+          "state": [
+            [
+              "Rows / groups",
+              "3 groups"
+            ],
+            [
+              "Result",
+              "US Dec1 300 · EU Dec1 150 · EU Dec2 80"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Why the commented query fails: grouping by `region` alone puts #1, #2 and #4 in one EU group. Those rows can have different `customer_name`s, so there's **no single value** to show — standard SQL rejects it.",
+          "state": [
+            [
+              "Rows / groups",
+              "EU {#1,#2,#4}, US {#3}"
+            ],
+            [
+              "Result",
+              "error: customer_name"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sorting coins into piles",
@@ -299,6 +461,100 @@
       }
     ],
     "watchOut": "A condition about single rows, like `status = 'PAID'`, belongs in `WHERE`, even though `HAVING` would accept it.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "**FROM** reads `orders`. Say customer 1 has 2 November orders and 7 December orders (700 in total), and customer 2 has 3 December orders.",
+          "state": [
+            [
+              "Rows",
+              "cust 1: 9 · cust 2: 3"
+            ],
+            [
+              "Groups",
+              "(not yet)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**WHERE** filters single rows **before** grouping. Customer 1's two November orders are dropped.",
+          "state": [
+            [
+              "Rows",
+              "cust 1: 7 · cust 2: 3"
+            ],
+            [
+              "Groups",
+              "(not yet)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "**GROUP BY customer_id** makes two groups from the remaining rows.",
+          "state": [
+            [
+              "Rows",
+              "cust 1: 7 · cust 2: 3"
+            ],
+            [
+              "Groups",
+              "1 → 7 rows, 2 → 3 rows"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**HAVING** filters **whole groups** using the aggregate: customer 1's `COUNT(*)` is 7 > 5 → kept. Customer 2's is 3 → dropped. WHERE couldn't do this — the counts didn't exist yet.",
+          "state": [
+            [
+              "Rows",
+              "cust 1: 7 · cust 2: 3"
+            ],
+            [
+              "Groups",
+              "1 → 7 rows"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "**SELECT** runs on the surviving group: one row with `customer_id` 1, `order_count` 7, `spent` 700.",
+          "state": [
+            [
+              "Rows",
+              "cust 1: 7 · cust 2: 3"
+            ],
+            [
+              "Groups",
+              "1 → 7 rows"
+            ],
+            [
+              "Result",
+              "1 · 7 · 700"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Café loyalty stamps",
@@ -395,6 +651,136 @@
         "why": "`PARTITION BY` splits the rows into separate windows per customer, so numbering starts again at 1 for each one. No rows are removed or collapsed."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 5,
+          "text": "Inner query first. Say `orders` is: customer A Dec 1, customer A Dec 9, customer B Dec 5.",
+          "state": [
+            [
+              "Rows",
+              "A Dec1, A Dec9, B Dec5"
+            ],
+            [
+              "Window result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`PARTITION BY customer_id` splits rows into windows per customer; `ORDER BY order_date DESC` puts the newest first; `ROW_NUMBER` numbers them 1, 2, … **Every row is kept**.",
+          "state": [
+            [
+              "Rows",
+              "A Dec1, A Dec9, B Dec5"
+            ],
+            [
+              "Window result",
+              "A Dec9 rn 1 · A Dec1 rn 2 · B Dec5 rn 1"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The outer query filters the derived table `t` with `rn = 1`, leaving each customer's latest order. This has to be outside: WHERE runs **before** window functions are computed.",
+          "state": [
+            [
+              "Rows",
+              "A Dec1, A Dec9, B Dec5"
+            ],
+            [
+              "Window result",
+              "A Dec9 · B Dec5"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Second query reads `daily_sales`. Say: Dec 1 → 100, Dec 2 → 150, Dec 3 → 120.",
+          "state": [
+            [
+              "Rows",
+              "Dec1 100, Dec2 150, Dec3 120"
+            ],
+            [
+              "Window result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`SUM(...) OVER (ORDER BY order_date)` adds up every row **from the first up to the current one**: 100, then 100 + 150 = 250, then 250 + 120 = 370.",
+          "state": [
+            [
+              "Rows",
+              "Dec1 100, Dec2 150, Dec3 120"
+            ],
+            [
+              "Window result",
+              "running 100, 250, 370"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`LAG` reads the previous row's value. Dec 1 has no previous row, so LAG is NULL and the change is **NULL**; Dec 2: 150 − 100 = 50; Dec 3: 120 − 150 = −30.",
+          "state": [
+            [
+              "Rows",
+              "Dec1 100, Dec2 150, Dec3 120"
+            ],
+            [
+              "Window result",
+              "running 100, 250, 370 · change NULL, 50, −30"
+            ]
+          ]
+        },
+        {
+          "line": 20,
+          "text": "Third query reads `product_sales`. Say region EU has P1 500, P2 400, P3 400, P4 300, P5 200.",
+          "state": [
+            [
+              "Rows",
+              "P1 500, P2 400, P3 400, P4 300, P5 200"
+            ],
+            [
+              "Window result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 19,
+          "text": "`DENSE_RANK` within EU, highest revenue first: P1 1, P2 and P3 **tie** at 2, P4 3 (no gap), P5 4.",
+          "state": [
+            [
+              "Rows",
+              "P1 500, P2 400, P3 400, P4 300, P5 200"
+            ],
+            [
+              "Window result",
+              "P1 1 · P2 2 · P3 2 · P4 3 · P5 4"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "`rnk <= 3` keeps P1–P4: **four** products, because of the tie. With RANK, P4 would be 4 and only three would remain; with ROW_NUMBER, exactly three.",
+          "state": [
+            [
+              "Rows",
+              "P1 500, P2 400, P3 400, P4 300, P5 200"
+            ],
+            [
+              "Window result",
+              "P1, P2, P3, P4"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Each driver's fastest lap",

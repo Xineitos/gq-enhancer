@@ -96,6 +96,120 @@
       }
     ],
     "watchOut": "Use `@NotBlank` for required text — `@NotNull` happily accepts an empty name like `\"\"`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The annotations are **only rules** attached to the record's fields; nothing checks them until a validator runs (next concept). Imagine one runs on: name `\"  \"`, email `\"ana.x.com\"`, password `\"short\"`, age `16`.",
+          "state": [
+            [
+              "Field checked",
+              "—"
+            ],
+            [
+              "Value",
+              "—"
+            ],
+            [
+              "Rule",
+              "—"
+            ],
+            [
+              "Violations so far",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`@NotBlank` rejects null, `\"\"` **and** whitespace-only strings. `\"  \"` is only spaces → violation. (`@NotNull` would have let it through.)",
+          "state": [
+            [
+              "Field checked",
+              "name"
+            ],
+            [
+              "Value",
+              "\"  \""
+            ],
+            [
+              "Rule",
+              "@NotBlank"
+            ],
+            [
+              "Violations so far",
+              "name"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`email` has two rules. It isn't blank, so `@NotBlank` passes, but `\"ana.x.com\"` has no `@`, so `@Email` fails.",
+          "state": [
+            [
+              "Field checked",
+              "email"
+            ],
+            [
+              "Value",
+              "\"ana.x.com\""
+            ],
+            [
+              "Rule",
+              "@NotBlank ✓, @Email ✗"
+            ],
+            [
+              "Violations so far",
+              "name, email"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`@Size(min = 8, max = 64)` checks a String's **length**. `\"short\"` has 5 characters, below 8 → violation.",
+          "state": [
+            [
+              "Field checked",
+              "password"
+            ],
+            [
+              "Value",
+              "\"short\" (5 chars)"
+            ],
+            [
+              "Rule",
+              "@Size(8–64)"
+            ],
+            [
+              "Violations so far",
+              "name, email, password"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`@Min(18)` / `@Max(120)` check a **numeric value**. 16 < 18 → violation. All four violations are collected together, not just the first one.",
+          "state": [
+            [
+              "Field checked",
+              "age"
+            ],
+            [
+              "Value",
+              "16"
+            ],
+            [
+              "Rule",
+              "@Min(18) ✗, @Max(120) ✓"
+            ],
+            [
+              "Violations so far",
+              "name, email, password, age"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The party sign-up sheet",
@@ -208,6 +322,120 @@
       }
     ],
     "watchOut": "Leave out the `@Valid` in `List<@Valid OrderLine>` and each line's own rules are silently skipped.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "A request `POST /users` arrives with JSON `{\"name\":\"\",\"email\":\"ana@x.com\",\"password\":\"longenough1\",\"age\":30}`. It matches this handler.",
+          "state": [
+            [
+              "Request",
+              "POST /users"
+            ],
+            [
+              "Validation",
+              "—"
+            ],
+            [
+              "Handler ran?",
+              "no"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`@RequestBody` turns the JSON into a `SignUpRequest`. Because of `@Valid`, Spring **validates it before calling the method**: `name` is `\"\"`, which breaks `@NotBlank`.",
+          "state": [
+            [
+              "Request",
+              "POST /users"
+            ],
+            [
+              "Validation",
+              "failed: name must not be blank"
+            ],
+            [
+              "Handler ran?",
+              "no"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Spring throws `MethodArgumentNotValidException`, so this line **never runs** and nothing is registered. The client gets **400 Bad Request**.",
+          "state": [
+            [
+              "Request",
+              "POST /users"
+            ],
+            [
+              "Validation",
+              "failed: name must not be blank"
+            ],
+            [
+              "Handler ran?",
+              "no"
+            ],
+            [
+              "Response",
+              "400 Bad Request"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The client fixes the name to `\"Ana\"` and retries. Validation passes, so now the method body runs: the user is registered and returned with **200 OK**.",
+          "state": [
+            [
+              "Request",
+              "POST /users (fixed)"
+            ],
+            [
+              "Validation",
+              "passed"
+            ],
+            [
+              "Handler ran?",
+              "yes"
+            ],
+            [
+              "Response",
+              "200 OK + user JSON"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "For an `OrderRequest` body under `@Valid`: `@NotEmpty` rejects a null or empty `lines` list, and `@Valid` on the element type **cascades** into each `OrderLine` so its own constraints are checked too.",
+          "state": [
+            [
+              "Request",
+              "body with OrderRequest"
+            ],
+            [
+              "Validation",
+              "list not empty + each line"
+            ],
+            [
+              "Handler ran?",
+              "—"
+            ],
+            [
+              "Response",
+              "—"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The doorman",
@@ -310,6 +538,120 @@
       }
     ],
     "watchOut": "Don't mix the two styles — adding `@Validated` to the class switches the controller back to the older style, and its 500.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "At startup, `@Validated` on the class makes Spring wrap the controller in a **validation proxy** that checks method parameters.",
+          "state": [
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "pageSize",
+              "—"
+            ],
+            [
+              "Check",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Request: `GET /products?pageSize=500`. It matches `@GetMapping(\"/products\")` (line 5).",
+          "state": [
+            [
+              "Request",
+              "GET /products?pageSize=500"
+            ],
+            [
+              "pageSize",
+              "—"
+            ],
+            [
+              "Check",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`@RequestParam` converts `\"500\"` to the int 500. Before `list` runs, the proxy checks `@Min(1)` (passes) and `@Max(100)` — **500 > 100 fails**.",
+          "state": [
+            [
+              "Request",
+              "GET /products?pageSize=500"
+            ],
+            [
+              "pageSize",
+              "500"
+            ],
+            [
+              "Check",
+              "@Min(1) ✓, @Max(100) ✗"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The proxy throws `ConstraintViolationException`, so the method body **never runs**. Unless you map that exception to 400 yourself, the client sees a **500**.",
+          "state": [
+            [
+              "Request",
+              "GET /products?pageSize=500"
+            ],
+            [
+              "pageSize",
+              "500"
+            ],
+            [
+              "Check",
+              "@Min(1) ✓, @Max(100) ✗"
+            ],
+            [
+              "Result",
+              "ConstraintViolationException → 500"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "With `?pageSize=20` instead, both checks pass and `list` runs normally.",
+          "state": [
+            [
+              "Request",
+              "GET /products?pageSize=20"
+            ],
+            [
+              "pageSize",
+              "20"
+            ],
+            [
+              "Check",
+              "@Min(1) ✓, @Max(100) ✓"
+            ],
+            [
+              "Result",
+              "list(20) runs → 200 OK"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The lift buttons",
@@ -416,6 +758,142 @@
         "why": "A rule about one field goes on that field. Class-level is for rules that compare fields."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`@Target(TYPE)` says the annotation goes on a **class** (it compares two fields, so it needs the whole object). `@Retention(RUNTIME)` (line 2) keeps it visible to the validator while the app runs.",
+          "state": [
+            [
+              "Booking",
+              "—"
+            ],
+            [
+              "Validator",
+              "—"
+            ],
+            [
+              "isValid",
+              "—"
+            ],
+            [
+              "Violation",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`@Constraint(validatedBy = DateRangeValidator.class)` links the annotation to the class that holds the logic.",
+          "state": [
+            [
+              "Booking",
+              "—"
+            ],
+            [
+              "Validator",
+              "DateRangeValidator"
+            ],
+            [
+              "isValid",
+              "—"
+            ],
+            [
+              "Violation",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Every constraint annotation must declare `message`, `groups` and `payload`. The default message is what clients see when the rule fails.",
+          "state": [
+            [
+              "Booking",
+              "—"
+            ],
+            [
+              "Validator",
+              "DateRangeValidator"
+            ],
+            [
+              "isValid",
+              "—"
+            ],
+            [
+              "Violation",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "A `Booking` marked `@ValidDateRange` is validated (say via `@Valid`), with start 2026-12-20 and end 2026-12-18. The validator calls `isValid` with that Booking.",
+          "state": [
+            [
+              "Booking",
+              "start 12-20, end 12-18"
+            ],
+            [
+              "Validator",
+              "DateRangeValidator"
+            ],
+            [
+              "isValid",
+              "running"
+            ],
+            [
+              "Violation",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Is the 18th after the 20th? No → `false`. (A null start or end would throw a NullPointerException here, so real validators usually return `true` for null and leave that to `@NotNull`.)",
+          "state": [
+            [
+              "Booking",
+              "start 12-20, end 12-18"
+            ],
+            [
+              "Validator",
+              "DateRangeValidator"
+            ],
+            [
+              "isValid",
+              "false"
+            ],
+            [
+              "Violation",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`false` produces a violation using the default message: **\"end must be after start\"**. Under `@Valid` on a request body that becomes a 400.",
+          "state": [
+            [
+              "Booking",
+              "start 12-20, end 12-18"
+            ],
+            [
+              "Validator",
+              "DateRangeValidator"
+            ],
+            [
+              "isValid",
+              "false"
+            ],
+            [
+              "Violation",
+              "end must be after start"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Type your PIN twice",

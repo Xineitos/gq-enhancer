@@ -96,6 +96,186 @@
       }
     ],
     "watchOut": "`@Transactional` on a `private` method does nothing — Spring's wrapper can't reach it, so no transaction starts and nothing warns you.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "A controller calls `transfer(1, 2, 100)`. The call goes through Spring's **proxy**, which sees `@Transactional` (line 3) and **starts a transaction** before the method body runs. Account 1 has 500, account 2 has 200.",
+          "state": [
+            [
+              "Transaction",
+              "open"
+            ],
+            [
+              "Account 1 (from)",
+              "500 (in DB)"
+            ],
+            [
+              "Account 2 (to)",
+              "200 (in DB)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`findById(1)` loads account 1 **inside** the transaction; it becomes a managed entity JPA keeps watching. `orElseThrow()` would throw if it didn't exist.",
+          "state": [
+            [
+              "Transaction",
+              "open"
+            ],
+            [
+              "Account 1 (from)",
+              "500 (loaded)"
+            ],
+            [
+              "Account 2 (to)",
+              "200 (in DB)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Account 2 is loaded the same way.",
+          "state": [
+            [
+              "Transaction",
+              "open"
+            ],
+            [
+              "Account 1 (from)",
+              "500 (loaded)"
+            ],
+            [
+              "Account 2 (to)",
+              "200 (loaded)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`debit(100)` changes the object in memory: 500 → 400. No SQL yet — JPA will write the change when the transaction commits.",
+          "state": [
+            [
+              "Transaction",
+              "open"
+            ],
+            [
+              "Account 1 (from)",
+              "400 (pending)"
+            ],
+            [
+              "Account 2 (to)",
+              "200 (loaded)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`credit(100)` changes account 2: 200 → 300.",
+          "state": [
+            [
+              "Transaction",
+              "open"
+            ],
+            [
+              "Account 1 (from)",
+              "400 (pending)"
+            ],
+            [
+              "Account 2 (to)",
+              "300 (pending)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The method returns normally, so the proxy **commits**: JPA flushes both UPDATEs and the database saves them **together**. Had `credit` thrown a RuntimeException, the proxy would **roll back** and both balances would stay 500 / 200.",
+          "state": [
+            [
+              "Transaction",
+              "committed"
+            ],
+            [
+              "Account 1 (from)",
+              "400 (saved)"
+            ],
+            [
+              "Account 2 (to)",
+              "300 (saved)"
+            ],
+            [
+              "Outcome",
+              "both changes saved"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Later, `get(1)` is called. `readOnly = true` (line 11) still opens a transaction, but tells Hibernate **no writes** are expected, so it skips checking loaded entities for changes.",
+          "state": [
+            [
+              "Transaction",
+              "open (read-only)"
+            ],
+            [
+              "Account 1 (from)",
+              "400 (in DB)"
+            ],
+            [
+              "Account 2 (to)",
+              "300 (in DB)"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Account 1 is loaded and returned; the read-only transaction ends.",
+          "state": [
+            [
+              "Transaction",
+              "closed"
+            ],
+            [
+              "Account 1 (from)",
+              "400 (in DB)"
+            ],
+            [
+              "Account 2 (to)",
+              "300 (in DB)"
+            ],
+            [
+              "Outcome",
+              "returns account 1 (400)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The voucher at checkout",
@@ -198,6 +378,120 @@
       }
     ],
     "watchOut": "A `try`/`catch` that swallows the exception inside a `@Transactional` method quietly commits the half-finished work.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`importFile()` is called through the proxy, and a transaction starts. Imagine the body saves rows one by one.",
+          "state": [
+            [
+              "Method",
+              "importFile()"
+            ],
+            [
+              "Rows saved so far",
+              "0"
+            ],
+            [
+              "Exception",
+              "—"
+            ],
+            [
+              "Transaction",
+              "open"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "50 rows are saved, then reading the file fails with an `IOException` — a **checked** exception — which leaves the method.",
+          "state": [
+            [
+              "Method",
+              "importFile()"
+            ],
+            [
+              "Rows saved so far",
+              "50"
+            ],
+            [
+              "Exception",
+              "IOException (checked)"
+            ],
+            [
+              "Transaction",
+              "open"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Default rule: roll back only for **unchecked** exceptions (RuntimeException) and Errors. IOException is checked, so the proxy **commits** — the 50 half-imported rows stay.",
+          "state": [
+            [
+              "Method",
+              "importFile()"
+            ],
+            [
+              "Rows saved so far",
+              "50"
+            ],
+            [
+              "Exception",
+              "IOException (checked)"
+            ],
+            [
+              "Transaction",
+              "COMMITTED — 50 rows kept"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Same scenario with `importFileSafely()`: a transaction starts, 50 rows are saved, then an `IOException` is thrown.",
+          "state": [
+            [
+              "Method",
+              "importFileSafely()"
+            ],
+            [
+              "Rows saved so far",
+              "50"
+            ],
+            [
+              "Exception",
+              "IOException (checked)"
+            ],
+            [
+              "Transaction",
+              "open"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`rollbackFor = Exception.class` widens the rule to **every** exception, checked ones included. The proxy **rolls back**: none of the 50 rows are kept.",
+          "state": [
+            [
+              "Method",
+              "importFileSafely()"
+            ],
+            [
+              "Rows saved so far",
+              "0 (undone)"
+            ],
+            [
+              "Exception",
+              "IOException (checked)"
+            ],
+            [
+              "Transaction",
+              "ROLLED BACK"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Not home vs flat tyre",
@@ -303,6 +597,164 @@
         "why": "The current transaction is paused while the new one runs and commits or rolls back on its own."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 12,
+          "text": "`place(o)` is called through OrderService's proxy. `@Transactional` with the default **REQUIRED** finds no transaction, so it starts one: **T1**.",
+          "state": [
+            [
+              "Active transaction",
+              "T1"
+            ],
+            [
+              "T1 (order)",
+              "open"
+            ],
+            [
+              "T2 (audit)",
+              "—"
+            ],
+            [
+              "Rows in DB",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`audit.record(...)` goes through AuditService's proxy, which sees **REQUIRES_NEW**.",
+          "state": [
+            [
+              "Active transaction",
+              "T1"
+            ],
+            [
+              "T1 (order)",
+              "open"
+            ],
+            [
+              "T2 (audit)",
+              "—"
+            ],
+            [
+              "Rows in DB",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "REQUIRES_NEW **suspends T1** and starts a brand-new, independent transaction **T2**.",
+          "state": [
+            [
+              "Active transaction",
+              "T2"
+            ],
+            [
+              "T1 (order)",
+              "suspended"
+            ],
+            [
+              "T2 (audit)",
+              "open"
+            ],
+            [
+              "Rows in DB",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The audit entry `\"order attempted\"` is saved inside T2.",
+          "state": [
+            [
+              "Active transaction",
+              "T2"
+            ],
+            [
+              "T1 (order)",
+              "suspended"
+            ],
+            [
+              "T2 (audit)",
+              "open"
+            ],
+            [
+              "Rows in DB",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`record` returns normally, so the proxy **commits T2** — the audit row is now permanently in the database — and **resumes T1**.",
+          "state": [
+            [
+              "Active transaction",
+              "T1"
+            ],
+            [
+              "T1 (order)",
+              "open"
+            ],
+            [
+              "T2 (audit)",
+              "committed"
+            ],
+            [
+              "Rows in DB",
+              "audit: order attempted"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "The order is saved inside T1 — not committed yet.",
+          "state": [
+            [
+              "Active transaction",
+              "T1"
+            ],
+            [
+              "T1 (order)",
+              "open (order pending)"
+            ],
+            [
+              "T2 (audit)",
+              "committed"
+            ],
+            [
+              "Rows in DB",
+              "audit: order attempted"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "`IllegalStateException` is a RuntimeException leaving `place`, so the proxy **rolls back T1**: the order disappears. T2 already committed, so the **audit entry stays**.",
+          "state": [
+            [
+              "Active transaction",
+              "(none)"
+            ],
+            [
+              "T1 (order)",
+              "rolled back"
+            ],
+            [
+              "T2 (audit)",
+              "committed"
+            ],
+            [
+              "Rows in DB",
+              "audit: order attempted (no order)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The table's shared tab",
@@ -411,6 +863,82 @@
       }
     ],
     "watchOut": "Calling your own `@Transactional` method fails silently: no error, no warning — just no transaction, so a failure leaves half-saved data.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Because `saveReport()` has `@Transactional`, other beans that inject `ReportService` actually get a **proxy** that wraps the real object.",
+          "state": [
+            [
+              "Called via",
+              "—"
+            ],
+            [
+              "Current object",
+              "—"
+            ],
+            [
+              "Transaction",
+              "none"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A controller calls `runAll()` on the proxy. `runAll` has no `@Transactional`, so the proxy just passes the call to the **real** ReportService.",
+          "state": [
+            [
+              "Called via",
+              "proxy → runAll()"
+            ],
+            [
+              "Current object",
+              "real ReportService"
+            ],
+            [
+              "Transaction",
+              "none"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`this.saveReport()` — but `this` is the **real object**, not the proxy. The call goes straight to the method and never passes through the proxy.",
+          "state": [
+            [
+              "Called via",
+              "this (no proxy)"
+            ],
+            [
+              "Current object",
+              "real ReportService"
+            ],
+            [
+              "Transaction",
+              "none"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`saveReport` runs, but nobody read its `@Transactional` (line 7): **no transaction is started**. If it fails halfway, the earlier saves are **not rolled back** — and nothing warns you.",
+          "state": [
+            [
+              "Called via",
+              "this (no proxy)"
+            ],
+            [
+              "Current object",
+              "real ReportService"
+            ],
+            [
+              "Transaction",
+              "none (annotation ignored)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Talking across the desk",

@@ -96,6 +96,82 @@
       }
     ],
     "watchOut": "Fewer rows after an `INNER JOIN` doesn't raise an error — compare row counts before and after, or you'll never notice.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "**FROM** reads `orders` as `o`. Say: #1 customer 1, 50 · #2 customer 2, 30 · #3 customer 9, 70 (customer 9 doesn't exist).",
+          "state": [
+            [
+              "Left rows",
+              "#1 (c1), #2 (c2), #3 (c9)"
+            ],
+            [
+              "Right rows",
+              "(not yet)"
+            ],
+            [
+              "Joined rows",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`customers` (`c`) holds 1 Ana, 2 Bo, 3 Cy. **INNER JOIN** pairs each order with every customer where the ON condition is true: #1 ↔ Ana, #2 ↔ Bo.",
+          "state": [
+            [
+              "Left rows",
+              "#1 (c1), #2 (c2), #3 (c9)"
+            ],
+            [
+              "Right rows",
+              "1 Ana, 2 Bo, 3 Cy"
+            ],
+            [
+              "Joined rows",
+              "#1 Ana, #2 Bo"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "#3 finds no customer 9, so it **vanishes** from the result. Cy has no orders and vanishes too. Nothing warns you that a 70 order went missing.",
+          "state": [
+            [
+              "Left rows",
+              "#1 (c1), #2 (c2), #3 (c9)"
+            ],
+            [
+              "Right rows",
+              "1 Ana, 2 Bo, 3 Cy"
+            ],
+            [
+              "Joined rows",
+              "#1 Ana, #2 Bo"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "**SELECT** picks `order_id`, `name` and `amount` from each joined row: (1, Ana, 50) and (2, Bo, 30).",
+          "state": [
+            [
+              "Left rows",
+              "#1 (c1), #2 (c2), #3 (c9)"
+            ],
+            [
+              "Right rows",
+              "1 Ana, 2 Bo, 3 Cy"
+            ],
+            [
+              "Joined rows",
+              "1 Ana 50 · 2 Bo 30"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Labelling parcels in the post room",
@@ -197,6 +273,154 @@
         "why": "With no match in `today`, `t.id` is `NULL`, so the `CASE` returns `removed`. `COALESCE(t.id, y.id)` still shows the id from `yesterday`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Customers are 1 Ana, 2 Bo, 3 Cy; orders are #10 and #11 for customer 1, and #12 for customer 2. **FROM customers** makes customers the left table.",
+          "state": [
+            [
+              "Left rows",
+              "Ana, Bo, Cy"
+            ],
+            [
+              "Joined rows",
+              "(not yet)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "**LEFT JOIN**: Ana matches two orders, so she appears **twice**; Bo matches #12. Cy matches nothing but is **kept**, with `o.order_id` filled as NULL.",
+          "state": [
+            [
+              "Left rows",
+              "Ana, Bo, Cy"
+            ],
+            [
+              "Joined rows",
+              "Ana #10, Ana #11, Bo #12, Cy NULL"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "SELECT returns all four joined rows: (1, Ana, 10), (1, Ana, 11), (2, Bo, 12), (3, Cy, NULL).",
+          "state": [
+            [
+              "Left rows",
+              "Ana, Bo, Cy"
+            ],
+            [
+              "Joined rows",
+              "Ana #10, Ana #11, Bo #12, Cy NULL"
+            ],
+            [
+              "Result",
+              "4 rows (Cy with NULL)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The anti-join query builds the same LEFT JOIN result.",
+          "state": [
+            [
+              "Left rows",
+              "Ana, Bo, Cy"
+            ],
+            [
+              "Joined rows",
+              "Ana #10, Ana #11, Bo #12, Cy NULL"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`WHERE o.order_id IS NULL` keeps only rows where **no order matched**: Cy's. So `customer_id` 3 is the one customer who never ordered.",
+          "state": [
+            [
+              "Left rows",
+              "Ana, Bo, Cy"
+            ],
+            [
+              "Joined rows",
+              "Cy NULL"
+            ],
+            [
+              "Result",
+              "3"
+            ]
+          ]
+        },
+        {
+          "line": 18,
+          "text": "Snapshot query. `today` has ids 1, 2, 4; `yesterday` has 1, 2, 3. **FULL OUTER JOIN** keeps matches (1, 2) **and** the unmatched rows from both sides: 4 (no yesterday) and 3 (no today).",
+          "state": [
+            [
+              "Left rows",
+              "today: 1, 2, 4"
+            ],
+            [
+              "Joined rows",
+              "1↔1, 2↔2, 4↔NULL, NULL↔3"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`COALESCE(t.id, y.id)` takes whichever side isn't NULL, so every row gets an id: 1, 2, 4, 3.",
+          "state": [
+            [
+              "Left rows",
+              "today: 1, 2, 4"
+            ],
+            [
+              "Joined rows",
+              "1↔1, 2↔2, 4↔NULL, NULL↔3"
+            ],
+            [
+              "Result",
+              "ids 1, 2, 4, 3"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "CASE: id 4 has no yesterday row → `added`; id 3 has no today row → `removed` (line 15); 1 and 2 → `both`.",
+          "state": [
+            [
+              "Left rows",
+              "today: 1, 2, 4"
+            ],
+            [
+              "Joined rows",
+              "1↔1, 2↔2, 4↔NULL, NULL↔3"
+            ],
+            [
+              "Result",
+              "1 both, 2 both, 4 added, 3 removed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Who hasn't paid for the trip",
@@ -304,6 +528,94 @@
       }
     ],
     "watchOut": "In the self-join, `LEFT JOIN` keeps the top boss (who has no manager); an `INNER JOIN` would drop them.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "Say `stores` has S1 and S2, and `dim_date` has all 365 days of 2026. **CROSS JOIN** has no ON: every store is paired with every date — 2 × 365 = **730 rows**.",
+          "state": [
+            [
+              "Rows",
+              "730 (S1, S2 × 365 days)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**WHERE** keeps the 7 dates from Dec 1 to Dec 7 (BETWEEN includes both ends, and these are dates, not timestamps): 2 × 7 = 14 rows.",
+          "state": [
+            [
+              "Rows",
+              "14 (S1, S2 × Dec 1–7)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "SELECT returns `store_id` and `date` for all 14 combinations — a complete grid you can LEFT JOIN sales onto, so days with no sales show as zero rather than missing.",
+          "state": [
+            [
+              "Rows",
+              "14 (S1, S2 × Dec 1–7)"
+            ],
+            [
+              "Result",
+              "S1 Dec1 … S2 Dec7 (14)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Self-join: the same `employees` table is read twice under two aliases. Say Ann (no manager), Ben (manager Ann), Cal (manager Ben). `e` is the employee side.",
+          "state": [
+            [
+              "Rows",
+              "e: Ann, Ben, Cal"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Each `e` row looks up the row in `m` whose `employee_id` equals its `manager_id`: Ben → Ann, Cal → Ben. Ann's `manager_id` is NULL, which matches nothing, but **LEFT** JOIN keeps her.",
+          "state": [
+            [
+              "Rows",
+              "Ann↔NULL, Ben↔Ann, Cal↔Ben"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "SELECT renames the two `name` columns so they're told apart: (Ann, NULL), (Ben, Ann), (Cal, Ben).",
+          "state": [
+            [
+              "Rows",
+              "Ann↔NULL, Ben↔Ann, Cal↔Ben"
+            ],
+            [
+              "Result",
+              "Ann–NULL, Ben–Ann, Cal–Ben"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Every shirt with every tie",
@@ -411,6 +723,80 @@
       }
     ],
     "watchOut": "To filter the right table but keep left rows that had no match, put the condition in `ON`, not `WHERE`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Customers are Ana and Bo. Orders: #10 Ana PAID, #11 Ana NEW. Bo has no orders. FROM reads customers as the left table.",
+          "state": [
+            [
+              "Joined rows",
+              "(not yet)"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The LEFT JOIN matches on `customer_id` only: Ana #10 (PAID), Ana #11 (NEW), and Bo kept with NULLs — so Bo's `o.status` is **NULL**.",
+          "state": [
+            [
+              "Joined rows",
+              "Ana #10 PAID, Ana #11 NEW, Bo NULL"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "WHERE runs **after** the join. `'NEW' = 'PAID'` is false, and Bo's `NULL = 'PAID'` is unknown, so both are dropped. Bo is gone — the LEFT JOIN now behaves like an **INNER JOIN**.",
+          "state": [
+            [
+              "Joined rows",
+              "Ana #10 PAID"
+            ],
+            [
+              "Result",
+              "Ana 10"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The right version puts the status test **in ON**, so it's part of matching. Ana matches only #10. Bo still matches nothing and is kept with a NULL order.",
+          "state": [
+            [
+              "Joined rows",
+              "Ana #10 PAID, Bo NULL"
+            ],
+            [
+              "Result",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "No WHERE removes anything, so SELECT returns (Ana, 10) and (Bo, NULL): **every customer**, with their paid orders if any.",
+          "state": [
+            [
+              "Joined rows",
+              "Ana #10 PAID, Bo NULL"
+            ],
+            [
+              "Result",
+              "Ana 10, Bo NULL"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Three phone numbers, triple total",

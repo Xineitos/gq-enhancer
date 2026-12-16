@@ -101,6 +101,164 @@
       }
     ],
     "watchOut": "If a general route is added before a specific one, the general one grabs the URL first and the specific route never gets used.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "At startup, two route templates are registered: `blog` first, then `default`. Earlier routes take priority. Now follow some URLs.",
+          "state": [
+            [
+              "URL",
+              "(startup)"
+            ],
+            [
+              "blog route",
+              "registered"
+            ],
+            [
+              "default route",
+              "registered"
+            ],
+            [
+              "Action",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`/blog/2026/hello-world`: the literal `blog` matches, `2026` passes the `:int` constraint, and `slug` takes `hello-world`.",
+          "state": [
+            [
+              "URL",
+              "/blog/2026/hello-world"
+            ],
+            [
+              "blog route",
+              "year=2026, slug=hello-world ✓"
+            ],
+            [
+              "default route",
+              "(not needed)"
+            ],
+            [
+              "Action",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The template has no `{controller}` or `{action}`, so the **defaults** supply them: `BlogController.Post(2026, \"hello-world\")`.",
+          "state": [
+            [
+              "URL",
+              "/blog/2026/hello-world"
+            ],
+            [
+              "blog route",
+              "year=2026, slug=hello-world ✓"
+            ],
+            [
+              "default route",
+              "(not needed)"
+            ],
+            [
+              "Action",
+              "BlogController.Post(2026, \"hello-world\")"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`/blog/latest/news`: `latest` **fails** `{year:int}`, so the blog route doesn't match.",
+          "state": [
+            [
+              "URL",
+              "/blog/latest/news"
+            ],
+            [
+              "blog route",
+              "✗ \"latest\" is not an int"
+            ],
+            [
+              "default route",
+              "(checking)"
+            ],
+            [
+              "Action",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The default route reads it as controller `blog`, action `latest`, id `news` — so it only works if `BlogController` has a `Latest` action; otherwise **404**.",
+          "state": [
+            [
+              "URL",
+              "/blog/latest/news"
+            ],
+            [
+              "blog route",
+              "✗ \"latest\" is not an int"
+            ],
+            [
+              "default route",
+              "controller=blog, action=latest, id=news"
+            ],
+            [
+              "Action",
+              "BlogController.Latest — or 404"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`/` has no segments: both defaults apply (`Home`, `Index`) and `{id?}` is optional → `HomeController.Index()`.",
+          "state": [
+            [
+              "URL",
+              "/"
+            ],
+            [
+              "blog route",
+              "✗"
+            ],
+            [
+              "default route",
+              "controller=Home, action=Index"
+            ],
+            [
+              "Action",
+              "HomeController.Index()"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "`/Products/Details/5` fills all three segments → `ProductsController.Details(5)`; `/Products` (line 13) uses the `Index` default.",
+          "state": [
+            [
+              "URL",
+              "/Products/Details/5"
+            ],
+            [
+              "blog route",
+              "✗"
+            ],
+            [
+              "default route",
+              "controller=Products, action=Details, id=5"
+            ],
+            [
+              "Action",
+              "ProductsController.Details(5)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Reading an address",
@@ -207,6 +365,136 @@
         "why": "Attribute routing is standard for APIs, and also handy for SEO-friendly MVC URLs."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`[Route(\"products\")]` is a **prefix** for every action in this controller. No conventional template is involved.",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "Template",
+              "products/…"
+            ],
+            [
+              "Action",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`GET /products`: the prefix plus `\"\"` is exactly `products` → `Index()`.",
+          "state": [
+            [
+              "Request",
+              "GET /products"
+            ],
+            [
+              "Template",
+              "products"
+            ],
+            [
+              "Action",
+              "Index()"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`GET /products/42`: `42` passes `{id:int}` and binds to `id` → `Details(42)`.",
+          "state": [
+            [
+              "Request",
+              "GET /products/42"
+            ],
+            [
+              "Template",
+              "products/{id:int}"
+            ],
+            [
+              "Action",
+              "Details(42)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`GET /products/abc`: `abc` **fails** the `int` constraint, so this action isn't a candidate. No other template matches `products/abc` either → **404**.",
+          "state": [
+            [
+              "Request",
+              "GET /products/abc"
+            ],
+            [
+              "Template",
+              "products/{id:int} ✗"
+            ],
+            [
+              "Action",
+              "404 Not Found"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`GET /products/category/books`: the literal `category` matches and `{name}` takes `books`.",
+          "state": [
+            [
+              "Request",
+              "GET /products/category/books"
+            ],
+            [
+              "Template",
+              "products/category/{name}"
+            ],
+            [
+              "Action",
+              "(binding)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`name` = \"books\" is passed in, and the view gets the books category's products.",
+          "state": [
+            [
+              "Request",
+              "GET /products/category/books"
+            ],
+            [
+              "Template",
+              "products/category/{name}"
+            ],
+            [
+              "Action",
+              "ByCategory(\"books\")"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`POST /products` matches the URL but not the verb — `[HttpGet]` only accepts GET — so the answer is **405 Method Not Allowed**.",
+          "state": [
+            [
+              "Request",
+              "POST /products"
+            ],
+            [
+              "Template",
+              "products (GET only)"
+            ],
+            [
+              "Action",
+              "405 Method Not Allowed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A plaque on each door",
@@ -318,6 +606,136 @@
       }
     ],
     "watchOut": "Only one `[FromBody]` parameter is allowed per action — the request body can only be read once.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 10,
+          "text": "The request `GET /products/search?category=books&maxPrice=20&page=2` matches line 8's template.",
+          "state": [
+            [
+              "Request",
+              "?category=books&maxPrice=20&page=2"
+            ],
+            [
+              "filter",
+              "(not created)"
+            ],
+            [
+              "Other params",
+              "(n/a)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`[FromQuery] SearchFilter filter`: a complex type, so MVC creates a `SearchFilter` (with `Page` defaulting to 1) and fills it **property by property** from the query string.",
+          "state": [
+            [
+              "Request",
+              "?category=books&maxPrice=20&page=2"
+            ],
+            [
+              "filter",
+              "{ Category: null, MaxPrice: null, Page: 1 }"
+            ],
+            [
+              "Other params",
+              "(n/a)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`Category` looks for a key named `category` (case-insensitive) and gets \"books\".",
+          "state": [
+            [
+              "Request",
+              "?category=books&maxPrice=20&page=2"
+            ],
+            [
+              "filter",
+              "{ Category: \"books\", MaxPrice: null, Page: 1 }"
+            ],
+            [
+              "Other params",
+              "(n/a)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`maxPrice=20` is converted to `decimal?` 20, and `page=2` overwrites the default 1. (Without `page` in the URL, it would stay **1**.)",
+          "state": [
+            [
+              "Request",
+              "?category=books&maxPrice=20&page=2"
+            ],
+            [
+              "filter",
+              "{ Category: \"books\", MaxPrice: 20, Page: 2 }"
+            ],
+            [
+              "Other params",
+              "(n/a)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "A different request: `POST /products/42/reviews` with form fields `Rating=5&Text=Great` and the header `X-Request-Id: r-77`.",
+          "state": [
+            [
+              "Request",
+              "POST /products/42/reviews"
+            ],
+            [
+              "filter",
+              "(n/a)"
+            ],
+            [
+              "Other params",
+              "(binding…)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Each parameter has its own source: `id` = 42 from the **route**, `review` from the **form** fields (`Rating` 5, `Text` \"Great\")…",
+          "state": [
+            [
+              "Request",
+              "POST /products/42/reviews"
+            ],
+            [
+              "filter",
+              "(n/a)"
+            ],
+            [
+              "Other params",
+              "id=42, review={ Rating: 5, Text: \"Great\" }"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "…and `requestId` from the **header** named `X-Request-Id` → \"r-77\". Then `AddReview` runs with all three.",
+          "state": [
+            [
+              "Request",
+              "POST /products/42/reviews"
+            ],
+            [
+              "filter",
+              "(n/a)"
+            ],
+            [
+              "Other params",
+              "id=42, review={…}, requestId=\"r-77\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Checking in at a hotel",
@@ -430,6 +848,136 @@
       }
     ],
     "watchOut": "Leaving a field off the HTML form doesn't stop over-posting — attackers can build and send their own requests.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 14,
+          "text": "Request `/products/compare?ids=4,8,15`. The built-in binder for `List<int>` expects `ids=4&ids=8&ids=15`, so it can't read `4,8,15`.",
+          "state": [
+            [
+              "raw",
+              "(not read)"
+            ],
+            [
+              "ids",
+              "(not bound)"
+            ],
+            [
+              "ctx.Result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`[ModelBinder(typeof(CommaSeparatedIdsBinder))]` tells MVC to use **our** binder for this parameter instead.",
+          "state": [
+            [
+              "raw",
+              "(not read)"
+            ],
+            [
+              "ids",
+              "(not bound)"
+            ],
+            [
+              "ctx.Result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`ctx.ModelName` is \"ids\". The value provider looks it up (route, query, form) and finds `\"4,8,15\"`.",
+          "state": [
+            [
+              "raw",
+              "\"4,8,15\""
+            ],
+            [
+              "ids",
+              "(not bound)"
+            ],
+            [
+              "ctx.Result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Split(',')` gives `\"4\"`, `\"8\"`, `\"15\"`; `RemoveEmptyEntries` drops blanks from `\"4,,8\"`. A missing value becomes `\"\"` → no parts.",
+          "state": [
+            [
+              "raw",
+              "\"4,8,15\""
+            ],
+            [
+              "ids",
+              "[ \"4\", \"8\", \"15\" ]"
+            ],
+            [
+              "ctx.Result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`Select(int.Parse)` turns each into an `int` and `ToList()` builds the list. (A part like `\"x\"` would make `int.Parse` **throw** — this binder doesn't turn it into a ModelState error.)",
+          "state": [
+            [
+              "raw",
+              "\"4,8,15\""
+            ],
+            [
+              "ids",
+              "[ 4, 8, 15 ]"
+            ],
+            [
+              "ctx.Result",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`ModelBindingResult.Success(ids)` hands the list back to MVC.",
+          "state": [
+            [
+              "raw",
+              "\"4,8,15\""
+            ],
+            [
+              "ids",
+              "[ 4, 8, 15 ]"
+            ],
+            [
+              "ctx.Result",
+              "Success([ 4, 8, 15 ])"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "The binder returned a completed task (line 9 — no async work), so `Compare` now runs with `ids` = `[4, 8, 15]`.",
+          "state": [
+            [
+              "raw",
+              "\"4,8,15\""
+            ],
+            [
+              "ids",
+              "[ 4, 8, 15 ]"
+            ],
+            [
+              "ctx.Result",
+              "Success([ 4, 8, 15 ])"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A scribble in the margin",

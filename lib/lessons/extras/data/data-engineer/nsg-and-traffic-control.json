@@ -102,6 +102,186 @@
       }
     ],
     "watchOut": "Priority means \"lower number is checked first\", not \"higher number wins\" — a big number puts your rule near the back of the queue.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The first command adds a rule to NSG `nsg-data`. Before it runs, only the default rules (priority 65000+) exist, and **DenyAllInBound** would block port 1433 from outside the VNet.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "65000+ defaults only"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The rule is `allow-sql-from-ir` at **priority 100** — a low number, so it's checked early. It applies to **Inbound** traffic and its action is **Allow**.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql-from-ir → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "It only matches **TCP** coming **from** `10.0.2.0/24` — the integration runtime's subnet (10.0.2.0 to 10.0.2.255).",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql-from-ir → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "…and only **to port 1433**, SQL Server's port. All four conditions must match for the rule to apply.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql-from-ir → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The second rule, `deny-sql-all`, sits at **priority 200** — checked after 100. Its action is **Deny**.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql → 200 deny-sql → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "It matches TCP to 1433 from **any** source (`'*'`). On its own it would block everyone, including the IR subnet.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql → 200 deny-sql → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "A packet arrives from `10.0.2.15` to port 1433. Rule **100** is checked first and matches, so it's **allowed** and processing stops — rule 200 is never looked at. The reply traffic is allowed automatically (NSGs are stateful).",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql → 200 deny-sql → defaults"
+            ],
+            [
+              "Packet",
+              "10.0.2.15 → :1433 TCP"
+            ],
+            [
+              "Matched rule",
+              "100 allow-sql-from-ir"
+            ],
+            [
+              "Result",
+              "Allowed"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Another packet from `10.0.5.8` (a different subnet) to 1433. Rule 100 doesn't match (wrong source), so rule **200** is checked: it matches, and the packet is **denied** — even though the default AllowVnetInBound would have let it in.",
+          "state": [
+            [
+              "Inbound rules (order)",
+              "100 allow-sql → 200 deny-sql → defaults"
+            ],
+            [
+              "Packet",
+              "10.0.5.8 → :1433 TCP"
+            ],
+            [
+              "Matched rule",
+              "200 deny-sql-all"
+            ],
+            [
+              "Result",
+              "Denied"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The bouncer's numbered list",
@@ -224,7 +404,7 @@
       },
       {
         "title": "Open corridors inside",
-        "scenario": "In an office building the doors are locked to the street, but **any employee can walk onto any floor**. Nothing stops accounts from wandering into the server room.",
+        "scenario": "In an office building the doors are locked to the street, but **any employee can walk onto any floor**. Nothing stops the accounts team wandering into the server room.",
         "code": "# An empty NSG: only the printed defaults, read lowest number first\ndefaults_in = [(65000, \"VirtualNetwork\", \"Allow\"),\n               (65001, \"AzureLoadBalancer\", \"Allow\"),\n               (65500, \"*\", \"Deny\")]\n\ndef inbound(source):\n    for prio, src, action in defaults_in:\n        if src in (\"*\", source):\n            return f\"{action} ({prio})\"\n\nprint(\"from the street (internet):\", inbound(\"Internet\"))\nprint(\"from another floor (subnet):\", inbound(\"VirtualNetwork\"))\n# from the street (internet): Deny (65500)\n# from another floor (subnet): Allow (65000)",
         "why": "Other subnets in the VNet are other floors: AllowVnetInBound lets them in. To keep subnets apart you need your own Deny rules."
       }
@@ -314,6 +494,164 @@
         "why": "A hand-kept list goes stale. Traffic to new addresses is blocked without warning, which tags avoid."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "These are the key options of two outbound rules on a sensitive subnet's NSG (the `az network nsg rule create` part is left out). Goal: no internet, but Azure Storage still works.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "65000+ defaults (internet allowed)"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`allow-storage-out` at **priority 100**, **Outbound**, **Allow** — checked before anything else.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The destination is the **`Storage` service tag** — Azure fills in every Storage IP range and keeps it current — on port **443** (HTTPS) only.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`deny-internet-out` at **priority 200**, **Outbound**, **Deny** — checked after the Storage rule.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → 200 deny-internet → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "It targets the `Internet` tag (public addresses outside Azure's VNet space) on **all ports**. It overrides the default AllowInternetOutBound at 65001.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → 200 deny-internet → defaults"
+            ],
+            [
+              "Packet",
+              "—"
+            ],
+            [
+              "Matched rule",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A pipeline writes to `lakeprod.blob.core.windows.net` on 443. Its IP is in the Storage tag, so rule **100** matches first: **allowed**.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → 200 deny-internet → defaults"
+            ],
+            [
+              "Packet",
+              "→ Storage IP :443"
+            ],
+            [
+              "Matched rule",
+              "100 allow-storage-out"
+            ],
+            [
+              "Result",
+              "Allowed"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A script tries to download from a public website on 443. Rule 100 doesn't match (not a Storage IP); rule **200** does: **denied**.",
+          "state": [
+            [
+              "Outbound rules (order)",
+              "100 allow-storage → 200 deny-internet → defaults"
+            ],
+            [
+              "Packet",
+              "→ public web IP :443"
+            ],
+            [
+              "Matched rule",
+              "200 deny-internet-out"
+            ],
+            [
+              "Result",
+              "Denied"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Tell the taxi \"the hospital\"",

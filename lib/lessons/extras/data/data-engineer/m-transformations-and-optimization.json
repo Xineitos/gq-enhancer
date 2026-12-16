@@ -96,6 +96,136 @@
       }
     ],
     "watchOut": "`Table.selectRows` fails with an error — M is case-sensitive, so it must be `Table.SelectRows`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`let` opens a list of **named steps**. Each one is a variable built from the one before it. M is lazy: nothing is fetched until the `in` clause asks for a result.",
+          "state": [
+            [
+              "Step",
+              "-"
+            ],
+            [
+              "Table so far",
+              "-"
+            ],
+            [
+              "Native SQL",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`Source` is a connection to database `SalesDB` on server `sql-prod`. It's a navigation table listing the tables and views, and no rows are read yet.",
+          "state": [
+            [
+              "Step",
+              "Source"
+            ],
+            [
+              "Table so far",
+              "list of SalesDB tables"
+            ],
+            [
+              "Native SQL",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`Source{[Schema = \"dbo\", Item = \"Orders\"]}[Data]` picks the row for `dbo.Orders` and takes its `Data` column: the Orders table. In this example it has 1.2 million rows and 12 columns.",
+          "state": [
+            [
+              "Step",
+              "Orders"
+            ],
+            [
+              "Table so far",
+              "dbo.Orders (1.2M rows, 12 cols)"
+            ],
+            [
+              "Native SQL",
+              "SELECT * FROM dbo.Orders"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Table.SelectRows` with `each [OrderDate] >= #date(2025, 1, 1)` keeps orders from 2025 onward. `each` means \"for each row\". The step **folds** into a SQL `WHERE`.",
+          "state": [
+            [
+              "Step",
+              "Recent"
+            ],
+            [
+              "Table so far",
+              "~400k rows, 12 cols"
+            ],
+            [
+              "Native SQL",
+              "… WHERE OrderDate >= '2025-01-01'"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`Table.SelectColumns` keeps 4 of the 12 columns. It folds too, so the `SELECT *` becomes a list of 4 named columns.",
+          "state": [
+            [
+              "Step",
+              "Selected"
+            ],
+            [
+              "Table so far",
+              "~400k rows, 4 cols"
+            ],
+            [
+              "Native SQL",
+              "SELECT OrderID, CustomerID, Amount, OrderDate … WHERE …"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Table.TransformColumnTypes` sets `Amount` to `type number`. On a SQL source, this kind of type change usually folds as well.",
+          "state": [
+            [
+              "Step",
+              "Typed"
+            ],
+            [
+              "Table so far",
+              "~400k rows, 4 cols, Amount = number"
+            ],
+            [
+              "Native SQL",
+              "SELECT OrderID, CustomerID, Amount, OrderDate … WHERE …"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`in Typed` returns the last step. Only now does the query run: one SQL statement executes on `sql-prod`, and only about 400k rows × 4 columns cross the network, not 1.2M × 12.",
+          "state": [
+            [
+              "Step",
+              "Typed (result)"
+            ],
+            [
+              "Table so far",
+              "~400k rows, 4 cols loaded"
+            ],
+            [
+              "Native SQL",
+              "sent once to sql-prod"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A recipe card",
@@ -422,6 +552,136 @@
         "why": "PromoteHeaders turns the first row into the column headers."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "For incremental refresh, Power BI fills `RangeStart` and `RangeEnd` for **each partition**. For the 1 December 2026 partition, that's 2026-12-01 00:00 and 2026-12-02 00:00. The filter folds into a SQL `WHERE`.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "12-01 00:00 / 12-02 00:00"
+            ],
+            [
+              "Rows / table",
+              "ModifiedAt 12-01 09:15 → kept"
+            ],
+            [
+              "Function step",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "A row with `ModifiedAt` exactly 2026-12-02 00:00 fails `< RangeEnd` here, but passes `>= RangeStart` in the 2 December partition. Each boundary row goes into **exactly one** partition.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "12-01 00:00 / 12-02 00:00"
+            ],
+            [
+              "Rows / table",
+              "ModifiedAt 12-02 00:00 → next partition"
+            ],
+            [
+              "Function step",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`(file as binary) as table =>` defines a **function**: it takes a file's bytes and returns a table. Defining it runs nothing. Invoke Custom Function calls it once per file in the folder.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "-"
+            ],
+            [
+              "Rows / table",
+              "file = sales-01.csv (bytes)"
+            ],
+            [
+              "Function step",
+              "called"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`Csv.Document` parses the bytes as comma-separated text in UTF-8 (code page 65001). Every row is data at this point, including the header line, and the columns are named Column1 and Column2.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "-"
+            ],
+            [
+              "Rows / table",
+              "[Name, City], [\"  Ana \", Leeds], [Ben, York]"
+            ],
+            [
+              "Function step",
+              "Csv"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`Table.PromoteHeaders` turns the first row into column names. The columns are now **Name** and **City**, with 2 data rows.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "-"
+            ],
+            [
+              "Rows / table",
+              "Name | City: \"  Ana \" | Leeds, Ben | York"
+            ],
+            [
+              "Function step",
+              "Headers"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`Table.TransformColumns` applies `Text.Trim` to every `Name` value and types the column as text: \"  Ana \" → \"Ana\". Note the exact casing \"Name\": \"name\" would fail.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "-"
+            ],
+            [
+              "Rows / table",
+              "Name | City: Ana | Leeds, Ben | York"
+            ],
+            [
+              "Function step",
+              "Trimmed"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`in Trimmed` returns the cleaned table for this file. The same steps run for every other file, and the results are appended into one table.",
+          "state": [
+            [
+              "RangeStart / RangeEnd",
+              "-"
+            ],
+            [
+              "Rows / table",
+              "Name | City: Ana | Leeds, Ben | York"
+            ],
+            [
+              "Function step",
+              "returned"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The local supplier",
@@ -534,6 +794,82 @@
       }
     ],
     "watchOut": "Changing types too early on raw text turns odd values like `N/A` into errors before you've had a chance to clean them.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`Table.AddColumn(Source, \"AmountNum\", …)` adds a new column and computes it **row by row**. Sample text values in `Amount`: \"12.5\", \"N/A\", \"7\".",
+          "state": [
+            [
+              "Current row Amount",
+              "-"
+            ],
+            [
+              "AmountNum so far",
+              "(empty)"
+            ],
+            [
+              "Refresh status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Row 1: `Number.From(\"12.5\")` succeeds, so `try` passes the value through: 12.5.",
+          "state": [
+            [
+              "Current row Amount",
+              "\"12.5\""
+            ],
+            [
+              "AmountNum so far",
+              "12.5"
+            ],
+            [
+              "Refresh status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Row 2: `Number.From(\"N/A\")` raises an **error**. Without `try`, the error would sit in the cell and could fail the load. Here `try` catches it and `otherwise` gives **null** instead.",
+          "state": [
+            [
+              "Current row Amount",
+              "\"N/A\""
+            ],
+            [
+              "AmountNum so far",
+              "12.5, null"
+            ],
+            [
+              "Refresh status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Row 3: \"7\" becomes 7. The column is typed `nullable number`, and the refresh **completes**. Remember that null now hides the bad \"N/A\", so keep an errors query if you need to see which rows failed.",
+          "state": [
+            [
+              "Current row Amount",
+              "\"7\""
+            ],
+            [
+              "AmountNum so far",
+              "12.5, null, 7"
+            ],
+            [
+              "Refresh status",
+              "completed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One bad egg",

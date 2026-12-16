@@ -191,6 +191,118 @@
         "why": "`/dev/null` discards whatever is written to it, and `>` sends stdout there. `2>` would only discard the errors."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`>` points **stdout** at `files.txt`. The shell empties (truncates) the file first, then `ls -l` writes its listing there. Nothing appears on screen; errors would still go to the terminal.",
+          "state": [
+            [
+              "stdin (0)",
+              "keyboard"
+            ],
+            [
+              "stdout (1)",
+              "files.txt (overwritten)"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`>>` also redirects stdout, but **appends**: `done` is added as a new last line of `run.log`; what was already there is kept.",
+          "state": [
+            [
+              "stdin (0)",
+              "keyboard"
+            ],
+            [
+              "stdout (1)",
+              "run.log (appended)"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`2>` redirects only **stream 2, stderr**. The app's normal output still prints on screen; its error messages and stack traces go to `errors.log`.",
+          "state": [
+            [
+              "stdin (0)",
+              "keyboard"
+            ],
+            [
+              "stdout (1)",
+              "terminal"
+            ],
+            [
+              "stderr (2)",
+              "errors.log"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`<` changes **stdin**: instead of waiting for the keyboard, `sort` reads `names.txt` as its input and prints the sorted lines to the terminal.",
+          "state": [
+            [
+              "stdin (0)",
+              "names.txt"
+            ],
+            [
+              "stdout (1)",
+              "terminal"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`&>` (a bash shortcut) sends **both** stdout and stderr to `backup.log`, overwriting it. The terminal stays silent.",
+          "state": [
+            [
+              "stdin (0)",
+              "keyboard"
+            ],
+            [
+              "stdout (1)",
+              "backup.log"
+            ],
+            [
+              "stderr (2)",
+              "backup.log"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`/dev/null` throws away anything written to it, so the normal output **disappears**. Only stdout was redirected, so any errors **still show** on screen.",
+          "state": [
+            [
+              "stdin (0)",
+              "keyboard"
+            ],
+            [
+              "stdout (1)",
+              "/dev/null (discarded)"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The sign and the guestbook",
@@ -293,6 +405,80 @@
       }
     ],
     "watchOut": "Put `2>&1` after the file redirect: `> out.log 2>&1`. Written first, it copies the screen as the target, so errors never reach the file.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Before any redirect, both streams point at the terminal. The shell reads redirections **left to right**. First, `> out.log` points **stdout** at `out.log`.",
+          "state": [
+            [
+              "stdout (1)",
+              "out.log"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Next, `2>&1` means \"stderr goes **wherever stdout points right now**\" — that's `out.log`. Both streams end up in the file.",
+          "state": [
+            [
+              "stdout (1)",
+              "out.log"
+            ],
+            [
+              "stderr (2)",
+              "out.log"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Same pieces, other order. First `2>&1`: stdout still points at the **terminal**, so stderr is pointed at the terminal (where it already was).",
+          "state": [
+            [
+              "stdout (1)",
+              "terminal"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Then `> out.log` moves **only stdout** to the file. stderr keeps the target it copied earlier, so **errors still appear on screen**.",
+          "state": [
+            [
+              "stdout (1)",
+              "out.log"
+            ],
+            [
+              "stderr (2)",
+              "terminal"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`> /dev/null` first, then `2>&1` copies that target: **both** streams go to `/dev/null`. The job runs completely silently — the usual pattern for cron jobs.",
+          "state": [
+            [
+              "stdout (1)",
+              "/dev/null"
+            ],
+            [
+              "stderr (2)",
+              "/dev/null"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Forwarding calls on holiday",
@@ -394,6 +580,137 @@
         "why": "`|&` is a shortcut for `2>&1 |`, so errors travel through the pipe along with normal output."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Imagine `app.log` has 8 lines; 7 are errors such as `2024-05-01 10:00:01 ERROR orders E500 Timeout`. `grep ERROR app.log` keeps the **7 lines containing ERROR** and passes them down the pipe.",
+          "state": [
+            [
+              "Stage",
+              "grep ERROR app.log"
+            ],
+            [
+              "Data in the pipe",
+              "7 ERROR lines"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`awk '{print $5}'` splits each line on spaces and prints the **5th field**, the error code: `E500 E404 E500 E401 E500 E404 E503`.",
+          "state": [
+            [
+              "Stage",
+              "awk '{print $5}'"
+            ],
+            [
+              "Data in the pipe",
+              "E500 E404 E500 E401 E500 E404 E503"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`sort` puts equal codes **next to each other** — `uniq` only merges *adjacent* duplicates, so this step is needed.",
+          "state": [
+            [
+              "Stage",
+              "sort"
+            ],
+            [
+              "Data in the pipe",
+              "E401 E404 E404 E500 E500 E500 E503"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`uniq -c` collapses each run of identical lines into one, prefixed with its **count**.",
+          "state": [
+            [
+              "Stage",
+              "uniq -c"
+            ],
+            [
+              "Data in the pipe",
+              "1 E401 | 2 E404 | 3 E500 | 1 E503"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`sort -rn` sorts **numerically** (`-n`) in **reverse** (`-r`), so the biggest count comes first. The two 1s tie and fall back to reversed text order: E503 before E401.",
+          "state": [
+            [
+              "Stage",
+              "sort -rn"
+            ],
+            [
+              "Data in the pipe",
+              "3 E500 | 2 E404 | 1 E503 | 1 E401"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`head -3` keeps the **first 3 lines** and drops the rest. This is what reaches the terminal: the top 3 error codes.",
+          "state": [
+            [
+              "Stage",
+              "head -3"
+            ],
+            [
+              "Data in the pipe",
+              "3 E500 | 2 E404 | 1 E503"
+            ]
+          ],
+          "output": [
+            "      3 E500",
+            "      2 E404",
+            "      1 E503"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A new command. `2>&1` merges deploy.sh's **errors into stdout** first, because a pipe only carries stdout. `tee` then **prints** each line live and **writes** it to `deploy.log`.",
+          "state": [
+            [
+              "Stage",
+              "deploy.sh 2>&1 | tee"
+            ],
+            [
+              "Data in the pipe",
+              "stdout + stderr → screen AND deploy.log"
+            ]
+          ],
+          "output": [
+            "      3 E500",
+            "      2 E404",
+            "      1 E503"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`cat` streams `access.log` into the pipe and `wc -l` counts the lines it receives, printing just a number. `wc -l < access.log` gets the same count without the extra `cat` process.",
+          "state": [
+            [
+              "Stage",
+              "cat | wc -l"
+            ],
+            [
+              "Data in the pipe",
+              "every line of access.log → one count"
+            ]
+          ],
+          "output": [
+            "      3 E500",
+            "      2 E404",
+            "      1 E503"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The fruit-sorting line",
@@ -500,6 +817,66 @@
       }
     ],
     "watchOut": "Never redirect output onto the file the command is reading — the shell empties it first. Write to a new file, then `mv` it over.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `data.txt` holds `pear`, `apple`, `fig`. The shell sets up redirects **before** running the command, so `> data.txt` **truncates the file to empty** first.",
+          "state": [
+            [
+              "data.txt",
+              "(empty)"
+            ],
+            [
+              "sorted.txt",
+              "(doesn't exist)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Only then does `sort` open `data.txt` — it finds nothing, sorts nothing and writes nothing. The data is **gone**.",
+          "state": [
+            [
+              "data.txt",
+              "(empty)"
+            ],
+            [
+              "sorted.txt",
+              "(doesn't exist)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The safe way (starting again from `pear apple fig`): `sort` reads `data.txt` and writes to a **different** file, `sorted.txt`, so the input is never truncated.",
+          "state": [
+            [
+              "data.txt",
+              "pear apple fig"
+            ],
+            [
+              "sorted.txt",
+              "apple fig pear"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`&&` runs `mv` **only if sort succeeded** (exit code 0). `mv` replaces `data.txt` with the sorted file, and `sorted.txt` no longer exists.",
+          "state": [
+            [
+              "data.txt",
+              "apple fig pear"
+            ],
+            [
+              "sorted.txt",
+              "(moved away)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Tearing out the diary",

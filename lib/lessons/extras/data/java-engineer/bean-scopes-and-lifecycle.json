@@ -101,6 +101,82 @@
         "why": "`request` scope creates one instance per HTTP request. `session` would keep it for the user's whole session."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup Spring creates **one** `PriceService` (singleton is the default). Every class that injects it, in every request, gets this same object.",
+          "state": [
+            [
+              "PriceService",
+              "1 instance (#1)"
+            ],
+            [
+              "ReportBuilder",
+              "none yet"
+            ],
+            [
+              "ShoppingCart",
+              "none yet"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`ReportBuilder` is a **prototype**: Spring makes nothing up front. Each time it is injected or asked for with `getBean`, Spring builds a brand-new one. Two requests for it → two separate objects.",
+          "state": [
+            [
+              "PriceService",
+              "1 instance (#1)"
+            ],
+            [
+              "ReportBuilder",
+              "#1, #2 (one per request for it)"
+            ],
+            [
+              "ShoppingCart",
+              "none yet"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Alice's browser starts an HTTP session and her code touches the cart: Spring creates a `ShoppingCart` tied to **her session**.",
+          "state": [
+            [
+              "PriceService",
+              "1 instance (#1)"
+            ],
+            [
+              "ReportBuilder",
+              "#1, #2 (one per request for it)"
+            ],
+            [
+              "ShoppingCart",
+              "Alice → cart A"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Bob starts his own session and gets his **own** cart B. Alice's later requests keep using cart A until her session ends — while both still share PriceService #1.",
+          "state": [
+            [
+              "PriceService",
+              "1 instance (#1)"
+            ],
+            [
+              "ReportBuilder",
+              "#1, #2 (one per request for it)"
+            ],
+            [
+              "ShoppingCart",
+              "Alice → cart A, Bob → cart B"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The exchange-rate board",
@@ -213,6 +289,82 @@
       }
     ],
     "watchOut": "The bug never shows when you test alone — only when two users check out at the same moment.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`CheckoutService` is a singleton, so there is exactly **one** object — and one `currentUser` field — for every request in the app.",
+          "state": [
+            [
+              "Thread 1",
+              "idle"
+            ],
+            [
+              "Thread 2",
+              "idle"
+            ],
+            [
+              "currentUser (shared)",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Alice's request (thread 1) calls `checkout(\"alice\")` and stores her name in the shared field.",
+          "state": [
+            [
+              "Thread 1",
+              "checkout(\"alice\")"
+            ],
+            [
+              "Thread 2",
+              "idle"
+            ],
+            [
+              "currentUser (shared)",
+              "\"alice\""
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Before thread 1 finishes, Bob's request (thread 2) runs the same line on the **same object** and overwrites the field.",
+          "state": [
+            [
+              "Thread 1",
+              "checkout(\"alice\") — still running"
+            ],
+            [
+              "Thread 2",
+              "checkout(\"bob\")"
+            ],
+            [
+              "currentUser (shared)",
+              "\"bob\""
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Thread 1 carries on and reads `currentUser` — it now gets `\"bob\"`. **Alice's order is processed as Bob's.** The fix: keep `user` as a method parameter or local variable, never a field.",
+          "state": [
+            [
+              "Thread 1",
+              "reads \"bob\" — wrong user"
+            ],
+            [
+              "Thread 2",
+              "reads \"bob\""
+            ],
+            [
+              "currentUser (shared)",
+              "\"bob\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One whiteboard at the desk",
@@ -320,6 +472,97 @@
       }
     ],
     "watchOut": "A prototype bean that opens files or connections must be cleaned up by you — its `@PreDestroy` is never called.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 5,
+          "text": "Spring first calls the constructor, passing in the `ProductRepository` bean it already created. Constructor injection means the dependency arrives **with** the object.",
+          "state": [
+            [
+              "Phase",
+              "constructing"
+            ],
+            [
+              "repo",
+              "(being passed in)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The repository is stored in the final field. The bean exists and is wired.",
+          "state": [
+            [
+              "Phase",
+              "dependencies injected"
+            ],
+            [
+              "repo",
+              "ProductRepository bean"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "With everything injected, Spring calls the `@PostConstruct` method — once, before any other bean can use `CacheWarmer`.",
+          "state": [
+            [
+              "Phase",
+              "@PostConstruct"
+            ],
+            [
+              "repo",
+              "ProductRepository bean"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`warmUp` loads the top sellers so the cache is filled before the first request. Then the bean is **ready** and the app serves traffic.",
+          "state": [
+            [
+              "Phase",
+              "ready (in use)"
+            ],
+            [
+              "repo",
+              "ProductRepository bean"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Much later the app shuts down and the context closes. Because `CacheWarmer` is a singleton, Spring calls its `@PreDestroy` method.",
+          "state": [
+            [
+              "Phase",
+              "@PreDestroy (shutdown)"
+            ],
+            [
+              "repo",
+              "ProductRepository bean"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "`cleanUp` prints `closing`, then the bean is discarded.",
+          "state": [
+            [
+              "Phase",
+              "destroyed"
+            ],
+            [
+              "repo",
+              "ProductRepository bean"
+            ]
+          ],
+          "output": [
+            "closing"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Keys first, then the shelves",
@@ -432,6 +675,120 @@
       }
     ],
     "watchOut": "Store the `ObjectProvider`, not the bean, and call `getObject()` each time you need a fresh copy.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 5,
+          "text": "At startup Spring creates the singleton `ReportService`. It does **not** inject a `ReportBuilder` — it injects an `ObjectProvider`, a small factory that can fetch one on demand.",
+          "state": [
+            [
+              "builders",
+              "ObjectProvider<ReportBuilder>"
+            ],
+            [
+              "Call",
+              "(startup)"
+            ],
+            [
+              "b",
+              "—"
+            ],
+            [
+              "Builders created",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The first request calls `build()` on the one shared `ReportService`.",
+          "state": [
+            [
+              "builders",
+              "ObjectProvider<ReportBuilder>"
+            ],
+            [
+              "Call",
+              "build() #1"
+            ],
+            [
+              "b",
+              "—"
+            ],
+            [
+              "Builders created",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`builders.getObject()` asks Spring for a `ReportBuilder`. Because it is a **prototype**, Spring creates a fresh one: builder #1.",
+          "state": [
+            [
+              "builders",
+              "ObjectProvider<ReportBuilder>"
+            ],
+            [
+              "Call",
+              "build() #1"
+            ],
+            [
+              "b",
+              "ReportBuilder #1"
+            ],
+            [
+              "Builders created",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The report is built with builder #1 and returned. `b` was a local variable, so nothing is left behind in the singleton.",
+          "state": [
+            [
+              "builders",
+              "ObjectProvider<ReportBuilder>"
+            ],
+            [
+              "Call",
+              "build() #1 returns"
+            ],
+            [
+              "b",
+              "ReportBuilder #1"
+            ],
+            [
+              "Builders created",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "A second call to `build()` runs `getObject()` again and gets a **new** builder #2 — no leftover state from the first report. Injecting `ReportBuilder` directly would have reused #1 forever.",
+          "state": [
+            [
+              "builders",
+              "ObjectProvider<ReportBuilder>"
+            ],
+            [
+              "Call",
+              "build() #2"
+            ],
+            [
+              "b",
+              "ReportBuilder #2"
+            ],
+            [
+              "Builders created",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One answer sheet for every team",

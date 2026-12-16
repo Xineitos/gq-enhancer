@@ -101,6 +101,64 @@
       }
     ],
     "watchOut": "Comparing a full day in the source with a half-loaded batch in the target raises a false alarm — use exactly the same filter on both sides.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Sample day 2026-12-06. The source has orders 1, 2, 3 and 4. **FROM** `src.orders` **WHERE** `order_date` = that day keeps all four, and `COUNT(*)` returns **4**.",
+          "state": [
+            [
+              "Source rows",
+              "1, 2, 3, 4"
+            ],
+            [
+              "Target rows",
+              "-"
+            ],
+            [
+              "Comparison",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The same filter on the target. The load **lost order 4** and loaded **order 3 twice**, so the target holds 1, 2, 3, 3, and `COUNT(*)` also returns **4**.",
+          "state": [
+            [
+              "Source rows",
+              "1, 2, 3, 4"
+            ],
+            [
+              "Target rows",
+              "1, 2, 3, 3"
+            ],
+            [
+              "Comparison",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The pipeline rejected nothing (`rejected_count` = 0), so we expect 4 = 4 − 0. The check **passes**, even though one row is missing and another is duplicated. Counts alone can't prove correctness.",
+          "state": [
+            [
+              "Source rows",
+              "1, 2, 3, 4"
+            ],
+            [
+              "Target rows",
+              "1, 2, 3, 3"
+            ],
+            [
+              "Comparison",
+              "4 = 4 − 0 → pass (misleading)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Counting chairs after a move",
@@ -201,6 +259,82 @@
         "why": "MIN and MAX of dates show the date range in each table, so out-of-range dates stand out."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 5,
+          "text": "Same sample. **FROM** `dw.fact_orders` reads the target. Its rows (order: amount) are 1: 100, 2: 55 (wrongly transformed, the source says 50), 3: 75, and 3: 75 again.",
+          "state": [
+            [
+              "Rows in play",
+              "1, 2, 3, 3"
+            ],
+            [
+              "Target profile",
+              "-"
+            ],
+            [
+              "Source profile",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**WHERE** `order_date = '2026-12-06'` keeps all four rows, since they all belong to that day.",
+          "state": [
+            [
+              "Rows in play",
+              "1, 2, 3, 3"
+            ],
+            [
+              "Target profile",
+              "-"
+            ],
+            [
+              "Source profile",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "With no GROUP BY, **SELECT** squeezes all rows into **one summary row**: `row_count` 4, `total_amount` 100 + 55 + 75 + 75 = 305, `distinct_orders` 3, min and max date both 12-06.",
+          "state": [
+            [
+              "Rows in play",
+              "1 summary row"
+            ],
+            [
+              "Target profile",
+              "4 | 305.00 | 3 | 12-06 | 12-06"
+            ],
+            [
+              "Source profile",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The same query on the source returns 4 | 245.00 | 4 | 12-06 | 12-06. Row counts and dates match, but `total_amount` and `distinct_orders` don't. The **duplicate** and the **wrong value** are now visible.",
+          "state": [
+            [
+              "Rows in play",
+              "1 summary row each"
+            ],
+            [
+              "Target profile",
+              "4 | 305.00 | 3 | 12-06 | 12-06"
+            ],
+            [
+              "Source profile",
+              "4 | 245.00 | 4 | 12-06 | 12-06"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Weighing the luggage",
@@ -308,6 +442,118 @@
       }
     ],
     "watchOut": "`EXCEPT` removes duplicates, so a row loaded twice passes both directions — pair it with a `COUNT(DISTINCT ...)` vs `COUNT(*)` check.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Same sample (these tables hold one day). The top query returns the source rows (order_id, customer_id, amount): (1, C1, 100), (2, C2, 50), (3, C3, 75), (4, C4, 20).",
+          "state": [
+            [
+              "Left set",
+              "(1,C1,100) (2,C2,50) (3,C3,75) (4,C4,20)"
+            ],
+            [
+              "Right set",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The bottom query returns the target rows (1, C1, 100), (2, C2, 55), (3, C3, 75), (3, C3, 75). `EXCEPT` treats each side as a **set**, so the duplicate 3 collapses into one row.",
+          "state": [
+            [
+              "Left set",
+              "(1,C1,100) (2,C2,50) (3,C3,75) (4,C4,20)"
+            ],
+            [
+              "Right set",
+              "(1,C1,100) (2,C2,55) (3,C3,75)"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`EXCEPT` keeps the source rows that have **no identical row** in the target: (2, C2, 50), because the amount differs, and (4, C4, 20), which is missing. The duplicated order 3 **isn't reported**.",
+          "state": [
+            [
+              "Left set",
+              "(1,C1,100) (2,C2,50) (3,C3,75) (4,C4,20)"
+            ],
+            [
+              "Right set",
+              "(1,C1,100) (2,C2,55) (3,C3,75)"
+            ],
+            [
+              "Result",
+              "(2,C2,50), (4,C4,20)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Second query. **FROM** `src.orders` **FULL OUTER JOIN** the target on `order_id` keeps unmatched rows from **both** sides. Pairs: 1↔1, 2↔2, 3↔3 (twice, once per target copy), and 4↔NULL.",
+          "state": [
+            [
+              "Left set",
+              "joined: 1↔1, 2↔2, 3↔3, 3↔3, 4↔NULL"
+            ],
+            [
+              "Right set",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "**WHERE** keeps a pair if one side is missing or the amounts differ. Pair 4↔NULL is kept because `t.order_id` is NULL, and 2↔2 is kept because 50 <> 55. Pairs 1 and 3 match and are dropped.",
+          "state": [
+            [
+              "Left set",
+              "kept: 2↔2, 4↔NULL"
+            ],
+            [
+              "Right set",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "**SELECT** builds the output. `COALESCE` picks whichever side's `order_id` isn't NULL, giving rows (2, 50, 55) and (4, 20, NULL). This shows the **missing row and the changed value** side by side.",
+          "state": [
+            [
+              "Left set",
+              "kept: 2↔2, 4↔NULL"
+            ],
+            [
+              "Right set",
+              "-"
+            ],
+            [
+              "Result",
+              "(2, 50, 55), (4, 20, NULL)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ticking off both lists",
@@ -414,6 +660,100 @@
       }
     ],
     "watchOut": "The inner `JOIN` to `fx_rates` skips orders with no rate, and a `NULL` `amount_usd` never matches `<>` — so \"0 rows\" can still hide failures.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "New sample of source orders: 1 GBP 100, 2 EUR 50, 3 JPY 7500 and 4 GBP 20. **FROM** `src.orders s` starts with all four.",
+          "state": [
+            [
+              "Rows in play",
+              "1, 2, 3, 4"
+            ],
+            [
+              "Recomputed vs target",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "**JOIN** `ref.fx_rates` on currency and date. GBP is 1.25 and EUR is 1.08, but that day has **no JPY rate**, so this inner join silently **drops order 3**.",
+          "state": [
+            [
+              "Rows in play",
+              "1, 2, 4"
+            ],
+            [
+              "Recomputed vs target",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**JOIN** `dw.fact_orders` brings in each order's loaded `amount_usd`: order 1 is 125.00, order 2 is 45.00 (a bug: digits swapped), and order 4 is NULL (the conversion never ran).",
+          "state": [
+            [
+              "Rows in play",
+              "1, 2, 4"
+            ],
+            [
+              "Recomputed vs target",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "**WHERE** recomputes each amount. Order 1: 100 × 1.25 = 125.00, equal, so it's dropped. Order 2: 50 × 1.08 = 54.00 <> 45.00, so it's kept. Order 4: 25.00 <> NULL is **unknown**, so it's dropped as well.",
+          "state": [
+            [
+              "Rows in play",
+              "2"
+            ],
+            [
+              "Recomputed vs target",
+              "1: 125=125, 2: 54≠45, 4: 25 vs NULL"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "**SELECT** returns `order_id` 2: one failure caught. Orders 3 (no rate) and 4 (NULL result) are also wrong, but **neither shows up**. Add checks for unmatched rates and `amount_usd IS NULL`.",
+          "state": [
+            [
+              "Rows in play",
+              "2"
+            ],
+            [
+              "Recomputed vs target",
+              "1: 125=125, 2: 54≠45, 4: 25 vs NULL"
+            ],
+            [
+              "Result",
+              "2 (3 and 4 hidden)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Redoing the sum yourself",

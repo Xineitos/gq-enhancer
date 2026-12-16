@@ -91,6 +91,120 @@
       }
     ],
     "watchOut": "Recycling reuses rows. With 20 accounts and 50 users, several users end up logged in with the same account at once.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "JMeter replaces each `${__...}` function **every time** the request using it is sent. `__Random(1,100)` gives a whole number from 1 to 100, both ends included, say `42`.",
+          "state": [
+            [
+              "__Random",
+              "42"
+            ],
+            [
+              "__UUID",
+              "-"
+            ],
+            [
+              "__time",
+              "-"
+            ],
+            [
+              "__RandomString",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`__UUID()` gives a new random unique id, e.g. `c69e0dd1-ac6b-4f2b-8d51-5d4e8f1e2c13`. Good for order or request ids that must never repeat.",
+          "state": [
+            [
+              "__Random",
+              "42"
+            ],
+            [
+              "__UUID",
+              "c69e0dd1-ac6b-...-5d4e8f1e2c13"
+            ],
+            [
+              "__time",
+              "-"
+            ],
+            [
+              "__RandomString",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`__time(yyyyMMdd)` formats the current time with that pattern: on 16 December 2026 it gives `20261216`. Without a format it would give milliseconds since 1970.",
+          "state": [
+            [
+              "__Random",
+              "42"
+            ],
+            [
+              "__UUID",
+              "c69e0dd1-ac6b-...-5d4e8f1e2c13"
+            ],
+            [
+              "__time",
+              "20261216"
+            ],
+            [
+              "__RandomString",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`__RandomString(8,abcdef)` builds an 8-character string using only the letters a–f, e.g. `fbadceab`.",
+          "state": [
+            [
+              "__Random",
+              "42"
+            ],
+            [
+              "__UUID",
+              "c69e0dd1-ac6b-...-5d4e8f1e2c13"
+            ],
+            [
+              "__time",
+              "20261216"
+            ],
+            [
+              "__RandomString",
+              "fbadceab"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "On the next request every function runs again: now `__Random` gives `7`, a new UUID, and a new string such as `cadfeebb`. Only `__time` stays the same until midnight.",
+          "state": [
+            [
+              "__Random",
+              "7"
+            ],
+            [
+              "__UUID",
+              "(a new one)"
+            ],
+            [
+              "__time",
+              "20261216"
+            ],
+            [
+              "__RandomString",
+              "cadfeebb"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Numbered raffle tickets",
@@ -200,7 +314,7 @@
       {
         "title": "A stadium turnstile",
         "scenario": "A stadium turnstile lets through exactly **10 fans a second**, however long the queue. But it can only hold fans back: if just 3 turn up, it can't make 10 pass.",
-        "code": "Constant Throughput Timer\n  # The turnstile's rate: 10 a second × 60 = 600 a minute\n  Target throughput (samples per MINUTE): 600\n  # One turnstile shared by everyone in the queue\n  Calculate throughput based on: all active threads (shared)\n\n# Enough fans in the queue: 10/s × 1 s response = 10 busy threads → run 20",
+        "code": "Constant Throughput Timer\n  # The turnstile's rate: 10 a second × 60 = 600 a minute\n  Target throughput (samples per MINUTE): 600\n  # One turnstile shared by everyone in the queue\n  Calculate throughput based on: all active threads (shared)\n\n# Enough fans in the queue: 10/s × 1 s response = 10 busy threads → run 20 for headroom",
         "why": "The timer is the turnstile and the threads are the fans. It holds orders at 10 a second, as long as 20 threads keep the queue full."
       },
       {
@@ -303,6 +417,98 @@
       }
     ],
     "watchOut": "A misspelt `-J` name gives no error. `__P` quietly uses its default, so the test runs with the wrong load.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`-n -t shop.jmx` loads the plan without the GUI. Each `-J` sets a JMeter **property** before the test starts: `users` = 100, `rampup` = 60, `host` = staging.local.",
+          "state": [
+            [
+              "users",
+              "100"
+            ],
+            [
+              "rampup",
+              "60"
+            ],
+            [
+              "host",
+              "staging.local"
+            ],
+            [
+              "Results",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Inside the plan, the Thread Group's thread count is `${__P(users,10)}`. The property is set, so it becomes **100**. With no `-Jusers` it would fall back to the default 10.",
+          "state": [
+            [
+              "users",
+              "100 → 100 threads"
+            ],
+            [
+              "rampup",
+              "60"
+            ],
+            [
+              "host",
+              "staging.local"
+            ],
+            [
+              "Results",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The HTTP Request Defaults server name is `${__P(host,localhost)}`, so every request goes to **staging.local**. The ramp-up field reads `rampup` the same way: 100 users start over 60 s.",
+          "state": [
+            [
+              "users",
+              "100 → 100 threads"
+            ],
+            [
+              "rampup",
+              "60 s ramp-up"
+            ],
+            [
+              "host",
+              "staging.local"
+            ],
+            [
+              "Results",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "The test runs and `-l out.jtl` records every sample. To run against pre-prod with 300 users you change only the command line, **never the .jmx**.",
+          "state": [
+            [
+              "users",
+              "100 → 100 threads"
+            ],
+            [
+              "rampup",
+              "60 s ramp-up"
+            ],
+            [
+              "host",
+              "staging.local"
+            ],
+            [
+              "Results",
+              "out.jtl"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One card for the house sauce",

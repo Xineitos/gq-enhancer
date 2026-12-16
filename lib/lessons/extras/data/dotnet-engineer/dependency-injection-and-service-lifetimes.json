@@ -100,6 +100,120 @@
         "why": "Code that depends on the interface can get a fake in tests and the real sender in production, without changes."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup, registration only writes a **recipe** in the container: \"when someone asks for `IOrderService`, give them an `OrderService`, one per request\". No object is created yet.",
+          "state": [
+            [
+              "IOrderService",
+              "→ OrderService (scoped)"
+            ],
+            [
+              "IEmailSender",
+              "(not registered)"
+            ],
+            [
+              "IClock",
+              "(not registered)"
+            ],
+            [
+              "Created",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Lines 2–3 add two more recipes: a new `SmtpEmailSender` **every time** it's asked for, and one `SystemClock` **for the whole app**.",
+          "state": [
+            [
+              "IOrderService",
+              "→ OrderService (scoped)"
+            ],
+            [
+              "IEmailSender",
+              "→ SmtpEmailSender (transient)"
+            ],
+            [
+              "IClock",
+              "→ SystemClock (singleton)"
+            ],
+            [
+              "Created",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "A request arrives for `/Orders`. MVC asks the container for an `OrdersController`. Its constructor needs an `IOrderService`, so the container looks up the recipe…",
+          "state": [
+            [
+              "IOrderService",
+              "→ OrderService (scoped)"
+            ],
+            [
+              "IEmailSender",
+              "→ SmtpEmailSender (transient)"
+            ],
+            [
+              "IClock",
+              "→ SystemClock (singleton)"
+            ],
+            [
+              "Created",
+              "building OrdersController…"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "…creates this request's `OrderService` (and anything **its** constructor needs, the same way), then passes it in. The controller never wrote `new OrderService()`.",
+          "state": [
+            [
+              "IOrderService",
+              "→ OrderService (scoped)"
+            ],
+            [
+              "IEmailSender",
+              "→ SmtpEmailSender (transient)"
+            ],
+            [
+              "IClock",
+              "→ SystemClock (singleton)"
+            ],
+            [
+              "Created",
+              "OrderService #1 → OrdersController"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The controller keeps it in `_orders` and only knows the **interface**. A test can pass a fake `IOrderService` to the constructor instead.",
+          "state": [
+            [
+              "IOrderService",
+              "→ OrderService (scoped)"
+            ],
+            [
+              "IEmailSender",
+              "→ SmtpEmailSender (transient)"
+            ],
+            [
+              "IClock",
+              "→ SystemClock (singleton)"
+            ],
+            [
+              "Created",
+              "OrderService #1 → OrdersController"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A stand-in at rehearsal",
@@ -206,6 +320,164 @@
       }
     ],
     "watchOut": "Every request uses a singleton at the same time. If it changes its own data without protection, requests trip over each other (a \"race condition\").",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 6,
+          "text": "`AddDbContext` registers `ShopDbContext` as **scoped**: one per request.",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "ShopDbContext",
+              "registered (scoped)"
+            ],
+            [
+              "IMemoryCache",
+              "(not registered)"
+            ],
+            [
+              "PaymentClient",
+              "(not registered)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Line 7 registers the memory cache as a **singleton**; line 8 registers `PaymentClient` as a transient typed client whose `HttpClient` comes from the singleton `IHttpClientFactory`.",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "ShopDbContext",
+              "registered (scoped)"
+            ],
+            [
+              "IMemoryCache",
+              "registered (singleton)"
+            ],
+            [
+              "PaymentClient",
+              "registered (transient)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**Request A** arrives. The controller and a repository both need `ShopDbContext`; within this request they get the **same** instance, so they share one unit of work.",
+          "state": [
+            [
+              "Request",
+              "A"
+            ],
+            [
+              "ShopDbContext",
+              "#1 (controller + repo)"
+            ],
+            [
+              "IMemoryCache",
+              "(not created yet)"
+            ],
+            [
+              "PaymentClient",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Two services in request A each inject `IPaymentClient`. Transient means **two different** `PaymentClient` objects.",
+          "state": [
+            [
+              "Request",
+              "A"
+            ],
+            [
+              "ShopDbContext",
+              "#1 (controller + repo)"
+            ],
+            [
+              "IMemoryCache",
+              "(not created yet)"
+            ],
+            [
+              "PaymentClient",
+              "#1 and #2"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Request A uses the cache. The first time anyone asks, the singleton is created: cache **#1**.",
+          "state": [
+            [
+              "Request",
+              "A"
+            ],
+            [
+              "ShopDbContext",
+              "#1 (controller + repo)"
+            ],
+            [
+              "IMemoryCache",
+              "#1"
+            ],
+            [
+              "PaymentClient",
+              "#1 and #2"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Request A ends; its scope is disposed, which **disposes DbContext #1** (and the transients it created). **Request B** starts and gets a fresh DbContext #2.",
+          "state": [
+            [
+              "Request",
+              "B"
+            ],
+            [
+              "ShopDbContext",
+              "#2 (#1 disposed)"
+            ],
+            [
+              "IMemoryCache",
+              "#1"
+            ],
+            [
+              "PaymentClient",
+              "(new ones as needed)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Request B asks for the cache and gets the **same cache #1** — and so will every request, at the same time, until the app stops. That's why singletons must be thread-safe.",
+          "state": [
+            [
+              "Request",
+              "B"
+            ],
+            [
+              "ShopDbContext",
+              "#2 (#1 disposed)"
+            ],
+            [
+              "IMemoryCache",
+              "#1 (shared by all)"
+            ],
+            [
+              "PaymentClient",
+              "(new ones as needed)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One trolley per shopping trip",
@@ -318,6 +590,118 @@
       }
     ],
     "watchOut": "Scope validation only runs in Development by default, so in production the bug can slip through silently.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`ReportCache` is a singleton whose constructor takes a **scoped** `ShopDbContext`. In Development, scope validation checks this when the app is built and **throws**: \"Cannot consume scoped service … from singleton …\".",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✗ version)"
+            ],
+            [
+              "DbContext held",
+              "(build fails in Development)"
+            ],
+            [
+              "Scope",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "In Production (no validation) it starts. The one `ReportCache` gets **one DbContext, forever**, shared by every request and thread — the bug the validation was warning about.",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✗ version)"
+            ],
+            [
+              "DbContext held",
+              "the same one, forever"
+            ],
+            [
+              "Scope",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The fix: the constructor takes `IServiceScopeFactory`, which is a singleton itself, so holding it is fine. No DbContext is held.",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✓ version)"
+            ],
+            [
+              "DbContext held",
+              "(none)"
+            ],
+            [
+              "Scope",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`RefreshAsync` runs (say every 10 minutes). `CreateScope()` makes a **private scope**, like a mini request.",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✓ version)"
+            ],
+            [
+              "DbContext held",
+              "(none)"
+            ],
+            [
+              "Scope",
+              "scope #1 open"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Resolving `ShopDbContext` from **that scope** gives a fresh DbContext that belongs to it.",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✓ version)"
+            ],
+            [
+              "DbContext held",
+              "DbContext from scope #1"
+            ],
+            [
+              "Scope",
+              "scope #1 open"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "At the end of the method, `using var` disposes the scope, which **disposes the DbContext** too. The next refresh gets a brand-new one.",
+          "state": [
+            [
+              "ReportCache",
+              "singleton (✓ version)"
+            ],
+            [
+              "DbContext held",
+              "(none — disposed)"
+            ],
+            [
+              "Scope",
+              "scope #1 disposed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Hiring a car per trip",
@@ -424,6 +808,120 @@
         "why": "`TryAdd` respects a registration the app already made, so library defaults only fill gaps."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`INotifier` is registered with `EmailNotifier`.",
+          "state": [
+            [
+              "INotifier registrations",
+              "[ Email ]"
+            ],
+            [
+              "inject INotifier",
+              "EmailNotifier"
+            ],
+            [
+              "inject IEnumerable",
+              "[ Email ]"
+            ],
+            [
+              "key \"stripe\"",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "A second registration for the same interface **doesn't replace** the first; both are kept, in order.",
+          "state": [
+            [
+              "INotifier registrations",
+              "[ Email, Sms ]"
+            ],
+            [
+              "inject INotifier",
+              "SmsNotifier (last wins)"
+            ],
+            [
+              "inject IEnumerable",
+              "[ Email, Sms ]"
+            ],
+            [
+              "key \"stripe\"",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A constructor asking for one `INotifier` gets the **last** registration, `SmsNotifier`. One asking for `IEnumerable<INotifier>` gets **both**, in registration order (line 4).",
+          "state": [
+            [
+              "INotifier registrations",
+              "[ Email, Sms ]"
+            ],
+            [
+              "inject INotifier",
+              "SmsNotifier (last wins)"
+            ],
+            [
+              "inject IEnumerable",
+              "[ Email, Sms ]"
+            ],
+            [
+              "key \"stripe\"",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`AddKeyedScoped` registers `StripeGateway` under the key `\"stripe\"`. A plain `IPaymentGateway` injection won't see it — only requests **with that key**.",
+          "state": [
+            [
+              "INotifier registrations",
+              "[ Email, Sms ]"
+            ],
+            [
+              "inject INotifier",
+              "SmsNotifier (last wins)"
+            ],
+            [
+              "inject IEnumerable",
+              "[ Email, Sms ]"
+            ],
+            [
+              "key \"stripe\"",
+              "IPaymentGateway → StripeGateway"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "When `CheckoutService` is built, `[FromKeyedServices(\"stripe\")]` makes the container look up that key, so `gateway` is this request's `StripeGateway`.",
+          "state": [
+            [
+              "INotifier registrations",
+              "[ Email, Sms ]"
+            ],
+            [
+              "inject INotifier",
+              "SmsNotifier (last wins)"
+            ],
+            [
+              "inject IEnumerable",
+              "[ Email, Sms ]"
+            ],
+            [
+              "key \"stripe\"",
+              "→ gateway = StripeGateway"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Speakers round the office",

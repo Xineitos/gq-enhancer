@@ -142,6 +142,136 @@
       }
     ],
     "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "When this file loads, `lazy` just stores the loader function. `import('./HeavyChart')` has **not** been called; the chart's code isn't downloaded.",
+          "state": [
+            [
+              "Phase",
+              "module load"
+            ],
+            [
+              "HeavyChart code",
+              "not requested"
+            ],
+            [
+              "On screen",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "React renders `Dashboard`, which returns a `Suspense` boundary around the chart.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "HeavyChart code",
+              "not requested"
+            ],
+            [
+              "On screen",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "React tries to render `HeavyChart`. This first render calls the loader: `import()` starts downloading and returns a pending Promise, so the component **suspends**.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "HeavyChart code",
+              "downloading (pending)"
+            ],
+            [
+              "On screen",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "React goes up to the nearest `Suspense` and uses its `fallback` instead. It commits that to the DOM.",
+          "state": [
+            [
+              "Phase",
+              "commit"
+            ],
+            [
+              "HeavyChart code",
+              "downloading (pending)"
+            ],
+            [
+              "On screen",
+              "<div>Loading chart...</div>"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The download finishes; the Promise resolves with the module, and `lazy` takes its **default export** as the component.",
+          "state": [
+            [
+              "Phase",
+              "(waiting)"
+            ],
+            [
+              "HeavyChart code",
+              "loaded"
+            ],
+            [
+              "On screen",
+              "<div>Loading chart...</div>"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "React retries the render: `HeavyChart` now renders normally, and the commit swaps the fallback for the real chart.",
+          "state": [
+            [
+              "Phase",
+              "render → commit"
+            ],
+            [
+              "HeavyChart code",
+              "loaded"
+            ],
+            [
+              "On screen",
+              "the chart"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Later renders use the cached component — no more loading and no fallback.",
+          "state": [
+            [
+              "Phase",
+              "render"
+            ],
+            [
+              "HeavyChart code",
+              "loaded (cached)"
+            ],
+            [
+              "On screen",
+              "the chart"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The piano arrives when needed",
@@ -290,6 +420,118 @@
       }
     ],
     "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "React renders `LazyHeader`. Its code isn't loaded, so its download starts and it suspends.",
+          "state": [
+            [
+              "LazyHeader",
+              "downloading"
+            ],
+            [
+              "LazyContent",
+              "-"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "In React 18 the siblings keep rendering, so `LazyContent` starts its download and suspends too.",
+          "state": [
+            [
+              "LazyHeader",
+              "downloading"
+            ],
+            [
+              "LazyContent",
+              "downloading"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Something in this boundary suspended, so the whole boundary shows `<Spinner />`.",
+          "state": [
+            [
+              "LazyHeader",
+              "downloading"
+            ],
+            [
+              "LazyContent",
+              "downloading"
+            ],
+            [
+              "On screen",
+              "<Spinner />"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The header's code arrives first. The content is still pending, so the spinner **stays** — the boundary waits for all its children.",
+          "state": [
+            [
+              "LazyHeader",
+              "loaded"
+            ],
+            [
+              "LazyContent",
+              "downloading"
+            ],
+            [
+              "On screen",
+              "<Spinner />"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "When the content arrives too, React renders both and swaps the spinner for header and content **together**.",
+          "state": [
+            [
+              "LazyHeader",
+              "loaded"
+            ],
+            [
+              "LazyContent",
+              "loaded"
+            ],
+            [
+              "On screen",
+              "header + content"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The WRONG case: `LazyPage` suspends with **no** `Suspense` above it. On the first `createRoot` render nothing is committed: the page stays blank until the code arrives.",
+          "state": [
+            [
+              "LazyHeader",
+              "-"
+            ],
+            [
+              "LazyContent",
+              "-"
+            ],
+            [
+              "On screen",
+              "(blank)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Fresh bread coming",
@@ -431,6 +673,142 @@
         "explain": "Boundaries control how fine-grained loading is: each lazy part uses its nearest `Suspense`, so separate boundaries give separate skeletons that can be replaced independently."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "React renders `App`: an outer boundary (fallback `AppSkeleton`) around everything.",
+          "state": [
+            [
+              "LazyChart",
+              "-"
+            ],
+            [
+              "Outer boundary",
+              "-"
+            ],
+            [
+              "Inner boundary",
+              "-"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Layout` is ordinary code, so it renders straight away.",
+          "state": [
+            [
+              "LazyChart",
+              "-"
+            ],
+            [
+              "Outer boundary",
+              "-"
+            ],
+            [
+              "Inner boundary",
+              "-"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`LazyChart` isn't loaded: its download starts and it suspends. React looks for the **nearest** `Suspense` above it — the inner one on line 5.",
+          "state": [
+            [
+              "LazyChart",
+              "downloading"
+            ],
+            [
+              "Outer boundary",
+              "content"
+            ],
+            [
+              "Inner boundary",
+              "fallback"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`StaticSidebar` sits outside the inner boundary and renders normally. Nothing suspended at the outer level, so `AppSkeleton` is **not** used.",
+          "state": [
+            [
+              "LazyChart",
+              "downloading"
+            ],
+            [
+              "Outer boundary",
+              "content"
+            ],
+            [
+              "Inner boundary",
+              "fallback"
+            ],
+            [
+              "On screen",
+              "(nothing yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Commit: the layout and sidebar appear, with `ChartSkeleton` in the chart's spot.",
+          "state": [
+            [
+              "LazyChart",
+              "downloading"
+            ],
+            [
+              "Outer boundary",
+              "content"
+            ],
+            [
+              "Inner boundary",
+              "fallback"
+            ],
+            [
+              "On screen",
+              "Layout + ChartSkeleton + Sidebar"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The chart code arrives. Only the inner boundary re-renders, swapping `ChartSkeleton` for the real chart; the rest of the page never flickered.",
+          "state": [
+            [
+              "LazyChart",
+              "loaded"
+            ],
+            [
+              "Outer boundary",
+              "content"
+            ],
+            [
+              "Inner boundary",
+              "content"
+            ],
+            [
+              "On screen",
+              "Layout + Chart + Sidebar"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The jewellery case still stocking",

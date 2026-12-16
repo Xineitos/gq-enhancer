@@ -298,6 +298,108 @@
         "why": "Pre-processors run before their sampler, so `${orderBody}` already holds fresh JSON when the request goes out."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`JsonOutput` is imported to turn Groovy maps into JSON text. The PreProcessor runs **just before** its HTTP Request, once per iteration of each user.",
+          "state": [
+            [
+              "body",
+              "(not built)"
+            ],
+            [
+              "orderBody",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A Groovy map is built key by key. `orderId` gets a fresh random UUID, e.g. `3f2a9c1e-...`, so no two orders share an id.",
+          "state": [
+            [
+              "body",
+              "[orderId: \"3f2a9c1e-...\"]"
+            ],
+            [
+              "orderBody",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`nextInt(5)` returns 0–4; `+ 1` makes the quantity 1–5. Say it returns 2, so `qty` is the **number** 3.",
+          "state": [
+            [
+              "body",
+              "[orderId: \"3f2a...\", qty: 3]"
+            ],
+            [
+              "orderBody",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Today's date is formatted as `yyyy-MM-dd`, e.g. `2026-12-16`.",
+          "state": [
+            [
+              "body",
+              "[orderId, qty: 3, date: \"2026-12-16\"]"
+            ],
+            [
+              "orderBody",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`user` is read from this thread's `username` variable (set earlier by a CSV Data Set), say `alice`. Reading with `vars.get` instead of `${username}` keeps the script cacheable.",
+          "state": [
+            [
+              "body",
+              "[orderId, qty: 3, date, user: \"alice\"]"
+            ],
+            [
+              "orderBody",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`JsonOutput.toJson` turns the map into JSON text, keys in the order written, and `vars.put` stores it as `orderBody` for this user.",
+          "state": [
+            [
+              "body",
+              "[orderId, qty: 3, date, user: \"alice\"]"
+            ],
+            [
+              "orderBody",
+              "{\"orderId\":\"3f2a...\",\"qty\":3,\"date\":\"2026-12-16\",\"user\":\"alice\"}"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The HTTP Request's Body Data is just `${orderBody}`, so JMeter sends that JSON. Next iteration the script runs again: a new UUID, a new random quantity.",
+          "state": [
+            [
+              "body",
+              "[orderId, qty: 3, date, user: \"alice\"]"
+            ],
+            [
+              "orderBody",
+              "sent as the request body"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A fresh order form",
@@ -398,6 +500,142 @@
         "why": "Both checks fail, and each calls `setFailureMessage`. The second call replaces the first, so the time message is what remains."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "The assertion runs after the sample. The response text, say `{\"status\":\"ERROR\"}` received in 2400 ms, is parsed by `JsonSlurper` into a map, so `json.status` reads the field directly.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "false"
+            ],
+            [
+              "Message",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "\"ERROR\" is not \"OK\", so the first check fails and its block runs.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "false"
+            ],
+            [
+              "Message",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`setFailure(true)` marks the assertion, and so the sample, as **failed**.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "true"
+            ],
+            [
+              "Message",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The failure message says what was wrong: `Status was ERROR`. It appears in View Results Tree and the report's errors table.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "true"
+            ],
+            [
+              "Message",
+              "Status was ERROR"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The second check is separate: 2400 ms > 2000 ms, so this block runs too. A sample at 1500 ms with status OK would pass both checks.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "true"
+            ],
+            [
+              "Message",
+              "Status was ERROR"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`setFailureMessage` **replaces** the earlier message, so the report shows only `Too slow: 2400 ms` and the bad status is hidden. Joining both messages would keep each reason.",
+          "state": [
+            [
+              "json.status",
+              "ERROR"
+            ],
+            [
+              "prev.getTime()",
+              "2400"
+            ],
+            [
+              "Failed",
+              "true"
+            ],
+            [
+              "Message",
+              "Too slow: 2400 ms"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "An empty delivery box",
@@ -493,6 +731,52 @@
         "why": "The path is built from `pickedProduct`, so setting that variable to 7 makes the script build `/api/orders/7`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`Header` is imported so the script can create a header object. The PreProcessor runs **just before** the request is sent, while it can still be changed.",
+          "state": [
+            [
+              "Path",
+              "/api/orders/placeholder"
+            ],
+            [
+              "Headers",
+              "Content-Type: application/json"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The token shared by all threads, saved earlier with `props.put(\"adminToken\", ...)`, say `eyJ...`, is added as an `Authorization: Bearer eyJ...` header. The sampler needs an HTTP Header Manager, or `getHeaderManager()` returns null and this line fails.",
+          "state": [
+            [
+              "Path",
+              "/api/orders/placeholder"
+            ],
+            [
+              "Headers",
+              "Content-Type, Authorization: Bearer eyJ..."
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The path is replaced using this user's `pickedProduct`, say 17. The request now goes to `/api/orders/17` with the bearer token.",
+          "state": [
+            [
+              "Path",
+              "/api/orders/17"
+            ],
+            [
+              "Headers",
+              "Content-Type, Authorization: Bearer eyJ..."
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Labelling the parcel",
@@ -595,6 +879,82 @@
         "why": "On a File, `<<` appends text, so each failure is added after the previous ones."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The Listener runs after every sample in its scope. Say `Checkout` just passed with a 200: `isSuccessful()` is true, `!` makes it false, and nothing is written.",
+          "state": [
+            [
+              "Sample",
+              "Checkout 200, passed"
+            ],
+            [
+              "Thread",
+              "4"
+            ],
+            [
+              "errors_4.log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "The next `Checkout` on thread 4 returns a 500 and fails, so the condition is true and the block runs.",
+          "state": [
+            [
+              "Sample",
+              "Checkout 500, failed"
+            ],
+            [
+              "Thread",
+              "4"
+            ],
+            [
+              "errors_4.log",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`errors_4.log` is opened (created if missing) and `<<` **appends** one entry: the time, label and code on one line, then the first 500 characters of the body (`take(500)`) and a blank line. Each thread has its own file, so threads never write over each other.",
+          "state": [
+            [
+              "Sample",
+              "Checkout 500, failed"
+            ],
+            [
+              "Thread",
+              "4"
+            ],
+            [
+              "errors_4.log",
+              "1 entry: \"... Checkout 500\" + body"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Every later failure on thread 4 adds another entry to the same file. The files land in JMeter's working folder, ready to read after the run.",
+          "state": [
+            [
+              "Sample",
+              "next failure"
+            ],
+            [
+              "Thread",
+              "4"
+            ],
+            [
+              "errors_4.log",
+              "2 entries"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The black box",

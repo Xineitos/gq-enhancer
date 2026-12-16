@@ -101,6 +101,142 @@
         "why": "`NoContent()` returns 204: success with an empty body. `NotFound()` would wrongly say the item was missing."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "A browser asks for `GET /Products/Details/7`. Routing picks `Details`, and **model binding** reads `7` from the route into the `id` parameter.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Details/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "product",
+              "(not yet)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`_repo.Find(7)` looks up the product. Say it exists: `product` now holds the Mug record.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Details/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "product",
+              "Mug (id 7)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`product is null` is false, so this line does nothing. Had `Find` returned `null` (say for id 999), the action would stop here and return `NotFound()` — a **404** with no page.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Details/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "product",
+              "Mug (id 7)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`View(product)` returns a `ViewResult`. The action doesn't write HTML itself — MVC **executes the result** afterwards, rendering `Details.cshtml` with the Mug as its model.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Details/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "product",
+              "Mug (id 7)"
+            ],
+            [
+              "Response",
+              "200 OK, HTML page"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "A different request: `GET /Products/Download/7`. `File(bytes, \"application/pdf\", \"report.pdf\")` sends the PDF bytes with a `Content-Disposition` header so the browser **downloads** it as `report.pdf`.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Download/7"
+            ],
+            [
+              "id",
+              "7"
+            ],
+            [
+              "product",
+              "(not used)"
+            ],
+            [
+              "Response",
+              "200 OK, PDF file"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`GET /Products/Legacy` returns `RedirectToActionPermanent(\"Index\")`: a **301** with `Location: /Products`. The browser follows it, and search engines update their links because it's permanent (a plain `RedirectToAction` is a temporary 302).",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Legacy"
+            ],
+            [
+              "id",
+              "(none)"
+            ],
+            [
+              "product",
+              "(not used)"
+            ],
+            [
+              "Response",
+              "301 → /Products"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The post office counter",
@@ -213,6 +349,244 @@
       }
     ],
     "watchOut": "Return the view (not a redirect) only when validation fails, so the form shows its errors and keeps what the user typed.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The form posts to `Create`. First, `[ValidateAntiForgeryToken]` (an authorization filter) checks the hidden token from the form. It matches, so the request continues (otherwise a **400** comes back and nothing else runs).",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "(not bound yet)"
+            ],
+            [
+              "ModelState.IsValid",
+              "(not checked yet)"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**Model binding** fills `model` from the form fields and runs validation. Suppose the user left **Name empty**, so `[Required]` fails.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "false"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`ModelState.IsValid` is false, so the `if` is entered.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "false"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`View(model)` redisplays the form **with what the user typed and the error messages**. This is the one case where returning a view from a POST is right — nothing was saved.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "false"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "200 OK, form with errors"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The user fixes it and posts again with Name \"Lamp\". This time validation passes.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"Lamp\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "true"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The `if` is skipped. `_service.Create(model)` saves the product and returns its new id — say `42`.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"Lamp\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "true"
+            ],
+            [
+              "TempData",
+              "(empty)"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`TempData[\"Message\"]` stores \"Product created\". TempData lives (by default in a cookie) **until the next request reads it**.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"Lamp\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "true"
+            ],
+            [
+              "TempData",
+              "Message = \"Product created\""
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`RedirectToAction(nameof(Details), new { id })` sends a **302** to `/Products/Details/42`. The POST is over — refreshing now can't resubmit it.",
+          "state": [
+            [
+              "Request",
+              "POST /Products/Create"
+            ],
+            [
+              "model",
+              "{ Name: \"Lamp\", Price: 5 }"
+            ],
+            [
+              "ModelState.IsValid",
+              "true"
+            ],
+            [
+              "TempData",
+              "Message = \"Product created\""
+            ],
+            [
+              "Response",
+              "302 → /Products/Details/42"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The browser follows with `GET /Products/Details/42`. That page reads `TempData[\"Message\"]`, shows \"Product created\", and the value is **then removed**, so a refresh shows the page without the message.",
+          "state": [
+            [
+              "Request",
+              "GET /Products/Details/42"
+            ],
+            [
+              "model",
+              "(new request)"
+            ],
+            [
+              "ModelState.IsValid",
+              "(not a form post)"
+            ],
+            [
+              "TempData",
+              "(empty after read)"
+            ],
+            [
+              "Response",
+              "200 OK, details page"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Paying at the till",
@@ -315,6 +689,166 @@
       }
     ],
     "watchOut": "Validation runs automatically, but your action still runs with bad data unless you check `ModelState.IsValid` yourself.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Nothing runs yet: this class just **describes** the form. The attributes are rules that model binding will check. Suppose the form posts Name \"Lamp\", Price \"0\", Supplier email \"bob\".",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "(not checked yet)"
+            ],
+            [
+              "Price",
+              "(not checked yet)"
+            ],
+            [
+              "SupplierEmail",
+              "(not checked yet)"
+            ],
+            [
+              "ModelState.IsValid",
+              "(not checked yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Binding sets `Name = \"Lamp\"`. `[Required]` passes (not empty) and `[StringLength(100)]` passes (4 characters).",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "\"Lamp\" ✓"
+            ],
+            [
+              "Price",
+              "(not checked yet)"
+            ],
+            [
+              "SupplierEmail",
+              "(not checked yet)"
+            ],
+            [
+              "ModelState.IsValid",
+              "(not checked yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Price` binds to `0`. `[Range(0.01, 10_000)]` **fails** because 0 is below 0.01, so the custom `ErrorMessage` is added to ModelState under the key `Price`.",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "\"Lamp\" ✓"
+            ],
+            [
+              "Price",
+              "0 ✗ \"Price must be between 0.01 and 10,000\""
+            ],
+            [
+              "SupplierEmail",
+              "(not checked yet)"
+            ],
+            [
+              "ModelState.IsValid",
+              "(not checked yet)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`SupplierEmail = \"bob\"`. `[Required]` passes but `[EmailAddress]` **fails** — there's no `@`. The default message uses the `[Display]` name: \"The Supplier email field is not a valid e-mail address.\"",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "\"Lamp\" ✓"
+            ],
+            [
+              "Price",
+              "0 ✗ \"Price must be between 0.01 and 10,000\""
+            ],
+            [
+              "SupplierEmail",
+              "\"bob\" ✗ not a valid e-mail"
+            ],
+            [
+              "ModelState.IsValid",
+              "false (2 errors)"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "If the action redisplays the view, `asp-for=\"Price\"` renders the input with the posted value `0` and `data-val-*` attributes, so jQuery unobtrusive validation can **also** check it in the browser next time.",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "\"Lamp\" ✓"
+            ],
+            [
+              "Price",
+              "0 ✗ \"Price must be between 0.01 and 10,000\""
+            ],
+            [
+              "SupplierEmail",
+              "\"bob\" ✗ not a valid e-mail"
+            ],
+            [
+              "ModelState.IsValid",
+              "false (2 errors)"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "`asp-validation-for=\"Price\"` reads ModelState's `Price` entry and prints its message in the red span. The browser check is a convenience; the **server check above** is the one that can't be skipped.",
+          "state": [
+            [
+              "Posted",
+              "Name=Lamp, Price=0, Email=bob"
+            ],
+            [
+              "Name",
+              "\"Lamp\" ✓"
+            ],
+            [
+              "Price",
+              "0 ✗ \"Price must be between 0.01 and 10,000\""
+            ],
+            [
+              "SupplierEmail",
+              "\"bob\" ✗ not a valid e-mail"
+            ],
+            [
+              "ModelState.IsValid",
+              "false (2 errors)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The doorman's checklist",
@@ -426,6 +960,154 @@
         "why": "A custom attribute suits a rule on one value, like \"date in the future\". Comparing several fields is the job of `IValidatableObject`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`FutureDateAttribute` is a reusable rule you can put on any `DateTime` property as `[FutureDate]`. Defining it runs nothing; validation calls `IsValid` for each property that carries it.",
+          "state": [
+            [
+              "value checked",
+              "(none yet)"
+            ],
+            [
+              "Start / End",
+              "(not bound)"
+            ],
+            [
+              "ModelState errors",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Say a property with `[FutureDate]` binds to yesterday's date. `value is DateTime d` matches, but `d > DateTime.UtcNow` is **false**…",
+          "state": [
+            [
+              "value checked",
+              "yesterday"
+            ],
+            [
+              "Start / End",
+              "(not bound)"
+            ],
+            [
+              "ModelState errors",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "…so the `:` branch returns a `ValidationResult` with \"Date must be in the future\". MVC adds it to ModelState under that property's name. (A future date would return `ValidationResult.Success` — no error.)",
+          "state": [
+            [
+              "value checked",
+              "yesterday ✗"
+            ],
+            [
+              "Start / End",
+              "(not bound)"
+            ],
+            [
+              "ModelState errors",
+              "date: \"Date must be in the future\""
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Now a `BookingModel` is posted with Start = 10 June and End = 8 June. Each single property is fine on its own; the rule involves **both**, so the model implements `IValidatableObject`.",
+          "state": [
+            [
+              "value checked",
+              "(n/a)"
+            ],
+            [
+              "Start / End",
+              "10 Jun / 8 Jun"
+            ],
+            [
+              "ModelState errors",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "After the property attributes pass, MVC calls `Validate`. `End <= Start` (8 June ≤ 10 June) is **true**.",
+          "state": [
+            [
+              "value checked",
+              "(n/a)"
+            ],
+            [
+              "Start / End",
+              "10 Jun / 8 Jun"
+            ],
+            [
+              "ModelState errors",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "`yield return` hands back one error tied to the member name `End`, so it shows next to the End field: \"End must be after start\".",
+          "state": [
+            [
+              "value checked",
+              "(n/a)"
+            ],
+            [
+              "Start / End",
+              "10 Jun / 8 Jun"
+            ],
+            [
+              "ModelState errors",
+              "End: \"End must be after start\""
+            ]
+          ]
+        },
+        {
+          "line": 20,
+          "text": "Some rules need the database, so they go in the action. A different post: `model.Name` is \"Lamp\" and `_repo.NameExists(\"Lamp\")` returns **true**…",
+          "state": [
+            [
+              "value checked",
+              "Name = \"Lamp\""
+            ],
+            [
+              "Start / End",
+              "(n/a)"
+            ],
+            [
+              "ModelState errors",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "…so `AddModelError(\"Name\", …)` adds the error by hand. `ModelState.IsValid` is now **false**, and the view shows \"That name is already taken\" next to Name.",
+          "state": [
+            [
+              "value checked",
+              "Name = \"Lamp\""
+            ],
+            [
+              "Start / End",
+              "(n/a)"
+            ],
+            [
+              "ModelState errors",
+              "Name: \"That name is already taken\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The bar's own house rule",

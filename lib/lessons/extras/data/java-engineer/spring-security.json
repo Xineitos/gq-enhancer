@@ -200,6 +200,208 @@
       }
     ],
     "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean instead.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 6,
+          "text": "At startup Spring finds the `@Bean` method in this `@Configuration` class and calls it, passing an `HttpSecurity` builder. Each call below adds a piece of the **filter chain**.",
+          "state": [
+            [
+              "Phase",
+              "startup: building chain"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Rule matched",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`csrf.disable()` turns off CSRF protection. Safe here because this API authenticates with a token in the `Authorization` header, which browsers never send automatically.",
+          "state": [
+            [
+              "Phase",
+              "startup: CSRF off"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Rule matched",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`STATELESS`: Spring creates **no HTTP session**. Every request must prove who it is on its own.",
+          "state": [
+            [
+              "Phase",
+              "startup: no sessions"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Rule matched",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "`oauth2ResourceServer(o -> o.jwt(...))` adds a filter that reads `Authorization: Bearer <JWT>`, checks its signature and expiry, and puts the user in the **SecurityContext**.",
+          "state": [
+            [
+              "Phase",
+              "startup: JWT filter added"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Rule matched",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "`http.build()` assembles everything into the `SecurityFilterChain` bean. From now on **every request passes through it** before reaching a controller.",
+          "state": [
+            [
+              "Phase",
+              "running"
+            ],
+            [
+              "Request",
+              "—"
+            ],
+            [
+              "Rule matched",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Request: `GET /api/public/prices`, no token. Rules are checked **top to bottom, first match wins**. `/api/public/**` matches → `permitAll()` → it goes through.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/public/prices (no token)"
+            ],
+            [
+              "Rule matched",
+              "/api/public/** → permitAll"
+            ],
+            [
+              "Result",
+              "allowed → controller"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Request: `DELETE /api/orders/7` with a valid JWT for Ana, who has only `ROLE_USER`. Rule 1 doesn't match; rule 2 (DELETE on `/api/**`) does and needs `ROLE_ADMIN`. She's **known but not allowed**.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "DELETE /api/orders/7 (Ana, USER)"
+            ],
+            [
+              "Rule matched",
+              "DELETE /api/** → hasRole(ADMIN)"
+            ],
+            [
+              "Result",
+              "403 Forbidden"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Request: `GET /api/orders` with **no token**. Only `anyRequest().authenticated()` matches. Nobody is logged in, so the answer is **401 Unauthorized** — \"who are you?\".",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders (no token)"
+            ],
+            [
+              "Rule matched",
+              "anyRequest → authenticated"
+            ],
+            [
+              "Result",
+              "401 Unauthorized"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Same request, now with Ana's valid JWT. The JWT filter authenticated her, so `authenticated()` is satisfied and the request reaches the controller.",
+          "state": [
+            [
+              "Phase",
+              "per request"
+            ],
+            [
+              "Request",
+              "GET /api/orders (Ana, USER)"
+            ],
+            [
+              "Rule matched",
+              "anyRequest → authenticated"
+            ],
+            [
+              "Result",
+              "allowed → controller"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The museum's rules",
@@ -311,6 +513,82 @@
         "why": "`UserDetailsService` loads users. `PasswordEncoder` then checks the typed password against the stored hash."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "At startup Spring calls this `@Bean` method and registers a `BCryptPasswordEncoder` as **the** `PasswordEncoder`. Below, `encoder` is that bean.",
+          "state": [
+            [
+              "Input",
+              "—"
+            ],
+            [
+              "Stored hash",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "When Ana registers, `encode(\"s3cret\")` adds a **random salt** and runs the slow BCrypt algorithm. The result is a 60-character string like `$2a$10$…` — salt and hash together. Store this, never the password.",
+          "state": [
+            [
+              "Input",
+              "\"s3cret\""
+            ],
+            [
+              "Stored hash",
+              "$2a$10$… (60 chars)"
+            ],
+            [
+              "Result",
+              "hash saved"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "At login, `matches(\"s3cret\", hash)` takes the salt out of the stored hash, hashes the typed password the same way and compares. Same input → same hash → `true`.",
+          "state": [
+            [
+              "Input",
+              "\"s3cret\""
+            ],
+            [
+              "Stored hash",
+              "$2a$10$… (60 chars)"
+            ],
+            [
+              "Result",
+              "ok = true"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`\"S3cret\"` differs by one capital letter, so it produces a completely different hash → `false`. The hash can't be reversed, so a leaked database doesn't reveal `s3cret`.",
+          "state": [
+            [
+              "Input",
+              "\"S3cret\""
+            ],
+            [
+              "Stored hash",
+              "$2a$10$… (60 chars)"
+            ],
+            [
+              "Result",
+              "bad = false"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The PIN fingerprint",
@@ -418,6 +696,142 @@
       }
     ],
     "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "At startup `@EnableMethodSecurity` switches on method security. Without it, every `@PreAuthorize` below would be **silently ignored**.",
+          "state": [
+            [
+              "Caller",
+              "—"
+            ],
+            [
+              "Call",
+              "—"
+            ],
+            [
+              "Expression",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Spring creates the `AccountService` bean, but because it has `@PreAuthorize` methods, other beans receive a **proxy** around it. The proxy checks the rule before calling the real method.",
+          "state": [
+            [
+              "Caller",
+              "—"
+            ],
+            [
+              "Call",
+              "—"
+            ],
+            [
+              "Expression",
+              "—"
+            ],
+            [
+              "Result",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Ana (`ROLE_USER`) calls `closeAccount(5)` from a controller. The proxy evaluates `hasRole('ADMIN')` → **false**, so it throws `AccessDeniedException` (a 403) and the method body never runs.",
+          "state": [
+            [
+              "Caller",
+              "ana (ROLE_USER)"
+            ],
+            [
+              "Call",
+              "closeAccount(5)"
+            ],
+            [
+              "Expression",
+              "hasRole('ADMIN') → false"
+            ],
+            [
+              "Result",
+              "AccessDeniedException (403)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Ana calls `getAccount(\"ana\")`. `#username` is the **method argument** `\"ana\"`; `authentication.name` is the logged-in user, `\"ana\"`. Equal → **true**.",
+          "state": [
+            [
+              "Caller",
+              "ana (ROLE_USER)"
+            ],
+            [
+              "Call",
+              "getAccount(\"ana\")"
+            ],
+            [
+              "Expression",
+              "\"ana\" == \"ana\" → true"
+            ],
+            [
+              "Result",
+              "allowed"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "The check passed, so the proxy calls the real `getAccount` and Ana gets **her own** account.",
+          "state": [
+            [
+              "Caller",
+              "ana (ROLE_USER)"
+            ],
+            [
+              "Call",
+              "getAccount(\"ana\")"
+            ],
+            [
+              "Expression",
+              "\"ana\" == \"ana\" → true"
+            ],
+            [
+              "Result",
+              "returns Ana's account"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Ana now tries `getAccount(\"bruno\")`. `\"bruno\" == \"ana\"` → **false** → `AccessDeniedException`; she can't read someone else's data.",
+          "state": [
+            [
+              "Caller",
+              "ana (ROLE_USER)"
+            ],
+            [
+              "Call",
+              "getAccount(\"bruno\")"
+            ],
+            [
+              "Expression",
+              "\"bruno\" == \"ana\" → false"
+            ],
+            [
+              "Result",
+              "AccessDeniedException (403)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A manager's signature",

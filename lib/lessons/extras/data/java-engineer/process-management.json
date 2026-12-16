@@ -96,6 +96,66 @@
         "why": "In `top`, M sorts by memory and P sorts by CPU. q quits."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`ps aux` prints a one-time **snapshot** of every process from every user: USER, PID, %CPU, %MEM, … and the COMMAND. Say our Spring Boot app is PID `4821`.",
+          "state": [
+            [
+              "Command",
+              "ps aux"
+            ],
+            [
+              "Result",
+              "every process (hundreds of rows)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The list is piped into `grep java`, which keeps only lines containing `java`: the app's row (PID 4821) **plus the `grep java` command itself**, since its own command line contains \"java\".",
+          "state": [
+            [
+              "Command",
+              "ps aux | grep java"
+            ],
+            [
+              "Result",
+              "4821 java -jar orders-service.jar + the grep line"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`pgrep -f` matches the pattern against the **full command line** (`-f`) and prints **only the PIDs** — no grep line, nothing to cut out. Perfect for scripts.",
+          "state": [
+            [
+              "Command",
+              "pgrep -f \"orders-service\""
+            ],
+            [
+              "Result",
+              "4821"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`top` is a **live** view that refreshes every few seconds. Press `P` to sort by CPU and spot the process pinning a core, `M` to sort by memory, `q` to quit.",
+          "state": [
+            [
+              "Command",
+              "top"
+            ],
+            [
+              "Result",
+              "live table, refreshing; busiest at the top"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ticket numbers at the deli",
@@ -201,6 +261,82 @@
         "why": "`pkill` sends a signal to processes matched by name. `pgrep` only prints the PIDs and `kill` needs a PID."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`kill 4821` with no signal sends **SIGTERM (15)** — a polite \"please shut down\". The app can catch it: Spring Boot runs its shutdown hooks and closes DB connections, then exits.",
+          "state": [
+            [
+              "Signal sent",
+              "SIGTERM (15)"
+            ],
+            [
+              "Can app catch it?",
+              "yes"
+            ],
+            [
+              "PID 4821",
+              "cleaning up → exits"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`kill -15` is **exactly the same** signal, just written out explicitly.",
+          "state": [
+            [
+              "Signal sent",
+              "SIGTERM (15)"
+            ],
+            [
+              "Can app catch it?",
+              "yes"
+            ],
+            [
+              "PID 4821",
+              "cleaning up → exits"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Suppose the app ignored SIGTERM and is hung. `kill -9` sends **SIGKILL**: the kernel ends the process immediately. It **can't be caught**, so no cleanup runs — connections and half-written files are left as they were.",
+          "state": [
+            [
+              "Signal sent",
+              "SIGKILL (9)"
+            ],
+            [
+              "Can app catch it?",
+              "no"
+            ],
+            [
+              "PID 4821",
+              "gone instantly, no cleanup"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`pkill -f orders-service` finds processes by matching their **command line** (like `pgrep -f`) and sends them SIGTERM — no need to look up the PID first.",
+          "state": [
+            [
+              "Signal sent",
+              "SIGTERM (15) by name"
+            ],
+            [
+              "Can app catch it?",
+              "yes"
+            ],
+            [
+              "PID 4821",
+              "matched → cleaning up"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Closing time at the bar",
@@ -302,6 +438,118 @@
         "why": "`fg %1` brings job 1 to the foreground. `bg` resumes a paused job in the background."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The trailing `&` starts the app as **background job 1**. The shell prints the job number and PID and gives you your prompt back straight away.",
+          "state": [
+            [
+              "The app",
+              "Running, background"
+            ],
+            [
+              "Your prompt",
+              "free"
+            ],
+            [
+              "Survives logout?",
+              "no (SIGHUP)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`jobs` lists the jobs of **this shell**: `[1]+ Running java -jar app.jar &`. The `+` marks the current (most recent) job.",
+          "state": [
+            [
+              "The app",
+              "Running, background"
+            ],
+            [
+              "Your prompt",
+              "free"
+            ],
+            [
+              "Survives logout?",
+              "no (SIGHUP)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`fg %1` brings job 1 to the **foreground**: its output fills the terminal and the prompt is gone until it ends or you stop it.",
+          "state": [
+            [
+              "The app",
+              "Running, foreground"
+            ],
+            [
+              "Your prompt",
+              "busy"
+            ],
+            [
+              "Survives logout?",
+              "no (SIGHUP)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Pressing **Ctrl+Z** sends a stop signal (SIGTSTP): the job is **suspended** — paused, not killed. The app stops responding until resumed, and you get the prompt back.",
+          "state": [
+            [
+              "The app",
+              "Stopped"
+            ],
+            [
+              "Your prompt",
+              "free"
+            ],
+            [
+              "Survives logout?",
+              "no (SIGHUP)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`bg %1` **resumes** the stopped job, but in the background, so it keeps running while you use the prompt.",
+          "state": [
+            [
+              "The app",
+              "Running, background"
+            ],
+            [
+              "Your prompt",
+              "free"
+            ],
+            [
+              "Survives logout?",
+              "no (SIGHUP)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The robust way to start it: `nohup` makes the app **ignore SIGHUP**, `> app.log 2>&1` sends all output to a log, and `&` backgrounds it. Closing the SSH session no longer stops it.",
+          "state": [
+            [
+              "The app",
+              "Running, background, ignores SIGHUP"
+            ],
+            [
+              "Your prompt",
+              "free"
+            ],
+            [
+              "Survives logout?",
+              "yes"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Laundry while you cook",

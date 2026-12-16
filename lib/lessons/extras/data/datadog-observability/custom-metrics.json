@@ -203,6 +203,118 @@
         "why": "They are `key:value` tags, so you can filter and group orders by payment method and environment."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "A builder creates the DogStatsD client. `prefix(\"shop\")` will be added in front of every metric name, so you don't repeat it.",
+          "state": [
+            [
+              "Client",
+              "being built"
+            ],
+            [
+              "Last UDP packet",
+              "-"
+            ],
+            [
+              "In Datadog",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "It will send to the Agent on `localhost` port **8125** over UDP. `build()` creates the client; being non-blocking, it queues metrics and a background thread sends them, so the app never waits.",
+          "state": [
+            [
+              "Client",
+              "ready → localhost:8125"
+            ],
+            [
+              "Last UDP packet",
+              "-"
+            ],
+            [
+              "In Datadog",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A **count** of +1 for an order, with two tags. The packet is `shop.orders.placed:1|c|#payment_method:card,env:lab`. The Agent adds up all counts in each 10-second window and sends the total.",
+          "state": [
+            [
+              "Client",
+              "ready"
+            ],
+            [
+              "Last UDP packet",
+              "shop.orders.placed:1|c|#payment_method:card,env:lab"
+            ],
+            [
+              "In Datadog",
+              "shop.orders.placed"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A **gauge** records a value right now. Say `cartSize` is 3: the packet is `shop.cart.items:3|g|#env:lab`. If several arrive in one window, the Agent keeps only the **last**.",
+          "state": [
+            [
+              "Client",
+              "ready"
+            ],
+            [
+              "Last UDP packet",
+              "shop.cart.items:3|g|#env:lab"
+            ],
+            [
+              "In Datadog",
+              "+ shop.cart.items"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "A **distribution**: say `amount` is 59.99, so the packet is `shop.payment.amount:59.99|d|#env:lab`. Every value goes to Datadog's servers, which compute p50, p95 and p99 across all hosts.",
+          "state": [
+            [
+              "Client",
+              "ready"
+            ],
+            [
+              "Last UDP packet",
+              "shop.payment.amount:59.99|d|#env:lab"
+            ],
+            [
+              "In Datadog",
+              "+ shop.payment.amount"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Each tag combination is a separate custom metric: `payment_method:card` and `payment_method:paypal` make two. A tag like `user_id` here would make one per user, which is why tags must stay **low-cardinality**.",
+          "state": [
+            [
+              "Client",
+              "ready"
+            ],
+            [
+              "Last UDP packet",
+              "shop.payment.amount:59.99|d|#env:lab"
+            ],
+            [
+              "In Datadog",
+              "3 names, 1 series per tag combination"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Why shoppers walked out",
@@ -308,6 +420,103 @@
         "why": "`date +%s` prints the current time in seconds since 1970, the Unix timestamp the API expects."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`curl -X POST` sends an HTTP POST to the **v2 series** endpoint on your Datadog site (e.g. `api.datadoghq.eu`). The `\\` continues the command on the next line.",
+          "state": [
+            [
+              "Request",
+              "POST /api/v2/series"
+            ],
+            [
+              "Body",
+              "-"
+            ],
+            [
+              "Response",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Two headers: the API key from the shell variable `$DD_API_KEY` proves which organisation the data belongs to (never paste it into the command), and `Content-Type` says the body is JSON.",
+          "state": [
+            [
+              "Request",
+              "POST + DD-API-KEY + JSON"
+            ],
+            [
+              "Body",
+              "-"
+            ],
+            [
+              "Response",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Before curl runs, the shell runs `$(date +%s)`, the current Unix time in seconds, e.g. `1797400000`. The single quotes stop just before it and restart after it, so the number is **inserted into the JSON**.",
+          "state": [
+            [
+              "Request",
+              "POST + DD-API-KEY + JSON"
+            ],
+            [
+              "Body",
+              "\"timestamp\":1797400000"
+            ],
+            [
+              "Response",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The body holds one series: metric `lab.api.test`, `type` 3 (gauge), one point with value **42** at that time, and the tag `env:lab`.",
+          "state": [
+            [
+              "Request",
+              "POST + DD-API-KEY + JSON"
+            ],
+            [
+              "Body",
+              "lab.api.test = 42, gauge, env:lab"
+            ],
+            [
+              "Response",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Datadog replies `202 Accepted` with `{\"errors\":[]}`. After a short delay, `lab.api.test` shows the value 42 in Metrics > Explorer. A wrong key gives `403 Forbidden`.",
+          "state": [
+            [
+              "Request",
+              "sent"
+            ],
+            [
+              "Body",
+              "lab.api.test = 42, gauge, env:lab"
+            ],
+            [
+              "Response",
+              "202 {\"errors\":[]}"
+            ]
+          ],
+          "output": [
+            "{\"errors\":[]}"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Phoning in a meter reading",

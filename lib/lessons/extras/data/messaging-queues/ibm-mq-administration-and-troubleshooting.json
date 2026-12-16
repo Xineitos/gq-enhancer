@@ -202,6 +202,94 @@
       }
     ],
     "watchOut": "Checking a broken link with `DISPLAY CHANNEL`: a stopped channel's setup looks perfectly normal. Use `DISPLAY CHSTATUS`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Inside `runmqsc QM1`, each command goes to the queue manager QM1. `DISPLAY QMGR` lists QM1's own attributes, e.g. its name, the dead-letter queue (`DEADQ`) and the maximum message length.",
+          "state": [
+            [
+              "Command shows",
+              "QM1's settings"
+            ],
+            [
+              "Kind",
+              "definition"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`DISPLAY QUEUE(*)`: the `*` is a wildcard, so **every** queue is listed, including the `SYSTEM.*` ones MQ creates itself, with each one's type (QLOCAL, QREMOTE, QALIAS...).",
+          "state": [
+            [
+              "Command shows",
+              "all queues and their types"
+            ],
+            [
+              "Kind",
+              "definition"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`DISPLAY QSTATUS(*)` shows each queue **right now**: current depth, how many apps have it open for input (`IPPROCS`) and output (`OPPROCS`), and uncommitted messages. `IPPROCS(0)` means nobody is reading.",
+          "state": [
+            [
+              "Command shows",
+              "live queue status"
+            ],
+            [
+              "Kind",
+              "status (now)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`DISPLAY CHANNEL(*)` lists every channel's **definition**: type, connection name, transmission queue. A stopped channel looks exactly the same here as a running one.",
+          "state": [
+            [
+              "Command shows",
+              "channel definitions"
+            ],
+            [
+              "Kind",
+              "definition"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`DISPLAY CHSTATUS(*)` shows channels that are **active now**: `STATUS(RUNNING)`, `RETRYING` or `STOPPED`. A channel that never started has no status and isn't listed. This is where a delivery problem shows.",
+          "state": [
+            [
+              "Command shows",
+              "live channel status"
+            ],
+            [
+              "Kind",
+              "status (now)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`DISPLAY LISTENER(*)` lists the listeners, which accept incoming network connections, with their port (default 1414). Without a running listener, client apps and remote channels can't connect.",
+          "state": [
+            [
+              "Command shows",
+              "listeners and ports"
+            ],
+            [
+              "Kind",
+              "definition"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A pilot's pre-flight checklist",
@@ -308,6 +396,98 @@
         "why": "`ALTER QLOCAL` changes an existing queue. Running `DEFINE` again on it fails."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`DEFINE QLOCAL` creates a local queue named `ORDER.QUEUE` on this queue manager. MQ replies `AMQ8006I: IBM MQ queue created.`",
+          "state": [
+            [
+              "ORDER.QUEUE",
+              "exists"
+            ],
+            [
+              "MAXDEPTH",
+              "5000 (default)"
+            ],
+            [
+              "DEFPSIST",
+              "NO (default)"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Every attribute not given takes its **default**: up to 5000 messages, and messages are non-persistent unless the app asks otherwise, so they'd be lost on a restart. Set them deliberately for real queues.",
+          "state": [
+            [
+              "ORDER.QUEUE",
+              "exists"
+            ],
+            [
+              "MAXDEPTH",
+              "5000 (default)"
+            ],
+            [
+              "DEFPSIST",
+              "NO (default)"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`DISPLAY QLOCAL` prints the full definition with every attribute, e.g. `MAXDEPTH(5000)`, `DEFPSIST(NO)` and `CURDEPTH(0)`: the queue is new and empty.",
+          "state": [
+            [
+              "ORDER.QUEUE",
+              "exists"
+            ],
+            [
+              "MAXDEPTH",
+              "5000"
+            ],
+            [
+              "DEFPSIST",
+              "NO"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Running the `DEFINE` again now fails because the queue already exists. To change it, use `ALTER QLOCAL(ORDER.QUEUE) MAXDEPTH(10000)` instead.",
+          "state": [
+            [
+              "ORDER.QUEUE",
+              "exists (DEFINE again fails)"
+            ],
+            [
+              "MAXDEPTH",
+              "5000"
+            ],
+            [
+              "DEFPSIST",
+              "NO"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ordering a shop safe",
@@ -408,6 +588,91 @@
         "why": "`amqsget` waits roughly 15 seconds for more messages, then ends on its own."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`amqsput` connects to QM1, opens `ORDER.QUEUE` for output and waits for you to type.",
+          "state": [
+            [
+              "Program",
+              "amqsput, waiting for input"
+            ],
+            [
+              "Queue depth",
+              "0"
+            ]
+          ],
+          "output": [
+            "Sample AMQSPUT0 start",
+            "target queue is ORDER.QUEUE"
+          ]
+        },
+        {
+          "line": 1,
+          "text": "You type `Order 1001 created successfully` and press Enter: that line is put as **one message**. Then an empty line ends the program, which closes the queue and disconnects.",
+          "state": [
+            [
+              "Program",
+              "amqsput ended"
+            ],
+            [
+              "Queue depth",
+              "1"
+            ]
+          ],
+          "output": [
+            "Sample AMQSPUT0 start",
+            "target queue is ORDER.QUEUE",
+            "Sample AMQSPUT0 end"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`amqsget` opens the queue for input and **gets** (removes) the message, printing it between `< >`.",
+          "state": [
+            [
+              "Program",
+              "amqsget reading"
+            ],
+            [
+              "Queue depth",
+              "0"
+            ]
+          ],
+          "output": [
+            "Sample AMQSPUT0 start",
+            "target queue is ORDER.QUEUE",
+            "Sample AMQSPUT0 end",
+            "Sample AMQSGET0 start",
+            "message <Order 1001 created successfully>"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "It waits about 15 seconds for more. None arrive, so it prints `no more messages` and ends. Running it again would print nothing: the message is gone.",
+          "state": [
+            [
+              "Program",
+              "amqsget ended"
+            ],
+            [
+              "Queue depth",
+              "0"
+            ]
+          ],
+          "output": [
+            "Sample AMQSPUT0 start",
+            "target queue is ORDER.QUEUE",
+            "Sample AMQSPUT0 end",
+            "Sample AMQSGET0 start",
+            "message <Order 1001 created successfully>",
+            "no more messages",
+            "Sample AMQSGET0 end"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Three test letters",
@@ -721,6 +986,154 @@
         "why": "The depth was 1 after the put and returns to 0 after `amqsget` removes the message."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`runmqsc QM1` opens the MQSC command shell for queue manager QM1. From now on each line you type is an **MQSC command**, not a shell command.",
+          "state": [
+            [
+              "Where you type",
+              "runmqsc (QM1)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "does not exist"
+            ],
+            [
+              "CURDEPTH",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`DISPLAY QMGR` prints QM1's attributes, proving you are connected to the right, running queue manager.",
+          "state": [
+            [
+              "Where you type",
+              "runmqsc (QM1)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "does not exist"
+            ],
+            [
+              "CURDEPTH",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The queue is created with default attributes; MQ replies `AMQ8006I: IBM MQ queue created.`",
+          "state": [
+            [
+              "Where you type",
+              "runmqsc (QM1)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "created"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Adding `CURDEPTH` asks for just that attribute (plus the queue's name and type): `CURDEPTH(0)`, no messages yet.",
+          "state": [
+            [
+              "Where you type",
+              "runmqsc (QM1)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "created"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`END` leaves runmqsc and returns to the normal shell prompt. The sample programs are ordinary programs, so they must run **here**, not inside runmqsc.",
+          "state": [
+            [
+              "Where you type",
+              "shell"
+            ],
+            [
+              "ORDER.QUEUE",
+              "created"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`amqsput` connects to QM1 and opens ORDER.QUEUE, then waits for lines to put.",
+          "state": [
+            [
+              "Where you type",
+              "amqsput"
+            ],
+            [
+              "ORDER.QUEUE",
+              "open for output"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "This line is **input you type**, not a command. Pressing Enter puts it as one message. An empty line then ends amqsput.",
+          "state": [
+            [
+              "Where you type",
+              "shell (amqsput ended)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "1 message"
+            ],
+            [
+              "CURDEPTH",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`amqsget` gets the message and prints `message <Order 1001 created successfully>`, waits ~15 s, prints `no more messages` and ends. The get **removes** it, so a DISPLAY now shows `CURDEPTH(0)`.",
+          "state": [
+            [
+              "Where you type",
+              "shell (amqsget ended)"
+            ],
+            [
+              "ORDER.QUEUE",
+              "empty"
+            ],
+            [
+              "CURDEPTH",
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A cooking robot's recipe",

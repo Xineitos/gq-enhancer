@@ -201,6 +201,82 @@
       }
     ],
     "watchOut": "A token fetched once at the start won't last a long test. Plan the refresh before a soak test finds the problem for you.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "A **PostProcessor** runs right after its sampler. Say the call `GET /orders` came back `200`. `prev.getResponseCode()` returns the code as a **string**, \"200\", which is not \"401\", so the block is skipped.",
+          "state": [
+            [
+              "Sample",
+              "GET /orders → 200"
+            ],
+            [
+              "needLogin",
+              "(not set)"
+            ],
+            [
+              "Next login call",
+              "skipped"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Some iterations later the token has expired and the same call returns `401 Unauthorized`. Now \"401\" == \"401\" is true (Groovy `==` compares the text), so the block runs.",
+          "state": [
+            [
+              "Sample",
+              "GET /orders → 401"
+            ],
+            [
+              "needLogin",
+              "(not set)"
+            ],
+            [
+              "Next login call",
+              "skipped"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`vars.put` stores `needLogin = true` in **this thread's** variables only. Other virtual users with valid tokens are not affected.",
+          "state": [
+            [
+              "Sample",
+              "GET /orders → 401"
+            ],
+            [
+              "needLogin",
+              "true"
+            ],
+            [
+              "Next login call",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "When this thread reaches the If Controller, `${needLogin}` is `true`, so the login call runs again and gets a fresh token. That login flow must set `needLogin` back to `false`, or it would log in on every iteration from now on.",
+          "state": [
+            [
+              "Sample",
+              "login → 200, new token"
+            ],
+            [
+              "needLogin",
+              "true → reset to false"
+            ],
+            [
+              "Next login call",
+              "runs now"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A festival wristband",

@@ -210,6 +210,136 @@
       }
     ],
     "watchOut": "A role also needs a trust policy saying who may assume it — permissions alone aren't enough.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Say this policy is attached to a Glue job's role. `Version` is the policy-language version, always `2012-10-17`. Before any statement is read, **every request is denied by default**.",
+          "state": [
+            [
+              "Request",
+              "(none yet)"
+            ],
+            [
+              "Matching statement",
+              "(none)"
+            ],
+            [
+              "Decision",
+              "implicit deny"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Statement 1 allows `s3:GetObject` (read an object) — but only on keys under `acme-raw/orders/`. The `/*` means objects **inside** that prefix.",
+          "state": [
+            [
+              "Request",
+              "(none yet)"
+            ],
+            [
+              "Matching statement",
+              "(none)"
+            ],
+            [
+              "Decision",
+              "implicit deny"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Request: GetObject on `acme-raw/orders/2026-12-07.csv`. The action and resource match statement 1, no Deny applies, so it's **allowed**.",
+          "state": [
+            [
+              "Request",
+              "GetObject raw/orders/…csv"
+            ],
+            [
+              "Matching statement",
+              "1 (Allow)"
+            ],
+            [
+              "Decision",
+              "ALLOW"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Request: GetObject on `acme-raw/customers/c.csv`. The resource is outside `orders/*`, and no other statement covers it, so the default applies: **AccessDenied**.",
+          "state": [
+            [
+              "Request",
+              "GetObject raw/customers/c.csv"
+            ],
+            [
+              "Matching statement",
+              "(none)"
+            ],
+            [
+              "Decision",
+              "implicit deny"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Statement 2 allows `s3:PutObject` (write) only under `acme-curated/orders/`. A write to `acme-curated/orders/part-1.parquet` is allowed; writing to `acme-raw` is not — the job can't overwrite its source.",
+          "state": [
+            [
+              "Request",
+              "PutObject curated/orders/…"
+            ],
+            [
+              "Matching statement",
+              "2 (Allow)"
+            ],
+            [
+              "Decision",
+              "ALLOW"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "`s3:ListBucket` is a **bucket-level** action, so its Resource is the bucket ARN with no `/*`. Statement 3 lets the job list both buckets.",
+          "state": [
+            [
+              "Request",
+              "ListBucket acme-raw"
+            ],
+            [
+              "Matching statement",
+              "3 (Allow)"
+            ],
+            [
+              "Decision",
+              "ALLOW"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "If any policy involved — this one, a bucket policy, an SCP — had a matching **Deny**, it would override all these Allows. Here there are only Allows, so the order is: Deny? no → Allow? yes → allowed.",
+          "state": [
+            [
+              "Request",
+              "any"
+            ],
+            [
+              "Matching statement",
+              "Deny beats Allow"
+            ],
+            [
+              "Decision",
+              "explicit Deny wins"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "What a key card opens",
@@ -429,6 +559,100 @@
       }
     ],
     "watchOut": "With SSE-KMS, read access to the bucket isn't enough — the role also needs `kms:Decrypt` on the key.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 5,
+          "text": "This statement sits in the **bucket policy** of `acme-curated`. It covers the bucket itself and every object in it (`/*`), so bucket and object actions are both caught.",
+          "state": [
+            [
+              "Request",
+              "(none yet)"
+            ],
+            [
+              "Condition",
+              "(not checked)"
+            ],
+            [
+              "Decision",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`Principal: \"*\"` with `Action: \"s3:*\"` means it applies to **everyone and every S3 action** — even the bucket owner and admin roles.",
+          "state": [
+            [
+              "Request",
+              "(none yet)"
+            ],
+            [
+              "Condition",
+              "(not checked)"
+            ],
+            [
+              "Decision",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Request 1: a GetObject over plain **HTTP**. `aws:SecureTransport` is `false`, so the condition matches.",
+          "state": [
+            [
+              "Request",
+              "GetObject via HTTP"
+            ],
+            [
+              "Condition",
+              "SecureTransport false → match"
+            ],
+            [
+              "Decision",
+              "(evaluating)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The statement matches and its Effect is **Deny**. An explicit Deny beats any Allow the caller has, so the request is refused.",
+          "state": [
+            [
+              "Request",
+              "GetObject via HTTP"
+            ],
+            [
+              "Condition",
+              "SecureTransport false → match"
+            ],
+            [
+              "Decision",
+              "DENY"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Request 2: the same GetObject over **HTTPS**. `aws:SecureTransport` is `true`, the condition doesn't match, so this Deny doesn't apply. The call is allowed only if the caller's own policies Allow it.",
+          "state": [
+            [
+              "Request",
+              "GetObject via HTTPS"
+            ],
+            [
+              "Condition",
+              "SecureTransport true → no match"
+            ],
+            [
+              "Decision",
+              "up to other policies"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A safe inside the vault",

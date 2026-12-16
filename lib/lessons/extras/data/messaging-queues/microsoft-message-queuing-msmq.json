@@ -509,6 +509,82 @@
         "why": "These commands require MSMQ to be installed and the PowerShell MSMQ module to be available."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`New-MsmqQueue` creates a queue named `OrderQueue` on this computer. With no other options it is **private** (path `.\\private$\\OrderQueue`) and **non-transactional**, which can't be changed later.",
+          "state": [
+            [
+              "OrderQueue",
+              "created (private, non-transactional)"
+            ],
+            [
+              "Shown",
+              "the new queue"
+            ],
+            [
+              "MSMQ service",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`Get-MsmqQueue` with no options lists this computer's private queues, now including `private$\\orderqueue`, with message counts.",
+          "state": [
+            [
+              "OrderQueue",
+              "exists"
+            ],
+            [
+              "Shown",
+              "all private queues"
+            ],
+            [
+              "MSMQ service",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`-Name \"OrderQueue\"` returns just that queue, a quick way to check it exists and see how many messages are waiting in it (0 so far).",
+          "state": [
+            [
+              "OrderQueue",
+              "exists, 0 messages"
+            ],
+            [
+              "Shown",
+              "OrderQueue only"
+            ],
+            [
+              "MSMQ service",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Get-Service MSMQ` shows the Windows service that does the work. `Running` means sends and receives can happen; `Stopped` means nothing on this machine can use any queue.",
+          "state": [
+            [
+              "OrderQueue",
+              "exists, 0 messages"
+            ],
+            [
+              "Shown",
+              "service status"
+            ],
+            [
+              "MSMQ service",
+              "Running"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The caretaker's morning walk",
@@ -614,6 +690,118 @@
         "why": "`System.Messaging` is the .NET Framework library for MSMQ."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`System.Messaging` (a .NET Framework library) gives the `MessageQueue` class.",
+          "state": [
+            [
+              "path",
+              "-"
+            ],
+            [
+              "Queue exists",
+              "-"
+            ],
+            [
+              "Messages in queue",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`@` makes a **verbatim** string, so `\\` stays a plain backslash. `.` means this computer, `Private$` the private queues, `OrderQueue` the name.",
+          "state": [
+            [
+              "path",
+              ".\\Private$\\OrderQueue"
+            ],
+            [
+              "Queue exists",
+              "?"
+            ],
+            [
+              "Messages in queue",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`Exists` asks MSMQ whether that queue is there. Say this is the first run: it isn't, so `!false` is true and the block runs.",
+          "state": [
+            [
+              "path",
+              ".\\Private$\\OrderQueue"
+            ],
+            [
+              "Queue exists",
+              "no"
+            ],
+            [
+              "Messages in queue",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`Create` makes the private, non-transactional queue. On later runs `Exists` is true and this is skipped, which avoids the error Create throws for an existing queue.",
+          "state": [
+            [
+              "path",
+              ".\\Private$\\OrderQueue"
+            ],
+            [
+              "Queue exists",
+              "yes"
+            ],
+            [
+              "Messages in queue",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "A `MessageQueue` object is made for that path. It doesn't open a connection yet; it's a handle used for sending.",
+          "state": [
+            [
+              "path",
+              ".\\Private$\\OrderQueue"
+            ],
+            [
+              "Queue exists",
+              "yes"
+            ],
+            [
+              "Messages in queue",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`Send` wraps the string in a message, serializes it as XML (`<string>Order 1001 created</string>`) with the default XmlMessageFormatter, and puts it as an **express** message: in memory only, lost if MSMQ restarts before it's read.",
+          "state": [
+            [
+              "path",
+              ".\\Private$\\OrderQueue"
+            ],
+            [
+              "Queue exists",
+              "yes"
+            ],
+            [
+              "Messages in queue",
+              "1 (express)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A number on your hand",
@@ -725,6 +913,103 @@
       }
     ],
     "watchOut": "Forget to set the formatter and reading `message.Body` throws an error — .NET doesn't know what type the body is.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "The same verbatim path as the sender: the private queue `OrderQueue` on this computer. Say it holds the one message sent earlier.",
+          "state": [
+            [
+              "Formatter",
+              "-"
+            ],
+            [
+              "Messages in queue",
+              "1"
+            ],
+            [
+              "message.Body",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "A `MessageQueue` handle for that path is created, the same as on the sending side.",
+          "state": [
+            [
+              "Formatter",
+              "(default, no types)"
+            ],
+            [
+              "Messages in queue",
+              "1"
+            ],
+            [
+              "message.Body",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The formatter must match how the body was stored: XML, expected to hold a `System.String`. Without it, reading `Body` throws because the queue doesn't know what type to rebuild.",
+          "state": [
+            [
+              "Formatter",
+              "XmlMessageFormatter(String)"
+            ],
+            [
+              "Messages in queue",
+              "1"
+            ],
+            [
+              "message.Body",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`Receive()` takes the first message **off** the queue. There's one, so it returns at once. On an empty queue it would wait forever, since no timeout is given.",
+          "state": [
+            [
+              "Formatter",
+              "XmlMessageFormatter(String)"
+            ],
+            [
+              "Messages in queue",
+              "0"
+            ],
+            [
+              "message.Body",
+              "(not read yet)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Reading `Body` makes the formatter turn the XML back into the string, and it's printed. Running again would block: the message is gone.",
+          "state": [
+            [
+              "Formatter",
+              "XmlMessageFormatter(String)"
+            ],
+            [
+              "Messages in queue",
+              "0"
+            ],
+            [
+              "message.Body",
+              "\"Order 1001 created\""
+            ]
+          ],
+          "output": [
+            "Order 1001 created"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Five minutes at the bus stop",

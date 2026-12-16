@@ -96,6 +96,190 @@
       }
     ],
     "watchOut": "Middleware that doesn't call `next()` ends the request there (\"short-circuits\"): nothing after it runs for that request.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Lines 3–9 only **add components to the pipeline**, in this order. Nothing handles a request until `app.Run()` (line 10) starts the server.",
+          "state": [
+            [
+              "Request",
+              "(server starting)"
+            ],
+            [
+              "Passed through",
+              "(none)"
+            ],
+            [
+              "Response",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Request A: `GET http://shop/css/site.css`. The exception handler is first, so it **wraps** everything after it, then calls `next`.",
+          "state": [
+            [
+              "Request",
+              "GET http://…/css/site.css"
+            ],
+            [
+              "Passed through",
+              "ExceptionHandler"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The request is plain HTTP, so `UseHttpsRedirection` **short-circuits**: it answers 307 → `https://shop/css/site.css` without calling `next`. The browser sends a new HTTPS request.",
+          "state": [
+            [
+              "Request",
+              "GET http://…/css/site.css"
+            ],
+            [
+              "Passed through",
+              "ExceptionHandler → HttpsRedirection"
+            ],
+            [
+              "Response",
+              "307 → https://…"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "On the HTTPS request, `UseStaticFiles` finds `wwwroot/css/site.css`, sends it and **stops**. Routing, authentication and controllers never run — cheap and fast.",
+          "state": [
+            [
+              "Request",
+              "GET https://…/css/site.css"
+            ],
+            [
+              "Passed through",
+              "ExceptionHandler → HttpsRedirection → StaticFiles"
+            ],
+            [
+              "Response",
+              "200 site.css"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Request B: `GET https://shop/Orders/Details/5`. No such file in `wwwroot`, so static files calls `next`.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5"
+            ],
+            [
+              "Passed through",
+              "ExceptionHandler → HttpsRedirection → StaticFiles"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`UseRouting` matches the URL to an endpoint — `OrdersController.Details`, `id = 5` — but **doesn't run it yet**, so the next middleware can see which endpoint (and its `[Authorize]`) was chosen.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5 → Orders.Details"
+            ],
+            [
+              "Passed through",
+              "… → Routing"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`UseAuthentication` reads the auth cookie and sets `HttpContext.User` to Alice.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5 → Orders.Details"
+            ],
+            [
+              "Passed through",
+              "… → Routing → Authentication"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`UseAuthorization` checks the endpoint's `[Authorize]` rules against the user just set. Before line 7 it would see an anonymous user — hence the order. Alice is allowed.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5 → Orders.Details"
+            ],
+            [
+              "Passed through",
+              "… → Authentication → Authorization"
+            ],
+            [
+              "Response",
+              "(not yet)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The endpoint runs `OrdersController.Details(5)`. Suppose it **throws** an exception.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5 → Orders.Details"
+            ],
+            [
+              "Passed through",
+              "… → Authorization → Details(5) ✗"
+            ],
+            [
+              "Response",
+              "(exception)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The exception travels back **out** through each middleware in reverse until the first one catches it. `UseExceptionHandler` logs it and re-runs the pipeline for `/Home/Error`, returning a friendly **500** page.",
+          "state": [
+            [
+              "Request",
+              "GET /Orders/Details/5"
+            ],
+            [
+              "Passed through",
+              "back out to ExceptionHandler"
+            ],
+            [
+              "Response",
+              "500 /Home/Error page"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Closed for stocktaking",
@@ -207,6 +391,164 @@
         "why": "Inline middleware uses `app.Use` with a delegate. A class is for reusable middleware."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 16,
+          "text": "At startup, `UseMiddleware<CorrelationIdMiddleware>()` adds the class to the pipeline. It's created **once**, and its constructor gets `next` — the rest of the pipeline after it.",
+          "state": [
+            [
+              "Request header",
+              "(no request yet)"
+            ],
+            [
+              "id",
+              "(none)"
+            ],
+            [
+              "Response header",
+              "(none)"
+            ],
+            [
+              "Position",
+              "startup"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The constructor stores that `RequestDelegate` in `_next`.",
+          "state": [
+            [
+              "Request header",
+              "(no request yet)"
+            ],
+            [
+              "id",
+              "(none)"
+            ],
+            [
+              "Response header",
+              "(none)"
+            ],
+            [
+              "Position",
+              "startup"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "A request comes in **without** an `X-Correlation-Id` header. `FirstOrDefault()` on the empty header gives `null`…",
+          "state": [
+            [
+              "Request header",
+              "(missing)"
+            ],
+            [
+              "id",
+              "null so far"
+            ],
+            [
+              "Response header",
+              "(none)"
+            ],
+            [
+              "Position",
+              "on the way in"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "…so `??` falls back to a new GUID, say `\"3f2a…\"`. (If the caller had sent `abc-123`, `id` would be `\"abc-123\"` and this line wouldn't run.)",
+          "state": [
+            [
+              "Request header",
+              "(missing)"
+            ],
+            [
+              "id",
+              "\"3f2a…\""
+            ],
+            [
+              "Response header",
+              "(none)"
+            ],
+            [
+              "Position",
+              "on the way in"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The id is put on the response **now**, before `next` runs — later in the pipeline the response may already be sent and headers can't change.",
+          "state": [
+            [
+              "Request header",
+              "(missing)"
+            ],
+            [
+              "id",
+              "\"3f2a…\""
+            ],
+            [
+              "Response header",
+              "X-Correlation-Id: 3f2a…"
+            ],
+            [
+              "Position",
+              "on the way in"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`await _next(context)` runs the **rest of the pipeline** — routing, auth, the controller. This method is paused until they all finish.",
+          "state": [
+            [
+              "Request header",
+              "(missing)"
+            ],
+            [
+              "id",
+              "\"3f2a…\""
+            ],
+            [
+              "Response header",
+              "X-Correlation-Id: 3f2a…"
+            ],
+            [
+              "Position",
+              "inside the rest of the pipeline"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The controller has written its response. Control comes back here, **on the way out** — a place for timing or logging, but not for changing headers once the response has started.",
+          "state": [
+            [
+              "Request header",
+              "(missing)"
+            ],
+            [
+              "id",
+              "\"3f2a…\""
+            ],
+            [
+              "Response header",
+              "X-Correlation-Id: 3f2a…"
+            ],
+            [
+              "Position",
+              "on the way out"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The doorman's hello and goodbye",
@@ -313,6 +655,164 @@
       }
     ],
     "watchOut": "If an authorization filter stops the request, everything after it is skipped: later filters and the action never run.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 13,
+          "text": "At startup, `Filters.Add<TimingFilter>()` makes it a **global** filter for every MVC action; MVC creates a fresh `TimingFilter` per request.",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "Filter stage",
+              "(none)"
+            ],
+            [
+              "_sw",
+              "(none)"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "The alternative on lines 14–17: register it in DI and attach it with `[ServiceFilter]` only where wanted. `ServiceFilter` **fetches** it from DI, so the registration is required. (Use one approach, or it runs twice.)",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "Filter stage",
+              "(none)"
+            ],
+            [
+              "_sw",
+              "(none)"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "Request `GET /Reports/Index`. Authorization filters run first, then resource filters and model binding. Now it's the action filters' turn.",
+          "state": [
+            [
+              "Request",
+              "GET /Reports/Index"
+            ],
+            [
+              "Filter stage",
+              "authorization ✓ → binding ✓"
+            ],
+            [
+              "_sw",
+              "(none)"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`OnActionExecuting` runs **just before** the action and starts a stopwatch.",
+          "state": [
+            [
+              "Request",
+              "GET /Reports/Index"
+            ],
+            [
+              "Filter stage",
+              "action filter: before"
+            ],
+            [
+              "_sw",
+              "running (0 ms)"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "The `Index` action itself runs and returns a `ViewResult` — say it takes 120 ms.",
+          "state": [
+            [
+              "Request",
+              "GET /Reports/Index"
+            ],
+            [
+              "Filter stage",
+              "action running"
+            ],
+            [
+              "_sw",
+              "running (120 ms)"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`OnActionExecuted` runs **right after** the action, before the view renders (result filters wrap that part).",
+          "state": [
+            [
+              "Request",
+              "GET /Reports/Index"
+            ],
+            [
+              "Filter stage",
+              "action filter: after"
+            ],
+            [
+              "_sw",
+              "120 ms"
+            ],
+            [
+              "Log",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "It logs the action's display name and the elapsed time. `_sw!` tells the compiler `_sw` isn't null — true, because `OnActionExecuting` always ran first on this instance.",
+          "state": [
+            [
+              "Request",
+              "GET /Reports/Index"
+            ],
+            [
+              "Filter stage",
+              "action filter: after"
+            ],
+            [
+              "_sw",
+              "120 ms"
+            ],
+            [
+              "Log",
+              "…ReportsController.Index (App) took 120 ms"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A notary at the signing",
@@ -425,6 +925,120 @@
       }
     ],
     "watchOut": "An exception filter won't catch errors thrown while a view renders, because that happens after the action. Use exception-handling middleware for those.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Registered globally, this filter's `OnException` is called whenever an **action** (or an action filter) throws. Suppose `Details(42)` throws `OrderNotFoundException`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "context.Result",
+              "(none)"
+            ],
+            [
+              "ExceptionHandled",
+              "false"
+            ],
+            [
+              "Response",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The `is` check matches the exception type, so we go inside.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "context.Result",
+              "(none)"
+            ],
+            [
+              "ExceptionHandled",
+              "false"
+            ],
+            [
+              "Response",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Setting `context.Result` chooses what to send instead: a `NotFoundResult`.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "context.Result",
+              "NotFoundResult"
+            ],
+            [
+              "ExceptionHandled",
+              "false"
+            ],
+            [
+              "Response",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`ExceptionHandled = true` marks it as dealt with, so it **stops** here and the client gets a **404** instead of a 500.",
+          "state": [
+            [
+              "Exception",
+              "handled"
+            ],
+            [
+              "context.Result",
+              "NotFoundResult"
+            ],
+            [
+              "ExceptionHandled",
+              "true"
+            ],
+            [
+              "Response",
+              "404 Not Found"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A different request throws `TimeoutException`. The `is` check fails, nothing is set, and the exception keeps going **out to the middleware** — `UseExceptionHandler` turns it into a 500.",
+          "state": [
+            [
+              "Exception",
+              "TimeoutException"
+            ],
+            [
+              "context.Result",
+              "(none)"
+            ],
+            [
+              "ExceptionHandled",
+              "false"
+            ],
+            [
+              "Response",
+              "500 (from middleware)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The floor manager steps in",

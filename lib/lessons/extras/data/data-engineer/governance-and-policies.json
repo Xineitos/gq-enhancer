@@ -201,6 +201,120 @@
         "why": "Parameters let one definition be reused with different values in each assignment."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "This is a **policy rule**: an `if` condition and a `then` effect. Once assigned to a scope, Azure checks it against every create or update request there. Say someone submits a new storage account `stlakedev` with `allowBlobPublicAccess: true`.",
+          "state": [
+            [
+              "Request",
+              "create stlakedev (public blobs on)"
+            ],
+            [
+              "Condition 1 (type)",
+              "—"
+            ],
+            [
+              "Condition 2 (public)",
+              "—"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`allOf` means **every** condition inside must be true for the `if` to match — a logical AND.",
+          "state": [
+            [
+              "Request",
+              "create stlakedev (public blobs on)"
+            ],
+            [
+              "Condition 1 (type)",
+              "—"
+            ],
+            [
+              "Condition 2 (public)",
+              "—"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Is the resource type `Microsoft.Storage/storageAccounts`? Yes, so condition 1 is **true**. (For a VM or SQL database it'd be false and the policy would ignore the request.)",
+          "state": [
+            [
+              "Request",
+              "create stlakedev (public blobs on)"
+            ],
+            [
+              "Condition 1 (type)",
+              "true"
+            ],
+            [
+              "Condition 2 (public)",
+              "—"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Does the request set `allowBlobPublicAccess` to `true`? Yes — condition 2 is **true** too, so the whole `allOf` matches.",
+          "state": [
+            [
+              "Request",
+              "create stlakedev (public blobs on)"
+            ],
+            [
+              "Condition 1 (type)",
+              "true"
+            ],
+            [
+              "Condition 2 (public)",
+              "true"
+            ],
+            [
+              "Outcome",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The `then` effect is **deny**: the request is rejected before anything is created, even if the caller is an Owner. Had they set `allowBlobPublicAccess: false`, condition 2 would be false, `if` wouldn't match, and creation would go ahead.",
+          "state": [
+            [
+              "Request",
+              "create stlakedev (public blobs on)"
+            ],
+            [
+              "Condition 1 (type)",
+              "true"
+            ],
+            [
+              "Condition 2 (public)",
+              "true"
+            ],
+            [
+              "Outcome",
+              "Denied (RequestDisallowedByPolicy)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A form letter with a blank",
@@ -312,6 +426,118 @@
         "why": "The rule checks `tags['cost-center']` `exists: false` and its effect is deny, so the request is blocked."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Two separate policy rules follow. Test request: create a storage account named `datalake01` with tags `{ owner: \"ana\" }` — no `cost-center` tag.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "—"
+            ],
+            [
+              "Naming rule",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Rule 1 checks whether `tags['cost-center']` **exists**. It doesn't, so `exists: \"false\"` is satisfied and the `if` matches. It applies to any resource type.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "if matches (no cost-center)"
+            ],
+            [
+              "Naming rule",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Effect **deny**: the request is blocked. The tag name must match exactly — a `CostCenter` tag wouldn't satisfy this rule.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "Deny"
+            ],
+            [
+              "Naming rule",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Rule 2 is evaluated too (every assigned policy is checked). Its first `allOf` condition: is it a storage account? **True**.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "Deny"
+            ],
+            [
+              "Naming rule",
+              "type: true"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`notLike: \"st*\"` — is the name **not** starting with `st`? `datalake01` doesn't start with `st`, so this is **true** and the `allOf` matches.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "Deny"
+            ],
+            [
+              "Naming rule",
+              "type: true, name: true"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Effect **deny** again: two policies reject the request. Renamed to `stlakeprod` with a `cost-center` tag, neither `if` would match and the account would be created.",
+          "state": [
+            [
+              "Request",
+              "storage account datalake01, tags {owner}"
+            ],
+            [
+              "Tag rule",
+              "Deny"
+            ],
+            [
+              "Naming rule",
+              "Deny"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The class name on a lunchbox",
@@ -418,6 +644,76 @@
       }
     ],
     "watchOut": "Locks are separate from Policy — a lock protects one resource or group from being deleted or changed; it doesn't enforce any standard.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`az lock create` adds a management lock named `no-delete`. Locks apply to everyone, including Owners — they work alongside RBAC and Policy, not through them.",
+          "state": [
+            [
+              "Lock",
+              "no-delete (being created)"
+            ],
+            [
+              "Scope",
+              "—"
+            ],
+            [
+              "Delete storage account",
+              "allowed"
+            ],
+            [
+              "Change settings",
+              "allowed"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`--lock-type CanNotDelete`: resources can still be read and changed, but **not deleted**. (ReadOnly would block changes too.)",
+          "state": [
+            [
+              "Lock",
+              "no-delete, CanNotDelete"
+            ],
+            [
+              "Scope",
+              "—"
+            ],
+            [
+              "Delete storage account",
+              "allowed"
+            ],
+            [
+              "Change settings",
+              "allowed"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--resource-group rg-data-prod` sets the scope. The lock is **inherited** by every resource in the group, now and future. Deleting the production lake (or the group) now fails until someone with rights removes the lock.",
+          "state": [
+            [
+              "Lock",
+              "no-delete, CanNotDelete"
+            ],
+            [
+              "Scope",
+              "rg-data-prod (all resources)"
+            ],
+            [
+              "Delete storage account",
+              "blocked"
+            ],
+            [
+              "Change settings",
+              "allowed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Tagging the bikes already inside",

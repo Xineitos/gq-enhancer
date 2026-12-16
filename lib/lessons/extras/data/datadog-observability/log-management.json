@@ -418,6 +418,100 @@
         "why": "`service: order-service` tags every tailed line with that service name."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "When the Agent restarts it reads this file. `logs:` is a list of log sources; nothing is tailed unless `logs_enabled: true` is also set in datadog.yaml.",
+          "state": [
+            [
+              "Source",
+              "-"
+            ],
+            [
+              "Files tailed",
+              "(none)"
+            ],
+            [
+              "Tags on each log",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "One source of `type: file`: the Agent will **tail** files, reading new lines as they're written, like `tail -f`.",
+          "state": [
+            [
+              "Source",
+              "file"
+            ],
+            [
+              "Files tailed",
+              "(none)"
+            ],
+            [
+              "Tags on each log",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The wildcard matches every `.log` file in `/var/log/shop/`, e.g. `order.log` and `payment.log`, and new files that appear later. The `dd-agent` user needs read access or nothing is collected.",
+          "state": [
+            [
+              "Source",
+              "file"
+            ],
+            [
+              "Files tailed",
+              "order.log, payment.log"
+            ],
+            [
+              "Tags on each log",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Every line read gets `service:order-service`, which links these logs to the APM service with the same name.",
+          "state": [
+            [
+              "Source",
+              "file"
+            ],
+            [
+              "Files tailed",
+              "order.log, payment.log"
+            ],
+            [
+              "Tags on each log",
+              "service:order-service"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`source: java` tells Datadog which **pipeline** should process the logs: the Java integration pipeline runs, and so does any pipeline you build with the filter `source:java`.",
+          "state": [
+            [
+              "Source",
+              "file"
+            ],
+            [
+              "Files tailed",
+              "order.log, payment.log"
+            ],
+            [
+              "Tags on each log",
+              "service:order-service, source:java"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A letter torn into strips",
@@ -523,6 +617,100 @@
         "why": "The part after the colon is the attribute name. `integer` is the matcher and must stay."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`payment_failed` is the rule's **name**. The rest is the pattern, which must match the **whole** log message. Take the message `Payment failed for order 1234 in 812 ms`.",
+          "state": [
+            [
+              "Message",
+              "Payment failed for order 1234 in 812 ms"
+            ],
+            [
+              "order_id",
+              "-"
+            ],
+            [
+              "duration",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Plain words match themselves: `Payment failed for order ` matches the start of the message exactly, including the spaces.",
+          "state": [
+            [
+              "Message",
+              "[Payment failed for order ]1234 in 812 ms"
+            ],
+            [
+              "order_id",
+              "-"
+            ],
+            [
+              "duration",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`%{integer:order_id}` matches a whole number, `1234`, and saves it as the attribute `order_id`, stored as a **number**, not text.",
+          "state": [
+            [
+              "Message",
+              "...order [1234] in 812 ms"
+            ],
+            [
+              "order_id",
+              "1234"
+            ],
+            [
+              "duration",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "` in ` matches, then `%{integer:duration}` takes `812` as `duration`, and ` ms` matches the end. The whole line matched, so the log now has both attributes.",
+          "state": [
+            [
+              "Message",
+              "...in [812] ms"
+            ],
+            [
+              "order_id",
+              "1234"
+            ],
+            [
+              "duration",
+              "812"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Now you can filter `@duration:>500` or graph average duration. A line like `Payment failed for order A-17 in 812 ms` would **not** match, since `A-17` isn't an integer, and gets no attributes.",
+          "state": [
+            [
+              "Message",
+              "Payment failed for order 1234 in 812 ms"
+            ],
+            [
+              "order_id",
+              "1234"
+            ],
+            [
+              "duration",
+              "812"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A receipt template",

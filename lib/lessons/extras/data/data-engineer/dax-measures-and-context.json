@@ -99,6 +99,120 @@
         "why": "Calculated columns are evaluated row by row in row context, using that row's quantity and price."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "At **refresh time**, Power BI computes the calculated column once per row, in **row context**. Sample `FactSales` row 1 is Mug, Quantity 2, UnitPrice 10, so `Line Total` = 2 × 10 = 20, and that value is **stored** in the model.",
+          "state": [
+            [
+              "Current row",
+              "row 1: Mug, 2 × 10"
+            ],
+            [
+              "Line Total column",
+              "20, ?, ?"
+            ],
+            [
+              "Filter context",
+              "(none, refresh)"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The same happens for row 2 (Lamp, 1 × 15 = 15) and row 3 (Mug, 4 × 10 = 40). The column is now fixed until the next refresh and takes up memory like any other column.",
+          "state": [
+            [
+              "Current row",
+              "row 3: Mug, 4 × 10"
+            ],
+            [
+              "Line Total column",
+              "20, 15, 40"
+            ],
+            [
+              "Filter context",
+              "(none, refresh)"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Defining the measure **computes nothing and stores nothing**. Only the formula is saved, and it runs later for each cell a visual shows.",
+          "state": [
+            [
+              "Current row",
+              "-"
+            ],
+            [
+              "Line Total column",
+              "20, 15, 40"
+            ],
+            [
+              "Filter context",
+              "(no visual yet)"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A table visual shows the cell for **Product = Mug**. That cell's **filter context** leaves only the Mug rows visible, so `SUM(FactSales[Amount])` = 20 + 40 = 60.",
+          "state": [
+            [
+              "Current row",
+              "-"
+            ],
+            [
+              "Line Total column",
+              "20, 15, 40"
+            ],
+            [
+              "Filter context",
+              "Product = Mug"
+            ],
+            [
+              "Result",
+              "60"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The Lamp cell gives 15. The **total row** has no product filter, so all rows are visible and the result is 75. The same measure gives a different answer in each cell.",
+          "state": [
+            [
+              "Current row",
+              "-"
+            ],
+            [
+              "Line Total column",
+              "20, 15, 40"
+            ],
+            [
+              "Filter context",
+              "(none, total row)"
+            ],
+            [
+              "Result",
+              "75"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Coloured price stickers",
@@ -211,6 +325,100 @@
       }
     ],
     "watchOut": "If `CALCULATE` filters a column that's already filtered, it replaces that filter rather than adding to it — Blue becomes Red, not Blue-and-Red.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Sample sales: Mug (Red) 40, Lamp (Blue) 60, Chair (Red) 100. For the visual's **Mug** cell, `CALCULATE` adds `Color = \"Red\"` to the context. Mug is red, so `Red Sales` = 40.",
+          "state": [
+            [
+              "Filter context",
+              "Product = Mug, Color = Red"
+            ],
+            [
+              "Rows visible",
+              "Mug"
+            ],
+            [
+              "Result",
+              "40"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "For the **Lamp** cell, the Color filter only replaces filters on the **Color column**. Product = Lamp stays, and Lamp isn't red, so **no rows** match and the cell is **blank**.",
+          "state": [
+            [
+              "Filter context",
+              "Product = Lamp, Color = Red"
+            ],
+            [
+              "Rows visible",
+              "(empty)"
+            ],
+            [
+              "Result",
+              "(blank)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Still the Lamp cell: `REMOVEFILTERS(DimProduct)` removes **every** filter on the product table, including Product = Lamp. All products are visible, so `All Product Sales` = 200.",
+          "state": [
+            [
+              "Filter context",
+              "(product filters removed)"
+            ],
+            [
+              "Rows visible",
+              "Mug, Lamp, Chair"
+            ],
+            [
+              "Result",
+              "200"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`[Total Sales]` runs in the cell's original context (Lamp) and gives 60. `[All Product Sales]` gives 200, so `DIVIDE` returns 60 ÷ 200 = **30%**.",
+          "state": [
+            [
+              "Filter context",
+              "Product = Lamp"
+            ],
+            [
+              "Rows visible",
+              "Lamp"
+            ],
+            [
+              "Result",
+              "60 ÷ 200 = 30%"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Each cell does the same: the Chair cell gives 100 ÷ 200 = 50% and Mug gives 20%. In the total row, both sides see every product: 200 ÷ 200 = 100%.",
+          "state": [
+            [
+              "Filter context",
+              "(none, total row)"
+            ],
+            [
+              "Rows visible",
+              "Mug, Lamp, Chair"
+            ],
+            [
+              "Result",
+              "200 ÷ 200 = 100%"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A player's share of team goals",
@@ -317,6 +525,118 @@
         "why": "Row context means \"the current row\". It exists in calculated columns and iterator functions like SUMX, AVERAGEX and FILTER."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`SUMX` is an **iterator**: it walks `FactSales` one row at a time, with a **row context** for the current row. Row 1 is Mug: 2 × 10 = 20.",
+          "state": [
+            [
+              "Current row",
+              "row 1: 2 × 10"
+            ],
+            [
+              "Filter context",
+              "(none, total cell)"
+            ],
+            [
+              "Running result",
+              "20"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Row 2 (Lamp, 1 × 15 = 15) and row 3 (Mug, 4 × 10 = 40) are added the same way. When the rows run out, `SUMX` returns the sum, **75**, with no stored column needed.",
+          "state": [
+            [
+              "Current row",
+              "row 3: 4 × 10"
+            ],
+            [
+              "Filter context",
+              "(none, total cell)"
+            ],
+            [
+              "Running result",
+              "20 + 15 + 40 = 75"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "New measure, bigger sample: customers Ana, Ben, Cy. `FILTER` iterates `DimCustomer`. For Ana's row it evaluates `[Total Sales]`. A measure reference has a **hidden CALCULATE**, so **context transition** turns the row into the filter Customer = Ana: 12,000.",
+          "state": [
+            [
+              "Current row",
+              "Ana"
+            ],
+            [
+              "Filter context",
+              "Customer = Ana"
+            ],
+            [
+              "Running result",
+              "Ana 12,000 > 10,000 → keep"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Next row, Ben: context transition filters to Ben, `[Total Sales]` = 8,000, which isn't more than 10,000, so `FILTER` **drops** Ben.",
+          "state": [
+            [
+              "Current row",
+              "Ben"
+            ],
+            [
+              "Filter context",
+              "Customer = Ben"
+            ],
+            [
+              "Running result",
+              "kept: Ana"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Cy: 15,000 > 10,000, so Cy is kept. `FILTER` returns the 2-row table {Ana, Cy}.",
+          "state": [
+            [
+              "Current row",
+              "Cy"
+            ],
+            [
+              "Filter context",
+              "Customer = Cy"
+            ],
+            [
+              "Running result",
+              "kept: Ana, Cy"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`COUNTROWS` counts that table: **2** customers over 10k. Without context transition, every row would see the grand total (35,000) and all 3 customers would be counted.",
+          "state": [
+            [
+              "Current row",
+              "-"
+            ],
+            [
+              "Filter context",
+              "(none, total cell)"
+            ],
+            [
+              "Running result",
+              "COUNTROWS = 2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Discounts on each receipt line",
@@ -423,6 +743,142 @@
         "why": "`SAMEPERIODLASTYEAR` shifts the dates back one year. `TOTALYTD` gives year-to-date, not last year."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Sample monthly sales: Jan–Mar 2026 = 100, 120, 150; Jan–Mar 2025 = 80, 90, 125. For the **March 2026** cell, `TOTALYTD` swaps the March dates for 1 Jan → 31 Mar 2026: 100 + 120 + 150 = **370**.",
+          "state": [
+            [
+              "Dates in context",
+              "2026-01-01 … 2026-03-31"
+            ],
+            [
+              "Current",
+              "-"
+            ],
+            [
+              "LastYear",
+              "-"
+            ],
+            [
+              "Result",
+              "Sales YTD = 370"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`SAMEPERIODLASTYEAR` takes the cell's dates (March 2026) and shifts them back a year. `CALCULATE` evaluates `[Total Sales]` over March 2025: **125**.",
+          "state": [
+            [
+              "Dates in context",
+              "2025-03-01 … 2025-03-31"
+            ],
+            [
+              "Current",
+              "-"
+            ],
+            [
+              "LastYear",
+              "-"
+            ],
+            [
+              "Result",
+              "Sales LY = 125"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Now `YoY Growth %` for the March 2026 cell. `VAR Current` evaluates `[Total Sales]` **once** in the cell's context: 150.",
+          "state": [
+            [
+              "Dates in context",
+              "2026-03-01 … 2026-03-31"
+            ],
+            [
+              "Current",
+              "150"
+            ],
+            [
+              "LastYear",
+              "-"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`VAR LastYear` evaluates `[Sales LY]`, which shifts to March 2025: 125. Both values are fixed now and can be reused without being computed again.",
+          "state": [
+            [
+              "Dates in context",
+              "2026-03-01 … 2026-03-31"
+            ],
+            [
+              "Current",
+              "150"
+            ],
+            [
+              "LastYear",
+              "125"
+            ],
+            [
+              "Result",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`RETURN DIVIDE(150 - 125, 125)` = 25 ÷ 125 = **0.2**, shown as 20% growth.",
+          "state": [
+            [
+              "Dates in context",
+              "2026-03-01 … 2026-03-31"
+            ],
+            [
+              "Current",
+              "150"
+            ],
+            [
+              "LastYear",
+              "125"
+            ],
+            [
+              "Result",
+              "20%"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "For the **March 2025** cell, last year is March 2024, which has no data, so `LastYear` is **blank**. `DIVIDE` returns blank instead of an error or Infinity.",
+          "state": [
+            [
+              "Dates in context",
+              "2025-03-01 … 2025-03-31"
+            ],
+            [
+              "Current",
+              "125"
+            ],
+            [
+              "LastYear",
+              "(blank)"
+            ],
+            [
+              "Result",
+              "(blank)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A step counter that resets",

@@ -97,6 +97,154 @@
       }
     ],
     "watchOut": "Lambda's processing power grows with the memory you set — a slow Lambda may simply need more memory configured.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "When Lambda starts a new execution environment (a **cold start**) it runs the module once: imports, then creates the S3 client. Reused (warm) invocations skip this and go straight to `handler`.",
+          "state": [
+            [
+              "Phase",
+              "init (cold start)"
+            ],
+            [
+              "bucket / key",
+              "(none)"
+            ],
+            [
+              "rows",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Say `orders.csv` is uploaded to bucket `acme-raw`. S3 sends an event and Lambda calls `handler(event, context)`; `event` is a dict describing the upload.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "(none)"
+            ],
+            [
+              "rows",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "S3 events arrive as a list under `Records`; this takes the first one's `s3` part, which holds the bucket and object details.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "(none)"
+            ],
+            [
+              "rows",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Tuple assignment pulls out the bucket name and the object key at once.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "acme-raw / orders.csv"
+            ],
+            [
+              "rows",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`get_object` downloads the file; `.read()` gives bytes and `.decode(\"utf-8\")` turns them into one string. The **whole file is held in memory**, which is fine for small files only.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "acme-raw / orders.csv"
+            ],
+            [
+              "rows",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`io.StringIO` wraps the string so `csv.DictReader` can read it like a file. Say the CSV has 3 orders, 2 of them PAID: the comprehension keeps those 2 dicts.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "acme-raw / orders.csv"
+            ],
+            [
+              "rows",
+              "2 PAID row dicts"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`put_object` writes `paid/orders.csv` in `acme-curated`. Note the body is `str(len(rows))` — the text **\"2\"**, a count, not the paid rows themselves.",
+          "state": [
+            [
+              "Phase",
+              "invoke"
+            ],
+            [
+              "bucket / key",
+              "acme-raw / orders.csv"
+            ],
+            [
+              "rows",
+              "2 PAID row dicts"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The handler returns `{\"rows\": 2}`. The whole run must finish within **15 minutes**; Lambda bills for the milliseconds it used.",
+          "state": [
+            [
+              "Phase",
+              "done"
+            ],
+            [
+              "bucket / key",
+              "acme-raw / orders.csv"
+            ],
+            [
+              "rows",
+              "2 PAID row dicts"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A porter who answers the doorbell",
@@ -433,6 +581,100 @@
         "why": "EMR runs big-data frameworks like Apache Spark, Hive, Presto/Trino and Hadoop on a cluster of EC2 instances."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`aws emr create-cluster` asks EMR for a new cluster named `nightly-etl`. `--release-label emr-7.1.0` fixes the versions of Spark and the other software installed.",
+          "state": [
+            [
+              "Cluster",
+              "requested: nightly-etl"
+            ],
+            [
+              "Nodes",
+              "(not yet)"
+            ],
+            [
+              "Steps",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Only **Spark** is installed. EMR launches 5 `m5.xlarge` EC2 instances: 1 primary node that coordinates and 4 core nodes that run the work.",
+          "state": [
+            [
+              "Cluster",
+              "STARTING"
+            ],
+            [
+              "Nodes",
+              "5 × m5.xlarge"
+            ],
+            [
+              "Steps",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`--use-default-roles` uses EMR's standard IAM roles for the service and the instances. `--auto-terminate` marks it **transient**: it shuts down once its steps finish.",
+          "state": [
+            [
+              "Cluster",
+              "STARTING (auto-terminate)"
+            ],
+            [
+              "Nodes",
+              "5 × m5.xlarge"
+            ],
+            [
+              "Steps",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`--steps` queues a Spark step. When the cluster is ready, EMR runs `spark-submit` on `transform.py` from S3 and Spark spreads the work across the nodes.",
+          "state": [
+            [
+              "Cluster",
+              "RUNNING"
+            ],
+            [
+              "Nodes",
+              "5 × m5.xlarge"
+            ],
+            [
+              "Steps",
+              "transform: RUNNING"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "When the step completes, `--auto-terminate` kicks in and the cluster is **terminated** — no idle instances left billing overnight. Results live in S3, not on the cluster.",
+          "state": [
+            [
+              "Cluster",
+              "TERMINATED"
+            ],
+            [
+              "Nodes",
+              "(released)"
+            ],
+            [
+              "Steps",
+              "transform: COMPLETED"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One mover or a whole crew",

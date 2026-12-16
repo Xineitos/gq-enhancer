@@ -202,6 +202,118 @@
       }
     ],
     "watchOut": "Moving the watermark before the load succeeds means a failed run's rows are skipped for good — the next run starts after them.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The run starts at `:run_started_at` = 2026-12-07 18:00:00. First it reads the control table. The last successful load stopped at **2026-12-06 23:59:58**.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-06 23:59:58"
+            ],
+            [
+              "Rows in play",
+              "-"
+            ],
+            [
+              "Loaded this run",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**FROM** `src.orders` sees 4 sample rows by `last_modified`: O1 12-06 23:59:58, O2 12-07 08:00, O3 12-07 14:30, and O4 12-07 18:00:05, written just after the run started.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-06 23:59:58"
+            ],
+            [
+              "Rows in play",
+              "O1, O2, O3, O4"
+            ],
+            [
+              "Loaded this run",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`last_modified > watermark` drops O1. Its time **equals** the watermark, so the last run already loaded it. With `>=` it would be reloaded every time.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-06 23:59:58"
+            ],
+            [
+              "Rows in play",
+              "O2, O3, O4"
+            ],
+            [
+              "Loaded this run",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`<= :run_started_at` also drops O4 (18:00:05 is after 18:00:00). It was written while the run was going, so it **waits for the next run** instead of racing.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-06 23:59:58"
+            ],
+            [
+              "Rows in play",
+              "O2, O3"
+            ],
+            [
+              "Loaded this run",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "O2 and O3 are loaded into the target. **Only after that succeeds** does the watermark move to the run's start time. If the load had failed, it would stay at 12-06 23:59:58 and a rerun would pick the same rows again.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-07 18:00:00"
+            ],
+            [
+              "Rows in play",
+              "O2, O3"
+            ],
+            [
+              "Loaded this run",
+              "O2, O3"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Next run: the watermark is now 18:00:00, so O4 (18:00:05) passes `>` and gets loaded. Every row is loaded **exactly once**: none missed, none repeated.",
+          "state": [
+            [
+              "Watermark",
+              "2026-12-07 18:00:00"
+            ],
+            [
+              "Rows in play",
+              "O4"
+            ],
+            [
+              "Loaded this run",
+              "O4 (next run)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A bookmark in a novel",
@@ -313,6 +425,136 @@
         "why": "Comparing keys in the target with keys in the source shows which rows no longer exist."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`MERGE INTO dw.dim_customer AS t` names the **target**. It currently holds C1 Ana, C2 Ben and C3 Cy.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana, C2 Ben, C3 Cy"
+            ],
+            [
+              "Source row",
+              "-"
+            ],
+            [
+              "Action",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`USING staging.customer_changes AS s` is the **source** of changes: C1 Ana with a new email, C2 flagged `is_deleted = 1`, and C4 Dee, a new customer.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana, C2 Ben, C3 Cy"
+            ],
+            [
+              "Source row",
+              "C1 (new email), C2 (deleted), C4 (new)"
+            ],
+            [
+              "Action",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`ON t.customer_id = s.customer_id` pairs source and target by business key: C1↔C1 and C2↔C2 match, C4 has no match. C3 isn't in the source, so MERGE **leaves it alone**.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana, C2 Ben, C3 Cy"
+            ],
+            [
+              "Source row",
+              "C1 ↔ C1, C2 ↔ C2, C4 ↔ (none)"
+            ],
+            [
+              "Action",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Each source row takes the **first** `WHEN` clause that fits. C2 is matched and `is_deleted = 1`, so its target row is **deleted**. This clause has to come before the plain UPDATE.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana, C3 Cy"
+            ],
+            [
+              "Source row",
+              "C2 (deleted)"
+            ],
+            [
+              "Action",
+              "DELETE C2"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "C1 is matched and not deleted, so the second clause **updates** its name, email and `updated_at` in place. There's still one C1 row, not two.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana (new email), C3 Cy"
+            ],
+            [
+              "Source row",
+              "C1 (new email)"
+            ],
+            [
+              "Action",
+              "UPDATE C1"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "C4 has no match, so it's **inserted** with the values on line 7. Note: this clause doesn't check `is_deleted`, so a brand-new row already flagged as deleted would still be inserted.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana (new email), C3 Cy, C4 Dee"
+            ],
+            [
+              "Source row",
+              "C4 (new)"
+            ],
+            [
+              "Action",
+              "INSERT C4"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Running the same MERGE again changes nothing: C1 is updated to the same values, C2 is already gone, and C4 now matches and is updated instead of inserted twice. The load is **idempotent**.",
+          "state": [
+            [
+              "Target rows",
+              "C1 Ana (new email), C3 Cy, C4 Dee"
+            ],
+            [
+              "Source row",
+              "same batch again"
+            ],
+            [
+              "Action",
+              "no net change"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Updating a phone contact",
@@ -530,6 +772,66 @@
         "why": "If a plain `INSERT` reruns after a failure, it adds the same rows again. The others replace or match rows."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The same batch has just been loaded twice with MERGE. **FROM** `dw.dim_customer` reads the 3 rows: C1, C3, C4.",
+          "state": [
+            [
+              "Rows in play",
+              "C1, C3, C4"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**GROUP BY** `customer_id` makes one group per key. Each group has 1 row, because the second MERGE updated rows instead of adding them.",
+          "state": [
+            [
+              "Rows in play",
+              "groups: C1×1, C3×1, C4×1"
+            ],
+            [
+              "Check result",
+              "(not run yet)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**HAVING** `COUNT(*) > 1` keeps only groups with more than one row. None qualify, so **SELECT** returns **0 rows**: the test passes.",
+          "state": [
+            [
+              "Rows in play",
+              "(empty)"
+            ],
+            [
+              "Check result",
+              "0 rows → pass"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Compare a plain `INSERT` load: rerunning the batch would add C4 a second time, so the C4 group would have 2 rows, and the query would return `C4 | 2`. That's the failure this test is designed to catch.",
+          "state": [
+            [
+              "Rows in play",
+              "… C4×2 (plain INSERT rerun)"
+            ],
+            [
+              "Check result",
+              "C4 | 2 → fail"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Rewriting the whiteboard",

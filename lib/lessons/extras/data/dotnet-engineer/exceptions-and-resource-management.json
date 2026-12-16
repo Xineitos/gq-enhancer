@@ -97,6 +97,230 @@
       }
     ],
     "watchOut": "A general `catch (Exception)` must come last, after every specific type, or the compiler rejects the code.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "First run: `repo.Get(id)` hits a database **deadlock** and throws a `SqlException` with `Number` 1205. The rest of the `try` is skipped — `Process` never runs.",
+          "state": [
+            [
+              "Exception",
+              "SqlException #1205"
+            ],
+            [
+              "Checking",
+              "(leaving try)"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ],
+            [
+              "orders.processed",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The `catch` blocks are checked **top to bottom**. A `SqlException` isn't an `OrderNotFoundException`, so this one is skipped.",
+          "state": [
+            [
+              "Exception",
+              "SqlException #1205"
+            ],
+            [
+              "Checking",
+              "OrderNotFoundException ✗"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ],
+            [
+              "orders.processed",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The type matches, so the **filter** runs: `ex.Number == 1205` is true. Only now is this block chosen (a false filter would leave the exception untouched for the next catch).",
+          "state": [
+            [
+              "Exception",
+              "SqlException #1205"
+            ],
+            [
+              "Checking",
+              "SqlException when 1205 ✓"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ],
+            [
+              "orders.processed",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`Retry()` runs. The exception is **handled** — it won't go any further.",
+          "state": [
+            [
+              "Exception",
+              "handled"
+            ],
+            [
+              "Checking",
+              "(done)"
+            ],
+            [
+              "Result",
+              "retried"
+            ],
+            [
+              "orders.processed",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "`finally` runs no matter what. The counter goes up to 1, and execution continues after line 22.",
+          "state": [
+            [
+              "Exception",
+              "handled"
+            ],
+            [
+              "Checking",
+              "(done)"
+            ],
+            [
+              "Result",
+              "retried"
+            ],
+            [
+              "orders.processed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Second run: the order loads fine, but `Process(order)` throws a `NullReferenceException` — a bug.",
+          "state": [
+            [
+              "Exception",
+              "NullReferenceException"
+            ],
+            [
+              "Checking",
+              "(leaving try)"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ],
+            [
+              "orders.processed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Not `OrderNotFoundException`, not `SqlException`, so it falls through to the general `catch (Exception ex)`, which matches everything. That's why it must come **last**.",
+          "state": [
+            [
+              "Exception",
+              "NullReferenceException"
+            ],
+            [
+              "Checking",
+              "Exception ✓"
+            ],
+            [
+              "Result",
+              "(pending)"
+            ],
+            [
+              "orders.processed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "It's logged as an error with the exception attached.",
+          "state": [
+            [
+              "Exception",
+              "NullReferenceException"
+            ],
+            [
+              "Checking",
+              "Exception ✓"
+            ],
+            [
+              "Result",
+              "logged"
+            ],
+            [
+              "orders.processed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "`throw;` rethrows the **same** exception with its original stack trace (still pointing inside `Process`). But it doesn't leave yet…",
+          "state": [
+            [
+              "Exception",
+              "NullReferenceException (rethrown)"
+            ],
+            [
+              "Checking",
+              "(done)"
+            ],
+            [
+              "Result",
+              "logged, rethrown"
+            ],
+            [
+              "orders.processed",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 21,
+          "text": "…`finally` runs **first** (counter → 2), and only then does the exception continue up to the caller.",
+          "state": [
+            [
+              "Exception",
+              "NullReferenceException → caller"
+            ],
+            [
+              "Checking",
+              "(done)"
+            ],
+            [
+              "Result",
+              "logged, rethrown"
+            ],
+            [
+              "orders.processed",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The box-office clerk",
@@ -209,6 +433,82 @@
       }
     ],
     "watchOut": "Catching an exception only to rethrow it adds clutter. If you can't handle it, let it pass up untouched.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Somewhere deep inside, `CsvParser.ReadRow` (line 120 of its file) threw an `IOException`. It travelled up and is caught here, in `ImportService.Run`.",
+          "state": [
+            [
+              "ex",
+              "IOException"
+            ],
+            [
+              "Stack trace starts at",
+              "CsvParser.ReadRow:120"
+            ],
+            [
+              "InnerException",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`throw;` sends the **same exception object** on, untouched. Whoever logs it later still sees it began in `CsvParser.ReadRow` — the real culprit.",
+          "state": [
+            [
+              "ex",
+              "IOException (rethrown)"
+            ],
+            [
+              "Stack trace starts at",
+              "CsvParser.ReadRow:120"
+            ],
+            [
+              "InnerException",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Had we written `throw ex;` instead, the stack trace would be **reset to this line**. The log would blame `ImportService.Run`, and the parser frame would be gone.",
+          "state": [
+            [
+              "ex",
+              "IOException (thrown again)"
+            ],
+            [
+              "Stack trace starts at",
+              "ImportService.Run (✗ lost)"
+            ],
+            [
+              "InnerException",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Wrapping is the other good option: a new `ImportException` with a clearer message, carrying the original in `InnerException` — so both the context and the original trace are kept.",
+          "state": [
+            [
+              "ex",
+              "ImportException \"Import failed\""
+            ],
+            [
+              "Stack trace starts at",
+              "ImportService.Run"
+            ],
+            [
+              "InnerException",
+              "IOException (from CsvParser.ReadRow:120)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A note with the X-ray",
@@ -315,6 +615,100 @@
         "why": "That constructor lets code wrap a lower-level error while adding context, keeping the original inside."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 4,
+          "text": "Code elsewhere runs `throw new OrderNotFoundException(42)`. The constructor with an `int` is chosen.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException (building)"
+            ],
+            [
+              "Message",
+              "(not set)"
+            ],
+            [
+              "OrderId",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`: base(...)` runs **first**: `Exception`'s constructor stores the message \"Order 42 was not found.\". Then the body `=> OrderId = orderId` sets the property.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "Order 42 was not found."
+            ],
+            [
+              "OrderId",
+              "42"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`OrderId` has only a getter, so it can't change after construction. An API's error handler can catch this specific type and read `OrderId` to return a 404.",
+          "state": [
+            [
+              "Exception",
+              "OrderNotFoundException"
+            ],
+            [
+              "Message",
+              "Order 42 was not found."
+            ],
+            [
+              "OrderId",
+              "42"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Now `Ship(null, 2)` is called. `ThrowIfNull(order)` sees null and throws `ArgumentNullException` with `ParamName = \"order\"` — the compiler passes the argument's name in for you.",
+          "state": [
+            [
+              "Exception",
+              "ArgumentNullException"
+            ],
+            [
+              "Message",
+              "Value cannot be null. (Parameter 'order')"
+            ],
+            [
+              "OrderId",
+              "(n/a)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "With a real order but `quantity = 0`, line 11 passes and this guard throws `ArgumentOutOfRangeException` for `quantity`, because 0 is not positive. With 3, both guards pass silently.",
+          "state": [
+            [
+              "Exception",
+              "ArgumentOutOfRangeException"
+            ],
+            [
+              "Message",
+              "quantity must be a non-negative and non-zero value…"
+            ],
+            [
+              "OrderId",
+              "(n/a)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A specific sold-out tag",
@@ -416,6 +810,164 @@
       }
     ],
     "watchOut": "Without `using`, a disposable stays open until the garbage collector gets round to it, which could be much later. Meanwhile the file stays locked.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "A `SqlConnection` object is created. It isn't open yet. `using var` means: dispose it when the **enclosing method/block ends**.",
+          "state": [
+            [
+              "connection",
+              "created, closed"
+            ],
+            [
+              "reader",
+              "(none)"
+            ],
+            [
+              "stream",
+              "(none)"
+            ],
+            [
+              "Dispose queue",
+              "[ connection ]"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`OpenAsync()` borrows a real connection **from the pool**. Until it's disposed, no other request can use it.",
+          "state": [
+            [
+              "connection",
+              "OPEN (borrowed from pool)"
+            ],
+            [
+              "reader",
+              "(none)"
+            ],
+            [
+              "stream",
+              "(none)"
+            ],
+            [
+              "Dispose queue",
+              "[ connection ]"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The `using` statement opens `orders.csv`. The file handle is held, so the file is **locked** against other writers.",
+          "state": [
+            [
+              "connection",
+              "OPEN (borrowed from pool)"
+            ],
+            [
+              "reader",
+              "orders.csv open"
+            ],
+            [
+              "stream",
+              "(none)"
+            ],
+            [
+              "Dispose queue",
+              "[ connection, reader ]"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`ReadLine()` reads the first line, say `\"id,total\"`. (If it threw, we'd still jump to the `}` and dispose.)",
+          "state": [
+            [
+              "connection",
+              "OPEN (borrowed from pool)"
+            ],
+            [
+              "reader",
+              "orders.csv open"
+            ],
+            [
+              "stream",
+              "(none)"
+            ],
+            [
+              "Dispose queue",
+              "[ connection, reader ]"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The block ends, so `reader.Dispose()` runs **right here**: the file is closed and unlocked, without waiting for the garbage collector.",
+          "state": [
+            [
+              "connection",
+              "OPEN (borrowed from pool)"
+            ],
+            [
+              "reader",
+              "disposed (file closed)"
+            ],
+            [
+              "stream",
+              "(none)"
+            ],
+            [
+              "Dispose queue",
+              "[ connection ]"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`report.pdf` is opened for writing. `await using` will call `DisposeAsync()` — the async version, which can flush without blocking a thread.",
+          "state": [
+            [
+              "connection",
+              "OPEN (borrowed from pool)"
+            ],
+            [
+              "reader",
+              "disposed (file closed)"
+            ],
+            [
+              "stream",
+              "report.pdf open"
+            ],
+            [
+              "Dispose queue",
+              "[ connection, stream ]"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The method ends. Using declarations are disposed in **reverse order**: first `await stream.DisposeAsync()`, then `connection.Dispose()`, which returns the connection to the pool.",
+          "state": [
+            [
+              "connection",
+              "disposed (back in pool)"
+            ],
+            [
+              "reader",
+              "disposed (file closed)"
+            ],
+            [
+              "stream",
+              "disposed"
+            ],
+            [
+              "Dispose queue",
+              "(empty)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Returning a library book",
@@ -523,6 +1075,118 @@
       }
     ],
     "watchOut": "Calling `Dispose` twice should do no harm. Guard it with a `_disposed` flag.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "Some code runs `using var w = new ReportWriter();`. The field initializer creates a `StreamWriter`, which **opens report.txt**. `_disposed` starts as false.",
+          "state": [
+            [
+              "_writer",
+              "report.txt open"
+            ],
+            [
+              "_disposed",
+              "false"
+            ],
+            [
+              "Finalizer",
+              "(class has none)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "At the end of the scope, `Dispose()` is called. `_disposed` is false, so it carries on.",
+          "state": [
+            [
+              "_writer",
+              "report.txt open"
+            ],
+            [
+              "_disposed",
+              "false"
+            ],
+            [
+              "Finalizer",
+              "(class has none)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "It disposes what it **owns**: the `StreamWriter` flushes its buffer and closes the file.",
+          "state": [
+            [
+              "_writer",
+              "disposed (file closed)"
+            ],
+            [
+              "_disposed",
+              "false"
+            ],
+            [
+              "Finalizer",
+              "(class has none)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The flag is set so a second call knows the work is done.",
+          "state": [
+            [
+              "_writer",
+              "disposed (file closed)"
+            ],
+            [
+              "_disposed",
+              "true"
+            ],
+            [
+              "Finalizer",
+              "(class has none)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`GC.SuppressFinalize(this)` tells the GC not to run a finalizer for this object. This class doesn't declare one, so it changes nothing here; it's the standard habit in case a subclass adds one.",
+          "state": [
+            [
+              "_writer",
+              "disposed (file closed)"
+            ],
+            [
+              "_disposed",
+              "true"
+            ],
+            [
+              "Finalizer",
+              "suppressed"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "If someone calls `Dispose()` again, `_disposed` is true, so it **returns immediately** — disposing twice is harmless, as it should be.",
+          "state": [
+            [
+              "_writer",
+              "disposed (file closed)"
+            ],
+            [
+              "_disposed",
+              "true"
+            ],
+            [
+              "Finalizer",
+              "suppressed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One key ring at checkout",
@@ -635,6 +1299,64 @@
       }
     ],
     "watchOut": "`new HttpClient()` per request can use up all the server's network connections (sockets). Use `IHttpClientFactory` or one shared instance.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `input` is `\"abc\"`. `int.TryParse` can't parse it, so it returns **false** and sets `qty` to 0. No exception, no stack trace captured — the `if` body is simply skipped.",
+          "state": [
+            [
+              "input",
+              "\"abc\""
+            ],
+            [
+              "returned",
+              "false"
+            ],
+            [
+              "qty",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "With `input = \"12\"`, it returns **true**, `qty` is 12, and the `if` body runs.",
+          "state": [
+            [
+              "input",
+              "\"12\""
+            ],
+            [
+              "returned",
+              "true"
+            ],
+            [
+              "qty",
+              "12"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The ✗ version: `int.Parse(\"abc\")` throws `FormatException`, which captures a stack trace and unwinds — far slower — only for the empty `catch { }` to **hide** it.",
+          "state": [
+            [
+              "input",
+              "\"abc\""
+            ],
+            [
+              "returned",
+              "FormatException thrown"
+            ],
+            [
+              "qty",
+              "(unchanged)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A smoke alarm with no battery",

@@ -133,6 +133,83 @@
       }
     ],
     "watchOut": "Calling `resolve` or `reject` a second time does nothing — the first call wins, so later errors there go unnoticed.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`new Promise(...)` creates the promise and **immediately** runs the function you pass it (the executor), handing it `resolve` and `reject`.",
+          "state": [
+            [
+              "p",
+              "Promise { <pending> }"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`resolve(42)` settles the promise: it moves from **pending** to **fulfilled** with the value 42. From now on its state can never change.",
+          "state": [
+            [
+              "p",
+              "Promise { 42 } (fulfilled)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "This line is a comment. Even if `reject` were called here, it would be **ignored** — `p` has already settled.",
+          "state": [
+            [
+              "p",
+              "Promise { 42 } (fulfilled)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`.then` registers a callback. `p` is already fulfilled, so the callback is put in the **microtask queue** with the value 42 — it doesn't run on this line.",
+          "state": [
+            [
+              "p",
+              "Promise { 42 } (fulfilled)"
+            ],
+            [
+              "Microtask queue",
+              "value => console.log(42)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The script ends, the microtask queue is emptied, and the callback prints 42.",
+          "state": [
+            [
+              "p",
+              "Promise { 42 } (fulfilled)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "42"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The pizza buzzer",
@@ -278,6 +355,100 @@
       }
     ],
     "watchOut": "`.catch(fn)` is just `.then(null, fn)` — it only runs when something fails, never to check a normal value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`fetch` starts the request and returns a **pending** promise straight away. The rest of the chain is set up now but none of the callbacks run yet.",
+          "state": [
+            [
+              "fetch promise",
+              "pending"
+            ],
+            [
+              "Current value",
+              "—"
+            ],
+            [
+              "Loading",
+              "true"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The server answers, so the fetch promise fulfils with a Response. This `.then` callback calls `res.json()`, which returns another promise — the chain **waits** for it to parse the body.",
+          "state": [
+            [
+              "fetch promise",
+              "fulfilled (Response)"
+            ],
+            [
+              "Current value",
+              "Response"
+            ],
+            [
+              "Loading",
+              "true"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Nothing was rejected, so `.catch` is **skipped**: the parsed data passes straight through it unchanged.",
+          "state": [
+            [
+              "fetch promise",
+              "fulfilled (Response)"
+            ],
+            [
+              "Current value",
+              "parsed JSON data"
+            ],
+            [
+              "Loading",
+              "true"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`.finally` runs **whatever happened** — success or error. It gets no value, so it's the place for cleanup like turning the spinner off.",
+          "state": [
+            [
+              "fetch promise",
+              "fulfilled (Response)"
+            ],
+            [
+              "Current value",
+              "parsed JSON data"
+            ],
+            [
+              "Loading",
+              "false"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Had the request failed (say, no network), the promise would reject, line 2 would be **skipped**, and `.catch` would log the error instead — then `.finally` would still run.",
+          "state": [
+            [
+              "fetch promise",
+              "rejected (TypeError)"
+            ],
+            [
+              "Current value",
+              "error, handled by catch"
+            ],
+            [
+              "Loading",
+              "false"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Unlocking after the move",
@@ -420,6 +591,121 @@
       }
     ],
     "watchOut": "Forget to `return` inside a `.then()` and the next step receives `undefined` instead of your value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`fetch` starts a network request. Its promise is **pending**; the three `.then` callbacks are only registered for later.",
+          "state": [
+            [
+              "Chain 1 value",
+              "pending"
+            ],
+            [
+              "Chain 2 value",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The script carries on without waiting. `Promise.resolve(1)` is a promise that is **already fulfilled** with 1, so its first `.then` callback is queued as a microtask.",
+          "state": [
+            [
+              "Chain 1 value",
+              "pending"
+            ],
+            [
+              "Chain 2 value",
+              "1"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The script ends; the microtask runs. The callback **throws**, so the promise that `.then` returned is **rejected** with `Error(\"oops\")`.",
+          "state": [
+            [
+              "Chain 1 value",
+              "pending"
+            ],
+            [
+              "Chain 2 value",
+              "rejected: Error(\"oops\")"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "A rejection skips ahead to the next `.catch`, which receives the error and prints its message. This happens long before the network replies.",
+          "state": [
+            [
+              "Chain 1 value",
+              "pending"
+            ],
+            [
+              "Chain 2 value",
+              "handled by catch"
+            ]
+          ],
+          "output": [
+            "oops"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Later, the server replies. Suppose it sends `{ \"name\": \"Jason\" }`. `res.json()` returns a promise, and the chain **waits** for it to finish parsing.",
+          "state": [
+            [
+              "Chain 1 value",
+              "Response"
+            ],
+            [
+              "Chain 2 value",
+              "handled by catch"
+            ]
+          ],
+          "output": [
+            "oops"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The parsed `user` object arrives. Returning a **plain value** (`user.name`) wraps it in a fulfilled promise for the next step.",
+          "state": [
+            [
+              "Chain 1 value",
+              "\"Jason\""
+            ],
+            [
+              "Chain 2 value",
+              "handled by catch"
+            ]
+          ],
+          "output": [
+            "oops"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The last `.then` gets \"Jason\" and prints it.",
+          "state": [
+            [
+              "Chain 1 value",
+              "\"Jason\""
+            ],
+            [
+              "Chain 2 value",
+              "handled by catch"
+            ]
+          ],
+          "output": [
+            "oops",
+            "Jason"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The relay race",
@@ -564,6 +850,125 @@
       }
     ],
     "watchOut": "`Promise.all` rejects as soon as any one fails — you get that error and lose every successful result.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Both requests start **at the same time** — the array holds two pending promises. `Promise.all` wraps them in one promise, and `await` pauses here.",
+          "state": [
+            [
+              "Promise.all",
+              "pending"
+            ],
+            [
+              "a, b",
+              "—"
+            ],
+            [
+              "results",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Say `/api/b` answers first: its slot is filled, but `Promise.all` keeps waiting — it needs **every** promise. If either rejected, it would reject immediately.",
+          "state": [
+            [
+              "Promise.all",
+              "pending (b done)"
+            ],
+            [
+              "a, b",
+              "—"
+            ],
+            [
+              "results",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "When `/api/a` finishes too, `Promise.all` fulfils with both values **in the original order** (not finish order). Array destructuring puts them in `a` and `b`.",
+          "state": [
+            [
+              "Promise.all",
+              "fulfilled"
+            ],
+            [
+              "a, b",
+              "data from a, data from b"
+            ],
+            [
+              "results",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Suppose `p1` fulfils with \"ok\" and `p2` rejects with \"timeout\". `allSettled` **never rejects**: it waits for both and describes each one.",
+          "state": [
+            [
+              "Promise.all",
+              "fulfilled"
+            ],
+            [
+              "a, b",
+              "data from a, data from b"
+            ],
+            [
+              "results",
+              "[ {status:'fulfilled', value:'ok'}, {status:'rejected', reason:'timeout'} ]"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "First result: `status` is \"fulfilled\", so its `value` is printed.",
+          "state": [
+            [
+              "Promise.all",
+              "fulfilled"
+            ],
+            [
+              "a, b",
+              "data from a, data from b"
+            ],
+            [
+              "results",
+              "[ {status:'fulfilled', value:'ok'}, {status:'rejected', reason:'timeout'} ]"
+            ]
+          ],
+          "output": [
+            "ok"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Second result: rejected, so the `else` branch prints its `reason`.",
+          "state": [
+            [
+              "Promise.all",
+              "fulfilled"
+            ],
+            [
+              "a, b",
+              "data from a, data from b"
+            ],
+            [
+              "results",
+              "[ {status:'fulfilled', value:'ok'}, {status:'rejected', reason:'timeout'} ]"
+            ]
+          ],
+          "output": [
+            "ok",
+            "timeout"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Dinner with three friends",
@@ -708,6 +1113,164 @@
       }
     ],
     "watchOut": "`await` only works inside an `async` function or at the top level of a module — anywhere else it's a `SyntaxError`.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Imagine `getUser(7)` is called. Because it's `async`, the caller gets a **pending promise** back right away.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "—"
+            ],
+            [
+              "user",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`fetch` starts and `await` **pauses** `getUser` here. The main thread is free to handle clicks and other code meanwhile.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "(waiting)"
+            ],
+            [
+              "user",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The server replies. `getUser` **resumes** and `res` holds the Response object.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "Response"
+            ],
+            [
+              "user",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A second pause while the body is parsed as JSON, then `user` gets the object.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "Response"
+            ],
+            [
+              "user",
+              "{ id: 7, … }"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`return user` **fulfils** the promise the caller is holding with the user object.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "Response"
+            ],
+            [
+              "user",
+              "{ id: 7, … }"
+            ],
+            [
+              "Returned promise",
+              "fulfilled: user"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "If instead the network had failed, the awaited promise on line 3 would reject. `await` turns that into a **thrown error**, so control jumps to `catch`, which logs \"Failed:\" plus the error message.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "—"
+            ],
+            [
+              "user",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`return null` then fulfils the caller's promise with `null` — the error was handled, so the caller doesn't see a rejection.",
+          "state": [
+            [
+              "id",
+              "7"
+            ],
+            [
+              "res",
+              "—"
+            ],
+            [
+              "user",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "fulfilled: null"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Following a recipe",
@@ -855,6 +1418,158 @@
       }
     ],
     "watchOut": "Log a result without `await` and you see `Promise { <pending> }`, not your data.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Without `await`, `fetch` hands back the **wrapper**: a promise that hasn't settled yet. The response isn't here.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "—"
+            ],
+            [
+              "data",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Printing it shows only the wrapper and its state.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "—"
+            ],
+            [
+              "data",
+              "—"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "With `await`, the code waits for the promise to settle and **unwraps** it: `res` is the Response object itself.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "Response (status 200)"
+            ],
+            [
+              "data",
+              "—"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Printing `res` now shows the real Response.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "Response (status 200)"
+            ],
+            [
+              "data",
+              "—"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }",
+            "Response { status: 200, ... }"
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Inside `getUser` (when it is called), the first `await` unwraps `Promise<Response>` into a Response — the server has replied, but the body may still be arriving.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "Response (status 200)"
+            ],
+            [
+              "data",
+              "—"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }",
+            "Response { status: 200, ... }"
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`res.json()` returns **another** promise that reads and parses the body. The second `await` unwraps it into a plain object.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "Response (status 200)"
+            ],
+            [
+              "data",
+              "{ name: \"Jason\", role: \"admin\" }"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }",
+            "Response { status: 200, ... }"
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`return data` — but since `getUser` is `async`, its caller still receives a promise of `data` and needs its own `await`.",
+          "state": [
+            [
+              "promise",
+              "Promise { <pending> }"
+            ],
+            [
+              "res",
+              "Response (status 200)"
+            ],
+            [
+              "data",
+              "{ name: \"Jason\", role: \"admin\" }"
+            ]
+          ],
+          "output": [
+            "Promise { <pending> }",
+            "Response { status: 200, ... }"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The wrapped gift card",
@@ -997,6 +1712,118 @@
       }
     ],
     "watchOut": "Skip the `res.ok` check and `res.json()` fails with a confusing `SyntaxError` on an HTML error page — or treats an error body as real data.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Imagine `getUser(99)` is called and user 99 doesn't exist.",
+          "state": [
+            [
+              "res.status",
+              "—"
+            ],
+            [
+              "res.ok",
+              "—"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The server answers with **404**. That still counts as a reply, so the fetch promise **fulfils** — `await` gives back a Response, no error is thrown.",
+          "state": [
+            [
+              "res.status",
+              "404"
+            ],
+            [
+              "res.ok",
+              "false"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`console.log(res.status)` would print 404 — as far as `fetch` is concerned, the request succeeded.",
+          "state": [
+            [
+              "res.status",
+              "404"
+            ],
+            [
+              "res.ok",
+              "false"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`res.ok` is only true for 200–299. Here it's false, so `!res.ok` is true and we enter the `if`.",
+          "state": [
+            [
+              "res.status",
+              "404"
+            ],
+            [
+              "res.ok",
+              "false"
+            ],
+            [
+              "Returned promise",
+              "pending"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Throwing inside an `async` function **rejects** its promise, so the caller's `catch` handles it as \"Server error: 404\". Line 11 never runs.",
+          "state": [
+            [
+              "res.status",
+              "404"
+            ],
+            [
+              "res.ok",
+              "false"
+            ],
+            [
+              "Returned promise",
+              "rejected: Error(\"Server error: 404\")"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "For a **200** reply instead, `res.ok` is true, the `if` is skipped and `res.json()` is returned — the caller's promise ends up with the parsed data.",
+          "state": [
+            [
+              "res.status",
+              "200"
+            ],
+            [
+              "res.ok",
+              "true"
+            ],
+            [
+              "Returned promise",
+              "fulfilled: parsed JSON"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Returned to sender",
@@ -1141,6 +1968,142 @@
       }
     ],
     "watchOut": "`setTimeout(fn, 0)` doesn't mean \"now\" — it still waits behind every Promise callback.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Synchronous code runs first, top to bottom. \"1\" prints.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "1"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`setTimeout` puts its callback in the **task queue** (a macrotask). Even with 0 ms it must wait.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"2\")"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "1"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The promise is already resolved, so the `.then` callback goes into the **microtask queue**.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"2\")"
+            ],
+            [
+              "Microtask queue",
+              "log(\"3\")"
+            ]
+          ],
+          "output": [
+            "1"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Still synchronous: \"4\" prints before anything queued.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"2\")"
+            ],
+            [
+              "Microtask queue",
+              "log(\"3\")"
+            ]
+          ],
+          "output": [
+            "1",
+            "4"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The script is done. The event loop **empties the microtask queue first**: \"3\" prints.",
+          "state": [
+            [
+              "Call stack",
+              "microtask"
+            ],
+            [
+              "Task queue",
+              "log(\"2\")"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "1",
+            "4",
+            "3"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Only then does it take the next task: the timer callback prints \"2\".",
+          "state": [
+            [
+              "Call stack",
+              "timer callback"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "1",
+            "4",
+            "3",
+            "2"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The café queue first",
@@ -1412,6 +2375,73 @@
       }
     ],
     "watchOut": "An already-resolved Promise doesn't make `.then()` run straight away — code after it still runs first.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`p` is created **already fulfilled** with 42 — no waiting at all.",
+          "state": [
+            [
+              "p",
+              "fulfilled: 42"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Even so, `.then` never calls its callback right away. It **queues** it as a microtask with the value 42.",
+          "state": [
+            [
+              "p",
+              "fulfilled: 42"
+            ],
+            [
+              "Microtask queue",
+              "log(\"async:\", 42)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The synchronous code continues and \"sync\" prints first.",
+          "state": [
+            [
+              "p",
+              "fulfilled: 42"
+            ],
+            [
+              "Microtask queue",
+              "log(\"async:\", 42)"
+            ]
+          ],
+          "output": [
+            "sync"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The script finishes, the microtask queue is emptied, and the callback prints `async: 42`.",
+          "state": [
+            [
+              "p",
+              "fulfilled: 42"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "sync",
+            "async: 42"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The collection point",

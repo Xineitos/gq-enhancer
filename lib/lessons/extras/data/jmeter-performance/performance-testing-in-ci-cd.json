@@ -204,6 +204,190 @@
         "why": "The gate reads statistics.json, which the HTML report writes with per-transaction numbers."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "The workflow is named `perf-smoke` and `on: [push]` makes GitHub start it on **every push** to any branch.",
+          "state": [
+            [
+              "Runner",
+              "(not started)"
+            ],
+            [
+              "Files",
+              "-"
+            ],
+            [
+              "Build status",
+              "queued"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Its one job, `jmeter`, gets a fresh **Ubuntu** virtual machine. The steps below run on it in order; if one fails, later steps are skipped unless told otherwise.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest, empty"
+            ],
+            [
+              "Files",
+              "(none)"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`checkout` copies your repository onto the runner, so `api.jmx` and `gate.groovy` are now there.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest"
+            ],
+            [
+              "Files",
+              "api.jmx, gate.groovy"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`setup-java` installs the Temurin **Java 17** JDK and puts `java` on the PATH, which JMeter needs.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java 17"
+            ],
+            [
+              "Files",
+              "api.jmx, gate.groovy"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`wget -q` quietly downloads the JMeter 5.6.3 archive from Apache's archive (which keeps old releases at a fixed URL)…",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java 17"
+            ],
+            [
+              "Files",
+              "api.jmx, gate.groovy, .tgz"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "…and `tar xzf` unpacks it into the folder `apache-jmeter-5.6.3/`.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java + JMeter"
+            ],
+            [
+              "Files",
+              "api.jmx, gate.groovy, apache-jmeter-5.6.3/"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "JMeter runs in CLI mode (`-n`) with `users` = 10 and `duration` = 120 seconds, writes samples to `out.jtl`, then builds the HTML report into `report/`, including `report/statistics.json`.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java + JMeter"
+            ],
+            [
+              "Files",
+              "+ out.jtl, report/statistics.json"
+            ],
+            [
+              "Build status",
+              "running"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "The gate starts Java with all of JMeter's jars on the classpath, which include Groovy, and runs `gate.groovy` with `report/statistics.json` as its argument. If the script exits with 1, this step and the **build fail**.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java + JMeter"
+            ],
+            [
+              "Files",
+              "+ out.jtl, report/"
+            ],
+            [
+              "Build status",
+              "passed or failed by the gate"
+            ]
+          ]
+        },
+        {
+          "line": 19,
+          "text": "Normally a failed step skips the rest, but `if: always()` makes this upload step run anyway, so the report is saved **especially** when the gate fails.",
+          "state": [
+            [
+              "Runner",
+              "ubuntu-latest + Java + JMeter"
+            ],
+            [
+              "Files",
+              "+ out.jtl, report/"
+            ],
+            [
+              "Build status",
+              "as set by the gate"
+            ]
+          ]
+        },
+        {
+          "line": 20,
+          "text": "The `report` folder is uploaded as an artifact named `jmeter-report`, downloadable from the run page. Then the runner is thrown away.",
+          "state": [
+            [
+              "Runner",
+              "deleted"
+            ],
+            [
+              "Files",
+              "report saved as artifact"
+            ],
+            [
+              "Build status",
+              "final"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The car wash line",
@@ -304,6 +488,160 @@
         "why": "The check is `errorPct > 1.0`, and 1.0 is not greater than 1.0, so this line adds no failure."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "`args[0]` is `report/statistics.json`. `JsonSlurper` parses it into a map of label → stats. Say it holds `Total` (errorPct 0.5), `Login` (pct2ResTime 820) and `Checkout` (pct2ResTime 1730.5).",
+          "state": [
+            [
+              "Entry",
+              "-"
+            ],
+            [
+              "Check",
+              "-"
+            ],
+            [
+              "failures",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`failures` starts as an empty list. Every broken NFR will add one message to it.",
+          "state": [
+            [
+              "Entry",
+              "-"
+            ],
+            [
+              "Check",
+              "-"
+            ],
+            [
+              "failures",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The loop takes each entry in turn. First `Total`: its name is \"Total\", so only the **error rate** is checked here.",
+          "state": [
+            [
+              "Entry",
+              "Total"
+            ],
+            [
+              "Check",
+              "errorPct 0.5 > 1.0?"
+            ],
+            [
+              "failures",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`errorPct` is already a percent: 0.5 is not over 1.0, so nothing is added.",
+          "state": [
+            [
+              "Entry",
+              "Total"
+            ],
+            [
+              "Check",
+              "0.5 > 1.0 → no"
+            ],
+            [
+              "failures",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Next `Login`: not \"Total\", so its **95th percentile** is checked. 820 ms isn't over 1500, nothing added.",
+          "state": [
+            [
+              "Entry",
+              "Login"
+            ],
+            [
+              "Check",
+              "820 > 1500 → no"
+            ],
+            [
+              "failures",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Then `Checkout`: 1730.5 > 1500, so a message naming the transaction and its p95 is added.",
+          "state": [
+            [
+              "Entry",
+              "Checkout"
+            ],
+            [
+              "Check",
+              "1730.5 > 1500 → yes"
+            ],
+            [
+              "failures",
+              "[\"Checkout p95 1730.5 ms > 1500 ms\"]"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "The list isn't empty, which Groovy treats as **true**. Each message is printed with `FAIL:`, then `System.exit(1)` ends the script with a non-zero code, which fails the CI step.",
+          "state": [
+            [
+              "Entry",
+              "(loop done)"
+            ],
+            [
+              "Check",
+              "1 failure"
+            ],
+            [
+              "failures",
+              "[\"Checkout p95 1730.5 ms > 1500 ms\"]"
+            ]
+          ],
+          "output": [
+            "FAIL: Checkout p95 1730.5 ms > 1500 ms"
+          ]
+        },
+        {
+          "line": 13,
+          "text": "This line is never reached in this run. It prints only when `failures` is empty, and the script then ends with code 0, so the build passes.",
+          "state": [
+            [
+              "Entry",
+              "(loop done)"
+            ],
+            [
+              "Check",
+              "1 failure"
+            ],
+            [
+              "failures",
+              "[\"Checkout p95 1730.5 ms > 1500 ms\"]"
+            ]
+          ],
+          "output": [
+            "FAIL: Checkout p95 1730.5 ms > 1500 ms"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The driving examiner",

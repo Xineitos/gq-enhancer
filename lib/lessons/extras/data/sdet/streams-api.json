@@ -96,6 +96,164 @@
       }
     ],
     "watchOut": "Keep the collection, not the stream: call `list.stream()` again whenever you need a new pipeline.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Example data: `products` = Mug $12, Lamp $35, Desk $150, Pen $3. `.stream()` creates the **source** — nothing is read yet, and the list itself is never changed.",
+          "state": [
+            [
+              "Element in flight",
+              "—"
+            ],
+            [
+              "After filter",
+              "—"
+            ],
+            [
+              "sorted() buffer",
+              "(empty)"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Lines 2–4 only **build** the pipeline. The **terminal** `.toList()` is what starts pulling elements through, **one at a time**.",
+          "state": [
+            [
+              "Element in flight",
+              "—"
+            ],
+            [
+              "After filter",
+              "—"
+            ],
+            [
+              "sorted() buffer",
+              "(empty)"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Mug ($12): `12 > 20` is false, so `filter` **drops** it — it never reaches `map`.",
+          "state": [
+            [
+              "Element in flight",
+              "Mug $12"
+            ],
+            [
+              "After filter",
+              "dropped"
+            ],
+            [
+              "sorted() buffer",
+              "(empty)"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Lamp ($35) passes the filter, and `map(Product::name)` turns the product into the string `\"Lamp\"`.",
+          "state": [
+            [
+              "Element in flight",
+              "Lamp $35"
+            ],
+            [
+              "After filter",
+              "kept → \"Lamp\""
+            ],
+            [
+              "sorted() buffer",
+              "(empty)"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`sorted()` can't emit anything until it has seen **every** element, so it holds `\"Lamp\"` in a buffer.",
+          "state": [
+            [
+              "Element in flight",
+              "\"Lamp\""
+            ],
+            [
+              "After filter",
+              "kept"
+            ],
+            [
+              "sorted() buffer",
+              "[\"Lamp\"]"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Desk ($150) passes and becomes `\"Desk\"` → buffered. Pen ($3) is dropped by `filter`. The source is exhausted.",
+          "state": [
+            [
+              "Element in flight",
+              "Desk, then Pen"
+            ],
+            [
+              "After filter",
+              "Desk kept, Pen dropped"
+            ],
+            [
+              "sorted() buffer",
+              "[\"Lamp\", \"Desk\"]"
+            ],
+            [
+              "names",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Now `sorted()` sorts alphabetically and releases `\"Desk\"`, `\"Lamp\"`. `toList()` collects them into an **unmodifiable** list.",
+          "state": [
+            [
+              "Element in flight",
+              "—"
+            ],
+            [
+              "After filter",
+              "—"
+            ],
+            [
+              "sorted() buffer",
+              "(emptied)"
+            ],
+            [
+              "names",
+              "[Desk, Lamp]"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sorting the post",
@@ -208,6 +366,116 @@
       }
     ],
     "watchOut": "Don't rely on `peek` or `map` for side effects — without a terminal operation they never run.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`Stream.of(\"a\", \"b\", \"c\")` creates a stream and `.peek(System.out::println)` adds a step — but there's **no terminal operation**, so no element ever flows. **Nothing prints.**",
+          "state": [
+            [
+              "Terminal op?",
+              "no"
+            ],
+            [
+              "n",
+              "—"
+            ],
+            [
+              "Taken by limit",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`Stream.iterate(1, n -> n * 2)` describes an **infinite** stream 1, 2, 4, 8… It's safe because it's lazy: values are made only when asked for. `forEach` is terminal, so the pipeline runs.",
+          "state": [
+            [
+              "Terminal op?",
+              "yes (forEach)"
+            ],
+            [
+              "n",
+              "—"
+            ],
+            [
+              "Taken by limit",
+              "0 / 5"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "First pull: `iterate` yields **1**, `limit` lets it through (1 of 5), `forEach` prints it.",
+          "state": [
+            [
+              "Terminal op?",
+              "yes (forEach)"
+            ],
+            [
+              "n",
+              "1"
+            ],
+            [
+              "Taken by limit",
+              "1 / 5"
+            ]
+          ],
+          "output": [
+            "1"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Each next pull doubles the previous value: **2**, **4**, **8** go through and are printed.",
+          "state": [
+            [
+              "Terminal op?",
+              "yes (forEach)"
+            ],
+            [
+              "n",
+              "8"
+            ],
+            [
+              "Taken by limit",
+              "4 / 5"
+            ]
+          ],
+          "output": [
+            "1",
+            "2",
+            "4",
+            "8"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "**16** is the 5th element. Now `limit(5)` is full and **short-circuits**: it never asks for a 6th, so the infinite stream stops.",
+          "state": [
+            [
+              "Terminal op?",
+              "yes (forEach)"
+            ],
+            [
+              "n",
+              "16"
+            ],
+            [
+              "Taken by limit",
+              "5 / 5 (stop)"
+            ]
+          ],
+          "output": [
+            "1",
+            "2",
+            "4",
+            "8",
+            "16"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A recipe nobody cooks",
@@ -314,6 +582,82 @@
         "why": "`reduce` starts from an identity value and uses an accumulator to combine each element into the result."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Example: `orders` have quantities 2, 1, 3. `mapToInt(Order::qty)` turns them into an **IntStream** 2, 1, 3, and `sum()` adds them: `total` = **6**.",
+          "state": [
+            [
+              "total",
+              "6"
+            ],
+            [
+              "allSorted",
+              "—"
+            ],
+            [
+              "admin",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Example: `prices` = [5, 9, 9, 12]. `IntStream.range(1, 4)` gives the indexes **1, 2, 3** (the end is excluded), so every item is compared with the one before it.",
+          "state": [
+            [
+              "total",
+              "6"
+            ],
+            [
+              "allSorted",
+              "checking…"
+            ],
+            [
+              "admin",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "i = 1: `5 <= 9` ✓. i = 2: `9 <= 9` ✓ (equal is fine). i = 3: `9 <= 12` ✓. All pass, so `allSorted` = **true**. One `false` would have stopped it early.",
+          "state": [
+            [
+              "total",
+              "6"
+            ],
+            [
+              "allSorted",
+              "true"
+            ],
+            [
+              "admin",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Example: `users` = ana (not admin), bo (admin), cy (admin). `filter` drops ana, bo passes and `findFirst` **stops right there** — cy is never checked. `admin` = `Optional[bo]`; with no admins it would be `Optional.empty`, not `null`.",
+          "state": [
+            [
+              "total",
+              "6"
+            ],
+            [
+              "allSorted",
+              "true"
+            ],
+            [
+              "admin",
+              "Optional[bo]"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Cashing up the till",
@@ -420,6 +764,100 @@
         "why": "Plain `groupingBy` builds a `Map<K, List<V>>`. Add `counting()` if you want counts instead."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Example `results`: login ✓, cart ✗ Timeout, search ✗ Assertion, checkout ✗ Timeout. `.stream()` starts the pipeline.",
+          "state": [
+            [
+              "Element",
+              "—"
+            ],
+            [
+              "failuresByType",
+              "{}"
+            ],
+            [
+              "csv",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`filter(r -> !r.passed())` keeps only **failures**: login is dropped; cart, search and checkout carry on.",
+          "state": [
+            [
+              "Element",
+              "login dropped"
+            ],
+            [
+              "failuresByType",
+              "{}"
+            ],
+            [
+              "csv",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`groupingBy(Result::errorType, counting())` uses each failure's error type as the **key** and counts per key. cart → `Timeout=1`.",
+          "state": [
+            [
+              "Element",
+              "cart (Timeout)"
+            ],
+            [
+              "failuresByType",
+              "{Timeout=1}"
+            ],
+            [
+              "csv",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "search → new key `Assertion=1`; checkout → `Timeout` goes up to 2. Final map: `{Timeout=2, Assertion=1}` (a HashMap, so key order isn't guaranteed).",
+          "state": [
+            [
+              "Element",
+              "search, checkout"
+            ],
+            [
+              "failuresByType",
+              "{Timeout=2, Assertion=1}"
+            ],
+            [
+              "csv",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Example: `names` = [Desk, Lamp]. `joining(\",\")` glues the strings with a comma **between** them (none at the end): `csv` = `\"Desk,Lamp\"`.",
+          "state": [
+            [
+              "Element",
+              "—"
+            ],
+            [
+              "failuresByType",
+              "{Timeout=2, Assertion=1}"
+            ],
+            [
+              "csv",
+              "\"Desk,Lamp\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sorting the laundry",

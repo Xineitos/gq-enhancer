@@ -284,6 +284,100 @@
       }
     ],
     "watchOut": "CSV files aren't sent to the workers. Copy them to the same path on every worker before you start.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "On each worker, `jmeter-server` starts a JMeter **engine that waits** for a test, listening on the RMI registry port 1099. `java.rmi.server.hostname` makes it advertise its private IP, so the controller can call it back on a reachable address.",
+          "state": [
+            [
+              "Workers",
+              "ip1, ip2, ip3 waiting on 1099"
+            ],
+            [
+              "Controller",
+              "idle"
+            ],
+            [
+              "Results",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "On the controller, `-n` runs without the GUI and `-t plan.jmx` loads the plan. `-R ip1,ip2,ip3` tells it **not to run the test itself** but to send the plan to those three workers over RMI.",
+          "state": [
+            [
+              "Workers",
+              "plan received"
+            ],
+            [
+              "Controller",
+              "sending plan"
+            ],
+            [
+              "Results",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The controller tells all workers to start together. Each one runs the **full** thread count from the plan: if it says 200 threads, that is 3 × 200 = 600 users in total.",
+          "state": [
+            [
+              "Workers",
+              "3 × 200 threads running"
+            ],
+            [
+              "Controller",
+              "collecting"
+            ],
+            [
+              "Results",
+              "streaming in"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Each sample result streams back to the controller, which writes them all into one `out.jtl` (`-l`). Results come from the workers; CSV files are not sent and must already be on each worker.",
+          "state": [
+            [
+              "Workers",
+              "running"
+            ],
+            [
+              "Controller",
+              "writing out.jtl"
+            ],
+            [
+              "Results",
+              "out.jtl growing"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "When every worker has finished, `-e -o report` builds the HTML dashboard from the combined `out.jtl`. The workers go back to waiting for the next test.",
+          "state": [
+            [
+              "Workers",
+              "idle, waiting"
+            ],
+            [
+              "Controller",
+              "done"
+            ],
+            [
+              "Results",
+              "out.jtl + report/"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Same recipe book everywhere",
@@ -597,6 +691,109 @@
         "why": "If every worker read the same file, several users would log in with the same accounts at once."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "This runs in a setUp Thread Group **on each worker**. `getHostName()` returns that machine's name; say this worker is called `w1`.",
+          "state": [
+            [
+              "host",
+              "w1"
+            ],
+            [
+              "dataFile",
+              "(not set)"
+            ],
+            [
+              "Sample label",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The file name becomes `users_w1.csv`. `.toString()` turns the Groovy GString into a plain String, because `props` is Java `Properties` and `__P` would see a GString as missing. It goes into **properties** so every thread group can read it.",
+          "state": [
+            [
+              "host",
+              "w1"
+            ],
+            [
+              "dataFile",
+              "users_w1.csv"
+            ],
+            [
+              "Sample label",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A line in this worker's jmeter.log confirms the choice. Worker `w2` would log `users_w2.csv`, so no two workers log in as the same users.",
+          "state": [
+            [
+              "host",
+              "w1"
+            ],
+            [
+              "dataFile",
+              "users_w1.csv"
+            ],
+            [
+              "Sample label",
+              "-"
+            ]
+          ],
+          "output": [
+            "INFO Worker w1 uses users_w1.csv"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The CSV Data Set Config's filename is `${__P(dataFile)}`. When the main thread group starts, it resolves to `users_w1.csv`, which must exist at that path on this worker.",
+          "state": [
+            [
+              "host",
+              "w1"
+            ],
+            [
+              "dataFile",
+              "users_w1.csv"
+            ],
+            [
+              "Sample label",
+              "-"
+            ]
+          ],
+          "output": [
+            "INFO Worker w1 uses users_w1.csv"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Debug runs only: this PostProcessor runs after **every** sample and appends the host, so `Login` becomes `Login [w1]`. The report now shows one row per label per worker, which is why you remove it afterwards.",
+          "state": [
+            [
+              "host",
+              "w1"
+            ],
+            [
+              "dataFile",
+              "users_w1.csv"
+            ],
+            [
+              "Sample label",
+              "Login [w1]"
+            ]
+          ],
+          "output": [
+            "INFO Worker w1 uses users_w1.csv"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Name badges by table",
@@ -692,6 +889,82 @@
         "why": "Terminating everything avoids ongoing charges, and noting cost and time helps plan the next test."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`-n -t shop.jmx` loads the plan in CLI mode. `-R 10.0.1.11,10.0.1.12` sends it to the two worker machines instead of running it on the controller.",
+          "state": [
+            [
+              "Workers",
+              "10.0.1.11, 10.0.1.12"
+            ],
+            [
+              "users / duration",
+              "(plan defaults)"
+            ],
+            [
+              "Total load",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`-Gusers=100 -Gduration=600` set **global** properties on both workers (`-J` would only set them on the controller). The plan reads `${__P(users)}` and `${__P(duration)}`.",
+          "state": [
+            [
+              "Workers",
+              "10.0.1.11, 10.0.1.12"
+            ],
+            [
+              "users / duration",
+              "100 / 600 s on each"
+            ],
+            [
+              "Total load",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Each worker starts 100 threads for 600 seconds, so the target sees **200 users** in total, the number to confirm in the report.",
+          "state": [
+            [
+              "Workers",
+              "2 × 100 threads running"
+            ],
+            [
+              "users / duration",
+              "100 / 600 s on each"
+            ],
+            [
+              "Total load",
+              "200 users"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Results from both workers stream into `dist.jtl` on the controller. At the end `-e -o report` builds the HTML dashboard from it.",
+          "state": [
+            [
+              "Workers",
+              "finished"
+            ],
+            [
+              "users / duration",
+              "100 / 600 s on each"
+            ],
+            [
+              "Total load",
+              "200 users"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Two field kitchens",

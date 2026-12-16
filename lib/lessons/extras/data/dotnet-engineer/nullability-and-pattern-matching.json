@@ -97,6 +97,95 @@
       }
     ],
     "watchOut": "Reading `.Value` without checking `HasValue` first crashes when it's empty — there's nothing inside to give back.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`int?` is `Nullable<int>`: an `int` plus a \"has a value?\" flag. Here it starts **empty**.",
+          "state": [
+            [
+              "discount",
+              "null (HasValue = false)"
+            ],
+            [
+              "pct",
+              "(not set)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`HasValue` is false, so `False` is printed (C# prints booleans with a capital letter).",
+          "state": [
+            [
+              "discount",
+              "null (HasValue = false)"
+            ],
+            [
+              "pct",
+              "(not set)"
+            ]
+          ],
+          "output": [
+            "False"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`GetValueOrDefault()` never throws: with no value it returns `int`'s default, **0**.",
+          "state": [
+            [
+              "discount",
+              "null (HasValue = false)"
+            ],
+            [
+              "pct",
+              "(not set)"
+            ]
+          ],
+          "output": [
+            "False",
+            "0"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Commented out for a reason: reading `.Value` on an empty nullable throws **InvalidOperationException** (\"Nullable object must have a value\").",
+          "state": [
+            [
+              "discount",
+              "null (HasValue = false)"
+            ],
+            [
+              "pct",
+              "(not set)"
+            ]
+          ],
+          "output": [
+            "False",
+            "0"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`discount ?? 0` gives the value if there is one, otherwise 0. `pct` is a plain `int` = **0**.",
+          "state": [
+            [
+              "discount",
+              "null (HasValue = false)"
+            ],
+            [
+              "pct",
+              "0"
+            ]
+          ],
+          "output": [
+            "False",
+            "0"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Blank boxes on a report",
@@ -199,6 +288,147 @@
       }
     ],
     "watchOut": "These checks only happen while compiling — a `string` can still turn out to be `null` when the program runs.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "With nullable reference types on, `string` means \"never null\". The `= \"\"` initializer keeps that promise — without it the compiler would warn that `Name` could be left null.",
+          "state": [
+            [
+              "Name",
+              "\"\" (never null)"
+            ],
+            [
+              "Email",
+              "string? (may be null)"
+            ],
+            [
+              "Compiler",
+              "no warnings"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`string?` says `Email` **may** be null, so the compiler will make you check before using it.",
+          "state": [
+            [
+              "Name",
+              "\"\" (never null)"
+            ],
+            [
+              "Email",
+              "string? (may be null)"
+            ],
+            [
+              "Compiler",
+              "no warnings"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "At **compile time**, `c.Email.Length` uses a maybe-null value without a check, so the compiler warns **CS8602**. It's only a warning; the build still succeeds.",
+          "state": [
+            [
+              "Name",
+              "\"\" (never null)"
+            ],
+            [
+              "Email",
+              "string? (may be null)"
+            ],
+            [
+              "Compiler",
+              "CS8602 on line 9"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Inside `if (c.Email is not null)` the compiler's flow analysis knows `Email` is not null, so line 11 gets **no warning**.",
+          "state": [
+            [
+              "Name",
+              "\"\" (never null)"
+            ],
+            [
+              "Email",
+              "string? (may be null)"
+            ],
+            [
+              "Compiler",
+              "CS8602 on line 9 only"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "At **run time**: `Send` is called for Ana with `Email = \"ana@x.io\"` (8 characters). Line 9 prints 8 — the warning changes nothing at runtime.",
+          "state": [
+            [
+              "Name",
+              "\"Ana\""
+            ],
+            [
+              "Email",
+              "\"ana@x.io\""
+            ],
+            [
+              "Compiler",
+              "CS8602 on line 9 only"
+            ]
+          ],
+          "output": [
+            "8"
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The check on line 10 passes, and line 11 prints 8 again.",
+          "state": [
+            [
+              "Name",
+              "\"Ana\""
+            ],
+            [
+              "Email",
+              "\"ana@x.io\""
+            ],
+            [
+              "Compiler",
+              "CS8602 on line 9 only"
+            ]
+          ],
+          "output": [
+            "8",
+            "8"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "Now `Send` is called for Bob, whose `Email` is null. Line 9 throws **NullReferenceException** — exactly what the ignored warning predicted. Line 10's check is never reached.",
+          "state": [
+            [
+              "Name",
+              "\"Bob\""
+            ],
+            [
+              "Email",
+              "null"
+            ],
+            [
+              "Compiler",
+              "CS8602 on line 9 only"
+            ]
+          ],
+          "output": [
+            "8",
+            "8"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Phone number (optional)",
@@ -310,6 +540,120 @@
         "why": "`??` returns the right side when the left is null. `?.` safely accesses a member but doesn't supply a default."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `order` exists, its `Customer` exists, but `Address` is **null**. `?.` checks each link: order ✓, Customer ✓, Address is null → the whole chain **stops** and gives `null`. No exception.",
+          "state": [
+            [
+              "city",
+              "null"
+            ],
+            [
+              "count",
+              "(not set)"
+            ],
+            [
+              "name",
+              "(not set)"
+            ],
+            [
+              "cache",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`order?.Lines?.Count` — say `Lines` has 3 items, so it's 3 (as an `int?`), and `?? 0` isn't needed. If either were null, `count` would be **0**.",
+          "state": [
+            [
+              "city",
+              "null"
+            ],
+            [
+              "count",
+              "3"
+            ],
+            [
+              "name",
+              "(not set)"
+            ],
+            [
+              "cache",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`??` is read left to right. `DisplayName` is null, so try `Email`: \"sam@x.io\". That's not null, so it's used and `\"Guest\"` is never reached.",
+          "state": [
+            [
+              "city",
+              "null"
+            ],
+            [
+              "count",
+              "3"
+            ],
+            [
+              "name",
+              "\"sam@x.io\""
+            ],
+            [
+              "cache",
+              "null"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`cache` is null, so `??=` creates a new empty dictionary and assigns it.",
+          "state": [
+            [
+              "city",
+              "null"
+            ],
+            [
+              "count",
+              "3"
+            ],
+            [
+              "name",
+              "\"sam@x.io\""
+            ],
+            [
+              "cache",
+              "{ } (new, empty)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "If this line runs again, `cache` is no longer null, so `??=` does **nothing** — the existing dictionary (and its contents) is kept.",
+          "state": [
+            [
+              "city",
+              "null"
+            ],
+            [
+              "count",
+              "3"
+            ],
+            [
+              "name",
+              "\"sam@x.io\""
+            ],
+            [
+              "cache",
+              "same dictionary as before"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Calling someone by name",
@@ -397,7 +741,7 @@
           "`day is not DayOfWeek.Monday`"
         ],
         "correct": 2,
-        "why": "`or` matches either value. `and` would need the day to be both at once, which is never true."
+        "why": "`or` matches either value. `and` would need the day to be both at once, which is never true. `> DayOfWeek.Friday` misses Sunday, which is `0` in `DayOfWeek`."
       },
       {
         "q": "Which is a relational pattern?",
@@ -411,6 +755,106 @@
         "why": "Relational patterns compare with `<`, `>`, `<=` or `>=`. The others are type, constant and property patterns."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`value` is an `object` holding a **boxed** `int` 42.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "(not declared)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`value is int n` checks the type **and** declares `n` = 42 when it matches. Then `n > 10` is true.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "42"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Both conditions hold, so the message is printed.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "42"
+            ]
+          ],
+          "output": [
+            "Big int 42"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "A **property pattern**: `order` must be non-null, have `Status == \"PAID\"` **and** `Total > 100`. Say it's PAID with £150 → match, so line 6 applies free shipping. A £90 order would skip it.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "42"
+            ]
+          ],
+          "output": [
+            "Big int 42"
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`is null or \"\"` combines two constant patterns. Say `input` is `\"\"` — it matches the second, so line 9 returns early. Unlike `== null`, `is null` can't be fooled by an overloaded operator.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "42"
+            ]
+          ],
+          "output": [
+            "Big int 42"
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Run on its own with `day` = Sunday: not Saturday, but Sunday matches the `or` → `isWeekend` is **true**.",
+          "state": [
+            [
+              "value",
+              "42 (boxed int)"
+            ],
+            [
+              "n",
+              "42"
+            ]
+          ],
+          "output": [
+            "Big int 42"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sorting the post",
@@ -522,6 +966,154 @@
       }
     ],
     "watchOut": "A broad arm placed early catches everything, so the arms below it can never be reached.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`Shipping` is called with an order: Total £60, Country \"DE\", Weight 30. The arms are tried **top to bottom**; the first match gives the result.",
+          "state": [
+            [
+              "Input",
+              "£60, DE, 30 kg"
+            ],
+            [
+              "Checking",
+              "(starting)"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`null`? No.",
+          "state": [
+            [
+              "Input",
+              "£60, DE, 30 kg"
+            ],
+            [
+              "Checking",
+              "null ✗"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Total >= 100`? 60 isn't, so no free shipping.",
+          "state": [
+            [
+              "Input",
+              "£60, DE, 30 kg"
+            ],
+            [
+              "Checking",
+              "Total >= 100 ✗"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Country \"US\" or \"CA\"? \"DE\" is neither.",
+          "state": [
+            [
+              "Input",
+              "£60, DE, 30 kg"
+            ],
+            [
+              "Checking",
+              "US/CA ✗"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Weight > 20`? 30 is — this arm wins, and the rest are never checked. Result: **25**.",
+          "state": [
+            [
+              "Input",
+              "£60, DE, 30 kg"
+            ],
+            [
+              "Checking",
+              "Weight > 20 ✓"
+            ],
+            [
+              "Result",
+              "25m"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "A £150 US order of 30 kg matches line 4 **first**, so it's 0 — order of arms matters. A £40 DE order of 2 kg falls through to `_` on line 7 → 12.",
+          "state": [
+            [
+              "Input",
+              "£150, US, 30 kg"
+            ],
+            [
+              "Checking",
+              "Total >= 100 ✓"
+            ],
+            [
+              "Result",
+              "0m"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`Describe(new Circle(2))`: the **type pattern** `Circle c` matches and names it `c`, giving `\"Circle r=2\"`.",
+          "state": [
+            [
+              "Input",
+              "Circle (Radius 2)"
+            ],
+            [
+              "Checking",
+              "Circle c ✓"
+            ],
+            [
+              "Result",
+              "\"Circle r=2\""
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`Describe(new Square(5))`: not a `Circle`; `Square { Side: var side }` checks the type and **pulls out** `Side` into `side` → `\"Square 5\"`. Any other shape hits `_` → `\"Unknown\"`.",
+          "state": [
+            [
+              "Input",
+              "Square (Side 5)"
+            ],
+            [
+              "Checking",
+              "Square { Side: var side } ✓"
+            ],
+            [
+              "Result",
+              "\"Square 5\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A café price list",

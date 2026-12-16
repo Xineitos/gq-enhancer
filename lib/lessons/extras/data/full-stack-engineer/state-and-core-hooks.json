@@ -141,6 +141,154 @@
       }
     ],
     "watchOut": "Calling the setter doesn't change `count` straight away — it asks React to re-render with the new value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render: `useState(0)` gives `count` = 0 and a setter. React stores the 0 for this component.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "Screen",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "The component returns a button showing 0, wired to `addThreeCorrectly`. React commits it.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "Screen",
+              "button \"0\""
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The user clicks. `setCount(c => c + 1)` doesn't change `count` now — it **queues** an updater function.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "c => c + 1"
+            ],
+            [
+              "Screen",
+              "button \"0\""
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Lines 12 and 13 queue two more updaters. React **batches** all three and re-renders once after the handler finishes.",
+          "state": [
+            [
+              "count (this render)",
+              "0"
+            ],
+            [
+              "Update queue",
+              "c+1, c+1, c+1"
+            ],
+            [
+              "Screen",
+              "button \"0\""
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Re-render: React runs the queue on the stored value — 0 → 1 → 2 → 3 — so this time `useState` returns **3**.",
+          "state": [
+            [
+              "count (this render)",
+              "3"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "Screen",
+              "button \"0\""
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "The new button text is committed: the screen shows 3.",
+          "state": [
+            [
+              "count (this render)",
+              "3"
+            ],
+            [
+              "Update queue",
+              "(empty)"
+            ],
+            [
+              "Screen",
+              "button \"3\""
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Compare `addThree` (not wired up here). In the render where `count` is 3, each line computes `count + 1` from that **snapshot**, so it queues \"set to 4\".",
+          "state": [
+            [
+              "count (this render)",
+              "3"
+            ],
+            [
+              "Update queue",
+              "set 4"
+            ],
+            [
+              "Screen",
+              "button \"3\""
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Lines 6 and 7 also queue \"set to 4\", because `count` is still 3 in this render. The result is 4, not 6 — only **+1**.",
+          "state": [
+            [
+              "count (this render)",
+              "3 → next render 4"
+            ],
+            [
+              "Update queue",
+              "set 4, set 4, set 4"
+            ],
+            [
+              "Screen",
+              "button \"3\""
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A light switch that remembers",
@@ -294,12 +442,124 @@
         "explain": "`filter` returns a new array and leaves the original alone, which is exactly why it's safe for state. You have to pass that new array to the setter."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`user` starts as an object. React keeps a **reference** to it.",
+          "state": [
+            [
+              "user",
+              "{ name: \"Ana\", city: \"Lisbon\" } (obj A)"
+            ],
+            [
+              "Re-render?",
+              "—"
+            ],
+            [
+              "items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`{ ...user, city: \"Porto\" }` builds a **new** object B with the city replaced. B isn't A, so React sees a change and re-renders.",
+          "state": [
+            [
+              "user",
+              "{ name: \"Ana\", city: \"Porto\" } (obj B)"
+            ],
+            [
+              "Re-render?",
+              "yes — new reference"
+            ],
+            [
+              "items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The wrong way (commented out): changing `user.city` in place and passing the **same** object back. React compares references, sees no change, and may skip the re-render.",
+          "state": [
+            [
+              "user",
+              "same object mutated"
+            ],
+            [
+              "Re-render?",
+              "may be skipped"
+            ],
+            [
+              "items",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`items` starts as an empty array.",
+          "state": [
+            [
+              "user",
+              "{ name: \"Ana\", city: \"Porto\" } (obj B)"
+            ],
+            [
+              "Re-render?",
+              "—"
+            ],
+            [
+              "items",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Adding: the updater copies `prev` into a new array with `newItem` at the end. Suppose `newItem` has `id` 1.",
+          "state": [
+            [
+              "user",
+              "{ name: \"Ana\", city: \"Porto\" } (obj B)"
+            ],
+            [
+              "Re-render?",
+              "yes — new array"
+            ],
+            [
+              "items",
+              "[ { id: 1 } ]"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Removing: `filter` returns a **new** array without the item whose `id` matches. With `id` = 1 the list is empty again — and still a new reference.",
+          "state": [
+            [
+              "user",
+              "{ name: \"Ana\", city: \"Porto\" } (obj B)"
+            ],
+            [
+              "Re-render?",
+              "yes — new array"
+            ],
+            [
+              "items",
+              "[]"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Reprinting a checklist",
         "scenario": "You **reprint the checklist with one box ticked**, instead of **scribbling on the old copy** everyone is already looking at.",
         "code": "function Checklist() {\n  const [tasks, setTasks] = useState([\n    { id: 1, text: \"Pack bag\", done: false },\n    { id: 2, text: \"Book taxi\", done: false },\n  ]);\n  // Reprint: a new list, with a new copy of the ticked item\n  const tick = (id) =>\n    setTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));\n  // ✗ tasks[0].done = true; setTasks(tasks) scribbles on the old copy\n  return tasks.map((t) => (\n    <p key={t.id} onClick={() => tick(t.id)}>{t.done ? \"☑\" : \"☐\"} {t.text}</p>\n  ));\n}",
-        "why": "`map` prints a new list and `{ ...t, done }` a new item. React sees a different array and re-renders; scribbling keeps the same array, which may not redraw."
+        "why": "`map` prints a new list and `{ ...t, done }` a new item. React sees a different array and re-renders; scribbling keeps the same array, so React sees no change and skips the redraw."
       },
       {
         "title": "A new address card",
@@ -439,6 +699,134 @@
         "explain": "`useEffect` runs after React has rendered and updated the screen, so the element exists by then. During rendering it doesn't exist yet."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "During render, React only **records** the three effects. None run until the screen has been updated. Say `count` is 2 and `userId` is 7.",
+          "state": [
+            [
+              "Render",
+              "1st (mount)"
+            ],
+            [
+              "Effects that run",
+              "(after commit)"
+            ],
+            [
+              "document.title",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "After the first commit, effect 1 runs. It has **no** dependency array, so it runs after every render.",
+          "state": [
+            [
+              "Render",
+              "1st (mount)"
+            ],
+            [
+              "Effects that run",
+              "#1"
+            ],
+            [
+              "document.title",
+              "\"2 items\""
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Effect 2 has `[]`: it runs after the **first** render only.",
+          "state": [
+            [
+              "Render",
+              "1st (mount)"
+            ],
+            [
+              "Effects that run",
+              "#1, #2"
+            ],
+            [
+              "document.title",
+              "\"2 items\""
+            ],
+            [
+              "Console",
+              "mounted"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Effect 3 runs on mount too: `fetchOrders(7)`.",
+          "state": [
+            [
+              "Render",
+              "1st (mount)"
+            ],
+            [
+              "Effects that run",
+              "#1, #2, #3"
+            ],
+            [
+              "document.title",
+              "\"2 items\""
+            ],
+            [
+              "Console",
+              "mounted"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Later `count` changes to 3 and the component re-renders. Effect 1 runs again; effect 2 (`[]`) doesn't; effect 3 compares `userId` — still 7 — and is **skipped**.",
+          "state": [
+            [
+              "Render",
+              "2nd (count 3)"
+            ],
+            [
+              "Effects that run",
+              "#1 only"
+            ],
+            [
+              "document.title",
+              "\"3 items\""
+            ],
+            [
+              "Console",
+              "mounted"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "Then `userId` changes to 8. Effect 1 runs (it always does) and effect 3 sees a **changed dependency**, so it calls `fetchOrders(8)`.",
+          "state": [
+            [
+              "Render",
+              "3rd (userId 8)"
+            ],
+            [
+              "Effects that run",
+              "#1, #3"
+            ],
+            [
+              "document.title",
+              "\"3 items\""
+            ],
+            [
+              "Console",
+              "mounted"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Flipping the Open sign",
@@ -585,6 +973,208 @@
       }
     ],
     "watchOut": "A `setInterval` with no cleanup keeps ticking after the component is gone — and a new one is added every time the effect re-runs.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "After mount, effect 1 starts an interval. Every 1000 ms it calls `setSeconds(s => s + 1)`. `id` remembers which timer it is.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "0 → 1 → 2 …"
+            ],
+            [
+              "userId",
+              "7"
+            ],
+            [
+              "Request",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`[]` means this effect never re-runs, so only **one** interval ever exists.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "0 → 1 → 2 …"
+            ],
+            [
+              "userId",
+              "7"
+            ],
+            [
+              "Request",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Effect 2 runs for `userId` 7. It makes an `AbortController` — a handle that can cancel this request.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "7"
+            ],
+            [
+              "Request",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`fetch` starts loading user 7's orders, linked to the controller's `signal`.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "7"
+            ],
+            [
+              "Request",
+              "user 7: pending"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Before it answers, `userId` changes to 8. React runs the **previous cleanup** first: `controller.abort()` cancels the user-7 request.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "8"
+            ],
+            [
+              "Request",
+              "user 7: aborted"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The aborted fetch rejects with an `AbortError`. The `.catch` sees that name and **ignores** it — this isn't a real failure.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "8"
+            ],
+            [
+              "Request",
+              "user 7: aborted (ignored)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Effect 2 runs again with a new controller and fetches user 8's orders.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "8"
+            ],
+            [
+              "Request",
+              "user 8: pending"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The response is parsed and `setOrders` stores it. Because user 7's request was cancelled, it can never overwrite user 8's data.",
+          "state": [
+            [
+              "Timer",
+              "running (id 1)"
+            ],
+            [
+              "seconds",
+              "…"
+            ],
+            [
+              "userId",
+              "8"
+            ],
+            [
+              "Request",
+              "user 8: done → orders set"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "When the component unmounts, both cleanups run: `clearInterval(id)` stops the timer, and the latest controller is aborted (nothing left to cancel).",
+          "state": [
+            [
+              "Timer",
+              "cleared"
+            ],
+            [
+              "seconds",
+              "(component gone)"
+            ],
+            [
+              "userId",
+              "8"
+            ],
+            [
+              "Request",
+              "user 8: done"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Sending the doorman home",
@@ -736,6 +1326,102 @@
         "explain": "Hooks must run at the top level, in the same order on every render. Call the hook unconditionally and put the condition around how you use its value."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render: `useRef(null)` makes `{ current: null }`. The same object comes back on every render.",
+          "state": [
+            [
+              "inputRef.current",
+              "null"
+            ],
+            [
+              "Focused",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The effect is **registered**, not run yet.",
+          "state": [
+            [
+              "inputRef.current",
+              "null"
+            ],
+            [
+              "Focused",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The component returns an `<input>` with `ref={inputRef}`. When React creates the real DOM input during commit, it puts it into `inputRef.current`.",
+          "state": [
+            [
+              "inputRef.current",
+              "<input> element"
+            ],
+            [
+              "Focused",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "After commit the effect runs (once, because of `[]`). `inputRef.current` is now the real input, so `.focus()` puts the cursor in it. Setting a ref never causes a re-render.",
+          "state": [
+            [
+              "inputRef.current",
+              "<input> element"
+            ],
+            [
+              "Focused",
+              "the input"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The broken pattern: React matches hooks to state **by call order**. If `isLoggedIn` is true on one render and false on the next, this `useState` is called only sometimes.",
+          "state": [
+            [
+              "inputRef.current",
+              "<input> element"
+            ],
+            [
+              "Focused",
+              "the input"
+            ],
+            [
+              "Hook call order",
+              "render 1: …, useState"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "On the render where it's skipped, every hook after it would shift one place and read the wrong state. React throws an error instead — hence \"only call hooks at the top level\".",
+          "state": [
+            [
+              "inputRef.current",
+              "<input> element"
+            ],
+            [
+              "Focused",
+              "the input"
+            ],
+            [
+              "Hook call order",
+              "render 2: …, (missing)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A cloakroom ticket in your pocket",
@@ -886,6 +1572,84 @@
       }
     ],
     "watchOut": "Don't just delete values from the dependency array to stop a loop — the effect then works with old values. Fix what the effect depends on instead.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "First render with `count` 0. The effect is registered with **no dependency array**, so it will run after every render.",
+          "state": [
+            [
+              "Render #",
+              "1"
+            ],
+            [
+              "count",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "After commit, the effect calls `setCount(1)`. A state change means another render.",
+          "state": [
+            [
+              "Render #",
+              "1 → effect"
+            ],
+            [
+              "count",
+              "0 → 1"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Render 2 commits, the effect runs **again** (no array), sets 2, which renders again… This loops forever — React eventually stops it with a \"Maximum update depth\" error.",
+          "state": [
+            [
+              "Render #",
+              "2, 3, 4 …"
+            ],
+            [
+              "count",
+              "1 → 2 → 3 …"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "A different trap. In a click handler, `setCount(5)` **schedules** a re-render; it doesn't change the `count` variable in this render. Say `count` is 2 here.",
+          "state": [
+            [
+              "Render #",
+              "current render"
+            ],
+            [
+              "count",
+              "2 (5 queued)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "So `console.log(count)` logs **2**, the snapshot value. The next render sees 5.",
+          "state": [
+            [
+              "Render #",
+              "current render"
+            ],
+            [
+              "count",
+              "2 (5 queued)"
+            ],
+            [
+              "console.log shows",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "An alarm that re-arms itself",

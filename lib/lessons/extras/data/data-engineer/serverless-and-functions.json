@@ -96,6 +96,208 @@
       }
     ],
     "watchOut": "Only one trigger per function — but a function can have many input and output bindings.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "When the Function App starts, Python imports the `azure.functions` library as `func`.",
+          "state": [
+            [
+              "Registered functions",
+              "(empty)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`app = func.FunctionApp()` creates the app object. In the **v2 model**, decorators on this object register each function and its trigger and bindings â€” no `function.json` files.",
+          "state": [
+            [
+              "Registered functions",
+              "(empty)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`@app.blob_trigger` says: run when a blob appears under `landing/`. `{name}` captures the file name; `LakeConn` is the **app setting** that holds the storage connection â€” not a secret in code.",
+          "state": [
+            [
+              "Registered functions",
+              "(being registered)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`@app.blob_output` adds an **output binding**: whatever is set on `out` is written to `validated/{name}` â€” the same `{name}` as the trigger.",
+          "state": [
+            [
+              "Registered functions",
+              "(being registered)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`validate` is registered with both decorators. Nothing runs yet â€” it waits for its **one** trigger.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`pull_partner_api` is registered with a **Timer trigger**. The 6-field CRON `0 0 * * * *` means second 0, minute 0 of every hour.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "â€”"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Later, `orders.csv` lands in `landing/`. The runtime calls `validate`, passing the blob as `blob` and an empty output holder as `out`; `{name}` = `orders.csv`.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "landing/orders.csv arrived"
+            ],
+            [
+              "blob / out",
+              "orders.csv / (not set)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`blob.read()` returns the file's bytes; `.decode(\"utf-8\")` turns them into a string. Say the file holds `\"id,amount\\n1,20\\n\"`.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "landing/orders.csv arrived"
+            ],
+            [
+              "blob / out",
+              "orders.csv / (not set)"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`text.strip()` removes surrounding whitespace. The result isn't empty, so it's truthy and the `if` body runs. An empty or whitespace-only file would skip it.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "landing/orders.csv arrived"
+            ],
+            [
+              "blob / out",
+              "orders.csv / (not set)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`out.set(text)` hands the text to the **output binding**. When the function returns, the runtime writes it to `validated/orders.csv` â€” you wrote no storage code.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "landing/orders.csv arrived"
+            ],
+            [
+              "blob / out",
+              "orders.csv / validated/orders.csv"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "At the top of the next hour (e.g. 14:00:00) the timer fires and `pull_partner_api` runs with a `TimerRequest`. Its body (line 14) is `...`, a placeholder, so it does nothing here.",
+          "state": [
+            [
+              "Registered functions",
+              "validate (blob), pull_partner_api (timer)"
+            ],
+            [
+              "Event",
+              "timer 14:00:00"
+            ],
+            [
+              "blob / out",
+              "â€”"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The doorbell and the trays",
@@ -318,6 +520,118 @@
         "why": "Function chaining runs steps in sequence, passing each result to the next."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "When the module loads, `azure.durable_functions` is imported as `df` and the `orchestrator` function (lines 4–10) is defined — defining it runs nothing.",
+          "state": [
+            [
+              "History",
+              "(empty)"
+            ],
+            [
+              "files",
+              "â€”"
+            ],
+            [
+              "results",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "Still at load time, `df.Orchestrator.create(orchestrator)` wraps the generator function as `main`, the entry point the runtime calls (v1 model). Now an orchestration instance is started and its **history** begins.",
+          "state": [
+            [
+              "History",
+              "(empty)"
+            ],
+            [
+              "files",
+              "—"
+            ],
+            [
+              "results",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`call_activity(\"ListFiles\", ...)` schedules the activity, and `yield` **pauses** the orchestrator. ListFiles runs elsewhere and returns, say, 3 files. The result is saved in history, then the orchestrator replays up to here and `files` gets it.",
+          "state": [
+            [
+              "History",
+              "ListFiles âœ“"
+            ],
+            [
+              "files",
+              "[a.csv, b.csv, c.csv]"
+            ],
+            [
+              "results",
+              "â€”"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "**Fan out**: a list comprehension makes one `ProcessFile` task per file. They're only created here â€” nothing is awaited yet, so all three can run in parallel.",
+          "state": [
+            [
+              "History",
+              "ListFiles âœ“"
+            ],
+            [
+              "files",
+              "[a.csv, b.csv, c.csv]"
+            ],
+            [
+              "results",
+              "3 tasks scheduled"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`yield context.task_all(tasks)` waits for **all** of them. Each completion is checkpointed. Say they return row counts `[120, 80, 50]`; the list keeps the order of `tasks`.",
+          "state": [
+            [
+              "History",
+              "ListFiles âœ“, ProcessFile Ã—3 âœ“"
+            ],
+            [
+              "files",
+              "[a.csv, b.csv, c.csv]"
+            ],
+            [
+              "results",
+              "[120, 80, 50]"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "**Fan in**: `sum(results)` is 250, passed to one `WriteSummary` activity. When it finishes, the orchestration is complete. If the host crashes at any point, it **replays** from history and resumes, without re-running finished activities.",
+          "state": [
+            [
+              "History",
+              "ListFiles âœ“, ProcessFile Ã—3 âœ“, WriteSummary âœ“"
+            ],
+            [
+              "files",
+              "[a.csv, b.csv, c.csv]"
+            ],
+            [
+              "results",
+              "[120, 80, 50] â†’ 250"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The wedding planner",

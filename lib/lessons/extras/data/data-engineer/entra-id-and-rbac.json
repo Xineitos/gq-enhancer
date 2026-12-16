@@ -96,6 +96,118 @@
       }
     ],
     "watchOut": "Delete a resource and its system-assigned identity goes with it — along with every permission given to it.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`az functionapp identity assign` turns on a **system-assigned managed identity** for `ingest-func`. Entra ID creates a service principal tied to this one Function App and returns its `principalId`. Azure rotates its credentials; you never see a secret.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned (new principalId)"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Now inside the Function's Python code. `DefaultAzureCredential` is imported — a credential that **tries several sources in order**: environment variables, managed identity, then your `az login` session, and so on.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`BlobServiceClient` is the client for talking to Blob Storage. Importing it does nothing yet.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "The client is built for account `lakeprod`. Note there's **no key or connection string** — just the account URL.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "`credential=DefaultAzureCredential()`: running in Azure, it finds the **managed identity** and gets an Entra token for it; on your laptop it would use your `az login`. The token is fetched when the first request is made, not here.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "managed identity (in Azure)"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`client` is ready. Whether a blob read **succeeds** still depends on RBAC: the identity needs a data-plane role such as Storage Blob Data Reader on `lakeprod` — that's the next section.",
+          "state": [
+            [
+              "ingest-func identity",
+              "system-assigned"
+            ],
+            [
+              "Secrets in code",
+              "none"
+            ],
+            [
+              "Credential in use",
+              "managed identity (in Azure)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A badge, not a door code",
@@ -208,6 +320,82 @@
       }
     ],
     "watchOut": "Contributor can't give anyone else access — only Owner (or an access-admin role) can.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`az role assignment create` makes one **role assignment**, which always joins three things: who, what and where. The next lines fill them in.",
+          "state": [
+            [
+              "Who (principal)",
+              "—"
+            ],
+            [
+              "What (role)",
+              "—"
+            ],
+            [
+              "Where (scope)",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "**Who**: `--assignee` is the principal ID of `ingest-func`'s managed identity (the ID returned when the identity was enabled).",
+          "state": [
+            [
+              "Who (principal)",
+              "ingest-func identity"
+            ],
+            [
+              "What (role)",
+              "—"
+            ],
+            [
+              "Where (scope)",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "**What**: `Storage Blob Data Reader`, a data-plane role that allows listing and reading blobs — not writing, not deleting, not changing account settings.",
+          "state": [
+            [
+              "Who (principal)",
+              "ingest-func identity"
+            ],
+            [
+              "What (role)",
+              "Storage Blob Data Reader"
+            ],
+            [
+              "Where (scope)",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "**Where**: the scope is the full ID of **one storage account**, `lakeprod`. The role is inherited by every container and blob inside it, but by nothing else in `rg-data` or the subscription. Least privilege: smallest role, narrowest useful scope.",
+          "state": [
+            [
+              "Who (principal)",
+              "ingest-func identity"
+            ],
+            [
+              "What (role)",
+              "Storage Blob Data Reader"
+            ],
+            [
+              "Where (scope)",
+              "storage account lakeprod"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A gym card for one hall",
@@ -315,6 +503,82 @@
       }
     ],
     "watchOut": "`403 AuthorizationPermissionMismatch` for someone with Contributor almost always means a data-plane role is missing.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The starting point: the user has **Contributor** on the storage account. That's a control-plane role — they can change settings, firewall rules, even delete the account.",
+          "state": [
+            [
+              "Control-plane role",
+              "Contributor"
+            ],
+            [
+              "Data-plane role",
+              "(none)"
+            ],
+            [
+              "Read blob (Entra)",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "They try to read a blob with Entra ID auth. Contributor grants no data actions, so storage answers **403 AuthorizationPermissionMismatch** — the classic surprise.",
+          "state": [
+            [
+              "Control-plane role",
+              "Contributor"
+            ],
+            [
+              "Data-plane role",
+              "(none)"
+            ],
+            [
+              "Read blob (Entra)",
+              "403 denied"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The fix: a new role assignment for the same user or identity. Nothing about their Contributor role changes.",
+          "state": [
+            [
+              "Control-plane role",
+              "Contributor"
+            ],
+            [
+              "Data-plane role",
+              "(being added)"
+            ],
+            [
+              "Read blob (Entra)",
+              "403 denied"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Storage Blob Data Contributor` on the account is a **data-plane** role: read, write and delete blobs. After a few minutes of propagation, the same read succeeds.",
+          "state": [
+            [
+              "Control-plane role",
+              "Contributor"
+            ],
+            [
+              "Data-plane role",
+              "Storage Blob Data Contributor"
+            ],
+            [
+              "Read blob (Entra)",
+              "200 OK (after propagation)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Renting the safe-deposit box",
@@ -427,6 +691,64 @@
       }
     ],
     "watchOut": "Giving the role to the system-assigned identity when the service actually signs in with a user-assigned one (or the reverse) — the role sits on the wrong identity.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "`az role assignment list --assignee <principal-id>` asks Entra/RBAC for every role assignment held **by this one principal**. It's the first check when access fails: is it the identity you think it is?",
+          "state": [
+            [
+              "Filter",
+              "this principal only"
+            ],
+            [
+              "Scopes searched",
+              "—"
+            ],
+            [
+              "Output",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--all` searches **every scope** in the subscription — resource groups and resources too — not just the subscription level. Without it you can miss an assignment made on one storage account.",
+          "state": [
+            [
+              "Filter",
+              "this principal only"
+            ],
+            [
+              "Scopes searched",
+              "subscription and everything below"
+            ],
+            [
+              "Output",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`-o table` prints one row per assignment: principal, **role** and **scope**. Look for the right role type (data plane?) at the right scope; if it's there but fails, wait for propagation or check ADLS ACLs.",
+          "state": [
+            [
+              "Filter",
+              "this principal only"
+            ],
+            [
+              "Scopes searched",
+              "subscription and everything below"
+            ],
+            [
+              "Output",
+              "table: principal | role | scope"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Handing in the building pass",

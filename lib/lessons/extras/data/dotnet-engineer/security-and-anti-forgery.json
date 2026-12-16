@@ -102,6 +102,142 @@
       }
     ],
     "watchOut": "A GET action that changes data can be set off by a simple link or image on another site — no form needed.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Ana is logged in to `shop.example.com` (her browser holds its **auth cookie**). In another tab she opens a page on `evil.example.com` that contains this HTML.",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "(none)"
+            ],
+            [
+              "Cookie sent",
+              "(n/a)"
+            ],
+            [
+              "Server sees",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The form points at **shop's** change-email URL with `method=\"post\"`. Any site may post a form to any other site.",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "(not sent yet)"
+            ],
+            [
+              "Cookie sent",
+              "(n/a)"
+            ],
+            [
+              "Server sees",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "A hidden field holds the attacker's email. Ana can't see any of this.",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "(not sent yet)"
+            ],
+            [
+              "Cookie sent",
+              "(n/a)"
+            ],
+            [
+              "Server sees",
+              "(nothing)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "The script submits the form **as soon as the page loads**. The browser sends `POST /account/change-email` with `email=attacker@evil.example`.",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "POST shop…/account/change-email"
+            ],
+            [
+              "Cookie sent",
+              "(deciding)"
+            ],
+            [
+              "Server sees",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "If the shop's cookie allows cross-site sending (`SameSite=None`, or an old browser), the browser **attaches Ana's auth cookie** automatically. (ASP.NET Core's default `Lax` would hold it back for this POST — one layer, not the only one.)",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "POST shop…/account/change-email"
+            ],
+            [
+              "Cookie sent",
+              "Ana's auth cookie"
+            ],
+            [
+              "Server sees",
+              "(pending)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The server sees a normal, **authenticated** request from Ana and changes her email to the attacker's — unless it demands an anti-forgery token, which evil.example.com has no way to get.",
+          "state": [
+            [
+              "Browser tab",
+              "evil.example.com"
+            ],
+            [
+              "Request",
+              "POST shop…/account/change-email"
+            ],
+            [
+              "Cookie sent",
+              "Ana's auth cookie"
+            ],
+            [
+              "Server sees",
+              "valid request from Ana → email changed"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A note carried in",
@@ -202,6 +338,120 @@
         "why": "Browsers stop one site reading another site's pages, so the attacker never sees the hidden token value."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "At startup, `AutoValidateAntiforgeryTokenAttribute` becomes a **global filter**: every POST/PUT/PATCH/DELETE must carry a valid token; GET, HEAD, OPTIONS and TRACE are skipped.",
+          "state": [
+            [
+              "Request",
+              "(startup)"
+            ],
+            [
+              "Cookie token",
+              "(none)"
+            ],
+            [
+              "Form token",
+              "(none)"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Ana opens `GET /account/change-email`. The `<form method=\"post\">` tag helper generates a token pair: one goes in an **anti-forgery cookie**, the matching one in this hidden field.",
+          "state": [
+            [
+              "Request",
+              "GET /account/change-email"
+            ],
+            [
+              "Cookie token",
+              "set (secret)"
+            ],
+            [
+              "Form token",
+              "CfDJ8… (in the page)"
+            ],
+            [
+              "Result",
+              "200 form page"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Ana submits the real form. The browser sends both the cookie and the hidden `__RequestVerificationToken` field.",
+          "state": [
+            [
+              "Request",
+              "POST /account/change-email"
+            ],
+            [
+              "Cookie token",
+              "sent"
+            ],
+            [
+              "Form token",
+              "CfDJ8… (posted)"
+            ],
+            [
+              "Result",
+              "(checking)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Before the action runs, the filter checks both tokens are present, belong together and belong to **this user**. They match ✓, so `ChangeEmail` runs.",
+          "state": [
+            [
+              "Request",
+              "POST /account/change-email"
+            ],
+            [
+              "Cookie token",
+              "sent ✓"
+            ],
+            [
+              "Form token",
+              "CfDJ8… ✓"
+            ],
+            [
+              "Result",
+              "action runs → email changed"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The forged POST from evil.example.com: the browser may send the cookie, but the attacker **couldn't read** Ana's page, so there's no form token. Validation fails → **400 Bad Request**; the action never runs.",
+          "state": [
+            [
+              "Request",
+              "POST (forged)"
+            ],
+            [
+              "Cookie token",
+              "maybe sent"
+            ],
+            [
+              "Form token",
+              "(missing)"
+            ],
+            [
+              "Result",
+              "400 Bad Request"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The bakery's secret code",
@@ -314,6 +564,142 @@
       }
     ],
     "watchOut": "A JavaScript POST without the token header fails with 400 — the fix is to send the header, not to switch off the check.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "On the **server**, while rendering this Razor page, `@inject` gives the view the `IAntiforgery` service.",
+          "state": [
+            [
+              "Where",
+              "server (rendering)"
+            ],
+            [
+              "Cookie token",
+              "(none)"
+            ],
+            [
+              "token (JS)",
+              "(not set)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`GetAndStoreTokens(Context)` creates a token pair: it **stores** the cookie half on the response and returns the request half, which Razor writes into the script as a string literal.",
+          "state": [
+            [
+              "Where",
+              "server (rendering)"
+            ],
+            [
+              "Cookie token",
+              "set on response"
+            ],
+            [
+              "token (JS)",
+              "\"CfDJ8…\" (written into page)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "In the **browser**, the script runs: `token` is now the string `\"CfDJ8…\"`. The anti-forgery cookie has been saved.",
+          "state": [
+            [
+              "Where",
+              "browser"
+            ],
+            [
+              "Cookie token",
+              "saved in browser"
+            ],
+            [
+              "token (JS)",
+              "\"CfDJ8…\""
+            ],
+            [
+              "Request",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`fetch` sends `POST /cart/add`. A JSON body has no form field for the token…",
+          "state": [
+            [
+              "Where",
+              "browser"
+            ],
+            [
+              "Cookie token",
+              "saved in browser"
+            ],
+            [
+              "token (JS)",
+              "\"CfDJ8…\""
+            ],
+            [
+              "Request",
+              "POST /cart/add"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "…so the token goes in the `RequestVerificationToken` **header**, the name ASP.NET Core checks by default. The cookies (auth + anti-forgery) are attached automatically since it's the same site.",
+          "state": [
+            [
+              "Where",
+              "browser"
+            ],
+            [
+              "Cookie token",
+              "sent"
+            ],
+            [
+              "token (JS)",
+              "\"CfDJ8…\" → header"
+            ],
+            [
+              "Request",
+              "POST /cart/add + header"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The body is `{\"productId\":42}`. On the server, the header token and cookie token match ✓, so the action runs and adds product 42. Without the header it would get **400**.",
+          "state": [
+            [
+              "Where",
+              "server"
+            ],
+            [
+              "Cookie token",
+              "sent ✓"
+            ],
+            [
+              "token (JS)",
+              "header ✓"
+            ],
+            [
+              "Request",
+              "POST /cart/add → 200"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Ordering by phone",
@@ -420,6 +806,164 @@
         "why": "`RequireClaim` checks for a claim. Roles are a different thing, and anti-forgery doesn't check identity."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "At startup, named policies are defined once. `CanApproveRefunds` passes if the user is in **either** role, Manager or Admin.",
+          "state": [
+            [
+              "User",
+              "(startup)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ],
+            [
+              "Checks",
+              "policies defined"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`EmployeesOnly` passes if the user has an `employee_id` claim, whatever its value.",
+          "state": [
+            [
+              "User",
+              "(startup)"
+            ],
+            [
+              "Request",
+              "(none)"
+            ],
+            [
+              "Checks",
+              "policies defined"
+            ],
+            [
+              "Result",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "An **anonymous** visitor opens `Track`. The controller's `[Authorize]` would require login, but `[AllowAnonymous]` on this action overrides it → it runs.",
+          "state": [
+            [
+              "User",
+              "anonymous"
+            ],
+            [
+              "Request",
+              "GET /Orders/Track?code=X1"
+            ],
+            [
+              "Checks",
+              "[AllowAnonymous] → skipped"
+            ],
+            [
+              "Result",
+              "200 tracking page"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The same visitor posts to `ApproveRefund`. The controller-level `[Authorize]` applies, and they're not logged in → **challenge**: with cookie auth, a 302 to the login page.",
+          "state": [
+            [
+              "User",
+              "anonymous"
+            ],
+            [
+              "Request",
+              "POST /Orders/ApproveRefund/5"
+            ],
+            [
+              "Checks",
+              "authenticated? ✗"
+            ],
+            [
+              "Result",
+              "302 → /Account/Login"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "Bob, logged in with the role Customer, tries it. He's authenticated ✓, but the policy needs Manager or Admin ✗ → **403 Forbidden** (logging in again wouldn't help).",
+          "state": [
+            [
+              "User",
+              "Bob (Customer)"
+            ],
+            [
+              "Request",
+              "POST /Orders/ApproveRefund/5"
+            ],
+            [
+              "Checks",
+              "login ✓, CanApproveRefunds ✗"
+            ],
+            [
+              "Result",
+              "403 Forbidden"
+            ]
+          ]
+        },
+        {
+          "line": 14,
+          "text": "Mia, a Manager, posts from the real form. Login ✓, policy ✓, then the anti-forgery token is checked ✓.",
+          "state": [
+            [
+              "User",
+              "Mia (Manager)"
+            ],
+            [
+              "Request",
+              "POST /Orders/ApproveRefund/5"
+            ],
+            [
+              "Checks",
+              "login ✓, policy ✓, token ✓"
+            ],
+            [
+              "Result",
+              "(running action)"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "`ApproveRefund(5)` finally runs and approves the refund.",
+          "state": [
+            [
+              "User",
+              "Mia (Manager)"
+            ],
+            [
+              "Request",
+              "POST /Orders/ApproveRefund/5"
+            ],
+            [
+              "Checks",
+              "login ✓, policy ✓, token ✓"
+            ],
+            [
+              "Result",
+              "refund 5 approved"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Staff pass, open café",

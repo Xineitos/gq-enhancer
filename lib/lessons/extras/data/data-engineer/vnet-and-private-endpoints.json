@@ -96,6 +96,64 @@
         "why": "`--subnet-prefixes` sets the subnet's range; `--address-prefixes` sets the whole VNet's space."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`az network vnet create` starts creating the virtual network `vnet-data` in `rg-data` — your private network in Azure.",
+          "state": [
+            [
+              "VNet",
+              "vnet-data (being created)"
+            ],
+            [
+              "Address space",
+              "—"
+            ],
+            [
+              "Subnets",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--address-prefixes 10.0.0.0/16` gives the VNet **65,536 addresses**, 10.0.0.0 to 10.0.255.255. It must not overlap any network you'll later peer with or connect on-premises.",
+          "state": [
+            [
+              "VNet",
+              "vnet-data"
+            ],
+            [
+              "Address space",
+              "10.0.0.0/16"
+            ],
+            [
+              "Subnets",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "One subnet is carved out in the same command: `snet-private-endpoints` with `10.0.1.0/24` — 256 addresses (Azure reserves 5 per subnet). Private endpoints will take their IPs from here.",
+          "state": [
+            [
+              "VNet",
+              "vnet-data"
+            ],
+            [
+              "Address space",
+              "10.0.0.0/16"
+            ],
+            [
+              "Subnets",
+              "snet-private-endpoints 10.0.1.0/24"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A gated estate with streets",
@@ -314,6 +372,120 @@
         "why": "Private endpoints work from peered VNets and from on-premises over VPN or ExpressRoute."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`az network private-endpoint create` starts building a private endpoint named `pe-lake-blob`.",
+          "state": [
+            [
+              "Private endpoint",
+              "pe-lake-blob (being created)"
+            ],
+            [
+              "Private IP",
+              "—"
+            ],
+            [
+              "Target",
+              "—"
+            ],
+            [
+              "Public access",
+              "Enabled"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "It's placed in subnet `snet-private-endpoints` of `vnet-data`. Azure creates a **network interface** there and gives it the next free IP, say `10.0.1.4`.",
+          "state": [
+            [
+              "Private endpoint",
+              "pe-lake-blob"
+            ],
+            [
+              "Private IP",
+              "10.0.1.4"
+            ],
+            [
+              "Target",
+              "—"
+            ],
+            [
+              "Public access",
+              "Enabled"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`--private-connection-resource-id` points it at **one specific resource**: the storage account, by its full resource ID.",
+          "state": [
+            [
+              "Private endpoint",
+              "pe-lake-blob"
+            ],
+            [
+              "Private IP",
+              "10.0.1.4"
+            ],
+            [
+              "Target",
+              "storage account lakeprod"
+            ],
+            [
+              "Public access",
+              "Enabled"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`--group-id blob` picks the **blob** sub-resource only. ADLS Gen2 calls use `dfs`, which would need its own endpoint. `lake-blob-conn` names the connection, which is auto-approved because you have rights on the account.",
+          "state": [
+            [
+              "Private endpoint",
+              "pe-lake-blob"
+            ],
+            [
+              "Private IP",
+              "10.0.1.4"
+            ],
+            [
+              "Target",
+              "lakeprod / blob"
+            ],
+            [
+              "Public access",
+              "Enabled"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Public network access on `lakeprod` is switched **off**: only private endpoints can reach it now. Careful — this command doesn't set up **Private DNS**, so clients still resolving the public IP will fail (next section).",
+          "state": [
+            [
+              "Private endpoint",
+              "pe-lake-blob"
+            ],
+            [
+              "Private IP",
+              "10.0.1.4"
+            ],
+            [
+              "Target",
+              "lakeprod / blob"
+            ],
+            [
+              "Public access",
+              "Disabled"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A private door from your corridor",
@@ -426,6 +598,98 @@
       }
     ],
     "watchOut": "Don't point connection strings at the private IP — the TLS certificate is issued for the name, so secure connections fail. Fix DNS instead.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The check is run **from a VM inside the VNet**, because that's where the Private DNS zone is linked and where private resolution should happen.",
+          "state": [
+            [
+              "Query",
+              "—"
+            ],
+            [
+              "CNAME",
+              "—"
+            ],
+            [
+              "Resolved IP",
+              "—"
+            ],
+            [
+              "Verdict",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`nslookup` asks DNS for the **normal** name, `lakeprod.blob.core.windows.net` — the same name your code uses. You never connect to the privatelink name directly.",
+          "state": [
+            [
+              "Query",
+              "lakeprod.blob.core.windows.net"
+            ],
+            [
+              "CNAME",
+              "—"
+            ],
+            [
+              "Resolved IP",
+              "—"
+            ],
+            [
+              "Verdict",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Public DNS returns a CNAME to `lakeprod.privatelink.blob.core.windows.net`. The VNet's linked Private DNS zone answers that with the endpoint's IP, **10.0.1.4** — traffic stays private.",
+          "state": [
+            [
+              "Query",
+              "lakeprod.blob.core.windows.net"
+            ],
+            [
+              "CNAME",
+              "lakeprod.privatelink.blob.core.windows.net"
+            ],
+            [
+              "Resolved IP",
+              "10.0.1.4"
+            ],
+            [
+              "Verdict",
+              "✓ private"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "If instead you got a **public** IP, the zone isn't linked to this VNet (or has no record), so the connection would go to the public endpoint — and fail with public access disabled.",
+          "state": [
+            [
+              "Query",
+              "lakeprod.blob.core.windows.net"
+            ],
+            [
+              "CNAME",
+              "lakeprod.privatelink.blob.core.windows.net"
+            ],
+            [
+              "Resolved IP",
+              "public IP"
+            ],
+            [
+              "Verdict",
+              "✗ zone not linked"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The office phone book",

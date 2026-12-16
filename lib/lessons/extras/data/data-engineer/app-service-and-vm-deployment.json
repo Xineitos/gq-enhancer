@@ -100,6 +100,82 @@
         "why": "The runtime is the language stack and version, here Python 3.12. Instance size belongs to the plan, set with `--sku`."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "The first command creates the **App Service plan** `plan-data-api` in resource group `rg-data`. The plan is the compute you pay for; no app exists yet. The `\\` at the end continues the command onto line 2.",
+          "state": [
+            [
+              "Plan",
+              "plan-data-api (being created)"
+            ],
+            [
+              "Tier / size",
+              "—"
+            ],
+            [
+              "Apps on plan",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--sku P1v3` picks the **Premium v3** tier, size P1 — so slots and autoscale are available. `--is-linux` makes it a Linux plan, needed for the Python runtime. The plan now exists and is billed even with no apps on it.",
+          "state": [
+            [
+              "Plan",
+              "plan-data-api (Linux)"
+            ],
+            [
+              "Tier / size",
+              "Premium v3, P1"
+            ],
+            [
+              "Apps on plan",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`az webapp create` makes the app `data-api-prod` and puts it **on** `plan-data-api`. The app doesn't bring its own compute — it runs on the plan's instances, and more apps could share them at no extra plan cost.",
+          "state": [
+            [
+              "Plan",
+              "plan-data-api (Linux)"
+            ],
+            [
+              "Tier / size",
+              "Premium v3, P1"
+            ],
+            [
+              "Apps on plan",
+              "data-api-prod"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`--runtime \"PYTHON:3.12\"` tells App Service which managed runtime to run. Azure supplies and patches the OS and Python; you only deploy your code. The app is now live at `data-api-prod.azurewebsites.net`.",
+          "state": [
+            [
+              "Plan",
+              "plan-data-api (Linux)"
+            ],
+            [
+              "Tier / size",
+              "Premium v3, P1"
+            ],
+            [
+              "Apps on plan",
+              "data-api-prod (Python 3.12)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Three shops, one rented unit",
@@ -211,6 +287,118 @@
         "why": "The minimum keeps enough instances running even when traffic is low. The maximum, not the minimum, caps cost."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`az monitor autoscale create` makes an autoscale setting called `api-autoscale`. Autoscale works on the **plan**, not the app, because the plan owns the instances.",
+          "state": [
+            [
+              "Instances",
+              "1 (before autoscale)"
+            ],
+            [
+              "Min / max",
+              "—"
+            ],
+            [
+              "Rules",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--resource plan-data-api` with type `Microsoft.Web/serverfarms` (the internal name for an App Service plan) says which resource to scale.",
+          "state": [
+            [
+              "Instances",
+              "1 (before autoscale)"
+            ],
+            [
+              "Min / max",
+              "—"
+            ],
+            [
+              "Rules",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`--min-count 2 --max-count 6 --count 2`: never fewer than 2 instances, never more than **6** (the cap that stops a surprise bill), starting at 2. The plan scales out to 2 straight away.",
+          "state": [
+            [
+              "Instances",
+              "2"
+            ],
+            [
+              "Min / max",
+              "2 / 6"
+            ],
+            [
+              "Rules",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`az monitor autoscale rule create` adds a rule to the `api-autoscale` setting created above.",
+          "state": [
+            [
+              "Instances",
+              "2"
+            ],
+            [
+              "Min / max",
+              "2 / 6"
+            ],
+            [
+              "Rules",
+              "(being added)"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The rule: when **average CPU over 10 minutes is above 70%**, scale out by 1. Say CPU averages 82% — instances go 2 → 3. After a cooldown (5 minutes by default) it can fire again, up to the max of 6.",
+          "state": [
+            [
+              "Instances",
+              "3 (after CPU > 70%)"
+            ],
+            [
+              "Min / max",
+              "2 / 6"
+            ],
+            [
+              "Rules",
+              "CPU > 70% avg 10m → +1"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "Note there's **no scale-in rule** here, so instances never come back down on their own. In practice you'd add a matching rule such as `\"CpuPercentage < 30 avg 10m\" --scale in 1`.",
+          "state": [
+            [
+              "Instances",
+              "3 (stays there)"
+            ],
+            [
+              "Min / max",
+              "2 / 6"
+            ],
+            [
+              "Rules",
+              "CPU > 70% avg 10m → +1"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Extra tills for the rush",
@@ -324,6 +512,66 @@
       }
     ],
     "watchOut": "Mark staging's database connection string as a slot setting. If you don't, it moves into production on swap and production writes to the staging database.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "This creates a **staging** slot on `data-api-prod`: a second live copy of the app with its own URL, `data-api-prod-staging.azurewebsites.net`. It runs on the same plan.",
+          "state": [
+            [
+              "production slot",
+              "v1 (live traffic)"
+            ],
+            [
+              "staging slot",
+              "(empty app)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "You deploy the new version to **staging**, warm it up and test it at its own URL. Production users are still on v1 and see nothing change.",
+          "state": [
+            [
+              "production slot",
+              "v1 (live traffic)"
+            ],
+            [
+              "staging slot",
+              "v2 (tested, warm)"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`az webapp deployment slot swap` starts the swap for `data-api-prod`. Slot settings (like a staging DB connection string) are applied first so each slot keeps its own.",
+          "state": [
+            [
+              "production slot",
+              "v1 (live traffic)"
+            ],
+            [
+              "staging slot",
+              "v2 (tested, warm)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`--slot staging --target-slot production`: Azure **swaps the routing** — the warmed v2 becomes production with no cold start, and v1 moves to staging. Swapping again is the instant rollback.",
+          "state": [
+            [
+              "production slot",
+              "v2 (live traffic)"
+            ],
+            [
+              "staging slot",
+              "v1 (rollback ready)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The second stage behind the curtain",
@@ -436,6 +684,76 @@
       }
     ],
     "watchOut": "Don't save passwords or keys on a VM's disk: anyone who gets into the VM, or a copy of its disk, can read them. Give it a managed identity.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`az vm create` builds VM `vm-shir` in `rg-data` from the **Windows Server 2022 Datacenter** image — a full OS you now own: patching, backups and security are your job.",
+          "state": [
+            [
+              "VM state",
+              "being created"
+            ],
+            [
+              "Size",
+              "—"
+            ],
+            [
+              "Identity",
+              "none"
+            ],
+            [
+              "Compute billing",
+              "—"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`--size Standard_D4s_v5` gives 4 vCPUs and 16 GB RAM. `--assign-identity` adds a **system-assigned managed identity**, so software on the VM gets tokens from Azure instead of keeping passwords on disk. The VM starts running.",
+          "state": [
+            [
+              "VM state",
+              "running"
+            ],
+            [
+              "Size",
+              "Standard_D4s_v5"
+            ],
+            [
+              "Identity",
+              "system-assigned"
+            ],
+            [
+              "Compute billing",
+              "yes"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`az vm deallocate` stops the VM **and releases its hardware**, so compute charges stop (disks are still billed). Shutting down from inside Windows would leave it \"stopped\" but still allocated — and still billed.",
+          "state": [
+            [
+              "VM state",
+              "deallocated"
+            ],
+            [
+              "Size",
+              "Standard_D4s_v5"
+            ],
+            [
+              "Identity",
+              "system-assigned"
+            ],
+            [
+              "Compute billing",
+              "no (disks only)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A courier inside the building",

@@ -95,6 +95,118 @@
         "why": "Dimension tables hold descriptive context used to filter and group, like a product's category."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 10,
+          "text": "Start with the comment at the bottom, because that's what you design first: the **grain** is one row per order line. Every column above has to describe exactly one order line.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "-"
+            ],
+            [
+              "Sample fact row",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`CREATE TABLE fact_sales` creates the empty fact table. Sample event: order SO-881 line 2, where Ana buys 3 mugs at £4.50 in the Leeds store on 2026-12-15.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "table created"
+            ],
+            [
+              "Sample fact row",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`date_key` through `store_key` are **foreign keys** to the dimensions: when, what, who and where. The row stores small integers like `20261215` and `57`, not text. The names and cities live in the dimension tables.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "foreign keys → dims"
+            ],
+            [
+              "Sample fact row",
+              "20261215, 57, 2045, 12"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`order_number` is a **degenerate dimension**: you can group or filter by it, but there's nothing else to describe about an order number, so it gets no table of its own.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "degenerate dimension"
+            ],
+            [
+              "Sample fact row",
+              "20261215, 57, 2045, 12, 'SO-881'"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`quantity` and `sales_amount` are **additive measures**, so they can be summed by date, product, customer or store. This line's values: 3 and 13.50.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "additive measures"
+            ],
+            [
+              "Sample fact row",
+              "20261215, 57, 2045, 12, 'SO-881', 3, 13.50"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The finished row describes one order line. Putting an order-header value here, such as the order's shipping fee, would **repeat it on every line**, and summing it would double count.",
+          "state": [
+            [
+              "Grain",
+              "one row per order line"
+            ],
+            [
+              "Column role",
+              "row complete"
+            ],
+            [
+              "Sample fact row",
+              "20261215, 57, 2045, 12, 'SO-881', 3, 13.50"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A till receipt",
@@ -318,6 +430,118 @@
       }
     ],
     "watchOut": "Type 1 wipes out history — fine for fixing a typo, wrong when reports need to show the old value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "This is `dim_customer` data, not a query. `customer_key` is the warehouse's **surrogate key**; `customer_id` is the source system's natural key.",
+          "state": [
+            [
+              "dim_customer rows",
+              "(empty)"
+            ],
+            [
+              "Event",
+              "-"
+            ],
+            [
+              "Fact lookup",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "On 2023-01-01, C42 is loaded for the first time: key 1001, Lisbon. At this point the row is open-ended (`valid_to` 9999-12-31, `is_current` 1).",
+          "state": [
+            [
+              "dim_customer rows",
+              "1001 C42 Lisbon (current)"
+            ],
+            [
+              "Event",
+              "first load"
+            ],
+            [
+              "Fact lookup",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "A sale in March 2025 looks up the current row for C42 and stores **1001** in the fact table. That key never changes on the fact row afterwards.",
+          "state": [
+            [
+              "dim_customer rows",
+              "1001 C42 Lisbon (current)"
+            ],
+            [
+              "Event",
+              "sale 2025-03"
+            ],
+            [
+              "Fact lookup",
+              "C42 → 1001"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "On 2026-07-01, the source says C42 now lives in Porto. In Type 2, the load **closes** the old row (`valid_to` 2026-06-30, `is_current` 0) instead of overwriting the city.",
+          "state": [
+            [
+              "dim_customer rows",
+              "1001 C42 Lisbon (closed)"
+            ],
+            [
+              "Event",
+              "move to Porto"
+            ],
+            [
+              "Fact lookup",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Then it **inserts a new row** with a new surrogate key, 1187: Porto, valid from 2026-07-01, open-ended, current. C42 now has two rows.",
+          "state": [
+            [
+              "dim_customer rows",
+              "1001 Lisbon (closed), 1187 Porto (current)"
+            ],
+            [
+              "Event",
+              "move to Porto"
+            ],
+            [
+              "Fact lookup",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "A sale in August 2026 looks up C42's current row and stores **1187**. Sales by city now show March 2025 under Lisbon and August 2026 under Porto, which matches the history.",
+          "state": [
+            [
+              "dim_customer rows",
+              "1001 Lisbon (closed), 1187 Porto (current)"
+            ],
+            [
+              "Event",
+              "sale 2026-08"
+            ],
+            [
+              "Fact lookup",
+              "C42 → 1187"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Reprinting a name badge",

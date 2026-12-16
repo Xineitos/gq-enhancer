@@ -102,6 +102,100 @@
       }
     ],
     "watchOut": "Keep the `@SpringBootApplication` class in your top-level package. Otherwise classes in neighbouring packages aren't scanned and Spring never creates them.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "The JVM starts the app by calling `main`, like any Java program. No Spring container exists yet.",
+          "state": [
+            [
+              "Startup phase",
+              "JVM calls main"
+            ],
+            [
+              "Scan root",
+              "—"
+            ],
+            [
+              "Beans in context",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`SpringApplication.run(ShopApplication.class, args)` creates the **ApplicationContext** — the container that will create and hold all beans — and reads the annotations on `ShopApplication`.",
+          "state": [
+            [
+              "Startup phase",
+              "creating ApplicationContext"
+            ],
+            [
+              "Scan root",
+              "—"
+            ],
+            [
+              "Beans in context",
+              "(none yet)"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`@SpringBootApplication` includes `@ComponentScan`, so Spring scans **this class's package** — say `com.shop` — and every sub-package for `@Component`, `@Service`, `@Repository`, `@Controller`… classes.",
+          "state": [
+            [
+              "Startup phase",
+              "component scanning"
+            ],
+            [
+              "Scan root",
+              "com.shop (+ sub-packages)"
+            ],
+            [
+              "Beans in context",
+              "(being found)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "Classes like `com.shop.orders.OrderService` are found. Spring **creates one instance of each** (a singleton bean by default) and injects their dependencies.",
+          "state": [
+            [
+              "Startup phase",
+              "creating + wiring beans"
+            ],
+            [
+              "Scan root",
+              "com.shop (+ sub-packages)"
+            ],
+            [
+              "Beans in context",
+              "orderService, orderController, …"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "A `@Service` in `com.other` is **outside** the scanned tree, so it's never registered. Anything that needs it fails at startup with \"No qualifying bean of type …\".",
+          "state": [
+            [
+              "Startup phase",
+              "context ready (app running)"
+            ],
+            [
+              "Scan root",
+              "com.shop (+ sub-packages)"
+            ],
+            [
+              "Beans in context",
+              "orderService, orderController, … (not com.other)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The hotel concierge",
@@ -213,6 +307,118 @@
         "why": "`@Service` marks the business logic layer. `@Repository` is for data access and `@RestController` for the web API."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup, component scanning finds `@Component` on `PriceFormatter`. Spring creates **one** instance and registers it as bean `priceFormatter` (class name, first letter lower-case).",
+          "state": [
+            [
+              "Class found",
+              "PriceFormatter"
+            ],
+            [
+              "Bean name",
+              "priceFormatter"
+            ],
+            [
+              "Extra behaviour",
+              "none (generic bean)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`@Service` is itself annotated with `@Component`, so it's registered **the same way**. The difference is meaning: this class holds **business logic**.",
+          "state": [
+            [
+              "Class found",
+              "OrderService"
+            ],
+            [
+              "Bean name",
+              "orderService"
+            ],
+            [
+              "Extra behaviour",
+              "none — marks the role"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "`@Repository` registers a bean too, and **adds exception translation**: a database-specific `SQLException` thrown inside is turned into Spring's `DataAccessException` family.",
+          "state": [
+            [
+              "Class found",
+              "JdbcOrderRepository"
+            ],
+            [
+              "Bean name",
+              "jdbcOrderRepository"
+            ],
+            [
+              "Extra behaviour",
+              "exception translation"
+            ]
+          ]
+        },
+        {
+          "line": 13,
+          "text": "`@RestController` = `@Controller` + `@ResponseBody`. It's registered as a bean **and** as a web controller whose return values are written to the response body.",
+          "state": [
+            [
+              "Class found",
+              "OrderController"
+            ],
+            [
+              "Bean name",
+              "orderController"
+            ],
+            [
+              "Extra behaviour",
+              "web handler, return → body"
+            ]
+          ]
+        },
+        {
+          "line": 16,
+          "text": "While scanning the controller, Spring maps `GET /orders/{id}` to this method. Startup is done; nothing runs until a request arrives.",
+          "state": [
+            [
+              "Class found",
+              "OrderController"
+            ],
+            [
+              "Bean name",
+              "orderController"
+            ],
+            [
+              "Extra behaviour",
+              "GET /orders/{id} → get()"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "Per request: `GET /orders/7` arrives. Spring calls `get` with `id` = `7` from the path. The `Order` it returns is turned into **JSON** by Jackson and sent as the body, with 200 OK.",
+          "state": [
+            [
+              "Class found",
+              "OrderController"
+            ],
+            [
+              "Bean name",
+              "orderController"
+            ],
+            [
+              "Extra behaviour",
+              "Order → JSON response"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Badges in a hospital",
@@ -325,6 +531,66 @@
       }
     ],
     "watchOut": "You can't put `@Component` on a library class like `RestTemplate` — it's not your code, so you can't edit it.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "At startup, scanning finds `AppConfig`. `@Configuration` is also a `@Component`, so AppConfig becomes a bean — one whose job is to **declare other beans**.",
+          "state": [
+            [
+              "Startup phase",
+              "AppConfig registered"
+            ],
+            [
+              "Beans in context",
+              "appConfig"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Spring sees `@Bean` on `restTemplate()`. You can't put `@Component` on `RestTemplate` — it's a library class you don't own — so this **method** tells Spring how to make one.",
+          "state": [
+            [
+              "Startup phase",
+              "reading @Bean methods"
+            ],
+            [
+              "Beans in context",
+              "appConfig"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Spring **calls the method once**. It builds a `new RestTemplate()` and returns it.",
+          "state": [
+            [
+              "Startup phase",
+              "calling restTemplate()"
+            ],
+            [
+              "Beans in context",
+              "appConfig"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The returned object is registered as a singleton bean named after the method: **`restTemplate`**. Any class that asks for a `RestTemplate` in its constructor now gets this one.",
+          "state": [
+            [
+              "Startup phase",
+              "context ready"
+            ],
+            [
+              "Beans in context",
+              "appConfig, restTemplate"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The outside caterer",

@@ -318,6 +318,100 @@
         "why": "After the restart, the lab says your VM's processes should appear in Infrastructure > Processes."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "First the shell runs `$(curl -L ...)`: curl downloads the install script, following redirects (`-L`), and its whole text becomes the argument to `bash -c`.",
+          "state": [
+            [
+              "DD_API_KEY / DD_SITE",
+              "-"
+            ],
+            [
+              "Agent",
+              "not installed"
+            ],
+            [
+              "Host in Datadog",
+              "no"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`DD_API_KEY=<key> DD_SITE=\"...\"` in front of the command set those two variables **only for this one command**. The script reads them, so they never have to be typed into a file by hand.",
+          "state": [
+            [
+              "DD_API_KEY / DD_SITE",
+              "set for the script"
+            ],
+            [
+              "Agent",
+              "not installed"
+            ],
+            [
+              "Host in Datadog",
+              "no"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "The script adds Datadog's package repository, installs the `datadog-agent` package, writes the key and site into `/etc/datadog-agent/datadog.yaml` and starts the service.",
+          "state": [
+            [
+              "DD_API_KEY / DD_SITE",
+              "saved in datadog.yaml"
+            ],
+            [
+              "Agent",
+              "installed, running"
+            ],
+            [
+              "Host in Datadog",
+              "appearing"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`datadog-agent status` (run with `sudo` to read the config) prints a health report: the Collector section lists each check and its last run, the Forwarder shows whether data reached Datadog, and APM shows the trace agent.",
+          "state": [
+            [
+              "DD_API_KEY / DD_SITE",
+              "saved in datadog.yaml"
+            ],
+            [
+              "Agent",
+              "running"
+            ],
+            [
+              "Host in Datadog",
+              "yes"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "With a wrong API key the Forwarder section shows the key as invalid and transactions failing with **403**. That's the first place to look when a host is missing.",
+          "state": [
+            [
+              "DD_API_KEY / DD_SITE",
+              "wrong key (lab step 5)"
+            ],
+            [
+              "Agent",
+              "running, sends rejected"
+            ],
+            [
+              "Host in Datadog",
+              "missing"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Card declined: invalid PIN",
@@ -429,6 +523,100 @@
       }
     ],
     "watchOut": "The Agent only reads `datadog.yaml` when it starts. After editing it, run `sudo systemctl restart datadog-agent`, or nothing changes.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Nothing here is applied until the Agent restarts and reads the file. `tags:` starts a YAML **list**; each `- ` item below is one host tag.",
+          "state": [
+            [
+              "Host tags",
+              "(none)"
+            ],
+            [
+              "Logs",
+              "off"
+            ],
+            [
+              "Processes",
+              "off"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Two tags, `env:lab` and `team:learning`, are attached to **everything** this host sends: metrics, logs and traces, so you can filter dashboards and monitors by them.",
+          "state": [
+            [
+              "Host tags",
+              "env:lab, team:learning"
+            ],
+            [
+              "Logs",
+              "off"
+            ],
+            [
+              "Processes",
+              "off"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`logs_enabled: true` starts the log agent. It doesn't collect anything yet by itself: each `conf.d/<name>.d/conf.yaml` still has to say which files to tail.",
+          "state": [
+            [
+              "Host tags",
+              "env:lab, team:learning"
+            ],
+            [
+              "Logs",
+              "on (needs file configs)"
+            ],
+            [
+              "Processes",
+              "off"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Indentation is the meaning: `process_collection` is **inside** `process_config`, and `enabled: true` inside that. Get it wrong and the setting is silently ignored.",
+          "state": [
+            [
+              "Host tags",
+              "env:lab, team:learning"
+            ],
+            [
+              "Logs",
+              "on (needs file configs)"
+            ],
+            [
+              "Processes",
+              "off"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "With `enabled: true`, after `systemctl restart datadog-agent` the process agent sends the full process list every few seconds, and your VM's processes appear in Infrastructure > Processes.",
+          "state": [
+            [
+              "Host tags",
+              "env:lab, team:learning"
+            ],
+            [
+              "Logs",
+              "on (needs file configs)"
+            ],
+            [
+              "Processes",
+              "on"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Department code on the form",

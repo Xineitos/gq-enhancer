@@ -130,6 +130,164 @@
         "explain": "With no dependency array, `useCallback` gives you the new function every render — it never memoizes. The array (`[]` here) tells it when it's allowed to change."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render of `Parent`: `count` is 0.",
+          "state": [
+            [
+              "Render",
+              "1"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "-"
+            ],
+            [
+              "stableClick",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "An arrow function is created and stored in `handleClick` — call it h1.",
+          "state": [
+            [
+              "Render",
+              "1"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "h1"
+            ],
+            [
+              "stableClick",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "`useCallback` gets a new arrow function too, but on the first render it **stores** it (s1) with the deps `[0]` and returns it.",
+          "state": [
+            [
+              "Render",
+              "1"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "h1"
+            ],
+            [
+              "stableClick",
+              "s1 (deps [0])"
+            ]
+          ]
+        },
+        {
+          "line": 12,
+          "text": "`Child` receives `onClick` = s1. React commits.",
+          "state": [
+            [
+              "Render",
+              "1"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "h1"
+            ],
+            [
+              "stableClick",
+              "s1 (deps [0])"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`Parent` re-renders for another reason; `count` is still 0. Line 5 runs again and makes a **new** function, h2 (h1 !== h2).",
+          "state": [
+            [
+              "Render",
+              "2"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "h2 (new)"
+            ],
+            [
+              "stableClick",
+              "s1 (deps [0])"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "`useCallback` compares deps: `[0]` vs `[0]` — unchanged. It throws away this render's new arrow and returns the stored **s1** again.",
+          "state": [
+            [
+              "Render",
+              "2"
+            ],
+            [
+              "count",
+              "0"
+            ],
+            [
+              "handleClick",
+              "h2 (new)"
+            ],
+            [
+              "stableClick",
+              "s1 (same)"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Now `setCount(1)` makes `Parent` render again. The deps `[0]` → `[1]` changed, so `useCallback` stores and returns the new function s2, which logs 1.",
+          "state": [
+            [
+              "Render",
+              "3"
+            ],
+            [
+              "count",
+              "1"
+            ],
+            [
+              "handleClick",
+              "h3 (new)"
+            ],
+            [
+              "stableClick",
+              "s2 (deps [1])"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The laminated Wi-Fi card",
@@ -272,6 +430,100 @@
       }
     ],
     "watchOut": "Leaving a value out of the list doesn't cause an error. The function just quietly keeps using an old value.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "Rendered with `query` = \"cat\". `useCallback` stores the function (f1) with deps `[\"cat\", onSearch]`. f1 has \"cat\" baked in.",
+          "state": [
+            [
+              "query",
+              "\"cat\""
+            ],
+            [
+              "handleSearch",
+              "f1 (sees \"cat\")"
+            ],
+            [
+              "Last search",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "Click Search: f1 runs and calls `onSearch(\"cat\")`.",
+          "state": [
+            [
+              "query",
+              "\"cat\""
+            ],
+            [
+              "handleSearch",
+              "f1 (sees \"cat\")"
+            ],
+            [
+              "Last search",
+              "onSearch(\"cat\")"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The parent passes `query` = \"dog\". The deps changed (\"cat\" → \"dog\"), so `useCallback` returns a **new** function f2 that sees \"dog\".",
+          "state": [
+            [
+              "query",
+              "\"dog\""
+            ],
+            [
+              "handleSearch",
+              "f2 (sees \"dog\")"
+            ],
+            [
+              "Last search",
+              "onSearch(\"cat\")"
+            ]
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The button now has f2. Clicking it calls `onSearch(\"dog\")` — correct.",
+          "state": [
+            [
+              "query",
+              "\"dog\""
+            ],
+            [
+              "handleSearch",
+              "f2 (sees \"dog\")"
+            ],
+            [
+              "Last search",
+              "onSearch(\"dog\")"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "If `query` were left out of the deps, they'd look unchanged and React would keep f1 — so clicking would still send \"cat\". A **stale** value.",
+          "state": [
+            [
+              "query",
+              "\"dog\""
+            ],
+            [
+              "handleSearch",
+              "f1 (still \"cat\") ✗"
+            ],
+            [
+              "Last search",
+              "onSearch(\"cat\") ✗"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A note you never rewrote",
@@ -408,6 +660,186 @@
         "explain": "An unchanged dependency gives back the same function, so the effect stays put. Listing a value the function doesn't use makes it change (and refetch) for no reason."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 2,
+          "text": "First render with `userId` = 1. `useCallback` stores `fetchUser` (f1) with deps `[1]`.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (deps [1])"
+            ],
+            [
+              "Effect ran",
+              "-"
+            ],
+            [
+              "Fetching",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The effect is registered with deps `[f1]`. After the commit it runs for the first time.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (deps [1])"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`fetchUser()` calls `getUser(1)` and waits at `await`.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (deps [1])"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "getUser(1)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "The data arrives; `setUser(data)` (a state setter not shown here) schedules a re-render.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (deps [1])"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "done"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Re-render: `userId` is still 1, so `useCallback` returns the **same f1**.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (same)"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "done"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The effect's deps `[f1]` didn't change, so it is **skipped** — no endless fetch loop.",
+          "state": [
+            [
+              "userId",
+              "1"
+            ],
+            [
+              "fetchUser",
+              "f1 (same)"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "done"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Later the parent passes `userId` = 2. Deps `[1]` → `[2]`, so `useCallback` returns a new function f2.",
+          "state": [
+            [
+              "userId",
+              "2"
+            ],
+            [
+              "fetchUser",
+              "f2 (deps [2])"
+            ],
+            [
+              "Effect ran",
+              "1 time"
+            ],
+            [
+              "Fetching",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The effect's deps changed (f1 → f2), so after the commit it runs again and fetches user 2.",
+          "state": [
+            [
+              "userId",
+              "2"
+            ],
+            [
+              "fetchUser",
+              "f2 (deps [2])"
+            ],
+            [
+              "Effect ran",
+              "2 times"
+            ],
+            [
+              "Fetching",
+              "getUser(2)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A letter for each new guest",
@@ -548,6 +980,177 @@
       }
     ],
     "watchOut": "Without `React.memo` on the child, `useCallback` only helps when the function is listed in a `useEffect` dependency array.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "First `Parent`: `handleClick` is stable — the same function on every render.",
+          "state": [
+            [
+              "Child is memo?",
+              "no"
+            ],
+            [
+              "onClick ref",
+              "stable"
+            ],
+            [
+              "Child re-renders?",
+              "-"
+            ],
+            [
+              "count",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "But `Child` is a plain component. When `Parent` re-renders, React re-renders `Child` **without comparing props at all**, so the stable reference makes no difference.",
+          "state": [
+            [
+              "Child is memo?",
+              "no"
+            ],
+            [
+              "onClick ref",
+              "stable"
+            ],
+            [
+              "Child re-renders?",
+              "yes, every time"
+            ],
+            [
+              "count",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Second `Parent`, first render: `count` is 0 and `handleClick` is stored once (deps `[]`).",
+          "state": [
+            [
+              "Child is memo?",
+              "yes"
+            ],
+            [
+              "onClick ref",
+              "stable"
+            ],
+            [
+              "Child re-renders?",
+              "-"
+            ],
+            [
+              "count",
+              "0"
+            ]
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The memo `Child` renders for the first time and logs.",
+          "state": [
+            [
+              "Child is memo?",
+              "yes"
+            ],
+            [
+              "onClick ref",
+              "stable"
+            ],
+            [
+              "Child re-renders?",
+              "yes (mount)"
+            ],
+            [
+              "count",
+              "0"
+            ]
+          ],
+          "output": [
+            "Child rendered"
+          ]
+        },
+        {
+          "line": 19,
+          "text": "Click \"Parent: 0\": `setCount` queues 1, and `Parent` re-renders with `count` = 1.",
+          "state": [
+            [
+              "Child is memo?",
+              "yes"
+            ],
+            [
+              "onClick ref",
+              "stable"
+            ],
+            [
+              "Child re-renders?",
+              "-"
+            ],
+            [
+              "count",
+              "1"
+            ]
+          ],
+          "output": [
+            "Child rendered"
+          ]
+        },
+        {
+          "line": 20,
+          "text": "`React.memo` compares props: `onClick` is the very same function as before. All equal → `Child` is **skipped**. No log.",
+          "state": [
+            [
+              "Child is memo?",
+              "yes"
+            ],
+            [
+              "onClick ref",
+              "stable (same)"
+            ],
+            [
+              "Child re-renders?",
+              "no (skipped)"
+            ],
+            [
+              "count",
+              "1"
+            ]
+          ],
+          "output": [
+            "Child rendered"
+          ]
+        },
+        {
+          "line": 15,
+          "text": "Clicking the Child's button calls `handleClick`, which logs \"clicked\". (No state changes, so nothing re-renders.)",
+          "state": [
+            [
+              "Child is memo?",
+              "yes"
+            ],
+            [
+              "onClick ref",
+              "stable (same)"
+            ],
+            [
+              "Child re-renders?",
+              "no"
+            ],
+            [
+              "count",
+              "1"
+            ]
+          ],
+          "output": [
+            "Child rendered",
+            "clicked"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Same pen, signs anyway",
@@ -683,6 +1286,164 @@
         "explain": "`useMemo`'s array works like `useEffect`'s: leave out `qty` and the cached total never updates when it changes."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Say `products` is [apple, banana, grape] and `filterText` is \"ap\".",
+          "state": [
+            [
+              "filterText",
+              "\"ap\""
+            ],
+            [
+              "Filter ran",
+              "0 times"
+            ],
+            [
+              "filtered",
+              "-"
+            ],
+            [
+              "config",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "First render: `useMemo` runs the function. Names containing \"ap\": apple, grape. The result and the deps are stored.",
+          "state": [
+            [
+              "filterText",
+              "\"ap\""
+            ],
+            [
+              "Filter ran",
+              "1 time"
+            ],
+            [
+              "filtered",
+              "[ apple, grape ]"
+            ],
+            [
+              "config",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "The list renders `<li>apple</li><li>grape</li>`.",
+          "state": [
+            [
+              "filterText",
+              "\"ap\""
+            ],
+            [
+              "Filter ran",
+              "1 time"
+            ],
+            [
+              "filtered",
+              "[ apple, grape ]"
+            ],
+            [
+              "config",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The parent re-renders with the same `products` array and \"ap\". The deps match, so `useMemo` returns the **cached** array — no filtering.",
+          "state": [
+            [
+              "filterText",
+              "\"ap\""
+            ],
+            [
+              "Filter ran",
+              "1 time"
+            ],
+            [
+              "filtered",
+              "[ apple, grape ] (cached)"
+            ],
+            [
+              "config",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "`filterText` changes to \"an\". A dependency changed, so the filter runs again: only banana.",
+          "state": [
+            [
+              "filterText",
+              "\"an\""
+            ],
+            [
+              "Filter ran",
+              "2 times"
+            ],
+            [
+              "filtered",
+              "[ banana ]"
+            ],
+            [
+              "config",
+              "-"
+            ]
+          ]
+        },
+        {
+          "line": 17,
+          "text": "In `Parent` with `userId` = 7, `useMemo` builds `{ userId: 7, theme: \"dark\" }` once and returns that same object on later renders while `userId` stays 7.",
+          "state": [
+            [
+              "filterText",
+              "-"
+            ],
+            [
+              "Filter ran",
+              "-"
+            ],
+            [
+              "filtered",
+              "-"
+            ],
+            [
+              "config",
+              "objA { userId: 7, … }"
+            ]
+          ]
+        },
+        {
+          "line": 19,
+          "text": "`MemoizedChild` gets the same objA each time, so its shallow prop check passes and it skips. When `userId` changes, a new object is made and the child re-renders.",
+          "state": [
+            [
+              "filterText",
+              "-"
+            ],
+            [
+              "Filter ran",
+              "-"
+            ],
+            [
+              "filtered",
+              "-"
+            ],
+            [
+              "config",
+              "objA (same reference)"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The librarian's shortlist",

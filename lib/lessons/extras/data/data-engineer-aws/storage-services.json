@@ -95,6 +95,82 @@
         "why": "Each S3 object can be up to 5 TB. The total amount you can store in S3 is effectively unlimited."
       }
     ],
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Read the URI in parts: bucket `acme-lake`, then the **key** `raw/orders/ingest_date=2026-12-07/part-0001.json`. The slashes are just characters in the key — there are no real folders.",
+          "state": [
+            [
+              "Bucket",
+              "acme-lake"
+            ],
+            [
+              "Objects under curated",
+              "(none yet)"
+            ],
+            [
+              "Partition",
+              "ingest_date=2026-12-07"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Curated data is Parquet, under a `order_date=2026-12-07` prefix. That `name=value` style lets Athena, Glue and Spark treat `order_date` as a **partition**: a query for one day reads only that prefix.",
+          "state": [
+            [
+              "Bucket",
+              "acme-lake"
+            ],
+            [
+              "Objects under curated",
+              "part-0001.parquet"
+            ],
+            [
+              "Partition",
+              "order_date=2026-12-07"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`aws s3 cp` uploads the local `orders.parquet`. Because the destination ends with `/`, the file keeps its name: key `curated/orders/order_date=2026-12-07/orders.parquet`. Nothing has to be created first.",
+          "state": [
+            [
+              "Bucket",
+              "acme-lake"
+            ],
+            [
+              "Objects under curated",
+              "part-0001.parquet, orders.parquet"
+            ],
+            [
+              "Partition",
+              "order_date=2026-12-07"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`aws s3 ls ... --recursive` lists **every object** whose key starts with `curated/orders/`, across all partitions. `--summarize` adds a total object count and size at the end.",
+          "state": [
+            [
+              "Bucket",
+              "acme-lake"
+            ],
+            [
+              "Objects under curated",
+              "listed: 2 objects + totals"
+            ],
+            [
+              "Partition",
+              "all under curated/orders/"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A warehouse with no rooms",
@@ -315,6 +391,118 @@
       }
     ],
     "watchOut": "Versioning without `NoncurrentVersionExpiration` keeps every old version forever — and you pay for all of them.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 3,
+          "text": "This bucket lifecycle configuration has one rule, `raw-orders-retention`. S3 evaluates lifecycle rules in the background (about once a day), not on each request.",
+          "state": [
+            [
+              "Object age",
+              "day 0 (uploaded)"
+            ],
+            [
+              "Storage class",
+              "STANDARD"
+            ],
+            [
+              "Old versions",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 4,
+          "text": "`Filter` limits the rule to keys starting with `raw/orders/`. Curated data and other prefixes are **untouched**. `Status: Enabled` (line 5) switches the rule on.",
+          "state": [
+            [
+              "Object age",
+              "day 0 (uploaded)"
+            ],
+            [
+              "Storage class",
+              "STANDARD"
+            ],
+            [
+              "Old versions",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 7,
+          "text": "At **30 days** old, an object moves to `STANDARD_IA`: cheaper to store, but each read pays a retrieval fee. Fine once raw files are rarely read.",
+          "state": [
+            [
+              "Object age",
+              "day 30"
+            ],
+            [
+              "Storage class",
+              "STANDARD_IA"
+            ],
+            [
+              "Old versions",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 8,
+          "text": "At **90 days** it moves on to `GLACIER` (Flexible Retrieval): very cheap, but reads take minutes to hours and need a restore first.",
+          "state": [
+            [
+              "Object age",
+              "day 90"
+            ],
+            [
+              "Storage class",
+              "GLACIER"
+            ],
+            [
+              "Old versions",
+              "(none)"
+            ]
+          ]
+        },
+        {
+          "line": 11,
+          "text": "With versioning on, overwriting or deleting a file keeps the old copy as a **noncurrent version**. This line deletes such copies 30 days after they become noncurrent, so they don't pile up.",
+          "state": [
+            [
+              "Object age",
+              "any"
+            ],
+            [
+              "Storage class",
+              "GLACIER"
+            ],
+            [
+              "Old versions",
+              "deleted 30 days after replaced"
+            ]
+          ]
+        },
+        {
+          "line": 10,
+          "text": "At **2,555 days** (about 7 years) the object expires. In a versioned bucket this adds a delete marker, making the object noncurrent; line 11's rule then removes it 30 days later.",
+          "state": [
+            [
+              "Object age",
+              "day 2,555"
+            ],
+            [
+              "Storage class",
+              "expired"
+            ],
+            [
+              "Old versions",
+              "removed after 30 more days"
+            ]
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Shred anything marked temporary",
