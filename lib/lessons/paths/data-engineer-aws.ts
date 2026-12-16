@@ -635,8 +635,12 @@ def handler(event, context):
     record = event["Records"][0]["s3"]
     bucket, key = record["bucket"]["name"], record["object"]["key"]
     body = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode("utf-8")
-    rows = [r for r in csv.DictReader(io.StringIO(body)) if r["status"] == "PAID"]
-    s3.put_object(Bucket="acme-curated", Key=f"paid/{key}", Body=str(len(rows)))
+    reader = csv.DictReader(io.StringIO(body))
+    rows = [r for r in reader if r["status"] == "PAID"]
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=reader.fieldnames)
+    writer.writeheader(); writer.writerows(rows)  # same columns, only PAID rows
+    s3.put_object(Bucket="acme-curated", Key=f"paid/{key}", Body=out.getvalue())
     return {"rows": len(rows)}`,
       },
       {

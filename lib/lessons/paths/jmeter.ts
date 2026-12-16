@@ -17,7 +17,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Before you start: setup checklist",
-        "content": "Do this before the first lab. 1. Install Java 17 or later (JDK); JMeter 5.6.x runs on Java 8+, but the project recommends 17+ and says the next major release will require it. Check with java -version in a terminal. 2. Download Apache JMeter 5.6.3 (the current release as of December 2026) as the binaries zip or tgz from the official download page, verify the SHA-512 checksum, then unzip it. 3. Install the JMeter Plugins Manager (drop the jar into lib/ext) and add Custom Thread Groups, PerfMon, WebDriver Sampler and 3 Basic Graphs. 4. Install Docker Desktop for InfluxDB, Grafana and a sample app later. 5. Pick practice targets you are allowed to load: a local app such as OWASP Juice Shop or Spring PetClinic in Docker, or a public test site such as blazedemo.com for light scripting only. Never load test a site you do not own or have written permission for. 6. Install VisualVM or JDK Mission Control, and Eclipse MAT for the performance engineering weeks. 7. Create a free AWS account with a budget alert at 5 USD for the cloud week. 8. Create a Git repo called jmeter-course and commit every lab.",
+        "content": "Do this before the first lab. 1. Install Java 17 or later (JDK); JMeter 5.6.x runs on Java 8+, but the project recommends 17+ and says the next major release will require it. Check with java -version in a terminal. 2. Download Apache JMeter 5.6.3 (the version this course uses) as the binaries zip or tgz from the official download page, verify the SHA-512 checksum, then unzip it. 3. Install the JMeter Plugins Manager (drop the jar into lib/ext) and add Custom Thread Groups, PerfMon, WebDriver Sampler and 3 Basic Graphs. 4. Install Docker Desktop for InfluxDB, Grafana and a sample app later. 5. Pick practice targets you are allowed to load: a local app such as OWASP Juice Shop or Spring PetClinic in Docker, or a public test site such as blazedemo.com for light scripting only. Never load test a site you do not own or have written permission for. 6. Install VisualVM or JDK Mission Control, and Eclipse MAT for the performance engineering weeks. 7. Create a free AWS account with a budget alert at 5 USD for the cloud week. 8. Create a Git repo called jmeter-course and commit every lab.",
         "code": "java -version\n# JMeter release notes: https://jmeter.apache.org/changes.html"
       },
       {
@@ -65,7 +65,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Performance testing life cycle",
-        "content": "1. Requirements and NFRs — agree what good looks like. 2. Workload model — flows, mix, peak rates and think times. 3. Test environment — production-like, with monitoring access. 4. Scripting — record, correlate and parameterize. 5. Test data — enough realistic data for every user. 6. Execution — run the planned test types. 7. Monitoring — watch the servers while the test runs. 8. Analysis — compare against NFRs and find bottlenecks. 9. Report and tuning — share results and fix the biggest problem. 10. Retest — prove the fix worked."
+        "content": "1. Requirements and NFRs — agree what good looks like. 2. Workload model — flows, mix, peak rates and think times. 3. Test environment — production-like, with monitoring access. 4. Scripting — record, correlate and parameterise. 5. Test data — enough realistic data for every user. 6. Execution — run the planned test types. 7. Monitoring — watch the servers while the test runs. 8. Analysis — compare against NFRs and find bottlenecks. 9. Report and tuning — share results and fix the biggest problem. 10. Retest — prove the fix worked."
       },
       {
         "heading": "Groovy warm-up",
@@ -201,10 +201,10 @@ export const jmeterLessons: Lesson[] = [
     "sections": [
       {
         "heading": "Why should you know this?",
-        "content": "Real users do not all log in as the same person and search for the same word. Use case 1: Fifty virtual users share one account and the server locks it, so the test measures lockouts, not performance. Use case 2: The same script must run against dev, staging and pre-prod with different loads, without editing the .jmx file. Use case 3: The workload model says 60% browse, 25% search and 15% buy, and the script has to follow it. Parameterization and good test design make scripts realistic and reusable."
+        "content": "Real users do not all log in as the same person and search for the same word. Use case 1: Fifty virtual users share one account and the server locks it, so the test measures lockouts, not performance. Use case 2: The same script must run against dev, staging and pre-prod with different loads, without editing the .jmx file. Use case 3: The workload model says 60% browse, 25% search and 15% buy, and the script has to follow it. Parameterisation and good test design make scripts realistic and reusable."
       },
       {
-        "heading": "Parameterization",
+        "heading": "Parameterisation",
         "content": "Each user should log in with its own account and search different terms. Use a CSV Data Set Config: file users.csv, variable names username,password, recycle on EOF, and sharing mode \"All threads\" so each read takes the next row. Functions also help: __Random, __UUID, __time and __RandomString generate fresh values per request.",
         "code": "${__Random(1,100)}\n${__UUID()}\n${__time(yyyyMMdd)}\n${__RandomString(8,abcdef)}"
       },
@@ -223,7 +223,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Interview questions",
-        "content": "1. How do you make one script run in many environments? Parameterize host, users, ramp-up and duration with __P() and pass -J values from the command line or CI. 2. Think time vs pacing? Think time is the pause between steps; pacing is how often each iteration starts, which controls the rate. 3. Which CSV sharing mode gives each user a different row? \"All threads\", where each read takes the next row."
+        "content": "1. How do you make one script run in many environments? Parameterise host, users, ramp-up and duration with __P() and pass -J values from the command line or CI. 2. Think time vs pacing? Think time is the pause between steps; pacing is how often each iteration starts, which controls the rate. 3. Which CSV sharing mode gives each user a different row? \"All threads\", where each read takes the next row."
       }
     ]
   },
@@ -358,7 +358,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Hands-on lab: API load test plus a pipeline gate",
-        "content": "1. Pick a test API you control, for example a local json-server, Juice Shop's REST API or a small Spring Boot app. 2. In a setUp Thread Group, POST a login, extract the token with a JSON Extractor and save it to a property. 3. In the main group, GET the list, POST create with a dynamic body, GET by id, PUT update and DELETE, with JSON and Duration Assertions. 4. Parameterize host, users and duration with __P(). 5. Run 50 users for 5 minutes locally and save the report. 6. Create .github/workflows/perf.yml (above) or a Jenkins pipeline with the same steps. 7. Add a gate that fails if the error rate is over 1% or any transaction's 95th percentile is over 1,500 ms. 8. Break the gate on purpose by lowering the threshold and confirm the build fails."
+        "content": "1. Pick a test API you control, for example a local json-server, Juice Shop's REST API or a small Spring Boot app. 2. In a setUp Thread Group, POST a login, extract the token with a JSON Extractor and save it to a property. 3. In the main group, GET the list, POST create with a dynamic body, GET by id, PUT update and DELETE, with JSON and Duration Assertions. 4. Parameterise host, users and duration with __P(). 5. Run 50 users for 5 minutes locally and save the report. 6. Create .github/workflows/perf.yml (above) or a Jenkins pipeline with the same steps. 7. Add a gate that fails if the error rate is over 1% or any transaction's 95th percentile is over 1,500 ms. 8. Break the gate on purpose by lowering the threshold and confirm the build fails."
       },
       {
         "heading": "Interview questions",
@@ -376,7 +376,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Server-side metrics to watch",
-        "content": "1. CPU — % user, % system, load average and run queue; warning signs are above 70 to 80% sustained or high system time. 2. Memory — used, free, swap and page faults; warning signs are swapping or steady growth that never drops. 3. JVM — heap after GC, GC pause time and frequency, thread count; warning signs are old gen climbing after each full GC (a leak) or GC over 5 to 10% of time. 4. Disk — IOPS, await and utilization; warning signs are await rising and utilization near 100%. 5. Network — bandwidth, retransmits, connections and TIME_WAIT; warning signs are a saturated NIC or connection errors. 6. App server — busy threads vs max and queue length; warning signs are a full thread pool and queued requests. 7. Database — active connections, slow queries, locks and cache hit ratio; warning signs are an exhausted pool, lock waits and full table scans."
+        "content": "1. CPU — % user, % system, load average and run queue; warning signs are above 70 to 80% sustained or high system time. 2. Memory — used, free, swap and page faults; warning signs are swapping or steady growth that never drops. 3. JVM — heap after GC, GC pause time and frequency, thread count; warning signs are old gen climbing after each full GC (a leak) or GC over 5 to 10% of time. 4. Disk — IOPS, await and utilisation; warning signs are await rising and utilisation near 100%. 5. Network — bandwidth, retransmits, connections and TIME_WAIT; warning signs are a saturated NIC or connection errors. 6. App server — busy threads vs max and queue length; warning signs are a full thread pool and queued requests. 7. Database — active connections, slow queries, locks and cache hit ratio; warning signs are an exhausted pool, lock waits and full table scans."
       },
       {
         "heading": "Monitoring tools",
@@ -518,7 +518,7 @@ export const jmeterLessons: Lesson[] = [
         "content": "1. Lock contention — dozens of BLOCKED threads on one monitor, such as a synchronized cache or logger; fix with a smaller lock scope, concurrent collections or removing the lock. 2. Deadlock — the dump prints \"Found one Java-level deadlock\" because two threads each hold a lock the other wants; fix with a consistent lock order and timeouts. 3. Connection pool exhaustion — many threads TIMED_WAITING (Hikari waits with a timeout) in HikariPool.getConnection; fix slow queries first, then the pool size. 4. Slow downstream calls — many RUNNABLE threads in SocketInputStream.read to the same host; fix with timeouts, caching, async calls or fixing the downstream service. 5. High CPU — run top -H -p <pid>, take the busiest thread id, convert it to hex with printf, and find that nid in the dump to see the exact code."
       },
       {
-        "heading": "Tools and a quick summarizer",
+        "heading": "Tools and a quick summariser",
         "content": "Analysis tools: fastThread.io (upload and get an analysis), IBM TMDA, VisualVM, JDK Mission Control or plain grep. This Groovy script counts threads by state, shows the most contended locks and flags deadlocks. Run it with groovy tdsummary.groovy td1.txt.",
         "code": "def text = new File(args[0]).text\ndef states = (text =~ /java.lang.Thread.State: (\\w+)/).collect { it[1] }\nstates.countBy { it }.each { s, n -> println \"${s.padRight(15)} ${n}\" }\n\ndef locks = (text =~ /waiting to lock <(0x[0-9a-f]+)>/).collect { it[1] }\nlocks.countBy { it }.sort { -it.value }.take(3).each { l, n ->\n    println \"Lock ${l}: ${n} threads waiting\"\n}\nif (text.contains(\"Found one Java-level deadlock\")) println \"DEADLOCK FOUND\""
       },
@@ -529,7 +529,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Interview questions",
-        "content": "1. How do you analyze a thread dump? Take several dumps a few seconds apart, group threads by state, look for BLOCKED threads on one lock, deadlocks, pool waits and repeated RUNNABLE stacks, then map them to code. 2. Why take several thread dumps instead of one? One snapshot cannot show whether a thread is stuck or just passing through. 3. How do you map a high-CPU OS thread to a Java stack? Use top -H -p <pid>, convert the thread id to hex, and match nid=0x... in the dump."
+        "content": "1. How do you analyse a thread dump? Take several dumps a few seconds apart, group threads by state, look for BLOCKED threads on one lock, deadlocks, pool waits and repeated RUNNABLE stacks, then map them to code. 2. Why take several thread dumps instead of one? One snapshot cannot show whether a thread is stuck or just passing through. 3. How do you map a high-CPU OS thread to a Java stack? Use top -H -p <pid>, convert the thread id to hex, and match nid=0x... in the dump."
       }
     ]
   },
@@ -579,11 +579,11 @@ export const jmeterLessons: Lesson[] = [
     "sections": [
       {
         "heading": "Why should you know this?",
-        "content": "AI can speed up the slowest parts of performance work, as long as a human checks every number. Use case 1: An assistant summarizes a week of access logs into flows, mix and peak rates in minutes. Use case 2: You paste statistics.json from a step load and get a draft table of NFR failures and a knee estimate. Use case 3: An agent watches a test, takes a thread dump when p95 jumps, and drafts an RCA for you to verify. Used well, AI is a fast junior teammate; used badly, it states wrong numbers with confidence."
+        "content": "AI can speed up the slowest parts of performance work, as long as a human checks every number. Use case 1: An assistant summarises a week of access logs into flows, mix and peak rates in minutes. Use case 2: You paste statistics.json from a step load and get a draft table of NFR failures and a knee estimate. Use case 3: An agent watches a test, takes a thread dump when p95 jumps, and drafts an RCA for you to verify. Used well, AI is a fast junior teammate; used badly, it states wrong numbers with confidence."
       },
       {
         "heading": "Where AI helps, and what you must verify",
-        "content": "1. Requirements — AI turns vague asks into draft NFRs and asks the missing questions; verify the targets match business data. 2. Workload model — AI summarizes access logs or analytics into flows, mix and peak rates; verify the numbers against the raw logs. 3. Scripting — AI converts HAR, cURL, Postman or OpenAPI into JMeter steps and writes Groovy and regex; verify correlation is complete and the script runs 1 user clean. 4. Test data — AI generates realistic, varied CSV data; verify there is no real personal data and the formats are valid. 5. Execution — AI watches metrics, flags anomalies and stops runaway tests; verify the thresholds are sensible. 6. Analysis — AI summarizes JTL or statistics.json, compares runs and spots the knee; verify every figure quoted matches the data. 7. RCA — AI reads thread dumps, GC logs and APM traces and suggests causes; verify the cause with evidence and a retest. 8. Reporting — AI drafts the executive summary and recommendations; verify tone, accuracy and that no facts are invented."
+        "content": "1. Requirements — AI turns vague asks into draft NFRs and asks the missing questions; verify the targets match business data. 2. Workload model — AI summarises access logs or analytics into flows, mix and peak rates; verify the numbers against the raw logs. 3. Scripting — AI converts HAR, cURL, Postman or OpenAPI into JMeter steps and writes Groovy and regex; verify correlation is complete and the script runs 1 user clean. 4. Test data — AI generates realistic, varied CSV data; verify there is no real personal data and the formats are valid. 5. Execution — AI watches metrics, flags anomalies and stops runaway tests; verify the thresholds are sensible. 6. Analysis — AI summarises JTL or statistics.json, compares runs and spots the knee; verify every figure quoted matches the data. 7. RCA — AI reads thread dumps, GC logs and APM traces and suggests causes; verify the cause with evidence and a retest. 8. Reporting — AI drafts the executive summary and recommendations; verify tone, accuracy and that no facts are invented."
       },
       {
         "heading": "The ML ideas behind it",
@@ -610,7 +610,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Hands-on lab: AI-driven end-to-end mini project",
-        "content": "1. Model — export an access log, ask an AI assistant for the peak-hour rate, top flows and mix, and check two of the numbers yourself with awk or a spreadsheet. 2. Script — export a HAR file from Chrome DevTools for the checkout flow, ask AI which dynamic values need correlation and which extractors to use, build it in JMeter and compare it with your earlier script. 3. Groovy — ask AI for a JSR223 script that validates a JSON schema, review it line by line, run it and fix what is wrong. 4. Analyze — run the step-load test, paste statistics.json and the Grafana numbers at each step, ask for the knee and likely bottleneck, and verify against the graphs. 5. RCA — paste three trimmed thread dumps from the /lock test, ask for a diagnosis and compare it with your own RCA. 6. Report — ask AI to draft the executive summary from your verified numbers, then edit it. 7. Agent (stretch) — write a small Python or Groovy script that runs JMeter, reads statistics.json, sends a summary to an LLM API and prints the reply, with a rule that it never runs above 50 users. 8. Reflect — write one page on where AI saved time, where it was wrong and which checks caught it."
+        "content": "1. Model — export an access log, ask an AI assistant for the peak-hour rate, top flows and mix, and check two of the numbers yourself with awk or a spreadsheet. 2. Script — export a HAR file from Chrome DevTools for the checkout flow, ask AI which dynamic values need correlation and which extractors to use, build it in JMeter and compare it with your earlier script. 3. Groovy — ask AI for a JSR223 script that validates a JSON schema, review it line by line, run it and fix what is wrong. 4. Analyse — run the step-load test, paste statistics.json and the Grafana numbers at each step, ask for the knee and likely bottleneck, and verify against the graphs. 5. RCA — paste three trimmed thread dumps from the /lock test, ask for a diagnosis and compare it with your own RCA. 6. Report — ask AI to draft the executive summary from your verified numbers, then edit it. 7. Agent (stretch) — write a small Python or Groovy script that runs JMeter, reads statistics.json, sends a summary to an LLM API and prints the reply, with a rule that it never runs above 50 users. 8. Reflect — write one page on where AI saved time, where it was wrong and which checks caught it."
       },
       {
         "heading": "Interview questions",
@@ -628,7 +628,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Capstone: performance engineering of a shop",
-        "content": "Use your practice app with the bad endpoints from the performance engineering week, and deliver these in your Git repo. 1. Test strategy — NFRs, a workload model with Little's Law sizing and test types. 2. JMeter suite — modular, correlated and parameterized, with a UI-flow script and an API script, using Groovy where needed. 3. CI pipeline — a smoke test with an NFR gate. 4. Test runs — load, stress (step) and a 1-hour soak with InfluxDB/Grafana and server monitoring. 5. Distributed run — on 2 AWS workers, or Docker containers if you skip the cloud. 6. Two RCAs with evidence — one from thread dumps and one from a heap dump or GC log, each with before and after numbers. 7. Client side — Lighthouse before and after one client-side fix. 8. AI — an AI-assisted analysis with a short note on what you verified. 9. Final report and README — 2 to 4 pages plus a README with screenshots."
+        "content": "Use your practice app with the bad endpoints from the performance engineering week, and deliver these in your Git repo. 1. Test strategy — NFRs, a workload model with Little's Law sizing and test types. 2. JMeter suite — modular, correlated and parameterised, with a UI-flow script and an API script, using Groovy where needed. 3. CI pipeline — a smoke test with an NFR gate. 4. Test runs — load, stress (step) and a 1-hour soak with InfluxDB/Grafana and server monitoring. 5. Distributed run — on 2 AWS workers, or Docker containers if you skip the cloud. 6. Two RCAs with evidence — one from thread dumps and one from a heap dump or GC log, each with before and after numbers. 7. Client side — Lighthouse before and after one client-side fix. 8. AI — an AI-assisted analysis with a short note on what you verified. 9. Final report and README — 2 to 4 pages plus a README with screenshots."
       },
       {
         "heading": "Final report outline",
@@ -653,7 +653,7 @@ export const jmeterLessons: Lesson[] = [
       },
       {
         "heading": "Glossary",
-        "content": "p95 (95th percentile): 95% of requests were at or below this time. TPS: transactions per second (throughput). Think time: the pause between user actions. Pacing: the interval between the starts of iterations. Correlation: capturing dynamic server values and sending them back. Parameterization: feeding different data per user or iteration. Knee: the load point where response time climbs and throughput flattens. Soak test: a long test at normal load to find degradation and leaks. Thread dump: a snapshot of all JVM threads and their stacks. Heap dump: a snapshot of all objects in JVM memory. Retained heap: memory freed if an object were garbage collected. Core Web Vitals: LCP, INP and CLS, Google's user experience metrics. Controller and worker: the distributed JMeter roles, formerly master and slave. Open and closed model: a fixed arrival rate vs a fixed number of looping users."
+        "content": "p95 (95th percentile): 95% of requests were at or below this time. TPS: transactions per second (throughput). Think time: the pause between user actions. Pacing: the interval between the starts of iterations. Correlation: capturing dynamic server values and sending them back. Parameterisation: feeding different data per user or iteration. Knee: the load point where response time climbs and throughput flattens. Soak test: a long test at normal load to find degradation and leaks. Thread dump: a snapshot of all JVM threads and their stacks. Heap dump: a snapshot of all objects in JVM memory. Retained heap: memory freed if an object were garbage collected. Core Web Vitals: LCP, INP and CLS, Google's user experience metrics. Controller and worker: the distributed JMeter roles, formerly master and slave. Open and closed model: a fixed arrival rate vs a fixed number of looping users."
       },
       {
         "heading": "Recommended resources",

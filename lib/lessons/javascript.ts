@@ -263,7 +263,7 @@ setTimeout(btn.handleClick, 100);       // "Click me" — bound in constructor
 setTimeout(btn.handleClickBroken, 100); // undefined — 'this' isn't btn (it's the window in a browser)
 
 const detached = btn.handleClickBroken;
-detached(); // TypeError: Cannot read properties of undefined (reading 'label')`,
+try { detached(); } catch (e) { console.log(e.message); } // Cannot read properties of undefined (reading 'label')`,
       },
     ],
   },
@@ -395,13 +395,13 @@ function test() {
         heading: "Built-in Error Types",
         content: "TypeError: wrong type (calling non-function, accessing property of null/undefined). ReferenceError: variable not found in scope. RangeError: value out of valid range (e.g. new Array(-1)). SyntaxError: invalid syntax — usually found when the code is parsed, before anything runs (JSON.parse also throws one at runtime on malformed JSON). All inherit from Error.",
         code: `// TypeError
-null.toString();
+// null.toString();         // TypeError: Cannot read properties of null
 
 // ReferenceError
-console.log(notDefined);
+// console.log(notDefined); // ReferenceError: notDefined is not defined
 
 // RangeError
-new Array(-1);
+// new Array(-1);           // RangeError: Invalid array length
 
 // All inherit from Error
 const e = new TypeError("bad");
@@ -446,11 +446,11 @@ try {
       {
         heading: "throw Can Throw Any Value — Always Check instanceof",
         content: "throw does not require an Error object — you can throw a string, a number, a plain object, anything. In a catch block, the caught value could be any type at all. Reading .message on a thrown string or number just gives undefined, so your log or error message shows \"undefined\" instead of the real problem (and if someone threw null, reading .message throws a fresh TypeError). The safe pattern: check instanceof Error before accessing Error-specific properties. TypeScript in strict mode (the useUnknownInCatchVariables setting, part of strict) types the catch variable as unknown rather than any, which forces you to narrow the type before using it.",
-        code: `// You can throw anything — not just Errors
-throw "something went wrong";
-throw 404;
-throw { code: "NOT_FOUND", detail: "user missing" };
-throw new Error("standard"); // best practice — always throw Error instances
+        code: `// You can throw anything — not just Errors (each throw stops the script, so they are commented out)
+// throw "something went wrong";
+// throw 404;
+// throw { code: "NOT_FOUND", detail: "user missing" };
+// throw new Error("standard"); // best practice — always throw Error instances
 
 // In catch — the value could be ANYTHING
 try {
@@ -1206,7 +1206,7 @@ element = null;   // ...and our variable cleared — but cache still holds it!
 
 // No memory leak with WeakMap
 const safeCache = new WeakMap();
-let el = document.getElementById("btn");
+let el = document.getElementById("save-btn"); // a different node
 safeCache.set(el, { clickCount: 0 });
 el.remove();
 el = null; // the node is now eligible for GC — WeakMap won't prevent it`,

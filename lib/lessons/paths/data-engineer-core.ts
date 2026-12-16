@@ -50,7 +50,9 @@ SELECT COALESCE(s.order_id, t.order_id) AS order_id,
        s.amount AS src_amount, t.amount AS tgt_amount
 FROM src.orders s
 FULL OUTER JOIN dw.fact_orders t ON s.order_id = t.order_id
-WHERE s.order_id IS NULL OR t.order_id IS NULL OR s.amount <> t.amount;`,
+WHERE s.order_id IS NULL OR t.order_id IS NULL OR s.amount <> t.amount
+   OR (s.amount IS NULL AND t.amount IS NOT NULL)  -- <> never matches NULL,
+   OR (s.amount IS NOT NULL AND t.amount IS NULL); -- so check those too`,
       },
       {
         heading: "Verifying Transformations",

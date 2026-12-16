@@ -436,7 +436,7 @@ await using var stream = File.OpenWrite("report.pdf");   // IAsyncDisposable`,
       {
         heading: "The Dispose Pattern and Finalizers",
         content:
-          "A finalizer (~ClassName) is a last-resort cleanup the garbage collector runs at some unknown time — only needed when a class directly owns unmanaged handles. The full dispose pattern implements Dispose() to call Dispose(true) and GC.SuppressFinalize(this), so the garbage collector skips the finalizer and the cleanup doesn't run a second time. Most classes only wrap other disposables and just need a simple Dispose that disposes them; prefer SafeHandle over writing finalizers, because it already contains a correct one and hand-written finalizers are easy to get wrong.",
+          "A finalizer (~ClassName) is a last-resort cleanup the garbage collector runs at some unknown time — only needed when a class directly owns unmanaged handles. The full dispose pattern implements Dispose() to call Dispose(true) and GC.SuppressFinalize(this), so the garbage collector skips the finalizer and the cleanup doesn't run a second time. Most classes only wrap other disposables and just need a simple Dispose that disposes them; prefer SafeHandle over writing finalizers, because it already contains a correct one and hand-written finalizers are easy to get wrong. The example below is that simple form.",
         code: `public class ReportWriter : IDisposable
 {
     private readonly StreamWriter _writer = new("report.txt");
@@ -447,7 +447,7 @@ await using var stream = File.OpenWrite("report.pdf");   // IAsyncDisposable`,
         if (_disposed) return;
         _writer.Dispose();        // dispose what we own
         _disposed = true;
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize(this); // no finalizer here, but a subclass might add one
     }
 }`,
       },

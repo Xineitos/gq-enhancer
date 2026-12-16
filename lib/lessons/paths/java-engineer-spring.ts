@@ -581,6 +581,11 @@ public class Customer {
     protected Customer() {
         // required by JPA
     }
+
+    public Customer(String name, String city) { // for your own code
+        this.name = name;
+        this.city = city;
+    }
 }`,
       },
       {

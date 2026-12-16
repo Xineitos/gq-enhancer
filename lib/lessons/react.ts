@@ -143,7 +143,7 @@ function Parent() {
         heading: "React.memo: Preventing Unnecessary Child Re-renders",
         content: "By default, when a parent re-renders, all its children re-render too — even if their props didn't change. React.memo wraps a component and makes React skip the re-render if all props are shallowly equal to the previous render. If a prop is a new object or function reference (even with the same content), memo won't prevent the re-render — this is exactly why useCallback and useMemo exist. React.memo is only worth adding when: the component is expensive to render, it re-renders frequently, and its props genuinely stay the same most of the time.",
         code: `// Without memo — re-renders every time Parent re-renders
-function Child({ name }) {
+function PlainChild({ name }) {
   console.log("Child rendered");
   return <div>{name}</div>;
 }
@@ -222,7 +222,7 @@ function CounterB() {
       },
       {
         heading: "Why the use Prefix Is Required",
-        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter can't treat your function as a hook: at best it complains about the useState inside it (that it is \"called in function getUser that is neither a React function component nor a custom React Hook\"), but it never warns when you call that function inside a condition, a loop, or outside a component — which is the mistake that actually breaks things. These violations compile and run at first, but as soon as the condition changes between renders React matches state to the wrong hook — one useState gets another's value — or throws 'Rendered more hooks than during the previous render'. React itself also uses the name in development tools and error messages. If you name a hook getUser() instead of useUser(), the linter misses every conditional or looped call to it.",
+        content: "The use prefix is not just a naming convention — it is how React and the eslint-plugin-react-hooks linter identify hook calls to enforce the Rules of Hooks. Without it, the linter can't treat your function as a hook: at best it complains about the useState inside it (that it is \"called in function getAuthUser that is neither a React function component nor a custom React Hook\"), but it never warns when you call that function inside a condition, a loop, or outside a component — which is the mistake that actually breaks things. These violations compile and run at first, but as soon as the condition changes between renders React matches state to the wrong hook — one useState gets another's value — or throws 'Rendered more hooks than during the previous render'. React itself also uses the name in development tools and error messages. If you name a hook getAuthUser() instead of useAuthUser(), the linter misses every conditional or looped call to it.",
         code: `// BAD — no use prefix, so the linter can't treat it as a hook
 function getAuthUser() {        // doesn't look like a hook
   const [user] = useState(null); // ESLint only says this function isn't a component or hook
@@ -242,9 +242,10 @@ function useAuthUser() {
   return user;
 }
 
-// Now the linter catches it immediately:
-if (isAdmin) {
-  const user = useAuthUser(); // ESLint: Rules of Hooks violation ✗
+function Admin({ isAdmin }) { // now the linter catches it immediately:
+  if (isAdmin) {
+    const user = useAuthUser(); // ESLint: Rules of Hooks violation ✗
+  }
 }`,
       },
       {
@@ -496,10 +497,10 @@ function ControlledForm() {
       {
         heading: "useCallback Without React.memo Does Nothing for Re-renders",
         content: "useCallback only prevents child re-renders when the child is wrapped in React.memo. Here's why: React.memo compares props before deciding whether to skip a render. If the child isn't memoized, React never compares props — it always re-renders when the parent does, regardless of whether the function reference is stable. The pairing is: React.memo on the child + useCallback on the function passed to it. Without both, the only remaining benefit of useCallback is stable references for useEffect dependency arrays.",
-        code: `// useCallback alone — does NOT prevent Child from re-rendering
-function Parent() {
+        code: `// useCallback alone — does NOT prevent a plain (non-memo) child from re-rendering
+function ParentAlone() {
   const handleClick = useCallback(() => {}, []);
-  return <Child onClick={handleClick} />; // Child still re-renders every time
+  return <PlainChild onClick={handleClick} />; // still re-renders every time
 }
 
 // useCallback + React.memo — Child is now skipped when ref is stable
@@ -519,7 +520,9 @@ function Parent() {
       {/* Child does NOT re-render when count changes — both are required */}
     </>
   );
-}`,
+}
+
+function PlainChild({ onClick }) { return <button onClick={onClick}>Click</button>; } // no memo`,
       },
       {
         heading: "useMemo: Memoizing Computed Values",
@@ -817,10 +820,10 @@ function Component({ value }) {
   const prevRef = useRef(value);
 
   useEffect(() => {
-    prevRef.current = value; // update after render — no re-render triggered
+    console.log("Before:", prevRef.current, "now:", value); // read the old value...
+    prevRef.current = value; // ...then remember this one: no re-render triggered
   });
-
-  return <p>Now: {value}, Before: {prevRef.current}</p>;
+  return <p>Now: {value}</p>;
 }`,
       },
       {
