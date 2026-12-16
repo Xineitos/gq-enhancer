@@ -104,7 +104,7 @@ function formatInline(text: string, keyPrefix: string, terms?: Terms): ReactNode
     if (start > last) out.push(...linkTerms(text.slice(last, start), `${keyPrefix}-t${i}`, terms));
     const shown = token.startsWith("`") ? token.slice(1, -1) : token;
     const chip = (
-      <code key={`${keyPrefix}-c${i}`} className="font-mono text-[0.92em] text-primary bg-tint rounded-xs px-1 py-px">
+      <code key={`${keyPrefix}-c${i}`} className="font-mono text-[0.92em] text-ink rounded-xs px-1 py-px border border-line">
         {shown}
       </code>
     );

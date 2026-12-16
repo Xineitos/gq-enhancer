@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { PartNotes, PartsContext } from "@/components/concept-parts";
+import { PartsContext } from "@/components/concept-parts";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
@@ -175,8 +175,10 @@ export default function LessonSteps({
         setPartAt((p) => ({ ...p, [c]: n }));
         if (n >= (extras?.[c]?.parts?.length ?? Infinity)) setPartsDone((d) => ({ ...d, [c]: true }));
       },
+      // Open once the recap was reached, or if the student already answered some of it before.
+      done: (c: number) => Boolean(partsDone[c] || Object.keys(quiz[c] ?? {}).length),
     }),
-    [partAt, extras]
+    [partAt, partsDone, quiz, extras]
   );
 
   // The tips for concept i: on the intro, what the lesson covers; otherwise takeaways + quick check.
@@ -189,10 +191,9 @@ export default function LessonSteps({
         <WatchOut text={extras[i].watchOut} />
       </>
     ) : extras[i].parts?.length ? (
-      // Parts: notes build up as the student steps through; the quick check opens after the recap.
+      // Parts: the notes build up in the card's step rail; the quick check opens after the recap.
       <>
-        <PartNotes notes={extras[i].parts!.map((p) => p.note)} at={partAt[i] ?? 0} />
-        {partsDone[i] || Object.keys(quiz[i] ?? {}).length ? (
+        {partsCtx.done(i) ? (
           <QuickCheck extra={extras[i]} picks={quiz[i] ?? {}} onPicks={setPicks(i)} />
         ) : (
           <>
@@ -200,7 +201,7 @@ export default function LessonSteps({
               <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
                 Quick check <span className="normal-case tracking-normal font-medium">locked</span>
               </p>
-              <p className="mt-2.5 text-[14px] leading-relaxed text-ink-muted">Go through every part and the recap to open the quick check.</p>
+              <p className="mt-2.5 text-[14px] leading-relaxed text-ink-muted">Finish the parts on the left to open the quick check.</p>
             </div>
             <WatchOut text={extras[i].watchOut} />
           </>

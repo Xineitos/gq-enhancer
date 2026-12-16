@@ -63,7 +63,7 @@ export function Inline({ text }: { text: string }) {
               {part.slice(1, -1)}
             </code>
           ) : (
-            <code key={i} className="font-mono text-[0.9em] text-primary bg-tint rounded-xs px-1 py-px whitespace-nowrap">
+            <code key={i} className="font-mono text-[0.9em] text-ink rounded-xs px-1 py-px border border-line whitespace-nowrap">
               {part.slice(1, -1)}
             </code>
           )
