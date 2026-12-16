@@ -277,6 +277,90 @@
         "explain": "A **stack overflow** happens when the call stack runs out of room.\n\nThe usual cause is **recursion** with no stopping point — a function that keeps calling itself, adding frame after frame. JavaScript reports it as `RangeError: Maximum call stack size exceeded`.",
         "code": "function forever() { return forever(); }\ntry {\n  forever();\n} catch (e) {\n  console.log(e.name, \"-\", e.message); // RangeError - Maximum call stack size exceeded\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "One stack",
+        "title": "JavaScript has a single call stack",
+        "text": "JavaScript is **single-threaded**: it has one call stack, so it does one thing at a time. The stack holds the functions that are running right now.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "Call stack",
+            "items": [
+              "a"
+            ]
+          }
+        ],
+        "note": "JavaScript has one call stack, so it does one thing at a time."
+      },
+      {
+        "tab": "Calls push",
+        "title": "Calling a function pushes a frame",
+        "text": "Each call puts a new **frame** on top of the stack. `a()` calls `b()`, which calls `c()`, so the stack grows to a, b, c.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "Call stack",
+            "items": [
+              "a",
+              "b",
+              "c"
+            ]
+          },
+          {
+            "label": "Printed so far",
+            "items": []
+          }
+        ],
+        "note": "Calling a function pushes a frame onto the stack."
+      },
+      {
+        "tab": "Returns pop",
+        "title": "Returning pops it off again",
+        "text": "When a function returns, its frame comes off the top. `c` prints \"c\" and returns, then `b` returns, then `a`, and the stack is empty again.",
+        "why": "Last in, first out: the function called last is the first to finish.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Call stack",
+            "items": []
+          },
+          {
+            "label": "Printed so far",
+            "items": [
+              "c"
+            ]
+          }
+        ],
+        "note": "Returning pops the frame: last in, first out."
+      },
+      {
+        "tab": "Empty stack",
+        "title": "An empty stack lets the next task in",
+        "text": "Only when the stack is **empty** can the event loop hand JavaScript its next task, like a timer callback or a click.",
+        "state": [
+          {
+            "label": "Call stack",
+            "items": []
+          }
+        ],
+        "note": "Only an empty stack lets the event loop run the next task."
+      },
+      {
+        "tab": "Overflow",
+        "title": "Too many calls: stack overflow",
+        "text": "If calls keep nesting without stopping, usually a function calling itself with no way out, the stack fills up and JavaScript throws `RangeError: Maximum call stack size exceeded`.",
+        "note": "Endless nesting fills the stack and throws a RangeError."
+      }
     ]
   },
   {
@@ -486,6 +570,80 @@
         "term": "Blocking",
         "explain": "Code is **blocking** when it keeps the single thread busy for a long time — a huge loop, or a heavy calculation.\n\nWhile it runs, the event loop is stuck: clicks aren't handled, timers don't fire, and the page can't redraw. To the user, the page looks frozen.",
         "example": "A page sorts a million rows the moment you click \"Sort\". For 4 seconds, scrolling, typing and other buttons all stop working. Then everything happens at once when the sort finishes."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Schedule",
+        "title": "setTimeout schedules a task for later",
+        "text": "`setTimeout` doesn't run its callback now. It asks the browser to put it in the **task queue** once the timer is up, even with a 0 ms delay.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Task queue",
+            "items": [
+              "later"
+            ]
+          },
+          {
+            "label": "Printed so far",
+            "items": []
+          }
+        ],
+        "note": "setTimeout only schedules its callback in the task queue."
+      },
+      {
+        "tab": "Current code",
+        "title": "The current code finishes first",
+        "text": "Meanwhile the script keeps running. `console.log(\"now\")` is next on the stack, so \"now\" prints first.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Task queue",
+            "items": [
+              "later"
+            ]
+          },
+          {
+            "label": "Printed so far",
+            "items": [
+              "now"
+            ]
+          }
+        ],
+        "note": "The code that's running always finishes first."
+      },
+      {
+        "tab": "Next task",
+        "title": "Stack empty? The loop takes the next task",
+        "text": "The event loop keeps checking whether the call stack is empty. Once it is, it takes the next task from the queue and runs it, so \"later\" prints.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Task queue",
+            "items": []
+          },
+          {
+            "label": "Printed so far",
+            "items": [
+              "now",
+              "later"
+            ]
+          }
+        ],
+        "note": "When the stack is empty, the event loop runs the next queued task."
+      },
+      {
+        "tab": "One at a time",
+        "title": "One task at a time",
+        "text": "Tasks run **one at a time** and can't be interrupted. So long-running synchronous code **blocks the loop**: clicks, timers and screen updates all wait, and the page freezes.",
+        "note": "One task at a time: long synchronous code freezes the page."
       }
     ]
   },
@@ -796,6 +954,167 @@
         "term": "`queueMicrotask`",
         "explain": "A built-in function that puts a callback straight into the microtask queue — the same line Promise callbacks use — without needing a Promise.",
         "code": "setTimeout(() => console.log(\"macrotask\"), 0);\nqueueMicrotask(() => console.log(\"microtask\"));\nconsole.log(\"sync\");\n// sync, microtask, macrotask"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Macrotasks",
+        "title": "Macrotasks wait in the task queue",
+        "text": "**Macrotasks** are callbacks from `setTimeout`, `setInterval` and I/O events. They wait in the **task queue**.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            1,
+            "already printed"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "start"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": []
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "setTimeout"
+            ]
+          }
+        ],
+        "note": "Macrotasks (setTimeout, setInterval, I/O) wait in the task queue."
+      },
+      {
+        "tab": "Microtasks",
+        "title": "Microtasks have their own queue",
+        "text": "**Microtasks** are Promise callbacks (`.then()`) and `queueMicrotask`. They wait in a separate **microtask queue**, which gets priority.",
+        "lines": [
+          5,
+          6
+        ],
+        "tags": [
+          [
+            7,
+            "waits for promise 1"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "start"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": [
+              "promise 1"
+            ]
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "setTimeout"
+            ]
+          }
+        ],
+        "note": "Microtasks (Promise callbacks, queueMicrotask) have their own queue."
+      },
+      {
+        "tab": "Script ends",
+        "title": "The script finishes first",
+        "text": "The script carries on, so \"end\" prints. Now the stack is empty and the queues decide what runs next.",
+        "lines": [
+          9
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "start",
+              "end"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": [
+              "promise 1"
+            ]
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "setTimeout"
+            ]
+          }
+        ],
+        "note": "The script itself always finishes before any queued callback."
+      },
+      {
+        "tab": "Drain all",
+        "title": "ALL microtasks run first",
+        "text": "Before the next macrotask, the loop runs **every** microtask, including new ones added along the way. \"promise 1\" runs and queues \"promise 2\", and that runs too.",
+        "lines": [
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "start",
+              "end",
+              "promise 1",
+              "promise 2"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": []
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "setTimeout"
+            ]
+          }
+        ],
+        "note": "Every microtask is drained, even new ones, before the next macrotask."
+      },
+      {
+        "tab": "Macrotask",
+        "title": "Then the macrotask gets its turn",
+        "text": "Only now does the timer's callback run, so \"setTimeout\" prints last, even though it was scheduled first with a 0 ms delay.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "start",
+              "end",
+              "promise 1",
+              "promise 2",
+              "setTimeout"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": []
+          },
+          {
+            "label": "Macrotask queue",
+            "items": []
+          }
+        ],
+        "note": "Only then does the next macrotask run."
       }
     ]
   },
@@ -1121,6 +1440,150 @@
         "term": "How to trace the order by hand",
         "explain": "Keep three lists on paper: **output**, **microtasks**, **macrotasks**. Then:\n\n1. Read the code top to bottom. Write normal logs straight into output; put `.then` callbacks in microtasks and `setTimeout` callbacks in macrotasks.\n2. Run every microtask, in order (adding any new ones to the end).\n3. Run the first macrotask, then go back to step 2.",
         "example": "For the lesson's code:\n\n- Top to bottom: output `A`, `E`. Microtasks: [D]. Macrotasks: [B].\n- Microtasks: output `D`.\n- Macrotask B: output `B`, and it adds C to microtasks.\n- Microtasks: output `C`.\n\nResult: `A E D B C`."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Sync code",
+        "title": "Run all the synchronous code first",
+        "text": "The script runs from top to bottom. Plain synchronous lines run straight away, so **A** and **E** print.",
+        "why": "`setTimeout` and `.then()` don't run their callbacks yet. They only schedule them for later.",
+        "lines": [
+          1,
+          10
+        ],
+        "tags": [
+          [
+            3,
+            "scheduled"
+          ],
+          [
+            8,
+            "scheduled"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "A",
+              "E"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": [
+              "D"
+            ]
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "B (timer)"
+            ]
+          }
+        ],
+        "note": "Run all the synchronous code first, top to bottom."
+      },
+      {
+        "tab": "Microtasks",
+        "title": "Then empty the microtask queue",
+        "text": "Once the stack is empty, every waiting microtask runs before anything else. Promise callbacks are microtasks, so **D** prints now.",
+        "why": "\"Drain\" means all of them: if a microtask queues another microtask, that one runs too.",
+        "lines": [
+          8
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "A",
+              "E",
+              "D"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": []
+          },
+          {
+            "label": "Macrotask queue",
+            "items": [
+              "B (timer)"
+            ]
+          }
+        ],
+        "note": "Then drain ALL waiting microtasks (Promises)."
+      },
+      {
+        "tab": "One macrotask",
+        "title": "Then run ONE macrotask",
+        "text": "Next the loop takes one macrotask: the `setTimeout` callback. It prints **B**, and its `.then()` queues a new microtask, **C**.",
+        "why": "Only one macrotask runs here, never the whole queue at once.",
+        "lines": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "tags": [
+          [
+            5,
+            "queues C"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "A",
+              "E",
+              "D",
+              "B"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": [
+              "C"
+            ]
+          },
+          {
+            "label": "Macrotask queue",
+            "items": []
+          }
+        ],
+        "note": "Then run just ONE macrotask (setTimeout, events)."
+      },
+      {
+        "tab": "Repeat",
+        "title": "Repeat: microtasks again before the next macrotask",
+        "text": "After every macrotask, the loop drains microtasks again. So **C** runs straight after B, **before the next macrotask**, not after all of them.",
+        "why": "This is the part people get wrong: a microtask queued inside a macrotask doesn't wait for the other macrotasks.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "A",
+              "E",
+              "D",
+              "B",
+              "C"
+            ]
+          },
+          {
+            "label": "Microtask queue",
+            "items": []
+          },
+          {
+            "label": "Macrotask queue",
+            "items": []
+          }
+        ],
+        "note": "Repeat: microtasks are drained after every single macrotask."
       }
     ]
   }

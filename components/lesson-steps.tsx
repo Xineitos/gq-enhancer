@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { PartNotes, PartsContext } from "@/components/concept-parts";
 import type { ConceptExtra } from "@/lib/lessons/extras";
 import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
@@ -163,6 +164,21 @@ export default function LessonSteps({
     setQuiz((q) => ({ ...q, [i]: picks }));
   };
 
+  // Bite-size parts: where each concept is (parts.length = its recap), and whether the recap was reached
+  // (the quick check opens then). Kept while moving between concepts.
+  const [partAt, setPartAt] = useState<Record<number, number>>({});
+  const [partsDone, setPartsDone] = useState<Record<number, boolean>>({});
+  const partsCtx = useMemo(
+    () => ({
+      at: (c: number) => partAt[c] ?? 0,
+      set: (c: number, n: number) => {
+        setPartAt((p) => ({ ...p, [c]: n }));
+        if (n >= (extras?.[c]?.parts?.length ?? Infinity)) setPartsDone((d) => ({ ...d, [c]: true }));
+      },
+    }),
+    [partAt, extras]
+  );
+
   // The tips for concept i: on the intro, what the lesson covers; otherwise takeaways + quick check.
   const tips = (i: number) =>
     extras?.[i] &&
@@ -171,6 +187,24 @@ export default function LessonSteps({
       <>
         <LessonOutline headings={steps.slice(1).map((s) => s.heading)} onPick={(j) => go(j + 1)} />
         <WatchOut text={extras[i].watchOut} />
+      </>
+    ) : extras[i].parts?.length ? (
+      // Parts: notes build up as the student steps through; the quick check opens after the recap.
+      <>
+        <PartNotes notes={extras[i].parts!.map((p) => p.note)} at={partAt[i] ?? 0} />
+        {partsDone[i] || Object.keys(quiz[i] ?? {}).length ? (
+          <QuickCheck extra={extras[i]} picks={quiz[i] ?? {}} onPicks={setPicks(i)} />
+        ) : (
+          <>
+            <div className="rounded-[22px] border border-line bg-panel p-6">
+              <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
+                Quick check <span className="normal-case tracking-normal font-medium">locked</span>
+              </p>
+              <p className="mt-2.5 text-[14px] leading-relaxed text-ink-muted">Go through every part and the recap to open the quick check.</p>
+            </div>
+            <WatchOut text={extras[i].watchOut} />
+          </>
+        )}
       </>
     ) : (
       <>
@@ -197,8 +231,17 @@ export default function LessonSteps({
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, [contenteditable='true'], .cm-editor, [role='dialog']")) return;
-      if (e.key === "ArrowRight") go(step + 1);
-      if (e.key === "ArrowLeft") go(step - 1);
+      // On a concept with parts, ← → move through its parts first, then on to the next concept.
+      const n = extras?.[step]?.parts?.length;
+      const at = partAt[step] ?? 0;
+      if (e.key === "ArrowRight") {
+        if (n && at < n) partsCtx.set(step, at + 1);
+        else go(step + 1);
+      }
+      if (e.key === "ArrowLeft") {
+        if (n && at > 0) partsCtx.set(step, at - 1);
+        else go(step - 1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -316,6 +359,7 @@ export default function LessonSteps({
     );
 
   return (
+    <PartsContext.Provider value={partsCtx}>
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
       {header && (
@@ -442,6 +486,7 @@ export default function LessonSteps({
         />
       )}
     </div>
+    </PartsContext.Provider>
   );
 }
 

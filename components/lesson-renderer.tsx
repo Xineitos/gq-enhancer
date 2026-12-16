@@ -7,6 +7,7 @@ import type { ConceptExtra } from "@/lib/lessons/extras";
 import { termAliases, termRegex } from "@/lib/lessons/term-match";
 import ContextTerm from "@/components/context-term";
 import LessonCodeBlock from "@/components/lesson-code";
+import ConceptParts from "@/components/concept-parts";
 
 // Lessons are stored as plain paragraphs. This renderer adds structure so they read easily:
 //   - "Why should you know this?" use cases become a numbered list
@@ -438,9 +439,44 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
   );
 }
 
+/** Part text: lesson inline formatting plus **bold**. Context terms are linked once across all parts. */
+function partInline(text: string, k: string, terms?: Terms): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/).flatMap((bit, j): ReactNode[] =>
+    bit.startsWith("**") && bit.endsWith("**") && bit.length > 4
+      ? [<strong key={`${k}-b${j}`} className="font-semibold text-ink">{formatInline(bit.slice(2, -2), `${k}-b${j}`, terms)}</strong>]
+      : formatInline(bit, `${k}-p${j}`, terms)
+  );
+}
+
+/** The code card used after the parts (recap) and on ordinary concepts. */
+function conceptCode(code: string, extra?: ConceptExtra) {
+  return extra?.walkthrough?.steps.length ? <LessonCodeBlock code={code} steps={extra.walkthrough.steps} /> : <LessonCode code={code} />;
+}
+
 /** The lesson as separate steps (heading + rendered body) for the one-section-at-a-time view. */
 export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading: string; body: ReactNode; code?: string }[] {
-  return lesson.sections.map((section, i) => ({
+  return lesson.sections.map((section, i) => {
+    const parts = extras?.[i]?.parts;
+    if (parts?.length) {
+      const terms = sectionTerms(extras?.[i]?.context);
+      return {
+        heading: section.heading,
+        code: section.code,
+        body: (
+          <ConceptParts
+            concept={i}
+            code={section.code}
+            parts={parts.map((p, j) => ({
+              ...p,
+              text: <>{partInline(p.text, `s${i}-p${j}`, terms)}</>,
+              why: p.why ? <>{partInline(p.why, `s${i}-w${j}`, terms)}</> : undefined,
+            }))}
+            codeCard={section.code ? conceptCode(section.code, extras?.[i]) : undefined}
+          />
+        ),
+      };
+    }
+    return {
     heading: section.heading,
     code: section.code,
     // Explanation, then the code underneath, both full width. Context terms are underlined in the text.
@@ -449,15 +485,12 @@ export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading:
         <SectionText content={section.content} k={`s${i}`} terms={sectionTerms(extras?.[i]?.context)} />
         {section.code && (
           <div className="min-w-0">
-            {extras?.[i]?.walkthrough?.steps.length ? (
-              // "Walk me through it" sits in the code card's header and swaps in the walkthrough there.
-              <LessonCodeBlock code={section.code} steps={extras[i].walkthrough!.steps} />
-            ) : (
-              <LessonCode code={section.code} />
-            )}
+            {/* "Walk me through it" sits in the code card's header and swaps in the walkthrough there. */}
+            {conceptCode(section.code, extras?.[i])}
           </div>
         )}
       </div>
     ),
-  }));
+    };
+  });
 }

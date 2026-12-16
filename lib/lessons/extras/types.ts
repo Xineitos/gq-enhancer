@@ -15,6 +15,28 @@ export interface ConceptExtra {
     why: string;
   }[];
   watchOut?: string;
+  /** Bite-size parts: a dense concept split into one idea per part, stepped through one at a time
+   *  (replaces the section's paragraph on the card). Each part lights up the code lines it's about and
+   *  adds its `note` to "Your notes" (notes leave again when stepping back). A recap of every note and
+   *  the runnable code follows the last part; the quick check opens after it. `text`/`why` use the
+   *  lesson formatting (`code`, **bold**, context terms are linked). */
+  parts?: {
+    /** 1–3 words for the step tab, e.g. "Microtasks" */
+    tab: string;
+    title: string;
+    /** The one idea, 1–2 short sentences. */
+    text: string;
+    /** Optional second line: why it matters / the usual mistake. */
+    why?: string;
+    /** 1-based lines of the section's `code` this part is about (lit up; the rest fade). */
+    lines?: number[];
+    /** Small labels next to lines, e.g. [3, "scheduled"]. */
+    tags?: [number, string][];
+    /** What's in play at this point, e.g. { label: "Microtask queue", items: ["D"] } (empty = nothing). */
+    state?: { label: string; items: string[] }[];
+    /** One-line takeaway added to "Your notes" and the recap. */
+    note: string;
+  }[];
   /** "Walk me through it": the concept's code block, one step at a time. Each step highlights a line
    *  (1-based, in the section's own `code`), says in plain words what happens, and shows the state at
    *  that moment (`state`: label/value pairs such as ["Call stack", "a → b"]) and the output so far. */
