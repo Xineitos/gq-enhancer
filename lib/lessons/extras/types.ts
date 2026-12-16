@@ -1,6 +1,18 @@
 export interface ConceptExtra {
   takeaways: string[];
+  /** Single tap-to-reveal check; shown only when the section has no `checks` yet. */
   check: { q: string; a: string };
+  /** Quick check: 5 multiple-choice questions, answered one at a time; every answer shows the right
+   *  option and why. Vary which option is right. `code` in backticks works in all fields. */
+  checks?: {
+    q: string;
+    /** Exactly 4 options */
+    options: [string, string, string, string];
+    /** Index (0–3) of the right option */
+    correct: 0 | 1 | 2 | 3;
+    /** Why the right answer is right (and, where useful, why the tempting wrong one isn't) */
+    why: string;
+  }[];
   watchOut?: string;
   /** "Need more context?": beginner explanations of terms the section uses but doesn't explain. */
   context?: {

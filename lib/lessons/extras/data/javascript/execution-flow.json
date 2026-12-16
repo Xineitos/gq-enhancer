@@ -9,6 +9,63 @@
       "q": "A click handler updates the screen, then runs a slow loop. When does the update appear?",
       "a": "Only after the handler finishes — the browser can't redraw while your code is still running."
     },
+    "checks": [
+      {
+        "q": "A `console.log` inside a `setTimeout` shows a value you didn't expect. What's the most likely reason?",
+        "options": [
+          "`setTimeout` copies your variables when it's created",
+          "The callback ran later, after other code had changed the value",
+          "`console.log` is slow and prints old values",
+          "Timers always run before the rest of the file"
+        ],
+        "correct": 1,
+        "why": "The callback is deferred: it runs only after the current code finishes. By then, other code may have changed the value it reads."
+      },
+      {
+        "q": "A click handler runs a long loop before updating the page. What does the user see?",
+        "options": [
+          "The update appears straight away, then the loop runs",
+          "The loop runs in the background while the page stays smooth",
+          "The page freezes until the loop ends, then the update appears",
+          "The browser skips the loop to keep the page responsive"
+        ],
+        "correct": 2,
+        "why": "JavaScript does one thing at a time. The screen can't redraw until the handler finishes, so long synchronous work freezes the page."
+      },
+      {
+        "q": "A Promise is already resolved. When does its `.then()` callback run?",
+        "options": [
+          "Immediately, in the middle of the current code",
+          "After the current synchronous code finishes",
+          "After every `setTimeout` that's waiting",
+          "Only when the page is idle"
+        ],
+        "correct": 1,
+        "why": "`.then()` callbacks always wait for the current synchronous code to finish, even if the Promise is already settled. They go in the microtask queue."
+      },
+      {
+        "q": "Which three things decide when your JavaScript code runs?",
+        "options": [
+          "The heap, the garbage collector and the compiler",
+          "The DOM, the CSS engine and the network",
+          "Threads, locks and processes",
+          "The call stack, the event loop and the task queues"
+        ],
+        "correct": 3,
+        "why": "The call stack runs code, the queues hold work waiting its turn, and the event loop moves work from the queues onto the stack."
+      },
+      {
+        "q": "Why do timing bugs feel like \"magic\" to many developers?",
+        "options": [
+          "They don't know code can be deferred to run later",
+          "Browsers run code in a random order",
+          "JavaScript reorders lines to run faster",
+          "Timers are inaccurate by several seconds"
+        ],
+        "correct": 0,
+        "why": "The order is fixed and predictable. It only looks random if you don't know that timers and Promise callbacks wait in queues until the current code is done."
+      }
+    ],
     "context": [
       {
         "term": "Synchronous code",
@@ -44,6 +101,63 @@
       "q": "`a()` calls `b()`, which calls `c()`. While `c` runs, what's on the stack?",
       "a": "`a`, `b`, `c` — each frame stays until its function returns."
     },
+    "checks": [
+      {
+        "q": "How many call stacks does JavaScript's main thread have?",
+        "options": [
+          "One per function",
+          "One",
+          "One per CPU core",
+          "As many as needed"
+        ],
+        "correct": 1,
+        "why": "JavaScript is single-threaded: one call stack, so only one function is running at any moment."
+      },
+      {
+        "q": "What happens to the call stack when a function is called?",
+        "options": [
+          "The function is added to the task queue",
+          "The bottom frame is removed",
+          "A new frame is pushed on top",
+          "Nothing until the function returns"
+        ],
+        "correct": 2,
+        "why": "Calling a function pushes a frame on top of the stack. When it returns, that frame is popped off."
+      },
+      {
+        "q": "`a()` calls `b()`, which calls `c()`. While `c` runs, what's on the stack (bottom to top)?",
+        "options": [
+          "`c` only",
+          "`c`, `b`, `a`",
+          "`a`, `c`",
+          "`a`, `b`, `c`"
+        ],
+        "correct": 3,
+        "why": "Each frame stays until its function returns. `a` is at the bottom, `c` on top because it's the one running."
+      },
+      {
+        "q": "What usually causes `RangeError: Maximum call stack size exceeded`?",
+        "options": [
+          "A function that calls itself with no stopping point",
+          "An array with too many items",
+          "Too many `setTimeout` calls",
+          "A Promise that never resolves"
+        ],
+        "correct": 0,
+        "why": "Each call adds a frame. Endless recursion keeps adding frames until the stack runs out of room — a stack overflow."
+      },
+      {
+        "q": "When can the event loop start the next queued task?",
+        "options": [
+          "Every 4 milliseconds, whatever is running",
+          "When the call stack is empty",
+          "As soon as the task is queued",
+          "When the current function is halfway done"
+        ],
+        "correct": 1,
+        "why": "The event loop waits for the stack to empty before it pushes the next task. It never interrupts running code."
+      }
+    ],
     "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow (`RangeError`).",
     "context": [
       {
@@ -80,6 +194,63 @@
       "q": "`setTimeout(log, 0)` is followed by a loop that takes 2 seconds. When does `log` run?",
       "a": "After about 2 seconds — the event loop can't start a waiting task until the stack is empty."
     },
+    "checks": [
+      {
+        "q": "`setTimeout(() => console.log(\"later\"), 0); console.log(\"now\");` — what prints first?",
+        "options": [
+          "`later`, because the delay is 0",
+          "Either one — it's random",
+          "`now`",
+          "Only `now`; the timer is skipped"
+        ],
+        "correct": 2,
+        "why": "A 0ms timer still goes in the task queue. It waits until the current synchronous code (`console.log(\"now\")`) has finished."
+      },
+      {
+        "q": "What does the event loop do?",
+        "options": [
+          "Runs several functions at the same time",
+          "Watches the stack and, when it's empty, moves the next task onto it",
+          "Repeats `for` loops faster",
+          "Sends events to the server"
+        ],
+        "correct": 1,
+        "why": "It's a coordinator: when the call stack is empty, it takes the next waiting task from a queue and runs it."
+      },
+      {
+        "q": "How many tasks does the event loop run at once?",
+        "options": [
+          "One",
+          "Two — one sync, one async",
+          "One per open tab",
+          "As many as there are timers"
+        ],
+        "correct": 0,
+        "why": "One task at a time, each to completion. The next task starts only when the stack is empty again."
+      },
+      {
+        "q": "A loop runs for 5 seconds on page load. What happens to a button click during it?",
+        "options": [
+          "It's lost",
+          "It interrupts the loop",
+          "It runs on another thread",
+          "It waits in the queue and runs after the loop"
+        ],
+        "correct": 3,
+        "why": "Long synchronous code blocks the event loop. The click is queued and handled only when the loop finishes."
+      },
+      {
+        "q": "Why does a long synchronous loop freeze the page?",
+        "options": [
+          "It uses up all the memory",
+          "The browser can't redraw or handle clicks until it finishes",
+          "It stops the network",
+          "It deletes queued timers"
+        ],
+        "correct": 1,
+        "why": "Screen updates, clicks and timers all wait their turn behind the running code, so nothing visible changes until it's done."
+      }
+    ],
     "watchOut": "A `0` delay is a minimum wait, not a promise to run straight away — it still waits for the stack to empty.",
     "context": [
       {
@@ -105,6 +276,63 @@
       "q": "Why does `\"promise 2\"` still log before `\"setTimeout\"`, though it's queued later?",
       "a": "It's a microtask, and all microtasks are run before the next macrotask starts."
     },
+    "checks": [
+      {
+        "q": "Which of these is a microtask?",
+        "options": [
+          "A `setTimeout` callback",
+          "A `setInterval` callback",
+          "A Promise `.then()` callback",
+          "A click event"
+        ],
+        "correct": 2,
+        "why": "Promise callbacks (and `queueMicrotask`) are microtasks. Timers and events are macrotasks."
+      },
+      {
+        "q": "After a macrotask finishes, which microtasks run before the next macrotask?",
+        "options": [
+          "None — microtasks wait until all macrotasks are done",
+          "Only the first one",
+          "Only ones queued before the macrotask started",
+          "All of them, until the microtask queue is empty"
+        ],
+        "correct": 3,
+        "why": "The microtask queue is drained completely after every macrotask, including microtasks queued while draining."
+      },
+      {
+        "q": "`setTimeout(f, 0)` and `Promise.resolve().then(g)` are queued in the same code. Which runs first?",
+        "options": [
+          "`f`",
+          "`g`",
+          "Whichever was written first",
+          "They run at the same time"
+        ],
+        "correct": 1,
+        "why": "`g` is a microtask and `f` is a macrotask. Microtasks are drained before the next macrotask, whatever the delay."
+      },
+      {
+        "q": "Which queue does `queueMicrotask(fn)` use?",
+        "options": [
+          "The microtask queue",
+          "The task (macrotask) queue",
+          "The call stack directly",
+          "The render queue"
+        ],
+        "correct": 0,
+        "why": "As the name says, it queues `fn` as a microtask, so it runs with Promise callbacks."
+      },
+      {
+        "q": "The code logs `start`, sets a 0ms timer that logs `timeout`, queues a `.then` that logs `promise`, then logs `end`. What's the order?",
+        "options": [
+          "start, timeout, promise, end",
+          "start, promise, end, timeout",
+          "start, end, promise, timeout",
+          "start, end, timeout, promise"
+        ],
+        "correct": 2,
+        "why": "Synchronous code first (`start`, `end`), then all microtasks (`promise`), then the next macrotask (`timeout`)."
+      }
+    ],
     "watchOut": "A chained `.then()` is only queued when the one before it finishes — but it still runs before any macrotask.",
     "context": [
       {
@@ -135,6 +363,63 @@
       "q": "In the example, why does `C` log right after `B` and not at the very end?",
       "a": "`C` is a microtask queued inside the `B` macrotask, so it runs before any later macrotask."
     },
+    "checks": [
+      {
+        "q": "What's the first step when tracing the order of output?",
+        "options": [
+          "Run every `setTimeout` callback",
+          "Run all the synchronous code",
+          "Run all Promise callbacks",
+          "Sort the logs alphabetically"
+        ],
+        "correct": 1,
+        "why": "Synchronous code always runs first, top to bottom. Queued work waits until it's finished."
+      },
+      {
+        "q": "After the synchronous code, what runs next?",
+        "options": [
+          "All pending microtasks",
+          "The next macrotask",
+          "Timers with the shortest delay",
+          "Nothing until the user clicks"
+        ],
+        "correct": 0,
+        "why": "The microtask queue is drained before the event loop picks up the next macrotask."
+      },
+      {
+        "q": "A `setTimeout` callback queues a Promise `.then()`. When does that `.then()` run?",
+        "options": [
+          "After every other timer",
+          "Before the timer callback itself",
+          "Right after that timer callback, before the next macrotask",
+          "Never — microtasks can't be queued from timers"
+        ],
+        "correct": 2,
+        "why": "Microtasks queued inside a macrotask run as soon as that macrotask ends, before the next macrotask starts."
+      },
+      {
+        "q": "Logs: `A`, a timer logging `B` (which queues a `.then` logging `C`), a `.then` logging `D`, then `E`. What's the order?",
+        "options": [
+          "A, B, C, D, E",
+          "A, E, B, C, D",
+          "A, D, E, B, C",
+          "A, E, D, B, C"
+        ],
+        "correct": 3,
+        "why": "Sync: `A`, `E`. Microtasks: `D`. Next macrotask: `B`, then its microtask `C`."
+      },
+      {
+        "q": "Which loop describes how JavaScript works through your code?",
+        "options": [
+          "Sync code → all microtasks → one macrotask → all microtasks → …",
+          "All macrotasks → all microtasks → sync code",
+          "One microtask → one macrotask, alternating",
+          "Sync code → all macrotasks → all microtasks"
+        ],
+        "correct": 0,
+        "why": "After the sync code, it repeats: drain every microtask, then take one macrotask, and so on."
+      }
+    ],
     "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",
     "context": [
       {

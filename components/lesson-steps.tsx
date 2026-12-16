@@ -396,6 +396,20 @@ function Takeaways({ extra }: { extra: ConceptExtra }) {
 /** Right panel: a one-line self-check (tap to reveal) and the common mistake to watch for. */
 function QuickCheck({ extra }: { extra: ConceptExtra }) {
   const [shown, setShown] = useState(false);
+  const watchOut = extra.watchOut && (
+    <div className="rounded-[22px] border border-warning/30 bg-warning-tint p-6">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">Watch out</p>
+      <p className="mt-2.5 text-[14px] leading-relaxed text-ink"><Inline text={extra.watchOut} /></p>
+    </div>
+  );
+  if (extra.checks?.length) {
+    return (
+      <div className="space-y-3">
+        <QuizCheck checks={extra.checks} />
+        {watchOut}
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       <div className="rounded-[22px] border border-line bg-panel p-6">
@@ -413,12 +427,156 @@ function QuickCheck({ extra }: { extra: ConceptExtra }) {
           {shown ? "Hide answer" : "Show answer"}
         </button>
       </div>
-      {extra.watchOut && (
-        <div className="rounded-[22px] border border-warning/30 bg-warning-tint p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">Watch out</p>
-          <p className="mt-2.5 text-[14px] leading-relaxed text-ink"><Inline text={extra.watchOut} /></p>
+      {watchOut}
+    </div>
+  );
+}
+
+/**
+ * Quick check with several multiple-choice questions, one at a time. Picking an option locks it in
+ * and shows the right answer and why, right or wrong; dots and Previous / Next switch questions.
+ * Answers reset when the student moves to another concept.
+ */
+function QuizCheck({ checks }: { checks: NonNullable<ConceptExtra["checks"]> }) {
+  const [at, setAt] = useState(0);
+  const [picks, setPicks] = useState<Record<number, number>>({});
+  const q = checks[at];
+  const picked = picks[at];
+  const answered = picked !== undefined;
+  const right = answered && picked === q.correct;
+  const done = Object.keys(picks).length;
+  const score = checks.filter((c, i) => picks[i] === c.correct).length;
+  const allDone = done === checks.length;
+  const letter = (i: number) => String.fromCharCode(65 + i);
+
+  const pick = (i: number) => {
+    if (answered) return;
+    setPicks((p) => ({ ...p, [at]: i }));
+  };
+
+  return (
+    <div className="rounded-[22px] border border-line bg-panel p-6">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Quick check</p>
+        <p className="text-[11px] text-ink-soft tabular-nums">
+          {at + 1} / {checks.length}
+        </p>
+      </div>
+
+      {/* One dot per question: grey until answered, then green / red. */}
+      <div className="mt-3 flex gap-1.5" role="tablist" aria-label="Quick check questions">
+        {checks.map((c, i) => {
+          const p = picks[i];
+          const tone = p === undefined ? "bg-ink/15 hover:bg-ink/30" : p === c.correct ? "bg-success" : "bg-danger";
+          return (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === at}
+              aria-label={`Question ${i + 1}${p === undefined ? "" : p === c.correct ? " (right)" : " (wrong)"}`}
+              onClick={() => setAt(i)}
+              className={`h-1.5 flex-1 rounded-full transition-all ${tone} ${i === at ? "ring-2 ring-offset-2 ring-offset-panel ring-primary/40" : ""}`}
+            />
+          );
+        })}
+      </div>
+
+      <div key={at} className="lesson-rise">
+        <p className="mt-4 text-[14px] leading-relaxed text-ink font-medium">
+          <Inline text={q.q} />
+        </p>
+
+        <div className="mt-3 grid gap-2">
+          {q.options.map((opt, i) => {
+            const isRight = i === q.correct;
+            const isPicked = i === picked;
+            let row = "border-line hover:border-primary/40 hover:bg-subtle cursor-pointer";
+            let badge = "bg-tint text-primary";
+            if (answered) {
+              if (isRight) {
+                row = "border-success/40 bg-success-tint cursor-default";
+                badge = "bg-success text-on-solid";
+              } else if (isPicked) {
+                row = "border-danger/40 bg-danger-tint cursor-default";
+                badge = "bg-danger text-on-solid";
+              } else {
+                row = "border-line opacity-55 cursor-default";
+              }
+            }
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => pick(i)}
+                disabled={answered}
+                className={`w-full flex items-start gap-2.5 rounded-control border px-3 py-2 text-left text-[13px] leading-snug text-ink transition-colors ${row}`}
+              >
+                <span className={`shrink-0 w-5 h-5 mt-px rounded-[6px] inline-flex items-center justify-center text-[11px] font-semibold ${badge}`}>
+                  {letter(i)}
+                </span>
+                <span className="min-w-0">
+                  <Inline text={opt} />
+                </span>
+              </button>
+            );
+          })}
         </div>
-      )}
+
+        {answered && (
+          <div
+            className={`mt-3 rounded-control border px-3.5 py-2.5 text-[13px] leading-relaxed text-ink lesson-rise ${
+              right ? "border-success/25 bg-success-tint" : "border-danger/25 bg-danger-tint"
+            }`}
+          >
+            <p className={`font-semibold ${right ? "text-success" : "text-danger"}`}>
+              {right ? "Right!" : `Not quite — the answer is ${letter(q.correct)}.`}
+            </p>
+            <p className="mt-1">
+              <Inline text={q.why} />
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setAt(at - 1)}
+          disabled={at === 0}
+          className="h-8 px-3 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink hover:bg-subtle disabled:opacity-0 disabled:pointer-events-none transition-colors"
+        >
+          ← Previous
+        </button>
+        {allDone && at === checks.length - 1 ? (
+          <span className="flex items-center gap-2">
+            <span className={`text-[12px] font-semibold tabular-nums ${score === checks.length ? "text-success" : "text-ink"}`}>
+              {score}/{checks.length} right
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setPicks({});
+                setAt(0);
+              }}
+              className="h-8 px-3.5 rounded-full border border-line text-[12px] font-medium text-ink hover:bg-subtle transition-colors"
+            >
+              Try again
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAt(at + 1)}
+            disabled={at === checks.length - 1}
+            className={`h-8 px-3.5 rounded-full text-[12px] font-medium transition-colors disabled:opacity-0 disabled:pointer-events-none ${
+              answered ? "bg-primary text-on-solid hover:bg-primary-hover" : "border border-line text-ink-muted hover:text-ink hover:bg-subtle"
+            }`}
+          >
+            Next →
+          </button>
+        )}
+      </div>
     </div>
   );
 }

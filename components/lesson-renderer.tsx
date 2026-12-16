@@ -121,7 +121,58 @@ function formatInline(text: string, keyPrefix: string, terms?: Terms): ReactNode
     last = start + token.length;
   }
   if (last < text.length) out.push(...linkTerms(text.slice(last), `${keyPrefix}-t${i}`, terms));
-  return out;
+  return glue(out, keyPrefix);
+}
+
+// Punctuation that belongs to the word next to it: closing marks after, opening marks before.
+const TRAILING = /^[)\]}.,;:!?…'"’”]+/;
+const LEADING = /[([{'"‘“]+$/;
+
+/**
+ * Keep punctuation on the same line as the highlighted term or code chip it touches, so a line
+ * never starts with a lone ")" or "." (or ends with a lone "(").
+ */
+function glue(nodes: ReactNode[], keyPrefix: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (typeof node === "string") {
+      out.push(node);
+      continue;
+    }
+    // Opening marks at the end of the text before it.
+    let before = "";
+    const prev = out[out.length - 1];
+    if (typeof prev === "string") {
+      const m = prev.match(LEADING);
+      if (m) {
+        before = m[0];
+        out[out.length - 1] = prev.slice(0, -before.length);
+      }
+    }
+    // Closing marks at the start of the text after it.
+    let after = "";
+    const next = nodes[i + 1];
+    if (typeof next === "string") {
+      const m = next.match(TRAILING);
+      if (m) {
+        after = m[0];
+        nodes[i + 1] = next.slice(after.length);
+      }
+    }
+    out.push(
+      before || after ? (
+        <span key={`${keyPrefix}-g${i}`} className="whitespace-nowrap">
+          {before}
+          {node}
+          {after}
+        </span>
+      ) : (
+        node
+      )
+    );
+  }
+  return out.filter((n) => n !== "");
 }
 
 /* ---------------------------------------------------------------- sentence handling ---------- */
