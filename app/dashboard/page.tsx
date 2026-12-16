@@ -16,6 +16,7 @@ import { canAccessMasterTest } from "@/lib/custom-master-paths";
 import { masterAttempts as masterAttemptsLeft, poolUsage, topicAttempts } from "@/lib/pools/remaining";
 import { TopicIcon, pathIcon } from "@/components/topic-icon";
 import DashboardResultsTile from "@/components/dashboard-results-tile";
+import { dueReviewCount } from "@/lib/lessons/progress";
 import { cookies } from "next/headers";
 
 // Student dashboard: what to do next, how far the current path is, what needs another look, and
@@ -206,6 +207,8 @@ export default async function DashboardPage() {
 
   const firstName = user.user_metadata?.full_name?.split(" ")[0] || user.email?.split("@")[0] || "there";
   const glass = "rounded-[26px] border border-line bg-panel/80 backdrop-blur";
+  // Daily review: Quick check questions due today (null before migration 023).
+  const reviewDue = await dueReviewCount();
 
   // Score history for the chart: the last 12 tests, oldest first.
   const history = [...topicResults, ...masterResults]
@@ -246,6 +249,26 @@ export default async function DashboardPage() {
 
   return (
     <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-0 space-y-6">
+      {/* Daily review nudge: only when something is due today. */}
+      {reviewDue ? (
+        <Link
+          href="/review"
+          className="flex items-center gap-4 rounded-[22px] border border-primary/25 bg-tint px-5 py-4 hover:border-primary/50 hover:bg-tint-active transition-colors"
+        >
+          <span className="w-10 h-10 shrink-0 rounded-full bg-primary text-on-solid inline-flex items-center justify-center" aria-hidden>
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold text-ink">Daily review</span>
+            <span className="block text-[13px] text-ink-muted">
+              {reviewDue} question{reviewDue === 1 ? "" : "s"} from your lessons {reviewDue === 1 ? "is" : "are"} due today. A few minutes keeps them fresh.
+            </span>
+          </span>
+          <span className="shrink-0 text-[14px] font-semibold text-primary">Start →</span>
+        </Link>
+      ) : null}
       {/* Two dashboard designs; "Switch dashboard" in the sidebar flips between them (remembered in a cookie). */}
       <div key={layout} className="dash-swap">
         {layout === "classic" ? (

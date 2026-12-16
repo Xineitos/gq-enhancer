@@ -7,6 +7,7 @@ import { scrollGap, scrollToY, scrollTop, scrollYOf } from "@/lib/scroller";
 import { ContextCode, Inline, Rich } from "@/components/rich-text";
 import { OPEN_CONTEXT_EVENT } from "@/components/context-term";
 import ChallengeModal from "@/components/challenge-modal";
+import { clearQuickCheck, saveChallengeSolve, saveQuickCheckAnswer, type LessonProgress } from "@/lib/lessons/progress";
 
 export interface LessonStep {
   heading: string;
@@ -27,8 +28,11 @@ export default function LessonSteps({
   extras,
   header,
   focus,
+  saved,
 }: {
   storageKey: string;
+  /** The student's saved progress for this lesson (migration 023); null = not available, use this visit only. */
+  saved?: LessonProgress | null;
   /** Opened from "Review this" on a wrong test answer: start on this concept, with this context term open. */
   focus?: { step: number; term?: number };
   steps: LessonStep[];
@@ -54,20 +58,22 @@ export default function LessonSteps({
   // Start on the concept a "Review this" link asked for; otherwise resume where the student left off
   // (this browser session).
   const focusStep = focus && focus.step >= 0 && focus.step < steps.length ? focus.step : null;
-  // Quick check answers per concept (concept → question → picked option). Kept for the visit (and this
-  // browser session) so the last card can say how ready the student is.
-  const [quiz, setQuiz] = useState<QuizPicks>({});
+  // Quick check answers per concept (concept → question → picked option). Saved to the student's account
+  // when progress saving is available (otherwise kept for this browser session), and used by the last card.
+  const [quiz, setQuiz] = useState<QuizPicks>(() => saved?.quiz ?? {});
 
   useEffect(() => {
     const saved = focusStep ?? Number(sessionStorage.getItem(`lesson-step:${storageKey}`));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
     if (saved > 0 && saved < total) setStep(saved);
-    try {
-      const q = JSON.parse(sessionStorage.getItem(`lesson-quiz:${storageKey}`) ?? "null");
-      if (q && typeof q === "object") setQuiz(q);
-    } catch {}
+    if (!saved) {
+      try {
+        const q = JSON.parse(sessionStorage.getItem(`lesson-quiz:${storageKey}`) ?? "null");
+        if (q && typeof q === "object") setQuiz(q);
+      } catch {}
+    }
     restored.current = true;
-  }, [storageKey, total, focusStep]);
+  }, [storageKey, total, focusStep, saved]);
 
   useEffect(() => {
     if (restored.current) sessionStorage.setItem(`lesson-step:${storageKey}`, String(step));
@@ -124,27 +130,36 @@ export default function LessonSteps({
 
   // "Challenge me": which concept's pop-up is open, and which challenges are fixed (this session).
   const [challengeFor, setChallengeFor] = useState<number | null>(null);
-  const [challengeSolved, setChallengeSolved] = useState<Record<number, number[]>>({});
+  const [challengeSolved, setChallengeSolved] = useState<Record<number, number[]>>(() => saved?.challenges ?? {});
   useEffect(() => {
+    if (saved) return; // saved progress already loaded
     try {
       const s = JSON.parse(sessionStorage.getItem(`lesson-challenge:${storageKey}`) ?? "null");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage after mount
       if (s && typeof s === "object") setChallengeSolved(s);
     } catch {}
-  }, [storageKey]);
+  }, [storageKey, saved]);
   const markSolved = useCallback(
-    (concept: number, i: number) =>
+    (concept: number, i: number) => {
+      void saveChallengeSolve(storageKey, concept, i);
       setChallengeSolved((prev) => {
         if ((prev[concept] ?? []).includes(i)) return prev;
         const next = { ...prev, [concept]: [...(prev[concept] ?? []), i] };
         sessionStorage.setItem(`lesson-challenge:${storageKey}`, JSON.stringify(next));
         return next;
-      }),
+      });
+    },
     [storageKey]
   );
   const closeChallenge = useCallback(() => setChallengeFor(null), []);
 
-  const setPicks = (i: number) => (picks: Record<number, number>) => setQuiz((q) => ({ ...q, [i]: picks }));
+  // Save each new answer (and "Try again") to the student's account; the server marks it.
+  const setPicks = (i: number) => (picks: Record<number, number>) => {
+    const before = quiz[i] ?? {};
+    if (Object.keys(picks).length === 0) void clearQuickCheck(storageKey, i);
+    else for (const [qi, p] of Object.entries(picks)) if (before[Number(qi)] !== p) void saveQuickCheckAnswer(storageKey, i, Number(qi), p);
+    setQuiz((q) => ({ ...q, [i]: picks }));
+  };
 
   // The tips for concept i: on the intro, what the lesson covers; otherwise takeaways + quick check.
   const tips = (i: number) =>

@@ -9,6 +9,7 @@ import { getLessonBySlug } from "@/lib/lessons";
 import { lessonSteps } from "@/components/lesson-renderer";
 import LessonSteps from "@/components/lesson-steps";
 import { LESSON_EXTRAS } from "@/lib/lessons/extras";
+import { getLessonProgress } from "@/lib/lessons/progress";
 import type { Subject } from "@/lib/topics/data";
 import { getSubjectMeta, SUBJECTS } from "@/lib/subjects";
 import type { PathId } from "@/lib/paths/data";
@@ -65,6 +66,8 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
 
   // Side panels (takeaways + quick check) — only lessons that have them; a trial on one lesson for now.
   const extras = LESSON_EXTRAS[`${subject}/${topicSlug}`];
+  // Quick check answers and solved challenges saved to the student's account (null before migration 023).
+  const saved = extras ? await getLessonProgress(`${subject}/${topicSlug}`) : null;
 
   return (
     <div className={`${extras ? "max-w-6xl xl:max-w-[1760px]" : "max-w-6xl"} mx-auto px-4 sm:px-6 lg:px-8 py-10`}>
@@ -76,6 +79,7 @@ export default async function TopicLessonPage({ params, searchParams }: Props) {
       {/* Lesson, one section at a time, ending in the topic test */}
       <LessonSteps
         storageKey={`${subject}/${topicSlug}`}
+        saved={saved}
         focus={reviewStep != null ? { step: reviewStep, term: reviewTerm } : undefined}
         extras={extras}
         header={
