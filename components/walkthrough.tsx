@@ -56,9 +56,12 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
         </button>
       </div>
 
-      <div className="p-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      {/* Side by side only when the walkthrough itself is wide enough; otherwise the code sits on top.
+          Long lines wrap (indented under their start) so there's never a sideways scroll. */}
+      <div className="@container">
+      <div className="p-4 grid gap-4 @4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         {/* Code, with the current line highlighted */}
-        <div className="code-theme rounded-card border border-line overflow-x-auto py-3">
+        <div className="code-theme rounded-card border border-line py-3">
           <pre className="m-0 font-mono text-[13px] leading-relaxed">
             {lines.map((html, i) => {
               const n = i + 1;
@@ -70,7 +73,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
                   style={on ? { boxShadow: "inset 3px 0 0 var(--color-primary, #2563eb)" } : undefined}
                 >
                   <span className={`select-none w-10 shrink-0 pr-3 text-right ${on ? "text-primary font-semibold" : "code-gutter"}`}>{n}</span>
-                  <span className="whitespace-pre" dangerouslySetInnerHTML={{ __html: html }} />
+                  <span className="min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: html }} />
                 </div>
               );
             })}
@@ -118,6 +121,7 @@ export default function Walkthrough({ code, steps, onClose }: { code: string; st
             </pre>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Controls */}
