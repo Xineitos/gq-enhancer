@@ -132,6 +132,82 @@
         "analogy": "A queue is like a ticket you hand in at the door — once used, it's gone. Kafka is like a library book: you read it and put a bookmark in, but the book stays on the shelf for the next person.",
         "example": "Payment reads order message #5. On a queue, #5 is now gone. In Kafka, #5 is still stored; payment's offset just moves to 6, and the reporting service can still read #5 tomorrow."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Which step?",
+        "title": "Troubleshooting asks: which step did it reach?",
+        "text": "Every troubleshooting question later in the course comes back to these steps: **which one did the message reach?**",
+        "note": "Troubleshooting always asks which step of the journey the message reached."
+      },
+      {
+        "tab": "Create and send",
+        "title": "The producer creates and sends the message",
+        "text": "1. A producer creates a message. 2. The producer sends it to a messaging destination (a queue or topic).",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Create",
+              "2. Send"
+            ]
+          }
+        ],
+        "note": "Steps 1–2: the producer creates a message and sends it to a queue or topic."
+      },
+      {
+        "tab": "Store",
+        "title": "The messaging system accepts and stores it",
+        "text": "3. The messaging system accepts and stores the message according to its configuration: **in memory**, or **on disk** if persistent.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Create",
+              "2. Send",
+              "3. Store"
+            ]
+          }
+        ],
+        "note": "Step 3: the system stores the message in memory, or on disk if persistent."
+      },
+      {
+        "tab": "Retrieve, process",
+        "title": "The consumer retrieves and processes it",
+        "text": "4. A consumer retrieves the message. 5. The consumer processes it.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Create",
+              "2. Send",
+              "3. Store",
+              "4. Retrieve",
+              "5. Process"
+            ]
+          }
+        ],
+        "note": "Steps 4–5: a consumer retrieves the message and processes it."
+      },
+      {
+        "tab": "Acknowledge",
+        "title": "Completion is recorded: queues delete, Kafka moves on",
+        "text": "6. The system records completion or acknowledgement according to its delivery model. A **queue then deletes** the message, while **Kafka keeps it** and moves that consumer's saved position (its offset) forward.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Create",
+              "2. Send",
+              "3. Store",
+              "4. Retrieve",
+              "5. Process",
+              "6. Acknowledge"
+            ]
+          }
+        ],
+        "note": "Step 6: a queue deletes the acknowledged message; Kafka keeps it and advances the offset."
+      }
     ]
   },
   {
@@ -237,6 +313,79 @@
         "term": "Expiration",
         "explain": "A time after which a message is no longer useful. After it, the broker may throw the message away rather than deliver it late.\n\nThis is for information that goes stale, like a price quote or a one-time login code.",
         "code": "const msg = { text: \"Your code is 4821\", expiresAt: Date.now() - 1000 }; // expired 1s ago\nconst deliver = (m) => Date.now() > m.expiresAt ? \"discarded (expired)\" : m.text;\nconsole.log(deliver(msg)); // discarded (expired)"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Headers vs payload",
+        "title": "Headers describe it; the payload is the business data",
+        "text": "**Headers** describe the message: who sent it, what type it is, when it expires. The **payload** is the business information being exchanged.",
+        "note": "Headers describe the message; the payload is the business data being exchanged."
+      },
+      {
+        "tab": "Message ID",
+        "title": "A unique ID lets consumers spot duplicates",
+        "text": "A message normally contains some combination of parts. First, a **message identifier**, unique to each message, so a consumer can recognise a duplicate it has already handled.",
+        "state": [
+          {
+            "label": "Parts of a message",
+            "items": [
+              "Message ID"
+            ]
+          }
+        ],
+        "note": "Each message has a unique ID so consumers can recognise duplicates."
+      },
+      {
+        "tab": "Headers and body",
+        "title": "Then the headers and the body",
+        "text": "Next come the message **headers** (or metadata) and the message **body**, also called the payload.",
+        "state": [
+          {
+            "label": "Parts of a message",
+            "items": [
+              "Message ID",
+              "Headers / metadata",
+              "Body / payload"
+            ]
+          }
+        ],
+        "note": "A message carries headers (metadata) and a body (payload)."
+      },
+      {
+        "tab": "Correlation",
+        "title": "Optional correlation links related messages",
+        "text": "Optionally, **correlation information** links related messages, such as a reply to its request.",
+        "state": [
+          {
+            "label": "Parts of a message",
+            "items": [
+              "Message ID",
+              "Headers / metadata",
+              "Body / payload",
+              "Correlation (optional)"
+            ]
+          }
+        ],
+        "note": "Optional correlation information links related messages, like a reply to its request."
+      },
+      {
+        "tab": "Timestamp, expiry",
+        "title": "Optional expiry stops stale messages being used",
+        "text": "Optionally, **timestamp and expiration** information, so a stale message (a price quote, a one-time code) is discarded instead of being acted on late.",
+        "state": [
+          {
+            "label": "Parts of a message",
+            "items": [
+              "Message ID",
+              "Headers / metadata",
+              "Body / payload",
+              "Correlation (optional)",
+              "Timestamp/expiry (optional)"
+            ]
+          }
+        ],
+        "note": "Optional timestamp and expiry let stale messages be discarded, not acted on late."
       }
     ]
   },
@@ -433,6 +582,38 @@
         "analogy": "Each email in your inbox has its own unique ID, but ten emails can all be about the same holiday booking reference.",
         "example": "Order `ORD5001` produces three messages over its life: `MSG10001` (ORDER_CREATED), `MSG10057` (ORDER_PAID) and `MSG10210` (ORDER_SHIPPED). Three message IDs, one order ID."
       }
+    ],
+    "parts": [
+      {
+        "tab": "messageId",
+        "title": "messageId identifies this one message",
+        "text": "In this example order payload, `messageId` identifies the message.",
+        "lines": [
+          2
+        ],
+        "note": "`messageId` identifies the individual message."
+      },
+      {
+        "tab": "eventType",
+        "title": "eventType says what happened",
+        "text": "`eventType` says what happened: here, `ORDER_CREATED`.",
+        "lines": [
+          3
+        ],
+        "note": "`eventType` says what happened, such as `ORDER_CREATED`."
+      },
+      {
+        "tab": "Business data",
+        "title": "The rest is the data consumers need",
+        "text": "The remaining fields (`orderId`, `customerId`, `amount`, `currency`) are the **business data** the consumers need.",
+        "lines": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "note": "The remaining fields are the business data consumers need."
+      }
     ]
   },
   {
@@ -503,6 +684,44 @@
       }
     ],
     "watchOut": "Decoupled doesn't mean free to change the format: change the message structure and every consumer can break.",
+    "parts": [
+      {
+        "tab": "Producer side",
+        "title": "The producer only knows the destination",
+        "text": "The producer only needs to know the **destination**, not who will read the message.",
+        "note": "The producer knows only the destination, not who reads the message."
+      },
+      {
+        "tab": "Consumer side",
+        "title": "The consumer knows the destination and format",
+        "text": "The consumer only needs to know the destination and the **message format**, not who sent it.",
+        "note": "The consumer knows only the destination and the message format, not the sender."
+      },
+      {
+        "tab": "Decoupling",
+        "title": "That's decoupling: change one side freely",
+        "text": "This is what **decoupling** means in practice: either side can be changed, scaled or restarted without the other changing, as long as both agree on the destination and the message structure.",
+        "note": "Decoupling: either side can change, scale or restart if destination and structure stay agreed."
+      },
+      {
+        "tab": "Shared schema",
+        "title": "Both depend on the format, so the schema matters",
+        "text": "Because both sides depend on the format, **serialization** (turning the payload into bytes, for example JSON) and a **shared schema** matter.",
+        "note": "Serialization (payload to bytes, e.g. JSON) and a shared schema keep both sides in step."
+      },
+      {
+        "tab": "Format errors",
+        "title": "An unreadable payload is a serialization error",
+        "text": "A payload the consumer can't interpret causes a **serialization error** (strictly, deserialization: it can't turn the bytes back into data). Typically the producer changed the format without telling consumers, like renaming a field or switching JSON to XML.",
+        "note": "Changing the format unannounced (renamed field, JSON to XML) causes deserialization errors."
+      },
+      {
+        "tab": "Dead-lettered",
+        "title": "Retries can't fix it, so work stops",
+        "text": "The same bytes fail on **every retry**, so the message usually ends up in a dead-letter queue, and that business work stops until the format is fixed.",
+        "note": "Format errors fail every retry, land in the dead-letter queue and stop work until fixed."
+      }
+    ],
     "examples": [
       {
         "title": "A new newsletter subscriber",

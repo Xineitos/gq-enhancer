@@ -116,6 +116,27 @@
         "explain": "Values you can line up from smallest to largest, so \"just below\" and \"just above\" make sense.\n\nNumbers, text lengths and dates are ordered. Categories like colours or countries aren't — there's no edge to test, so BVA doesn't apply.",
         "example": "Ages are ordered: 17 comes just before 18, so 17 is the value just below the boundary. Payment methods (card, PayPal, bank transfer) aren't ordered — there's nothing \"just below\" PayPal."
       }
+    ],
+    "parts": [
+      {
+        "tab": "At the edges",
+        "title": "Test at and right around each edge",
+        "text": "**Boundary value analysis (BVA)** tests the values at the edges of each equivalence partition, and the values immediately around them.",
+        "why": "Defects concentrate at the edges, where a `>` should have been `>=`.",
+        "note": "BVA tests values at and immediately around each partition's edges."
+      },
+      {
+        "tab": "Builds on EP",
+        "title": "First find the partitions, then their edges",
+        "text": "BVA builds on equivalence partitioning. First find the partitions, then test their **boundaries**.",
+        "note": "BVA builds on EP: find the partitions first, then test their boundaries."
+      },
+      {
+        "tab": "Ordered data",
+        "title": "It only works on ordered data",
+        "text": "BVA applies to data that has an order: **numbers, lengths, dates and counts**.",
+        "note": "BVA applies to ordered data: numbers, lengths, dates, counts."
+      }
     ]
   },
   {
@@ -325,6 +346,87 @@
         "explain": "If the lower check is wrongly written as \"equal to 18\" instead of \"18 or more\", the lower-boundary tests 17 and 18 still give the right answers by luck.\n\nAt that boundary, only 19 — the neighbour just *inside* it — shows the bug. Two-value BVA never tests 19; three-value BVA does. (Two-value may still stumble on it elsewhere, e.g. at 65, but not where it was made.)",
         "code": "def is_adult(age):\n    return age == 18      # bug: should be age >= 18\n\nprint(is_adult(17))  # False — correct, so 2-value BVA misses it\nprint(is_adult(18))  # True  — correct\nprint(is_adult(19))  # False — wrong! 3-value BVA catches it"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Two-value",
+        "title": "Two-value: each boundary and its outside neighbour",
+        "text": "For the valid range 18–65, **two-value (2-point) BVA** tests each boundary and its nearest neighbour in the adjacent partition: 17, 18, 65 and 66.",
+        "lines": [
+          1,
+          2
+        ],
+        "state": [
+          {
+            "label": "Test values",
+            "items": [
+              "17",
+              "18",
+              "65",
+              "66"
+            ]
+          },
+          {
+            "label": "Tests",
+            "items": [
+              "4"
+            ]
+          }
+        ],
+        "note": "Two-value BVA: each boundary plus its outside neighbour (17, 18, 65, 66)."
+      },
+      {
+        "tab": "Three-value",
+        "title": "Three-value adds the neighbour inside",
+        "text": "**Three-value (3-point) BVA** tests each boundary plus the values just below and just above it: 17, 18, 19 and 64, 65, 66. It's the more thorough of the two.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Test values",
+            "items": [
+              "17",
+              "18",
+              "19",
+              "64",
+              "65",
+              "66"
+            ]
+          },
+          {
+            "label": "Tests",
+            "items": [
+              "6"
+            ]
+          }
+        ],
+        "note": "Three-value BVA tests just below, on and just above each boundary."
+      },
+      {
+        "tab": "The == bug",
+        "title": "Only 19 catches == written instead of >=",
+        "text": "Say the lower check is written as `age == 18`. The tests 17 and 18 still give the right answers. Only **19** shows that valid ages are wrongly rejected.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            2,
+            "misses it at 18"
+          ]
+        ],
+        "note": "Three-value BVA catches == instead of >= right at the boundary."
+      },
+      {
+        "tab": "Elsewhere",
+        "title": "Two-value may trip over it, but not there",
+        "text": "Two-value BVA may still hit the bug somewhere else, for example at 65, but **not where it was made**.",
+        "lines": [
+          2
+        ],
+        "note": "Two-value BVA may only notice the bug away from where it was made."
+      }
     ]
   },
   {
@@ -395,6 +497,32 @@
       }
     ],
     "watchOut": "Using ±1 on a money field ($99 and $101) skips the real edge values $99.99 and $100.01.",
+    "parts": [
+      {
+        "tab": "Precision",
+        "title": "The neighbour depends on precision",
+        "text": "The \"nearest neighbour\" of a boundary depends on the field's **precision**. For integers, it's ±1.",
+        "note": "The nearest neighbour depends on the field's precision; integers use ±1."
+      },
+      {
+        "tab": "Money, text",
+        "title": "Money steps by a cent, strings by a character",
+        "text": "Money with cents steps by ±0.01 ($49.99, $50.00). For strings, step the **length** by ±1 character.",
+        "note": "Money uses ±0.01; string lengths use ±1 character."
+      },
+      {
+        "tab": "Dates",
+        "title": "Dates step by a day",
+        "text": "Dates step by ±1 day. Watch the **month and year ends**, where the next day changes more than the day number.",
+        "note": "Dates use ±1 day; watch month and year ends."
+      },
+      {
+        "tab": "Ask",
+        "title": "Ask what precision the field stores",
+        "text": "Always ask what precision the field **actually stores**, not what it looks like on screen.",
+        "note": "Always ask what precision the field actually stores."
+      }
+    ],
     "examples": [
       {
         "title": "Counting change at the till",
@@ -517,6 +645,59 @@
         "explain": "The two techniques work as a team:\n\n1. **EP** finds the groups and picks one middle value from each.\n2. **BVA** adds the values right at the edges between groups.\n\nTogether they give a small set of tests that covers both the normal cases and the risky edges.",
         "example": "Username, 3–15 characters:\n- BVA lengths: 2 (reject), 3 (accept), 15 (accept), 16 (reject).\n- EP extras: 8 characters (a normal valid name), empty (invalid).\n\nSix tests in total."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Boundaries",
+        "title": "A 3–15 character username: four lengths",
+        "text": "A username must be 3–15 characters. Two-value BVA gives four lengths to test: 2, 3, 15 and 16.",
+        "state": [
+          {
+            "label": "Test lengths",
+            "items": [
+              "2 (invalid)",
+              "3 (valid)",
+              "15 (valid)",
+              "16 (invalid)"
+            ]
+          }
+        ],
+        "note": "Username 3–15 characters: two-value BVA tests lengths 2, 3, 15, 16."
+      },
+      {
+        "tab": "Add EP",
+        "title": "Add EP representatives for a compact set",
+        "text": "Add one **EP representative** per partition, for example length 8 (valid) and empty (invalid). Now you have a compact, high-yield set.",
+        "state": [
+          {
+            "label": "Test lengths",
+            "items": [
+              "2 (invalid)",
+              "3 (valid)",
+              "15 (valid)",
+              "16 (invalid)",
+              "8 (valid)",
+              "empty (invalid)"
+            ]
+          }
+        ],
+        "note": "Add EP representatives (like 8 and empty) for a compact, high-yield set."
+      },
+      {
+        "tab": "One threshold",
+        "title": "A single threshold has one edge",
+        "text": "For a single threshold such as \"free shipping at $50 or more\", the boundaries are **$49.99** and **$50.00**.",
+        "state": [
+          {
+            "label": "Shipping test values",
+            "items": [
+              "$49.99 (pays shipping)",
+              "$50.00 (free)"
+            ]
+          }
+        ],
+        "note": "A single '$50 or more' threshold gives boundaries $49.99 and $50.00."
+      }
     ]
   },
   {
@@ -616,6 +797,26 @@
         "term": "Decision table",
         "explain": "A table listing every combination of several conditions and what the system should do for each.\n\nBVA tests one value at a time. When the outcome depends on several things together (\"member *and* order over £50 *and* weekday\"), a decision table makes sure no combination is missed.",
         "example": "Discount depends on two yes/no questions: member? order over £50? That's 4 combinations — yes/yes, yes/no, no/yes, no/no — and the table says which discount each one gets."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Order needed",
+        "title": "BVA needs values with an order",
+        "text": "BVA only makes sense when values **have an order**. A colour or a country has no \"just above\".",
+        "note": "BVA only works when values have an order."
+      },
+      {
+        "tab": "Combinations",
+        "title": "Combinations need decision tables",
+        "text": "BVA doesn't cover **combinations of conditions**. When business rules depend on several inputs together, use decision tables.",
+        "note": "For rules that combine several inputs, use decision tables, not BVA."
+      },
+      {
+        "tab": "Hidden limits",
+        "title": "Look for hidden boundaries",
+        "text": "Boundaries can be hidden, like an internal **255-character database column**. Ask about storage and API limits, not just the UI rule.",
+        "note": "Ask about storage and API limits too, like a 255-character column."
       }
     ]
   }

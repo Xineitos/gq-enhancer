@@ -96,6 +96,50 @@
       }
     ],
     "watchOut": "Adding a constructor with arguments removes Java's free empty one — keep an explicit no-argument constructor, or loading fails at runtime.",
+    "parts": [
+      {
+        "tab": "@Entity",
+        "title": "An entity is a class mapped to a table",
+        "text": "An **entity** is a class mapped to a table. `@Entity` marks it; here `@Table` maps `Customer` to the `customers` table.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "An entity is a class mapped to a table, marked @Entity."
+      },
+      {
+        "tab": "@Id",
+        "title": "@Id marks the key; @GeneratedValue fills it",
+        "text": "`@Id` marks the primary key, and `@GeneratedValue` lets the database generate it.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "@Id marks the primary key; @GeneratedValue lets the database generate it."
+      },
+      {
+        "tab": "@Column",
+        "title": "@Column customises a column",
+        "text": "`@Column` customises a column: `name` can't be null. Relationships use `@OneToMany`, `@ManyToOne` and similar annotations.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "@Column customises a column; @OneToMany, @ManyToOne and friends map relationships."
+      },
+      {
+        "tab": "No-arg constructor",
+        "title": "JPA needs a no-argument constructor",
+        "text": "JPA needs a no-argument constructor (it may be `protected`). When it loads a row it creates an empty object, then fills in the fields, so without one loading fails at runtime.",
+        "lines": [
+          14,
+          15
+        ],
+        "note": "JPA needs a no-arg constructor (protected is fine), or loading fails at runtime."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -452,6 +496,43 @@
         "explain": "`Optional` is a small box that either holds a value or is empty. It's how a method says \"there might be no result\" without returning `null`.\n\nYou must check or unpack it deliberately — which makes it hard to forget the \"not found\" case.",
         "code": "Optional<Customer> found = repo.findById(99L);\nfound.isPresent();                            // false if no row 99\nfound.map(Customer::getName).orElse(\"none\");  // \"none\"\nfound.orElseThrow();                          // NoSuchElementException if empty"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Extend it",
+        "title": "Extend JpaRepository and Spring writes the code",
+        "text": "Extend `JpaRepository<EntityType, IdType>` and Spring generates an implementation at runtime. You don't annotate or implement it.",
+        "lines": [
+          1
+        ],
+        "note": "Extend JpaRepository<Entity, Id> and Spring generates the implementation at runtime."
+      },
+      {
+        "tab": "Auto bean",
+        "title": "Spring Boot makes it a bean for you",
+        "text": "Spring Boot finds every interface that extends a Spring Data repository and creates a bean for it, ready to inject.",
+        "note": "Spring Boot creates a bean for every Spring Data repository interface, ready to inject."
+      },
+      {
+        "tab": "Built-in methods",
+        "title": "save, findById, count and more come free",
+        "text": "You get `save`, `saveAll`, `findById` (returns `Optional`), `findAll`, `count`, `existsById` and `deleteById`.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "Built in: save, saveAll, findById (Optional), findAll, count, existsById, deleteById."
+      },
+      {
+        "tab": "Paging",
+        "title": "Paging and sorting are built in too",
+        "text": "Paging and sorting are supported as well: this asks for the first page of 20 customers, sorted by name.",
+        "lines": [
+          7
+        ],
+        "note": "JpaRepository supports paging and sorting, e.g. PageRequest.of(0, 20, Sort.by(...))."
+      }
     ]
   },
   {
@@ -522,6 +603,51 @@
       }
     ],
     "watchOut": "A typo like `findByCitty` compiles fine — the app only fails when it starts. That's annoying, but better than failing when a user first runs that search.",
+    "parts": [
+      {
+        "tab": "Prefix",
+        "title": "The method name's prefix sets the query type",
+        "text": "Spring parses the method name to build the query. It starts with `findBy`, `countBy`, `existsBy` or `deleteBy`.",
+        "lines": [
+          2,
+          6,
+          7
+        ],
+        "note": "Derived queries start with findBy, countBy, existsBy or deleteBy."
+      },
+      {
+        "tab": "And / Or",
+        "title": "Property names joined with And or Or",
+        "text": "Then come property names joined with `And` or `Or`. `findByCityAndActiveTrue` finds customers in a city who are active.",
+        "lines": [
+          3
+        ],
+        "note": "Join property names with And or Or."
+      },
+      {
+        "tab": "Keywords",
+        "title": "Keywords add conditions, sorting and limits",
+        "text": "Keywords include `GreaterThan`, `Between`, `Like`, `Containing`, `In`, `IsNull`, `True`/`False`, `OrderBy...Asc`/`Desc` and `Top`/`First`.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "tags": [
+          [
+            5,
+            "newest customer"
+          ]
+        ],
+        "note": "Keywords: GreaterThan, Between, Like, Containing, In, IsNull, True/False, OrderBy, Top/First."
+      },
+      {
+        "tab": "Checked at boot",
+        "title": "Unknown property names fail at startup",
+        "text": "A property name that doesn't exist on the entity fails at startup. Annoying, but a typo is caught when the app boots, not when a user first hits that query.",
+        "note": "Unknown property names in derived queries fail at startup, catching typos early."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -753,6 +879,58 @@
       }
     ],
     "watchOut": "An `UPDATE` or `DELETE` `@Query` without `@Modifying` fails — Spring assumes every query only reads.",
+    "parts": [
+      {
+        "tab": "JPQL",
+        "title": "@Query is JPQL: entities and fields",
+        "text": "When a name would get too long, write the query with `@Query`. By default it's **JPQL**, which queries entity classes and their fields, not table and column names.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "@Query uses JPQL by default: entity and field names, not tables and columns."
+      },
+      {
+        "tab": "Native SQL",
+        "title": "nativeQuery = true for raw SQL",
+        "text": "Set `nativeQuery = true` for raw SQL, which uses the real table name, `customers`.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "Set nativeQuery = true to write raw SQL."
+      },
+      {
+        "tab": "Parameters",
+        "title": ":name and @Param bind values safely",
+        "text": "Bind parameters with `:name` and `@Param`. The value is sent separately from the query text, so user input can't change the query: no SQL injection.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Bind values with :name and @Param; they're sent separately, preventing SQL injection."
+      },
+      {
+        "tab": "@Modifying",
+        "title": "Writes need @Modifying",
+        "text": "Update or delete queries need `@Modifying`. Without it Spring runs the query as a read, and it fails.",
+        "lines": [
+          7,
+          9,
+          10
+        ],
+        "note": "UPDATE and DELETE @Query methods need @Modifying."
+      },
+      {
+        "tab": "Transaction",
+        "title": "Writes also need a transaction",
+        "text": "They also need a transaction: without one, JPA refuses to run a write and throws.",
+        "lines": [
+          8
+        ],
+        "note": "Write queries need a transaction, or JPA throws."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -990,6 +1168,48 @@
       }
     ],
     "watchOut": "N+1 is invisible in a test with 3 rows and painful in production with 10,000 — each extra query is another round trip to the database.",
+    "parts": [
+      {
+        "tab": "N+1",
+        "title": "Lazy relations can trigger N+1 queries",
+        "text": "Load 100 orders, then touch each order's lazy customer, and you trigger **101 queries**. Each is a separate round trip, so the page gets slower as the list grows.",
+        "note": "N+1: touching a lazy relation per row runs one extra query per row."
+      },
+      {
+        "tab": "JOIN FETCH",
+        "title": "Fix N+1 with JOIN FETCH or @EntityGraph",
+        "text": "Fix it with a `JOIN FETCH` query or `@EntityGraph`, which load the orders and their customers in one query.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Fix N+1 with a JOIN FETCH query or @EntityGraph."
+      },
+      {
+        "tab": "Lazy after close",
+        "title": "Lazy loading after the transaction throws",
+        "text": "Accessing a lazy relationship after the transaction (and its persistence context) has closed throws `LazyInitializationException`: the session that would run the extra query is gone.",
+        "note": "Lazy access after the transaction closes throws LazyInitializationException."
+      },
+      {
+        "tab": "open-in-view",
+        "title": "open-in-view hides it, but only in web requests",
+        "text": "Spring Boot's `spring.jpa.open-in-view=true` default keeps it open until a web request ends. That hides the error in controllers, but not in scheduled jobs or async code.",
+        "note": "open-in-view hides lazy-loading errors in controllers, not in scheduled or async code."
+      },
+      {
+        "tab": "Optional",
+        "title": "findById returns Optional; get() can throw",
+        "text": "`findById` returns `Optional`, so calling `get()` on an empty result throws `NoSuchElementException`.",
+        "note": "get() on an empty findById result throws NoSuchElementException."
+      },
+      {
+        "tab": "Table names",
+        "title": "No table names in JPQL",
+        "text": "JPQL uses entity and field names, so writing table names in a non-native `@Query` fails.",
+        "note": "Table names in a non-native @Query fail; JPQL uses entity names."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

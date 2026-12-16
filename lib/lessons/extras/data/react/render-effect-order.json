@@ -130,6 +130,55 @@
       }
     ],
     "watchOut": "Never count on a render running exactly once. Anything that must happen once belongs in an effect.",
+    "parts": [
+      {
+        "tab": "Calls components",
+        "title": "Rendering means calling your components",
+        "text": "During the **render phase**, React calls your component functions to compute what the UI should look like. The returned JSX describes the DOM.",
+        "lines": [
+          1,
+          4,
+          7
+        ],
+        "note": "In the render phase, React calls components to compute the UI."
+      },
+      {
+        "tab": "Pure",
+        "title": "The render phase must be pure",
+        "text": "Rendering must be **pure**: no side effects, no DOM mutations. Work out the UI and return it, nothing more.",
+        "lines": [
+          2
+        ],
+        "note": "Rendering must be pure: no side effects, no DOM mutations."
+      },
+      {
+        "tab": "Many renders",
+        "title": "React may render a component more than once",
+        "text": "React may call a component function **multiple times**. Strict Mode does it deliberately to surface impure renders.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Printed (Strict Mode)",
+            "items": [
+              "render phase",
+              "render phase"
+            ]
+          }
+        ],
+        "note": "React may call components several times; Strict Mode does it on purpose."
+      },
+      {
+        "tab": "Side effects",
+        "title": "So side effects in the body happen twice",
+        "text": "A side effect in the body, like **sending an analytics event** or **pushing to a shared array**, would then happen twice.",
+        "lines": [
+          2
+        ],
+        "note": "Side effects in the component body may run twice."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -400,6 +449,77 @@
       }
     ],
     "watchOut": "Mount effects don't run top-down. A child's effect fires before its parent's, so the parent's effect can't prepare things for the child.",
+    "parts": [
+      {
+        "tab": "Commit",
+        "title": "After rendering, React commits to the DOM",
+        "text": "After rendering, React applies the changes to the DOM. This is the **commit phase**.",
+        "lines": [
+          6
+        ],
+        "note": "After rendering, React commits the changes to the DOM."
+      },
+      {
+        "tab": "Effects run",
+        "title": "useEffect runs after the DOM is updated",
+        "text": "After the DOM is updated, `useEffect` callbacks run: **usually after the browser has painted**. When a click or keypress caused the update, React may run them just before painting.",
+        "lines": [
+          2,
+          10
+        ],
+        "note": "useEffect runs after the DOM updates, usually after the browser paints."
+      },
+      {
+        "tab": "Child first",
+        "title": "On mount, child effects run before parent effects",
+        "text": "On mount, the **child's effect runs before the parent's**, so \"child effect\" prints first.",
+        "lines": [
+          3,
+          11
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "child effect",
+              "parent effect"
+            ]
+          }
+        ],
+        "note": "On mount, child effects run before parent effects."
+      },
+      {
+        "tab": "Cleanup first",
+        "title": "Cleanups run before the next effect",
+        "text": "An effect's cleanup runs **before the next effect fires**, so the old one is undone before the new one starts.",
+        "lines": [
+          4,
+          12
+        ],
+        "note": "Each cleanup runs before the next effect fires."
+      },
+      {
+        "tab": "Unmount",
+        "title": "On unmount the order flips",
+        "text": "When the whole tree unmounts, the order flips: **the parent's cleanup runs first**, then the child's.",
+        "lines": [
+          4,
+          12
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "child effect",
+              "parent effect",
+              "parent cleanup",
+              "child cleanup"
+            ]
+          }
+        ],
+        "note": "On unmount, the parent's cleanup runs first, then the child's."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -918,6 +1038,71 @@
         "analogy": "Each shift worker signs out with their own name before the next worker signs in. The sign-out (cleanup) always carries the outgoing worker's name, not the new one's.",
         "code": "function renderCounter(n) {\n  const effect = () => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n); // remembers THIS render's n\n  };\n  return effect;\n}\n\nconst cleanup0 = renderCounter(0)(); // effect: 0\n// click → render with n = 1: old cleanup first, then the new effect\ncleanup0();                          // cleanup: 0\nrenderCounter(1)();                  // effect: 1"
       }
+    ],
+    "parts": [
+      {
+        "tab": "First mount",
+        "title": "First mount: render, update, effect",
+        "text": "The GQ tests tracing this sequence. On the first mount: the component **renders**, React **updates the DOM**, then the effect runs. There is **no previous cleanup**.",
+        "lines": [
+          2,
+          4,
+          5,
+          9
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "effect: 0"
+            ]
+          }
+        ],
+        "note": "On the first mount there's no previous cleanup: render, DOM update, effect."
+      },
+      {
+        "tab": "Update",
+        "title": "Each update: render, DOM, old cleanup, new effect",
+        "text": "On a click: (1) render, (2) update the DOM, (3) the **previous cleanup** runs, (4) the **new effect** runs. The cleanup logs 0, the `n` from its own render.",
+        "lines": [
+          5,
+          6,
+          9
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "effect: 0",
+              "cleanup: 0",
+              "effect: 1"
+            ]
+          }
+        ],
+        "note": "Order: render, DOM update, previous cleanup, then new effect."
+      },
+      {
+        "tab": "Repeat",
+        "title": "Every change repeats the cycle",
+        "text": "The second click repeats it: cleanup with 1, then the effect with 2.",
+        "lines": [
+          5,
+          6
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "effect: 0",
+              "cleanup: 0",
+              "effect: 1",
+              "cleanup: 1",
+              "effect: 2"
+            ]
+          }
+        ],
+        "note": "Each cleanup sees the value from its own render."
+      }
     ]
   },
   {
@@ -1029,6 +1214,58 @@
       }
     ],
     "watchOut": "Slow work in `useLayoutEffect` holds up the whole screen update. Keep it to quick measurements and small adjustments.",
+    "parts": [
+      {
+        "tab": "Same API",
+        "title": "useLayoutEffect runs before the browser paints",
+        "text": "`useLayoutEffect` has the **exact same API** as `useEffect`, but fires synchronously after React updates the DOM and **before the browser paints** the screen.",
+        "lines": [
+          16,
+          24,
+          25
+        ],
+        "note": "useLayoutEffect works like useEffect but runs before the browser paints."
+      },
+      {
+        "tab": "The flicker",
+        "title": "With useEffect, an adjustment can flicker",
+        "text": "To measure the DOM and adjust the UI, `useEffect` may let the browser **paint the intermediate state first**: the tooltip shows at top 0, then jumps.",
+        "lines": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Measuring and adjusting in useEffect can paint the old state first: flicker."
+      },
+      {
+        "tab": "No flicker",
+        "title": "useLayoutEffect adjusts before anything shows",
+        "text": "With `useLayoutEffect`, the DOM is **measured and updated before the browser paints**, so the user only ever sees the right position.",
+        "lines": [
+          16,
+          17,
+          18,
+          19
+        ],
+        "note": "Use useLayoutEffect to measure and adjust the DOM without a flicker."
+      },
+      {
+        "tab": "Rule of thumb",
+        "title": "Start with useEffect; switch only for a flicker",
+        "text": "Always start with `useEffect`. Switch to `useLayoutEffect` only if you **observe a flicker** because the browser painted before your adjustment ran.",
+        "note": "Start with useEffect; switch only when you see a flicker."
+      },
+      {
+        "tab": "Blocks paint",
+        "title": "It blocks painting until it finishes",
+        "text": "`useLayoutEffect` **blocks the browser from painting** until it finishes, so heavy work inside it can delay the visual update.",
+        "lines": [
+          16
+        ],
+        "note": "useLayoutEffect blocks painting, so heavy work in it delays the screen."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

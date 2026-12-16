@@ -91,6 +91,32 @@
       }
     ],
     "watchOut": "Choosing at-most-once to avoid duplicates just swaps one problem for another: messages that are quietly lost.",
+    "parts": [
+      {
+        "tab": "Three models",
+        "title": "There are three delivery models",
+        "text": "There are **three delivery models**: at-most-once, at-least-once and exactly-once. Each has its own main concern.",
+        "note": "Three delivery models: at-most-once, at-least-once and exactly-once, each with its own risk."
+      },
+      {
+        "tab": "At-most-once",
+        "title": "At-most-once: acknowledged first, so it can be lost",
+        "text": "**At-most-once**: a message is delivered zero or one time. It happens when the message is acknowledged (and removed) **before** it is processed: if the consumer crashes part-way, the message is gone. Main concern: possible message loss.",
+        "note": "At-most-once acknowledges before processing, so a crash can lose the message."
+      },
+      {
+        "tab": "At-least-once",
+        "title": "At-least-once: acknowledged after, so duplicates",
+        "text": "**At-least-once**: a message may be delivered more than once. The consumer acknowledges only **after** processing: if it crashes after the work but before acknowledging, the broker delivers it again. Main concern: duplicate processing.",
+        "note": "At-least-once acknowledges after processing, so a crash can cause duplicates."
+      },
+      {
+        "tab": "Exactly-once",
+        "title": "Exactly-once works only within defined limits",
+        "text": "**Exactly-once**: processing is protected against duplicate effects within defined guarantees. Kafka transactions cover reading and writing Kafka records, but not an email sent or a card charged along the way. Main concern: it needs correct configuration and application design.",
+        "note": "Exactly-once covers defined scopes only (e.g. Kafka records) and needs careful configuration and design."
+      }
+    ],
     "examples": [
       {
         "title": "Glancing at a scoreboard",
@@ -229,6 +255,32 @@
         "explain": "**Durable** means it survives a restart — stored in a database table, not just in the program's memory.\n\nThis matters because duplicates usually arrive **right after** a consumer restarts. An in-memory list is wiped at exactly that moment.\n\nBest of all, save the ID in the same database transaction as the business change, so you never record one without the other.",
         "example": "The payment consumer inserts `M1` into a `processed_messages` table and the charge into `payments` in one transaction. It crashes and restarts; `M1` is redelivered; the table still says `M1` is done, so it's skipped."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Not the same",
+        "title": "Exactly-once delivery isn't exactly-once business",
+        "text": "Exactly-once **delivery** and exactly-once **business processing** are not automatically the same thing.",
+        "note": "Exactly-once delivery doesn't automatically mean exactly-once business processing."
+      },
+      {
+        "tab": "Use idempotency",
+        "title": "Guard against duplicates that cost money",
+        "text": "Use **idempotency controls** wherever duplicate processing could cause financial or business problems, such as charging a card twice or shipping two parcels.",
+        "note": "Add idempotency controls wherever duplicates could charge twice or ship twice."
+      },
+      {
+        "tab": "Idempotent",
+        "title": "Same result however many times it runs",
+        "text": "An **idempotent consumer** produces the same result whether it processes a message once or several times, for example by recording each processed `messageId` or `orderId` and ignoring repeats.",
+        "note": "An idempotent consumer records processed IDs and ignores repeats."
+      },
+      {
+        "tab": "Durable record",
+        "title": "Keep the processed-IDs record durable",
+        "text": "That record must be **durable**: a database table, ideally updated in the same transaction as the business change. A list kept only in memory is lost when the consumer restarts, which is exactly when redeliveries happen.",
+        "note": "Store processed IDs durably, ideally in the same transaction as the business change."
+      }
     ]
   },
   {
@@ -335,6 +387,32 @@
         "explain": "Persistence protects against a restart, not against losing the disk itself.\n\n- A **backup** is a saved copy you can restore from later.\n- A **replica** is a live copy kept on another server, ready to take over at once.\n\nWithout one of them, a dead disk means lost messages.",
         "example": "A broker's only disk fails. With no replica, the 2,000 persistent messages on it are gone. With a replica on a second server, that server takes over and nothing is lost."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Persistent",
+        "title": "Persistent messages are written to disk",
+        "text": "**Persistent** messaging lets messages survive certain system or application interruptions: the broker writes them to **disk**, so they are still there after the broker or its server restarts.",
+        "note": "Persistent messages are written to disk and survive a broker or server restart."
+      },
+      {
+        "tab": "Non-persistent",
+        "title": "Non-persistent: faster, but lost on restart",
+        "text": "**Non-persistent** messages are held in memory, which is faster, but they are lost if the broker restarts.",
+        "note": "Non-persistent messages live in memory: faster, but lost if the broker restarts."
+      },
+      {
+        "tab": "Example",
+        "title": "A payment waits while its processor is offline",
+        "text": "A payment application sends a transaction message while the processing application is offline. The messaging system can retain it, according to its **persistence and retention configuration**, so it can be processed later.",
+        "note": "Persistence lets a message wait for an offline consumer, within retention settings."
+      },
+      {
+        "tab": "Limits",
+        "title": "Persistence doesn't protect against everything",
+        "text": "Persistence is **not a guarantee against everything**: losing the disk itself, with no backup or replica, still loses messages, and expiry or retention settings can still remove them.",
+        "note": "A lost disk without backup or replica, or expiry/retention, can still remove persistent messages."
+      }
     ]
   },
   {
@@ -405,6 +483,58 @@
       }
     ],
     "watchOut": "Don't assume \"sent first, processed first\" — check what ordering your technology actually promises.",
+    "parts": [
+      {
+        "tab": "Definition",
+        "title": "Ordering is the sequence messages are handled in",
+        "text": "**Message ordering** determines the sequence in which messages are delivered or processed. Different technologies provide different ordering guarantees.",
+        "note": "Ordering guarantees differ between messaging technologies."
+      },
+      {
+        "tab": "Kafka",
+        "title": "Kafka orders within a partition only",
+        "text": "Kafka ordering is guaranteed **within a partition**, not across a multi-partition topic, because each partition is a separate log that consumers read at their own speed.",
+        "note": "Kafka guarantees order within a partition, not across a multi-partition topic."
+      },
+      {
+        "tab": "Single queue",
+        "title": "Even one queue can be processed out of order",
+        "text": "Even a **single queue** can be processed out of order when several consumers compete for it, or a failed message is retried after later ones.",
+        "note": "Competing consumers or retries can process even one queue out of order."
+      },
+      {
+        "tab": "The sequence",
+        "title": "A business process that needs its order",
+        "text": "Consider this business sequence: 1. Customer creates an order. 2. Customer pays for it. 3. Warehouse receives it. 4. Warehouse dispatches it.",
+        "state": [
+          {
+            "label": "Required order",
+            "items": [
+              "1. Order created",
+              "2. Payment",
+              "3. Warehouse receives",
+              "4. Dispatch"
+            ]
+          }
+        ],
+        "note": "Order processing needs: create, pay, warehouse receives, dispatch, in that sequence."
+      },
+      {
+        "tab": "Out of order",
+        "title": "Payment before the order breaks the process",
+        "text": "If the payment event is processed **before** the order is created, the payment service looks up an order that doesn't exist yet and rejects or errors on the payment.",
+        "state": [
+          {
+            "label": "Processed order",
+            "items": [
+              "Payment (no order yet!)",
+              "Order created"
+            ]
+          }
+        ],
+        "note": "Processing a payment before its order exists makes the payment fail."
+      }
+    ],
     "examples": [
       {
         "title": "Same customer, same counter",
@@ -533,6 +663,32 @@
         "analogy": "The queue at a shop after one till has been closed for ten minutes. When it reopens there's a line, but it shortens as long as customers are served faster than new ones arrive.",
         "example": "Orders arrive at 10 a minute. Inventory is down for 10 minutes, so 100 order messages build up. When it comes back and handles 50 a minute, it clears the backlog in about 2.5 minutes, because 10 new orders still arrive each minute."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Scenario",
+        "title": "100 orders while inventory is down 10 minutes",
+        "text": "Scenario: a shopping application generates **100 orders**, and the inventory service is unavailable for **10 minutes**.",
+        "note": "Scenario: 100 orders arrive while inventory is down for 10 minutes."
+      },
+      {
+        "tab": "Goal",
+        "title": "It tests four ideas from the lesson",
+        "text": "The goal is to understand **decoupling, persistence, asynchronous processing and retry** mechanisms.",
+        "note": "The exercise practises decoupling, persistence, async processing and retries."
+      },
+      {
+        "tab": "During outage",
+        "title": "Synchronous, a queue, and where to store",
+        "text": "Work out your answers: 1. What happens with synchronous communication? 2. How could a messaging queue improve reliability? 3. Where should messages be stored?",
+        "note": "Ask: what does sync do, how does a queue help, where are messages stored?"
+      },
+      {
+        "tab": "After outage",
+        "title": "Recovery and repeated failures",
+        "text": "4. What happens when the inventory service becomes available? 5. What happens if an order message **fails repeatedly**?",
+        "note": "Ask: what happens on recovery, and to a message that keeps failing?"
+      }
     ]
   },
   {
@@ -627,6 +783,60 @@
         "term": "Poison message",
         "explain": "A message that fails **every** time it's processed — usually because its data is bad, such as a missing customer ID.\n\nRetrying can't fix bad data, so endless retries just waste effort and can block the messages behind it. That's why it's moved to a dead-letter queue after a few tries.",
         "code": "const MAX_RETRIES = 3;\nconst dlq = [];\nconst process = (m) => { throw new Error(\"bad customer id\"); };\n\nconst msg = { id: \"ORD9\", attempts: 0 };\nwhile (msg.attempts < MAX_RETRIES) {\n  try { process(msg); break; } catch { msg.attempts++; }\n}\nif (msg.attempts === MAX_RETRIES) dlq.push(msg);\nconsole.log(dlq); // [ { id: 'ORD9', attempts: 3 } ]"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Synchronous",
+        "title": "Synchronous: orders fail or wait 10 minutes",
+        "text": "With synchronous calls, orders **fail or wait** for 10 minutes, because each one blocks on an inventory reply that never comes.",
+        "note": "Synchronous calls make orders fail or wait the whole outage."
+      },
+      {
+        "tab": "With a queue",
+        "title": "With a queue, orders are stored and keep coming",
+        "text": "With a queue, the 100 order messages are stored **persistently** on the queue (or topic), and the order application keeps working.",
+        "state": [
+          {
+            "label": "Waiting on the queue",
+            "items": [
+              "100 orders"
+            ]
+          }
+        ],
+        "note": "With a queue, orders are stored persistently and the order app keeps working."
+      },
+      {
+        "tab": "Backlog",
+        "title": "Inventory returns and works through the backlog",
+        "text": "When inventory comes back, it **works through the backlog**.",
+        "state": [
+          {
+            "label": "Waiting on the queue",
+            "items": [
+              "Backlog shrinking"
+            ]
+          }
+        ],
+        "note": "When the consumer returns, it works through the backlog."
+      },
+      {
+        "tab": "Keeps failing",
+        "title": "Limited retries, then the dead-letter queue",
+        "text": "A message that keeps failing is retried a **limited number of times**, then moved to a **dead-letter queue** for investigation, so it doesn't hold up the rest of the backlog.",
+        "state": [
+          {
+            "label": "Waiting on the queue",
+            "items": []
+          },
+          {
+            "label": "Dead-letter queue",
+            "items": [
+              "Failing order"
+            ]
+          }
+        ],
+        "note": "Retry a failing message a few times, then dead-letter it so the backlog keeps moving."
       }
     ]
   }

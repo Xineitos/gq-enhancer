@@ -102,6 +102,60 @@
       }
     ],
     "watchOut": "Calling `start()` twice on one `Thread` throws `IllegalThreadStateException` — create a new `Thread` instead.",
+    "parts": [
+      {
+        "tab": "Runnable",
+        "title": "A thread runs a Runnable",
+        "text": "A thread runs a `Runnable`: a task with no return value. Pass a Runnable or lambda to `new Thread(...)`.",
+        "lines": [
+          1
+        ],
+        "note": "A thread runs a Runnable, a task with no return value."
+      },
+      {
+        "tab": "start()",
+        "title": "start() runs the task on a new thread",
+        "text": "`start()` runs the task **on a new thread**, so the worker prints its own thread's name, not \"main\".",
+        "lines": [
+          2
+        ],
+        "note": "start() runs the task on a new thread."
+      },
+      {
+        "tab": "join()",
+        "title": "join() waits for the thread to finish",
+        "text": "`join()` makes the current thread wait until the other one finishes.",
+        "lines": [
+          3
+        ],
+        "note": "join() makes the current thread wait for another to finish."
+      },
+      {
+        "tab": "run() trap",
+        "title": "run() doesn't create a thread",
+        "text": "Calling `run()` directly runs the task on the **current** thread. No new thread is created, so nothing runs concurrently.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Calling run() directly runs on the current thread; no new thread is created."
+      },
+      {
+        "tab": "Once only",
+        "title": "A thread can be started only once",
+        "text": "A thread can be started only once. Calling `t.start()` again would fail, because `t` has already run.",
+        "tags": [
+          [
+            7,
+            "already started"
+          ]
+        ],
+        "lines": [
+          2
+        ],
+        "note": "A Thread can be started only once."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -340,6 +394,59 @@
       }
     ],
     "watchOut": "Both threads must use the same lock — synchronizing on two different objects protects nothing.",
+    "parts": [
+      {
+        "tab": "Three steps",
+        "title": "count++ is really three steps",
+        "text": "`count++` looks like one step but is really three: read, add, write.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "count++ is three steps: read, add, write."
+      },
+      {
+        "tab": "Lost updates",
+        "title": "Two threads at once lose updates",
+        "text": "If two threads do it at the same time, both can read the same value and updates get lost. 2 × 10,000 calls to `unsafeIncrement()` often end below 20,000.",
+        "lines": [
+          4,
+          5
+        ],
+        "tags": [
+          [
+            4,
+            "race condition"
+          ]
+        ],
+        "note": "Two threads running count++ together can lose updates: a race condition."
+      },
+      {
+        "tab": "synchronized",
+        "title": "synchronized lets one thread in at a time",
+        "text": "`synchronized` ensures only one thread at a time runs a block or method guarded by the same lock (monitor). With `increment()` the total is always 20,000.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "synchronized lets only one thread at a time run code guarded by the same lock."
+      },
+      {
+        "tab": "Which lock",
+        "title": "Instance methods lock this; static ones the Class",
+        "text": "A `synchronized` instance method locks on `this`. A `synchronized` static method locks on the `Class` object.",
+        "lines": [
+          8
+        ],
+        "note": "synchronized instance methods lock on this; static ones lock on the Class object."
+      },
+      {
+        "tab": "Visibility",
+        "title": "synchronized also makes changes visible",
+        "text": "Synchronisation also guarantees **visibility**: changes made inside the block are seen by the next thread that takes the same lock.",
+        "note": "synchronized also guarantees visibility to the next thread taking the same lock."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -584,6 +691,55 @@
       }
     ],
     "watchOut": "`volatile` suits one thread setting a flag that others read — not values several threads update.",
+    "parts": [
+      {
+        "tab": "Visibility",
+        "title": "volatile makes every read see the latest write",
+        "text": "`volatile` guarantees visibility: every read sees the latest write from any thread.",
+        "lines": [
+          2
+        ],
+        "note": "volatile guarantees every read sees the latest write from any thread."
+      },
+      {
+        "tab": "Stop flag",
+        "title": "volatile is ideal for a stop flag",
+        "text": "It's ideal for a simple flag like a stop signal. Without `volatile`, the worker may keep reading its cached `running = true` and never stop.",
+        "lines": [
+          2,
+          4,
+          5,
+          10
+        ],
+        "note": "Use volatile for a simple flag like a stop signal."
+      },
+      {
+        "tab": "Not atomic",
+        "title": "volatile doesn't make count++ atomic",
+        "text": "`volatile` does **not** make compound actions like `count++` atomic: two threads can still both read 5 and both write 6.",
+        "note": "volatile doesn't make count++ atomic."
+      },
+      {
+        "tab": "Atomics",
+        "title": "Atomic classes do safe counting without locks",
+        "text": "For counters, use `AtomicInteger` or `AtomicLong`, which do read-modify-write operations atomically without locks. Adding 1, then 5, gives 6.",
+        "lines": [
+          16,
+          17,
+          18,
+          19
+        ],
+        "state": [
+          {
+            "label": "hits",
+            "items": [
+              "6"
+            ]
+          }
+        ],
+        "note": "Use AtomicInteger/AtomicLong for counters: atomic read-modify-write without locks."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -824,6 +980,64 @@
       }
     ],
     "watchOut": "Calling `get()` straight after each `submit()` makes tasks run one by one — submit them all first, then collect results.",
+    "parts": [
+      {
+        "tab": "Raw threads",
+        "title": "A thread per task is expensive",
+        "text": "Each raw `Thread` is a real operating-system thread with its own memory (typically about 1 MB of stack), so thousands of them slow the server or run it out of memory.",
+        "note": "Raw threads are OS threads (about 1 MB stack each), so one per task is expensive."
+      },
+      {
+        "tab": "Pool",
+        "title": "An ExecutorService reuses a pool of threads",
+        "text": "An `ExecutorService` manages a pool of **reusable** threads, here four.",
+        "lines": [
+          1
+        ],
+        "note": "An ExecutorService manages a pool of reusable threads."
+      },
+      {
+        "tab": "submit, Future",
+        "title": "submit a task, get back a Future",
+        "text": "Submit a `Runnable` or a `Callable` (which returns a value and can throw checked exceptions) and get back a `Future`. `f.get()` blocks until the result, 42, is ready.",
+        "lines": [
+          3,
+          4,
+          5,
+          8
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "42"
+            ]
+          }
+        ],
+        "note": "submit() a Runnable or Callable to get a Future; future.get() blocks for the result."
+      },
+      {
+        "tab": "shutdown()",
+        "title": "Always shut the executor down",
+        "text": "Always shut the executor down, or its threads keep the JVM alive and the program never exits.",
+        "lines": [
+          9
+        ],
+        "note": "Always shut down an executor, or its threads keep the JVM alive."
+      },
+      {
+        "tab": "try-with-res",
+        "title": "Java 19: try-with-resources shuts it for you",
+        "text": "Since Java 19 you can write `try (ExecutorService pool = ...) { ... }`: when the block ends, the pool is shut down and its tasks are waited for automatically.",
+        "note": "Since Java 19, try-with-resources shuts the pool down and waits for its tasks."
+      },
+      {
+        "tab": "Virtual threads",
+        "title": "Java 21 virtual threads are cheap",
+        "text": "Java 21 added **virtual threads** (`Executors.newVirtualThreadPerTaskExecutor()`): lightweight threads managed by the JVM, cheap enough to create one per task.",
+        "note": "Java 21 virtual threads are JVM-managed and cheap enough for one per task."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1229,6 +1443,64 @@
         "analogy": "Ordering a pizza online: you place the order and get on with your evening. When it's baked, the next step (delivery) starts automatically — you never stood in the kitchen waiting.",
         "code": "CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> \"data\");\nCompletableFuture<Integer> len = f.thenApply(String::length); // runs once f is ready\nSystem.out.println(\"not waiting yet\");\nSystem.out.println(len.join()); // 4"
       }
+    ],
+    "parts": [
+      {
+        "tab": "ReentrantLock",
+        "title": "ReentrantLock gives more control",
+        "text": "`ReentrantLock` gives more control than `synchronized`, such as `tryLock` with a timeout, and fairness.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "ReentrantLock adds tryLock with a timeout and fairness over synchronized."
+      },
+      {
+        "tab": "finally unlock",
+        "title": "Always unlock in a finally block",
+        "text": "You must unlock in a `finally` block. If an exception skips the unlock, the lock stays held and every other thread waits for it forever.",
+        "lines": [
+          3,
+          5,
+          6
+        ],
+        "note": "Always unlock a ReentrantLock in finally, or other threads may wait forever."
+      },
+      {
+        "tab": "ConcurrentHashMap",
+        "title": "ConcurrentHashMap doesn't lock the whole map",
+        "text": "`ConcurrentHashMap` allows safe concurrent reads and writes without locking the whole map. `merge` is atomic per key.",
+        "lines": [
+          9,
+          10
+        ],
+        "note": "ConcurrentHashMap allows safe concurrent access without locking the whole map."
+      },
+      {
+        "tab": "CopyOnWrite",
+        "title": "CopyOnWriteArrayList: cheap reads, costly writes",
+        "text": "`CopyOnWriteArrayList` suits lists read far more than written, because every write copies the whole underlying array.",
+        "note": "CopyOnWriteArrayList suits read-heavy lists: every write copies the array."
+      },
+      {
+        "tab": "CompletableFuture",
+        "title": "CompletableFuture chains async steps",
+        "text": "`CompletableFuture` chains asynchronous steps without blocking: `supplyAsync` gets \"Ana\", `thenApply` turns it into \"Hi Ana\". `allOf` waits for several tasks.",
+        "lines": [
+          12,
+          13,
+          14
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Hi Ana"
+            ]
+          }
+        ],
+        "note": "CompletableFuture chains async steps without blocking; allOf waits for several."
+      }
     ]
   },
   {
@@ -1299,6 +1571,45 @@
       }
     ],
     "watchOut": "A plain `HashMap` shared between threads can be corrupted — use `ConcurrentHashMap` instead.",
+    "parts": [
+      {
+        "tab": "Deadlock",
+        "title": "Two threads each hold what the other needs",
+        "text": "A **deadlock** happens when two threads each hold a lock the other needs. Thread 1 holds A and wants B; Thread 2 holds B and wants A, so both wait forever.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Deadlock: two threads each hold a lock the other needs, and wait forever."
+      },
+      {
+        "tab": "Lock order",
+        "title": "Fix it by locking in the same order",
+        "text": "The usual fix is to always acquire locks **in the same order**: both threads lock `accountA` first, then `accountB`.",
+        "lines": [
+          8
+        ],
+        "note": "Prevent deadlock by always taking locks in the same order."
+      },
+      {
+        "tab": "synchronizedMap",
+        "title": "synchronizedMap still needs locking to iterate",
+        "text": "`Collections.synchronizedMap` still needs manual locking while iterating, or another thread's `put()` mid-loop throws `ConcurrentModificationException`.",
+        "note": "Lock a synchronizedMap manually while iterating over it."
+      },
+      {
+        "tab": "Plain HashMap",
+        "title": "A shared plain HashMap gets corrupted",
+        "text": "A plain `HashMap` used from many threads can be corrupted, so entries silently go missing.",
+        "note": "A plain HashMap shared between threads can silently lose entries."
+      },
+      {
+        "tab": "sleep vs wait",
+        "title": "sleep keeps the lock; wait releases it",
+        "text": "`Thread.sleep` does not release locks, so others stay blocked for the whole sleep. `wait()` does, and must be called inside `synchronized` or it throws `IllegalMonitorStateException`.",
+        "note": "sleep keeps its locks; wait() releases them and must be called inside synchronized."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

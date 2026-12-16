@@ -160,6 +160,32 @@
         "explain": "A component's **subtree** is that component plus everything rendered inside it, all the way down — children, grandchildren and so on.\n\nEvery component in a Provider's subtree can read the Provider's value, however deep it sits.",
         "code": "function Button() { return <button>Deep button</button>; }\nfunction Toolbar() { return <div><Button /></div>; }\nfunction Page() { return <main><Toolbar /></main>; }\n\nfunction App() {\n  return <Page />;\n}\n// Page's subtree: Page → Toolbar → Button"
       }
+    ],
+    "parts": [
+      {
+        "tab": "The problem",
+        "title": "A value set at the top is needed deep down",
+        "text": "Imagine the user's theme preference is set at the top level of your app, but a `Button` **five levels deep** needs it.",
+        "note": "Shared values often live at the top but are needed deep in the tree."
+      },
+      {
+        "tab": "Prop drilling",
+        "title": "Without context, every layer passes it down",
+        "text": "Without context, you pass `theme` through **every component in between**, even the ones that don't use it themselves. This is called **prop drilling**.",
+        "note": "Prop drilling: passing a prop through components that don't use it."
+      },
+      {
+        "tab": "Why it hurts",
+        "title": "Prop drilling makes code harder to maintain",
+        "text": "Every middle component must accept and pass on a prop it doesn't use, so **adding or renaming** a value means editing every layer.",
+        "note": "With prop drilling, adding or renaming a value means editing every layer."
+      },
+      {
+        "tab": "Broadcast",
+        "title": "Context broadcasts a value to the subtree",
+        "text": "Context is like a **TV broadcast**: the Provider broadcasts a value, and any component in its subtree can tune in, no matter how deep. No intermediate components pass anything.",
+        "note": "Context broadcasts a value; any component below can tune in directly."
+      }
     ]
   },
   {
@@ -268,6 +294,46 @@
       }
     ],
     "watchOut": "The default is only a backup for components outside every Provider. It never sets or starts the Provider's value.",
+    "parts": [
+      {
+        "tab": "createContext",
+        "title": "createContext(defaultValue) makes a context",
+        "text": "`createContext(\"light\")` creates a new context, with \"light\" as its **default value**.",
+        "lines": [
+          1
+        ],
+        "note": "createContext(defaultValue) creates a context."
+      },
+      {
+        "tab": "Fallback",
+        "title": "The default is used only with no Provider above",
+        "text": "The default is used **only** when a component reads the context without a matching Provider anywhere above it. `App` has no Provider, so `Child` gets \"light\".",
+        "lines": [
+          4,
+          5,
+          9,
+          10
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "light"
+            ]
+          }
+        ],
+        "note": "The default is used only when no matching Provider is above the reader."
+      },
+      {
+        "tab": "Not initial",
+        "title": "It is NOT the Provider's initial value",
+        "text": "The default is **purely a fallback** for consumers outside any Provider. It isn't the Provider's initial value.",
+        "lines": [
+          1
+        ],
+        "note": "The default is a fallback, not the Provider's initial value."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -743,6 +809,49 @@
         "explain": "`useContext(SomeContext)` is the hook a component uses to read a context.\n\nIt returns the `value` of the nearest Provider above the component, and subscribes the component to it: whenever that value changes, the component re-renders with the new one.",
         "code": "function Toolbar() {\n  const theme = useContext(ThemeContext); // \"dark\"\n  return <div className={theme}>Toolbar</div>;\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Provider",
+        "title": "A Provider supplies a value to everything below",
+        "text": "Wrap part of the tree in a **Provider** to supply a value to all consumers below it. `Toolbar` and `Sidebar` both sit inside.",
+        "lines": [
+          4,
+          7,
+          8,
+          9,
+          10
+        ],
+        "note": "A Provider supplies its value to every consumer below it."
+      },
+      {
+        "tab": "useContext",
+        "title": "Read it anywhere below with useContext",
+        "text": "Any component in the subtree reads the value with `useContext`, **no prop drilling** needed. `Toolbar` gets \"dark\", from the Provider, not the default.",
+        "lines": [
+          15,
+          16
+        ],
+        "note": "Any component in the subtree reads the value with useContext."
+      },
+      {
+        "tab": "Re-renders",
+        "title": "A new value re-renders every consumer",
+        "text": "When the Provider's `value` changes, **all consumers re-render**, even ones wrapped in `React.memo`.",
+        "lines": [
+          7
+        ],
+        "note": "When the Provider's value changes, all consumers re-render, even memoised ones."
+      },
+      {
+        "tab": "React 19",
+        "title": "In React 19, .Provider is optional",
+        "text": "In React 19 you can also write `<ThemeContext value={theme}>` without `.Provider`.",
+        "lines": [
+          7
+        ],
+        "note": "React 19 lets you write <ThemeContext value={...}> without .Provider."
+      }
     ]
   },
   {
@@ -852,6 +961,41 @@
       }
     ],
     "watchOut": "Same contents isn't the same value: `{ user }` built twice gives two different objects, so every reader re-renders.",
+    "parts": [
+      {
+        "tab": "New object",
+        "title": "An inline object is new on every render",
+        "text": "Write the Provider's `value` as an inline object or array literal and a **brand-new reference** is created on every render of `App`.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "An inline object or array as value is a new reference every render."
+      },
+      {
+        "tab": "By reference",
+        "title": "React compares context values by reference",
+        "text": "React compares context values **by reference**, so every consumer sees a 'changed' value and re-renders, even if the data inside is identical.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "Context values are compared by reference, so all consumers re-render.",
+        "why": "This is one of the most common performance mistakes with Context."
+      },
+      {
+        "tab": "useMemo",
+        "title": "Fix: memoise the value with useMemo",
+        "text": "Wrap the value in `useMemo` so the reference **changes only when the data does**. `setUser` is stable (useState guarantees it), so only `user` changes it.",
+        "lines": [
+          18,
+          19,
+          22,
+          26
+        ],
+        "note": "Memoise the value with useMemo so its reference changes only with the data."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1392,6 +1536,41 @@
         "explain": "When a component reads a context, React looks **upward** from that component and stops at the first matching Provider it finds.\n\n- Inside an inner Provider → you get the inner value.\n- Inside only the outer one → you get the outer value.\n- No Provider at all → you get the `createContext` default.\n\nThis lets one section of the app override a value just for itself.",
         "analogy": "Rules at work: the company says \"dress code: smart\", but your team's room has a sign saying \"casual Fridays\". Inside that room, the closest rule (the team's) is the one that applies.",
         "code": "const LangContext = createContext(\"en\");\n\nfunction Label() {\n  return <p>{useContext(LangContext)}</p>;\n}\n\n<LangContext.Provider value=\"de\">\n  <Label />                         {/* de */}\n  <LangContext.Provider value=\"fr\">\n    <Label />                       {/* fr — nearest wins */}\n  </LangContext.Provider>\n</LangContext.Provider>"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Replaces default",
+        "title": "The Provider's value replaces the default",
+        "text": "Inside a Provider, its value **completely replaces** the default for all consumers. Everything under `value=\"fr\"` gets \"fr\", not \"en\".",
+        "lines": [
+          1,
+          5,
+          6,
+          7
+        ],
+        "note": "A Provider's value completely replaces the default in its subtree."
+      },
+      {
+        "tab": "Nearest wins",
+        "title": "With nested Providers, the nearest wins",
+        "text": "Nested Providers override outer ones: the **nearest Provider wins**. `Component` gets \"fr\" from the inner one.",
+        "lines": [
+          13,
+          14,
+          15
+        ],
+        "note": "Nested Providers override outer ones: the nearest Provider wins."
+      },
+      {
+        "tab": "GQ point",
+        "title": "Key point: the Provider beats the default",
+        "text": "This is a key GQ point: the Provider's value takes **full precedence** over the `createContext` default.",
+        "lines": [
+          1,
+          5
+        ],
+        "note": "The Provider's value always takes precedence over the createContext default."
       }
     ]
   }

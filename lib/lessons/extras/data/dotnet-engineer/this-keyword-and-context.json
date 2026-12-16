@@ -307,6 +307,77 @@
         "explain": "Calling a function or class with `new` does three things:\n\n1. creates a fresh, empty object,\n2. runs the function with `this` set to that new object,\n3. gives the new object back.",
         "code": "function Product(name) {\n  this.name = name; // this = the new object\n}\nconst p = new Product(\"Pen\");\nconsole.log(p.name); // Pen"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Call time",
+        "title": "this is decided when the function is called",
+        "text": "For regular functions, `this` is set **at call time**, by how the function is called, not where it's written. The same `count` gives different results below.",
+        "lines": [
+          4
+        ],
+        "note": "For regular functions, this is decided at call time by how it's called."
+      },
+      {
+        "tab": "Method call",
+        "title": "obj.method(): this is obj",
+        "text": "Called as a **method**, `cart.count()`, so `this` is `cart` and it returns 3.",
+        "lines": [
+          7
+        ],
+        "tags": [
+          [
+            4,
+            "this = cart"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "3"
+            ]
+          }
+        ],
+        "note": "Method call obj.method(): this is obj."
+      },
+      {
+        "tab": "Plain call",
+        "title": "fn(): undefined in strict mode",
+        "text": "A **plain call** `fn()` gives `this` = `undefined` in strict mode (modules and classes), or the global object in sloppy mode. So `fn()` throws a TypeError here.",
+        "lines": [
+          9,
+          10
+        ],
+        "tags": [
+          [
+            1,
+            "strict mode"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "3",
+              "TypeError"
+            ]
+          }
+        ],
+        "note": "Plain call fn(): this is undefined in strict mode, the global object in sloppy mode."
+      },
+      {
+        "tab": "new, call, bind",
+        "title": "new and explicit calls set this too",
+        "text": "A **constructor call** `new Fn()` sets `this` to the new object. An **explicit call**, `fn.call(obj)`, `fn.apply(obj)` or `fn.bind(obj)`, sets `this` to `obj`.",
+        "note": "new Fn(): this is the new object; call, apply, bind: this is the given obj."
+      },
+      {
+        "tab": "Precedence",
+        "title": "When rules clash, new wins",
+        "text": "If more than one rule applies: `new` beats `bind`, which beats `call`/`apply`, which beats a method call.",
+        "note": "Precedence: new, then bind, then call/apply, then method call."
+      }
     ]
   },
   {
@@ -412,6 +483,89 @@
       }
     ],
     "watchOut": "`bind` doesn't run anything — `fn.bind(obj)` on its own does nothing until you call the function it gives back.",
+    "parts": [
+      {
+        "tab": "call",
+        "title": "call runs it now, arguments one by one",
+        "text": "`call(thisArg, a, b)` invokes the function **immediately** with `this` set and the arguments listed one by one.",
+        "lines": [
+          6
+        ],
+        "tags": [
+          [
+            2,
+            "this.name = Ana"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "\"Hi, Ana!\""
+            ]
+          }
+        ],
+        "note": "call(thisArg, a, b) runs the function now with this set, arguments listed."
+      },
+      {
+        "tab": "apply",
+        "title": "apply runs it now, arguments as an array",
+        "text": "`apply(thisArg, [a, b])` does the same, but takes the arguments as an **array**.",
+        "lines": [
+          7
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "\"Hi, Ana!\"",
+              "\"Hello, Ana.\""
+            ]
+          }
+        ],
+        "note": "apply(thisArg, [a, b]) is the same as call, with arguments in an array."
+      },
+      {
+        "tab": "bind",
+        "title": "bind returns a new, bound function",
+        "text": "`bind(thisArg)` doesn't call the function. It **returns a new function** with `this` fixed, which you call later.",
+        "lines": [
+          9,
+          10
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "\"Hi, Ana!\"",
+              "\"Hello, Ana.\"",
+              "\"Hey, Ana?\""
+            ]
+          }
+        ],
+        "note": "bind(thisArg) returns a new function with this fixed; it doesn't call it."
+      },
+      {
+        "tab": "Permanent",
+        "title": "A bound function can't be rebound",
+        "text": "The binding is **permanent**: even `call` with Ben can't change it, so it still says Ana.",
+        "lines": [
+          11
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "\"Hi, Ana!\"",
+              "\"Hello, Ana.\"",
+              "\"Hey, Ana?\"",
+              "\"Yo, Ana!\""
+            ]
+          }
+        ],
+        "note": "A bound function's this can't be changed later, even with call."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -878,6 +1032,41 @@
         "explain": "Built-in timers that take a callback:\n\n- `setTimeout(fn, 1000)` runs `fn` once, after 1000 milliseconds (1 second).\n- `setInterval(fn, 1000)` runs `fn` again and again, every second.\n\nThe timer calls your function on its own, as a plain call — so a normal function inside loses the object's `this`.",
         "code": "const timer = {\n  label: \"tick\",\n  start() {\n    setTimeout(() => console.log(this.label), 10); // arrow keeps timer\n  },\n};\ntimer.start(); // tick (after 10 ms)"
       }
+    ],
+    "parts": [
+      {
+        "tab": "No own this",
+        "title": "Arrows use the this around them",
+        "text": "Arrow functions don't have their own `this`. They use the `this` of the scope where they're **defined**, so inside `startArrow` it is `timer`.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "tags": [
+          [
+            5,
+            "not timer: bug"
+          ]
+        ],
+        "note": "Arrow functions have no own this; they use the surrounding scope's this."
+      },
+      {
+        "tab": "Can't change",
+        "title": "call, apply and bind can't change it",
+        "text": "Because the arrow's `this` comes from where it was written, `call`, `apply` or `bind` **can't change it**.",
+        "note": "call, apply and bind can't change an arrow function's this."
+      },
+      {
+        "tab": "Good and bad",
+        "title": "Great for callbacks, poor for object methods",
+        "text": "Perfect for **callbacks inside methods** (`setTimeout`, array methods, promises). A poor choice for **object methods** that need `this`: `counter.get` doesn't see `counter`.",
+        "lines": [
+          9,
+          17
+        ],
+        "note": "Use arrows for callbacks inside methods, not for object methods needing this."
+      }
     ]
   },
   {
@@ -1214,6 +1403,57 @@
         "explain": "`event.currentTarget` is the element whose listener is running right now.\n\nIn a normal-function listener it's the same as `this`. In an arrow-function listener (where `this` isn't the element), it's the reliable way to get the element.",
         "example": "A listener sits on a list's `<ul>`, and the user clicks one `<li>` inside it.\n\n- `event.target` is the `<li>` that was clicked.\n- `event.currentTarget` (and `this`) is the `<ul>` that has the listener."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Lost this",
+        "title": "Passing a class method as a callback loses this",
+        "text": "Class methods are regular functions, so passing one as a callback (`onclick`, `addEventListener`, `setTimeout`) **loses `this`**. Here `this` becomes the button, not `c`.",
+        "lines": [
+          7,
+          13
+        ],
+        "note": "Passing a class method as a callback loses its this."
+      },
+      {
+        "tab": "Bind",
+        "title": "Fix 1: bind in the constructor",
+        "text": "Bind the method once in the **constructor** and pass the bound copy.",
+        "lines": [
+          5,
+          14
+        ],
+        "note": "Fix 1: bind the method in the constructor."
+      },
+      {
+        "tab": "Arrow field",
+        "title": "Fix 2: an arrow function class field",
+        "text": "An **arrow function class field** takes `this` from the instance, so it's safe to pass.",
+        "lines": [
+          9,
+          15
+        ],
+        "note": "Fix 2: define the method as an arrow function class field."
+      },
+      {
+        "tab": "Wrap",
+        "title": "Fix 3: wrap the call in an arrow",
+        "text": "Pass `() => c.pay()`: the method is still called **on `c`**, so `this` is right.",
+        "lines": [
+          16
+        ],
+        "note": "Fix 3: wrap the call in an arrow, like () => c.pay()."
+      },
+      {
+        "tab": "DOM listener",
+        "title": "In a regular-function listener, this is the element",
+        "text": "In a DOM event listener written as a regular function, `this` is the **element the listener is attached to** (`event.currentTarget`), so this logs `true` on click.",
+        "lines": [
+          18,
+          19
+        ],
+        "note": "In a regular-function DOM listener, this is the element (event.currentTarget)."
+      }
     ]
   },
   {
@@ -1319,6 +1559,46 @@
       }
     ],
     "watchOut": "At the top level of an ES module file, `this` is `undefined`, not the global object.",
+    "parts": [
+      {
+        "tab": "Detached",
+        "title": "Copying a method out detaches it",
+        "text": "**Destructuring** or assigning a method to a variable detaches it from its object, so `count()` has no `cart` and errors.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Destructuring or assigning a method to a variable detaches it from its object."
+      },
+      {
+        "tab": "Arrow methods",
+        "title": "Arrow methods don't get the object",
+        "text": "Arrow functions used as object methods or **prototype methods** don't get the object as `this`.",
+        "note": "Arrow functions as object or prototype methods don't get the object as this."
+      },
+      {
+        "tab": "Nested",
+        "title": "Nested regular functions get their own this",
+        "text": "A regular function **nested** inside a method gets its own `this`: `undefined` in strict mode, not `user`.",
+        "lines": [
+          8,
+          9
+        ],
+        "tags": [
+          [
+            7,
+            "this = user here"
+          ]
+        ],
+        "note": "A nested regular function inside a method gets its own this, not the method's."
+      },
+      {
+        "tab": "bind in loops",
+        "title": "bind in render or a loop makes new functions",
+        "text": "Calling `bind` in render or a loop makes a **new function every time**. `removeEventListener` can't find the handler, and React sees a changed prop and re-renders.",
+        "note": "bind in render or a loop creates a new function each time, breaking equality checks."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

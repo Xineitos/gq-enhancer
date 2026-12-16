@@ -136,6 +136,78 @@
       }
     ],
     "watchOut": "Reading or writing refs while the component renders. On the first render the element doesn't exist yet — use effects and event handlers.",
+    "parts": [
+      {
+        "tab": "The current box",
+        "title": "useRef returns a box that lasts as long as the component",
+        "text": "`useRef(initial)` returns a `{ current }` object that **lives as long as the component**. Here it starts as `{ current: null }`.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "inputRef.current",
+            "items": [
+              "null"
+            ]
+          }
+        ],
+        "note": "useRef returns a { current } object that lasts as long as the component."
+      },
+      {
+        "tab": "Attach to DOM",
+        "title": "ref={myRef} gets you the DOM node",
+        "text": "Attach it with `ref={inputRef}` and React sets `current` to the DOM node **after mounting**, and back to `null` on unmount.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "inputRef.current",
+            "items": [
+              "<input> node"
+            ]
+          }
+        ],
+        "note": "React sets ref.current to the DOM node after mount, and null on unmount."
+      },
+      {
+        "tab": "Use the node",
+        "title": "Use the node in event handlers",
+        "text": "In the click handler the input exists, so `inputRef.current.focus()` focuses it. Handlers and effects are where refs are read and written.",
+        "lines": [
+          6
+        ],
+        "tags": [
+          [
+            5,
+            "attached"
+          ]
+        ],
+        "note": "Read and write refs in event handlers and effects."
+      },
+      {
+        "tab": "Mutable values",
+        "title": "A ref can also hold any mutable value",
+        "text": "A ref can store anything that changes, like a timer id or the previous prop, **without causing re-renders**.",
+        "note": "A ref can hold any mutable value, like a timer id, without re-rendering."
+      },
+      {
+        "tab": "Not in render",
+        "title": "Why not during rendering",
+        "text": "During the first render the DOM node doesn't exist yet (`current` is still `null`), and React may render a component **more than once** before showing it.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            2,
+            "null at first"
+          ]
+        ],
+        "note": "During render, current may still be null, and React may render more than once."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -564,6 +636,44 @@
         "explain": "`useCallback` keeps the same function between renders instead of making a new one each time.\n\nFor a ref callback this matters. If it's a new function on every render, React treats it as a different ref: it calls the old one with `null` and the new one with the element — every single render.",
         "code": "// a new function every render — React calls it with null, then the node, each time\n<div ref={node => measure(node)} />\n\n// the same function every render — called only on mount and unmount\nconst refFn = useCallback(node => measure(node), []);\n<div ref={refFn} />"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Pass a function",
+        "title": "A ref can be a function instead of an object",
+        "text": "Instead of a ref object you can pass a function: `ref={node => ...}`. Here `measure` is that function.",
+        "lines": [
+          3,
+          6
+        ],
+        "note": "A ref can be a callback function instead of a ref object."
+      },
+      {
+        "tab": "Node, then null",
+        "title": "React calls it with the node, then with null",
+        "text": "React calls the callback with the DOM node **when it mounts** and with `null` when it unmounts, which is why `measure` checks `if (node)`.",
+        "lines": [
+          4
+        ],
+        "note": "React calls a ref callback with the node on mount and null on unmount."
+      },
+      {
+        "tab": "React 19 cleanup",
+        "title": "In React 19 it can return a cleanup",
+        "text": "React 19 also lets the ref callback **return a cleanup function**.",
+        "note": "In React 19 a ref callback can return a cleanup function."
+      },
+      {
+        "tab": "Measure, lists",
+        "title": "Handy for measuring and for dynamic lists",
+        "text": "Ref callbacks are handy for **measuring an element as soon as it appears**, like reading its height here, or for managing refs to a dynamic list of items.",
+        "lines": [
+          2,
+          4,
+          6
+        ],
+        "note": "Ref callbacks suit measuring on appearance and refs to dynamic lists."
+      }
     ]
   },
   {
@@ -819,6 +929,38 @@
         "term": "Spreading props (`{...props}`)",
         "explain": "`{...props}` passes every prop the component received straight onto the inner element.\n\nSo `placeholder`, `type`, `onChange` and the rest all work without you listing each one by hand.",
         "code": "const props = { placeholder: \"Email\", type: \"email\" };\nconst inputAttrs = { className: \"input\", ...props };\nconsole.log(inputAttrs);\n// { className: 'input', placeholder: 'Email', type: 'email' }"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "The old problem",
+        "title": "Before React 19, ref wasn't a normal prop",
+        "text": "Before React 19, function components didn't get `ref` as a prop: `<TextInput ref={r} />` left `r.current` as **null**.",
+        "lines": [
+          9
+        ],
+        "note": "Before React 19, a ref on a function component wasn't passed through, leaving null."
+      },
+      {
+        "tab": "forwardRef",
+        "title": "forwardRef hands your component the ref",
+        "text": "Wrapping the component in `forwardRef` gives it a **second argument**, `ref`, which you attach to the inner DOM element.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "forwardRef gives a component a second argument, ref, to attach to an inner element."
+      },
+      {
+        "tab": "Parents can focus",
+        "title": "Reusable, and parents can still reach the DOM",
+        "text": "The component stays reusable, and the parent can focus or measure it. `emailRef.current` is the real `<input>`, so \"Fix email\" focuses it.",
+        "lines": [
+          6,
+          9,
+          10
+        ],
+        "note": "forwardRef keeps components reusable while letting parents focus or measure them."
       }
     ]
   },
@@ -1090,6 +1232,37 @@
         "explain": "An **API** is the set of functions one piece of code offers to another — the \"buttons\" it lets others press.\n\nKeeping it small (just `play` and `pause`) means other code can't depend on details you might want to change later.",
         "code": "function makePlayer() {\n  const video = { playing: false, secretBuffer: [] }; // private\n  return {\n    play: () => { video.playing = true; return \"playing\"; },\n    pause: () => { video.playing = false; return \"paused\"; }\n  };\n}\nconst player = makePlayer();\nconsole.log(player.play());        // playing\nconsole.log(player.secretBuffer);  // undefined — not exposed"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Customise",
+        "title": "useImperativeHandle chooses what the parent gets",
+        "text": "`useImperativeHandle(ref, () => ({ ...methods }), deps)` customises what the parent receives through the ref: a **small API** instead of the raw DOM node.",
+        "lines": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "useImperativeHandle gives the parent a small API instead of the raw DOM node."
+      },
+      {
+        "tab": "Expose actions",
+        "title": "Expose actions, keep internals private",
+        "text": "Expose actions like `focus()`, `scrollToTop()` or `open()`. Here the parent can call `playerRef.current.play()`, but never touches `videoRef` or the `<video>` itself.",
+        "lines": [
+          4,
+          5,
+          10
+        ],
+        "tags": [
+          [
+            2,
+            "stays private"
+          ]
+        ],
+        "note": "Expose actions like focus() or open(), keeping the component's internals private."
+      }
     ]
   },
   {
@@ -1227,6 +1400,20 @@
         "term": "Taking `ref` out of props",
         "explain": "`function TextInput({ ref, ...props })` pulls `ref` out of the props object and gathers everything else into `props`.\n\nThen `ref` goes on the input, and the rest is spread onto it as usual — no `forwardRef` wrapper needed.",
         "code": "function TextInput({ ref, ...props }) {\n  return { ref, rest: props };\n}\nconsole.log(TextInput({ ref: \"emailRef\", placeholder: \"Email\", type: \"email\" }));\n// { ref: 'emailRef', rest: { placeholder: 'Email', type: 'email' } }"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "ref as prop",
+        "title": "React 19 passes ref as a regular prop",
+        "text": "In React 19, function components receive `ref` as a regular prop, so new code can skip `forwardRef`: `function TextInput({ ref, ...props })` then `<input ref={ref} {...props} />`.",
+        "note": "In React 19, function components receive ref as a normal prop: no forwardRef needed."
+      },
+      {
+        "tab": "Know both",
+        "title": "forwardRef is still everywhere",
+        "text": "`forwardRef` still works and appears throughout existing codebases and libraries, so you need to **recognise both**.",
+        "note": "forwardRef still works and is all over existing code, so recognise both styles."
       }
     ]
   },
@@ -1376,6 +1563,32 @@
         "term": "Why direct DOM changes get undone",
         "explain": "React redraws elements from your state and props. If you change an element directly through a ref — say, set its text — React doesn't know.\n\nThe next time that part of the screen changes, React writes in the value from state, and your change disappears without warning. That's why anything that should stay on screen belongs in state.",
         "example": "You use `titleRef.current.textContent = \"Saved!\"`. Then the user renames the document: `title` state changes and React writes the new title into the element. \"Saved!\" is gone. Keeping the message in state means React shows it for as long as you want."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Reading in render",
+        "title": "Reading ref.current during render is a trap",
+        "text": "It gives `null` on the first render and makes rendering **impure**: the output depends on a value React doesn't track, so the screen can show an out-of-date value.",
+        "note": "Reading ref.current during render gives null at first and can show stale values."
+      },
+      {
+        "tab": "No re-render",
+        "title": "Changing a ref never re-renders",
+        "text": "Updating `ref.current` doesn't trigger a render. Use **state** for anything shown on screen.",
+        "note": "Changing ref.current never re-renders; use state for what's on screen."
+      },
+      {
+        "tab": "Missing forwardRef",
+        "title": "Without forwardRef (pre-19), the ref stays null",
+        "text": "Passing `ref` to a custom component without `forwardRef` before React 19 leaves it null. Only a console warning tells you, and the first `.focus()` call **crashes with a TypeError**.",
+        "note": "Pre-19, a ref on a custom component without forwardRef stays null and .focus() throws."
+      },
+      {
+        "tab": "Overusing refs",
+        "title": "Don't fight React with direct DOM changes",
+        "text": "React only knows about state and props, so the next re-render can **overwrite** DOM changes made through refs. Prefer state and props; keep refs for focus, measurement and third-party integrations.",
+        "note": "Keep refs for focus, measurement and third-party libraries; otherwise use state and props."
       }
     ]
   }

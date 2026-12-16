@@ -135,6 +135,39 @@
         "example": "Checkout p95 over ten builds: 410, 420, 445, 460, 490, 510, 540, 575, 600, 640 ms. Each build is under the 1,500 ms limit and passes, but the trend shows a 56% slowdown worth investigating now.",
         "analogy": "Like marking a child's height on a door frame. Day to day you see no change; the row of pencil marks shows the growth clearly."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Smoke vs full",
+        "title": "Smoke test every build; full load test nightly",
+        "text": "Run a short **smoke** performance test on every build, and the **full load test** nightly or before release.",
+        "why": "CI needs fast feedback and low cost, while full tests need a production-like environment and time.",
+        "note": "Smoke-test every build; run the full load test nightly or before release."
+      },
+      {
+        "tab": "In Git",
+        "title": "Keep the test files in Git",
+        "text": "Store the `.jmx`, the CSV data and the properties in **Git**, next to the code.",
+        "note": "Store the .jmx, CSV data and properties in Git."
+      },
+      {
+        "tab": "Run it",
+        "title": "Run JMeter in Docker, Maven or Taurus",
+        "text": "Run JMeter in **Docker** (for example the `justb4/jmeter` image), with **jmeter-maven-plugin**, or with **Taurus** (`bzt`).",
+        "note": "Run JMeter in Docker (e.g. justb4/jmeter), via jmeter-maven-plugin, or with Taurus (bzt)."
+      },
+      {
+        "tab": "Gate",
+        "title": "Turn NFRs into pass/fail criteria",
+        "text": "Use **Taurus passfail rules**, the JMeter Maven analysis plugin, or a small script that reads `statistics.json` from the HTML report.",
+        "note": "Gate on NFRs with Taurus passfail, the Maven analysis plugin, or a statistics.json script."
+      },
+      {
+        "tab": "Publish & trend",
+        "title": "Publish the report and trend over builds",
+        "text": "Publish the HTML report as a **build artifact** and trend results over builds. Jenkins has the **Performance Plugin** for trend graphs; GitHub Actions or GitLab CI work the same way with a CLI step.",
+        "note": "Publish the HTML report as an artifact and trend results; Jenkins has the Performance Plugin."
+      }
     ]
   },
   {
@@ -419,6 +452,65 @@
         "explain": "A file or folder a pipeline run saves so people can download it afterwards.\n\nIt's needed because the machine that ran the job is thrown away the moment the job ends. Anything not saved as an artifact is lost.",
         "example": "The run uploads the report folder as jmeter-report. A day later, a tester opens that pipeline run in GitHub, downloads jmeter-report and opens index.html to see the full dashboard."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Trigger",
+        "title": "The workflow runs on every push",
+        "text": "`on: [push]` runs this smoke test for every push, on an Ubuntu runner.",
+        "lines": [
+          1,
+          2,
+          5
+        ],
+        "note": "The perf-smoke workflow runs on every push."
+      },
+      {
+        "tab": "Install",
+        "title": "Install Java 17 and JMeter 5.6.3",
+        "text": "It checks out the code, sets up Java 17, then downloads and unpacks JMeter 5.6.3.",
+        "lines": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "note": "The workflow sets up Java 17 and downloads JMeter 5.6.3."
+      },
+      {
+        "tab": "Run test",
+        "title": "Run 10 users for 2 minutes in CLI mode",
+        "text": "JMeter runs `api.jmx` in CLI mode with **10 users** for **120 s**, writing `out.jtl` and an HTML report.",
+        "lines": [
+          14,
+          15
+        ],
+        "note": "It runs api.jmx in CLI with -Jusers=10 and -Jduration=120 and builds the HTML report."
+      },
+      {
+        "tab": "Gate",
+        "title": "Gate with Groovy jars already in JMeter",
+        "text": "The gate runs `gate.groovy` using the Groovy jars that ship in JMeter's `lib` folder, so the runner needs **no separate Groovy install**.",
+        "lines": [
+          16,
+          17
+        ],
+        "note": "The gate runs gate.groovy with JMeter's own Groovy jars: no separate Groovy install."
+      },
+      {
+        "tab": "Always upload",
+        "title": "Upload the report even when the gate fails",
+        "text": "The upload step has `if: always()`, so the report is still saved when the gate fails, which is **exactly when you need it**.",
+        "lines": [
+          18,
+          19,
+          20
+        ],
+        "note": "if: always() uploads the report even when the gate fails."
+      }
     ]
   },
   {
@@ -673,6 +765,48 @@
         "explain": "The number a program hands back when it ends. **0** means success; any other number means failure.\n\nPipelines check it after every step. That's why `System.exit(1)` in the gate script is enough to fail the whole build.",
         "code": "java -cp \"apache-jmeter-5.6.3/lib/*\" groovy.ui.GroovyMain gate.groovy report/statistics.json\n# FAIL: 02_Search p95 1720.0 ms > 1500 ms\necho $?\n# 1  -> the pipeline marks this step, and the build, as failed"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Read stats",
+        "title": "The gate reads statistics.json",
+        "text": "`gate.groovy` parses `statistics.json` from the HTML report and starts an empty list of failures.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "gate.groovy parses statistics.json from the HTML report."
+      },
+      {
+        "tab": "Error rate",
+        "title": "Fail if the Total error rate is over 1%",
+        "text": "For the **Total** row, an error rate over **1%** adds a failure.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "The gate fails when the Total error rate is over 1%."
+      },
+      {
+        "tab": "p95",
+        "title": "Fail if any transaction's p95 is over 1,500 ms",
+        "text": "For every other transaction, a 95th percentile over **1,500 ms** adds a failure. In statistics.json, `pct2ResTime` is the 95th percentile by default.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "It fails any transaction with p95 (pct2ResTime by default) over 1,500 ms."
+      },
+      {
+        "tab": "Exit code",
+        "title": "Any failure exits 1 and fails the pipeline",
+        "text": "If there are failures, it prints each one and exits with **code 1**, which fails the pipeline. Otherwise it prints \"All NFRs passed\".",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "Exiting with code 1 fails the pipeline; otherwise \"All NFRs passed\" prints."
+      }
     ]
   },
   {
@@ -768,6 +902,44 @@
         "explain": "A small tool that turns a JSON file into a working fake REST API in seconds, supporting GET, POST, PUT and DELETE.\n\nIt's a safe practice target you fully control, so you can load it as hard as you like.",
         "code": "echo '{ \"items\": [ { \"id\": 1, \"name\": \"Mug\" } ] }' > db.json\nnpx json-server db.json\n# GET http://localhost:3000/items    -> [{\"id\":1,\"name\":\"Mug\"}]\n# POST /items creates one, DELETE /items/1 removes it"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Pick an API",
+        "title": "1. Pick a test API you control",
+        "text": "For example a local json-server, Juice Shop's REST API, or a small Spring Boot app.",
+        "note": "Lab: use an API you control, such as json-server, Juice Shop or Spring Boot."
+      },
+      {
+        "tab": "Log in once",
+        "title": "2. Log in once and share the token",
+        "text": "In a setUp Thread Group, POST a login, extract the token with a **JSON Extractor**, and save it to a property.",
+        "note": "Lab: setUp group logs in, extracts the token with a JSON Extractor, saves a property."
+      },
+      {
+        "tab": "CRUD flow",
+        "title": "3–4. Run full CRUD, parameterized",
+        "text": "3. GET the list, POST create with a dynamic body, GET by id, PUT update and DELETE, with JSON and Duration Assertions. 4. Parameterize host, users and duration with `__P()`.",
+        "note": "Lab: full CRUD with JSON and Duration Assertions; host, users, duration via __P()."
+      },
+      {
+        "tab": "Local run",
+        "title": "5. Run 50 users for 5 minutes locally",
+        "text": "Run **50 users for 5 minutes** on your machine and save the report.",
+        "note": "Lab: run 50 users for 5 minutes locally and save the report."
+      },
+      {
+        "tab": "Pipeline",
+        "title": "6–7. Add the workflow and the NFR gate",
+        "text": "6. Create `.github/workflows/perf.yml` (above) or a Jenkins pipeline with the same steps. 7. Add a gate failing on error rate over 1% or any transaction's p95 over 1,500 ms.",
+        "note": "Lab: add perf.yml or a Jenkins pipeline with a 1% error, 1,500 ms p95 gate."
+      },
+      {
+        "tab": "Break it",
+        "title": "8. Break the gate on purpose",
+        "text": "Lower the threshold and confirm the **build fails**, so you know the gate really works.",
+        "note": "Lab: lower the threshold to prove the gate really fails the build."
+      }
     ]
   },
   {
@@ -857,6 +1029,26 @@
         "why": "The office is a JMeter run in the pipeline. Docker CLI, the Maven plugin and Taurus are the three routes; any two answer the question."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Add to CI/CD",
+        "title": "Q1: How do you add performance testing to CI/CD?",
+        "text": "Version the scripts, run a short smoke load on every build in Docker or with Taurus, gate on error rate and percentiles, publish the report, and run full load tests nightly or pre-release.",
+        "note": "CI/CD: versioned scripts, smoke load per build, gates on errors and percentiles, nightly full tests."
+      },
+      {
+        "tab": "Short in CI",
+        "title": "Q2: Why keep CI tests short and full tests separate?",
+        "text": "CI needs **fast, cheap feedback**; full tests need a production-like environment and time.",
+        "note": "CI needs fast, cheap feedback; full tests need production-like environments and time."
+      },
+      {
+        "tab": "Ways to run",
+        "title": "Q3: Name two ways to run JMeter in a pipeline",
+        "text": "Plain CLI in a Docker image, **jmeter-maven-plugin**, or **Taurus**.",
+        "note": "Run JMeter in pipelines via CLI in Docker, jmeter-maven-plugin or Taurus."
+      }
+    ]
   }
 ]

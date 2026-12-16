@@ -137,6 +137,32 @@
         "explain": "In MQ, sending is called a **put**. The put is finished as soon as the message is safely on a queue — not when the receiver has read it.\n\nSo the sender carries on working even if the receiving application is stopped. The message simply waits.",
         "example": "The claims system is stopped for an upgrade from 1am to 3am. The web app keeps putting new claims on `CLAIMS.IN` and every put succeeds. At 3am the claims system starts and works through the waiting messages."
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "IBM MQ passes messages between applications reliably",
+        "text": "**IBM MQ** is an enterprise messaging platform that lets applications exchange information reliably.",
+        "note": "IBM MQ is an enterprise platform for exchanging messages reliably."
+      },
+      {
+        "tab": "Where it's used",
+        "title": "Banks, insurers, payments, government and legacy links",
+        "text": "It is commonly used in banking, insurance, payment processing, government systems, enterprise application integration and communication with legacy applications.",
+        "note": "Common in banking, insurance, payments, government, integration and legacy systems."
+      },
+      {
+        "tab": "Many platforms",
+        "title": "It runs from mainframes to Linux and Windows",
+        "text": "It runs on many platforms, from IBM mainframes (**z/OS**) to Linux and Windows, which is why it so often links old and new systems.",
+        "note": "Running on z/OS, Linux and Windows lets IBM MQ link old and new systems."
+      },
+      {
+        "tab": "Separation",
+        "title": "The sender's put works even if the receiver is down",
+        "text": "IBM MQ separates sending applications from receiving ones: the sender's **put succeeds** even while the receiver is down, because the message waits on a queue.",
+        "note": "A sender's put succeeds while the receiver is down; the message waits on a queue."
+      }
     ]
   },
   {
@@ -207,6 +233,114 @@
       }
     ],
     "watchOut": "Looking for messages on a remote queue definition: it's only a pointer, so messages are never stored there.",
+    "parts": [
+      {
+        "tab": "Queue manager",
+        "title": "The queue manager is the centre and owns the queues",
+        "text": "The **queue manager** is the central component: it manages queues and messaging resources. A queue belongs to a queue manager, so an application normally connects to one before using any messaging services, either on the same server or over the network as a client.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager"
+            ]
+          }
+        ],
+        "note": "The queue manager owns the queues; apps connect to it locally or as a client first."
+      },
+      {
+        "tab": "Local, remote",
+        "title": "Local queues store; remote definitions only point",
+        "text": "A **local queue** stores messages on a queue manager. A **remote queue definition** represents a destination queue on another queue manager; it is not itself where the messages are stored.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager",
+              "Local queue",
+              "Remote queue definition"
+            ]
+          }
+        ],
+        "note": "Local queues store messages; a remote queue definition only represents a queue elsewhere."
+      },
+      {
+        "tab": "Transmission queue",
+        "title": "The transmission queue holds outgoing messages",
+        "text": "A **transmission queue** holds messages waiting to be sent to another queue manager.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager",
+              "Local queue",
+              "Remote queue definition",
+              "Transmission queue"
+            ]
+          }
+        ],
+        "note": "The transmission queue holds messages waiting to go to another queue manager."
+      },
+      {
+        "tab": "Channel",
+        "title": "Channels link queue managers, one direction each",
+        "text": "A **channel** is the communication link between queue managers. Each carries messages in **one direction only**, so replies need a second channel going back. Client applications also connect through a server-connection channel.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager",
+              "Local queue",
+              "Remote queue definition",
+              "Transmission queue",
+              "Channel"
+            ]
+          }
+        ],
+        "note": "Channels are one-way links between queue managers; clients use a server-connection channel."
+      },
+      {
+        "tab": "Listener and MCA",
+        "title": "The listener accepts connections; MCAs move messages",
+        "text": "The **listener** listens on a network port (**1414** by default) for incoming connections; if it isn't running, nothing can connect in. The **Message Channel Agent (MCA)** is the program at each end of a channel that actually transfers messages.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager",
+              "Local queue",
+              "Remote queue definition",
+              "Transmission queue",
+              "Channel",
+              "Listener",
+              "MCA"
+            ]
+          }
+        ],
+        "note": "The listener (port 1414 by default) lets connections in; MCAs transfer the messages."
+      },
+      {
+        "tab": "Dead-letter queue",
+        "title": "The dead-letter queue keeps the channel moving",
+        "text": "The **dead-letter queue** stores messages that can't be delivered normally, so one bad message doesn't stop the channel. The queue manager must be told which queue to use (its `DEADQ` attribute); without one, an undeliverable message typically stops the channel.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Queue manager",
+              "Local queue",
+              "Remote queue definition",
+              "Transmission queue",
+              "Channel",
+              "Listener",
+              "MCA",
+              "Dead-letter queue"
+            ]
+          }
+        ],
+        "note": "Set the queue manager's `DEADQ`, or an undeliverable message typically stops the channel."
+      }
+    ],
     "examples": [
       {
         "title": "The postal system",
@@ -360,6 +494,70 @@
         "explain": "Rules saying which users or applications may do what to a queue — for example, the order app may put to a queue but not get from it.\n\nThey stop one application reading or faking another's messages by mistake or on purpose.",
         "example": "The payment app is allowed to get from `PAYMENTS.IN` but not put to it. If a misconfigured test script tries to put a fake payment there, MQ rejects it with a not-authorised error."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Local queue",
+        "title": "A local queue is managed by the queue manager",
+        "text": "IBM MQ has four queue types you need to know. A **local queue** is physically managed by the queue manager. Applications can put messages onto it and get messages from it, subject to permissions.",
+        "state": [
+          {
+            "label": "Queue types",
+            "items": [
+              "Local"
+            ]
+          }
+        ],
+        "note": "Local queue: physically managed by the queue manager; apps put and get, if permitted."
+      },
+      {
+        "tab": "Remote definition",
+        "title": "A remote queue definition gives routing only",
+        "text": "A **remote queue definition** identifies a destination queue on another queue manager. It provides routing information; it does not store the destination messages itself.",
+        "state": [
+          {
+            "label": "Queue types",
+            "items": [
+              "Local",
+              "Remote definition"
+            ]
+          }
+        ],
+        "note": "Remote queue definition: routing information for a queue elsewhere, stores no messages."
+      },
+      {
+        "tab": "Transmission",
+        "title": "A transmission queue lets the put succeed anyway",
+        "text": "A **transmission queue** is a special local queue holding messages waiting to go to another queue manager, so an application's put succeeds even if the network or the other queue manager is down.",
+        "state": [
+          {
+            "label": "Queue types",
+            "items": [
+              "Local",
+              "Remote definition",
+              "Transmission"
+            ]
+          }
+        ],
+        "note": "Transmission queue: a local queue for outgoing messages, so puts succeed during outages."
+      },
+      {
+        "tab": "Dead-letter",
+        "title": "The dead-letter queue records why delivery failed",
+        "text": "The **dead-letter queue** stores messages that can't reach their destination, for example because the target queue doesn't exist or is full. Each gets a **dead-letter header** recording the reason, so support can see why it failed.",
+        "state": [
+          {
+            "label": "Queue types",
+            "items": [
+              "Local",
+              "Remote definition",
+              "Transmission",
+              "Dead-letter"
+            ]
+          }
+        ],
+        "note": "Dead-letter queue: undeliverable messages, each with a header recording the reason."
+      }
     ]
   },
   {
@@ -459,6 +657,32 @@
         "term": "Retrying channel",
         "explain": "When a sender channel can't connect — no listener, network down, other server off — it doesn't give up. Its status shows `RETRYING` and it tries again on a timer.\n\nWhile it retries, nothing is lost, but messages build up on the transmission queue. That rising depth is the clue that something is wrong.",
         "example": "At 9:00 the listener on server B is stopped. Channel `QM_A.TO.QM_B` shows `RETRYING` and the transmission queue climbs to 500. At 9:15 the listener is started, the next retry connects, and the 500 messages flow across."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "One direction",
+        "title": "Channels move messages one way between managers",
+        "text": "**Channels** let messages move between queue managers, in one direction. In a basic sender/receiver arrangement, the **same channel name** is defined on both queue managers.",
+        "note": "A sender/receiver channel pair uses the same name on both queue managers."
+      },
+      {
+        "tab": "Sender channel",
+        "title": "The sender channel empties the transmission queue",
+        "text": "The **sender channel**, on the sending queue manager, takes messages from a transmission queue and sends them.",
+        "note": "The sender channel takes messages from the transmission queue and sends them."
+      },
+      {
+        "tab": "Receiver channel",
+        "title": "The receiver channel puts them on target queues",
+        "text": "The **receiver channel**, on the receiving queue manager, receives messages and puts them on their target queues. **Message Channel Agents** perform the transfer.",
+        "note": "The receiver channel puts arriving messages on their target queues; MCAs do the transfer."
+      },
+      {
+        "tab": "Listener",
+        "title": "No listener: the channel retries and messages pile up",
+        "text": "A **listener** on the receiving side accepts incoming network connections. Without it the sender channel can't connect and keeps retrying, while messages build up on the transmission queue.",
+        "note": "No listener on the receiving side means a retrying channel and a growing transmission queue."
       }
     ]
   },
@@ -560,6 +784,70 @@
         "term": "Why the application sees no error",
         "explain": "The put only has to reach the local transmission queue to succeed. Everything after that — the channel, the network, the other server — happens without the application.\n\nSo a broken link never shows up as an application error. You only see it by watching the transmission queue depth and the channel status.",
         "example": "The app logs \"payment sent\" 300 times in an hour, but settlement received none. The application is fine; `DISPLAY CHSTATUS` shows the channel stopped, and the transmission queue holds all 300."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Put",
+        "title": "The app puts to a remote queue definition",
+        "text": "Putting it together: an application puts a message to a **remote queue definition**.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Remote queue def (put)"
+            ]
+          }
+        ],
+        "note": "The application puts its message to a remote queue definition."
+      },
+      {
+        "tab": "Transmission queue",
+        "title": "The queue manager places it on the transmission queue",
+        "text": "The queue manager places the message on the **transmission queue**. The application's put succeeds as soon as it is there.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Transmission queue"
+            ]
+          }
+        ],
+        "note": "The put succeeds once the message is on the transmission queue."
+      },
+      {
+        "tab": "Across",
+        "title": "The sender MCA carries it to the other side",
+        "text": "The sender channel's **MCA** takes it across the network to the other queue manager's **listener** and **receiver channel**.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Network: sender to receiver"
+            ]
+          }
+        ],
+        "note": "The sender channel's MCA carries it to the remote listener and receiver channel."
+      },
+      {
+        "tab": "Arrives",
+        "title": "It lands on the real local queue there",
+        "text": "It arrives on the **real local queue** on the other queue manager.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Remote local queue"
+            ]
+          }
+        ],
+        "note": "The message ends up on the real local queue on the other queue manager."
+      },
+      {
+        "tab": "Silent failures",
+        "title": "A broken link never errors in the application",
+        "text": "Because the put already succeeded, a broken link never shows up as an application error. It shows up as a **growing transmission queue** and a channel that is stopped or retrying.",
+        "note": "A broken link shows as a growing transmission queue and a stopped or retrying channel."
       }
     ]
   }

@@ -219,6 +219,50 @@
         "explain": "The JVM keeps memory in separate areas:\n\n- **Young generation**: where new objects are created. It has **Eden** (brand-new objects) and **Survivor** spaces (objects that lived through a clean-up or two). Cleaning it is a quick **minor GC**.\n- **Old generation**: objects that have lived a long time. Cleaning it is a slower **major/full GC**, which may pause the app.\n- **Metaspace**: descriptions of the app's classes. It sits outside the heap.\n\nCollectors such as **G1** (the default since Java 9), **ZGC** and **Shenandoah** decide how and when these clean-ups happen.",
         "example": "A request creates 200 small objects. Almost all are gone by the next minor GC, a few milliseconds later. A product cache built at start-up lives for hours, so it moves to the old generation."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Heap",
+        "title": "The heap is split into young and old generations",
+        "text": "The **heap** is where objects live: the **young generation** (Eden and Survivor) for new objects, and the **old generation** for long-lived ones.",
+        "lines": [
+          1
+        ],
+        "note": "The heap holds objects: young generation (Eden, Survivor) for new, old generation for long-lived."
+      },
+      {
+        "tab": "Metaspace",
+        "title": "Metaspace holds class metadata outside the heap",
+        "text": "**Metaspace** holds class metadata, and it sits **outside** the heap.",
+        "note": "Metaspace holds class metadata outside the heap."
+      },
+      {
+        "tab": "Minor vs major",
+        "title": "Minor GC is quick; major GC is slower and may pause",
+        "text": "**Minor GC** cleans the young generation quickly. **Major or full GC** cleans the old generation more slowly and may pause the app.",
+        "tags": [
+          [
+            3,
+            "GC logging"
+          ]
+        ],
+        "note": "Minor GC cleans the young generation quickly; full GC is slower and may pause the app."
+      },
+      {
+        "tab": "Collectors",
+        "title": "G1 is the default; ZGC and Shenandoah pause less",
+        "text": "**G1** has been the default collector since Java 9. **ZGC** and **Shenandoah** give very short pauses.",
+        "lines": [
+          2
+        ],
+        "note": "G1 is the default collector since Java 9; ZGC and Shenandoah give very short pauses."
+      },
+      {
+        "tab": "Thread pool",
+        "title": "Each request runs on a pooled thread",
+        "text": "In a typical web server each request runs on a thread from a pool (for example Tomcat `maxThreads=200`). When all threads are busy, **new requests queue**.",
+        "note": "Requests run on pooled threads (e.g. Tomcat maxThreads=200); when all are busy, requests queue."
+      }
     ]
   },
   {
@@ -385,6 +429,46 @@
         "explain": "Despite the name, `kill -3` does **not** stop the program. It sends signal 3 (QUIT), which tells the JVM to print a thread dump.\n\nThe dump goes to the app's standard output, usually its console or log file, not to your terminal.",
         "code": "kill -3 4123\n# the app keeps running\n# the dump appears in the app's own output, e.g.\ntail -n 200 /var/log/shop/stdout.log"
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "A thread dump is a snapshot of every thread",
+        "text": "A **thread dump** shows what every thread is doing at one moment, with its state and stack trace.",
+        "note": "A thread dump is a snapshot of every thread's state and stack trace."
+      },
+      {
+        "tab": "Find the pid",
+        "title": "Find the process id with jps -l",
+        "text": "First find the Java process id with `jps -l`.",
+        "lines": [
+          1
+        ],
+        "note": "Find the Java process id with jps -l."
+      },
+      {
+        "tab": "Take it",
+        "title": "Take the dump with jcmd, jstack or kill -3",
+        "text": "Use `jcmd`, `jstack`, `kill -3` (which prints to the **app's stdout**), VisualVM or JMC.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "tags": [
+          [
+            4,
+            "prints to app stdout"
+          ]
+        ],
+        "note": "Take dumps with jcmd, jstack, kill -3 (to app stdout), VisualVM or JMC."
+      },
+      {
+        "tab": "Take several",
+        "title": "Take 3 to 5 dumps, 5 to 10 seconds apart",
+        "text": "Always take **3 to 5 dumps**, 5 to 10 seconds apart, during the slowdown. One dump is a photo; several show what is stuck.",
+        "note": "Take 3 to 5 dumps 5 to 10 s apart during the slowdown: several show what's stuck."
+      }
     ]
   },
   {
@@ -455,6 +539,32 @@
       }
     ],
     "watchOut": "WAITING isn't automatically bad: idle pool threads wait too. What matters is what the thread is waiting for.",
+    "parts": [
+      {
+        "tab": "RUNNABLE",
+        "title": "RUNNABLE: running or ready, including socket reads",
+        "text": "**RUNNABLE** means running or ready to run, including socket reads. The **same stack in every dump** means a hot loop or slow I/O.",
+        "note": "RUNNABLE: running or ready (incl. socket reads); same stack every dump = hot loop or slow I/O."
+      },
+      {
+        "tab": "BLOCKED",
+        "title": "BLOCKED: waiting to enter a synchronized lock",
+        "text": "**BLOCKED** threads wait to enter a `synchronized` lock. Look for many threads \"waiting to lock\" the same address, held by one thread.",
+        "note": "BLOCKED: waiting for a synchronized lock; look for many waiting on one address."
+      },
+      {
+        "tab": "WAITING",
+        "title": "WAITING: waiting with no time limit",
+        "text": "**WAITING** means waiting indefinitely (`wait` or `park`). Idle pool threads are normal; threads waiting on a **connection pool** are a problem.",
+        "note": "WAITING: indefinite wait or park; idle pool threads fine, connection pool waits not."
+      },
+      {
+        "tab": "TIMED_WAITING",
+        "title": "TIMED_WAITING: waiting with a timeout",
+        "text": "**TIMED_WAITING** means waiting with a timeout (`sleep` or timed `park`). Look for retry loops and polling.",
+        "note": "TIMED_WAITING: sleep or timed park; look for retry loops and polling."
+      }
+    ],
     "examples": [
       {
         "title": "Queue for one toilet",
@@ -557,6 +667,38 @@
       }
     ],
     "watchOut": "Raising the connection pool size hides slow queries. Fix the slow queries first, then size the pool.",
+    "parts": [
+      {
+        "tab": "Lock contention",
+        "title": "Dozens of BLOCKED threads on one monitor",
+        "text": "**Lock contention**: dozens of BLOCKED threads on one monitor, such as a synchronized cache or logger. Fix with a smaller lock scope, concurrent collections, or removing the lock.",
+        "note": "Lock contention: many BLOCKED on one monitor; shrink the lock, use concurrent collections, or remove it."
+      },
+      {
+        "tab": "Deadlock",
+        "title": "The dump prints \"Found one Java-level deadlock\"",
+        "text": "**Deadlock**: two threads each hold a lock the other wants, and the dump says so. Fix with a **consistent lock order** and timeouts.",
+        "note": "Deadlock is printed in the dump; fix with a consistent lock order and timeouts."
+      },
+      {
+        "tab": "Pool exhaustion",
+        "title": "Many threads waiting in HikariPool.getConnection",
+        "text": "**Connection pool exhaustion**: many threads TIMED_WAITING (Hikari waits with a timeout) in `HikariPool.getConnection`. Fix slow queries first, then the pool size.",
+        "note": "Pool exhaustion: many TIMED_WAITING in HikariPool.getConnection; fix slow queries first."
+      },
+      {
+        "tab": "Slow downstream",
+        "title": "Many RUNNABLE threads reading from one host",
+        "text": "**Slow downstream calls**: many RUNNABLE threads in `SocketInputStream.read` to the same host. Fix with timeouts, caching, async calls, or fixing the downstream service.",
+        "note": "Slow downstream: many RUNNABLE in SocketInputStream.read; add timeouts, caching, async, or fix it."
+      },
+      {
+        "tab": "High CPU",
+        "title": "Map the busiest OS thread to its Java code",
+        "text": "**High CPU**: run `top -H -p <pid>`, take the busiest thread id, convert it to hex with `printf`, and find that `nid` in the dump to see the exact code.",
+        "note": "High CPU: top -H, convert the busiest thread id to hex, find that nid in the dump."
+      }
+    ],
     "examples": [
       {
         "title": "Two drivers at a junction",
@@ -832,6 +974,45 @@
         "explain": "`=~` finds every match of the regex in the text. Each match is a small list: item 0 is the whole match, item 1 is the first capture group.\n\n`collect` builds a new list from them, here keeping only item 1 (the lock address) from each match.",
         "code": "def text = \"waiting to lock <0x7a1> ... waiting to lock <0x7b2>\"\ndef locks = (text =~ /waiting to lock <(0x[0-9a-f]+)>/).collect { it[1] }\nprintln locks   // [0x7a1, 0x7b2]"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Tools",
+        "title": "Plenty of tools read thread dumps",
+        "text": "fastThread.io (upload and get an analysis), IBM TMDA, VisualVM, JDK Mission Control, or plain grep.",
+        "note": "Analyse dumps with fastThread.io, IBM TMDA, VisualVM, JMC or plain grep."
+      },
+      {
+        "tab": "Count states",
+        "title": "The script counts threads by state",
+        "text": "Run it with `groovy tdsummary.groovy td1.txt`. It reads the file and prints how many threads are in each state.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "Run groovy tdsummary.groovy td1.txt to count threads by state."
+      },
+      {
+        "tab": "Top locks",
+        "title": "It lists the three most contended locks",
+        "text": "It counts \"waiting to lock\" addresses and prints the **top 3** with how many threads wait on each.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "note": "The script shows the three most contended locks and their waiting threads."
+      },
+      {
+        "tab": "Deadlocks",
+        "title": "It flags deadlocks",
+        "text": "If the dump contains \"Found one Java-level deadlock\", it prints **DEADLOCK FOUND**.",
+        "lines": [
+          9
+        ],
+        "note": "The script prints DEADLOCK FOUND when the dump reports a deadlock."
+      }
     ]
   },
   {
@@ -1044,6 +1225,90 @@
         "explain": "The database connection pool most Spring Boot apps use.\n\n`maximumPoolSize` caps how many connections it holds. When all of them are in use, request threads wait inside `getConnection` until one is handed back.",
         "example": "With `maximumPoolSize=5` and a query taking 1 s, the pool serves at most 5 queries per second. At 30 users, 25 threads at a time wait in `HikariPool.getConnection`."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Set up",
+        "title": "Build an app with the bad endpoints",
+        "text": "Build a tiny Spring Boot (or plain Java) app with these endpoints, or use a buggy demo app from GitHub, and start it with `-Xmx512m` and GC logging. `/lock` sleeps 200 ms inside one shared lock.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Lab: an app whose /lock sleeps 200 ms inside one shared lock, started with -Xmx512m and GC logs."
+      },
+      {
+        "tab": "Load /lock",
+        "title": "1. Run 50 users on /lock and note p95 and TPS",
+        "text": "Run JMeter with **50 users** on `/lock` for 3 minutes and note p95 and throughput. Expect about **5 TPS** at most: one request at a time, 200 ms each.",
+        "lines": [
+          4
+        ],
+        "state": [
+          {
+            "label": "Findings",
+            "items": [
+              "/lock: ~5 TPS max"
+            ]
+          }
+        ],
+        "note": "Lab: 50 users on /lock for 3 minutes caps at about 5 TPS."
+      },
+      {
+        "tab": "Dump & explain",
+        "title": "2. Find the lock holder and explain the cap",
+        "text": "Take 3 thread dumps 5 seconds apart, find the BLOCKED threads and the one holding the lock, and explain the TPS cap with **Little's Law**.",
+        "lines": [
+          2,
+          4
+        ],
+        "state": [
+          {
+            "label": "Findings",
+            "items": [
+              "/lock: ~5 TPS max",
+              "BLOCKED on LOCK"
+            ]
+          }
+        ],
+        "note": "Lab: 3 dumps show BLOCKED threads and the lock holder; Little's Law explains the cap."
+      },
+      {
+        "tab": "Fix & retest",
+        "title": "3. Remove the lock, then retest and compare",
+        "text": "Remove the lock or use a concurrent structure, then retest and compare with the first run.",
+        "lines": [
+          4
+        ],
+        "note": "Lab: remove the lock or use a concurrent structure, then retest and compare."
+      },
+      {
+        "tab": "The /db pool",
+        "title": "4. Load /db and explain why a bigger pool isn't the fix",
+        "text": "`/db` runs a slow query with a small pool (Hikari maximumPoolSize=5). Run 30 users: a dump shows threads waiting in `getConnection`. Explain why raising the pool size **alone** is not the real fix.",
+        "lines": [
+          7
+        ],
+        "state": [
+          {
+            "label": "Findings",
+            "items": [
+              "/lock: ~5 TPS max",
+              "BLOCKED on LOCK",
+              "/db: waits in getConnection"
+            ]
+          }
+        ],
+        "note": "Lab: 30 users on /db wait in getConnection; a bigger pool alone isn't the fix."
+      },
+      {
+        "tab": "RCAs",
+        "title": "5. Write a short RCA for each",
+        "text": "For each endpoint: symptom, evidence, root cause, fix, and the result after the fix.",
+        "note": "Lab: write an RCA for each: symptom, evidence, root cause, fix, result."
+      }
     ]
   },
   {
@@ -1133,6 +1398,26 @@
         "why": "`top` shows the thread id in decimal, 7012, like the meter. The dump labels threads in hex, so `printf` converts it to `1b64` before you search."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Analyse a dump",
+        "title": "Q1: How do you analyse a thread dump?",
+        "text": "Take several dumps a few seconds apart, group threads by state, look for BLOCKED threads on one lock, deadlocks, pool waits and repeated RUNNABLE stacks, then map them to code.",
+        "note": "Analyse dumps: several, grouped by state; find locks, deadlocks, pool waits, repeated stacks."
+      },
+      {
+        "tab": "Why several",
+        "title": "Q2: Why take several dumps instead of one?",
+        "text": "One snapshot can't show whether a thread is **stuck** or just passing through.",
+        "note": "One dump can't tell a stuck thread from one passing through."
+      },
+      {
+        "tab": "High-CPU thread",
+        "title": "Q3: How do you map a high-CPU OS thread to a stack?",
+        "text": "Use `top -H -p <pid>`, convert the thread id to hex, and match `nid=0x...` in the dump.",
+        "note": "Map high-CPU threads: top -H -p <pid>, convert id to hex, match nid=0x... in the dump."
+      }
+    ]
   }
 ]

@@ -85,6 +85,39 @@
       }
     ],
     "watchOut": "`${var}` inside a script looks harmless and works fine for 1 user. The cost only shows up under load.",
+    "parts": [
+      {
+        "tab": "BeanShell",
+        "title": "BeanShell is slow under load",
+        "text": "**BeanShell** is the old scripting option. It is interpreted on every call, so it becomes a bottleneck under load.",
+        "note": "BeanShell is interpreted on every call and bottlenecks under load."
+      },
+      {
+        "tab": "Groovy + cache",
+        "title": "Use JSR223 with Groovy and cache the script",
+        "text": "Use **JSR223** elements with **Groovy**, and tick **\"Cache compiled script\"**.",
+        "note": "Use JSR223 elements with Groovy and tick \"Cache compiled script\"."
+      },
+      {
+        "tab": "No ${var}",
+        "title": "Never paste JMeter's ${var} into the script body",
+        "text": "JMeter swaps the value into the script text before Groovy compiles it, so every new value is a **new script to compile**. Caching stops helping and CPU climbs under load.",
+        "why": "Groovy's own `${...}` in a double-quoted string is fine, but JMeter replaces it first if a JMeter variable has the same name.",
+        "note": "${var} in a script makes each value a new compile, so caching fails and CPU climbs."
+      },
+      {
+        "tab": "Code injection",
+        "title": "Pasted values can become code",
+        "text": "Because the value is pasted into the script text, a value containing quotes or code **becomes part of the script itself**.",
+        "note": "A pasted ${var} value with quotes or code becomes part of the script."
+      },
+      {
+        "tab": "vars.get",
+        "title": "Read values with vars.get or Parameters",
+        "text": "Read JMeter values with `vars.get(\"var\")` instead, or pass them in the script's **Parameters** field.",
+        "note": "Read JMeter values with vars.get(\"var\") or the Parameters field."
+      }
+    ],
     "examples": [
       {
         "title": "Translating the same speech",
@@ -192,6 +225,44 @@
       }
     ],
     "watchOut": "`props` is shared by everyone. Store a per-user value there and other users overwrite it mid-test.",
+    "parts": [
+      {
+        "tab": "vars",
+        "title": "vars: variables for this one user",
+        "text": "`vars` holds variables for this thread (user): `vars.get(\"token\")`, `vars.put(\"id\",\"42\")`, `vars.putObject(...)`.",
+        "note": "vars holds per-thread (per-user) variables: get, put, putObject."
+      },
+      {
+        "tab": "props",
+        "title": "props: properties shared by all threads",
+        "text": "`props` holds properties **shared by all threads**, used to pass data between thread groups.",
+        "note": "props is shared by all threads and passes data between thread groups."
+      },
+      {
+        "tab": "ctx & prev",
+        "title": "ctx and prev: the context and the last result",
+        "text": "`ctx` is the JMeterContext: thread number, current sampler, previous result. `prev` is the previous SampleResult in post-processors and assertions: response code, time, body.",
+        "note": "ctx gives thread number and sampler; prev is the previous result's code, time and body."
+      },
+      {
+        "tab": "sampler",
+        "title": "sampler: the request you can still change",
+        "text": "In pre-processors, `sampler` is the current sampler, so you can change the URL, headers or body at run time.",
+        "note": "sampler in a pre-processor lets you change the URL, headers or body at run time."
+      },
+      {
+        "tab": "log",
+        "title": "log: write to jmeter.log",
+        "text": "`log` is the logger that writes to jmeter.log, with `log.info` and `log.error`.",
+        "note": "log writes to jmeter.log via log.info and log.error."
+      },
+      {
+        "tab": "Results",
+        "title": "SampleResult and AssertionResult set the outcome",
+        "text": "In a JSR223 Sampler, `SampleResult` is the result: label, success, response data. In a JSR223 Assertion, `AssertionResult` has `setFailure(true)` and `setFailureMessage(...)`.",
+        "note": "SampleResult sets a JSR223 Sampler's outcome; AssertionResult fails an assertion with a message."
+      }
+    ],
     "examples": [
       {
         "title": "Seat numbers on a plane",
@@ -431,6 +502,41 @@
         "explain": "Each letter group in the pattern stands for part of the date: `yyyy` is the year, `MM` the month, `dd` the day.\n\nCapitals matter: lower-case `mm` means **minutes**, not months. It's one of the most common date bugs.",
         "code": "Date d = new Date()\nprintln d.format(\"yyyy-MM-dd\")   // 2026-12-12\nprintln d.format(\"yyyy-mm-dd\")   // 2026-37-12  (37 = minutes!)"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Build a map",
+        "title": "Build the body as a Groovy map",
+        "text": "In a JSR223 PreProcessor, build the body as a map: a fresh UUID, a random quantity from 1 to 5, today's date, and the user's name from `vars`.",
+        "lines": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Build a request body as a Groovy map in a JSR223 PreProcessor."
+      },
+      {
+        "tab": "To JSON",
+        "title": "JsonOutput turns the map into JSON text",
+        "text": "`JsonOutput.toJson(body)` converts the map to JSON, and `vars.put` stores it as `orderBody`.",
+        "lines": [
+          1,
+          9
+        ],
+        "note": "JsonOutput.toJson turns the map into JSON; vars.put stores it."
+      },
+      {
+        "tab": "Use it",
+        "title": "Put ${orderBody} in the request's Body Data",
+        "text": "In the HTTP Request's **Body Data**, write `${orderBody}`, so each request sends its own fresh body.",
+        "lines": [
+          10
+        ],
+        "note": "Use ${orderBody} in the HTTP Request's Body Data."
+      }
     ]
   },
   {
@@ -662,6 +768,40 @@
         "explain": "A Groovy class that reads JSON text and **parses** it: turns it into maps and lists your script can use.\n\nAfter that you reach a field with a dot, such as `json.status`, or a list item with square brackets, such as `json.items[0]`.",
         "code": "import groovy.json.JsonSlurper\n\ndef json = new JsonSlurper().parseText('{\"status\":\"OK\",\"items\":[{\"id\":7}]}')\nprintln json.status        // OK\nprintln json.items[0].id   // 7"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Parse",
+        "title": "JsonSlurper parses the response",
+        "text": "A JSR223 Assertion reads the response body from `prev` and parses it with **JsonSlurper**.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "A JSR223 Assertion can parse the response with JsonSlurper."
+      },
+      {
+        "tab": "Check status",
+        "title": "Fail on a wrong status",
+        "text": "If `status` isn't \"OK\", it calls `AssertionResult.setFailure(true)` with a clear message.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "Fail with AssertionResult.setFailure(true) and a message when the JSON status is wrong."
+      },
+      {
+        "tab": "Check time",
+        "title": "Fail on a slow response too",
+        "text": "The same assertion also fails if the response took over **2000 ms**, so one assertion checks both a JSON field and the time.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "note": "One JSR223 Assertion can check a JSON field and the response time together."
+      }
     ]
   },
   {
@@ -809,6 +949,33 @@
         "explain": "A pass the server gives you after you log in. On every later request you send it in the `Authorization` header as `Bearer <token>`.\n\n\"Bearer\" means whoever carries (bears) the token is treated as logged in. No token, or an expired one, and the API answers `401 Unauthorized`.",
         "example": "POST /login returns token eyJhbGci.... Every later call sends `Authorization: Bearer eyJhbGci...`. Without the header, the API replies 401 Unauthorized.",
         "analogy": "Like a cinema ticket. The usher doesn't ask who you are; they just check you hold a valid ticket for this screen."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "sampler",
+        "title": "sampler is the request about to be sent",
+        "text": "In a JSR223 PreProcessor, `sampler` is the request about to go out, so you can still change it.",
+        "note": "In a JSR223 PreProcessor, sampler is the request about to be sent."
+      },
+      {
+        "tab": "Add a header",
+        "title": "Add a header at run time",
+        "text": "This adds an `Authorization` header. The token comes from `props`, so it's **shared by all threads**.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Add headers at run time with sampler.getHeaderManager().add(...)."
+      },
+      {
+        "tab": "Change path",
+        "title": "Change the path at run time",
+        "text": "`sampler.setPath` points the request at the product this user picked.",
+        "lines": [
+          3
+        ],
+        "note": "Change the request path at run time with sampler.setPath."
       }
     ]
   },
@@ -986,6 +1153,26 @@
         "explain": "Returns only the first 500 characters of a string, or the whole string if it's shorter.\n\nError pages can be huge. Keeping just the start shows you what went wrong without filling the disk during a long test.",
         "code": "def body = \"x\" * 2000\nprintln body.take(500).length()   // 500\nprintln \"short\".take(500)          // short"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Only failures",
+        "title": "A listener catches failed samples",
+        "text": "A JSR223 Listener checks each result and acts only when `prev.isSuccessful()` is false.",
+        "lines": [
+          1
+        ],
+        "note": "A JSR223 Listener can act only on failed samples."
+      },
+      {
+        "tab": "File per thread",
+        "title": "Write each failure to a file per thread",
+        "text": "It appends the time, label, response code and the **first 500 characters** of the body to `errors_<thread>.log`, so errors are easy to investigate after the run.",
+        "lines": [
+          2
+        ],
+        "note": "Save failed responses to one file per thread to investigate errors after a run."
+      }
     ]
   },
   {
@@ -1075,6 +1262,26 @@
         "why": "Each BeanShell element is a route. Swapping and checking them one by one proves nothing broke, and the final CPU comparison proves Groovy is faster."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Share data",
+        "title": "Q1: How do you share data between thread groups?",
+        "text": "Save it as a **property** with `props.put` or `__setProperty` and read it in the other group. Variables are per thread and can't cross.",
+        "note": "Share data between thread groups with properties; variables can't cross."
+      },
+      {
+        "tab": "Script or GUI",
+        "title": "Q2: When do you script instead of using GUI elements?",
+        "text": "For logic the GUI can't do cleanly: dynamic bodies, complex parsing, custom checks and conditional flows. Keep scripts short and cached.",
+        "note": "Script only what the GUI can't do cleanly; keep scripts short and cached."
+      },
+      {
+        "tab": "Why Groovy",
+        "title": "Q3: Why prefer JSR223 Groovy over BeanShell?",
+        "text": "It is compiled and cached, so it's much faster, and it uses modern, maintained, Java-compatible syntax.",
+        "note": "JSR223 Groovy is compiled, cached, faster and modern compared with BeanShell."
+      }
+    ]
   }
 ]

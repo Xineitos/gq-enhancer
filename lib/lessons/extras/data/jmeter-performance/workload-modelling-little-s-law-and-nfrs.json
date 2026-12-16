@@ -95,6 +95,61 @@
       }
     ],
     "watchOut": "Mixed-up units give a wrong answer. Convert response time and think time to seconds before multiplying by TPS.",
+    "parts": [
+      {
+        "tab": "The formula",
+        "title": "N = X × (R + Z) links users, throughput and time",
+        "text": "**Little's Law** links concurrency, throughput and time: `N = X × (R + Z)`.",
+        "lines": [
+          1
+        ],
+        "note": "Little's Law: N = X × (R + Z)."
+      },
+      {
+        "tab": "The letters",
+        "title": "N users, X per second, R and Z in seconds",
+        "text": "**N** is concurrent users, **X** is throughput per second, **R** is response time and **Z** is think time, both in seconds. Use it to size a test.",
+        "lines": [
+          1
+        ],
+        "note": "N = concurrent users, X = throughput/s, R = response time, Z = think time (seconds)."
+      },
+      {
+        "tab": "Example 1",
+        "title": "50 TPS with 1 s response and 4 s think = 250 users",
+        "text": "A target of 50 TPS, a 1 second response time and 4 seconds of think time gives N = 50 × (1 + 4) = **250** virtual users.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Users needed",
+            "items": [
+              "50 TPS: 250"
+            ]
+          }
+        ],
+        "note": "50 TPS × (1 s + 4 s) = 250 virtual users."
+      },
+      {
+        "tab": "Example 2",
+        "title": "100 TPS with 0.5 s and 2.5 s = 300 users",
+        "text": "100 TPS, a 0.5 s response and 2.5 s of think time gives 100 × 3 = **300** users.",
+        "lines": [
+          4
+        ],
+        "state": [
+          {
+            "label": "Users needed",
+            "items": [
+              "50 TPS: 250",
+              "100 TPS: 300"
+            ]
+          }
+        ],
+        "note": "100 TPS × (0.5 s + 2.5 s) = 300 virtual users."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -303,6 +358,43 @@
         "explain": "The busiest hour of traffic in a normal day (or in a busy season, such as a sale).\n\nTests are sized for the peak, because a system that copes with the busiest hour copes with the quieter ones too.",
         "code": "sessions_per_hour = [400, 1100, 3000, 1800]  # 09:00, 12:00, 13:00, 18:00\npeak = max(sessions_per_hour)\navg_minutes = 5\nprint(peak)                     # 3000\nprint(peak * avg_minutes / 60)  # 250.0 concurrent users"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Real mix",
+        "title": "A realistic test mixes flows in real proportions",
+        "text": "Real users don't all do the same thing, so a realistic test mixes business flows in their **real proportions**.",
+        "note": "A realistic test mixes business flows in their real proportions."
+      },
+      {
+        "tab": "Gather",
+        "title": "Gather the peak hour, top flows and their mix",
+        "text": "Collect the **peak hour volume** (from analytics or logs), the top 5 to 10 flows, their percentage mix, think times and data needs.",
+        "note": "Gather peak-hour volume, top 5 to 10 flows, their mix, think times and data needs."
+      },
+      {
+        "tab": "Example mix",
+        "title": "For example: 60 / 25 / 10 / 5",
+        "text": "60% browse, 25% search, 10% add to cart, 5% checkout.",
+        "state": [
+          {
+            "label": "Workload mix",
+            "items": [
+              "Browse 60%",
+              "Search 25%",
+              "Add to cart 10%",
+              "Checkout 5%"
+            ]
+          }
+        ],
+        "note": "Example mix: 60% browse, 25% search, 10% add to cart, 5% checkout."
+      },
+      {
+        "tab": "Sessions to users",
+        "title": "Turn peak-hour sessions into concurrent users",
+        "text": "3,000 sessions in the peak hour, averaging 5 minutes each, gives 3,000 × 5 / 60 = **250 concurrent users**.",
+        "note": "Concurrent users = peak-hour sessions × session minutes ÷ 60 (3,000 × 5 / 60 = 250)."
+      }
     ]
   },
   {
@@ -397,6 +489,26 @@
         "term": "Metric, threshold and load level",
         "explain": "The three parts that turn a wish into a testable NFR:\n\n- **Metric**: what you measure, such as p95 response time or error rate.\n- **Threshold**: the limit that counts as a pass, such as under 2 s.\n- **Load level**: how busy the system is while you measure, such as 250 concurrent users.\n\nLeave one out and people will argue about whether the test passed.",
         "example": "\"Search is fast\" has none of the three. \"Search p95 under 1.5 s at 250 concurrent users, errors under 1%, database CPU under 70%\" has all three, plus a resource limit."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Pass or fail",
+        "title": "Write NFRs so they can pass or fail",
+        "text": "\"The site should be fast\" **cannot be tested**. An NFR needs numbers you can measure against.",
+        "note": "An NFR must be able to pass or fail; \"the site should be fast\" can't."
+      },
+      {
+        "tab": "Testable",
+        "title": "A testable NFR has numbers",
+        "text": "\"Login 95th percentile under 2 s at 250 concurrent users, error rate under 1%, CPU under 70%\" **can** be tested.",
+        "note": "Testable NFR: login p95 under 2 s at 250 users, errors under 1%, CPU under 70%."
+      },
+      {
+        "tab": "Four parts",
+        "title": "Metric, threshold, load level, resource limit",
+        "text": "Every NFR needs a **metric**, a **threshold**, a **load level** and, where it matters, a **resource limit**.",
+        "note": "Every NFR needs a metric, threshold, load level and, where it matters, a resource limit."
       }
     ]
   },
@@ -503,6 +615,44 @@
         "explain": "The one part of the system that limits everything else, like the narrow neck of a bottle that limits how fast water pours out.\n\nFinding and fixing it is the goal of analysis. Improving any other part makes no difference until the bottleneck is fixed.",
         "example": "Web servers sit at 30% CPU while the database runs at 100% CPU. Adding more web servers won't help; the database is the bottleneck.",
         "analogy": "A four-lane motorway that narrows to one lane over a bridge. Traffic speed is set by the bridge, not the motorway. Adding a fifth lane before the bridge doesn't help; widening the bridge does."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Agree targets",
+        "title": "1–2. Agree NFRs and the workload model first",
+        "text": "1. **Requirements and NFRs**: agree what good looks like. 2. **Workload model**: flows, mix, peak rates and think times.",
+        "note": "Life cycle starts with NFRs (what good looks like) and the workload model."
+      },
+      {
+        "tab": "Environment",
+        "title": "3. A production-like environment you can monitor",
+        "text": "The **test environment** should be production-like, with monitoring access.",
+        "note": "Test in a production-like environment with monitoring access."
+      },
+      {
+        "tab": "Script & data",
+        "title": "4–5. Build the scripts and the data",
+        "text": "4. **Scripting**: record, correlate and parameterize. 5. **Test data**: enough realistic data for every user.",
+        "note": "Script (record, correlate, parameterize) and prepare realistic data for every user."
+      },
+      {
+        "tab": "Run & watch",
+        "title": "6–7. Run the tests and watch the servers",
+        "text": "6. **Execution**: run the planned test types. 7. **Monitoring**: watch the servers while the test runs.",
+        "note": "Run the planned test types while monitoring the servers."
+      },
+      {
+        "tab": "Analyse & fix",
+        "title": "8–9. Analyse, report and tune",
+        "text": "8. **Analysis**: compare against NFRs and find bottlenecks. 9. **Report and tuning**: share results and fix the biggest problem.",
+        "note": "Analyse against NFRs, report, and fix the biggest problem."
+      },
+      {
+        "tab": "Retest",
+        "title": "10. Retest to prove the fix worked",
+        "text": "Run the test again to **prove** the fix worked.",
+        "note": "Retest to prove the fix worked."
       }
     ]
   },
@@ -750,6 +900,57 @@
         "explain": "A line that says \"this must be true\". If it is true, nothing happens and the script carries on. If it is false, the script stops with an error that shows the values involved.\n\nIt's a cheap safety check: it catches a mistake (like a mix that adds up to 95%) before it quietly spoils a test.",
         "code": "def flows = [browse: 60, search: 25, cart: 10]\nassert flows.values().sum() == 100\n// the sum is 95, so this line fails with \"Assertion failed\"\n// and the script stops here"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Why Groovy",
+        "title": "Groovy is Java with less typing",
+        "text": "**Groovy** is the scripting language you'll use inside JMeter. Run this in any Groovy console now, or in a JSR223 Sampler later.",
+        "note": "Groovy is Java with less typing and JMeter's scripting language."
+      },
+      {
+        "tab": "Size users",
+        "title": "Size users with Little's Law",
+        "text": "`def` declares variables, and `${...}` inside double quotes drops a value into the string. 50 × (1 + 4) prints 250.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Users needed: 250"
+            ]
+          }
+        ],
+        "note": "${...} inside double quotes inserts a value into a Groovy string."
+      },
+      {
+        "tab": "Check the mix",
+        "title": "Check the workload mix adds up to 100%",
+        "text": "A map holds the mix; `each` prints every flow. `assert` would stop the script if the percentages didn't sum to **100**; here they do.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Users needed: 250",
+              "browse -> 60%",
+              "search -> 25%",
+              "cart -> 10%",
+              "checkout -> 5%"
+            ]
+          }
+        ],
+        "note": "assert stops a Groovy script when a check, like the mix summing to 100, fails."
+      }
     ]
   },
   {
@@ -908,6 +1109,35 @@
         "explain": "A plain-text format where simple symbols add formatting: `#` for headings, `-` for bullet points. GitHub displays .md files nicely, so they're ideal for notes kept in a repo.",
         "code": "# Week 1 test strategy\n\n## NFRs\n- Login p95 under 2 s at 250 users\n- Error rate under 1%"
       }
+    ],
+    "parts": [
+      {
+        "tab": "App & flows",
+        "title": "1–2. Pick your app and list 5 flows",
+        "text": "1. Pick your practice app, for example **Juice Shop** in Docker. 2. List 5 user flows: home, search, product view, login and add to basket.",
+        "lines": [
+          1
+        ],
+        "note": "Lab: run Juice Shop in Docker and list 5 flows: home, search, product, login, basket."
+      },
+      {
+        "tab": "Users",
+        "title": "3. Work out concurrent users",
+        "text": "Assume 3,000 sessions in the peak hour, averaging 5 minutes: 3,000 × 5 / 60 = **250** concurrent users.",
+        "note": "Lab: 3,000 peak-hour sessions of 5 minutes = 250 concurrent users."
+      },
+      {
+        "tab": "Mix & NFRs",
+        "title": "4–5. Add a mix, think times and NFRs",
+        "text": "4. Assign a percentage mix and think times to each flow. 5. Write **4 NFRs** in the pass/fail format.",
+        "note": "Lab: give each flow a mix and think time; write 4 pass/fail NFRs."
+      },
+      {
+        "tab": "Test types",
+        "title": "6–7. Choose test types and save the strategy",
+        "text": "6. Choose which test types you'll run and why: at least **load, stress and soak**. 7. Save it as `week1-strategy.md` in your repo.",
+        "note": "Lab: justify test types (at least load, stress, soak); save week1-strategy.md."
+      }
     ]
   },
   {
@@ -1003,6 +1233,26 @@
         "explain": "**Total users** is everyone who visits over a period, such as a day. **Concurrent users** is how many are active at the same moment.\n\nLoad tests are sized on concurrent users at peak. Using the daily total would hugely overload the system and test something that never happens.",
         "analogy": "A gym has 2,000 members, but at 6 p.m. on a Monday there are 120 people inside. The gym needs enough machines for 120, not 2,000. Your test needs the 120.",
         "example": "20,000 visitors a day; the peak hour has 3,000 sessions of 5 minutes each. Concurrent users at peak = 3,000 × 5 ÷ 60 = 250, not 20,000."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "How many users",
+        "title": "Q1: How do you decide the number of virtual users?",
+        "text": "From the workload model and **Little's Law**, using peak-hour volume, response time and think time, not by guessing.",
+        "note": "Size virtual users from the workload model and Little's Law, never by guessing."
+      },
+      {
+        "tab": "Before scripting",
+        "title": "Q2: What do you need before scripting?",
+        "text": "Agreed NFRs, the top business flows with their mix, a production-like environment, test data and monitoring access.",
+        "note": "Before scripting: NFRs, flows and mix, production-like environment, test data, monitoring."
+      },
+      {
+        "tab": "Concurrent",
+        "title": "Q3: Concurrent users vs total users?",
+        "text": "**Concurrent** users are active at the same moment; **total** users is everyone over the whole period.",
+        "note": "Concurrent users are active at once; total users span the whole period."
       }
     ]
   }

@@ -92,6 +92,26 @@
       }
     ],
     "watchOut": "Despite its name, `401 Unauthorized` means \"we don't know who you are\". The \"you're not allowed\" code is `403`.",
+    "parts": [
+      {
+        "tab": "Authentication",
+        "title": "Authentication checks who you are",
+        "text": "**Authentication** checks identity (\"you are Ana\"). Failing it gives **401 Unauthorized**.",
+        "note": "Authentication checks identity; failing it gives 401 Unauthorized."
+      },
+      {
+        "tab": "Authorization",
+        "title": "Authorization checks what you may do",
+        "text": "**Authorization** checks permissions (\"Ana may delete orders\"). Failing it gives **403 Forbidden**.",
+        "note": "Authorization checks permissions; failing it gives 403 Forbidden."
+      },
+      {
+        "tab": "Filter chain",
+        "title": "Every request passes through a filter chain",
+        "text": "Spring Security processes each request through a **filter chain** before it reaches your controller, and stores the authenticated user in the `SecurityContext`.",
+        "note": "Requests pass a security filter chain first; the user is stored in the SecurityContext."
+      }
+    ],
     "examples": [
       {
         "title": "The hotel key card",
@@ -200,6 +220,68 @@
       }
     ],
     "watchOut": "Code from older tutorials that extends `WebSecurityConfigurerAdapter` won't compile on Spring Security 6 — declare a `SecurityFilterChain` bean instead.",
+    "parts": [
+      {
+        "tab": "SecurityFilterChain",
+        "title": "Declare a SecurityFilterChain bean",
+        "text": "In modern Spring Security you declare a `SecurityFilterChain` bean and describe the rules with `authorizeHttpRequests`, using lambdas for each part.",
+        "lines": [
+          5,
+          6,
+          10,
+          15
+        ],
+        "note": "Declare a SecurityFilterChain bean and set rules with authorizeHttpRequests and lambdas."
+      },
+      {
+        "tab": "Old style gone",
+        "title": "Spring Security 6 removed the old style",
+        "text": "Spring Security 6 removed the old `WebSecurityConfigurerAdapter` base class and `antMatchers`, and deprecated `authorizeRequests`, so many older tutorials no longer compile.",
+        "note": "Security 6 removed WebSecurityConfigurerAdapter and antMatchers and deprecated authorizeRequests."
+      },
+      {
+        "tab": "First match",
+        "title": "Rules are checked in order; first match wins",
+        "text": "Rules are checked in order and the **first match wins**. Put specific paths before general ones: a general rule placed first swallows the specific one below it.",
+        "lines": [
+          11,
+          12,
+          13
+        ],
+        "tags": [
+          [
+            11,
+            "anyone"
+          ],
+          [
+            12,
+            "ADMIN only"
+          ],
+          [
+            13,
+            "logged in"
+          ]
+        ],
+        "note": "Security rules are checked in order and the first match wins: specific paths first."
+      },
+      {
+        "tab": "Stateless",
+        "title": "Stateless APIs drop CSRF and sessions",
+        "text": "Stateless REST APIs usually disable CSRF and sessions and use a token instead, such as a JWT via `oauth2ResourceServer`.",
+        "lines": [
+          8,
+          9,
+          14
+        ],
+        "note": "Stateless REST APIs disable CSRF and sessions and use tokens like JWTs."
+      },
+      {
+        "tab": "Why no CSRF",
+        "title": "Tokens aren't sent automatically, so no CSRF",
+        "text": "CSRF attacks ride on cookies the browser sends automatically. A token in the `Authorization` header is never sent automatically, so the attack has nothing to ride on.",
+        "note": "CSRF rides on automatic cookies; Authorization-header tokens aren't sent automatically."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -626,6 +708,62 @@
         "analogy": "Like two people ordering the same pizza, but the chef adds a random secret topping to each. The pizzas now look different, even though the base order was identical.",
         "example": "Ana and Bo both choose `s3cret`. Without salt their stored hashes would be identical, revealing they share a password. With BCrypt, each hash carries its own random salt, so the two stored values look completely different — and each still verifies."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Loading users",
+        "title": "UserDetailsService loads, PasswordEncoder checks",
+        "text": "Spring loads users through a `UserDetailsService` and checks passwords with a `PasswordEncoder`.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "UserDetailsService loads users; PasswordEncoder checks passwords."
+      },
+      {
+        "tab": "BCrypt",
+        "title": "Always store BCrypt hashes, never plain text",
+        "text": "Always store passwords hashed with `BCryptPasswordEncoder`, never in plain text. A hash can't be turned back into the password, and you store it, not \"s3cret\".",
+        "lines": [
+          3,
+          6
+        ],
+        "state": [
+          {
+            "label": "Stored",
+            "items": [
+              "$2a$10$... (60 chars)"
+            ]
+          }
+        ],
+        "why": "BCrypt is deliberately slow, so if the database leaks, attackers can only guess passwords one slow attempt at a time.",
+        "note": "Store passwords as BCrypt hashes: irreversible and deliberately slow to guess."
+      },
+      {
+        "tab": "matches()",
+        "title": "matches() checks a password against the hash",
+        "text": "`matches` hashes the attempt and compares it. The right password gives true; a different capital letter gives false.",
+        "lines": [
+          7,
+          8
+        ],
+        "state": [
+          {
+            "label": "Results",
+            "items": [
+              "ok = true",
+              "bad = false"
+            ]
+          }
+        ],
+        "note": "encoder.matches(raw, hash) checks a password against a stored hash."
+      },
+      {
+        "tab": "ROLE_ prefix",
+        "title": "Roles are authorities prefixed with ROLE_",
+        "text": "Roles are authorities prefixed with `ROLE_`. `hasRole(\"ADMIN\")` checks for the authority `ROLE_ADMIN`, while `hasAuthority(\"ROLE_ADMIN\")` needs the full name.",
+        "note": "hasRole(\"ADMIN\") checks ROLE_ADMIN; hasAuthority needs the full \"ROLE_ADMIN\"."
+      }
     ]
   },
   {
@@ -696,6 +834,45 @@
       }
     ],
     "watchOut": "Forget `@EnableMethodSecurity` and every `@PreAuthorize` is silently ignored — the method runs for anyone.",
+    "parts": [
+      {
+        "tab": "Enable it",
+        "title": "@EnableMethodSecurity turns it on",
+        "text": "`@EnableMethodSecurity` (which replaced the older `@EnableGlobalMethodSecurity`) switches on method-level security. Without it the annotations are **silently ignored**.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "@EnableMethodSecurity (replacing @EnableGlobalMethodSecurity) is required, or annotations are ignored."
+      },
+      {
+        "tab": "@PreAuthorize",
+        "title": "@PreAuthorize protects a single method",
+        "text": "Protect individual service methods with `@PreAuthorize` and a SpEL expression. Only admins can call `closeAccount`.",
+        "lines": [
+          9,
+          10
+        ],
+        "note": "@PreAuthorize with a SpEL expression protects individual service methods."
+      },
+      {
+        "tab": "Arguments",
+        "title": "Expressions can compare method arguments",
+        "text": "The expression can also compare against method arguments, for example letting users read only their own data: `#username` must equal the logged-in name.",
+        "lines": [
+          14,
+          15
+        ],
+        "note": "@PreAuthorize can compare method arguments, e.g. #username == authentication.name."
+      },
+      {
+        "tab": "Proxy",
+        "title": "It works through a proxy, so self-calls skip it",
+        "text": "It works through a proxy, like `@Transactional`, so a call from inside the same class skips the check.",
+        "note": "Method security uses a proxy, so calls within the same class skip the check."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -933,6 +1110,32 @@
       }
     ],
     "watchOut": "Turning off CSRF on a browser app that keeps users logged in with session cookies lets other sites send requests as your users.",
+    "parts": [
+      {
+        "tab": "anyRequest last",
+        "title": "anyRequest().authenticated() must come last",
+        "text": "Rules are checked top to bottom and the first match wins, so `anyRequest().authenticated()` must be the last rule. Spring refuses to start if you add another rule after it.",
+        "note": "anyRequest() must be the last rule, or Spring refuses to start."
+      },
+      {
+        "tab": "Double prefix",
+        "title": "hasRole adds ROLE_ itself",
+        "text": "`hasRole` adds the `ROLE_` prefix itself, so in `authorizeHttpRequests` Spring rejects `hasRole(\"ROLE_ADMIN\")` at startup. Use `hasRole(\"ADMIN\")` or `hasAuthority(\"ROLE_ADMIN\")`.",
+        "note": "Write hasRole(\"ADMIN\") or hasAuthority(\"ROLE_ADMIN\"), never hasRole(\"ROLE_ADMIN\")."
+      },
+      {
+        "tab": "CSRF and cookies",
+        "title": "Disabling CSRF is only safe for token APIs",
+        "text": "Disabling CSRF is fine for stateless token-based APIs, but dangerous for browser apps using session cookies: another site could make the user's browser submit requests as them.",
+        "note": "Only disable CSRF for stateless token APIs, never for cookie-session browser apps."
+      },
+      {
+        "tab": "401 vs 403",
+        "title": "Not logged in should be 401, not 403",
+        "text": "Returning 403 to a user who isn't logged in (should be 401) confuses clients. A 401 tells the app to send them to log in; a 403 shows \"access denied\", so they're never asked to sign in.",
+        "note": "Not logged in is 401, so clients prompt sign-in; 403 means access denied."
+      }
+    ],
     "examples": [
       {
         "title": "\"Everyone else\" first",

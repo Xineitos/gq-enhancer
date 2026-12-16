@@ -134,6 +134,88 @@
       }
     ],
     "watchOut": "A type hint like `batch_size: int` won't stop someone passing `\"500\"` — nothing checks it while the code runs.",
+    "parts": [
+      {
+        "tab": "def & return",
+        "title": "def defines a function; no return gives None",
+        "text": "Functions are defined with `def`. `load` returns `batch_size`; a function that doesn't return anything gives back **`None`**.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "Define functions with def; one with no return gives back None."
+      },
+      {
+        "tab": "Defaults",
+        "title": "Parameters can have defaults",
+        "text": "`batch_size: int = 1000` has a default, so `load(\"orders\")` works with only the table name and uses 1000.",
+        "lines": [
+          5
+        ],
+        "tags": [
+          [
+            1,
+            "batch_size = 1000"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "orders 1000 () {}"
+            ]
+          }
+        ],
+        "note": "A parameter with a default can be left out by the caller."
+      },
+      {
+        "tab": "Extra arguments",
+        "title": "Star parameters gather extra arguments",
+        "text": "`*columns` (the `*args` form) collects extra positional arguments into a tuple; `**options` (the `**kwargs` form) collects extra keyword arguments into a dict. So \"id\" and \"amount\" land in `columns` and `mode=\"append\"` in `options`.",
+        "lines": [
+          1,
+          6
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "orders 1000 () {}",
+              "orders 500 ('id', 'amount')…"
+            ]
+          }
+        ],
+        "note": "Star-args collect extra positional arguments into a tuple; double-star kwargs collect keyword ones into a dict."
+      },
+      {
+        "tab": "By name",
+        "title": "Callers can pass arguments by position or by name",
+        "text": "Arguments can be passed by position, as in the first two calls, or by name, like `table=\"users\", batch_size=50`.",
+        "lines": [
+          8
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "orders 1000 () {}",
+              "orders 500 ('id', 'amount')…",
+              "users 50 () {}"
+            ]
+          }
+        ],
+        "note": "Pass arguments by position or by name (keyword arguments)."
+      },
+      {
+        "tab": "Type hints",
+        "title": "Type hints document intent but aren't enforced",
+        "text": "Hints like `table: str` and `-> int` say what's expected, but Python **doesn't check them at runtime**: passing \"500\" where an int is hinted raises no error.",
+        "lines": [
+          1
+        ],
+        "note": "Type hints document intent; Python doesn't enforce them at runtime."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -436,6 +518,62 @@
       }
     ],
     "watchOut": "Assigning to an outer variable inside a function creates a new local one instead — unless you declare it `nonlocal` or `global`.",
+    "parts": [
+      {
+        "tab": "Local",
+        "title": "Variables assigned in a function are local",
+        "text": "A variable assigned inside a function is **local** to it: it exists only inside that function. `multiply` is local to `make_multiplier`.",
+        "lines": [
+          2
+        ],
+        "note": "Variables assigned inside a function are local to it."
+      },
+      {
+        "tab": "Closures",
+        "title": "A closure keeps the outer variables alive",
+        "text": "A nested function can read the enclosing function's variables. `multiply` uses `factor`, and as a **closure** it keeps `factor` alive after `make_multiplier` returns.",
+        "lines": [
+          3,
+          4,
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "250.0"
+            ]
+          }
+        ],
+        "note": "A closure keeps the enclosing function's variables alive after it returns."
+      },
+      {
+        "tab": "nonlocal",
+        "title": "Assigning to an outer variable needs nonlocal",
+        "text": "Reading an outer variable is fine, but **assigning** to one needs `nonlocal` (for an enclosing function's variable) or `global`.",
+        "note": "To assign to an outer variable, declare it nonlocal (or global)."
+      },
+      {
+        "tab": "Lambdas",
+        "title": "A lambda is a small anonymous function",
+        "text": "A `lambda` is a small, unnamed, single-expression function, often used as a key or callback. Here it tells `sort` to order rows by `n`, highest first.",
+        "lines": [
+          9,
+          10
+        ],
+        "state": [
+          {
+            "label": "rows after sort",
+            "items": [
+              "a (n=9)",
+              "b (n=2)"
+            ]
+          }
+        ],
+        "note": "A lambda is a small anonymous single-expression function, often a key or callback."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -916,6 +1054,70 @@
         "analogy": "A bucket chain at a fire: each person passes one bucket along at a time. Nobody has to hold all the water at once.",
         "code": "def numbers():\n    for n in range(1, 6):\n        yield n\n\ndef evens(items):\n    for n in items:\n        if n % 2 == 0:\n            yield n\n\nprint(list(evens(numbers())))   # [2, 4]"
       }
+    ],
+    "parts": [
+      {
+        "tab": "yield",
+        "title": "A function with yield is a generator",
+        "text": "Any function containing `yield` is a **generator**. Calling it doesn't run the body; it returns an iterator.",
+        "lines": [
+          1,
+          4
+        ],
+        "note": "A function containing yield is a generator; calling it returns an iterator."
+      },
+      {
+        "tab": "On demand",
+        "title": "The body runs only as values are requested",
+        "text": "The body runs only when the next value is asked for, and it **pauses at each `yield`** until the next request. `read_records` hands over one row at a time.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "A generator's body runs on demand and pauses at each yield."
+      },
+      {
+        "tab": "Flat memory",
+        "title": "One item at a time keeps memory flat",
+        "text": "Because it produces items one at a time instead of building a whole list, memory stays **flat regardless of data size**. `batches` only ever holds up to 500 rows.",
+        "lines": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "note": "Generators produce one item at a time, so memory stays flat at any size."
+      },
+      {
+        "tab": "Once only",
+        "title": "A generator can be iterated only once",
+        "text": "When a generator has handed out all its values it's finished. Looping over it again gives nothing.",
+        "note": "A generator can be iterated only once."
+      },
+      {
+        "tab": "Pipelines",
+        "title": "Chained generators make a lazy pipeline",
+        "text": "Feeding one generator into the next builds a **lazy pipeline**: read rows, keep PAID ones, group into 500s, write each chunk. Nothing is fully loaded into memory.",
+        "lines": [
+          21,
+          22
+        ],
+        "tags": [
+          [
+            6,
+            "filters lazily"
+          ],
+          [
+            11,
+            "groups lazily"
+          ]
+        ],
+        "note": "Chain generators to build lazy pipelines that never load everything."
+      }
     ]
   },
   {
@@ -1027,6 +1229,52 @@
       }
     ],
     "watchOut": "Without `@functools.wraps`, every decorated function reports its name as `wrapper` — confusing in logs and error messages.",
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "A decorator wraps a function in a new one",
+        "text": "A decorator is a function that **takes a function and returns a new function** wrapping it. Here `decorator(func)` returns `wrapper`, which calls `func` inside a retry loop.",
+        "lines": [
+          4,
+          6,
+          9,
+          14
+        ],
+        "note": "A decorator takes a function and returns a new function that wraps it."
+      },
+      {
+        "tab": "@ syntax",
+        "title": "Apply it with @name above the definition",
+        "text": "Write `@name` above a `def` to apply it. `@retry(times=3)` first calls `retry` to build the decorator, then wraps `fetch_page` with it.",
+        "lines": [
+          17,
+          18
+        ],
+        "note": "Apply a decorator with @name just above the function definition."
+      },
+      {
+        "tab": "Uses",
+        "title": "Decorators add cross-cutting behaviour",
+        "text": "Decorators are the standard way to add behaviour that cuts across many functions: timing, logging, caching (`functools.lru_cache`) or retries, like this one with simple backoff.",
+        "lines": [
+          7,
+          10,
+          11,
+          12,
+          13
+        ],
+        "note": "Use decorators for timing, logging, caching (lru_cache) or retries."
+      },
+      {
+        "tab": "functools.wraps",
+        "title": "functools.wraps keeps the original name",
+        "text": "Put `@functools.wraps(func)` on the wrapper so the wrapped function keeps its **name and docstring**. Otherwise logs, tracebacks and `help()` all show \"wrapper\".",
+        "lines": [
+          5
+        ],
+        "note": "functools.wraps keeps the wrapped function's name and docstring."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1328,6 +1576,88 @@
       }
     ],
     "watchOut": "Fix late binding with a default argument: `lambda i=i: i` locks in the value at the moment the lambda is made.",
+    "parts": [
+      {
+        "tab": "map & filter",
+        "title": "map transforms every item; filter keeps some",
+        "text": "`map` applies a function to every item and `filter` keeps items where a function is true. Both are **lazy**: nothing happens until you iterate.",
+        "lines": [
+          1,
+          2
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "[1, 4, 9]"
+            ]
+          }
+        ],
+        "note": "map applies a function to every item; filter keeps items where it's true."
+      },
+      {
+        "tab": "reduce",
+        "title": "reduce folds items into one value",
+        "text": "`functools.reduce` folds all the items into one value, such as a total. Unlike `map` and `filter`, it isn't lazy.",
+        "note": "functools.reduce folds items into one value, and isn't lazy."
+      },
+      {
+        "tab": "Comprehensions",
+        "title": "Comprehensions are often clearer",
+        "text": "A comprehension like `[x * x for x in nums]` is often clearer than `map` or `filter` with a lambda.",
+        "note": "Comprehensions are often clearer than map/filter with lambdas."
+      },
+      {
+        "tab": "Exhausted",
+        "title": "Trap: one pass empties a generator",
+        "text": "A generator, or a `map` result, is **exhausted** after one pass. The second `list(squares)` gives `[]`.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "[1, 4, 9]",
+              "[]"
+            ]
+          }
+        ],
+        "note": "A generator or map result is empty after one pass."
+      },
+      {
+        "tab": "Late binding",
+        "title": "Trap: lambdas in a loop share the final value",
+        "text": "Lambdas created in a loop all capture the loop variable itself, not its value at the time, so all three return its **final value**, 2.",
+        "lines": [
+          5,
+          6
+        ],
+        "tags": [
+          [
+            7,
+            "fixed version"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "[1, 4, 9]",
+              "[]",
+              "[2, 2, 2]"
+            ]
+          }
+        ],
+        "note": "Lambdas made in a loop all see the loop variable's final value."
+      },
+      {
+        "tab": "Never consumed",
+        "title": "Trap: an unconsumed generator never runs",
+        "text": "If nothing consumes a generator, with no `for` loop and no `list()`, its code **never runs** at all.",
+        "note": "A generator nobody consumes (no for, no list()) never runs."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

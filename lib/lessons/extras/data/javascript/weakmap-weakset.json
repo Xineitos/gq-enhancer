@@ -137,6 +137,54 @@
       }
     ],
     "watchOut": "\"Eligible for collection\" doesn't mean \"collected now\" — you can't control or predict when it happens.",
+    "parts": [
+      {
+        "tab": "Weak references",
+        "title": "WeakMap and WeakSet hold weak references",
+        "text": "A `WeakMap` holds its **keys** weakly; a `WeakSet` holds its **values** weakly. Here `obj` is a key in `weak`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "References to the object",
+            "items": [
+              "obj (strong)",
+              "weak (weak)"
+            ]
+          }
+        ],
+        "note": "WeakMap holds its keys weakly; WeakSet holds its values weakly."
+      },
+      {
+        "tab": "GC can reclaim",
+        "title": "If only a weak reference is left, GC can reclaim it",
+        "text": "Set `obj = null` and the only remaining reference is inside the WeakMap. The **garbage collector can reclaim** the object, and the entry disappears automatically.",
+        "lines": [
+          6
+        ],
+        "state": [
+          {
+            "label": "References to the object",
+            "items": [
+              "weak (weak)"
+            ]
+          }
+        ],
+        "note": "If only a weak reference remains, the object can be garbage collected."
+      },
+      {
+        "tab": "No leaks",
+        "title": "This prevents memory leaks",
+        "text": "Data you attach to an object **goes away with the object**, instead of piling up in memory for as long as the app runs.",
+        "lines": [
+          3
+        ],
+        "note": "Data attached via a weak collection goes away with its object: no leak."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -372,6 +420,77 @@
       }
     ],
     "watchOut": "`wm.set(1, x)` throws a `TypeError` — keys must be objects, because a number can never be \"cleaned up\".",
+    "parts": [
+      {
+        "tab": "Object keys",
+        "title": "WeakMap keys must be objects",
+        "text": "WeakMap keys must be **objects** (recent engines also accept symbols). Strings and numbers throw a `TypeError`.",
+        "lines": [
+          2,
+          3,
+          5,
+          6
+        ],
+        "tags": [
+          [
+            14,
+            "TypeError"
+          ]
+        ],
+        "state": [
+          {
+            "label": "wm",
+            "items": [
+              "key1 → \"value 1\"",
+              "key2 → \"value 2\""
+            ]
+          }
+        ],
+        "note": "WeakMap keys must be objects (or symbols); primitives throw a TypeError."
+      },
+      {
+        "tab": "Four methods",
+        "title": "It only has get, set, has and delete",
+        "text": "A WeakMap only has `.get()`, `.set()`, `.has()` and `.delete()`.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "state": [
+          {
+            "label": "wm",
+            "items": [
+              "key2 → \"value 2\""
+            ]
+          },
+          {
+            "label": "Printed so far",
+            "items": [
+              "true",
+              "value 1"
+            ]
+          }
+        ],
+        "note": "WeakMap only has .get(), .set(), .has() and .delete()."
+      },
+      {
+        "tab": "Not iterable",
+        "title": "No .size, and you can't iterate it",
+        "text": "There's **no `.size`** property and it's **not iterable**: no `.keys()`, `.values()`, `.entries()` or `forEach`.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "WeakMap has no .size and isn't iterable."
+      },
+      {
+        "tab": "Why",
+        "title": "Because GC timing is unpredictable",
+        "text": "Garbage-collection timing is **non-deterministic**: an entry can vanish at any moment, so a size or a list of keys could change between two lines of your code.",
+        "note": "These limits exist because entries can vanish at any moment."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -604,6 +723,55 @@
       }
     ],
     "watchOut": "A `WeakSet` can tell you whether an object is in it, but can never list what's in it.",
+    "parts": [
+      {
+        "tab": "Objects only",
+        "title": "A WeakSet stores objects only",
+        "text": "A `WeakSet` stores **objects only**, no strings or numbers.",
+        "lines": [
+          1
+        ],
+        "note": "WeakSet stores objects only."
+      },
+      {
+        "tab": "Three methods",
+        "title": "No size, no looping: add, has, delete",
+        "text": "Like WeakMap, it has no `.size` and isn't iterable. It only has `.add()`, `.has()` and `.delete()`.",
+        "lines": [
+          4,
+          6
+        ],
+        "note": "WeakSet has no .size, isn't iterable, and only has add, has and delete."
+      },
+      {
+        "tab": "Group membership",
+        "title": "Track whether an object is in a group",
+        "text": "It's useful for tracking **whether an object belongs to a group**, like \"already processed\". The second call is skipped.",
+        "lines": [
+          9,
+          10,
+          11
+        ],
+        "state": [
+          {
+            "label": "processed",
+            "items": [
+              "{ id: 1 }"
+            ]
+          }
+        ],
+        "note": "Use WeakSet to track whether an object belongs to a group."
+      },
+      {
+        "tab": "Doesn't hold on",
+        "title": "Without keeping the object alive",
+        "text": "Once `item` is cleared, the WeakSet **doesn't prevent** the object from being garbage collected.",
+        "lines": [
+          12
+        ],
+        "note": "Being in a WeakSet doesn't stop an object being garbage collected."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1038,6 +1206,51 @@
         "explain": "An object's **lifetime** is the time from when it's created until it's cleaned up by the garbage collector.\n\nA `WeakMap` entry lives exactly as long as its key object does — no longer.",
         "example": "A form object is created when the user opens a dialog, and dropped when they close it.\n\nA validation result cached in a `WeakMap` under that form lives only while the dialog is open. Once the form is cleaned up, the cached result goes too."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Private data",
+        "title": "WeakMap: private data keyed by the instance",
+        "text": "Store private data in a WeakMap with **the instance as the key**. Only code that can reach `_private` can read it.",
+        "lines": [
+          2,
+          6,
+          9,
+          13,
+          14,
+          15
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Jason"
+            ]
+          }
+        ],
+        "note": "WeakMap can store private data keyed by the instance."
+      },
+      {
+        "tab": "Caching",
+        "title": "WeakMap: caches tied to an object's lifetime",
+        "text": "Use a WeakMap to **cache computed results** that should last only as long as the object they belong to.",
+        "note": "WeakMap caches results tied to an object's lifetime."
+      },
+      {
+        "tab": "Visited",
+        "title": "WeakSet: tracking visited or processed objects",
+        "text": "Use a WeakSet to track which objects have been **visited or processed**.",
+        "note": "WeakSet tracks which objects have been visited or processed."
+      },
+      {
+        "tab": "No leak risk",
+        "title": "Both avoid the leak risk of Map and Set",
+        "text": "Map and Set holding object references risk **memory leaks**. WeakMap and WeakSet avoid that.",
+        "lines": [
+          2
+        ],
+        "note": "Both avoid the memory-leak risk Map and Set have with object references."
+      }
     ]
   },
   {
@@ -1143,6 +1356,75 @@
       }
     ],
     "watchOut": "Setting your variable to `null` doesn't free an object a `Map` still holds — the `Map` keeps it alive.",
+    "parts": [
+      {
+        "tab": "Strong reference",
+        "title": "A Map holds a strong reference",
+        "text": "Use a regular Map to attach metadata to an object and the Map holds a **strong reference** to it.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "state": [
+          {
+            "label": "Keeping the node alive",
+            "items": [
+              "element",
+              "cache"
+            ]
+          }
+        ],
+        "note": "A Map holds strong references to its keys."
+      },
+      {
+        "tab": "The leak",
+        "title": "The object can never be collected",
+        "text": "Even after the node is removed and `element` cleared, the object **can never be garbage collected** while the Map exists, though nothing else uses it. That's a memory leak.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "Keeping the node alive",
+            "items": [
+              "cache"
+            ]
+          }
+        ],
+        "note": "Map keys can't be garbage collected while the Map exists: a memory leak."
+      },
+      {
+        "tab": "WeakMap",
+        "title": "A WeakMap lets it go",
+        "text": "A WeakMap's references are **weak**: once the object has no other references, the GC can reclaim it and the entry disappears automatically.",
+        "lines": [
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "state": [
+          {
+            "label": "Keeping the node alive",
+            "items": []
+          }
+        ],
+        "note": "With WeakMap, the entry disappears once nothing else references the object."
+      },
+      {
+        "tab": "When to use",
+        "title": "Use WeakMap to tag objects",
+        "text": "Use a WeakMap whenever you need to **tag objects with extra data** but don't want to control how long they live.",
+        "lines": [
+          12
+        ],
+        "note": "Use WeakMap to tag objects with data without controlling their lifetime."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

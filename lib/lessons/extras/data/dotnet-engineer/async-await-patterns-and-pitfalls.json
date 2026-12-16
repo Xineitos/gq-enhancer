@@ -102,6 +102,60 @@
       }
     ],
     "watchOut": "An exception inside an `async void` method can't be caught by the caller and can crash the whole app.",
+    "parts": [
+      {
+        "tab": "Return types",
+        "title": "Async methods return Task, Task<T> or ValueTask<T>",
+        "text": "An async method returns `Task` (no result) or `Task<T>` (a result). `ValueTask<T>` avoids an allocation on hot paths that often complete synchronously.",
+        "lines": [
+          1
+        ],
+        "note": "Async methods return Task, Task<T>, or ValueTask<T> for hot paths that often finish synchronously."
+      },
+      {
+        "tab": "await",
+        "title": "await pauses the method without blocking the thread",
+        "text": "`await` pauses the method while the database works, and the **thread is freed** for other requests. The method resumes when the awaited task completes.",
+        "lines": [
+          3,
+          5
+        ],
+        "note": "await pauses the method without blocking the thread, then resumes when the task completes."
+      },
+      {
+        "tab": "Exceptions",
+        "title": "Exceptions are rethrown at the await",
+        "text": "If an awaited task fails, its exception is **rethrown at the `await`**, so a normal `try`/`catch` around the call works. The method's own `throw` surfaces the same way to its caller.",
+        "lines": [
+          4
+        ],
+        "tags": [
+          [
+            3,
+            "errors come out here"
+          ]
+        ],
+        "note": "Exceptions from an awaited task are rethrown at the await."
+      },
+      {
+        "tab": "Naming",
+        "title": "Async method names end in Async",
+        "text": "By convention, async methods end in **Async**, like `GetOrderAsync`.",
+        "lines": [
+          1
+        ],
+        "note": "Name async methods with an Async suffix."
+      },
+      {
+        "tab": "async void",
+        "title": "async void is only for event handlers",
+        "text": "`async void` exists for **event handlers** only. Callers can't await it or catch its exceptions.",
+        "lines": [
+          9
+        ],
+        "note": "Use async void only for event handlers; callers can't await it."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -394,6 +448,80 @@
       }
     ],
     "watchOut": "Putting `await` on each call as you start it makes them run one after another again.",
+    "parts": [
+      {
+        "tab": "Sequential",
+        "title": "Awaiting one after another runs them in turn",
+        "text": "Awaiting each call before starting the next runs them **sequentially**. Three 100ms calls take about 300ms.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "state": [
+          {
+            "label": "Total time",
+            "items": [
+              "user: 100ms",
+              "orders: +100ms",
+              "prefs: +100ms",
+              "≈ 300ms"
+            ]
+          }
+        ],
+        "note": "Awaiting tasks one after another runs them sequentially: the times add up."
+      },
+      {
+        "tab": "Start first",
+        "title": "Start the independent tasks first",
+        "text": "Call all three methods **without awaiting**. Each returns a `Task` straight away, and all three calls are now in flight together.",
+        "lines": [
+          7,
+          8,
+          9
+        ],
+        "state": [
+          {
+            "label": "Total time",
+            "items": [
+              "3 calls running at once"
+            ]
+          }
+        ],
+        "note": "Start independent tasks first, keeping the Task objects."
+      },
+      {
+        "tab": "WhenAll",
+        "title": "Then await them together with Task.WhenAll",
+        "text": "`await Task.WhenAll(...)` waits until all three finish. Total time is the **slowest call**, not the sum: about 100ms. `.Result` is safe afterwards because the task has already completed.",
+        "lines": [
+          10,
+          11
+        ],
+        "state": [
+          {
+            "label": "Total time",
+            "items": [
+              "3 calls running at once",
+              "≈ 100ms (slowest call)"
+            ]
+          }
+        ],
+        "note": "Task.WhenAll makes total time the slowest call, not the sum."
+      },
+      {
+        "tab": "WhenAny",
+        "title": "Task.WhenAny returns on the first finish",
+        "text": "`Task.WhenAny` returns as soon as the **first** task finishes. That's useful for timeouts: race the work against a delay.",
+        "note": "Task.WhenAny returns when the first task finishes, handy for timeouts."
+      },
+      {
+        "tab": "Task.Run",
+        "title": "Task.Run is for CPU-bound work, not I/O",
+        "text": "`Task.Run` moves **CPU-bound** work to the thread pool. It doesn't make I/O faster, because an awaited I/O call already waits without using a thread.",
+        "note": "Task.Run is for CPU-bound work; it doesn't speed up I/O."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -631,6 +759,62 @@
       }
     ],
     "watchOut": "Accepting a token but not passing it to the async calls inside means nothing actually stops.",
+    "parts": [
+      {
+        "tab": "The token",
+        "title": "A CancellationToken asks an operation to stop",
+        "text": "A `CancellationToken` lets the caller **ask** an operation to stop. Accept it as the **last parameter**.",
+        "lines": [
+          1
+        ],
+        "note": "A CancellationToken lets callers ask an operation to stop; take it as the last parameter."
+      },
+      {
+        "tab": "Pass it down",
+        "title": "Pass the token to every async API you call",
+        "text": "Hand the token to every async call inside, like `ToListAsync(ct)`, so the database query itself can be cancelled.",
+        "lines": [
+          3
+        ],
+        "note": "Pass the token down to every async API you call."
+      },
+      {
+        "tab": "Long loops",
+        "title": "Check it in long loops",
+        "text": "In long loops, call `ct.ThrowIfCancellationRequested()` each time round so the work stops promptly.",
+        "lines": [
+          4,
+          6,
+          7
+        ],
+        "note": "Check the token in long loops with ThrowIfCancellationRequested."
+      },
+      {
+        "tab": "Timeout",
+        "title": "A CancellationTokenSource can cancel after a timeout",
+        "text": "The caller creates a `CancellationTokenSource`, here one that cancels after 30 seconds, and passes its `Token` in.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "A CancellationTokenSource with a TimeSpan gives you a timeout token."
+      },
+      {
+        "tab": "Exception",
+        "title": "Cancelling throws OperationCanceledException",
+        "text": "A cancelled operation throws `OperationCanceledException`. It's an **expected** way to stop, so catch it separately rather than logging it as an error.",
+        "lines": [
+          6
+        ],
+        "note": "Cancellation throws OperationCanceledException: catch it separately, not as an error."
+      },
+      {
+        "tab": "Client leaves",
+        "title": "ASP.NET Core gives you a token for disconnects",
+        "text": "ASP.NET Core provides a token that fires when the client disconnects: `HttpContext.RequestAborted`, or a `CancellationToken` parameter on an action.",
+        "note": "ASP.NET Core's RequestAborted (or an action's token parameter) fires when the client disconnects."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -896,6 +1080,46 @@
       }
     ],
     "watchOut": "One blocking `.Result` deep in a chain of calls can freeze a desktop app or an old (classic) ASP.NET site.",
+    "parts": [
+      {
+        "tab": "Blocking",
+        "title": ".Result, .Wait() and GetResult() block the thread",
+        "text": "`.Result`, `.Wait()` and `.GetAwaiter().GetResult()` **block** the current thread until the task completes.",
+        "lines": [
+          2
+        ],
+        "note": ".Result, .Wait() and .GetAwaiter().GetResult() block the thread until the task finishes."
+      },
+      {
+        "tab": "Deadlock",
+        "title": "With a sync context, blocking can deadlock",
+        "text": "Classic ASP.NET, WPF and WinForms have a **synchronization context**. Block on a task whose continuation needs that context and the thread waits for the task while the task waits for the thread.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "With a synchronization context, blocking can deadlock: thread and task wait on each other."
+      },
+      {
+        "tab": "Starvation",
+        "title": "In ASP.NET Core it starves the thread pool",
+        "text": "ASP.NET Core has no synchronization context, but blocking still wastes thread-pool threads and causes **starvation** under load.",
+        "lines": [
+          1
+        ],
+        "note": "In ASP.NET Core blocking wastes pool threads and causes starvation under load."
+      },
+      {
+        "tab": "Async throughout",
+        "title": "The fix: async all the way",
+        "text": "Await instead of blocking, and make the callers async too, all the way up.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "The fix is async all the way: await instead of blocking."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1096,6 +1320,46 @@
       }
     ],
     "watchOut": "Code after `ConfigureAwait(false)` may run on a background thread, and updating a UI control from there throws an error.",
+    "parts": [
+      {
+        "tab": "Default",
+        "title": "By default await resumes on the captured context",
+        "text": "By default, `await` captures the current synchronization context and **resumes on it**, for example the UI thread.",
+        "note": "By default await resumes on the captured context, such as the UI thread."
+      },
+      {
+        "tab": "ConfigureAwait",
+        "title": "ConfigureAwait(false) resumes on any pool thread",
+        "text": "`ConfigureAwait(false)` tells the await to resume on **any thread-pool thread** instead.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "ConfigureAwait(false) resumes on any thread-pool thread."
+      },
+      {
+        "tab": "Libraries",
+        "title": "Use it in library code",
+        "text": "In a reusable library it avoids needlessly hopping back to a caller's context, and protects against **deadlocks** if a caller blocks.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "In library code, ConfigureAwait(false) avoids context hops and blocking deadlocks."
+      },
+      {
+        "tab": "Where it matters",
+        "title": "It matters for libraries and UI apps, not ASP.NET Core",
+        "text": "ASP.NET Core has no synchronization context, so `ConfigureAwait(false)` matters mostly for **libraries and UI apps**.",
+        "note": "ASP.NET Core has no sync context, so ConfigureAwait matters mainly for libraries and UI apps."
+      },
+      {
+        "tab": "UI threads",
+        "title": "After it, leave UI controls alone",
+        "text": "UI controls throw if touched from any thread other than the UI thread. So don't touch UI elements after `ConfigureAwait(false)`.",
+        "note": "Don't touch UI controls after ConfigureAwait(false); they only work on the UI thread."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1292,6 +1556,42 @@
       }
     ],
     "watchOut": "The compiler warns (CS4014) when an async call isn't awaited. Don't ignore that warning.",
+    "parts": [
+      {
+        "tab": "Fire-and-forget",
+        "title": "A task you don't await loses its errors",
+        "text": "Forgetting to `await` a task (fire-and-forget) means its **exceptions are lost** and the work may not finish.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "A task you don't await loses its exceptions and may not finish."
+      },
+      {
+        "tab": "async void",
+        "title": "async void outside event handlers crashes",
+        "text": "`async void` used anywhere other than an event handler **crashes the process** when it throws.",
+        "note": "async void outside event handlers crashes the process on exceptions."
+      },
+      {
+        "tab": "Task.Run + I/O",
+        "title": "Task.Run around I/O wastes a thread",
+        "text": "Wrapping I/O in `Task.Run` inside ASP.NET Core uses an extra thread for no gain.",
+        "note": "In ASP.NET Core, wrapping I/O in Task.Run wastes a thread."
+      },
+      {
+        "tab": "Token dropped",
+        "title": "Not passing the token keeps dead requests running",
+        "text": "If the `CancellationToken` isn't passed down, abandoned requests keep running queries **nobody will read**.",
+        "note": "Pass the CancellationToken down, or abandoned requests keep running queries."
+      },
+      {
+        "tab": ".Result loops",
+        "title": "Use Task.WhenAll, not .Result in a loop",
+        "text": "Calling `.Result` in a loop over many tasks **blocks the thread** at every step. Use `Task.WhenAll` instead.",
+        "note": "Use Task.WhenAll instead of .Result in a loop over many tasks."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

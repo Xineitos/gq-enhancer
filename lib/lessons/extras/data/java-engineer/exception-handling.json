@@ -101,6 +101,55 @@
       }
     ],
     "watchOut": "Forget `@ResponseStatus` (or a `ResponseEntity`) and the error goes out as `200`, so clients treat it as success.",
+    "parts": [
+      {
+        "tab": "Thrown",
+        "title": "A handler method throws an exception",
+        "text": "When order `id` doesn't exist, `orElseThrow` throws `OrderNotFoundException`. Left alone, Spring would answer with the default 500.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "An uncaught exception from a handler method becomes a default 500."
+      },
+      {
+        "tab": "@ExceptionHandler",
+        "title": "@ExceptionHandler catches that exception type",
+        "text": "A method marked `@ExceptionHandler(SomeException.class)` runs when a handler throws that exception **or a subclass**. Whatever it returns becomes the response instead of the 500.",
+        "lines": [
+          8,
+          10,
+          11
+        ],
+        "note": "@ExceptionHandler(X.class) runs for X or subclasses; its return value becomes the response."
+      },
+      {
+        "tab": "This controller",
+        "title": "Inside a controller, it covers only that one",
+        "text": "Placed inside a controller, an `@ExceptionHandler` only applies to **that controller**.",
+        "lines": [
+          2,
+          8
+        ],
+        "note": "An @ExceptionHandler inside a controller only applies to that controller."
+      },
+      {
+        "tab": "Set the status",
+        "title": "Set the status, or it goes out as 200",
+        "text": "Without `@ResponseStatus` (or a `ResponseEntity`), the response goes out as 200, so set it explicitly. Here `NOT_FOUND` makes it a 404.",
+        "lines": [
+          9
+        ],
+        "tags": [
+          [
+            9,
+            "404"
+          ]
+        ],
+        "note": "Set the status with @ResponseStatus or ResponseEntity; otherwise it's 200."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -548,6 +597,62 @@
         "explain": "A small class describing an error response. Using it everywhere means every failure has the same shape.\n\nClients can then read any error from your API the same way — check `code`, show `message`.",
         "code": "public record ApiError(String code, String message) {\n}\n\n// new ApiError(\"NOT_FOUND\", \"Order 7 not found\") is sent as:\n// {\"code\": \"NOT_FOUND\", \"message\": \"Order 7 not found\"}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Advice class",
+        "title": "@RestControllerAdvice covers all controllers",
+        "text": "A `@RestControllerAdvice` class holds `@ExceptionHandler` methods that apply to **all controllers**. It's `@ControllerAdvice` plus `@ResponseBody`, so each handler's return value is written as the JSON body.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "@RestControllerAdvice = @ControllerAdvice + @ResponseBody: handlers for every controller, JSON bodies."
+      },
+      {
+        "tab": "One format",
+        "title": "Every error comes back in the same format",
+        "text": "Every handler here returns an `ApiError`, so the whole API answers errors in the same format. Not found becomes a 404 with code \"NOT_FOUND\".",
+        "lines": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "note": "One advice class gives the whole API the same error format."
+      },
+      {
+        "tab": "Validation",
+        "title": "Validation failures become a 400 with each field",
+        "text": "`MethodArgumentNotValidException` is turned into a 400 whose message lists each invalid field as `field: message`, joined with commas.",
+        "lines": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "note": "Map validation failures to a 400 that lists each invalid field."
+      },
+      {
+        "tab": "Most specific",
+        "title": "The most specific exception type wins",
+        "text": "When several handlers could match, Spring picks the **most specific** exception type. So `Exception.class` is only the last-resort catch-all: it logs the error and returns a generic 500.",
+        "lines": [
+          18,
+          19,
+          20,
+          21
+        ],
+        "tags": [
+          [
+            4,
+            "more specific"
+          ]
+        ],
+        "note": "With several matching handlers, Spring picks the most specific exception type."
+      }
     ]
   },
   {
@@ -765,6 +870,53 @@
         "explain": "RFC 9457 (which replaced RFC 7807) defines a standard shape for HTTP error responses.\n\nSpring 6's `ProblemDetail` class produces that shape for you. Return one from a handler, or set `spring.mvc.problemdetails.enabled=true` so Spring's own built-in errors use it too.",
         "code": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"Order 7 not found\",\n  \"instance\": \"/orders/7\"\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "On the class",
+        "title": "@ResponseStatus on the exception sets its status",
+        "text": "`@ResponseStatus(HttpStatus.NOT_FOUND)` on a custom exception class tells Spring which status to use when it's thrown and **not otherwise handled**.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "@ResponseStatus on an exception class sets the status when nothing else handles it."
+      },
+      {
+        "tab": "One-off",
+        "title": "ResponseStatusException for a quick one-off",
+        "text": "For a quick one-off, throw `new ResponseStatusException(HttpStatus.CONFLICT, \"message\")` directly, with no custom class.",
+        "lines": [
+          8
+        ],
+        "tags": [
+          [
+            8,
+            "409"
+          ]
+        ],
+        "note": "Throw ResponseStatusException(status, message) for a quick one-off error."
+      },
+      {
+        "tab": "ProblemDetail",
+        "title": "ProblemDetail is a standard error body",
+        "text": "Since Spring 6 / Boot 3 there's **ProblemDetail**, a standard error body (RFC 9457, which replaced RFC 7807) that clients and tools already know how to read. Return one from a handler.",
+        "lines": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "note": "ProblemDetail (Spring 6/Boot 3) is the standard RFC 9457 error body."
+      },
+      {
+        "tab": "Spring's errors",
+        "title": "Switch Spring's own errors to ProblemDetail",
+        "text": "Set `spring.mvc.problemdetails.enabled=true` so Spring's own errors use ProblemDetail as well.",
+        "note": "spring.mvc.problemdetails.enabled=true makes Spring's own errors use ProblemDetail."
+      }
     ]
   },
   {
@@ -835,6 +987,26 @@
       }
     ],
     "watchOut": "An error answered with `200` looks like success to dashboards and alerts, so outages go unnoticed.",
+    "parts": [
+      {
+        "tab": "200 hides errors",
+        "title": "A catch-all that returns 200 hides failures",
+        "text": "A catch-all `Exception` handler that returns 200 hides real failures: clients treat the error as success.",
+        "note": "A catch-all handler returning 200 hides real failures."
+      },
+      {
+        "tab": "Leaky messages",
+        "title": "Don't send internal messages or stack traces",
+        "text": "Returning the exception's internal message or stack trace can leak table names, SQL or file paths that help an attacker. Log them and send a **generic message**.",
+        "note": "Log internal details and stack traces; send clients a generic message."
+      },
+      {
+        "tab": "Shared handlers",
+        "title": "Shared handling belongs in @ControllerAdvice",
+        "text": "A handler in one controller doesn't apply to others, so their errors fall back to the default 500. Use `@ControllerAdvice` for anything shared.",
+        "note": "Put shared exception handlers in @ControllerAdvice, not one controller."
+      }
+    ],
     "examples": [
       {
         "title": "The alarm that says all fine",

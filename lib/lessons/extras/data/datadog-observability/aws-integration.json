@@ -133,6 +133,26 @@
         "analogy": "A smart electricity meter read remotely by the power company. Nobody visits your house, but they only see your total use, not which appliance used it.",
         "example": "Your S3 bucket's size and request count appear in Datadog even though S3 is just storage with nowhere to run a program."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Integration",
+        "title": "The integration reads CloudWatch with no install",
+        "text": "The AWS integration reads **CloudWatch** through an IAM role. That suits RDS, S3, Lambda and ELB, where you can't install anything.",
+        "note": "The integration reads CloudWatch via an IAM role: ideal for RDS, S3, Lambda, ELB."
+      },
+      {
+        "tab": "Agent",
+        "title": "The Agent inside a VM gives much richer data",
+        "text": "The **Agent** runs inside a VM and sends metrics every **15 seconds**. CloudWatch's are usually 1 to 5 minutes apart and polled every 10. It also gives per-process data and traces that CloudWatch doesn't.",
+        "note": "The Agent sends 15-second metrics plus per-process data and traces; CloudWatch is far coarser."
+      },
+      {
+        "tab": "Use both",
+        "title": "Use both, each where it fits",
+        "text": "Use the integration for services that can't run the Agent, and the Agent for your own VMs.",
+        "note": "Integration for managed services that can't run the Agent; Agent for your own VMs."
+      }
     ]
   },
   {
@@ -240,6 +260,20 @@
         "explain": "A permanent ID-and-secret pair for AWS that keeps working until someone deletes it.\n\nIf it leaks, for example by being pushed to GitHub by mistake, attackers can use it for as long as it exists. That's why the role approach avoids keys altogether.",
         "example": "An engineer commits an access key to a public repo. Within minutes bots find it and start expensive VMs. With a role there is no such key to commit."
       }
+    ],
+    "parts": [
+      {
+        "tab": "IAM role",
+        "title": "CloudFormation creates a role Datadog can assume",
+        "text": "Datadog's **CloudFormation** template creates an IAM role in your account that Datadog's AWS account is allowed to assume.",
+        "note": "Datadog's CloudFormation template creates an IAM role that Datadog's AWS account can assume."
+      },
+      {
+        "tab": "No keys",
+        "title": "No access keys means nothing long-lived to leak",
+        "text": "You never hand over access keys, so there are **no long-lived keys** to leak.",
+        "note": "No access keys are handed over, so none can leak."
+      }
     ]
   },
   {
@@ -341,6 +375,20 @@
         "explain": "An AWS service that takes a steady flow of data and delivers it to a destination, here Datadog. Metric Streams use it as the pipe between CloudWatch and Datadog.",
         "example": "CloudWatch sends every new metric value into Firehose. Firehose collects them for a minute or so and delivers the batch to Datadog."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Polling",
+        "title": "By default Datadog polls CloudWatch",
+        "text": "By default Datadog **polls** CloudWatch about every 10 minutes.",
+        "note": "By default Datadog polls CloudWatch about every 10 minutes."
+      },
+      {
+        "tab": "Metric Streams",
+        "title": "Metric Streams are faster but cost more",
+        "text": "CloudWatch **Metric Streams** push metrics through Kinesis Firehose in 2 to 3 minutes, but cost more on the AWS side, so skip them in labs.",
+        "note": "Metric Streams push via Kinesis Firehose in 2–3 minutes but cost more; skip them in labs."
+      }
     ]
   },
   {
@@ -411,6 +459,26 @@
       }
     ],
     "watchOut": "Leaving every AWS namespace on \"just in case\" is how bills jump. Each one adds metrics and hosts you pay for, so enable only what you watch.",
+    "parts": [
+      {
+        "tab": "What's billed",
+        "title": "Every namespace adds metrics, and hosts are billed",
+        "text": "Every namespace you enable creates metrics, and Datadog bills for **hosts and custom metrics**. Each EC2 instance the integration discovers counts as a billable host, even without the Agent.",
+        "note": "Each namespace adds metrics; every EC2 instance discovered is a billable host, Agent or not."
+      },
+      {
+        "tab": "Namespaces",
+        "title": "Turn off the namespaces you don't use",
+        "text": "Switch off any AWS namespace (service) you don't use.",
+        "note": "Turn off AWS namespaces you don't use."
+      },
+      {
+        "tab": "Tag filter",
+        "title": "Limit collection by tag",
+        "text": "Limit collection by tag, for example only instances tagged `datadog:monitored`.",
+        "note": "Limit collection by tag, e.g. only instances tagged datadog:monitored."
+      }
+    ],
     "examples": [
       {
         "title": "Cancelling unwatched channels",
@@ -553,7 +621,8 @@
         "analogy": "A newspaper subscription: once you've signed up, each new edition lands on your doormat without you going to the shop.",
         "example": "You subscribe the Forwarder to `/aws/lambda/checkout`. When checkout logs \"Payment failed\", CloudWatch hands that line to the Forwarder within seconds, which sends it to Datadog."
       }
-    ]
+    ],
+    "parts": []
   },
   {
     "takeaways": [
@@ -657,6 +726,38 @@
         "term": "Python hello-world Lambda",
         "explain": "The smallest possible Lambda: one Python function that AWS calls with an **event** (the data about what triggered it).\n\nWhatever it prints goes to its CloudWatch log group, which is what you'll then ship to Datadog.",
         "code": "def lambda_handler(event, context):\n    print(\"hello from lambda\")\n    return {\"statusCode\": 200}\n\n# locally, call it like AWS would:\nprint(lambda_handler({}, None))\n# hello from lambda\n# {'statusCode': 200}"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Connect",
+        "title": "Launch Datadog's CloudFormation stack",
+        "text": "In Datadog go to Integrations > Amazon Web Services > Add AWS Account. Choose the **CloudFormation quick-create** option, pick your region, paste your API key and launch the stack in the AWS console.",
+        "note": "Add the AWS account with CloudFormation quick-create, your region and your API key."
+      },
+      {
+        "tab": "Host Map",
+        "title": "Wait, then find your instance in the Host Map",
+        "text": "Wait 10 to 15 minutes, then open Infrastructure > Host Map. Your EC2 instance should appear with an AWS icon and your `env:lab` tag.",
+        "note": "After 10–15 minutes your EC2 instance appears in the Host Map with an AWS icon."
+      },
+      {
+        "tab": "Trim services",
+        "title": "Disable services and filter by tag",
+        "text": "In the integration's **Metric Collection** tab, disable every service you don't use in the lab (keep EC2, Lambda and later RDS). Add a tag filter so only EC2 instances tagged `env:lab` are collected.",
+        "note": "Keep only EC2, Lambda (later RDS) and collect only instances tagged env:lab."
+      },
+      {
+        "tab": "Lambda logs",
+        "title": "Ship a Lambda's logs with the Forwarder",
+        "text": "Create a tiny Python hello-world Lambda and run it 5 times. Set up the Forwarder for its log group `/aws/lambda/<name>` and find the logs in Logs > Explorer with `source:lambda`.",
+        "note": "Forward /aws/lambda/<name> logs and search them in Logs > Explorer with source:lambda."
+      },
+      {
+        "tab": "Dashboard",
+        "title": "Open the ready-made EC2 dashboard and check",
+        "text": "Open the out-of-the-box **AWS EC2 Overview** dashboard. **Check yourself**: your VM shows in the Host Map, `aws.ec2.cpuutilization` has data and the Lambda logs are searchable.",
+        "note": "Done when the VM is in the Host Map, aws.ec2.cpuutilization has data and Lambda logs search."
       }
     ]
   }

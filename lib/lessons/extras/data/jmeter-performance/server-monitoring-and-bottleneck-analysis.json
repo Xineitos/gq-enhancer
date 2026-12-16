@@ -134,6 +134,44 @@
         "example": "Out of 10,000 reads, 9,900 come from memory: a 99% hit ratio. If the data grows and only 9,000 do (90%), disk reads rise from 100 to 1,000, ten times as many.",
         "analogy": "Like keeping milk in your fridge. Most mornings you grab it straight away (a hit). If the fridge is too small and you often have to go to the shop (a miss), breakfast takes much longer."
       }
+    ],
+    "parts": [
+      {
+        "tab": "CPU",
+        "title": "CPU: watch for sustained use over 70 to 80%",
+        "text": "Watch % user, % system, load average and run queue. Warning signs: **above 70 to 80% sustained**, or high system time.",
+        "note": "CPU warning signs: over 70 to 80% sustained, or high system time."
+      },
+      {
+        "tab": "Memory",
+        "title": "Memory: watch for swapping or endless growth",
+        "text": "Watch used, free, swap and page faults. Warning signs: **swapping**, or steady growth that never drops.",
+        "note": "Memory warning signs: swapping, or steady growth that never drops."
+      },
+      {
+        "tab": "JVM",
+        "title": "JVM: old gen climbing after each full GC is a leak",
+        "text": "Watch heap after GC, GC pause time and frequency, and thread count. Warning signs: old gen **climbing after each full GC** (a leak), or GC over 5 to 10% of time.",
+        "note": "JVM warning signs: old gen climbing after each full GC, or GC over 5 to 10% of time."
+      },
+      {
+        "tab": "Disk & network",
+        "title": "Disk and network: watch for saturation",
+        "text": "**Disk**: IOPS, await and utilization; warning signs are await rising and utilization near 100%. **Network**: bandwidth, retransmits, connections and TIME_WAIT; warning signs are a saturated NIC or connection errors.",
+        "note": "Disk: rising await, near-100% utilization. Network: saturated NIC or connection errors."
+      },
+      {
+        "tab": "App server",
+        "title": "App server: a full thread pool means queueing",
+        "text": "Watch busy threads vs max, and queue length. Warning signs: a **full thread pool** and queued requests.",
+        "note": "App server warning signs: a full thread pool and queued requests."
+      },
+      {
+        "tab": "Database",
+        "title": "Database: exhausted pools, lock waits, full scans",
+        "text": "Watch active connections, slow queries, locks and cache hit ratio. Warning signs: an **exhausted pool**, lock waits and full table scans.",
+        "note": "Database warning signs: an exhausted pool, lock waits and full table scans."
+      }
     ]
   },
   {
@@ -333,6 +371,45 @@
         "explain": "Three free tools that work together:\n\n- **node_exporter** runs on each server and publishes its CPU, memory and disk figures.\n- **Prometheus** collects those figures every few seconds and stores them.\n- **Grafana** draws them as live dashboards.",
         "example": "node_exporter runs on the app server. Prometheus collects its CPU figure every 15 seconds. During the test, a Grafana panel shows CPU climbing from 30% to 95% as users go from 50 to 150."
       }
+    ],
+    "parts": [
+      {
+        "tab": "OS tools",
+        "title": "OS tools show CPU, memory, disk and network",
+        "text": "On the server: `top`, `vmstat 5`, `iostat -x 5`, `sar`, `netstat` and `ss`.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "OS tools: top, vmstat 5, iostat -x 5, sar, netstat and ss."
+      },
+      {
+        "tab": "JDK tools",
+        "title": "JDK tools show what the JVM is doing",
+        "text": "`jstat -gcutil <pid> 5000` prints GC stats every 5 seconds, and `jcmd` covers the rest.",
+        "lines": [
+          3
+        ],
+        "note": "JDK tools: jstat -gcutil <pid> 5000 and jcmd."
+      },
+      {
+        "tab": "APM",
+        "title": "APM tools trace inside the app",
+        "text": "**Dynatrace**, **AppDynamics**, **New Relic**, **Datadog** and **Elastic APM**.",
+        "note": "APM tools: Dynatrace, AppDynamics, New Relic, Datadog and Elastic APM."
+      },
+      {
+        "tab": "Open stack",
+        "title": "Prometheus, node_exporter and Grafana",
+        "text": "The open-source monitoring stack is **Prometheus**, **node_exporter** and **Grafana**.",
+        "note": "The open stack: Prometheus, node_exporter and Grafana."
+      },
+      {
+        "tab": "PerfMon",
+        "title": "PerfMon is simple but dated",
+        "text": "JMeter's **PerfMon** plugin with ServerAgent is no longer actively developed, so prefer the stacks above for anything long-lived.",
+        "note": "PerfMon with ServerAgent is dated; prefer APM or Prometheus for anything long-lived."
+      }
     ]
   },
   {
@@ -427,6 +504,26 @@
         "term": "Grafana",
         "explain": "A free dashboard tool. It reads numbers from data stores such as InfluxDB or Prometheus and draws them as live graphs.\n\nReady-made JMeter dashboards can be imported with a dashboard ID, so you don't have to build the graphs by hand.",
         "example": "One Grafana screen shows p95 response time from InfluxDB on top and database CPU from Prometheus below. At 14:32 p95 jumps from 400 ms to 3 s, and database CPU hits 100% at 14:32 too."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Backend Listener",
+        "title": "A Backend Listener streams results to InfluxDB",
+        "text": "Add a **Backend Listener** (`InfluxdbBackendListenerClient`) and point it at InfluxDB.",
+        "note": "A Backend Listener (InfluxdbBackendListenerClient) streams JMeter results to InfluxDB."
+      },
+      {
+        "tab": "Grafana",
+        "title": "Import a JMeter Grafana dashboard",
+        "text": "Import a **JMeter Grafana dashboard** to draw response times, throughput and errors.",
+        "note": "Import a JMeter Grafana dashboard to chart response times, throughput and errors."
+      },
+      {
+        "tab": "One timeline",
+        "title": "Results and server graphs share one timeline",
+        "text": "You then see JMeter's results **next to the server graphs** on one timeline.",
+        "note": "Grafana puts test results and server graphs on one timeline."
       }
     ]
   },
@@ -523,6 +620,58 @@
         "explain": "The first table in JMeter's HTML report: one row per transaction or request. The key columns:\n\n- **#Samples**: how many times it ran.\n- **Error %**: the share that failed.\n- **90th / 95th / 99th pct**: percentile response times in ms.\n- **Throughput**: how many per second.\n\nRead it against your NFRs: is each transaction's p95 under its limit, and is the error % low enough?",
         "example": "Row \"03_Checkout\": 6,000 samples, 0.4% errors, p95 1,850 ms, throughput 10/s. The NFR says p95 under 2 s and errors under 1%, so checkout passes."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Statistics",
+        "title": "Start with the Statistics table",
+        "text": "It shows **p90, p95 and p99** per transaction, and errors.",
+        "state": [
+          {
+            "label": "Reading order",
+            "items": [
+              "Statistics"
+            ]
+          }
+        ],
+        "note": "Read the HTML report's Statistics table first: p90, p95, p99 and errors."
+      },
+      {
+        "tab": "Errors",
+        "title": "Then Errors and Top 5 errors",
+        "text": "Next look at **Errors** and **Top 5 errors** to see what failed.",
+        "state": [
+          {
+            "label": "Reading order",
+            "items": [
+              "Statistics",
+              "Errors",
+              "Top 5 errors"
+            ]
+          }
+        ],
+        "note": "Then check Errors and Top 5 errors."
+      },
+      {
+        "tab": "Graphs",
+        "title": "Then the graphs over time and threads",
+        "text": "Response Times Over Time, Active Threads Over Time, Transactions per Second, and **Response Time vs Threads**.",
+        "state": [
+          {
+            "label": "Reading order",
+            "items": [
+              "Statistics",
+              "Errors",
+              "Top 5 errors",
+              "Response Times Over Time",
+              "Active Threads Over Time",
+              "Transactions per Second",
+              "Response Time vs Threads"
+            ]
+          }
+        ],
+        "note": "Then the over-time graphs, TPS, and Response Time vs Threads."
+      }
     ]
   },
   {
@@ -618,6 +767,26 @@
         "explain": "A resource is **saturated** when it's 100% busy and can't take on more work.\n\nOnce that happens, throughput can't rise any further. By Little's Law, extra users can then only add waiting time, so response time climbs with every user you add.",
         "code": "think, base_r, max_tps = 4, 1, 50.0\nfor users in [100, 200, 250, 300, 400]:\n    tps = min(users / (base_r + think), max_tps)\n    r = users / tps - think          # Little's Law solved for R\n    print(users, tps, r)\n# 100 20.0 1.0\n# 200 40.0 1.0\n# 250 50.0 1.0   <- the knee: max throughput reached\n# 300 50.0 2.0\n# 400 50.0 4.0   more users only means more waiting",
         "analogy": "A car wash that cleans one car every 5 minutes. With 1 car arriving every 10 minutes there's no wait. Once cars arrive faster than every 5 minutes, it still washes 12 an hour, and every extra car just lengthens the queue."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Two curves",
+        "title": "Throughput flattens while response time climbs",
+        "text": "As users rise, **throughput** rises then flattens, while **response time** stays flat then climbs sharply.",
+        "note": "As users rise, throughput rises then flattens; response time stays flat then climbs."
+      },
+      {
+        "tab": "The knee",
+        "title": "The knee is where a resource saturates",
+        "text": "The **knee** is Little's Law in action: once throughput X can't grow, R = N ÷ X − Z, so every extra user only adds waiting time.",
+        "note": "At the knee a resource saturates; after that, extra users only add waiting time."
+      },
+      {
+        "tab": "Match it",
+        "title": "Match the knee's time to the server graphs",
+        "text": "Line up the time of the knee with the server graphs to find **which resource hit its limit first**.",
+        "note": "Match the knee's time to server graphs to find the first saturated resource."
       }
     ]
   },
@@ -726,6 +895,44 @@
         "analogy": "Changing two ingredients in a recipe at once. The cake tastes better, but was it the extra sugar or the new oven temperature? Change one, bake, taste, then change the next.",
         "example": "Hypothesis: the product search query is slow because it scans the whole table. Change: add an index on `name`. Retest: search p95 drops from 1.8 s to 220 ms, so the hypothesis was right."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Valid test",
+        "title": "1. Confirm the test was valid",
+        "text": "No load generator overload and **no script errors**. Otherwise the results can't be trusted.",
+        "note": "First confirm the test was valid: no generator overload, no script errors."
+      },
+      {
+        "tab": "NFRs & knee",
+        "title": "2–3. Compare with the NFRs, then find the knee",
+        "text": "Compare the results against the **NFRs**, then find the **knee**.",
+        "note": "Compare results with the NFRs, then find the knee."
+      },
+      {
+        "tab": "Correlate",
+        "title": "4. Correlate the knee with server metrics",
+        "text": "Line the knee up with the server metrics to see what saturated.",
+        "note": "Correlate the knee with server metrics."
+      },
+      {
+        "tab": "Drill in",
+        "title": "5. Drill into the slowest transaction",
+        "text": "Use **APM traces** and the database **slow log** on the slowest transaction.",
+        "note": "Drill into the slowest transaction with APM traces and the DB slow log."
+      },
+      {
+        "tab": "Hypothesis",
+        "title": "6. State one root cause hypothesis",
+        "text": "Commit to **one** root cause hypothesis, not a list of guesses.",
+        "note": "State one root cause hypothesis."
+      },
+      {
+        "tab": "Retest",
+        "title": "7. Change one thing and retest",
+        "text": "Change **one thing** and retest, so you know what made the difference.",
+        "note": "Change one thing at a time and retest."
+      }
     ]
   },
   {
@@ -821,6 +1028,38 @@
         "explain": "A way to start several containers together, with one command, instead of typing a separate `docker run` for each.\n\nYou list the containers in a **YAML** file (a simple text format where indentation shows what belongs to what), then run `docker compose up -d`.",
         "code": "services:\n  influxdb:\n    image: influxdb:1.8\n    ports: [\"8086:8086\"]\n  grafana:\n    image: grafana/grafana\n    ports: [\"3001:3000\"]   # 3001 so it doesn't clash with the app on 3000\n\n# start both: docker compose up -d"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Stream results",
+        "title": "1. Stream results to InfluxDB and Grafana",
+        "text": "Start InfluxDB and Grafana with **Docker Compose** and add the Backend Listener to your shop script.",
+        "note": "Lab: InfluxDB and Grafana via Docker Compose, plus a Backend Listener in the shop script."
+      },
+      {
+        "tab": "Watch the host",
+        "title": "2. Monitor the app host",
+        "text": "Run node_exporter and Prometheus, or simply `vmstat 5` and `jstat -gcutil` in terminals, on the app host.",
+        "note": "Lab: monitor the app host with node_exporter and Prometheus, or vmstat and jstat."
+      },
+      {
+        "tab": "Step load",
+        "title": "3. Step the load from 10 to 150 users",
+        "text": "Use the **Concurrency Thread Group** for steps of 10, 25, 50, 100 and 150 users, 3 minutes per step.",
+        "note": "Lab: step 10, 25, 50, 100, 150 users for 3 minutes each with a Concurrency Thread Group."
+      },
+      {
+        "tab": "Knee & cause",
+        "title": "4–5. Find the knee and the resource behind it",
+        "text": "4. Find the knee in Grafana and note the **user count, TPS and p95** there. 5. Identify which resource saturated at the same time and write a 5-line finding.",
+        "note": "Lab: note users, TPS and p95 at the knee and write a 5-line finding on what saturated."
+      },
+      {
+        "tab": "Report",
+        "title": "6. Write a 1-page test report",
+        "text": "Include a summary, an NFR pass/fail table, key graphs, the bottleneck and recommendations.",
+        "note": "Lab: a 1-page report with summary, NFR table, graphs, bottleneck and recommendations."
+      }
     ]
   },
   {
@@ -910,6 +1149,26 @@
         "why": "The checklist is the four things to check: generator health, errors, applied load and a stable environment. The mid-test deploy alone makes the result untrustworthy."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Find bottleneck",
+        "title": "Q1: How do you identify a bottleneck?",
+        "text": "Step the load, find the knee where response time rises and throughput flattens, line it up with server metrics to see which resource saturated, then drill into traces and database queries.",
+        "note": "Find bottlenecks: step load, find the knee, match server metrics, drill into traces and queries."
+      },
+      {
+        "tab": "Generator health",
+        "title": "Q2: How do you know JMeter isn't the bottleneck?",
+        "text": "Monitor the JMeter machine's CPU, memory and network, keep it **under about 70% CPU**, and use CLI mode or distributed generators.",
+        "note": "Keep the JMeter machine under about 70% CPU, monitored, in CLI or distributed mode."
+      },
+      {
+        "tab": "Trust a result",
+        "title": "Q3: What do you check before trusting a result?",
+        "text": "Generator health, script errors, the **actual load applied vs planned**, and a stable environment.",
+        "note": "Before trusting a result: generator health, errors, applied vs planned load, stable environment."
+      }
+    ]
   }
 ]

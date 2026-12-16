@@ -320,6 +320,48 @@
         "explain": "**Stateful logic** is code that remembers something between renders and reacts to changes — a counter value, whether a menu is open, the current window size.\n\nA plain helper function can't do this on its own; it forgets everything when it returns. A custom hook can, because it uses `useState` (and friends) inside the component that calls it.",
         "code": "// Not stateful — just calculates and forgets\nfunction double(n) { return n * 2; }\n\n// Stateful — keeps \"count\" between renders\nfunction useCounter() {\n  const [count, setCount] = useState(0);\n  return { count, increment: () => setCount(c => c + 1) };\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "use + hooks",
+        "title": "A custom hook is a function named use… that calls hooks",
+        "text": "A custom hook is a **plain JavaScript function** whose name starts with `use` and that calls other hooks. `useCounter` calls `useState`.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "A custom hook is a plain function named use… that calls other hooks."
+      },
+      {
+        "tab": "Extract logic",
+        "title": "It packages stateful logic for reuse",
+        "text": "It **extracts stateful logic** (the count plus the functions that change it) into one place, and returns what callers need.",
+        "lines": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Custom hooks extract stateful logic so it can be reused."
+      },
+      {
+        "tab": "Share it",
+        "title": "Components share it without changing the tree",
+        "text": "Any component can call it to get that logic, **without changing the component hierarchy**: no wrappers or extra components.",
+        "lines": [
+          10,
+          11
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "10"
+            ]
+          }
+        ],
+        "note": "Components share hook logic without changing the component hierarchy."
+      }
     ]
   },
   {
@@ -431,6 +473,71 @@
       }
     ],
     "watchOut": "Calling the same hook in two components doesn't link them. To keep them in sync, the data must live in a shared parent or a Context.",
+    "parts": [
+      {
+        "tab": "Separate state",
+        "title": "Each call gets its own separate state",
+        "text": "When two components call the same hook, they do **NOT** share state. Each call creates a completely separate set of state variables, scoped to that component instance.",
+        "lines": [
+          12,
+          17
+        ],
+        "state": [
+          {
+            "label": "CounterA count",
+            "items": [
+              "0"
+            ]
+          },
+          {
+            "label": "CounterB count",
+            "items": [
+              "0"
+            ]
+          }
+        ],
+        "note": "Each component calling a hook gets its own separate state."
+      },
+      {
+        "tab": "Code, not data",
+        "title": "Hooks share the code, not the data",
+        "text": "Custom hooks share **logic** (the code), not **state** (the data). Clicking `CounterA` has **zero effect** on `CounterB`.",
+        "lines": [
+          13,
+          20
+        ],
+        "state": [
+          {
+            "label": "CounterA count",
+            "items": [
+              "1"
+            ]
+          },
+          {
+            "label": "CounterB count",
+            "items": [
+              "0"
+            ]
+          }
+        ],
+        "note": "Custom hooks share logic, not state."
+      },
+      {
+        "tab": "Not module-level",
+        "title": "Unlike a module-level variable",
+        "text": "This is fundamentally different from a **module-level variable**, which IS shared across the entire app.",
+        "note": "Unlike hook state, a module-level variable is shared across the whole app."
+      },
+      {
+        "tab": "Sharing state",
+        "title": "Shared state must live outside the hook",
+        "text": "To share state between components, it must live **outside the hook**: in a parent's `useState` passed down as props, or in a Context provider.",
+        "lines": [
+          2
+        ],
+        "note": "To share state, keep it in a parent's useState (props) or a Context."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -714,6 +821,63 @@
       }
     ],
     "watchOut": "Breaking the hook rules doesn't crash straight away. When the condition flips, hooks get each other's state, or React throws 'Rendered more hooks…'.",
+    "parts": [
+      {
+        "tab": "Identifies hooks",
+        "title": "use is how hooks are identified",
+        "text": "The `use` prefix isn't just a convention: it's how React and the **eslint-plugin-react-hooks** linter identify hook calls to enforce the Rules of Hooks.",
+        "lines": [
+          15
+        ],
+        "note": "The use prefix is how React and its linter identify hooks."
+      },
+      {
+        "tab": "Without it",
+        "title": "Without it, the linter can't treat it as a hook",
+        "text": "At best it complains about the `useState` inside: \"called in function … that is neither a React function component nor a custom React Hook\".",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Without use, the linter only complains about the useState inside it."
+      },
+      {
+        "tab": "Missed calls",
+        "title": "It never warns about calls in conditions",
+        "text": "It **never warns** when you call that function inside a condition, a loop, or outside a component: the mistake that actually breaks things.",
+        "lines": [
+          9,
+          10
+        ],
+        "note": "Without use, conditional or looped calls to the hook go unflagged."
+      },
+      {
+        "tab": "Breaks later",
+        "title": "These bugs run at first, then break",
+        "text": "Violations compile and run at first. When the condition changes between renders, React matches state to the **wrong hook**, or throws 'Rendered more hooks than during the previous render'.",
+        "lines": [
+          10
+        ],
+        "note": "Hook rule violations work at first, then mismatch state or throw."
+      },
+      {
+        "tab": "Dev tools",
+        "title": "React uses the name in tools and errors",
+        "text": "React itself also uses the name in **development tools** and **error messages**.",
+        "note": "React uses the use name in dev tools and error messages."
+      },
+      {
+        "tab": "Name it useX",
+        "title": "useUser, not getUser",
+        "text": "Name a hook `getUser()` instead of `useUser()` and the linter misses every conditional or looped call. With `use`, it **catches it immediately**.",
+        "lines": [
+          15,
+          21,
+          22
+        ],
+        "note": "Name hooks useX so the linter catches every rule-breaking call."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -964,6 +1128,48 @@
       }
     ],
     "watchOut": "Wrapping `useState` in `if (show)` breaks the rules. Call the hook every time and put the condition on what you return.",
+    "parts": [
+      {
+        "tab": "Top level",
+        "title": "Call hooks only at the top level",
+        "text": "Only call hooks at the **top level**: never inside conditions, loops, or nested functions.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "Call hooks only at the top level, never in conditions, loops or nested functions."
+      },
+      {
+        "tab": "Only in React",
+        "title": "Call hooks only from components or custom hooks",
+        "text": "Only call hooks from **React function components** or **custom hooks**, never from ordinary functions.",
+        "lines": [
+          9,
+          10
+        ],
+        "note": "Call hooks only from function components or custom hooks."
+      },
+      {
+        "tab": "Call order",
+        "title": "React tracks hooks by their order",
+        "text": "React doesn't know your hooks' names, only their **position** (1st call, 2nd call…). The order must be identical on every render to track state correctly.",
+        "lines": [
+          10
+        ],
+        "note": "React matches state to hooks by call order, so it must never change."
+      },
+      {
+        "tab": "Skip one",
+        "title": "Skip one and the rest go wrong",
+        "text": "Skip a hook and every later hook **reads the wrong state**, or React throws a 'Rendered fewer/more hooks' error. The fix: always call it, and condition the output.",
+        "lines": [
+          10,
+          11,
+          12
+        ],
+        "note": "A skipped hook shifts every later hook's state or throws an error."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1253,6 +1459,61 @@
       }
     ],
     "watchOut": "`removeEventListener` must get the exact same function you added. A new function that looks the same removes nothing.",
+    "parts": [
+      {
+        "tab": "GQ pattern",
+        "title": "Hooks that subscribe to outside data",
+        "text": "The GQ tests custom hooks that **subscribe to external data**, like the window's dimensions.",
+        "lines": [
+          1,
+          15
+        ],
+        "note": "GQ tests custom hooks that subscribe to external data like window size."
+      },
+      {
+        "tab": "Initial state",
+        "title": "Start state from the current window",
+        "text": "The hook **initialises state** from `window.innerWidth` and `window.innerHeight`.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Initialise the state from window's current size."
+      },
+      {
+        "tab": "Listen",
+        "title": "Set up a listener in useEffect",
+        "text": "In a `useEffect`, it adds a `resize` **event listener**. `[]` means this runs once, so the listener is stable.",
+        "lines": [
+          7,
+          11,
+          13
+        ],
+        "note": "Add the resize listener inside useEffect, set up once with []."
+      },
+      {
+        "tab": "Update",
+        "title": "Update state when the window changes",
+        "text": "On every resize, `handleResize` **updates state** with the new size, so the component re-renders.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "note": "The listener updates state with the new size on every resize."
+      },
+      {
+        "tab": "Clean up",
+        "title": "Remove the listener on unmount",
+        "text": "The effect returns a cleanup that **removes the listener** on unmount.",
+        "lines": [
+          12
+        ],
+        "note": "Return a cleanup that removes the listener on unmount."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

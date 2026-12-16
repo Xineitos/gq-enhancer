@@ -324,6 +324,55 @@
         "analogy": "A fuse box in a house. When one appliance shorts out, only that room's fuse trips and the lights go off there — the rest of the house stays on. An error boundary is that fuse for a part of your page.",
         "code": "class ErrorBoundary extends React.Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() {\n    return { hasError: true };\n  }\n  render() {\n    if (this.state.hasError) return <p>Something went wrong.</p>; // the fallback UI\n    return this.props.children;\n  }\n}\n\nfunction BrokenWidget() { throw new Error(\"bad data\"); }\n\nfunction App() {\n  return <div><p>Header still works</p><ErrorBoundary><BrokenWidget /></ErrorBoundary></div>;\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "What they catch",
+        "title": "Boundaries catch errors thrown by their children",
+        "text": "An error boundary catches JavaScript errors thrown in its child component tree: **during rendering**, in **lifecycle methods**, and in **constructors**.",
+        "lines": [
+          7,
+          8,
+          19
+        ],
+        "state": [
+          {
+            "label": "this.state",
+            "items": [
+              "hasError: false"
+            ]
+          }
+        ],
+        "note": "Error boundaries catch errors in children's rendering, lifecycle methods and constructors."
+      },
+      {
+        "tab": "Fallback UI",
+        "title": "They show a fallback instead of crashing",
+        "text": "Instead of the whole application crashing, the boundary renders a **fallback UI**: once `hasError` is true, \"Something went wrong.\" replaces its children.",
+        "lines": [
+          8,
+          16,
+          17
+        ],
+        "state": [
+          {
+            "label": "this.state",
+            "items": [
+              "hasError: true"
+            ]
+          }
+        ],
+        "note": "A boundary renders fallback UI instead of crashing the whole app."
+      },
+      {
+        "tab": "Class only",
+        "title": "They must be class components",
+        "text": "Error boundaries must be **class components**, like `class ErrorBoundary extends React.Component`. There is no hook equivalent.",
+        "lines": [
+          1
+        ],
+        "note": "Error boundaries must be class components: there's no hook equivalent."
+      }
     ]
   },
   {
@@ -432,6 +481,50 @@
       }
     ],
     "watchOut": "Don't log or call APIs from `getDerivedStateFromError`. It runs during rendering and should only return new state.",
+    "parts": [
+      {
+        "tab": "Render phase",
+        "title": "getDerivedStateFromError runs during render",
+        "text": "`getDerivedStateFromError` is a **static** method called during the **render phase**. Return new state to trigger the fallback render.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "New state",
+            "items": [
+              "hasError: true",
+              "message: error.message"
+            ]
+          }
+        ],
+        "note": "getDerivedStateFromError (static, render phase) returns state to show the fallback."
+      },
+      {
+        "tab": "Commit phase",
+        "title": "componentDidCatch runs once the fallback is shown",
+        "text": "`componentDidCatch` is called during the **commit phase**, once the fallback is on screen. It's for **side effects** like logging the error and component stack.",
+        "lines": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "note": "componentDidCatch runs in the commit phase: use it for logging."
+      },
+      {
+        "tab": "Use both",
+        "title": "One boundary can define both",
+        "text": "Both methods can be defined on the **same boundary**: one to switch to the fallback, the other to log.",
+        "lines": [
+          1,
+          6
+        ],
+        "note": "Both methods can live on the same error boundary."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -684,6 +777,51 @@
       }
     ],
     "watchOut": "A boundary can't catch its own errors — only errors from components inside it. Put another boundary around it if needed.",
+    "parts": [
+      {
+        "tab": "Only rendering",
+        "title": "Boundaries cover rendering and lifecycles only",
+        "text": "Error boundaries only catch errors during **rendering** and in **lifecycle methods** of their children. Anything else gets past them.",
+        "note": "Boundaries only catch errors in children's rendering and lifecycle methods."
+      },
+      {
+        "tab": "Event handlers",
+        "title": "Not caught: errors in event handlers",
+        "text": "An error thrown in an **event handler** like `handleClick` isn't caught. Use `try/catch` there.",
+        "lines": [
+          3,
+          4,
+          6
+        ],
+        "note": "Event handler errors aren't caught by boundaries; use try/catch."
+      },
+      {
+        "tab": "Async code",
+        "title": "Not caught: async errors",
+        "text": "**Async errors** from Promises or `setTimeout` aren't caught either: this one throws a second later, outside rendering.",
+        "lines": [
+          12,
+          13,
+          14
+        ],
+        "note": "Async errors (Promises, setTimeout) aren't caught by boundaries."
+      },
+      {
+        "tab": "Itself and SSR",
+        "title": "Not caught: the boundary itself, or SSR",
+        "text": "Errors in the **boundary component itself** and **server-side rendering** errors aren't caught.",
+        "note": "Errors in the boundary itself and server-side rendering aren't caught."
+      },
+      {
+        "tab": "Handle yourself",
+        "title": "Those errors skip the boundary entirely",
+        "text": "No fallback appears; the error **lands in the console**. Handle these yourself: `try/catch`, then store the error in state and show a message.",
+        "lines": [
+          4
+        ],
+        "note": "Uncaught errors show no fallback: catch them, store in state, show a message."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

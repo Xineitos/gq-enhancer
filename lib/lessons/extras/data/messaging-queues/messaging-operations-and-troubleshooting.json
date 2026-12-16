@@ -132,6 +132,44 @@
         "explain": "The consumer can't turn the message's bytes back into data it understands.\n\nIt nearly always follows a change on the producer side — a renamed field, a new date format, XML instead of JSON. The same bytes fail every time, so retrying never helps; the format has to be fixed.",
         "example": "A producer release changes `\"amount\": 25.00` to `\"amount\": \"25.00 GBP\"`. From that moment every payment message fails with \"cannot parse amount\" and goes to the dead-letter queue."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Depth rising",
+        "title": "Queue depth rising: consumers can't keep up",
+        "text": "**Queue depth increasing**: messages arrive faster than they are consumed and accumulate. Investigate consumer availability and processing rate.",
+        "note": "Rising queue depth: check consumer availability and processing rate."
+      },
+      {
+        "tab": "Not arriving",
+        "title": "Messages not arriving: a delivery failure",
+        "text": "**Messages not arriving**: a delivery failure. Investigate routing, connectivity and the destination.",
+        "note": "Messages not arriving: check routing, connectivity and the destination."
+      },
+      {
+        "tab": "Duplicates",
+        "title": "Duplicates: the acknowledgement was lost",
+        "text": "**Duplicate messages**: a message was processed more than once, usually because the consumer did the work but its acknowledgement (in Kafka, its offset commit) was lost, so it was delivered again. Investigate retry and acknowledgement logic.",
+        "note": "Duplicates usually mean a lost acknowledgement or offset commit: check retry and ack logic."
+      },
+      {
+        "tab": "Poison messages",
+        "title": "Poison messages fail again and again",
+        "text": "**Poison messages** repeatedly fail processing; without a retry limit they're retried forever and can hold up the messages behind them. Investigate the payload and application errors.",
+        "note": "Poison messages: check the payload and errors; cap retries so they don't block others."
+      },
+      {
+        "tab": "Lag, channel",
+        "title": "Kafka lag and stopped IBM MQ channels",
+        "text": "**Consumer lag**: Kafka consumers are behind producers; check throughput and partition assignment. **Channel stopped**: IBM MQ links between queue managers are down, so messages wait on the transmission queue; check `DISPLAY CHSTATUS` and the error logs.",
+        "note": "Lag: check throughput and assignment. Stopped channel: check `DISPLAY CHSTATUS` and error logs."
+      },
+      {
+        "tab": "Access, format",
+        "title": "Access denied and serialization errors",
+        "text": "**Access denied**: insufficient authorization (IBM MQ reason code **2035**); check user permissions and queue access. **Serialization error**: the payload can't be interpreted, often after a producer changed the format; check the schema and format.",
+        "note": "Access denied (2035): check permissions. Serialization error: check the schema after format changes."
+      }
     ]
   },
   {
@@ -202,6 +240,79 @@
       }
     ],
     "watchOut": "Blindly reprocessing payments from a dead-letter queue can charge customers twice if some were already partly handled.",
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "Dead-letter queues hold messages that can't go on",
+        "text": "A **dead-letter queue** stores messages that can't be delivered or processed through the normal route. Example: a payment message sent to a destination queue that doesn't exist may, depending on configuration, be routed there.",
+        "note": "A dead-letter queue holds messages that can't be delivered or processed normally."
+      },
+      {
+        "tab": "IBM MQ, Kafka",
+        "title": "When MQ dead-letters, and Kafka's lack of one",
+        "text": "In **IBM MQ**, an app putting straight to a missing local queue gets an error back; the dead-letter queue catches messages that can't be handed back, such as ones arriving over a channel. **Kafka** has no built-in one: tools like Kafka Connect or Spring add a dead-letter topic.",
+        "note": "IBM MQ dead-letters what can't be returned to the sender; Kafka needs a tool-added dead-letter topic."
+      },
+      {
+        "tab": "Watch it",
+        "title": "Alert on dead-letter queue depth",
+        "text": "A dead-letter queue only helps if **someone watches it**, so alert on its depth.",
+        "note": "Alert on dead-letter queue depth, or nobody notices failed messages."
+      },
+      {
+        "tab": "Investigate",
+        "title": "Find the message, read the reason, work out why",
+        "text": "When you find a message there: 1. Identify the affected message. 2. Review the error or reason code. 3. Work out why delivery failed.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Identify message",
+              "2. Read reason code",
+              "3. Work out why"
+            ]
+          }
+        ],
+        "note": "Identify the message, read its error or reason code, and work out why it failed."
+      },
+      {
+        "tab": "Fix, then decide",
+        "title": "Fix the cause, then reprocess or discard",
+        "text": "4. Correct the underlying issue, or the reprocessed message will fail again. 5. Decide whether to safely reprocess or discard it, checking first that it wasn't **partly processed**, or reprocessing could duplicate it.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Identify message",
+              "2. Read reason code",
+              "3. Work out why",
+              "4. Fix the cause",
+              "5. Reprocess or discard"
+            ]
+          }
+        ],
+        "note": "Fix the cause first, then reprocess or discard after checking it wasn't partly processed."
+      },
+      {
+        "tab": "Record it",
+        "title": "Write down the resolution",
+        "text": "6. Record the resolution, so the next person who sees the same reason code knows the fix.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Identify message",
+              "2. Read reason code",
+              "3. Work out why",
+              "4. Fix the cause",
+              "5. Reprocess or discard",
+              "6. Record resolution"
+            ]
+          }
+        ],
+        "note": "Record the resolution so the next person with that reason code knows the fix."
+      }
+    ],
     "examples": [
       {
         "title": "Sorting returned post",
@@ -309,6 +420,84 @@
       }
     ],
     "watchOut": "Unlimited retries turn one bad message into an endless loop that wastes processing and can block everything behind it.",
+    "parts": [
+      {
+        "tab": "Why retry",
+        "title": "Retries handle temporary failures",
+        "text": "**Retries** let temporary failures be handled without permanently losing messages.",
+        "note": "Retries let temporary failures be handled without losing messages."
+      },
+      {
+        "tab": "Endless loops",
+        "title": "Unlimited retries loop forever on bad data",
+        "text": "Unlimited retries can create **processing loops**: a message that can never succeed (bad data) is retried forever, wasting processing and, where messages are handled in order, blocking everything behind it.",
+        "note": "A message that can never succeed loops forever under unlimited retries."
+      },
+      {
+        "tab": "Short delay",
+        "title": "Retry first after a short delay",
+        "text": "The recommended pattern: 1. Retry first after a **short delay**, giving a temporary problem (a timeout, a restarting database) time to clear.",
+        "state": [
+          {
+            "label": "Retry pattern",
+            "items": [
+              "1. Short delay"
+            ]
+          }
+        ],
+        "note": "Retry after a short delay so a temporary problem has time to clear."
+      },
+      {
+        "tab": "Backoff",
+        "title": "Wait longer before each later retry",
+        "text": "2. Increase the delay for each later retry (**backoff**, e.g. 1 s, 2 s, 4 s), so a struggling system isn't hammered.",
+        "state": [
+          {
+            "label": "Retry pattern",
+            "items": [
+              "1. Short delay",
+              "2. Backoff 1s, 2s, 4s"
+            ]
+          }
+        ],
+        "note": "Back off: lengthen the delay each retry (1 s, 2 s, 4 s) to avoid hammering."
+      },
+      {
+        "tab": "Cap, dead-letter",
+        "title": "Cap retries, then dead-letter the failures",
+        "text": "3. Limit the **maximum number** of retries. 4. Move permanently failing messages to a **dead-letter destination**, so the rest keep flowing.",
+        "state": [
+          {
+            "label": "Retry pattern",
+            "items": [
+              "1. Short delay",
+              "2. Backoff 1s, 2s, 4s",
+              "3. Max retries",
+              "4. Dead-letter"
+            ]
+          }
+        ],
+        "note": "Cap the retries and dead-letter permanent failures so the rest keep flowing."
+      },
+      {
+        "tab": "Alert",
+        "title": "Alert support when someone must step in",
+        "text": "5. **Alert** support staff when someone needs to step in, because a dead-lettered order is business work that hasn't been done.",
+        "state": [
+          {
+            "label": "Retry pattern",
+            "items": [
+              "1. Short delay",
+              "2. Backoff 1s, 2s, 4s",
+              "3. Max retries",
+              "4. Dead-letter",
+              "5. Alert support"
+            ]
+          }
+        ],
+        "note": "Alert support: a dead-lettered order is business work not yet done."
+      }
+    ],
     "examples": [
       {
         "title": "Shutters down for a delivery",
@@ -451,6 +640,32 @@
         "explain": "An optional MSMQ feature that keeps a copy of every message sent or received, for checking later (auditing).\n\nThe copies pile up. If journaling is left on and the journal is never cleared, it fills the machine's message storage, and new messages can't be accepted.",
         "example": "Journaling is switched on for `OrderQueue` during an investigation and forgotten. Six months later the server's message storage limit is reached and new orders can't be queued."
       }
+    ],
+    "parts": [
+      {
+        "tab": "MQ depth, channels",
+        "title": "IBM MQ: watch depth and channel status",
+        "text": "**IBM MQ**: watch **queue depth** (a full queue rejects new puts) and **channel status** (a stopped channel strands messages on the transmission queue).",
+        "note": "IBM MQ: watch queue depth (full rejects puts) and channel status (stopped strands messages)."
+      },
+      {
+        "tab": "MQ connections",
+        "title": "IBM MQ: connection failures and uncommitted work",
+        "text": "Also watch **connection failures** and **uncommitted messages**: work an application started but hasn't finished, which no other consumer can pick up.",
+        "note": "IBM MQ: watch connection failures and uncommitted messages no one else can pick up."
+      },
+      {
+        "tab": "MSMQ",
+        "title": "MSMQ: count, age, service, journal, dead-letter",
+        "text": "**MSMQ**: watch queue message count, **message age** (an old message means something is stuck even when the count looks normal), service status, and journal and dead-letter activity.",
+        "note": "MSMQ: watch count, message age, service status, journal and dead-letter activity."
+      },
+      {
+        "tab": "Kafka",
+        "title": "Kafka: lag, brokers, partitions, throughput",
+        "text": "**Kafka**: watch consumer lag, broker availability, partition health, **under-replicated partitions** (fewer up-to-date copies than configured, so one more broker failure could lose data) and throughput.",
+        "note": "Kafka: watch lag, brokers, partition health, under-replicated partitions and throughput."
+      }
     ]
   },
   {
@@ -551,6 +766,32 @@
         "explain": "Working through the message's path in order, instead of guessing:\n\n1. Did the producer send it?\n2. Is it on the queue or topic (depth, lag)?\n3. Is a consumer connected and running?\n4. Is the consumer failing (errors, dead-letter queue)?\n\nThe first step that looks wrong is where to dig.",
         "example": "Producer logs show sends. Queue depth is 3,000 and rising. `IPPROCS(0)` — no consumer connected. Step 3 is the problem: restart the consumer, then watch depth fall."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Scenario",
+        "title": "The consumer is down but orders keep coming",
+        "text": "Scenario: an order-processing service is unavailable, but the order application **keeps sending** messages. Expected result: you can describe a structured troubleshooting approach.",
+        "note": "Scenario: the order consumer is down while the producer keeps sending."
+      },
+      {
+        "tab": "Build-up",
+        "title": "Where do messages go, and can you see them pile up?",
+        "text": "Explain: 1. What happens to the messages already sent? 2. How would you tell whether messages are building up?",
+        "note": "Explain what happens to sent messages and how you'd spot a build-up."
+      },
+      {
+        "tab": "Capacity",
+        "title": "What if the queue fills up?",
+        "text": "3. What happens if the queue reaches its **capacity**?",
+        "note": "Explain what happens when the queue reaches capacity."
+      },
+      {
+        "tab": "Recovery",
+        "title": "Confirm recovery and handle repeat failures",
+        "text": "4. How would you confirm that processing has resumed? 5. What steps would you take if messages **keep failing**?",
+        "note": "Explain how to confirm recovery and what to do about repeated failures."
+      }
     ]
   },
   {
@@ -650,6 +891,38 @@
         "term": "Why Kafka never gets \"full\"",
         "explain": "A Kafka topic has no maximum depth. Instead, retention deletes the oldest events once they're too old or the partition gets too big — **whether or not they've been read**.\n\nSo producers never get a \"full\" error. The risk is quieter: a consumer that's down too long finds unread events already gone.",
         "example": "A topic keeps 3 days of events. The consumer is down for 4 days. Producers never noticed a problem — but the first day's events were deleted before the consumer came back."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Already sent",
+        "title": "Persistent messages wait on the queue",
+        "text": "**Persistent** messages wait on the queue; non-persistent ones can be lost if the broker restarts.",
+        "note": "Persistent messages wait for the consumer; non-persistent ones can be lost on a restart."
+      },
+      {
+        "tab": "Build-up",
+        "title": "Rising depth or lag shows the build-up",
+        "text": "Rising **queue depth** (or **consumer lag** in Kafka) shows the build-up.",
+        "note": "Rising queue depth, or consumer lag in Kafka, shows messages building up."
+      },
+      {
+        "tab": "Queue full",
+        "title": "At capacity: 2053 for puts, DLQ for channels",
+        "text": "At capacity, an application's put fails with a queue-full error (IBM MQ **2053**), while messages arriving over a channel go to the dead-letter queue. Kafka has no queue-full state: retention deletes the oldest events, read or not.",
+        "note": "Full IBM MQ queue: puts fail with 2053, channel messages dead-letter; Kafka retention deletes oldest."
+      },
+      {
+        "tab": "Recovered",
+        "title": "Falling depth shows recovery",
+        "text": "**Falling depth** and messages being processed show recovery.",
+        "note": "Falling depth and messages being processed confirm recovery."
+      },
+      {
+        "tab": "Repeat failures",
+        "title": "Check, retry a few times, then dead-letter",
+        "text": "For repeated failures, check the payload and errors, use **limited retries**, and move bad messages to the dead-letter queue for investigation.",
+        "note": "Repeat failures: check payload and errors, retry a limited number of times, then dead-letter."
       }
     ]
   }

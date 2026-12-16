@@ -234,6 +234,74 @@
         "explain": "- **With a key** — Kafka turns the key into a number (hashing) and uses it to pick a partition. Same key, same partition, every time.\n- **Without a key** — the producer fills a batch for one partition, then moves on to another.\n\nThe lesson's picture deals orders out in turn just to keep it simple.",
         "example": "Key `CUST100` always goes to partition 0, so that customer's events stay in order. Records with no key might go 20 to partition 2, then 20 to partition 0, and so on."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Ordered pieces",
+        "title": "Partitions split a topic into ordered sequences",
+        "text": "**Partitions** divide a topic into smaller **ordered** sequences. Here the `orders` topic has three partitions.",
+        "lines": [
+          1,
+          3,
+          7,
+          11
+        ],
+        "note": "Partitions divide a topic into smaller ordered sequences."
+      },
+      {
+        "tab": "Spread out",
+        "title": "Each partition can sit on its own broker",
+        "text": "They help Kafka spread storage and processing across brokers: each partition can live on a **different broker** and be read by a **different consumer** at the same time.",
+        "lines": [
+          3,
+          7,
+          11
+        ],
+        "note": "Partitions spread storage and reading across brokers and consumers in parallel."
+      },
+      {
+        "tab": "One home",
+        "title": "Each order lands in exactly one partition",
+        "text": "Each order lands in **one** partition. Here they're dealt out in turn to keep the picture simple: 1001 to partition 0, 1002 to 1, 1003 to 2, then round again.",
+        "lines": [
+          4,
+          5,
+          8,
+          9,
+          12,
+          13
+        ],
+        "state": [
+          {
+            "label": "Partition 0",
+            "items": [
+              "1001",
+              "1004"
+            ]
+          },
+          {
+            "label": "Partition 1",
+            "items": [
+              "1002",
+              "1005"
+            ]
+          },
+          {
+            "label": "Partition 2",
+            "items": [
+              "1003",
+              "1006"
+            ]
+          }
+        ],
+        "note": "Every record lands in exactly one partition."
+      },
+      {
+        "tab": "Key decides",
+        "title": "In practice the key picks the partition",
+        "text": "In practice a record's **key** decides its partition. For records without a key, Kafka chooses.",
+        "note": "A record's key decides its partition; without a key, Kafka chooses."
+      }
     ]
   },
   {
@@ -304,6 +372,32 @@
       }
     ],
     "watchOut": "Adding partitions to a keyed topic can send a key to a different partition, so its new events may be read before its older ones.",
+    "parts": [
+      {
+        "tab": "Order",
+        "title": "Order is guaranteed only within a partition",
+        "text": "Ordering is guaranteed **within a partition**, not across the whole topic, because each partition is read independently and at its own speed.",
+        "note": "Order is guaranteed inside one partition, never across the whole topic."
+      },
+      {
+        "tab": "Same key",
+        "title": "The same key normally means the same partition",
+        "text": "With the default keyed partitioning strategy, which **hashes the key** and divides by the number of partitions, records with the same key normally go to the same partition. That keeps related events (one customer, one order) in order.",
+        "note": "Default partitioning hashes the key, so one key's events stay in one partition, in order."
+      },
+      {
+        "tab": "Idle consumers",
+        "title": "Consumers beyond the partition count sit idle",
+        "text": "A consumer group can't actively use more consumers than the topic has partitions; extras **sit idle**, because each partition is read by only one consumer in the group. The idle ones act as standbys if another fails.",
+        "note": "Extra consumers beyond the partition count sit idle as standbys."
+      },
+      {
+        "tab": "Adding partitions",
+        "title": "More partitions add parallelism but move keys",
+        "text": "Adding partitions can increase parallelism, but may affect ordering and key distribution: with a new count, some keys hash to a different partition. Partitions can **never be removed**.",
+        "note": "Adding partitions can remap keys and affect ordering; partitions can never be removed."
+      }
+    ],
     "examples": [
       {
         "title": "Two letters, two couriers",
@@ -542,6 +636,64 @@
         "analogy": "A waiter goes home sick, so the manager hands their tables to the other waiters. Service pauses for a moment while everyone checks their new tables.",
         "example": "3 consumers each read 1 partition. Consumer 2 crashes. After the rebalance, consumer 1 reads partitions 0 and 1, consumer 3 reads partition 2."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Share work",
+        "title": "A consumer group shares the processing work",
+        "text": "A **consumer group** lets several consumer instances share the processing work.",
+        "lines": [
+          4
+        ],
+        "note": "A consumer group lets several consumer instances share the work."
+      },
+      {
+        "tab": "One each",
+        "title": "Three partitions, three consumers: one each",
+        "text": "With a 3-partition topic and the group `order-processors`, each consumer is assigned **one partition**.",
+        "lines": [
+          6,
+          7,
+          8
+        ],
+        "tags": [
+          [
+            2,
+            "3 partitions"
+          ]
+        ],
+        "state": [
+          {
+            "label": "order-processors",
+            "items": [
+              "C1: P0",
+              "C2: P1",
+              "C3: P2"
+            ]
+          }
+        ],
+        "note": "With three partitions and three consumers, each consumer gets one partition."
+      },
+      {
+        "tab": "Other groups",
+        "title": "Another group reads the same events on its own",
+        "text": "If another consumer group subscribes to the same topic, it independently processes the retained events with **its own progress**. This is how several different applications consume the same topic.",
+        "lines": [
+          1
+        ],
+        "note": "Different groups read the same topic independently, each with its own progress."
+      },
+      {
+        "tab": "Rebalance",
+        "title": "Kafka reassigns partitions when members change",
+        "text": "Kafka assigns partitions automatically and reassigns them (a **rebalance**) whenever a consumer joins, leaves or crashes, so every partition stays covered. With fewer consumers than partitions, some read several.",
+        "lines": [
+          6,
+          7,
+          8
+        ],
+        "note": "A rebalance reassigns partitions when consumers join, leave or crash; some may read several."
+      }
     ]
   },
   {
@@ -612,6 +764,107 @@
       }
     ],
     "watchOut": "Committing an offset before processing finishes can lose that record if the consumer crashes in between.",
+    "parts": [
+      {
+        "tab": "Position",
+        "title": "An offset is a record's position in a partition",
+        "text": "An **offset** identifies a record's position within a partition: 0, 1, 2 and so on, in the order records were written.",
+        "lines": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Offsets number records in a partition 0, 1, 2… in write order."
+      },
+      {
+        "tab": "Commit",
+        "title": "The committed offset is the next record to read",
+        "text": "Consumers track their position by **committing** (saving) an offset back to Kafka. The committed offset is the **next record to read**: the last processed offset plus 1. Processing 1001 and 1004 means committing 2.",
+        "lines": [
+          3,
+          4
+        ],
+        "tags": [
+          [
+            5,
+            "next to read"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Processed",
+            "items": [
+              "1001",
+              "1004"
+            ]
+          },
+          {
+            "label": "Committed offset",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "The committed offset is the next record to read: last processed plus 1."
+      },
+      {
+        "tab": "Resume",
+        "title": "After a restart it resumes from the commit",
+        "text": "If a consumer fails and restarts, it can **resume** from its committed offset, subject to consumer configuration and record retention.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "Processed",
+            "items": [
+              "1001",
+              "1004"
+            ]
+          },
+          {
+            "label": "Committed offset",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "A restarted consumer resumes from its committed offset."
+      },
+      {
+        "tab": "Duplicates",
+        "title": "Work after the last commit is read again",
+        "text": "Records it processed after its last commit are **read again** (duplicates). If it had processed 1007 but not committed 3, 1007 comes round a second time.",
+        "lines": [
+          5
+        ],
+        "state": [
+          {
+            "label": "Processed",
+            "items": [
+              "1001",
+              "1004",
+              "1007",
+              "1007 (again)"
+            ]
+          },
+          {
+            "label": "Committed offset",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "Records processed after the last commit are read again as duplicates."
+      },
+      {
+        "tab": "No offset",
+        "title": "No usable offset? auto.offset.reset decides",
+        "text": "If there's no usable committed offset (a new group, or the records were already deleted), the `auto.offset.reset` setting decides whether it starts from the **earliest** or the **latest** record.",
+        "note": "With no usable committed offset, `auto.offset.reset` picks earliest or latest."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -850,6 +1103,38 @@
         "explain": "Each group's committed offsets are saved inside Kafka itself, in a special internal topic (`__consumer_offsets`).\n\nThat means a consumer can restart on a different server and still find its place — the position belongs to the group, not to the machine.",
         "example": "Consumer server A dies. A replacement starts on server B with the same group name, asks Kafka for the group's offsets, and carries on from offset 1,250 — no files had to be copied."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Configured",
+        "title": "Topic and broker settings decide retention",
+        "text": "Kafka keeps events according to **topic and broker configuration**.",
+        "note": "Topic and broker configuration decide how long Kafka keeps events."
+      },
+      {
+        "tab": "Time and size",
+        "title": "Retention time and size limits",
+        "text": "**Retention time** is 7 days by default. **Retention size** is a per-partition limit, unlimited by default.",
+        "note": "Retention time defaults to 7 days; per-partition retention size is unlimited by default."
+      },
+      {
+        "tab": "Compaction",
+        "title": "Compaction, deletion and stored offsets",
+        "text": "**Log compaction** keeps only the latest record for each key. Other key ideas: **record deletion**, and **consumer offsets** (each group's saved positions, which Kafka stores itself).",
+        "note": "Log compaction keeps the latest record per key; Kafka stores each group's offsets itself."
+      },
+      {
+        "tab": "Reading keeps it",
+        "title": "Consuming an event does not remove it",
+        "text": "**Consuming an event does not remove it** from a Kafka topic. Events stay until retention removes them, which makes replay possible. This is the biggest difference from a traditional queue, where a received message is gone.",
+        "note": "Reading doesn't delete Kafka events, so they can be replayed, unlike a queue."
+      },
+      {
+        "tab": "Away too long",
+        "title": "Down longer than retention? Events are missed",
+        "text": "The flip side: a consumer that is down for **longer than the retention period** never sees the events deleted while it was away.",
+        "note": "A consumer down longer than retention misses the events deleted meanwhile."
+      }
     ]
   },
   {
@@ -955,6 +1240,32 @@
         "term": "Log-end offset",
         "explain": "The offset the **next** new record in a partition will get — in other words, one past the newest record. Lag is measured against it.",
         "example": "Partition 0 holds offsets 0 to 1,499. Its log-end offset is 1,500. A group that has committed 1,500 has read everything: lag 0."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Definition",
+        "title": "Lag is how many records are still waiting",
+        "text": "**Consumer lag** is the gap between the latest records in a partition and the consumer's offset, depending on how your monitoring defines it: usually the log-end offset minus the group's committed offset.",
+        "note": "Lag is usually the log-end offset minus the group's committed offset: records still waiting."
+      },
+      {
+        "tab": "Rising lag",
+        "title": "Rising lag means consumers are falling behind",
+        "text": "Rising lag means consumers are **falling behind** producers, so events are handled later and later (order confirmations arrive late).",
+        "note": "Rising lag means consumers are falling behind and events are handled later."
+      },
+      {
+        "tab": "Past retention",
+        "title": "Lag beyond retention loses unread events",
+        "text": "If lag grows past the **retention period**, unread events are deleted before they are processed.",
+        "note": "Lag beyond the retention period means events are deleted before being processed."
+      },
+      {
+        "tab": "Investigate",
+        "title": "Check throughput and partition assignment",
+        "text": "Investigate consumer **throughput** (slow processing per record) and **partition assignment** (too few consumers, or one stuck). `kafka-consumer-groups.sh --describe` shows lag per partition.",
+        "note": "Check per-record speed and partition assignment; `kafka-consumer-groups.sh --describe` shows lag."
       }
     ]
   }

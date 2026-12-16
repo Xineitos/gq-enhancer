@@ -192,6 +192,36 @@
         "explain": "A process's name is just the program, such as `java`. Its **command line** also includes everything typed after it, such as `java -jar orders-service.jar`.\n\nEvery Java app is named `java`, so a plain `pgrep java` can't tell them apart. `pgrep -f` searches the whole command line, so it can.",
         "code": "sleep 301 & sleep 302 &\npgrep sleep | wc -l     # 2  (both are named sleep)\npgrep -f \"sleep 302\"    # only the second one's PID\nkill %1 %2"
       }
+    ],
+    "parts": [
+      {
+        "tab": "PID",
+        "title": "Every running program is a process with a PID",
+        "text": "Every running program is a **process** with a process ID (**PID**). `ps aux` lists all processes with user, PID, CPU and memory usage.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Every running program is a process with a PID; ps aux lists them all."
+      },
+      {
+        "tab": "top",
+        "title": "top shows a live, sorted view",
+        "text": "`top` (or `htop`) shows a live, sorted view. Press P to sort by CPU, M by memory, and q to quit.",
+        "lines": [
+          4
+        ],
+        "note": "top or htop shows a live, sorted process view."
+      },
+      {
+        "tab": "pgrep",
+        "title": "pgrep prints just the matching PIDs",
+        "text": "`pgrep` prints just the PIDs matching a name, ready to pass to `kill`, which makes it handy in scripts. `-f` matches the whole command line.",
+        "lines": [
+          3
+        ],
+        "note": "pgrep prints only matching PIDs, ready for kill: handy in scripts."
+      }
     ]
   },
   {
@@ -368,6 +398,51 @@
         "term": "Shutdown hook",
         "explain": "A **shutdown hook** is code a Java program sets up to run just before the JVM (the program that runs Java code) exits normally — including when it receives SIGTERM.\n\nIt's where cleanup lives: closing connections, saving state. SIGKILL skips it completely.",
         "code": "Runtime.getRuntime().addShutdownHook(new Thread(() -> {\n    System.out.println(\"Closing DB connections...\");\n}));\n// kill <pid>     → prints \"Closing DB connections...\"\n// kill -9 <pid>  → prints nothing; the JVM just stops"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Sends a signal",
+        "title": "kill sends a signal, not always death",
+        "text": "`kill` sends a **signal** to a process; it doesn't always kill it.",
+        "lines": [
+          1
+        ],
+        "note": "kill sends a signal to a process; it doesn't always end it."
+      },
+      {
+        "tab": "SIGTERM",
+        "title": "SIGTERM (15) asks for a clean shutdown",
+        "text": "The default is **SIGTERM** (15), which asks the process to shut down cleanly. A Spring Boot app runs its shutdown hooks.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "SIGTERM (15), kill's default, asks for a clean shutdown."
+      },
+      {
+        "tab": "SIGKILL",
+        "title": "SIGKILL (9) ends it with no cleanup",
+        "text": "**SIGKILL** (9) ends the process immediately. It can't be caught, so there's no chance to close database connections or finish writing files. Use it only when SIGTERM fails.",
+        "lines": [
+          3
+        ],
+        "note": "SIGKILL (9) can't be caught and skips cleanup; use it only when SIGTERM fails."
+      },
+      {
+        "tab": "SIGINT",
+        "title": "Ctrl+C sends SIGINT (2)",
+        "text": "**SIGINT** (2) is what Ctrl+C sends.",
+        "note": "Ctrl+C sends SIGINT (2)."
+      },
+      {
+        "tab": "By name",
+        "title": "pkill and killall signal by name",
+        "text": "`pkill` and `killall` send signals by name instead of PID.",
+        "lines": [
+          4
+        ],
+        "note": "pkill and killall send signals by process name."
       }
     ]
   },
@@ -592,6 +667,76 @@
         "explain": "A program has two output streams: normal output (stream 1) and error messages (stream 2).\n\n- `> app.log` sends normal output to the file.\n- `2>&1` sends error output to the same place as stream 1.\n\nTogether they capture everything the program prints, which matters for a background job no one is watching.",
         "code": "ls missing.txt > out.log 2>&1\ncat out.log\n# ls: cannot access 'missing.txt': No such file or directory"
       }
+    ],
+    "parts": [
+      {
+        "tab": "&",
+        "title": "& runs a command in the background",
+        "text": "Adding `&` starts a command in the background, so you get your prompt back. `jobs` lists your jobs.",
+        "lines": [
+          1,
+          2
+        ],
+        "state": [
+          {
+            "label": "Job 1",
+            "items": [
+              "Running (background)"
+            ]
+          }
+        ],
+        "note": "& starts a command in the background; jobs lists your jobs."
+      },
+      {
+        "tab": "fg",
+        "title": "fg brings a job to the foreground",
+        "text": "`fg` brings a job back to the foreground.",
+        "lines": [
+          3
+        ],
+        "state": [
+          {
+            "label": "Job 1",
+            "items": [
+              "Running (foreground)"
+            ]
+          }
+        ],
+        "note": "fg brings a job back to the foreground."
+      },
+      {
+        "tab": "Ctrl+Z, bg",
+        "title": "Ctrl+Z suspends, bg resumes in the background",
+        "text": "Ctrl+Z suspends the foreground job. `bg` resumes it in the background.",
+        "lines": [
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "Job 1",
+            "items": [
+              "Running (background)"
+            ]
+          }
+        ],
+        "note": "Ctrl+Z suspends the foreground job; bg resumes it in the background."
+      },
+      {
+        "tab": "SIGHUP",
+        "title": "Ending the session can kill background jobs",
+        "text": "Background jobs can still die when your session ends: a dropped connection or closed terminal sends them **SIGHUP** (\"hangup\"), and some servers kill all of a user's processes at logout.",
+        "note": "A dropped session sends background jobs SIGHUP; some servers kill everything at logout."
+      },
+      {
+        "tab": "nohup",
+        "title": "nohup makes a command ignore SIGHUP",
+        "text": "`nohup` makes the command ignore SIGHUP (a systemd service or tmux also works). If you don't redirect its output yourself, it goes to `nohup.out`.",
+        "lines": [
+          7
+        ],
+        "note": "nohup ignores SIGHUP so jobs survive logout; unredirected output goes to nohup.out."
+      }
     ]
   },
   {
@@ -662,6 +807,26 @@
       }
     ],
     "watchOut": "Try plain `kill` and wait a few seconds before `kill -9`. Forcing it skips cleanup, so connections and half-written files get left behind.",
+    "parts": [
+      {
+        "tab": "kill -9 first",
+        "title": "Reaching for kill -9 first skips cleanup",
+        "text": "Using `kill -9` first skips the app's cleanup, so open connections and half-written files can be left behind.",
+        "note": "kill -9 skips cleanup, leaving connections and half-written files behind."
+      },
+      {
+        "tab": "grep finds grep",
+        "title": "ps aux | grep java matches grep itself",
+        "text": "`ps aux | grep java` also matches the grep command itself, so you see a line even when no Java app is running. Use `pgrep`, or `grep [j]ava`.",
+        "note": "ps aux | grep java matches itself; use pgrep or grep [j]ava."
+      },
+      {
+        "tab": "SSH drops",
+        "title": "& jobs die when SSH drops",
+        "text": "A process started with `&` in an SSH session is usually killed when the connection drops, unless you use `nohup`, screen/tmux or a systemd service.",
+        "note": "Use nohup, screen/tmux or systemd so SSH-started jobs survive a dropped connection."
+      }
+    ],
     "examples": [
       {
         "title": "Asking before unplugging",

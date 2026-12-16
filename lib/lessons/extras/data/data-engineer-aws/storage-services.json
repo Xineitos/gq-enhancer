@@ -213,6 +213,50 @@
         "explain": "**Partition pruning**: when a query filters on the partition column (like `order_date`), the engine skips every prefix that can't match, without opening its files.\n\n**Read-after-write consistency**: once an upload succeeds, any read straight after it sees the new file. A pipeline step can safely read what the previous step just wrote.",
         "example": "`WHERE order_date = '2026-12-07'` makes Athena read only `curated/orders/order_date=2026-12-07/`. The other 364 days' prefixes are never touched, so the query is faster and you pay for far less data read."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Objects",
+        "title": "S3 stores objects in buckets, found by key",
+        "text": "S3 is **object storage**: objects (files up to 5 TB) live in buckets, and each is addressed by a key. Here the bucket is `acme-lake` and the rest of the path is the key.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "S3 stores objects (up to 5 TB) in buckets, each addressed by a key."
+      },
+      {
+        "tab": "Data lake home",
+        "title": "Unlimited, durable: the standard data lake layer",
+        "text": "S3 is effectively unlimited and highly durable (**11 nines**), which makes it the standard storage layer for data lakes.",
+        "note": "S3 is effectively unlimited, 11 nines durable, the standard data lake store."
+      },
+      {
+        "tab": "Prefixes",
+        "title": "Keys look like paths, but there are no real folders",
+        "text": "There are no real folders. Prefixes such as `raw/orders/ingest_date=2026-12-07/` organise the data and let Athena, Glue and Spark **prune partitions**, reading only the days a query needs.",
+        "lines": [
+          1,
+          2,
+          5
+        ],
+        "note": "Keys only look like folders; prefixes organise data and let engines prune partitions."
+      },
+      {
+        "tab": "Consistency",
+        "title": "S3 has strong read-after-write consistency",
+        "text": "S3 now offers **strong read-after-write consistency**: once an upload like this `aws s3 cp` succeeds, the next read or list sees the new object.",
+        "lines": [
+          4
+        ],
+        "tags": [
+          [
+            5,
+            "sees the new file"
+          ]
+        ],
+        "note": "S3 has strong read-after-write consistency."
+      }
     ]
   },
   {
@@ -283,6 +327,38 @@
       }
     ],
     "watchOut": "Cheaper storage isn't cheaper overall if the data is read often — the fees for reading it back add up.",
+    "parts": [
+      {
+        "tab": "Standard",
+        "title": "S3 Standard is for frequently accessed data",
+        "text": "**S3 Standard** is the default class, for data that's read often.",
+        "note": "S3 Standard: frequently accessed data."
+      },
+      {
+        "tab": "Intelligent",
+        "title": "Intelligent-Tiering moves objects for you",
+        "text": "**S3 Intelligent-Tiering** moves objects between tiers automatically. Use it when access patterns are unknown.",
+        "note": "Intelligent-Tiering moves objects between tiers when access patterns are unknown."
+      },
+      {
+        "tab": "IA classes",
+        "title": "Standard-IA and One Zone-IA: rarely read, needed fast",
+        "text": "**S3 Standard-IA** and **One Zone-IA** are for data accessed infrequently but needed quickly when it is: cheaper storage, but a retrieval fee.",
+        "note": "Standard-IA and One Zone-IA: infrequent but fast access; cheaper storage, retrieval fee."
+      },
+      {
+        "tab": "Glacier",
+        "title": "Glacier classes: cheaper archives, slower retrieval",
+        "text": "Glacier **Instant Retrieval**, **Flexible Retrieval** and **Deep Archive** get progressively cheaper with slower retrieval: milliseconds, minutes to hours, and up to 48 hours.",
+        "note": "Glacier Instant, Flexible and Deep Archive: cheaper, retrieval in ms, min–hours, up to 48 h."
+      },
+      {
+        "tab": "Minimum days",
+        "title": "IA and Glacier bill for a minimum duration",
+        "text": "IA and Glacier classes have **minimum storage durations**: 30 days for IA, 90–180 for Glacier. Delete sooner and you're still billed for the minimum, so short-lived files can cost more there.",
+        "note": "IA (30 days) and Glacier (90–180) bill a minimum duration, even if deleted sooner."
+      }
+    ],
     "examples": [
       {
         "title": "Fridge, cellar or garage",
@@ -391,6 +467,48 @@
       }
     ],
     "watchOut": "Versioning without `NoncurrentVersionExpiration` keeps every old version forever — and you pay for all of them.",
+    "parts": [
+      {
+        "tab": "Transitions",
+        "title": "Lifecycle rules move objects to cheaper classes",
+        "text": "A lifecycle rule **transitions** objects to cheaper classes after a number of days: here to Standard-IA after 30 days and Glacier after 90.",
+        "lines": [
+          6,
+          7,
+          8
+        ],
+        "note": "Lifecycle rules transition objects to cheaper classes after a set number of days."
+      },
+      {
+        "tab": "Expiration",
+        "title": "And expire them when they're no longer needed",
+        "text": "`Expiration` **deletes** objects once they're no longer needed: here after 2,555 days, about 7 years.",
+        "lines": [
+          10
+        ],
+        "note": "Lifecycle Expiration deletes objects when they're no longer needed."
+      },
+      {
+        "tab": "Scope",
+        "title": "Each rule applies per prefix or tag",
+        "text": "A rule's `Filter` picks which objects it covers, by prefix or by tag. This one only touches `raw/orders/`.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "Lifecycle rules apply per prefix or tag."
+      },
+      {
+        "tab": "Versioning",
+        "title": "Versioning keeps previous versions",
+        "text": "**Versioning** keeps previous versions of overwritten or deleted objects, protecting against accidents. Pair it with a rule that expires old versions, like 30 days here, so costs don't grow forever.",
+        "lines": [
+          11
+        ],
+        "note": "Versioning keeps old versions against accidents; expire them so costs don't grow forever."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -652,6 +770,32 @@
         "explain": "To **mount** a storage system means connecting it to a server so it shows up as an ordinary folder.\n\nAfter mounting EFS at `/shared`, programs read and write it like any local folder — without knowing it's really over the network.",
         "example": "Two servers both mount the same EFS file system at `/shared`. Server A saves `/shared/report.csv`; server B can open `/shared/report.csv` a moment later — it's the same file."
       }
+    ],
+    "parts": [
+      {
+        "tab": "EBS",
+        "title": "EBS is a virtual disk for one EC2 instance",
+        "text": "**EBS** is block storage: a virtual disk attached to **one EC2 instance** in one Availability Zone. `gp3` is for general use, `io2` for high IOPS.",
+        "note": "EBS is a block-storage disk for one EC2 instance in one AZ (gp3, io2)."
+      },
+      {
+        "tab": "EBS uses",
+        "title": "Use EBS for boot disks, databases and scratch space",
+        "text": "Use EBS for an instance's boot disk, databases on EC2 and fast scratch space. **Snapshots** back it up to S3.",
+        "note": "EBS suits boot disks, databases on EC2 and scratch space; snapshots back up to S3."
+      },
+      {
+        "tab": "EFS",
+        "title": "EFS is a shared network file system",
+        "text": "**EFS** is a managed network file system (NFS) that many instances, and Lambda or ECS, can mount **at once across AZs**. It grows automatically. Use it when several servers need the same files.",
+        "note": "EFS is a shared NFS file system many instances can mount across AZs."
+      },
+      {
+        "tab": "S3 for analytics",
+        "title": "For data lakes and analytics, choose S3",
+        "text": "For data lakes and analytics, **S3** is almost always the right choice, not EBS or EFS.",
+        "note": "For data lakes and analytics, S3 is almost always the right choice."
+      }
     ]
   },
   {
@@ -722,6 +866,44 @@
       }
     ],
     "watchOut": "Several machines need the same data? Use EFS or S3, not EBS — an EBS disk plugs into one machine.",
+    "parts": [
+      {
+        "tab": "Parquet",
+        "title": "Store analytics data as compressed Parquet",
+        "text": "Store analytics data as **compressed columnar files** (Parquet) in partitioned prefixes.",
+        "note": "Store analytics data as compressed Parquet in partitioned prefixes."
+      },
+      {
+        "tab": "File size",
+        "title": "Aim for files of about 128 MB–1 GB",
+        "text": "Aim for files of roughly **128 MB–1 GB**. Thousands of tiny files make every query slow.",
+        "note": "Aim for 128 MB–1 GB files; thousands of tiny files slow every query."
+      },
+      {
+        "tab": "Public access",
+        "title": "Block public access at the account level",
+        "text": "Block public access **at the account level**, so one mistaken bucket policy can't expose data to the whole internet.",
+        "note": "Block public access account-wide so one bad bucket policy can't leak data."
+      },
+      {
+        "tab": "Partition traps",
+        "title": "Trap: high-cardinality partitions",
+        "text": "Don't partition by a high-cardinality column, such as **one prefix per customer**.",
+        "note": "Don't partition by high-cardinality columns like customer ID."
+      },
+      {
+        "tab": "Glacier trap",
+        "title": "Trap: moving daily-read data to Glacier",
+        "text": "A lifecycle rule that moves objects read **daily** into Glacier means each read pays a retrieval fee and may wait minutes or hours.",
+        "note": "Don't lifecycle data that's read daily into Glacier."
+      },
+      {
+        "tab": "More traps",
+        "title": "Trap: unlimited versions and shared EBS",
+        "text": "Two more: keeping unlimited old versions with versioning on, and choosing EBS for data several machines need to share.",
+        "note": "Expire old versions; never use EBS for data several machines share."
+      }
+    ],
     "examples": [
       {
         "title": "Envelopes or boxes",

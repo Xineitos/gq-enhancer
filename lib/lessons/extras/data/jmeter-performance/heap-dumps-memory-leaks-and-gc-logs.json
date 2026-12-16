@@ -203,6 +203,36 @@
         "explain": "`live` makes the JVM run a full GC first, then dump only the objects that are still reachable.\n\nThe file is smaller and shows only what's really being held on to, which is exactly what a leak hunt needs.",
         "code": "jmap -dump:live,format=b,file=app.hprof 4123\n# live      -> full GC first, then dump only reachable objects\n# format=b  -> binary .hprof format\n# 4123      -> the process id from jps -l"
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "A heap dump copies every object in memory",
+        "text": "A **heap dump** is a full copy of every object in the JVM's memory, saved to a file you can analyse.",
+        "note": "A heap dump is a full copy of every object in memory."
+      },
+      {
+        "tab": "Take one",
+        "title": "Take it with jcmd or jmap, or automatically on OOM",
+        "text": "Take one with `jcmd` or `jmap`, or have the JVM take one automatically on OutOfMemoryError with `-XX:+HeapDumpOnOutOfMemoryError`.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Take heap dumps with jcmd or jmap, or automatically via -XX:+HeapDumpOnOutOfMemoryError."
+      },
+      {
+        "tab": "It pauses",
+        "title": "Writing a dump pauses the app",
+        "text": "The app **pauses** while the dump is written: seconds or more on a big heap, so every request in flight waits.",
+        "note": "Taking a heap dump pauses the app; on a big heap every in-flight request waits."
+      },
+      {
+        "tab": "Size & secrets",
+        "title": "The file is heap-sized and may hold secrets",
+        "text": "The file is about **the size of the heap**, and it may contain sensitive data such as passwords or personal data, so handle it securely.",
+        "note": "A heap dump is about heap-sized and may hold passwords or personal data: handle securely."
+      }
     ]
   },
   {
@@ -298,6 +328,26 @@
         "explain": "The garbage collector only frees objects that nothing can reach any more.\n\nIf a long-lived collection still holds a reference to an object, the object stays in memory, even if your code will never use it again. That's what a leak in Java is.",
         "code": "cache = []                      # lives as long as the program, like a static field\n\ndef handle_request():\n    data = bytearray(100_000)   # 100 KB per request\n    cache.append(data)          # still referenced, so never freed\n\nfor _ in range(1000):\n    handle_request()\nprint(len(cache))                                # 1000\nprint(sum(len(d) for d in cache) / 1_000_000)    # 100.0 MB kept alive",
         "analogy": "Think of helium balloons. A balloon somebody is still holding by its string stays put; one nobody holds floats away. The GC only clears the balloons nobody holds, and a leak is a hand that never lets go."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Staircase",
+        "title": "Heap after each full GC rises like a staircase",
+        "text": "In a soak test, the heap left **after each full GC** keeps rising, step by step, in a staircase.",
+        "note": "Leak sign: heap after each full GC rises like a staircase in a soak test."
+      },
+      {
+        "tab": "Then it fails",
+        "title": "GC speeds up, responses slow, then OutOfMemoryError",
+        "text": "GC runs more and more often, response times grow, and finally the JVM throws `java.lang.OutOfMemoryError: Java heap space`.",
+        "note": "Then GC runs ever more often, responses slow, and OutOfMemoryError: Java heap space hits."
+      },
+      {
+        "tab": "Definition",
+        "title": "A Java leak is objects still referenced",
+        "text": "A memory leak in Java means objects that are **no longer needed but still referenced**, so the GC cannot free them.",
+        "note": "A Java memory leak: objects no longer needed but still referenced, so GC can't free them."
       }
     ]
   },
@@ -410,6 +460,38 @@
         "analogy": "A shipping container's shallow size is the steel box. Its retained size is the box plus all the goods inside. Remove the container from the ship and you free the space of everything in it.",
         "example": "A `HashMap`: shallow 48 bytes, retained 1.9 GB. The map itself is tiny, but it holds 1.9 GB of entries that would be freed with it."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Leak Suspects",
+        "title": "1. Open the dump and run Leak Suspects",
+        "text": "Open the `.hprof` file in Eclipse MAT and run the **\"Leak Suspects\"** report.",
+        "note": "In MAT, open the .hprof file and start with the Leak Suspects report."
+      },
+      {
+        "tab": "Dominator Tree",
+        "title": "2. The Dominator Tree shows the biggest holders",
+        "text": "Read the **Dominator Tree** to see which objects keep the most memory alive (retained heap).",
+        "note": "The Dominator Tree shows which objects keep the most memory alive."
+      },
+      {
+        "tab": "Shallow vs retained",
+        "title": "3. Retained heap, not shallow heap, is what matters",
+        "text": "**Shallow heap** is the object's own size. **Retained heap** is the memory freed if that object were collected, and retained is what matters for leaks.",
+        "note": "Shallow heap is an object's own size; retained heap is what collecting it frees."
+      },
+      {
+        "tab": "GC Roots",
+        "title": "4. Path to GC Roots shows who holds it",
+        "text": "Use **\"Path to GC Roots\"** (excluding weak references) to see who is holding the big object.",
+        "note": "Path to GC Roots (excluding weak references) shows who holds the big object."
+      },
+      {
+        "tab": "Compare dumps",
+        "title": "5. Compare two dumps an hour apart",
+        "text": "In a soak test, take two dumps an hour apart and compare them to see **what grew**.",
+        "note": "Compare two dumps taken an hour apart in a soak test to see what grew."
+      }
     ]
   },
   {
@@ -516,6 +598,26 @@
         "explain": "A queue with no maximum size.\n\nIf items are added faster than they're taken off, it just keeps growing until memory runs out. A bounded queue would push back on the sender instead.",
         "example": "Orders are added to an in-memory queue at 100 per second, and a worker processes 80 per second. 20 extra items pile up each second: 72,000 after one hour, all held in the heap."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Never removed",
+        "title": "Things that are added but never removed",
+        "text": "**Static maps** used as caches with no eviction, and **listeners** that are never removed.",
+        "note": "Classic leaks: static map caches with no eviction, and listeners never removed."
+      },
+      {
+        "tab": "Grow forever",
+        "title": "Per-thread values and queues with no limit",
+        "text": "**ThreadLocal** values in pooled threads (pooled threads are reused, so their values stay), and **unbounded queues**.",
+        "note": "ThreadLocals in pooled threads and unbounded queues also leak."
+      },
+      {
+        "tab": "Too much data",
+        "title": "Holding too much data at once",
+        "text": "Session objects that are **too large**, and loading **whole result sets** into memory.",
+        "note": "Oversized sessions and whole result sets loaded into memory fill the heap."
+      }
     ]
   },
   {
@@ -616,6 +718,26 @@
         "explain": "A moment when the JVM stops the app's threads so it can collect garbage.\n\nAny request in progress during a pause takes that much longer. Rare long pauses don't move the average much, but they show up clearly in p99.",
         "example": "Most requests take 120 ms, but a full GC pauses the app for 1.5 s every 5 minutes. Any request caught in that pause takes over 1.6 s, which shows up as slow outliers in p99.",
         "analogy": "Like temporary traffic lights at road works. Most of the time traffic flows; when the light is red, every car caught there waits the full time, whatever its journey."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Tools",
+        "title": "Open gc.log in GCeasy or GCViewer",
+        "text": "Upload `gc.log` to **GCeasy.io** or open it in **GCViewer**.",
+        "note": "Analyse gc.log with GCeasy.io or GCViewer."
+      },
+      {
+        "tab": "Throughput",
+        "title": "Aim for GC throughput over 95%",
+        "text": "**Throughput** is the time not spent in GC. Aim for over **95%**.",
+        "note": "GC throughput (time not spent in GC) should be over 95%."
+      },
+      {
+        "tab": "Pause & trend",
+        "title": "Check the longest pause and the heap trend",
+        "text": "Also check the **maximum pause** and the **heap-after-GC trend**.",
+        "note": "Check the maximum GC pause and the heap-after-GC trend."
       }
     ]
   },
@@ -800,6 +922,48 @@
         "explain": "A free desktop tool that connects to a running Java app and shows live graphs of heap, CPU, threads and GC.\n\nIt can also take thread dumps and heap dumps with a single click, which is handy in a lab.",
         "example": "During the /leak test, VisualVM's heap graph shows a sawtooth that climbs: each GC drops usage, but never back to where it was. Within minutes the bottom of the sawtooth touches 512 MB."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Set up",
+        "title": "1. Add /leak and start with a small heap",
+        "text": "Add the `/leak` endpoint to your lab app: each call adds 100,000 bytes to a static `CACHE` that is never cleared. Start the app with `-Xmx512m`, GC logging and HeapDumpOnOutOfMemoryError.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Lab: add /leak (an ever-growing static CACHE); start with -Xmx512m, GC logs, dump on OOM."
+      },
+      {
+        "tab": "Load it",
+        "title": "2. Load /leak with 20 users until it fails",
+        "text": "Run JMeter with **20 users** on `/leak` until OutOfMemoryError, watching the heap in **VisualVM**.",
+        "lines": [
+          3
+        ],
+        "note": "Lab: 20 JMeter users hit /leak until OutOfMemoryError while VisualVM shows the heap."
+      },
+      {
+        "tab": "Find CACHE",
+        "title": "3. Find CACHE in MAT and trace it to its root",
+        "text": "Open the heap dump in MAT, find `CACHE` in Leak Suspects and follow its **path to GC roots**.",
+        "lines": [
+          2
+        ],
+        "note": "Lab: find CACHE in MAT's Leak Suspects and follow its path to GC roots."
+      },
+      {
+        "tab": "GC log",
+        "title": "4. Describe the staircase in GCeasy",
+        "text": "Load the GC log into GCeasy and describe the **staircase** pattern.",
+        "note": "Lab: load the GC log into GCeasy and describe the staircase."
+      },
+      {
+        "tab": "RCA",
+        "title": "5. Write a short RCA",
+        "text": "Cover the symptom, evidence, root cause, fix, and the result after the fix.",
+        "note": "Lab RCA: symptom, evidence, root cause, fix, and the result after the fix."
+      }
     ]
   },
   {
@@ -889,6 +1053,26 @@
         "why": "Shallow heap is the key's weight; retained heap is the gold it guards. The 40-byte cache field keeps 1.3 GB alive, which is why retained matters for leaks."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Growing times",
+        "title": "Q1: Response time grows over a soak. How do you investigate?",
+        "text": "Check heap after GC and the GC logs for a leak staircase, take heap dumps at two points and compare them in MAT, and check thread dumps for growing pools or contention.",
+        "note": "Growing soak times: check heap-after-GC, GC logs, two compared dumps, and thread dumps."
+      },
+      {
+        "tab": "Leak with GC",
+        "title": "Q2: How can Java leak if it has a garbage collector?",
+        "text": "Objects no longer needed are **still referenced** (static collections, listeners, ThreadLocals), so the GC cannot free them.",
+        "note": "Java leaks are still-referenced objects, e.g. static collections, listeners, ThreadLocals."
+      },
+      {
+        "tab": "Which heap",
+        "title": "Q3: Shallow vs retained heap: which matters for leaks?",
+        "text": "**Retained**, because it shows how much memory an object keeps alive.",
+        "note": "Retained heap matters for leaks: it's how much memory an object keeps alive."
+      }
+    ]
   }
 ]

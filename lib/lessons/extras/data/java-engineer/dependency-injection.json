@@ -235,6 +235,45 @@
         "explain": "An object that exists but is missing something it needs, so it crashes the moment you use it.\n\nConstructor injection rules this out: you simply can't create the object without passing in its dependencies.",
         "code": "interface PaymentGateway {\n    void charge(int amount);\n}\n\nclass OrderService {\n    PaymentGateway gateway;   // meant to be set later — maybe never\n\n    void pay() {\n        gateway.charge(10);\n    }\n}\n\nnew OrderService().pay();     // NullPointerException — gateway was never set"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Through constructor",
+        "title": "Dependencies arrive through the constructor",
+        "text": "With **constructor injection**, dependencies are passed in through the constructor, so the fields can be `final` and are set once.",
+        "lines": [
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "note": "Constructor injection passes dependencies in, so fields can be final."
+      },
+      {
+        "tab": "Never half-built",
+        "title": "The object can never exist half-built",
+        "text": "Because the constructor needs every dependency, an `OrderService` can never exist half-built, and it's trivial to create in a unit test with plain `new`.",
+        "lines": [
+          12
+        ],
+        "note": "Constructor injection means no half-built objects and easy unit tests with new."
+      },
+      {
+        "tab": "No @Autowired",
+        "title": "One constructor? @Autowired is optional",
+        "text": "If a class has exactly one constructor, Spring uses it automatically, so `@Autowired` is optional.",
+        "lines": [
+          6
+        ],
+        "tags": [
+          [
+            7,
+            "no @Autowired"
+          ]
+        ],
+        "note": "With exactly one constructor, Spring uses it automatically; @Autowired is optional."
+      }
     ]
   },
   {
@@ -305,6 +344,45 @@
       }
     ],
     "watchOut": "With `@Autowired(required = false)` the setter may never be called — so the field must already hold a working default.",
+    "parts": [
+      {
+        "tab": "Setter",
+        "title": "Setter injection suits optional dependencies",
+        "text": "**Setter injection** uses an `@Autowired` setter method. It suits optional dependencies with a sensible default: `formatter` starts as a `DefaultFormatter` and is replaced only if a `Formatter` bean exists.",
+        "lines": [
+          3,
+          5,
+          6,
+          7
+        ],
+        "note": "Setter injection (@Autowired setter) suits optional dependencies with a sensible default."
+      },
+      {
+        "tab": "Field",
+        "title": "Field injection puts @Autowired on the field",
+        "text": "**Field injection** puts `@Autowired` straight on a field. It's short.",
+        "lines": [
+          10,
+          11
+        ],
+        "note": "Field injection puts @Autowired directly on a field."
+      },
+      {
+        "tab": "Why avoid it",
+        "title": "Field injection is discouraged",
+        "text": "But the field can't be `final`, the dependency is hidden from the constructor, and the class can't be created in a test without Spring or reflection. So it's discouraged.",
+        "lines": [
+          11
+        ],
+        "tags": [
+          [
+            11,
+            "avoid"
+          ]
+        ],
+        "note": "Avoid field injection: no final, hidden dependencies, untestable without Spring or reflection."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -476,6 +554,55 @@
       }
     ],
     "watchOut": "The name in `@Qualifier(\"sms\")` must match the bean name exactly — a typo means no bean is found and startup fails.",
+    "parts": [
+      {
+        "tab": "By type",
+        "title": "Spring injects by type",
+        "text": "Spring injects **by type**. If exactly one bean of the needed type exists, it's used.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Spring injects by type; a single matching bean is used."
+      },
+      {
+        "tab": "Too many",
+        "title": "Several matches fail unless you pick one",
+        "text": "Both `EmailNotifier` and `SmsNotifier` are `Notifier` beans. With several matches, startup fails with `NoUniqueBeanDefinitionException` unless you say which to use.",
+        "lines": [
+          7,
+          12
+        ],
+        "note": "Several matching beans fail startup with NoUniqueBeanDefinitionException unless one is chosen."
+      },
+      {
+        "tab": "@Primary",
+        "title": "@Primary marks the default choice",
+        "text": "`@Primary` marks the default choice. A plain `Notifier` parameter gets `EmailNotifier`.",
+        "lines": [
+          6,
+          7,
+          19
+        ],
+        "note": "@Primary marks the default bean when several match."
+      },
+      {
+        "tab": "@Qualifier",
+        "title": "@Qualifier names the bean you want",
+        "text": "`@Qualifier(\"sms\")` picks a bean by name. `SmsNotifier` is registered as \"sms\", so `urgentNotifier` gets it.",
+        "lines": [
+          11,
+          20
+        ],
+        "note": "@Qualifier(\"name\") picks a specific bean by name."
+      },
+      {
+        "tab": "None",
+        "title": "No match at all also fails startup",
+        "text": "If no bean matches the type, startup fails with `NoSuchBeanDefinitionException`.",
+        "note": "No matching bean fails startup with NoSuchBeanDefinitionException."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -659,6 +786,32 @@
       }
     ],
     "watchOut": "An object you create with `new` isn't a bean — Spring never injects anything into it.",
+    "parts": [
+      {
+        "tab": "Cycles",
+        "title": "Constructor cycles fail at startup",
+        "text": "With constructor injection, a circular dependency (A needs B, B needs A) fails at startup, because neither object can be built first. It's a design smell telling you to split responsibilities.",
+        "note": "Circular constructor dependencies fail at startup: split the responsibilities."
+      },
+      {
+        "tab": "Boot 2.6+",
+        "title": "Field and setter cycles are rejected too",
+        "text": "Since Spring Boot 2.6, cycles through field or setter injection are rejected at startup as well, unless you set `spring.main.allow-circular-references=true`.",
+        "note": "Since Boot 2.6 all cycles fail unless spring.main.allow-circular-references=true."
+      },
+      {
+        "tab": "Calling new",
+        "title": "new skips Spring, so dependencies stay null",
+        "text": "Calling `new OrderService()` yourself skips Spring entirely, so its dependencies stay `null` and the first call that uses one throws `NullPointerException`.",
+        "note": "Objects made with new get no injection; using their dependencies throws NullPointerException."
+      },
+      {
+        "tab": "List injection",
+        "title": "Inject a List to get every bean of a type",
+        "text": "Injecting a `List<Notifier>` gives you every `Notifier` bean, which is handy for plugin-style designs.",
+        "note": "Injecting List<T> gives every bean of that type, handy for plugins."
+      }
+    ],
     "examples": [
       {
         "title": "After you, no, after you",

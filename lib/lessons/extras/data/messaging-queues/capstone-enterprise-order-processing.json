@@ -115,7 +115,8 @@
         "explain": "With direct calls, every system in the chain must be up for an order to succeed. Three systems that are each up 99% of the time are all up together only about 97% of the time.\n\nWith messaging in between, each system only needs itself to be up. The others catch up from the queue later.",
         "example": "Inventory is down for an hour of maintenance. With direct calls, no orders can be taken for that hour. With a queue, orders are taken as normal and inventory processes them when it's back."
       }
-    ]
+    ],
+    "parts": []
   },
   {
     "takeaways": [
@@ -214,6 +215,81 @@
         "term": "Temporary outage",
         "explain": "A short period when a system is unavailable — a crash, a restart, planned maintenance — after which it comes back on its own or is restarted.\n\nYour design should keep accepting orders during it, and catch up afterwards without losing or repeating any.",
         "example": "Payment restarts for 5 minutes after an update. Orders keep arriving and wait as persistent messages. When payment is back, it works through the 300 waiting orders."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Orders flow",
+        "title": "Accept an order and publish it as a message",
+        "text": "Your solution must: 1. Accept an order from a customer. 2. **Publish** an order message.",
+        "state": [
+          {
+            "label": "Requirements",
+            "items": [
+              "1. Accept order",
+              "2. Publish message"
+            ]
+          }
+        ],
+        "note": "The solution accepts a customer order and publishes an order message."
+      },
+      {
+        "tab": "Consumers",
+        "title": "Payment and inventory each do their part",
+        "text": "3. Let the **payment** service process the transaction. 4. Let the **inventory** service update stock.",
+        "state": [
+          {
+            "label": "Requirements",
+            "items": [
+              "1. Accept order",
+              "2. Publish message",
+              "3. Payment processes",
+              "4. Inventory updates"
+            ]
+          }
+        ],
+        "note": "Payment processes the transaction and inventory updates stock from the message."
+      },
+      {
+        "tab": "Failures",
+        "title": "Survive outages, retry, and find failed messages",
+        "text": "5. Handle temporary application **outages**. 6. Support message **retries**. 7. Provide a way to **identify failed messages**.",
+        "state": [
+          {
+            "label": "Requirements",
+            "items": [
+              "1. Accept order",
+              "2. Publish message",
+              "3. Payment processes",
+              "4. Inventory updates",
+              "5. Handle outages",
+              "6. Retries",
+              "7. Find failures"
+            ]
+          }
+        ],
+        "note": "It must survive outages, support retries and identify failed messages."
+      },
+      {
+        "tab": "Monitoring",
+        "title": "Support operational monitoring",
+        "text": "8. Support **operational monitoring**.",
+        "state": [
+          {
+            "label": "Requirements",
+            "items": [
+              "1. Accept order",
+              "2. Publish message",
+              "3. Payment processes",
+              "4. Inventory updates",
+              "5. Handle outages",
+              "6. Retries",
+              "7. Find failures",
+              "8. Monitoring"
+            ]
+          }
+        ],
+        "note": "It must support operational monitoring."
       }
     ]
   },
@@ -315,6 +391,43 @@
         "explain": "Your plan for what happens when processing fails. A complete answer covers:\n\n- how many retries, and how long to wait between them;\n- where messages go after the last retry (dead-letter queue);\n- how duplicates are made harmless (idempotency);\n- who gets alerted.",
         "example": "\"Payment retries 3 times at 1 s, 2 s and 4 s, then sends the message to `orders.DLQ` and alerts support. It records each processed `orderId` so a repeat is skipped.\""
       }
+    ],
+    "parts": [
+      {
+        "tab": "Producer, tech",
+        "title": "Name the producer, technology and destination",
+        "text": "Identify: 1. The **producer** application. 2. The **messaging technology**. 3. The **queue or topic**.",
+        "state": [
+          {
+            "label": "Design decisions",
+            "items": [
+              "Producer",
+              "Technology",
+              "Queue or topic"
+            ]
+          }
+        ],
+        "note": "Design: name the producer, the messaging technology and the queue or topic."
+      },
+      {
+        "tab": "Consumers, errors",
+        "title": "Name the consumers, format and error handling",
+        "text": "4. The **consumer** applications. 5. The **message format**. 6. The **error-handling** approach.",
+        "state": [
+          {
+            "label": "Design decisions",
+            "items": [
+              "Producer",
+              "Technology",
+              "Queue or topic",
+              "Consumers",
+              "Message format",
+              "Error handling"
+            ]
+          }
+        ],
+        "note": "Design: name the consumers, the message format and the error-handling approach."
+      }
     ]
   },
   {
@@ -409,6 +522,32 @@
         "term": "Evidence of delivery",
         "explain": "Proof that a message really went in and really came out, not just that commands ran. Show the before and after:\n\n- IBM MQ — `CURDEPTH` goes 0 → 1 → 0.\n- MSMQ — the message count goes 0 → 1 → 0.\n- Kafka — the consumer prints the event, and the group's `LAG` is 0.",
         "example": "A screenshot of `amqsput` sending \"Order 1001\", `DISPLAY QLOCAL` showing `CURDEPTH(1)`, `amqsget` printing the message, then `CURDEPTH(0)`."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Pick one",
+        "title": "Implement with one of the three technologies",
+        "text": "Pick **one** of three options: IBM MQ, MSMQ or Kafka. Each one creates a destination, sends a message and reads it back.",
+        "note": "Implement with one technology: IBM MQ, MSMQ or Kafka."
+      },
+      {
+        "tab": "IBM MQ",
+        "title": "IBM MQ: queue, send, retrieve, check depth",
+        "text": "**IBM MQ**: create an order queue, send an order message, retrieve the message and investigate **queue depth**.",
+        "note": "IBM MQ option: create an order queue, send, retrieve, investigate queue depth."
+      },
+      {
+        "tab": "MSMQ",
+        "title": "MSMQ: private queue, send, retrieve, verify",
+        "text": "**MSMQ**: create a private queue, send an order message, retrieve the message and verify it was **processed**.",
+        "note": "MSMQ option: create a private queue, send, retrieve, verify it was processed."
+      },
+      {
+        "tab": "Kafka",
+        "title": "Kafka: topic, publish, consume, check offsets",
+        "text": "**Kafka**: create an orders topic, publish an order event, consume it and inspect partitions and offsets (`kafka-topics.sh --describe` for partitions, `kafka-consumer-groups.sh --describe` for your group's offsets and lag).",
+        "note": "Kafka option: create a topic, publish, consume, then inspect partitions, offsets and lag."
       }
     ]
   },
@@ -511,6 +650,26 @@
         "analogy": "A cinema scanning tickets at the door. A ticket scanned once lets you in; the same ticket scanned again is refused, because the system remembers it.",
         "example": "`OrderCreated ORD77` arrives twice after a consumer restart. The first time, payment charges £30 and saves `ORD77`. The second time, it finds `ORD77` already saved and does nothing."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Offline receiver",
+        "title": "Receiver offline: persistence and monitoring",
+        "text": "Explain how you'd investigate and resolve each problem. 1. **The receiving application is offline.** Hint: think about persistence and monitoring queue depth or lag.",
+        "note": "Offline receiver: rely on persistence and watch queue depth or lag."
+      },
+      {
+        "tab": "Invalid message",
+        "title": "Invalid data: validate, retry a little, dead-letter",
+        "text": "2. **A message contains invalid information.** Hint: validation, limited retries and a dead-letter queue.",
+        "note": "Invalid message: validate, use limited retries, then a dead-letter queue."
+      },
+      {
+        "tab": "Processed twice",
+        "title": "Same event twice: idempotency controls",
+        "text": "3. **The receiving application processes the same business event more than once.** Hint: idempotency controls.",
+        "note": "Duplicate business events: use idempotency controls."
+      }
     ]
   },
   {
@@ -606,6 +765,59 @@
         "explain": "A short write-up of a problem and how you handled it. A clear one follows the same order each time:\n\n1. What went wrong (the symptom).\n2. How you investigated it.\n3. The cause.\n4. The fix.\n5. How you confirmed it was fixed.",
         "example": "Symptom: orders not reaching inventory. Checked: queue depth 120, `IPPROCS(0)`. Cause: inventory consumer stopped. Fix: restarted it. Confirmed: depth fell to 0 in 2 minutes."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Design",
+        "title": "Submit the diagram and your technology choice",
+        "text": "Submit: 1. A messaging **architecture diagram**. 2. Your selected technology and **why** you chose it.",
+        "state": [
+          {
+            "label": "Deliverables",
+            "items": [
+              "Architecture diagram",
+              "Technology + reason"
+            ]
+          }
+        ],
+        "note": "Submit an architecture diagram and your technology choice with reasons."
+      },
+      {
+        "tab": "Config, payload",
+        "title": "Include the configuration and an example payload",
+        "text": "3. The queue or topic **configuration**. 4. An example message **payload**.",
+        "state": [
+          {
+            "label": "Deliverables",
+            "items": [
+              "Architecture diagram",
+              "Technology + reason",
+              "Queue/topic config",
+              "Example payload"
+            ]
+          }
+        ],
+        "note": "Include the queue or topic configuration and an example payload."
+      },
+      {
+        "tab": "Evidence",
+        "title": "Prove delivery and report on troubleshooting",
+        "text": "5. **Evidence** of successful message delivery. 6. A **troubleshooting report**.",
+        "state": [
+          {
+            "label": "Deliverables",
+            "items": [
+              "Architecture diagram",
+              "Technology + reason",
+              "Queue/topic config",
+              "Example payload",
+              "Delivery evidence",
+              "Troubleshooting report"
+            ]
+          }
+        ],
+        "note": "Add evidence of successful delivery and a troubleshooting report."
+      }
     ]
   },
   {
@@ -689,7 +901,88 @@
         "why": "Each marked item is a judged step in the running order, so no marks are lost just because something wasn't shown."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Capstone design",
+        "title": "Capstone: design work is worth 50 marks",
+        "text": "Capstone marks (out of 100): architecture diagram **20**, technology selection **15**, message design **15**.",
+        "state": [
+          {
+            "label": "Capstone marks",
+            "items": [
+              "Diagram 20",
+              "Technology 15",
+              "Message design 15"
+            ]
+          }
+        ],
+        "note": "Capstone: diagram 20, technology selection 15, message design 15."
+      },
+      {
+        "tab": "Capstone build",
+        "title": "A working implementation is the biggest mark",
+        "text": "Then working implementation **25** (the biggest single mark), failure handling **15** and documentation **10**.",
+        "state": [
+          {
+            "label": "Capstone marks",
+            "items": [
+              "Diagram 20",
+              "Technology 15",
+              "Message design 15",
+              "Implementation 25",
+              "Failure handling 15",
+              "Documentation 10"
+            ]
+          }
+        ],
+        "note": "Capstone: implementation 25, failure handling 15, documentation 10."
+      },
+      {
+        "tab": "Practical: build",
+        "title": "Practical: explain, create, produce, consume",
+        "text": "Practical assessment marks (out of 100): explaining messaging architecture **10**, creating the queue or topic **15**, producing a message **15**, consuming a message **15**.",
+        "state": [
+          {
+            "label": "Practical marks",
+            "items": [
+              "Architecture 10",
+              "Create queue/topic 15",
+              "Produce 15",
+              "Consume 15"
+            ]
+          }
+        ],
+        "note": "Practical: architecture 10, create queue/topic 15, produce 15, consume 15."
+      },
+      {
+        "tab": "Practical: explain",
+        "title": "Practical: persistence, errors, fixes, choice",
+        "text": "Then explaining persistence and delivery **10**, identifying common errors **15**, troubleshooting **10**, explaining technology selection **10**.",
+        "state": [
+          {
+            "label": "Practical marks",
+            "items": [
+              "Architecture 10",
+              "Create queue/topic 15",
+              "Produce 15",
+              "Consume 15",
+              "Persistence 10",
+              "Common errors 15",
+              "Troubleshooting 10",
+              "Tech selection 10"
+            ]
+          }
+        ],
+        "note": "Practical: persistence 10, common errors 15, troubleshooting 10, technology selection 10."
+      },
+      {
+        "tab": "Pass mark",
+        "title": "Pass with 70% on every assessment",
+        "text": "The recommended pass mark is **70%** for both, and for the knowledge assessment.",
+        "note": "The recommended pass mark is 70% for capstone, practical and knowledge assessments."
+      }
+    ]
   },
   {
     "takeaways": [
@@ -772,6 +1065,58 @@
         "why": "The cloud lab machine is the driving school's car: the completion rule accepts equivalent labs because the skills and evidence are the same."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Topics and labs",
+        "title": "Finish all topics and the three labs",
+        "text": "You've completed the course when you have: 1. Completed all the course topics. 2. Completed the IBM MQ, MSMQ and Kafka labs, or equivalent guided labs.",
+        "state": [
+          {
+            "label": "Completion checklist",
+            "items": [
+              "All topics",
+              "MQ, MSMQ, Kafka labs"
+            ]
+          }
+        ],
+        "note": "Complete every topic and the IBM MQ, MSMQ and Kafka labs (or equivalents)."
+      },
+      {
+        "tab": "Assessment",
+        "title": "Score 70% and submit the capstone",
+        "text": "3. Scored at least **70%** on the knowledge assessment. 4. Submitted the capstone.",
+        "state": [
+          {
+            "label": "Completion checklist",
+            "items": [
+              "All topics",
+              "MQ, MSMQ, Kafka labs",
+              "70%+ knowledge test",
+              "Capstone submitted"
+            ]
+          }
+        ],
+        "note": "Score at least 70% on the knowledge assessment and submit the capstone."
+      },
+      {
+        "tab": "Troubleshooting",
+        "title": "Show you can troubleshoot the basics",
+        "text": "5. Shown you understand **basic messaging troubleshooting**.",
+        "state": [
+          {
+            "label": "Completion checklist",
+            "items": [
+              "All topics",
+              "MQ, MSMQ, Kafka labs",
+              "70%+ knowledge test",
+              "Capstone submitted",
+              "Basic troubleshooting"
+            ]
+          }
+        ],
+        "note": "Show you understand basic messaging troubleshooting."
+      }
+    ]
   }
 ]

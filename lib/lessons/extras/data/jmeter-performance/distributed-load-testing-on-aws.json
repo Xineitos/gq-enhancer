@@ -112,6 +112,26 @@
         "example": "A 1 Gbps link carries about 125 MB per second. If each response is 200 KB, one generator can receive at most about 625 responses per second (125,000 KB ÷ 200 KB), however many threads it runs.",
         "analogy": "A garden hose can only carry so much water. Open the tap further and no more comes out the end; it just backs up behind the hose."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Capacity",
+        "title": "One generator handles hundreds to a couple of thousand threads",
+        "text": "A tuned load generator handles roughly **a few hundred to a couple of thousand** threads. Where you land depends on script weight, think time and response size.",
+        "note": "A tuned generator handles a few hundred to a couple of thousand threads, depending on the script."
+      },
+      {
+        "tab": "Warning signs",
+        "title": "Watch the generator itself for strain",
+        "text": "Signs it's struggling: JMeter CPU over **70 to 80%**, its own GC pauses, or network saturation.",
+        "note": "Generator strain: CPU over 70 to 80%, its own GC pauses, or a saturated network."
+      },
+      {
+        "tab": "Scale out",
+        "title": "Target TPS missed while the server idles? Scale out",
+        "text": "If the target TPS isn't reached while the server is idle, the generator is the limit. Then **scale out** to more machines.",
+        "note": "Missing target TPS while the server is idle means scale out to more generators."
+      }
     ]
   },
   {
@@ -182,6 +202,37 @@
       }
     ],
     "watchOut": "The thread count isn't shared out between workers. It's per worker, so forget that and you send several times the planned load.",
+    "parts": [
+      {
+        "tab": "Controller",
+        "title": "One controller sends the plan to many workers",
+        "text": "One **controller** (formerly \"master\") sends the test plan to many **workers** (formerly \"slaves\") over **Java RMI**.",
+        "note": "A controller (formerly master) sends the plan to workers (formerly slaves) over Java RMI."
+      },
+      {
+        "tab": "Per worker",
+        "title": "Each worker runs the full thread count",
+        "text": "Each worker runs **the full thread count you set**, so 3 workers × 200 threads = 600 users.",
+        "state": [
+          {
+            "label": "Users running",
+            "items": [
+              "Worker 1: 200",
+              "Worker 2: 200",
+              "Worker 3: 200",
+              "Total: 600"
+            ]
+          }
+        ],
+        "note": "Each worker runs the full thread count: 3 workers × 200 threads = 600 users."
+      },
+      {
+        "tab": "Results",
+        "title": "Results stream back to the controller",
+        "text": "While the test runs, every worker's results stream back to the controller.",
+        "note": "Workers stream their results back to the controller."
+      }
+    ],
     "examples": [
       {
         "title": "A chef and three kitchens",
@@ -284,6 +335,61 @@
       }
     ],
     "watchOut": "CSV files aren't sent to the workers. Copy them to the same path on every worker before you start.",
+    "parts": [
+      {
+        "tab": "Same versions",
+        "title": "Every machine needs the same JMeter, Java and plugins",
+        "text": "Use the **same JMeter version, Java version and plugins** on every machine.",
+        "note": "Use the same JMeter version, Java version and plugins on every machine."
+      },
+      {
+        "tab": "CSV files",
+        "title": "CSV files must already be on each worker",
+        "text": "CSV files aren't sent, so each must exist on every worker at the same path. **Split the data** so workers don't reuse the same users.",
+        "note": "Put CSV files at the same path on each worker, split so users aren't reused."
+      },
+      {
+        "tab": "Ports",
+        "title": "Open the RMI registry and fixed ports",
+        "text": "Open the RMI registry on **1099** plus fixed ports set with `server.rmi.localport` and `client.rmi.localport`, allowed in the security groups.",
+        "note": "Open RMI port 1099 plus fixed server/client.rmi.localport ports in the security groups."
+      },
+      {
+        "tab": "RMI SSL",
+        "title": "Share a keystore, or disable SSL on a private network",
+        "text": "Create `rmi_keystore.jks` with `bin/create-rmi-keystore.sh` and copy it to every machine, or set `server.rmi.ssl.disable=true` **inside a private network only**.",
+        "note": "RMI SSL: copy one rmi_keystore.jks everywhere, or disable SSL on private networks only."
+      },
+      {
+        "tab": "Network",
+        "title": "Keep machines close to the target",
+        "text": "Put all machines in the same VPC and region as (or near) the target, and use **private IPs**.",
+        "lines": [
+          2
+        ],
+        "note": "Run generators in the target's VPC and region, using private IPs."
+      },
+      {
+        "tab": "Start it",
+        "title": "Workers run jmeter-server; the controller uses -R",
+        "text": "Workers run `jmeter-server`; the controller runs the test with `-R` and the worker IPs. Use `-G` to send properties to workers: `-J` only sets them locally.",
+        "lines": [
+          2,
+          5
+        ],
+        "tags": [
+          [
+            2,
+            "each worker"
+          ],
+          [
+            5,
+            "controller"
+          ]
+        ],
+        "note": "Workers run jmeter-server; the controller uses -R; -G sends properties, -J is local only."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -526,6 +632,32 @@
         "explain": "AWS's built-in monitoring service. It records CPU, network and disk figures for each instance and can draw graphs and raise alarms.\n\nDuring a distributed test you watch the workers' CPU there, to prove the generators weren't the bottleneck. A **billing alarm** (also CloudWatch) emails you when spending passes a limit.",
         "example": "Both workers show 45-55% CPU in CloudWatch for the whole run, so the load generators were healthy and the results can be trusted."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Instances",
+        "title": "Use compute-optimized instances from one AMI",
+        "text": "Use **compute-optimized** EC2 types (c6i or c7i) for generators. Build one AMI with JMeter installed, then launch copies.",
+        "note": "Use compute-optimized EC2 (c6i, c7i) and launch copies of one JMeter AMI."
+      },
+      {
+        "tab": "AWS basics",
+        "title": "Know the AWS pieces around them",
+        "text": "Know security groups, key pairs and Elastic IPs (usually not needed). Watch generator health in **CloudWatch** and keep scripts and results in **S3**.",
+        "note": "Know security groups and key pairs; watch generators in CloudWatch; store files in S3."
+      },
+      {
+        "tab": "Switch off",
+        "title": "Stop or terminate instances right after",
+        "text": "As soon as the test ends, **stop or terminate** the instances.",
+        "note": "Stop or terminate generator instances right after the test."
+      },
+      {
+        "tab": "Alternatives",
+        "title": "Other ways to run distributed JMeter",
+        "text": "Docker containers on ECS or Kubernetes, Taurus, BlazeMeter, Azure Load Testing (which runs JMeter scripts), and the open-source \"Distributed Load Testing on AWS\" solution.",
+        "note": "Alternatives: ECS/Kubernetes containers, Taurus, BlazeMeter, Azure Load Testing, Distributed Load Testing on AWS."
+      }
     ]
   },
   {
@@ -621,6 +753,26 @@
         "explain": "An agreed way to halt the test at once if something goes wrong, and the name of who will do it.\n\nLoad tests can hurt shared systems and other teams. So you agree the stop rules before starting, not in the middle of a crisis.",
         "example": "The plan says: if shared staging errors exceed 20% or the on-call engineer asks, the tester runs bin/stoptest.sh on the controller within 1 minute and posts in the team channel. Everyone involved knows it before the test starts.",
         "analogy": "Like the safety clip on a treadmill: you attach it before you start running, so one pull stops the belt if you stumble."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Permission",
+        "title": "Only test systems you own or are approved to test",
+        "text": "Only test systems you own or have **written approval** for.",
+        "note": "Only load test systems you own or have written approval for."
+      },
+      {
+        "tab": "Tell people",
+        "title": "Tell the teams and check the provider's policy",
+        "text": "Tell the infrastructure and security teams, and check the cloud provider's policies.",
+        "note": "Tell infrastructure and security teams, and check the cloud provider's policies."
+      },
+      {
+        "tab": "Stop plan",
+        "title": "Have a stop plan",
+        "text": "Know how you'll halt the test quickly before you start it.",
+        "note": "Have a stop plan before any load test starts."
       }
     ]
   },
@@ -820,6 +972,51 @@
         "explain": "The name a machine goes by on the network, as opposed to its IP address (its number).\n\nEach worker has its own hostname, so a script can read it and pick a different data file for each worker.",
         "code": "String host = InetAddress.getLocalHost().getHostName()\nprintln host                  // w1\nprintln \"users_${host}.csv\"   // users_w1.csv"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Data per worker",
+        "title": "Each worker picks a data file from its hostname",
+        "text": "In a setUp Thread Group, each worker reads its hostname and stores `users_<host>.csv` in the `dataFile` property, as a plain String.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "tags": [
+          [
+            2,
+            "String, not GString"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Properties",
+            "items": [
+              "dataFile = users_<host>.csv"
+            ]
+          }
+        ],
+        "note": "In a setUp group, set each worker's data file from its hostname."
+      },
+      {
+        "tab": "Point the CSV",
+        "title": "Point the CSV Data Set Config at the property",
+        "text": "Set the CSV Data Set Config file name to `${__P(dataFile)}`, so every worker reads its own file.",
+        "lines": [
+          4
+        ],
+        "note": "Set the CSV Data Set Config filename to ${__P(dataFile)}."
+      },
+      {
+        "tab": "Debug labels",
+        "title": "Tag results with the worker name, for debug only",
+        "text": "A JSR223 PostProcessor can add the worker name to every label. It **multiplies report rows**, so remove it afterwards.",
+        "lines": [
+          7
+        ],
+        "note": "Tagging labels with the worker name multiplies report rows: debug runs only."
+      }
     ]
   },
   {
@@ -990,6 +1187,57 @@
         "explain": "A file in JMeter's `bin` folder for your own settings. Values there override JMeter's defaults.\n\nKeeping your changes in this one file, separate from JMeter's own, makes upgrading JMeter much easier.",
         "code": "# bin/user.properties on each worker\nserver.rmi.localport=50000\n\n# bin/user.properties on the controller\nclient.rmi.localport=50001"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Launch",
+        "title": "1. Billing alarm first, then three instances",
+        "text": "Set a **billing alarm**, then launch one t3.medium (controller) and two c6i.large (workers) running Amazon Linux in one VPC.",
+        "note": "Lab: set a billing alarm, then one t3.medium controller and two c6i.large workers in one VPC."
+      },
+      {
+        "tab": "Security group",
+        "title": "2. Open SSH to you and RMI ports within the group",
+        "text": "Allow SSH from your IP only, and TCP 1099 and 50000 to 50003 between the group's own members. The controller opens up to three ports from its `client.rmi.localport`, so 50001 to 50003.",
+        "note": "Lab: SSH from your IP only; TCP 1099 and 50000–50003 between group members."
+      },
+      {
+        "tab": "Install",
+        "title": "3–4. Same install everywhere, fixed RMI ports",
+        "text": "3. On each machine install Java 17, JMeter 5.6.3 and the same plugins. 4. In user.properties set `server.rmi.localport=50000` on workers and `client.rmi.localport=50001` on the controller.",
+        "note": "Lab: Java 17, JMeter 5.6.3, same plugins; server port 50000 on workers, client 50001 on controller."
+      },
+      {
+        "tab": "Keystore & data",
+        "title": "5–6. Share the keystore and copy split data",
+        "text": "5. Generate the RMI keystore on the controller and copy it to the workers, or disable SSL for this private lab. 6. Copy shop.jmx and split CSVs (users_w1.csv, users_w2.csv) to the same path on each worker, using a property for the CSV name.",
+        "note": "Lab: copy the RMI keystore, shop.jmx and split CSVs to the same path on each worker."
+      },
+      {
+        "tab": "Run",
+        "title": "7–8. Start the workers, then run from the controller",
+        "text": "7. Start `bin/jmeter-server` with your private IP on each worker. 8. From the controller run with `-R` and both worker IPs, `-Gusers=100` and `-Gduration=600`.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Users running",
+            "items": [
+              "Worker 1: 100",
+              "Worker 2: 100",
+              "Total: 200"
+            ]
+          }
+        ],
+        "note": "Lab: run from the controller with -R both IPs, -Gusers=100 and -Gduration=600."
+      },
+      {
+        "tab": "Check & clean",
+        "title": "9–10. Confirm 200 users, then terminate everything",
+        "text": "9. Confirm **200 total users** in the report and watch worker CPU in CloudWatch. 10. Terminate all instances and write down the cost and the time spent.",
+        "note": "Lab: confirm 200 users, watch worker CPU, terminate everything and record cost and time."
+      }
     ]
   },
   {
@@ -1085,6 +1333,26 @@
         "explain": "Spare AWS capacity rented at a big discount.\n\nThe catch: AWS can take it back with a 2-minute warning when someone paying full price needs it. That suits work you can simply rerun, like a practice load test, but not a test you can't afford to lose.",
         "example": "A worker costs 0.085 USD per hour on demand and about 0.03 USD as spot. If AWS reclaims it mid-test, you lose that run and start again, which is fine for a lab but risky for a release sign-off test.",
         "analogy": "Like a standby airline ticket: much cheaper, but if the flight fills up you're off it."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "5,000 users",
+        "title": "Q1: How do you run 5,000 users with JMeter?",
+        "text": "Tune the script and run in CLI, then distribute across several workers (for example 5 × 1,000) in the cloud, near the target, with split data and generator monitoring.",
+        "note": "5,000 users: tune, CLI, then e.g. 5 × 1,000 cloud workers near the target, monitored."
+      },
+      {
+        "tab": "Problems",
+        "title": "Q2: What goes wrong in distributed mode, and the fixes?",
+        "text": "RMI hostname and firewall issues, version mismatches, missing CSVs on workers, duplicate test data, an overloaded controller. Fix with fixed ports, identical images, split data and the **compact CSV result format**, which keeps results streamed to the controller small.",
+        "note": "Distributed issues: RMI, firewalls, versions, CSVs, duplicate data; fix with fixed ports, identical images, compact CSV."
+      },
+      {
+        "tab": "Keep it cheap",
+        "title": "Q3: How do you keep cloud tests cheap?",
+        "text": "A prebuilt AMI or containers, spot instances where safe, starting only for the test window, terminating right after, and billing alarms.",
+        "note": "Cheap cloud tests: prebuilt images, spot where safe, short windows, prompt termination, billing alarms."
       }
     ]
   }

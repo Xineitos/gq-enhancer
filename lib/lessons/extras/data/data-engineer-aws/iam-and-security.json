@@ -98,6 +98,38 @@
       }
     ],
     "watchOut": "Access keys pasted into a script end up in Git and logs, and keep working until someone deletes them. Give the service a role instead.",
+    "parts": [
+      {
+        "tab": "Users",
+        "title": "A user is a long-term identity",
+        "text": "An IAM **user** is a long-term identity for a person or a legacy app, signing in with a password or access keys.",
+        "note": "An IAM user is a long-term identity with passwords or access keys."
+      },
+      {
+        "tab": "Groups",
+        "title": "Groups manage users' permissions together",
+        "text": "A **group** holds users, so you can manage their permissions together instead of one by one.",
+        "note": "A group holds users so their permissions are managed together."
+      },
+      {
+        "tab": "Roles",
+        "title": "A role gives temporary credentials",
+        "text": "A **role** is an identity with **no long-term credentials**. Services and people assume it and receive temporary credentials that expire on their own.",
+        "note": "A role has no long-term credentials; whoever assumes it gets temporary ones."
+      },
+      {
+        "tab": "Services use roles",
+        "title": "AWS services should always use roles",
+        "text": "Glue, Lambda, EC2 and ECS should always use roles, never access keys stored in code. Keys in code end up in Git and logs and work until someone deletes them.",
+        "note": "Services like Glue, Lambda, EC2 and ECS should use roles, never keys in code."
+      },
+      {
+        "tab": "Policies",
+        "title": "Permissions come from JSON policies",
+        "text": "Permissions come from **JSON policies** attached either to identities (users, groups, roles) or to resources.",
+        "note": "Permissions come from JSON policies attached to identities or resources."
+      }
+    ],
     "examples": [
       {
         "title": "A hotel key card",
@@ -210,6 +242,51 @@
       }
     ],
     "watchOut": "A role also needs a trust policy saying who may assume it — permissions alone aren't enough.",
+    "parts": [
+      {
+        "tab": "Statement parts",
+        "title": "A statement has Effect, Action, Resource",
+        "text": "Each statement has an `Effect` (Allow or Deny), `Action`s like `s3:GetObject`, `Resource`s given as ARNs, and optional `Condition`s.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "note": "A policy statement has Effect, Action, Resource (ARNs) and optional Condition."
+      },
+      {
+        "tab": "Default deny",
+        "title": "Everything is denied unless allowed",
+        "text": "Everything is **denied by default**. An explicit Allow grants access: this role may read raw orders, write curated orders and list both buckets, and nothing else.",
+        "lines": [
+          10,
+          11,
+          12,
+          15,
+          16,
+          17
+        ],
+        "note": "Everything is denied by default; an explicit Allow grants access."
+      },
+      {
+        "tab": "Deny wins",
+        "title": "An explicit Deny always wins",
+        "text": "If any policy has an explicit Deny for a request, it **always wins** over any Allow.",
+        "note": "An explicit Deny always wins over any Allow."
+      },
+      {
+        "tab": "Identity/resource",
+        "title": "Identity policies vs resource policies",
+        "text": "Identity-based policies attach to users or roles. **Resource-based** policies, such as S3 bucket policies, attach to the resource and can grant access across accounts.",
+        "note": "Identity policies attach to users/roles; resource policies (bucket policies) can grant cross-account."
+      },
+      {
+        "tab": "Trust policy",
+        "title": "A role's trust policy says who may assume it",
+        "text": "A role also has a **trust policy**, which says who may assume it.",
+        "note": "A role's trust policy says who may assume it."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -489,6 +566,32 @@
         "explain": "IAM records when each permission a role has was **last actually used**. Permissions that haven't been touched in months are safe to remove.\n\n**IAM Access Analyzer** goes further: it can point out resources shared outside your account, and suggest a tighter policy based on what a role really did.",
         "example": "A role holds permissions for S3, DynamoDB and SQS. Last-accessed data shows S3 used daily, but DynamoDB and SQS never used in 180 days. You remove those two, and the pipeline keeps running."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Only what's needed",
+        "title": "Grant only the actions and resources a job needs",
+        "text": "**Least privilege** means granting only the actions and resources a job actually needs, never `s3:*` on `*`.",
+        "note": "Grant only the actions and resources a job needs, never s3:* on *."
+      },
+      {
+        "tab": "Bucket vs object",
+        "title": "Bucket actions use the bucket ARN; object actions don't",
+        "text": "Bucket-level actions like `s3:ListBucket` use the **bucket ARN**. Object actions like `s3:GetObject` use **bucket/key** ARNs.",
+        "note": "s3:ListBucket uses the bucket ARN; s3:GetObject uses bucket/key ARNs."
+      },
+      {
+        "tab": "Role per pipeline",
+        "title": "Separate roles per pipeline limit the damage",
+        "text": "Give each pipeline its own role, so a compromised job **can't touch everything**.",
+        "note": "Use a separate role per pipeline so one compromised job can't touch everything."
+      },
+      {
+        "tab": "Trim",
+        "title": "Trim unused permissions with Access Analyzer",
+        "text": "Use **IAM Access Analyzer** and last-accessed data to find and remove permissions that are never used.",
+        "note": "Trim unused permissions with IAM Access Analyzer and last-accessed data."
+      }
     ]
   },
   {
@@ -559,6 +662,39 @@
       }
     ],
     "watchOut": "With SSE-KMS, read access to the bucket isn't enough — the role also needs `kms:Decrypt` on the key.",
+    "parts": [
+      {
+        "tab": "SSE-S3",
+        "title": "S3 encrypts new objects by default",
+        "text": "At rest, S3 encrypts new objects **by default** with SSE-S3.",
+        "note": "S3 encrypts new objects at rest by default with SSE-S3."
+      },
+      {
+        "tab": "SSE-KMS",
+        "title": "SSE-KMS uses a key you control",
+        "text": "**SSE-KMS** uses a KMS key you control, adds an audit trail in CloudTrail and requires `kms:Decrypt` permission to read. Redshift, RDS, DynamoDB and EBS all support KMS encryption too.",
+        "note": "SSE-KMS uses your own KMS key, logs to CloudTrail and needs kms:Decrypt to read."
+      },
+      {
+        "tab": "TLS",
+        "title": "In transit, use TLS and enforce it",
+        "text": "In transit, use TLS (HTTPS endpoints) and **enforce** it. This bucket policy denies every request where `aws:SecureTransport` is false.",
+        "lines": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Use TLS in transit and enforce it, e.g. deny when aws:SecureTransport is false."
+      },
+      {
+        "tab": "Secrets",
+        "title": "Store credentials in Secrets Manager",
+        "text": "Keep credentials in **Secrets Manager** or Parameter Store, not in code or environment files, which get copied into Git, logs and images where anyone with access can read them.",
+        "note": "Store credentials in Secrets Manager or Parameter Store, not code or env files."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -766,6 +902,32 @@
       }
     ],
     "watchOut": "`s3:ListBucket` on `arn:aws:s3:::bucket/*` grants nothing — it must use the bucket ARN without `/*`.",
+    "parts": [
+      {
+        "tab": "VPC endpoints",
+        "title": "VPC endpoints keep traffic off the internet",
+        "text": "**VPC endpoints** let traffic to S3 and other services travel without crossing the public internet.",
+        "note": "VPC endpoints keep traffic to S3 and other services off the public internet."
+      },
+      {
+        "tab": "Audit & lake",
+        "title": "CloudTrail for auditing; Lake Formation for tables",
+        "text": "Enable **CloudTrail** for auditing. Use **Lake Formation** for fine-grained table and column permissions on the lake.",
+        "note": "CloudTrail audits calls; Lake Formation gives table- and column-level permissions."
+      },
+      {
+        "tab": "Keys & KMS",
+        "title": "Traps: hard-coded keys and missing kms:Decrypt",
+        "text": "Don't hard-code access keys in scripts or Git. Forgetting `kms:Decrypt` means a role can **list objects but not read them**.",
+        "note": "Traps: keys in scripts or Git; no kms:Decrypt means list but not read."
+      },
+      {
+        "tab": "Deny & ARNs",
+        "title": "Traps: hidden Denies and the wrong ListBucket ARN",
+        "text": "An explicit Deny in a bucket policy or **SCP** overrides your Allow. And `s3:ListBucket` must be granted on the bucket ARN, not `bucket/*`.",
+        "note": "Traps: a Deny in a bucket policy or SCP beats your Allow; ListBucket needs the bucket ARN."
+      }
+    ],
     "examples": [
       {
         "title": "A private corridor",

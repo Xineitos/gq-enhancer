@@ -218,6 +218,46 @@
         "explain": "A **timeout** is the longest your code will wait for something before giving up with an error.\n\nA **connect timeout** stops a call from hanging for ages on a server that isn't answering, so your app can show an error or try again instead of freezing.",
         "example": "The payment server is down. Without a timeout, each checkout could sit waiting for minutes. With a 5-second connect timeout, the call fails after 5 seconds, so the app can show an error or try again."
       }
+    ],
+    "parts": [
+      {
+        "tab": "@Configuration",
+        "title": "@Bean methods build and register beans",
+        "text": "A `@Configuration` class contains `@Bean` methods. Each one builds an object, and Spring registers what it returns as a bean, here an `HttpClient` with a 5-second connect timeout.",
+        "lines": [
+          1,
+          3,
+          4,
+          5
+        ],
+        "note": "A @Configuration class holds @Bean methods that build and register beans."
+      },
+      {
+        "tab": "Proxy",
+        "title": "Spring wraps the class in a proxy",
+        "text": "Spring wraps `@Configuration` classes in a **proxy**: a generated subclass that intercepts calls to `@Bean` methods.",
+        "lines": [
+          1
+        ],
+        "note": "Spring proxies @Configuration classes: a generated subclass intercepts @Bean method calls."
+      },
+      {
+        "tab": "Same singleton",
+        "title": "Calling a @Bean method returns the existing bean",
+        "text": "So when `paymentClient()` calls `httpClient()`, it gets the **existing singleton**, not a second object with its own settings and resources.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "tags": [
+          [
+            4,
+            "built once"
+          ]
+        ],
+        "note": "One @Bean method calling another gets the existing singleton, not a new object."
+      }
     ]
   },
   {
@@ -288,6 +328,82 @@
       }
     ],
     "watchOut": "`@ConfigurationProperties` alone doesn't create a bean — without `@ConfigurationPropertiesScan` or `@EnableConfigurationProperties`, injecting it fails at startup.",
+    "parts": [
+      {
+        "tab": "Properties file",
+        "title": "Settings live in application.properties",
+        "text": "Settings live in `application.properties` or `application.yml`, as keys like `payment.url`.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "Settings live in application.properties or application.yml."
+      },
+      {
+        "tab": "@Value",
+        "title": "@Value injects a single value",
+        "text": "`@Value(\"${key}\")` injects one value. Add a default after a colon: `payment.retries` isn't set, so `retries` gets 3.",
+        "lines": [
+          5,
+          6,
+          8,
+          9
+        ],
+        "state": [
+          {
+            "label": "Injected values",
+            "items": [
+              "paymentUrl = https://pay…",
+              "retries = 3"
+            ]
+          }
+        ],
+        "note": "@Value(\"${key}\") injects one value; ${key:default} adds a default."
+      },
+      {
+        "tab": "Typed group",
+        "title": "@ConfigurationProperties binds a whole group",
+        "text": "`@ConfigurationProperties(prefix = \"payment\")` binds every `payment.*` property to a typed class: all settings in one place with real types, not strings scattered across classes.",
+        "lines": [
+          11,
+          12
+        ],
+        "state": [
+          {
+            "label": "PaymentProperties",
+            "items": [
+              "url = https://pay…",
+              "timeoutSeconds = 10"
+            ]
+          }
+        ],
+        "note": "@ConfigurationProperties binds properties with a common prefix to one typed class."
+      },
+      {
+        "tab": "@Validated",
+        "title": "@Validated stops bad values at startup",
+        "text": "Add `@Validated` and a bad value stops the app **at startup**, instead of failing on first use.",
+        "note": "With @Validated, a bad property value stops the app at startup, not on first use."
+      },
+      {
+        "tab": "Register it",
+        "title": "Register the class or it isn't a bean",
+        "text": "Register the class with `@ConfigurationPropertiesScan` (or `@EnableConfigurationProperties`). The annotation alone doesn't create a bean.",
+        "lines": [
+          15,
+          16,
+          17
+        ],
+        "tags": [
+          [
+            12,
+            "found by the scan"
+          ]
+        ],
+        "note": "Register @ConfigurationProperties classes with @ConfigurationPropertiesScan or @EnableConfigurationProperties."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -514,6 +630,46 @@
       }
     ],
     "watchOut": "With no profile active, neither the `dev` nor the `prod` `DataSource` exists — anything that needs one fails at startup.",
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "A profile is a named set of beans and properties",
+        "text": "A **profile** is a named set of beans and properties, such as `dev` or `prod`.",
+        "note": "A profile is a named set of beans and properties."
+      },
+      {
+        "tab": "@Profile",
+        "title": "@Profile registers a bean only when it's active",
+        "text": "`@Profile(\"dev\")` only registers a bean when the dev profile is active. So `devDb` exists under dev, and `prodDb` only under prod.",
+        "lines": [
+          4,
+          5,
+          6,
+          10,
+          11,
+          12
+        ],
+        "note": "@Profile(\"dev\") registers a bean only when the dev profile is active."
+      },
+      {
+        "tab": "Profile files",
+        "title": "application-dev.properties loads on top",
+        "text": "When dev is active, `application-dev.properties` is loaded **on top of** `application.properties`, so its values win.",
+        "lines": [
+          18
+        ],
+        "note": "application-{profile}.properties loads on top of application.properties."
+      },
+      {
+        "tab": "Activate",
+        "title": "Turn profiles on with spring.profiles.active",
+        "text": "Activate profiles with `spring.profiles.active=prod`, set in properties, an environment variable or a command-line argument.",
+        "lines": [
+          17
+        ],
+        "note": "Activate profiles with spring.profiles.active, from properties, environment or command line."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -702,6 +858,56 @@
       }
     ],
     "watchOut": "A secret committed in `application.properties` stays in the repository's history even after you delete the line.",
+    "parts": [
+      {
+        "tab": "Sources stack",
+        "title": "Higher property sources override lower ones",
+        "text": "Spring Boot reads many sources, and later or higher ones override earlier ones. `application.properties` sets the port to 8080.",
+        "lines": [
+          1,
+          2
+        ],
+        "state": [
+          {
+            "label": "server.port",
+            "items": [
+              "8080"
+            ]
+          }
+        ],
+        "note": "Spring Boot reads many property sources; higher ones override lower ones."
+      },
+      {
+        "tab": "Strongest first",
+        "title": "Command line beats environment beats files",
+        "text": "Strongest to weakest: command-line arguments, environment variables, profile-specific files (`application-prod.properties`), then `application.properties`. So `SERVER_PORT=9090` wins over the file, and `--server.port=7070` wins over both.",
+        "lines": [
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "server.port",
+            "items": [
+              "7070"
+            ]
+          }
+        ],
+        "note": "Precedence: command line > environment variables > profile files > application.properties."
+      },
+      {
+        "tab": "Missing value",
+        "title": "A missing @Value with no default fails startup",
+        "text": "If `@Value` uses a property that doesn't exist and has no default, startup fails with \"Could not resolve placeholder\".",
+        "note": "A missing property in @Value with no default fails startup: \"Could not resolve placeholder\"."
+      },
+      {
+        "tab": "No secrets",
+        "title": "Keep secrets out of application.properties",
+        "text": "Never commit secrets to `application.properties`: anyone with access to the repository can read them. Inject them from the environment instead.",
+        "note": "Never commit secrets to application.properties; inject them from the environment."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

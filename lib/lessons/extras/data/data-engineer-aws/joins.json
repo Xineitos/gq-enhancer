@@ -96,6 +96,40 @@
       }
     ],
     "watchOut": "Fewer rows after an `INNER JOIN` doesn't raise an error — compare row counts before and after, or you'll never notice.",
+    "parts": [
+      {
+        "tab": "Matches only",
+        "title": "INNER JOIN returns only rows that match in both",
+        "text": "`INNER JOIN` returns only rows that have a **match in both tables**. Each order comes back with its customer's name.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "INNER JOIN returns only rows that have a match in both tables."
+      },
+      {
+        "tab": "Unmatched vanish",
+        "title": "Rows without a match on either side disappear",
+        "text": "An order whose `customer_id` has no match isn't returned, and nor is a customer with no orders. That's correct for \"orders with a known customer\".",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            4,
+            "not returned"
+          ]
+        ],
+        "note": "Rows with no match on either side disappear from an INNER JOIN."
+      },
+      {
+        "tab": "Hidden problems",
+        "title": "It can silently hide data quality problems",
+        "text": "Because unmatched rows vanish quietly, an `INNER JOIN` can **hide data quality problems**, such as orders whose customer is missing.",
+        "note": "INNER JOIN can silently hide problems like orders with a missing customer."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -458,6 +492,51 @@
         "explain": "A `FULL OUTER JOIN` keeps **all** rows from both tables — matched ones side by side, unmatched ones with `NULL`s on the missing side.\n\nSo for an unmatched row, one table's `id` is `NULL`. `COALESCE(t.id, y.id)` gives back the first value that isn't `NULL`, picking whichever side has the id.",
         "code": "SELECT COALESCE(t.id, y.id) AS id,\n       CASE WHEN y.id IS NULL THEN 'added'\n            WHEN t.id IS NULL THEN 'removed'\n            ELSE 'both' END AS change\nFROM today t\nFULL OUTER JOIN yesterday y ON y.id = t.id\nORDER BY id;\n-- 1 added, 2 added, 3-5 both, 6 removed, 7 removed"
       }
+    ],
+    "parts": [
+      {
+        "tab": "LEFT JOIN",
+        "title": "LEFT JOIN keeps every row from the left table",
+        "text": "`LEFT JOIN` keeps **every row from the left table** (customers). Where there's no matching order, the right side's columns, like `order_id`, are NULL.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "LEFT JOIN keeps every left row, with NULLs where the right side has no match."
+      },
+      {
+        "tab": "RIGHT JOIN",
+        "title": "RIGHT JOIN is the mirror image",
+        "text": "`RIGHT JOIN` keeps every row from the right table instead. It's usually rewritten as a `LEFT JOIN`, swapping the tables, for readability.",
+        "note": "RIGHT JOIN is LEFT JOIN mirrored; usually rewritten as a LEFT JOIN."
+      },
+      {
+        "tab": "Anti-join",
+        "title": "LEFT JOIN + IS NULL finds rows with no match",
+        "text": "Add `WHERE o.order_id IS NULL` and only customers with no matching order are left. This is the classic **anti-join**: customers who have never ordered.",
+        "lines": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "note": "LEFT JOIN with WHERE right.key IS NULL finds rows with no match (an anti-join)."
+      },
+      {
+        "tab": "FULL OUTER",
+        "title": "FULL OUTER JOIN keeps unmatched rows from both sides",
+        "text": "`FULL OUTER JOIN` keeps unmatched rows from **both** tables. Comparing snapshots, an id only today is 'added', only yesterday is 'removed', else 'both'.",
+        "lines": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        "note": "FULL OUTER JOIN keeps unmatched rows from both sides."
+      }
     ]
   },
   {
@@ -528,6 +607,47 @@
       }
     ],
     "watchOut": "In the self-join, `LEFT JOIN` keeps the top boss (who has no manager); an `INNER JOIN` would drop them.",
+    "parts": [
+      {
+        "tab": "Every pair",
+        "title": "CROSS JOIN returns every combination of rows",
+        "text": "`CROSS JOIN` pairs every row with every other row, a **Cartesian product**: 1,000 × 1,000 rows = 1,000,000.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "CROSS JOIN returns every combination of rows: 1,000 × 1,000 = 1,000,000."
+      },
+      {
+        "tab": "On purpose",
+        "title": "Useful for generating combinations",
+        "text": "It's useful for generating combinations, such as every store × every date for a calendar, here to fill gaps with zero sales for 1–7 December.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "Use CROSS JOIN on purpose to generate combinations like store × date."
+      },
+      {
+        "tab": "By accident",
+        "title": "An accidental cross join is a disaster",
+        "text": "By accident it's disastrous: the result can be **too big to finish**, and every `SUM` over it is multiplied.",
+        "note": "An accidental cross join can be too big to finish and multiplies every SUM."
+      },
+      {
+        "tab": "Self-join",
+        "title": "A self-join joins a table to itself",
+        "text": "A self-join joins a table to itself using **two aliases**: `e` for the employee and `m` for their manager, matched on `manager_id`.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "note": "A self-join joins a table to itself with two aliases, e.g. employees to managers."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -723,6 +843,53 @@
       }
     ],
     "watchOut": "To filter the right table but keep left rows that had no match, put the condition in `ON`, not `WHERE`.",
+    "parts": [
+      {
+        "tab": "Multiplying",
+        "title": "A non-unique join key multiplies rows",
+        "text": "If the join key isn't unique on one side, rows multiply: an order joined to three rows for its customer appears **three times**, inflating `SUM`s. Check key uniqueness before joining.",
+        "note": "A non-unique join key multiplies rows and inflates SUMs; check uniqueness first."
+      },
+      {
+        "tab": "WHERE filter",
+        "title": "A WHERE filter on the right table undoes a LEFT JOIN",
+        "text": "A filter on the right table in `WHERE` turns a `LEFT JOIN` back into an `INNER JOIN`: customers with no orders have NULL `status`, so they're removed.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "note": "A WHERE filter on the right table turns a LEFT JOIN into an INNER JOIN."
+      },
+      {
+        "tab": "ON filter",
+        "title": "Put the filter in ON to keep unmatched rows",
+        "text": "Moving the condition into the `ON` clause filters only which orders match, so **every customer** is still kept.",
+        "lines": [
+          7,
+          8
+        ],
+        "note": "Filter the right table in ON to keep unmatched left rows."
+      },
+      {
+        "tab": "Data types",
+        "title": "Join on matching data types",
+        "text": "On large tables, join on columns of the **same data type**. Otherwise every row is converted before comparing.",
+        "note": "Join on matching data types, or every row is converted first."
+      },
+      {
+        "tab": "Filter early",
+        "title": "Filter early so fewer rows are joined",
+        "text": "Filter before joining where you can: fewer rows to join and fewer to move.",
+        "note": "Filter early: fewer rows to join and move."
+      },
+      {
+        "tab": "Distribution keys",
+        "title": "In Redshift, use distribution keys",
+        "text": "In Redshift, use **distribution keys** so rows that join sit on the same node. Otherwise data is shuffled across the cluster.",
+        "note": "In Redshift, distribution keys keep joined rows on one node, avoiding a shuffle."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -910,6 +1077,32 @@
       }
     ],
     "watchOut": "Joining on a key that repeats and then summing counts things twice — check the key is unique first.",
+    "parts": [
+      {
+        "tab": "NULL keys",
+        "title": "NULL never equals NULL, so NULL keys never match",
+        "text": "Rows with a NULL join key **never match**, not even another NULL, because NULL never equals NULL.",
+        "note": "Rows with NULL join keys never match, not even NULL to NULL."
+      },
+      {
+        "tab": "Missing ON",
+        "title": "A missing join condition makes a cross join",
+        "text": "Forgetting the join condition creates an **accidental cross join**: every row paired with every row.",
+        "note": "Forgetting the join condition creates an accidental cross join."
+      },
+      {
+        "tab": "Type mismatch",
+        "title": "A string key joined to an integer key goes wrong",
+        "text": "Joining a string key to an integer key forces a **slow conversion** or gives wrong matches.",
+        "note": "Joining a string key to an integer key is slow or gives wrong matches."
+      },
+      {
+        "tab": "Row counts",
+        "title": "Always sanity-check row counts",
+        "text": "Count rows before and after every join. Duplicates from a non-unique key (which double-count when you sum) and lost rows both show up there.",
+        "note": "Always sanity-check row counts before and after a join."
+      }
+    ],
     "examples": [
       {
         "title": "Two blank tags never match",

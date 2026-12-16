@@ -142,6 +142,38 @@
         "explain": "A vertical line on a graph showing the moment a new version was released.\n\nIt lets you see at a glance whether a change in the data started right after a release, which is one of the most common causes of problems.",
         "example": "Error rate is flat at 0.2% until a deploy marker at 14:04, then jumps to 5%. The timing points straight at that release."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Detect",
+        "title": "Detect: a symptom shows up",
+        "text": "An alert or dashboard shows a **symptom**: CPU at 95%, p99 up, OOM restarts.",
+        "note": "Detect: an alert or dashboard shows a symptom (CPU 95%, p99 up, OOM restarts)."
+      },
+      {
+        "tab": "Scope",
+        "title": "Scope: narrow it down with tags",
+        "text": "Ask which service, which version, which hosts and since when. Use **tags** to answer.",
+        "note": "Scope: use tags to find which service, version, hosts and since when."
+      },
+      {
+        "tab": "Correlate",
+        "title": "Correlate: line everything up on one time range",
+        "text": "Line up metrics, traces, logs and deploy markers on **one time range**.",
+        "note": "Correlate: line up metrics, traces, logs and deploy markers on one time range."
+      },
+      {
+        "tab": "Root cause",
+        "title": "Root cause: go down to the method or query",
+        "text": "Use the **profiler** and traces to get down to the method or query that's at fault.",
+        "note": "Root cause: profiler and traces down to the method or query."
+      },
+      {
+        "tab": "Fix & verify",
+        "title": "Fix and verify: compare before and after",
+        "text": "Ship the fix, then compare **before vs after**.",
+        "note": "Fix and verify: ship, then compare before vs after."
+      }
     ]
   },
   {
@@ -255,6 +287,44 @@
         "analogy": "A restaurant with 10 waiters. If each waiter is stuck at a table waiting for the kitchen, new guests stand at the door, even though nobody is actually busy.",
         "example": "A server has 200 worker threads. If a slow downstream call holds each thread for 10 s and 250 requests arrive, 50 must wait."
       }
+    ],
+    "parts": [
+      {
+        "tab": "CPU",
+        "title": "CPU profiles show methods using CPU time",
+        "text": "**CPU** profiles show methods using CPU time. Typical bugs: inefficient loops, regex in a hot path and JSON parsing.",
+        "note": "CPU profile: methods using CPU time, e.g. inefficient loops, hot-path regex, JSON parsing."
+      },
+      {
+        "tab": "Allocations",
+        "title": "Allocation profiles show who creates the most objects",
+        "text": "**Allocations** profiles show the code creating the most objects. Typical bugs: string concatenation in loops and big temporary lists.",
+        "note": "Allocations profile: code creating most objects, e.g. string concatenation in loops, big temp lists."
+      },
+      {
+        "tab": "Live heap",
+        "title": "Live heap shows objects that stay in memory",
+        "text": "**Live heap** shows objects that stay in memory. Typical bugs: memory leaks and unbounded caches.",
+        "note": "Live heap profile: objects that stay in memory, e.g. leaks and unbounded caches."
+      },
+      {
+        "tab": "Lock / thread",
+        "title": "Lock profiles show threads waiting on locks",
+        "text": "**Lock / thread** profiles show threads waiting on locks. Typical bugs: a synchronized hot method or an exhausted thread pool.",
+        "note": "Lock/thread profile: threads waiting on locks, e.g. synchronized hot method, exhausted pool."
+      },
+      {
+        "tab": "Wall time",
+        "title": "Wall time shows time spent waiting, not computing",
+        "text": "**Wall time / I/O** shows time spent waiting, not computing. Typical bugs: slow downstream calls and blocking I/O.",
+        "note": "Wall time/I/O profile: time waiting, e.g. slow downstream calls and blocking I/O."
+      },
+      {
+        "tab": "Slow, idle CPU",
+        "title": "High latency but low CPU? Check wall time or locks",
+        "text": "If a service has **high latency but low CPU**, check the wall time or lock profile first.",
+        "note": "High latency with low CPU: check wall time or the lock profile first."
+      }
     ]
   },
   {
@@ -325,6 +395,44 @@
       }
     ],
     "watchOut": "If the fix isn't shipped with a new `dd.version` tag, the Comparison view can't tell before from after.",
+    "parts": [
+      {
+        "tab": "Turn it on",
+        "title": "Start services with profiling enabled",
+        "text": "Start your services with profiling on by adding `-Ddd.profiling.enabled=true` (or `DD_PROFILING_ENABLED=true`).",
+        "note": "Enable profiling with -Ddd.profiling.enabled=true or DD_PROFILING_ENABLED=true."
+      },
+      {
+        "tab": "High CPU",
+        "title": "Burn CPU, then find the method and endpoint",
+        "text": "Add a `/cpu` endpoint that computes primes up to 5 million in a loop, hit it repeatedly, and find the method in the CPU flame graph under APM > Profiles. Then use **Endpoint Profiling** to note which endpoint, which method and what % of CPU.",
+        "note": "/cpu primes loop: find the method in APM > Profiles; Endpoint Profiling gives endpoint and CPU %."
+      },
+      {
+        "tab": "Memory leak",
+        "title": "Leak memory until OutOfMemoryError",
+        "text": "Add `/leak`, which adds 1 MB byte arrays to a static List on every call, and run with `-Xmx256m`. Watch the live heap profile and `jvm.heap_memory` climb until the crash, and find the **class holding memory**.",
+        "note": "/leak with -Xmx256m: watch live heap and jvm.heap_memory climb to OOM; find the class holding memory."
+      },
+      {
+        "tab": "Blocked threads",
+        "title": "Make threads queue for one lock",
+        "text": "Add `/lock`, where 20 requests share one synchronized method that sleeps 500 ms. See the **waiting threads** in the lock profile.",
+        "note": "/lock: 20 requests on one synchronized 500 ms method show waiting threads in the lock profile."
+      },
+      {
+        "tab": "Slow API",
+        "title": "Rank endpoints by CPU and wall time",
+        "text": "Use **Endpoint Profiling** to rank endpoints by CPU and wall time.",
+        "note": "Endpoint Profiling ranks endpoints by CPU and wall time."
+      },
+      {
+        "tab": "Regression",
+        "title": "Prove the fix with the Comparison view",
+        "text": "Fix the `/cpu` method, ship it as `dd.version=1.1.0`, and use the **Comparison view** to confirm the method dropped between 1.0.0 and 1.1.0. The version tag is what makes this possible.",
+        "note": "Ship the fix as dd.version=1.1.0; the Comparison view shows the method dropped from 1.0.0."
+      }
+    ],
     "examples": [
       {
         "title": "The smart meter's room",

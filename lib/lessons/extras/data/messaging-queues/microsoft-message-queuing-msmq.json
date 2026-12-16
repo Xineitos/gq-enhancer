@@ -121,6 +121,26 @@
         "analogy": "Leaving a parcel with your own local post office. They hold it until the delivery van can get through, then send it on. You don't need the road to be open when you drop it off.",
         "example": "The till PC in a shop sends sales to head office all day. The internet drops from 11:00 to 11:40. Sales keep being sent and are stored on the till PC; at 11:40 MSMQ forwards all 80 of them."
       }
+    ],
+    "parts": [
+      {
+        "tab": "What it is",
+        "title": "MSMQ is Windows' asynchronous messaging",
+        "text": "**Microsoft Message Queuing (MSMQ)** is a messaging technology Windows applications use to exchange messages asynchronously. Applications send messages to queues and retrieve them later.",
+        "note": "MSMQ lets Windows applications send messages to queues and retrieve them later."
+      },
+      {
+        "tab": "Store-and-forward",
+        "title": "Each machine stores and forwards when reachable",
+        "text": "Each Windows machine runs its own MSMQ and passes messages on to other machines when they are reachable (**store-and-forward**), so a sender keeps working while the receiving machine is offline.",
+        "note": "Store-and-forward: each machine passes messages on when the other is reachable."
+      },
+      {
+        "tab": "Where it fits",
+        "title": "It matters most for existing Windows systems",
+        "text": "MSMQ is particularly relevant when supporting **older or existing** Windows-based enterprise applications.",
+        "note": "MSMQ mainly matters for supporting existing Windows enterprise applications."
+      }
     ]
   },
   {
@@ -227,6 +247,94 @@
         "explain": "Optional little messages MSMQ can send back to the sender to report what happened — for example \"your message reached the queue\" or \"your message was read\".\n\nThe sender asks for them when sending and names a queue for them to arrive on. Without them, the sender has no idea what happened after it sent.",
         "example": "The billing app sends an invoice to a queue on another server and asks for a \"reached queue\" acknowledgement. Ten seconds later an acknowledgement arrives on its `BillingAcks` queue, confirming delivery."
       }
+    ],
+    "parts": [
+      {
+        "tab": "The service",
+        "title": "The Message Queuing service does the work",
+        "text": "The **Message Queuing service** is the Windows service (named `MSMQ`) that does the work. If it is stopped, nothing on that machine can send or receive.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Message Queuing service"
+            ]
+          }
+        ],
+        "note": "If the `MSMQ` Windows service is stopped, that machine can't send or receive."
+      },
+      {
+        "tab": "Queue manager",
+        "title": "Its queue manager owns the machine's queues",
+        "text": "In MSMQ, the **queue manager** is the part of that service that owns the machine's queues. Every MSMQ computer has its own.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Message Queuing service",
+              "Queue manager"
+            ]
+          }
+        ],
+        "note": "Every MSMQ computer has its own queue manager, owning that machine's queues."
+      },
+      {
+        "tab": "Queues and apps",
+        "title": "Queues sit between senders and receivers",
+        "text": "Then come the **message queues**, the **sending applications** and the **receiving applications**.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Message Queuing service",
+              "Queue manager",
+              "Message queues",
+              "Sending applications",
+              "Receiving applications"
+            ]
+          }
+        ],
+        "note": "Message queues sit between the sending and receiving applications."
+      },
+      {
+        "tab": "Storage",
+        "title": "Express by default; recoverable survives restarts",
+        "text": "**Message storage**: by default messages are **express**, held in memory: fast, but lost if the service or machine restarts. **Recoverable** messages are written to disk and survive a restart.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Message Queuing service",
+              "Queue manager",
+              "Message queues",
+              "Sending applications",
+              "Receiving applications",
+              "Message storage"
+            ]
+          }
+        ],
+        "note": "Express messages (default) live in memory; recoverable ones go to disk and survive restarts."
+      },
+      {
+        "tab": "Transactions, acks",
+        "title": "Transactions are all-or-nothing; acks report back",
+        "text": "**Transactions** make a send or receive all-or-nothing. **Acknowledgements** are optional messages that tell the sender whether its message arrived or was read.",
+        "state": [
+          {
+            "label": "Components",
+            "items": [
+              "Message Queuing service",
+              "Queue manager",
+              "Message queues",
+              "Sending applications",
+              "Receiving applications",
+              "Message storage",
+              "Transactions and acks"
+            ]
+          }
+        ],
+        "note": "Transactions make sends/receives all-or-nothing; optional acks tell the sender it arrived or was read."
+      }
     ]
   },
   {
@@ -297,6 +405,38 @@
       }
     ],
     "watchOut": "Sending without a transaction to a transactional queue: the message is rejected and, by default, quietly disappears with no error.",
+    "parts": [
+      {
+        "tab": "Two choices",
+        "title": "Queues are private or public, transactional or not",
+        "text": "MSMQ queues are **private or public**, and **transactional or non-transactional**.",
+        "note": "Every MSMQ queue is private or public, and transactional or non-transactional."
+      },
+      {
+        "tab": "Private",
+        "title": "Private queues are local and need no domain",
+        "text": "**Private queues** are maintained locally and not registered in Active Directory, e.g. `.\\Private$\\OrderQueue` (the dot means this computer). They need no domain, so most applications use them; another machine reaches one by its exact address, like `FormatName:DIRECT=OS:APP01\\private$\\OrderQueue`.",
+        "note": "Private queues are local, need no domain, and are reached remotely by exact FormatName."
+      },
+      {
+        "tab": "Public",
+        "title": "Public queues are listed in Active Directory",
+        "text": "**Public queues** are registered in Active Directory and available through the enterprise MSMQ infrastructure, so applications on other machines can look them up by name.",
+        "note": "Public queues are registered in Active Directory so other machines look them up by name."
+      },
+      {
+        "tab": "Transactional",
+        "title": "Transactional queues: commit or roll back, once, in order",
+        "text": "**Transactional queues** help make sure a message is committed or rolled back as part of a transaction, and MSMQ delivers their messages **exactly once and in order**. Whether a queue is transactional is fixed when it is created.",
+        "note": "Transactional queues deliver exactly once, in order; that choice is fixed at creation."
+      },
+      {
+        "tab": "Non-transactional",
+        "title": "Non-transactional queues are faster, no guarantee",
+        "text": "**Non-transactional queues** don't use MSMQ transaction processing: faster, but with no all-or-nothing guarantee. Mixing the two up is a classic bug.",
+        "note": "Non-transactional queues are faster but give no all-or-nothing guarantee."
+      }
+    ],
     "examples": [
       {
         "title": "A safe, not a drawer",
@@ -439,6 +579,64 @@
         "explain": "A **port** is a numbered door on a computer that a particular program listens on. MSMQ listens on TCP port 1801.\n\nIf a firewall between two machines blocks port 1801, they can't pass MSMQ messages — even though everything else on the network works.",
         "analogy": "A building's address gets you to the right street, but the flat number gets you to the right door. Port 1801 is MSMQ's flat number; if that door is locked, the letter can't go in.",
         "example": "Messages from `WEB01` to `APP02` pile up in the outgoing queue. You can open websites on `APP02` fine, but a test of port 1801 fails: the firewall team had closed it."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Create",
+        "title": "The app creates a message and picks its queue",
+        "text": "1. The application creates a message. 2. It identifies the destination queue. 3. The message is submitted to MSMQ.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Sending app"
+            ]
+          }
+        ],
+        "note": "The application creates a message, names the destination queue and submits it to MSMQ."
+      },
+      {
+        "tab": "Store and route",
+        "title": "MSMQ stores and routes it",
+        "text": "4. MSMQ stores and routes the message. For a queue on another computer, it waits in an **outgoing queue** on the sending machine until the destination can be reached (MSMQ uses **TCP port 1801**).",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Outgoing queue (sender)"
+            ]
+          }
+        ],
+        "note": "Remote messages wait in the sender's outgoing queue until port 1801 on the destination is reachable."
+      },
+      {
+        "tab": "Receiver down",
+        "title": "So sending works while the receiver is down",
+        "text": "That waiting is **why sending still works** while the receiver's machine is down.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Outgoing queue (sender)"
+            ]
+          }
+        ],
+        "note": "Outgoing queues let sending succeed while the receiving machine is down."
+      },
+      {
+        "tab": "Receive",
+        "title": "The receiver retrieves and processes it",
+        "text": "5. The receiving application retrieves the message. 6. The application processes it.",
+        "state": [
+          {
+            "label": "Message is at",
+            "items": [
+              "Receiving app"
+            ]
+          }
+        ],
+        "note": "Finally the receiving application retrieves and processes the message."
       }
     ]
   },
@@ -620,6 +818,42 @@
         "term": "Creating a transactional queue",
         "explain": "`New-MsmqQueue` makes a private, non-transactional queue unless you say otherwise. Add `-Transactional` when you need one.\n\nDecide before you create it: a queue can't be switched between the two later — you'd have to delete it and create it again.",
         "code": "New-MsmqQueue -Name \"PaymentQueue\" -QueueType Private -Transactional\nGet-MsmqQueue -Name \"PaymentQueue\""
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Create",
+        "title": "New-MsmqQueue creates a private queue",
+        "text": "`New-MsmqQueue` creates a **private, non-transactional** queue unless told otherwise. Add `-Transactional` for a transactional one, as this can't be changed later.",
+        "lines": [
+          1
+        ],
+        "note": "`New-MsmqQueue` makes a private non-transactional queue; add `-Transactional` up front if needed."
+      },
+      {
+        "tab": "List and get",
+        "title": "Get-MsmqQueue lists queues or gets one",
+        "text": "`Get-MsmqQueue` on its own lists queues; with `-Name` it gets one queue.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "`Get-MsmqQueue` lists queues, or gets one with `-Name`."
+      },
+      {
+        "tab": "Service",
+        "title": "Get-Service MSMQ should say Running",
+        "text": "`Get-Service MSMQ` checks the Windows service. It should report **Running**; if it is Stopped, nothing can be sent or received.",
+        "lines": [
+          4
+        ],
+        "note": "`Get-Service MSMQ` must report Running, or nothing can be sent or received."
+      },
+      {
+        "tab": "Requirements",
+        "title": "MSMQ and its PowerShell module must be installed",
+        "text": "These commands require MSMQ to be installed and the **PowerShell MSMQ module** to be available.",
+        "note": "The MSMQ cmdlets need MSMQ installed and its PowerShell module available."
       }
     ]
   },
@@ -843,6 +1077,69 @@
         "explain": "To make a message survive a restart, wrap the text in a `Message` object and set `Recoverable` to `true` before sending. MSMQ then writes it to disk instead of keeping it only in memory.",
         "code": "using System.Messaging;\n\nMessage msg = new Message(\"Order 1001 created\");\nmsg.Recoverable = true;   // saved to disk, survives an MSMQ restart\nqueue.Send(msg);"
       }
+    ],
+    "parts": [
+      {
+        "tab": "System.Messaging",
+        "title": "A .NET Framework example with System.Messaging",
+        "text": "This is a basic **.NET Framework** example using `System.Messaging`.",
+        "lines": [
+          1
+        ],
+        "note": "`System.Messaging` is the .NET Framework library for MSMQ."
+      },
+      {
+        "tab": "Verbatim path",
+        "title": "The @ makes backslashes literal",
+        "text": "The `@` before the path makes it a **verbatim string**, so each backslash is taken literally.",
+        "lines": [
+          3
+        ],
+        "note": "An `@` verbatim string keeps every backslash in the queue path literal."
+      },
+      {
+        "tab": "Create if missing",
+        "title": "Create the queue only if it doesn't exist",
+        "text": "It creates the private queue only if it doesn't exist, because creating one that already exists **throws an error**.",
+        "lines": [
+          5,
+          7
+        ],
+        "note": "Check `MessageQueue.Exists` first: creating an existing queue throws."
+      },
+      {
+        "tab": "Send",
+        "title": "Send a string message to the queue",
+        "text": "It opens the queue and sends a string message.",
+        "lines": [
+          10,
+          13
+        ],
+        "state": [
+          {
+            "label": "OrderQueue",
+            "items": [
+              "Order 1001 created"
+            ]
+          }
+        ],
+        "note": "Open a `MessageQueue` on the path and call `Send` with the message."
+      },
+      {
+        "tab": "Express",
+        "title": "By default it's express, lost on a restart",
+        "text": "On a non-transactional queue, `Send` sends an **express** message by default, held only in memory and lost if the MSMQ service restarts before it is received. Set `Recoverable` to true on a `Message` object when it must survive.",
+        "lines": [
+          13
+        ],
+        "tags": [
+          [
+            13,
+            "express by default"
+          ]
+        ],
+        "note": "Default sends are express (memory only); set `Recoverable = true` on a `Message` to survive restarts."
+      }
     ]
   },
   {
@@ -913,6 +1210,61 @@
       }
     ],
     "watchOut": "Forget to set the formatter and reading `message.Body` throws an error — .NET doesn't know what type the body is.",
+    "parts": [
+      {
+        "tab": "Formatter",
+        "title": "The receiver needs a formatter for the body type",
+        "text": "Receiving needs a **formatter** that knows the message body type, here `XmlMessageFormatter` for a string.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "note": "Set a formatter so .NET knows the body type, e.g. `XmlMessageFormatter` for a string."
+      },
+      {
+        "tab": "Same formatter",
+        "title": "Match the sender's formatter and name the type",
+        "text": "`Send` used the `XmlMessageFormatter` by default to store the string as XML, so the receiver must use the **same formatter** and name the type it expects (`System.String`).",
+        "lines": [
+          9
+        ],
+        "note": "The receiver must use the sender's formatter and name the expected type."
+      },
+      {
+        "tab": "Receive vs Peek",
+        "title": "Receive removes the message; Peek only reads it",
+        "text": "`Receive()` takes the message **off** the queue, then its body is printed. `Peek()` reads it without removing it.",
+        "lines": [
+          12,
+          14
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Order 1001 created"
+            ]
+          }
+        ],
+        "note": "`Receive()` removes the message; `Peek()` reads without removing."
+      },
+      {
+        "tab": "No timeout",
+        "title": "No timeout means waiting forever on an empty queue",
+        "text": "With no timeout, `Receive()` **waits forever** on an empty queue, so the program appears to hang.",
+        "lines": [
+          12
+        ],
+        "note": "`Receive()` with no timeout waits forever on an empty queue."
+      },
+      {
+        "tab": "Illustrative",
+        "title": "Real code needs more than this example",
+        "text": "This is illustrative, for a compatible Windows/.NET Framework environment. Production applications should add **error handling, security, transaction handling and timeout settings**.",
+        "note": "Production MSMQ code adds error handling, security, transactions and timeouts."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1147,6 +1499,44 @@
         "explain": "Every application runs as some Windows user account — often a special **service account** rather than a person.\n\nEach queue has a list of which accounts may send to it and which may receive from it. If the app's account isn't on the list for what it's trying to do, MSMQ answers \"access denied\".",
         "example": "The consumer service runs as `svc-orders`. The queue grants Send to `svc-web` but gives `svc-orders` no Receive permission. Every read fails with access denied until an admin adds Receive for `svc-orders`."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Can't connect",
+        "title": "Cannot connect: the queue path is wrong",
+        "text": "**Cannot connect to queue**: the queue path is incorrect. One wrong character or a missing `Private$` points at a queue that doesn't exist.",
+        "note": "Can't connect: check the path; one wrong character or missing `Private$` breaks it."
+      },
+      {
+        "tab": "Not found",
+        "title": "Queue not found: MSMQ or the queue isn't installed",
+        "text": "**Queue not found**: the MSMQ feature or the queue is not installed (the queue was never created on that machine).",
+        "note": "Queue not found: MSMQ isn't installed or the queue was never created there."
+      },
+      {
+        "tab": "Not received",
+        "title": "Message not received: the consumer isn't running",
+        "text": "**Message not received**: the consumer application is not running, so messages pile up. The queue's message count shows it.",
+        "note": "Not received: the consumer isn't running; a growing message count shows it."
+      },
+      {
+        "tab": "Access denied",
+        "title": "Access denied: check the queue's permissions",
+        "text": "**Access denied**: queue security permissions. The Windows account the application runs as needs **Send or Receive** permission on that queue.",
+        "note": "Access denied: the app's Windows account needs Send or Receive permission on the queue."
+      },
+      {
+        "tab": "Not delivered",
+        "title": "Not delivered: check outgoing queues and port 1801",
+        "text": "**Message not delivered**: a routing, destination or connectivity issue. Check the sending machine's outgoing queues, where messages wait if the destination (TCP port 1801) can't be reached.",
+        "note": "Not delivered: look in the sender's outgoing queues; is TCP 1801 reachable?"
+      },
+      {
+        "tab": "Processing fails",
+        "title": "Processing failure: bad payload or app error",
+        "text": "**Message processing failure**: an invalid payload or an application error.",
+        "note": "Processing failures come from an invalid payload or an application error."
+      }
     ]
   },
   {
@@ -1246,6 +1636,72 @@
         "term": "Checking the message count",
         "explain": "`Get-MsmqQueue` shows how many messages each queue holds. Checking it before and after the receive is your proof: 1 after sending, 0 after receiving.",
         "code": "Get-MsmqQueue -Name \"OrderQueue\" | Select-Object QueueName, MessageCount\n# after send:    private$\\orderqueue   1\n# after receive: private$\\orderqueue   0"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Objective",
+        "title": "Goal: create a private queue and prove delivery",
+        "text": "Objective: create a private queue and verify message delivery. Expected result: you can show how a Windows application sends and receives messages using MSMQ.",
+        "note": "Lab goal: create a private queue and show messages being sent and received."
+      },
+      {
+        "tab": "Environment",
+        "title": "You need Windows with MSMQ, PowerShell and .NET",
+        "text": "Environment: a Windows training machine with the MSMQ feature installed, PowerShell access, a compatible .NET development environment and permission to create private queues.",
+        "note": "Needs Windows with MSMQ, PowerShell, a compatible .NET setup and queue-creation rights."
+      },
+      {
+        "tab": "Check MSMQ",
+        "title": "Check MSMQ is installed and the service runs",
+        "text": "1. Check whether MSMQ is installed. 2. Verify the MSMQ service.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "MSMQ installed?",
+              "Service running?"
+            ]
+          }
+        ],
+        "note": "First check MSMQ is installed and its service is running."
+      },
+      {
+        "tab": "Create, list",
+        "title": "Create OrderQueue and list the queues",
+        "text": "3. Create a private queue named OrderQueue. 4. List the available queues.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "MSMQ installed?",
+              "Service running?",
+              "Create OrderQueue",
+              "List queues"
+            ]
+          }
+        ],
+        "note": "Create the private OrderQueue, then list the queues to see it."
+      },
+      {
+        "tab": "Send, receive",
+        "title": "Send and retrieve, then prove it's gone",
+        "text": "5. Send a test message using a compatible .NET application. 6. Retrieve it. 7. Verify it is **no longer on the queue**, which proves Receive removed it and it won't be processed twice.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "MSMQ installed?",
+              "Service running?",
+              "Create OrderQueue",
+              "List queues",
+              "Send test message",
+              "Retrieve it",
+              "Queue now empty"
+            ]
+          }
+        ],
+        "note": "After receiving, confirm the queue is empty: the message won't be processed twice."
       }
     ]
   }

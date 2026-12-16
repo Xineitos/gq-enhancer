@@ -91,6 +91,44 @@
       }
     ],
     "watchOut": "Never tag by `user_id` or `order_id`. Every new value creates a new billable metric, so the bill grows with your users.",
+    "parts": [
+      {
+        "tab": "Metric types",
+        "title": "Count, gauge, histogram and distribution",
+        "text": "A **count** records things that happened; a **gauge** is a value right now. **Histograms** and **distributions** capture the spread of values, with percentiles. Use distributions for latencies.",
+        "note": "Count = things that happened; gauge = value now; distribution = spread with percentiles, for latencies."
+      },
+      {
+        "tab": "DogStatsD",
+        "title": "DogStatsD: fire and forget over UDP",
+        "text": "**DogStatsD** sends over UDP port 8125 to the local Agent. It's the fastest and most common way, because the app fires the metric off without waiting for a reply.",
+        "note": "DogStatsD sends over UDP 8125 to the local Agent: fastest, no waiting for a reply."
+      },
+      {
+        "tab": "API & scraping",
+        "title": "The HTTP API and OpenMetrics scraping",
+        "text": "The **HTTP API** suits scripts and serverless. With **OpenMetrics/Prometheus**, the Agent scrapes a `/metrics` endpoint.",
+        "note": "Use the HTTP API from scripts or serverless; OpenMetrics lets the Agent scrape /metrics."
+      },
+      {
+        "tab": "Cardinality",
+        "title": "Every unique tag combination is a billable metric",
+        "text": "**Cardinality = cost**: each unique combination of metric name and tag values is one billable custom metric. Tagging by `user_id` or `order_id` can create millions.",
+        "note": "Each unique metric name + tag values combination is one billable custom metric."
+      },
+      {
+        "tab": "Safe tags",
+        "title": "Tag by low-cardinality things",
+        "text": "Tag by things with few values, such as `env`, `region` and `payment_method`.",
+        "note": "Tag by low-cardinality things such as env, region and payment_method."
+      },
+      {
+        "tab": "Without Limits",
+        "title": "Metrics without Limits cuts cost after the fact",
+        "text": "**Metrics without Limits** lets you choose which tags stay queryable, to cut cost after the fact.",
+        "note": "Metrics without Limits picks which tags stay queryable, cutting cost afterwards."
+      }
+    ],
     "examples": [
       {
         "title": "Odometer, speedometer, trip log",
@@ -351,6 +389,54 @@
         "explain": "The Datadog page where you type a metric name and see it as a graph straight away, with no dashboard needed.\n\nIt's the quickest check that a new metric is actually arriving, and with the tags you expect.",
         "example": "You type `shop.orders.placed`, choose \"sum by payment_method\" and see two lines, `card` and `paypal`, rising as your test orders come in."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Client",
+        "title": "Build a client that talks to the local Agent",
+        "text": "Add the dependency `com.datadoghq:java-dogstatsd-client`. Build a client with prefix `shop`, pointing at `localhost` port 8125.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Add java-dogstatsd-client and build a client with prefix shop on localhost:8125."
+      },
+      {
+        "tab": "Send three",
+        "title": "Send a count, a gauge and a distribution",
+        "text": "From order-service send a **count** (`orders.placed`), a **gauge** (`cart.items`) and a **distribution** (`payment.amount`), each with tags.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "tags": [
+          [
+            1,
+            "prefix shop"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Metrics sent",
+            "items": [
+              "shop.orders.placed",
+              "shop.cart.items",
+              "shop.payment.amount"
+            ]
+          }
+        ],
+        "note": "Send a counter, a gauge and a distribution, each with tags."
+      },
+      {
+        "tab": "Find it",
+        "title": "Find it in Metrics Explorer",
+        "text": "The `shop` prefix makes the name `shop.orders.placed`. Find it in Metrics > Explorer.",
+        "lines": [
+          4
+        ],
+        "note": "Find shop.orders.placed in Metrics > Explorer."
+      }
     ]
   },
   {
@@ -553,6 +639,27 @@
         "explain": "Code that runs only when needed, like AWS Lambda, on servers you never see or manage.\n\nThere's no Agent running next to it, so there's nowhere to send DogStatsD messages. That's when sending metrics straight to the HTTP API is handy.",
         "example": "A nightly Lambda totals yesterday's refunds and sends `finance.refunds.total = 1830` straight to the API, because no Agent runs where it does."
       }
+    ],
+    "parts": [
+      {
+        "tab": "curl",
+        "title": "Post to the v2 series API with your API key",
+        "text": "Send a gauge with curl: POST JSON to the **v2 series** API, with your key in the `DD-API-KEY` header.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "POST metrics as JSON to /api/v2/series with the DD-API-KEY header."
+      },
+      {
+        "tab": "type 3",
+        "title": "In v2, type 3 means gauge",
+        "text": "The body names the metric, gives a timestamp and value, and tags it. **`type: 3` means gauge** in the v2 series API.",
+        "lines": [
+          3
+        ],
+        "note": "In the v2 series API, type 3 means gauge."
+      }
     ]
   },
   {
@@ -658,6 +765,33 @@
         "term": "Regular expression `.*`",
         "explain": "A **regular expression** is a pattern for matching text. `.` means \"any character\" and `*` means \"any number of them\", so `.*` matches every name.\n\nThat's why `metrics: [\".*\"]` collects everything. A narrower pattern like `orders_.*` collects only the names starting with `orders_`.",
         "code": "import re\n\nnames = [\"http_requests_total\", \"jvm_memory_used\", \"orders_placed\"]\nprint([n for n in names if re.fullmatch(\".*\", n)])        # all three\nprint([n for n in names if re.fullmatch(\"orders_.*\", n)]) # ['orders_placed']"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "DogStatsD",
+        "title": "Send business metrics with DogStatsD",
+        "text": "Add the Java client and send `shop.orders.placed`, `cart.items` and `payment.amount` (above). Find them in Metrics > Explorer.",
+        "note": "DogStatsD: send orders.placed, cart.items, payment.amount and find them in Metrics > Explorer."
+      },
+      {
+        "tab": "API",
+        "title": "Send a test metric with curl",
+        "text": "Send `lab.api.test` with curl (above).",
+        "note": "API: send lab.api.test with curl."
+      },
+      {
+        "tab": "OpenMetrics",
+        "title": "Let the Agent scrape Spring Boot's metrics",
+        "text": "Add Spring Boot Actuator and `micrometer-registry-prometheus` and expose `/actuator/prometheus`. In `conf.d/openmetrics.d/conf.yaml` set `openmetrics_endpoint` to that URL on localhost:8080, `namespace: orders` and `metrics: [\".*\"]`.",
+        "why": "`\".*\"` collects every metric. Fine in a lab, but narrow it in real life.",
+        "note": "OpenMetrics: expose /actuator/prometheus and point conf.d/openmetrics.d/conf.yaml at it."
+      },
+      {
+        "tab": "Count them",
+        "title": "Check your count, then break it on purpose",
+        "text": "Open Metrics > Summary and check how many custom metrics you created. Then add a bad tag like `user_id` on purpose and watch the **count jump**.",
+        "note": "Metrics > Summary shows your custom metric count; a user_id tag makes it jump."
       }
     ]
   }

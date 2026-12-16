@@ -102,6 +102,49 @@
       }
     ],
     "watchOut": "A GET action that changes data can be set off by a simple link or image on another site — no form needed.",
+    "parts": [
+      {
+        "tab": "Auto cookies",
+        "title": "Browsers send cookies with every request",
+        "text": "Browsers attach a site's cookies **automatically** to every request to that site, including requests triggered by other sites.",
+        "note": "Browsers send a site's cookies with every request, even ones started by other sites."
+      },
+      {
+        "tab": "Hidden form",
+        "title": "A malicious page submits a form to your app",
+        "text": "A logged-in user visits a malicious page. It holds a **hidden form** pointing at your app and submits it with script as soon as it loads.",
+        "lines": [
+          2,
+          3,
+          5
+        ],
+        "tags": [
+          [
+            1,
+            "another site"
+          ]
+        ],
+        "note": "A malicious page can submit a hidden form to your app with script."
+      },
+      {
+        "tab": "Looks valid",
+        "title": "Your server sees a valid, logged-in request",
+        "text": "The browser attaches the user's **auth cookie**, so your server sees a valid, authenticated request and changes the email.",
+        "lines": [
+          6
+        ],
+        "note": "The attached auth cookie makes the forged request look valid and authenticated."
+      },
+      {
+        "tab": "Targets",
+        "title": "CSRF targets requests that change state",
+        "text": "CSRF attacks **state-changing** requests: POST, PUT and DELETE. That is one reason GET requests must never change data.",
+        "lines": [
+          2
+        ],
+        "note": "CSRF targets POST, PUT and DELETE, so GET must never change data."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -494,6 +537,57 @@
         "explain": "`GET`, `HEAD`, `OPTIONS` and `TRACE` are called **safe**: by agreement they only read and never change data.\n\nThe app-wide anti-forgery filter skips them and checks all the others.",
         "example": "With `AutoValidateAntiforgeryTokenAttribute` turned on, `GET /products` runs without any token check, but `POST /cart/add` without a valid token is rejected with 400."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Two tokens",
+        "title": "A token in a cookie, a matching one in the form",
+        "text": "ASP.NET Core issues a **secret token in a cookie** and a matching token in each form.",
+        "lines": [
+          10
+        ],
+        "note": "ASP.NET Core puts a secret token in a cookie and a matching one in each form."
+      },
+      {
+        "tab": "Check on POST",
+        "title": "On POST both must be present and match",
+        "text": "The server checks that both tokens are present and match. An attacker's site **can't read your page** to get the form token, so its forged request fails with **400**.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "note": "On POST both tokens must match; a forged request without the form token gets 400."
+      },
+      {
+        "tab": "Tag helper",
+        "title": "The form tag helper adds the token for you",
+        "text": "The form tag helper, `<form method=\"post\">`, adds the hidden `__RequestVerificationToken` field automatically.",
+        "lines": [
+          10
+        ],
+        "note": "<form method=\"post\"> with the tag helper adds the hidden token automatically."
+      },
+      {
+        "tab": "Per action",
+        "title": "Validate one action with an attribute",
+        "text": "Put `[ValidateAntiForgeryToken]` on an action to check the token there.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "[ValidateAntiForgeryToken] checks the token on one action."
+      },
+      {
+        "tab": "Globally",
+        "title": "Or validate every unsafe request at once",
+        "text": "Add `AutoValidateAntiforgeryTokenAttribute` as a global filter. It checks every request except **safe methods** like GET.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "AutoValidateAntiforgeryTokenAttribute checks every unsafe request and skips safe ones like GET."
+      }
     ]
   },
   {
@@ -564,6 +658,37 @@
       }
     ],
     "watchOut": "A JavaScript POST without the token header fails with 400 — the fix is to send the header, not to switch off the check.",
+    "parts": [
+      {
+        "tab": "Header",
+        "title": "JavaScript sends the token in a header",
+        "text": "For JavaScript requests, read the token from the page and send it in a header, named `RequestVerificationToken` **by default**.",
+        "lines": [
+          1,
+          3,
+          6
+        ],
+        "tags": [
+          [
+            5,
+            "a POST"
+          ]
+        ],
+        "note": "JavaScript requests send the token in a header, RequestVerificationToken by default."
+      },
+      {
+        "tab": "SameSite",
+        "title": "SameSite cookies add another layer",
+        "text": "`SameSite` cookie settings stop cookies being sent on most cross-site requests. Auth cookies use **Lax** by default.",
+        "note": "SameSite cookies (Lax by default for auth) block most cross-site cookie sending."
+      },
+      {
+        "tab": "Bearer tokens",
+        "title": "Bearer-token APIs aren't exposed the same way",
+        "text": "APIs authenticated with **bearer tokens** in headers, not cookies, aren't vulnerable to CSRF in the same way: browsers don't attach those automatically.",
+        "note": "Bearer-token APIs aren't CSRF-prone the same way: browsers don't attach them."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1006,6 +1131,55 @@
         "explain": "A **challenge** is what ASP.NET Core does when a visitor who isn't logged in reaches a protected action: it asks them to log in.\n\nFor a website with cookie login, that means a redirect to the login page. For an API, it's a `401 Unauthorized` reply.",
         "example": "An anonymous visitor opens `/orders`, which has `[Authorize]`. They are redirected (`302`) to `/Account/Login?ReturnUrl=%2Forders`. After they log in, they're sent back to `/orders`.\n\nAn API client calling the same action without a token just gets `401`."
       }
+    ],
+    "parts": [
+      {
+        "tab": "[Authorize]",
+        "title": "[Authorize] requires a logged-in user",
+        "text": "`[Authorize]` requires an authenticated user. Without one you get a **challenge**: usually a redirect to login, or 401.",
+        "lines": [
+          7,
+          8
+        ],
+        "note": "[Authorize] requires login; otherwise a challenge (login redirect or 401)."
+      },
+      {
+        "tab": "Anonymous",
+        "title": "[AllowAnonymous] opens up one action",
+        "text": "`[AllowAnonymous]` opens a specific action inside an authorized controller, so anyone can track an order.",
+        "lines": [
+          10,
+          11
+        ],
+        "note": "[AllowAnonymous] opens a single action inside an authorized controller."
+      },
+      {
+        "tab": "Roles",
+        "title": "Roles allow whole groups",
+        "text": "Limit an action to a role with `[Authorize(Roles = \"Manager\")]`.",
+        "note": "[Authorize(Roles = \"Manager\")] limits an action to a role."
+      },
+      {
+        "tab": "Policies",
+        "title": "Policies define rules once, used by name",
+        "text": "**Policies** are more flexible: define requirements once (roles, claims or custom logic), then apply them by name.",
+        "lines": [
+          3,
+          4,
+          13
+        ],
+        "note": "Policies define requirements (roles, claims, custom logic) once and are applied by name."
+      },
+      {
+        "tab": "403",
+        "title": "Logged in but not allowed: 403 Forbidden",
+        "text": "A logged-in user who fails authorization, say a non-manager calling `ApproveRefund`, gets **403 Forbidden**.",
+        "lines": [
+          13,
+          15
+        ],
+        "note": "A logged-in user who fails authorization gets 403 Forbidden."
+      }
     ]
   },
   {
@@ -1076,6 +1250,32 @@
       }
     ],
     "watchOut": "Switching off anti-forgery to \"fix\" a 400 from JavaScript removes the protection — send the token header instead.",
+    "parts": [
+      {
+        "tab": "GET changes",
+        "title": "Changing data in a GET action",
+        "text": "Anti-forgery validation only applies to **unsafe methods**, so a GET action that changes data bypasses it.",
+        "note": "Changing data in GET bypasses anti-forgery checks, which only cover unsafe methods."
+      },
+      {
+        "tab": "Hidden button",
+        "title": "Hiding a button isn't protection",
+        "text": "Hiding a button in the view does nothing if the action lacks `[Authorize]`: anyone can **send the request directly**.",
+        "note": "Hiding a button isn't security; protect the action with [Authorize]."
+      },
+      {
+        "tab": "Pipeline order",
+        "title": "UseAuthentication must come before UseAuthorization",
+        "text": "Forget `app.UseAuthentication()` before `app.UseAuthorization()` and authorization runs before the user is identified, so **logged-in users are treated as anonymous**.",
+        "note": "Call UseAuthentication() before UseAuthorization(), or everyone looks anonymous."
+      },
+      {
+        "tab": "401 vs 403",
+        "title": "Don't mix up 401 and 403",
+        "text": "**401** means not logged in; **403** means logged in but not allowed. A 401 tells the client to log in, which can't help a user who lacks permission.",
+        "note": "401 = not logged in; 403 = logged in but not allowed."
+      }
+    ],
     "examples": [
       {
         "title": "A curtain is not a lock",

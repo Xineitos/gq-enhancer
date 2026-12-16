@@ -132,6 +132,76 @@
       }
     ],
     "watchOut": "Calling the setter doesn't change `count` straight away. The very next line still sees the old value.",
+    "parts": [
+      {
+        "tab": "Snapshot",
+        "title": "Handlers see state from their own render",
+        "text": "State values captured in an event handler reflect **the render when the handler was created**. In this render, `count` is 0 for the whole of `handleClick`.",
+        "lines": [
+          2,
+          4,
+          5
+        ],
+        "state": [
+          {
+            "label": "count in this render",
+            "items": [
+              "0"
+            ]
+          }
+        ],
+        "note": "A handler sees state from the render it was created in."
+      },
+      {
+        "tab": "Same old value",
+        "title": "Every call reads the original value",
+        "text": "Call `setCount` twice using `count`, and **each call reads the original render's value**, not the already-updated one. Both ask for 0 + 1.",
+        "lines": [
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "count in this render",
+            "items": [
+              "0"
+            ]
+          },
+          {
+            "label": "Queued updates",
+            "items": [
+              "set to 1",
+              "set to 1"
+            ]
+          }
+        ],
+        "note": "Repeated setState(count + 1) calls all read the same original value."
+      },
+      {
+        "tab": "Only +1",
+        "title": "So two +1 updates only add 1",
+        "text": "Both updates set the count to 1, so after the re-render `count` is **1, not 2**.",
+        "lines": [
+          8,
+          11
+        ],
+        "state": [
+          {
+            "label": "count after re-render",
+            "items": [
+              "1"
+            ]
+          }
+        ],
+        "note": "Two count + 1 updates in one handler only add 1."
+      },
+      {
+        "tab": "After await",
+        "title": "Async updates can overwrite newer changes",
+        "text": "The same stale value bites after an `await`: an update can **overwrite newer changes with old data** captured before the wait.",
+        "note": "After an await, a stale value can overwrite newer changes."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -502,6 +572,60 @@
         "analogy": "Plain values are like saying \"set the thermostat to 20\". Say it twice and it's still 20. Updaters are like saying \"turn it up one degree\". Say that twice and it goes up two.",
         "code": "function applyQueue(start, queue) {\n  let state = start;\n  for (const update of queue) {\n    state = typeof update === \"function\" ? update(state) : update;\n  }\n  return state;\n}\n\nconst count = 0;\nconsole.log(applyQueue(0, [count + 1, count + 1]));                 // 1\nconsole.log(applyQueue(0, [prev => prev + 1, prev => prev + 1]));   // 2"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Pass a function",
+        "title": "Pass a function to the setter instead",
+        "text": "Instead of a value, pass the setter a **function**: `setCount(prev => prev + 1)`.",
+        "lines": [
+          5
+        ],
+        "note": "Pass the state setter a function instead of a value."
+      },
+      {
+        "tab": "Latest state",
+        "title": "It receives the most recent state",
+        "text": "React calls the function with the **most recent state** as its argument, not the stale closure value. The second call gets 1, the result of the first.",
+        "lines": [
+          5,
+          6
+        ],
+        "state": [
+          {
+            "label": "Updater runs",
+            "items": [
+              "prev 0 → 1",
+              "prev 1 → 2"
+            ]
+          }
+        ],
+        "note": "The updater receives the most recent state, not the stale closure value."
+      },
+      {
+        "tab": "Correct",
+        "title": "Correct even with several or async updates",
+        "text": "So `count` becomes **2**. This guarantees correctness when multiple updates happen in the same handler or in async code.",
+        "lines": [
+          7
+        ],
+        "state": [
+          {
+            "label": "Updater runs",
+            "items": [
+              "prev 0 → 1",
+              "prev 1 → 2"
+            ]
+          },
+          {
+            "label": "count after re-render",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "Functional updates stay correct across multiple and async updates."
+      }
     ]
   },
   {
@@ -734,6 +858,37 @@
         "explain": "An `async` function can pause at `await` while slow work (like saving to a server) finishes.\n\nDuring that pause, the rest of the app keeps going: the user can click again, other state can change. So any value the function grabbed **before** the pause may be out of date **after** it. The updater avoids that by asking React for the current value.",
         "code": "function save() {\n  return new Promise(resolve => setTimeout(resolve, 100));\n}\n\nasync function handleClick() {\n  console.log(\"saving...\");\n  await save();            // pauses here for ~100ms\n  console.log(\"saved\");    // runs after the pause\n}\n\nhandleClick();\nconsole.log(\"meanwhile, other code keeps running\");\n// saving... → meanwhile, other code keeps running → saved"
       }
+    ],
+    "parts": [
+      {
+        "tab": "From previous",
+        "title": "Use it when new state depends on the old",
+        "text": "Always use the updater function when you update state **based on the previous value**, like adding 1.",
+        "lines": [
+          7
+        ],
+        "note": "Use the updater whenever new state is based on the previous value."
+      },
+      {
+        "tab": "Several updates",
+        "title": "Use it for several updates in one handler",
+        "text": "Use it when **multiple updates** happen in the same handler, so each builds on the last.",
+        "note": "Use the updater when one handler makes several updates."
+      },
+      {
+        "tab": "Async/effects",
+        "title": "Use it in async code and effects",
+        "text": "Use it inside an **async function or effect**, where the closure may be stale. After the `await`, `count` may be out of date, but `prev` never is.",
+        "why": "The GQ tests this directly.",
+        "lines": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Use the updater after await or in effects, where the closure may be stale."
+      }
     ]
   },
   {
@@ -844,6 +999,51 @@
       }
     ],
     "watchOut": "`useState(processLargeDataset(rawInput))` still runs every render. Only the `() =>` wrapper makes it run once.",
+    "parts": [
+      {
+        "tab": "Runs every render",
+        "title": "The initial value is evaluated every render",
+        "text": "`useState(initialValue)` evaluates the expression **on every render**. React discards it after the first mount, but the work of computing it still runs.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "useState(initialValue) evaluates its argument on every render."
+      },
+      {
+        "tab": "Wasted work",
+        "title": "Expensive initial values waste work",
+        "text": "If it's expensive (reading **localStorage**, parsing a **large dataset**, a complex computation), you're wasting that work every render.",
+        "lines": [
+          4
+        ],
+        "note": "Expensive initial values (localStorage, big datasets) waste work every render."
+      },
+      {
+        "tab": "Lazy initialiser",
+        "title": "Pass a function: it runs once on mount",
+        "text": "`useState(() => computeInitial())` calls the function **only once on mount** and uses its return value as the initial state.",
+        "why": "In development, Strict Mode calls it twice to catch impure code.",
+        "lines": [
+          9,
+          10,
+          11,
+          14
+        ],
+        "note": "useState(() => compute()) runs the initialiser only once, on mount."
+      },
+      {
+        "tab": "Reference",
+        "title": "Pass the function, don't call it",
+        "text": "The function form takes a **reference**. Calling the function inline and passing the result runs it on every render again.",
+        "lines": [
+          17,
+          21
+        ],
+        "note": "Pass the initialiser function itself, never its result."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

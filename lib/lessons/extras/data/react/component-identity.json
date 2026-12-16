@@ -362,6 +362,38 @@
         "explain": "**JSX** is the HTML-like code you write inside React components, like `<Counter />` or `<p>Hi</p>`.\n\nIt isn't real HTML. A build tool turns each tag into a plain JavaScript call that describes what to show. A capitalised tag such as `<Counter />` means \"use my `Counter` component here\" — that function is the component's type.",
         "code": "// What you write:\nconst el = <Counter color=\"red\" />;\n\n// Roughly what it becomes:\nconst el2 = React.createElement(Counter, { color: \"red\" });\n// Counter (the function) is the type React compares"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Type + position",
+        "title": "React compares type at the same position",
+        "text": "To decide if two components are the **same**, React compares their **type** (the function or class reference) at the same position in the component tree.",
+        "lines": [
+          3,
+          8
+        ],
+        "note": "React compares a component's type at the same position in the tree."
+      },
+      {
+        "tab": "Same type",
+        "title": "Same type in the same spot: update it",
+        "text": "If the type at that position hasn't changed, React **updates the existing component**. `App` always returns `Counter`, so its state is kept.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Same type at the same position: React updates the existing component."
+      },
+      {
+        "tab": "Different type",
+        "title": "Different type: unmount and mount fresh",
+        "text": "If the type changes, React **unmounts the old one and mounts a fresh one**. Switching between `Dashboard` and `Login` fully remounts them.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "Different type: React unmounts the old component and mounts a fresh one."
+      }
     ]
   },
   {
@@ -471,6 +503,51 @@
       }
     ],
     "watchOut": "Nothing warns you. The inner component quietly loses its state, typed text and open menus every time the parent re-renders.",
+    "parts": [
+      {
+        "tab": "New reference",
+        "title": "An inner component is a new function every render",
+        "text": "Define `Inner` inside `Parent` and every render of `Parent` creates a **new function reference** for it.",
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "note": "A component defined inside another is a new function on every render."
+      },
+      {
+        "tab": "New type",
+        "title": "React sees a new type, so it remounts",
+        "text": "To React, a new function is a **new type**, so it unmounts and remounts `<Inner />` on every `Parent` render.",
+        "lines": [
+          6
+        ],
+        "note": "React sees a new type each render and remounts the child."
+      },
+      {
+        "tab": "What's lost",
+        "title": "Its state, effects and DOM restart each time",
+        "text": "Each remount **wipes its state** (half-typed text, a counter, an open dropdown), **re-runs its effects**, and **rebuilds its DOM** from scratch. There's no error or warning.",
+        "lines": [
+          6
+        ],
+        "note": "Each remount wipes state, re-runs effects and rebuilds the DOM, silently."
+      },
+      {
+        "tab": "The fix",
+        "title": "Define components at the module level",
+        "text": "Always define components at the **module level**. Then `Inner` is the same reference on every render, and its state survives.",
+        "lines": [
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "note": "Always define components at module level for a stable reference."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -794,6 +871,47 @@
       }
     ],
     "watchOut": "Two separate JSX lines aren't two components. If type and spot match, React treats them as one and keeps its state.",
+    "parts": [
+      {
+        "tab": "Position",
+        "title": "React tracks position in the JSX tree",
+        "text": "React identifies components by **where they sit** in the JSX tree, not by which line of JSX produced them.",
+        "lines": [
+          5
+        ],
+        "note": "React tracks components by their position in the JSX tree."
+      },
+      {
+        "tab": "Props change",
+        "title": "Same type, same spot: state survives prop changes",
+        "text": "At the same position, if the type stays the same, **state is preserved** even when props change. Both branches are a `Counter` in the same spot.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "note": "Same type in the same spot keeps its state, even when props change."
+      },
+      {
+        "tab": "The surprise",
+        "title": "Toggling between them doesn't reset the count",
+        "text": "So conditionally rendering the same type at the same position does **NOT** reset its internal state: toggling `isAdmin` only changes `color`. A common surprise.",
+        "lines": [
+          11
+        ],
+        "note": "Switching between two same-type components in one spot doesn't reset state."
+      },
+      {
+        "tab": "Force reset",
+        "title": "Give each a different key to force a reset",
+        "text": "If you do want a fresh one, give each branch a **different `key`**: React then treats them as different components.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "To force a reset, give each one a different key."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1233,6 +1351,87 @@
         "explain": "`useEffect` lets a component run code after it appears on screen — start a timer, connect to a chat, add a listener.\n\nThe effect can **return a function**: the cleanup. React runs it when the component is removed (and before the effect runs again) so you can undo what you set up, like stopping the timer.\n\nWhen a component remounts, the old cleanup runs and the effect starts over from scratch.",
         "analogy": "Checking out of a hotel room: you hand back the key and turn off the lights before you go. The cleanup function is that checkout routine, so nothing is left running after the component leaves.",
         "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    console.log(\"Counter mounted\");\n    return () => console.log(\"Counter unmounted (cleanup ran)\");\n  }, []);\n  return <button onClick={() => setCount(count + 1)}>Clicks: {count}</button>;\n}\n\nfunction App() {\n  const [show, setShow] = useState(true);\n  return (\n    <div>\n      <button onClick={() => setShow(!show)}>Show / hide</button>\n      {show ? <Counter /> : <p>Hidden</p>}\n    </div>\n  );\n}"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Preserved",
+        "title": "'State preserved': the counter still reads 7",
+        "text": "Imagine a counter at 7. React updates the page, maybe changing a prop, but the counter **still reads 7**: React kept the existing component alive and changed only what needed changing.",
+        "lines": [
+          5,
+          6
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "7"
+            ]
+          }
+        ],
+        "note": "State preserved: the component stays alive and keeps its values.",
+        "why": "These terms appear a lot in React docs and GQ questions, so it pays to know exactly what they mean."
+      },
+      {
+        "tab": "Memory untouched",
+        "title": "Its internal memory is never touched",
+        "text": "The component's internal memory, its `useState` values, was **never touched**. Changing `color` only updates the prop.",
+        "lines": [
+          8
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "7"
+            ]
+          }
+        ],
+        "note": "Preserved means useState values are never touched."
+      },
+      {
+        "tab": "Remounted",
+        "title": "'Remounted': destroyed and rebuilt from scratch",
+        "text": "React **destroyed** the component completely and built a brand new one, like closing an app and reopening it. Toggling `showCounter` does this.",
+        "lines": [
+          11,
+          12,
+          13,
+          15
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "0"
+            ]
+          }
+        ],
+        "note": "Remounted: the component is destroyed and rebuilt from scratch."
+      },
+      {
+        "tab": "Fresh start",
+        "title": "Every state resets and every effect restarts",
+        "text": "Every `useState` goes back to its initial value, every `useEffect` **cleanup runs**, and all effects start fresh. It has **no memory** of what it was before.",
+        "lines": [
+          12
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "0"
+            ]
+          }
+        ],
+        "note": "On remount, state resets, cleanups run and effects start fresh."
+      },
+      {
+        "tab": "Mount",
+        "title": "'Mount' means appearing for the first time",
+        "text": "**Mount** means appearing in the DOM for the first time. **Remount** means going through that full birth cycle again.",
+        "note": "Mount = first appearance in the DOM; remount = doing that again."
       }
     ]
   }

@@ -126,6 +126,26 @@
         "explain": "A rule on an index that says \"don't store logs that match this search\". You can drop all of them or only a percentage.\n\nThe logs are still ingested, so they can still be counted into metrics — they just never take up (paid) space in the index.",
         "example": "Exclusion filter `@http.url:\"/actuator/health\"` at 100%: health-check logs no longer appear in searches, but a metric counting them per minute still works."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Ingest",
+        "title": "You pay to ingest every log",
+        "text": "Every log you send costs money to **ingest**, whether or not you ever search it.",
+        "note": "You pay to ingest every log you send."
+      },
+      {
+        "tab": "Index",
+        "title": "Indexing costs more on top",
+        "text": "**Indexing** a log makes it searchable, and you pay more for that.",
+        "note": "Indexing (making a log searchable) costs extra on top of ingest."
+      },
+      {
+        "tab": "Exclusion filters",
+        "title": "Exclusion filters keep noise out of the index",
+        "text": "An **exclusion filter** on an index drops noisy logs, such as health checks and debug, from indexing, while still letting you generate metrics from them.",
+        "note": "Exclusion filters drop noisy logs from the index but still allow metrics from them."
+      }
     ]
   },
   {
@@ -237,6 +257,32 @@
         "explain": "A **remapper** is a processor that tells Datadog which field holds a standard value — the log's real time, its severity — or renames a field.\n\n**Logback** is a common Java logging library. With the `logstash-logback-encoder` add-on set up in `logback.xml`, every log line is written as JSON instead of plain text.",
         "example": "Your logs store the time in `ts` and the severity in `level`. A date remapper on `ts` and a status remapper on `level` make Datadog use them, so an `ERROR` line shows up red at the right time."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Pipeline filter",
+        "title": "A pipeline picks its logs with a filter",
+        "text": "A **pipeline** matches the logs it handles by a filter, for example `source:java`.",
+        "note": "A pipeline picks which logs it handles with a filter, e.g. `source:java`."
+      },
+      {
+        "tab": "Grok parser",
+        "title": "The Grok parser turns text into attributes",
+        "text": "Processors inside a pipeline parse and transform logs. The **Grok parser** turns a plain text line into attributes.",
+        "note": "Processors parse and transform logs; Grok turns text lines into attributes."
+      },
+      {
+        "tab": "Other processors",
+        "title": "Remappers and other processors tidy the rest",
+        "text": "There's also the **date**, **status** and **attribute** remapper, the URL parser, the category processor and the lookup processor.",
+        "note": "Other processors: date, status and attribute remappers, URL parser, category and lookup processors."
+      },
+      {
+        "tab": "Structured logs",
+        "title": "Structured JSON logs need almost no parsing",
+        "text": "Structured logging wins: **JSON logs** need almost no parsing. In Java, use Logback with `logstash-logback-encoder`.",
+        "note": "Prefer JSON logs (Logback plus logstash-logback-encoder in Java): almost no parsing needed."
+      }
     ]
   },
   {
@@ -307,6 +353,39 @@
       }
     ],
     "watchOut": "With log injection off (`dd.logs.injection=false`), logs have no trace ID, so you can't jump from a trace to its logs.",
+    "parts": [
+      {
+        "tab": "Trace IDs",
+        "title": "Log injection links logs to traces",
+        "text": "With `dd.logs.injection=true`, every log line gets `dd.trace_id` and `dd.span_id`, so you can jump from a trace to its **exact logs**.",
+        "note": "`dd.logs.injection=true` adds trace and span IDs so traces link to their logs."
+      },
+      {
+        "tab": "Who sees what",
+        "title": "Restriction queries and roles control access",
+        "text": "**Restriction queries** and roles decide who can see which logs, for example only the payments team sees `service:payment`.",
+        "note": "Restriction queries and roles decide who can see which logs."
+      },
+      {
+        "tab": "Masking",
+        "title": "Sensitive Data Scanner masks private values",
+        "text": "**Sensitive Data Scanner** masks card numbers and emails in your logs.",
+        "note": "Sensitive Data Scanner masks card numbers and emails."
+      },
+      {
+        "tab": "Logs to metrics",
+        "title": "Turn logs into long-lived metrics",
+        "text": "Generate a metric, such as a count of `status:error` by service, and keep it **15 months**. The raw logs expire with the index (for example after 15 days; retention depends on your plan).",
+        "why": "That gives you cheap long-term trends without paying to keep every raw log.",
+        "note": "Logs-to-metrics keeps trends for 15 months while raw logs expire with the index."
+      },
+      {
+        "tab": "Cheaper storage",
+        "title": "Flex Logs and S3 archives cost less",
+        "text": "**Flex Logs** and **archives to S3** keep logs searchable or rehydratable at lower cost.",
+        "note": "Flex Logs and S3 archives keep logs searchable or rehydratable more cheaply."
+      }
+    ],
     "examples": [
       {
         "title": "The locked HR cabinet",
@@ -548,6 +627,38 @@
         "explain": "On Linux, every program runs as some user, and each file says which users may read it. The Agent runs as a user called `dd-agent`.\n\nIf your app's log folder is only readable by the app's own user, the Agent is quietly refused — the config looks fine, but no logs arrive.",
         "code": "ls -ld /var/log/shop             # drwx------ ... shop shop  = only user shop can read\nsudo setfacl -R -m u:dd-agent:rX /var/log/shop   # let dd-agent read it\nsudo -u dd-agent ls /var/log/shop                # now lists the .log files"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Config file",
+        "title": "Tell the Agent to tail files in conf.yaml",
+        "text": "Log tailing goes in `conf.d/java.d/conf.yaml`. Each entry under `logs:` is a source, here of `type: file`.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Configure log tailing in `conf.d/java.d/conf.yaml` with a `type: file` entry."
+      },
+      {
+        "tab": "Path",
+        "title": "Point it at your JSON log files",
+        "text": "`path` says which files to tail; a wildcard picks up every `.log` in the folder.",
+        "why": "Give the `dd-agent` user read access to that folder, or nothing gets tailed.",
+        "lines": [
+          3
+        ],
+        "note": "`path` can use a wildcard; the `dd-agent` user needs read access to the folder."
+      },
+      {
+        "tab": "Service, source",
+        "title": "Tag logs with service and source",
+        "text": "`service` tags the logs as `order-service`, and `source: java` tells Datadog which pipeline should process them.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "Set `service` and `source` so logs are tagged and routed to the right pipeline."
+      }
     ]
   },
   {
@@ -737,6 +848,58 @@
         "explain": "A Grok rule describes what a log line looks like. Plain words must match exactly; `%{matcher:name}` means \"a value of this kind goes here — save it under this name\".\n\nSo `%{integer:order_id}` means \"a whole number goes here; call it `order_id`\". Grok is a friendlier way of writing a **regular expression** — a text pattern that computers use to find and pull out parts of a string. The Python below does the same job with a regular expression.",
         "code": "import re\n\n# the same rule written as a Python regular expression\nrule = r\"Payment failed for order (?P<order_id>\\d+) in (?P<duration>\\d+) ms\"\nm = re.match(rule, \"Payment failed for order 1234 in 812 ms\")\nprint(m.groupdict())  # {'order_id': '1234', 'duration': '812'}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Rule name",
+        "title": "A Grok rule starts with a name",
+        "text": "The rule is named `payment_failed`, then comes the pattern. It's for a plain-text line such as \"Payment failed for order 1234 in 812 ms\".",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Attributes",
+            "items": []
+          }
+        ],
+        "note": "A Grok rule is a name followed by a pattern matching the text line."
+      },
+      {
+        "tab": "order_id",
+        "title": "%{integer:order_id} captures the order number",
+        "text": "Fixed words such as \"Payment failed for order\" must match exactly. Then `%{integer:order_id}` matches 1234 and saves it as **order_id**.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Attributes",
+            "items": [
+              "order_id: 1234"
+            ]
+          }
+        ],
+        "note": "`%{integer:order_id}` matches a number and saves it as the order_id attribute."
+      },
+      {
+        "tab": "duration",
+        "title": "%{integer:duration} captures the time",
+        "text": "After \"in\", `%{integer:duration}` matches 812 and saves it as **duration**; the trailing \"ms\" must match too.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Attributes",
+            "items": [
+              "order_id: 1234",
+              "duration: 812"
+            ]
+          }
+        ],
+        "note": "The rule extracts both order_id and duration as searchable attributes."
+      }
     ]
   },
   {
@@ -836,6 +999,44 @@
         "term": "Restriction query",
         "explain": "A rule that limits which logs a **role** (a group of users with the same permissions) can see. It's written as an ordinary log search.\n\nPeople with that role only ever see logs matching the search — everything else is invisible to them.",
         "example": "Restriction query `env:lab` on the role \"Lab Viewer\". A user with only that role searches `status:error` and sees errors from the lab, never from prod."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "JSON + tail",
+        "title": "Switch to JSON logs and tail them",
+        "text": "Switch both Java services to JSON logging (Logback plus the logstash encoder) writing to `/var/log/shop/*.log`, then tell the Agent to tail them as above.",
+        "note": "Switch both services to JSON logs in `/var/log/shop/` and have the Agent tail them."
+      },
+      {
+        "tab": "Log to trace",
+        "title": "Jump from an error log to its trace",
+        "text": "In **Logs > Explorer**, search `service:order-service status:error`, click a log, then **View Trace**.",
+        "note": "From Logs > Explorer, open an error log and use View Trace."
+      },
+      {
+        "tab": "Grok pipeline",
+        "title": "Parse a plain-text line with Grok",
+        "text": "Write one plain-text log line too and build a pipeline with the Grok rule above. Add a **status remapper** and a **category processor** that labels `duration > 500` as slow.",
+        "note": "Build a Grok pipeline plus a status remapper and a category labelling slow requests."
+      },
+      {
+        "tab": "Exclude health",
+        "title": "Stop indexing health checks",
+        "text": "Create an **exclusion filter** that drops `GET /actuator/health` logs from the index.",
+        "note": "An exclusion filter keeps `GET /actuator/health` logs out of the index."
+      },
+      {
+        "tab": "Error metric",
+        "title": "Generate an error metric by service",
+        "text": "Generate a metric `shop.logs.errors` counting `status:error`, **grouped by service**.",
+        "note": "Generate `shop.logs.errors` from logs, counting errors per service."
+      },
+      {
+        "tab": "Restrict",
+        "title": "Limit a role to lab logs",
+        "text": "Create a **restriction query** so a test role only sees `env:lab` logs.",
+        "note": "A restriction query can limit a role to `env:lab` logs."
       }
     ]
   }

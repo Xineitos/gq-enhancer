@@ -279,6 +279,61 @@
         "explain": "A version of `IActionResult` that also states what data the action normally returns. `T` is that type, for example `Product`.\n\nYou can then return either a status helper like `NotFound()` or the object itself. A returned object is sent to the client as JSON with `200 OK`. It's mostly used in API controllers.",
         "code": "public ActionResult<Product> Get(int id)\n{\n    var product = _repo.Find(id);\n    if (product is null)\n    {\n        return NotFound();   // 404\n    }\n    return product;          // 200 + the product as JSON\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "One return type",
+        "title": "IActionResult lets one action return different responses",
+        "text": "Actions usually return `IActionResult` (or `ActionResult<T>`). That way one method can send a page in one case and an error status in another.",
+        "lines": [
+          1
+        ],
+        "note": "Return IActionResult (or ActionResult<T>) so one action can send different kinds of response."
+      },
+      {
+        "tab": "Pages",
+        "title": "View() renders a Razor view",
+        "text": "Controller helper methods build the results for you. `View()` renders a Razor view as HTML (200), and `PartialView()` renders a partial view.",
+        "lines": [
+          5
+        ],
+        "tags": [
+          [
+            4,
+            "404 if missing"
+          ]
+        ],
+        "note": "View() renders a Razor view; PartialView() renders a partial."
+      },
+      {
+        "tab": "Redirects",
+        "title": "RedirectToAction() and Redirect() send the browser elsewhere",
+        "text": "`RedirectToAction()` and `Redirect()` send a **302** telling the browser to go to another URL. `RedirectToActionPermanent()` sends a 301 instead.",
+        "lines": [
+          11
+        ],
+        "note": "RedirectToAction() and Redirect() send a 302; the Permanent version sends a 301."
+      },
+      {
+        "tab": "Data",
+        "title": "Json(), File() and Content() return data",
+        "text": "`Json()` returns JSON, `File()` streams a file (here a PDF with a download name), and `Content()` returns plain text.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "Json() returns JSON, File() streams a file, Content() returns text."
+      },
+      {
+        "tab": "Status codes",
+        "title": "Helpers like NotFound() return status codes",
+        "text": "`NotFound()`, `BadRequest()`, `Unauthorized()`, `Forbid()`, `NoContent()` and `Ok()` return status codes. Here a missing product gets a **404** instead of a broken page.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "NotFound(), BadRequest(), Unauthorized(), Forbid(), NoContent() and Ok() return status codes."
+      }
     ]
   },
   {
@@ -349,6 +404,42 @@
       }
     ],
     "watchOut": "Return the view (not a redirect) only when validation fails, so the form shows its errors and keeps what the user typed.",
+    "parts": [
+      {
+        "tab": "Redirect",
+        "title": "After a successful POST, redirect to a GET page",
+        "text": "Once the form is saved, don't return a view. Return a redirect to a GET page, here `Details` for the new product. This is **Post/Redirect/Get**.",
+        "lines": [
+          8,
+          10
+        ],
+        "tags": [
+          [
+            5,
+            "valid, so carry on"
+          ]
+        ],
+        "note": "After a successful POST, redirect to a GET page instead of returning a view."
+      },
+      {
+        "tab": "Why",
+        "title": "Otherwise refresh sends the form again",
+        "text": "If the POST returns a view, refreshing the page **re-submits the form**, and you get duplicate orders. After a redirect, refresh only repeats the harmless GET.",
+        "lines": [
+          10
+        ],
+        "note": "Without the redirect, refreshing re-submits the form and creates duplicates."
+      },
+      {
+        "tab": "TempData",
+        "title": "TempData survives exactly one redirect",
+        "text": "`TempData` keeps a value until the next request reads it, so it survives **exactly one redirect**. That makes it ideal for a \"Saved successfully\" message on the page you land on.",
+        "lines": [
+          9
+        ],
+        "note": "TempData lasts until the next request reads it: perfect for a message after a redirect."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -689,6 +780,51 @@
       }
     ],
     "watchOut": "Validation runs automatically, but your action still runs with bad data unless you check `ModelState.IsValid` yourself.",
+    "parts": [
+      {
+        "tab": "Attributes",
+        "title": "Attributes on properties declare the rules",
+        "text": "Put rules on a model's properties: `[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`, `[RegularExpression]`, `[Compare]` (two fields must match), and `[Display]` for the field's label.",
+        "lines": [
+          3,
+          6,
+          9,
+          10
+        ],
+        "note": "Attributes like [Required], [StringLength], [Range], [EmailAddress] and [Compare] declare rules."
+      },
+      {
+        "tab": "ModelState",
+        "title": "Model binding validates and fills ModelState",
+        "text": "Model binding runs these checks **automatically** and records every failure in `ModelState`. The action must then check `ModelState.IsValid` itself.",
+        "lines": [
+          6
+        ],
+        "tags": [
+          [
+            3,
+            "checked on binding"
+          ]
+        ],
+        "note": "Model binding runs validation and records failures in ModelState; check ModelState.IsValid."
+      },
+      {
+        "tab": "In the view",
+        "title": "asp-validation-for shows the field's error",
+        "text": "In the view, `asp-validation-for` shows a field's error next to it, such as the custom `Range` message for Price. jQuery unobtrusive validation adds the same checks client-side.",
+        "lines": [
+          15,
+          16
+        ],
+        "note": "asp-validation-for shows field errors; jQuery unobtrusive validation adds browser checks."
+      },
+      {
+        "tab": "Server side",
+        "title": "Server-side validation is what protects you",
+        "text": "Browser checks are a convenience. **Server-side validation** is the real protection, because anyone can switch off JavaScript or send the request straight from a tool like curl.",
+        "note": "Server-side validation is the real protection; browser checks can be skipped."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1145,6 +1281,43 @@
         "explain": "Adds your own error to `ModelState`, attached to a field name. After that, `IsValid` is `false` and the message shows next to that field in the form, just like an attribute error.\n\nUse it for checks that need outside information, such as looking in the database to see if a name is already taken.",
         "code": "if (_repo.NameExists(model.Name))\n{\n    ModelState.AddModelError(nameof(model.Name), \"That name is already taken\");\n    return View(model);\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Custom attribute",
+        "title": "Write a ValidationAttribute for rules attributes can't express",
+        "text": "When no built-in attribute fits, subclass `ValidationAttribute` and override `IsValid`. Here `FutureDateAttribute` fails unless the value is a date in the future.",
+        "lines": [
+          1,
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Subclass ValidationAttribute for a rule the built-in attributes can't express."
+      },
+      {
+        "tab": "Cross-field",
+        "title": "IValidatableObject handles rules across fields",
+        "text": "For rules that compare fields, implement `IValidatableObject` on the model. `Validate` yields an error when `End` isn't after `Start`, attached to the `End` field.",
+        "lines": [
+          9,
+          13,
+          15,
+          16
+        ],
+        "note": "Implement IValidatableObject on the model for cross-field rules."
+      },
+      {
+        "tab": "Manual errors",
+        "title": "Add errors yourself with AddModelError",
+        "text": "Some checks need the database, like a duplicate name. Do the check in the action and add the error with `ModelState.AddModelError`.",
+        "lines": [
+          20,
+          21
+        ],
+        "note": "ModelState.AddModelError adds an error manually, e.g. after a duplicate check."
+      }
     ]
   },
   {
@@ -1215,6 +1388,32 @@
       }
     ],
     "watchOut": "Returning `200 OK` with an error message makes clients and monitoring think it worked. Use a proper 4xx status instead.",
+    "parts": [
+      {
+        "tab": "IsValid",
+        "title": "MVC controllers don't reject invalid input for you",
+        "text": "Forgetting to check `ModelState.IsValid` is a classic trap. MVC controllers don't reject invalid input automatically; only `[ApiController]` does.",
+        "note": "Only [ApiController] rejects invalid input automatically; MVC actions must check IsValid."
+      },
+      {
+        "tab": "Client only",
+        "title": "Client-side validation alone isn't enough",
+        "text": "Relying only on client-side validation fails, because requests sent from outside the browser skip it.",
+        "note": "Never rely on client-side validation alone."
+      },
+      {
+        "tab": "No redirect",
+        "title": "Returning View() after a successful POST",
+        "text": "Returning `View()` after a successful POST instead of redirecting means a refresh submits the form again.",
+        "note": "Redirect after a successful POST rather than returning View()."
+      },
+      {
+        "tab": "Required int",
+        "title": "[Required] on a plain int never fails",
+        "text": "`[Required]` on a non-nullable `int` never fails when the field is left out, because the default **0** counts as a value. Use `int?` when \"missing\" matters.",
+        "note": "[Required] on int never fails (0 counts); use int? when missing matters."
+      }
+    ],
     "examples": [
       {
         "title": "A blank box read as zero",

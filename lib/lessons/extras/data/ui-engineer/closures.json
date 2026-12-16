@@ -304,6 +304,68 @@
         "explain": "An **enclosing** scope is a function or block that wraps around another one — the layer outside it.\n\nThe **global** scope is the outermost layer: variables at the top level of the file. Everything can see them.\n\nAn inner function can look outwards through every layer, but nothing outside can look in.",
         "code": "const app = \"Shop\";               // global scope\nfunction page() {\n  const title = \"Cart\";           // page's scope wraps section\n  function section() {\n    console.log(app, title);       // reads both\n  }\n  section();\n}\npage();                            // Shop Cart\nconsole.log(typeof title);         // undefined — can't see inside page"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Where it's written",
+        "title": "Scope comes from where a function is written",
+        "text": "JavaScript decides which variables a function can see from **where the function is written** in the code (lexical scope), not from where it's called.",
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "tags": [
+          [
+            1,
+            "global scope"
+          ]
+        ],
+        "note": "A function sees variables based on where it's written, not where it's called."
+      },
+      {
+        "tab": "Looking outwards",
+        "title": "Inner functions can read every enclosing scope",
+        "text": "An inner function can read variables from every scope around it, all the way out to the global scope. `inner` sees `name` from `outer` and `greeting` from the global scope, so it logs \"Hi Ana\".",
+        "lines": [
+          5,
+          9
+        ],
+        "tags": [
+          [
+            1,
+            "global"
+          ],
+          [
+            3,
+            "outer's scope"
+          ]
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "Hi Ana"
+            ]
+          }
+        ],
+        "note": "Inner functions can read every outer scope, all the way out to global."
+      },
+      {
+        "tab": "Not inwards",
+        "title": "Outer code can't see inside inner functions",
+        "text": "It only works one way. Code outside `inner` can't read variables declared inside it, and code outside `outer` can't read `name`.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            9,
+            "can't see name"
+          ]
+        ],
+        "note": "Outer code can't see the variables inside an inner function."
+      }
     ]
   },
   {
@@ -409,6 +471,64 @@
       }
     ],
     "watchOut": "Expecting a closure to freeze a value. It reads the variable each time it runs, so later changes show up.",
+    "parts": [
+      {
+        "tab": "Function + scope",
+        "title": "A closure is a function plus its surrounding variables",
+        "text": "A **closure** is a function bundled with the variables of the scope it was created in. The arrow function returned by `makeCounter` carries `count` with it.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "A closure is a function bundled with the variables of the scope it was made in."
+      },
+      {
+        "tab": "Kept alive",
+        "title": "Those variables outlive the outer function",
+        "text": "`makeCounter` has already returned, but `count` stays alive because the closure still uses it. Each call to `next()` bumps the same `count`.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "tags": [
+          [
+            2,
+            "kept alive"
+          ]
+        ],
+        "state": [
+          {
+            "label": "count",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "Captured variables stay alive even after the outer function has returned."
+      },
+      {
+        "tab": "Live variable",
+        "title": "It captures the variable, not a snapshot",
+        "text": "A closure captures **the variable itself**, not a copy of its value. `x` changes to 2 before `show()` runs, so it logs 2.",
+        "lines": [
+          9,
+          10,
+          11,
+          12
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "2"
+            ]
+          }
+        ],
+        "note": "A closure reads the variable itself, so later changes show up."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -891,6 +1011,67 @@
         "explain": "A **function factory** is a function whose job is to make other functions.\n\nYou give it a setting, and it returns a new function with that setting built in. Call the factory again with a different setting and you get a separate function that doesn't affect the first.",
         "code": "const makeMultiplier = (factor) => (n) => n * factor;\n\nconst double = makeMultiplier(2);   // remembers factor = 2\nconst triple = makeMultiplier(3);   // its own factor = 3\nconsole.log(double(5), triple(5));  // 10 15\nconsole.log(double(5));             // 10 — still 2, triple didn't change it"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Private state",
+        "title": "Only the returned functions can reach the variable",
+        "text": "`balance` lives inside `createAccount`. Only the returned `deposit` and `getBalance` can reach it, so it's **truly private**: nothing outside can change it directly.",
+        "lines": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "Closures give truly private state: only the returned functions can reach it."
+      },
+      {
+        "tab": "Module pattern",
+        "title": "Using it through the public functions",
+        "text": "This is the **module pattern**. You change `balance` only through the functions you were given: depositing 50 into 100 makes `getBalance()` return 150.",
+        "lines": [
+          8,
+          9,
+          10
+        ],
+        "tags": [
+          [
+            2,
+            "private"
+          ]
+        ],
+        "state": [
+          {
+            "label": "balance",
+            "items": [
+              "150"
+            ]
+          }
+        ],
+        "note": "The module pattern exposes functions and hides the data they work on."
+      },
+      {
+        "tab": "Factories",
+        "title": "A function factory returns pre-configured functions",
+        "text": "A **function factory** returns new functions set up with the arguments you gave the factory. `makeMultiplier(2)` returns a function that multiplies by 2.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "A function factory returns new functions pre-configured with its arguments."
+      },
+      {
+        "tab": "Independent",
+        "title": "Each factory call makes its own closure",
+        "text": "Every call to the factory creates an **independent closure** with its own variables. `double` keeps `factor` 2 and `triple` keeps `factor` 3; they don't share.",
+        "lines": [
+          13,
+          14
+        ],
+        "note": "Each factory call creates a separate closure with its own variables."
+      }
     ]
   },
   {
@@ -1135,6 +1316,60 @@
         "explain": "A **cache** is a store of answers you've already worked out, so you don't have to work them out again.\n\n**Memoisation** puts a cache inside a closure. The first time the function is asked about `9`, it does the work and saves the answer. The next time, it just looks it up.\n\nOnly use it for functions that always give the same answer for the same input.",
         "analogy": "A teacher solves a hard sum on the board and leaves the answer up. When another student asks the same question, she points at the board instead of solving it again. The board is the cache.",
         "code": "let calls = 0;\nconst square = (n) => { calls++; return n * n; };\n\nfunction memoize(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fastSquare = memoize(square);\nconsole.log(fastSquare(9), fastSquare(9), calls); // 81 81 1"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Partial",
+        "title": "Partial application: some arguments now, the rest later",
+        "text": "**Partial application** fixes some arguments now and supplies the rest later. `add(5)` fixes `a` as 5 and gives back `add5`, waiting for `b`.",
+        "lines": [
+          2
+        ],
+        "note": "Partial application fixes some arguments now and supplies the rest later."
+      },
+      {
+        "tab": "Currying",
+        "title": "Currying takes arguments one at a time",
+        "text": "**Currying** turns `f(a, b, c)` into `f(a)(b)(c)`. `add` is curried: `a => b => a + b`, so `add5(3)` gives 8.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "Currying turns f(a, b, c) into f(a)(b)(c), one argument at a time."
+      },
+      {
+        "tab": "Remembering args",
+        "title": "Both work because closures remember earlier arguments",
+        "text": "The inner function `b => a + b` closes over `a`, so the 5 passed earlier is still there when `b` arrives.",
+        "lines": [
+          1
+        ],
+        "tags": [
+          [
+            2,
+            "a = 5 remembered"
+          ]
+        ],
+        "note": "Partial application and currying rely on closures remembering earlier arguments."
+      },
+      {
+        "tab": "Memoisation",
+        "title": "Memoisation keeps a cache inside a closure",
+        "text": "**Memoisation** keeps a cache in a closure. The returned function checks `cache` first, so repeated calls with the same input return the stored result instead of redoing a slow calculation.",
+        "lines": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "tags": [
+          [
+            6,
+            "private cache"
+          ]
+        ],
+        "note": "Memoisation keeps a private cache so repeat calls skip the slow work."
       }
     ]
   },
@@ -1447,6 +1682,72 @@
         "explain": "Each call to the returned function cancels the timer left by the previous call, then starts a new one.\n\nThis only works because `timer` lives outside the returned function, in the closure — so every call sees the same `timer`. Only the last call, once things go quiet, actually runs.",
         "code": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst search = debounce((q) => console.log(\"search:\", q), 50);\nsearch(\"s\"); search(\"sh\"); search(\"shoes\");\n// search: shoes — only once"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Run later",
+        "title": "Callbacks read their variables when they run",
+        "text": "Callbacks scheduled with `setTimeout`, promises or event listeners run **later**, and read the variables they closed over at that time, not when they were created.",
+        "why": "That's also why `debounce` works: its `timer` variable is remembered between calls.",
+        "lines": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "note": "Callbacks that run later read their captured variables at that later moment."
+      },
+      {
+        "tab": "var shares",
+        "title": "With var, every loop pass shares one variable",
+        "text": "`var` belongs to the whole function, not to each loop pass, so all three callbacks close over the **same `i`**.",
+        "lines": [
+          1
+        ],
+        "note": "With var, every loop iteration shares one variable."
+      },
+      {
+        "tab": "Final value",
+        "title": "The callbacks run after the loop, so they see 3",
+        "text": "The callbacks only run once the loop has finished. By then `i` is 3, so they all print 3.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "3",
+              "3",
+              "3"
+            ]
+          }
+        ],
+        "note": "Callbacks run after the loop ends, so var callbacks all see its final value."
+      },
+      {
+        "tab": "let fixes it",
+        "title": "let gives each pass its own binding",
+        "text": "`let` creates a **fresh binding per iteration**, so each callback gets its own `j` and they print 0, 1, 2.",
+        "lines": [
+          2
+        ],
+        "state": [
+          {
+            "label": "Printed so far",
+            "items": [
+              "3",
+              "3",
+              "3",
+              "0",
+              "1",
+              "2"
+            ]
+          }
+        ],
+        "note": "let creates a fresh binding per iteration, giving each callback its own value."
+      }
     ]
   },
   {
@@ -1553,6 +1854,49 @@
       }
     ],
     "watchOut": "An empty dependency array `[]` means the effect only ever sees first-render values, so anything it reads never updates.",
+    "parts": [
+      {
+        "tab": "Per render",
+        "title": "Each render makes new functions with its own values",
+        "text": "Every React render creates new functions, and each one closes over **that render's** props and state.",
+        "note": "Each React render's functions close over that render's props and state."
+      },
+      {
+        "tab": "Stale closure",
+        "title": "A callback made once keeps the old values",
+        "text": "A callback created once, inside `useEffect(..., [])` or a memoised handler, keeps seeing values from the render that made it. That's a **stale closure**: here `count` is always 0, so it sticks at 1.",
+        "lines": [
+          2,
+          3
+        ],
+        "tags": [
+          [
+            7,
+            "runs once"
+          ]
+        ],
+        "note": "A callback created only once keeps seeing old values: a stale closure."
+      },
+      {
+        "tab": "Fixes",
+        "title": "Fix it with functional updates, deps or a ref",
+        "text": "Use a **functional update** like `setCount(c => c + 1)`, which gets the latest value, or a correct dependency array, or a ref that holds the latest value.",
+        "lines": [
+          4
+        ],
+        "note": "Fix stale closures with functional updates, correct dependencies or a ref."
+      },
+      {
+        "tab": "Memory",
+        "title": "Closures keep big objects alive",
+        "text": "A closure keeps whatever it captured alive for as long as the function is reachable. Release long-lived listeners you no longer need, like clearing the interval here.",
+        "why": "Otherwise that memory is never freed and the app's memory use keeps growing: a **memory leak**.",
+        "lines": [
+          6
+        ],
+        "note": "Release long-lived listeners, or captured objects are never freed (a memory leak)."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

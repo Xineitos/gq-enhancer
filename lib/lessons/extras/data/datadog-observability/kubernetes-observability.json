@@ -142,6 +142,39 @@
         "explain": "The Agent's way of noticing new pods and setting up the right checks for them without you editing the Agent.\n\nYou put a note (an annotation) on the pod that says which check to run. When the pod starts — on any node — the Agent there reads the note and starts collecting.",
         "code": "metadata:\n  annotations:\n    ad.datadoghq.com/redis.checks: |\n      {\"redisdb\": {\"instances\": [{\"host\": \"%%host%%\", \"port\": \"6379\"}]}}\n# %%host%% is filled in with the pod's own IP when it starts"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Node Agent",
+        "title": "A DaemonSet runs one Agent on every node",
+        "text": "The **node Agent** runs as a DaemonSet: one Agent pod on each node, collecting container, pod and node metrics, logs and traces.",
+        "note": "A DaemonSet puts one node Agent on every node to collect metrics, logs and traces."
+      },
+      {
+        "tab": "Cluster Agent",
+        "title": "One Cluster Agent talks to the Kubernetes API",
+        "text": "There's one **Cluster Agent** per cluster. It talks to the Kubernetes API so the node Agents don't all hammer it, and it powers cluster-level checks and events.",
+        "note": "One Cluster Agent per cluster shields the Kubernetes API and runs cluster-level checks and events."
+      },
+      {
+        "tab": "Install",
+        "title": "Install with the Operator or with Helm",
+        "text": "Two install methods: the **Datadog Operator** (you apply a `DatadogAgent` custom resource) or the **Helm chart** (`datadog/datadog` with a `values.yaml`). Companies use both, so learn both.",
+        "note": "Install via the Datadog Operator (DatadogAgent resource) or the Helm chart; learn both."
+      },
+      {
+        "tab": "Autodiscovery",
+        "title": "Autodiscovery configures checks for you",
+        "text": "With **Autodiscovery**, the Agent finds services in pods using annotations or labels and configures their checks automatically.",
+        "note": "Autodiscovery sets up checks automatically from pod annotations or labels."
+      },
+      {
+        "tab": "Tracer injection",
+        "title": "A label injects the Java tracer, no image change",
+        "text": "Add a label to a pod and the Cluster Agent's **admission controller** injects the Java tracer as the pod starts, without changing the Docker image.",
+        "why": "**Single Step Instrumentation** does the same for a whole cluster or namespace, without per-pod labels.",
+        "note": "A pod label lets the admission controller inject the Java tracer without rebuilding the image."
+      }
     ]
   },
   {
@@ -212,6 +245,49 @@
       }
     ],
     "watchOut": "With TLS checking off, the Agent can't tell the real kubelet from a fake one — use `tlsVerify: false` on local clusters only.",
+    "parts": [
+      {
+        "tab": "Identity",
+        "title": "Point the Agent at your key, site and cluster",
+        "text": "This `values.yaml` is for a local kind or minikube cluster. The API key comes from an existing Kubernetes secret, then you set your site and a cluster name.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "values.yaml reads the API key from a secret and sets the site and cluster name."
+      },
+      {
+        "tab": "Logs and APM",
+        "title": "Turn on logs and the APM port",
+        "text": "Logs are enabled and collected from **all containers**, and the APM port is opened so tracers can send traces.",
+        "lines": [
+          5,
+          6
+        ],
+        "note": "Enable logs from all containers and open the APM port in values.yaml."
+      },
+      {
+        "tab": "Kubelet TLS",
+        "title": "Skip kubelet TLS checks on kind and minikube only",
+        "text": "`kubelet: { tlsVerify: false }` is **only needed for kind and minikube**, the local clusters.",
+        "lines": [
+          7
+        ],
+        "note": "`tlsVerify: false` for the kubelet is only for kind and minikube."
+      },
+      {
+        "tab": "Cluster Agent on",
+        "title": "Enable the Cluster Agent",
+        "text": "Finally, `clusterAgent.enabled: true` deploys the one-per-cluster Cluster Agent alongside the node Agents.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "Set `clusterAgent.enabled: true` to deploy the Cluster Agent."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -435,6 +511,50 @@
       }
     ],
     "watchOut": "`latest` can quietly change to a new tracer version on any restart — pin an exact version outside the lab.",
+    "parts": [
+      {
+        "tab": "Cluster + key",
+        "title": "Create a kind cluster and store the API key",
+        "text": "Create a cluster with kind, then store your API key in a **Kubernetes secret** so it isn't written into any file.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "Create a kind cluster and keep the API key in a Kubernetes secret."
+      },
+      {
+        "tab": "Install chart",
+        "title": "Add the Helm repo and install the chart",
+        "text": "Add the Datadog Helm repo, create `values.yaml` (from the section above) and install the chart. Check the pods with `kubectl get pods`, then open **Infrastructure > Kubernetes** in Datadog.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "Install the Datadog chart with values.yaml, check `kubectl get pods`, then Infrastructure > Kubernetes."
+      },
+      {
+        "tab": "Deploy apps",
+        "title": "Load your Java services and label them",
+        "text": "Build your two Java services into images, load them into kind and deploy them with labels `tags.datadoghq.com/service`, `/env`, `/version` and `admission.datadoghq.com/enabled: \"true\"`.",
+        "why": "Add the annotation `admission.datadoghq.com/java-lib.version: \"latest\"` too (pin a version in real life).",
+        "lines": [
+          5
+        ],
+        "note": "Deploy services with `tags.datadoghq.com/*` labels and `admission.datadoghq.com/enabled: \"true\"`."
+      },
+      {
+        "tab": "Check traces",
+        "title": "Send traffic and look for Kubernetes tags",
+        "text": "Send traffic and confirm traces appear tagged with `kube_namespace` and `pod_name`.",
+        "note": "Traces should arrive tagged with `kube_namespace` and `pod_name`."
+      },
+      {
+        "tab": "Operator",
+        "title": "Stretch: redo it with the Operator",
+        "text": "Uninstall the Helm release, install `datadog/datadog-operator` and apply a `DatadogAgent` YAML with the **same settings**.",
+        "note": "Stretch: swap Helm for the Datadog Operator and a DatadogAgent YAML."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

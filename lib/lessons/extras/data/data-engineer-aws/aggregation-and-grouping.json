@@ -96,6 +96,48 @@
       }
     ],
     "watchOut": "`COUNT(customer_id)` and `COUNT(*)` give different answers whenever some `customer_id` values are `NULL`.",
+    "parts": [
+      {
+        "tab": "Collapse",
+        "title": "Aggregates collapse many rows into one value",
+        "text": "`COUNT`, `SUM`, `AVG`, `MIN` and `MAX` take many rows and **collapse them into one value**, like total revenue or the average order.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "COUNT, SUM, AVG, MIN and MAX collapse many rows into one value."
+      },
+      {
+        "tab": "COUNT(*)",
+        "title": "COUNT(*) counts rows",
+        "text": "`COUNT(*)` counts **every row**, whatever is in it.",
+        "lines": [
+          1
+        ],
+        "note": "COUNT(*) counts every row."
+      },
+      {
+        "tab": "COUNT(column)",
+        "title": "COUNT(column) counts non-NULL values",
+        "text": "`COUNT(discount)` counts only the rows where `discount` isn't NULL. `COUNT(DISTINCT customer_id)` counts each unique non-NULL value once.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "COUNT(column) counts non-NULL values; COUNT(DISTINCT column) counts unique ones."
+      },
+      {
+        "tab": "NULLs skipped",
+        "title": "Every aggregate except COUNT(*) ignores NULLs",
+        "text": "All aggregates except `COUNT(*)` ignore NULLs. So `AVG(discount)` averages only rows that have a discount: 4 discounts of 10 among 10 orders average **10, not 4**.",
+        "lines": [
+          2,
+          5
+        ],
+        "note": "All aggregates except COUNT(*) ignore NULLs, so AVG averages only filled-in values."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -391,6 +433,42 @@
         "explain": "The **grouping columns** are the ones listed after `GROUP BY`. Rows that share the same values in all of them land in the same group.\n\nAny other column in `SELECT` must be wrapped in an aggregate, because one group can contain many different values for it.",
         "code": "SELECT region, status, COUNT(*) AS orders\nFROM orders\nWHERE region = 'UK'\nGROUP BY region, status\nORDER BY status;\n-- one row per (region, status) pair: UK CANCELLED 3, UK PAID 6, ..."
       }
+    ],
+    "parts": [
+      {
+        "tab": "One row each",
+        "title": "GROUP BY gives one row per combination",
+        "text": "`GROUP BY region, order_date` produces **one result row per distinct combination** of region and date, with `SUM` and `COUNT` worked out for each.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "GROUP BY returns one row per distinct combination of the grouping columns."
+      },
+      {
+        "tab": "SELECT rule",
+        "title": "SELECT columns must be grouped or aggregated",
+        "text": "Every column in `SELECT` must either be in `GROUP BY` or inside an aggregate. `customer_name` is neither in the commented query, so standard SQL raises an error.",
+        "lines": [
+          1
+        ],
+        "tags": [
+          [
+            7,
+            "error"
+          ]
+        ],
+        "note": "Every SELECT column must be in GROUP BY or inside an aggregate."
+      },
+      {
+        "tab": "NULL group",
+        "title": "NULLs are grouped together",
+        "text": "Rows with NULL in a grouping column aren't dropped: all the NULLs land together in **one group**.",
+        "lines": [
+          3
+        ],
+        "note": "All NULL values in a grouping column form one group."
+      }
     ]
   },
   {
@@ -461,6 +539,36 @@
       }
     ],
     "watchOut": "A condition about single rows, like `status = 'PAID'`, belongs in `WHERE`, even though `HAVING` would accept it.",
+    "parts": [
+      {
+        "tab": "WHERE",
+        "title": "WHERE filters rows before grouping",
+        "text": "`WHERE` filters individual rows **before** grouping, so it can't use aggregates. Here it keeps only orders from 1 December 2026.",
+        "lines": [
+          3
+        ],
+        "note": "WHERE filters single rows before grouping and can't use aggregates."
+      },
+      {
+        "tab": "HAVING",
+        "title": "HAVING filters groups after aggregation",
+        "text": "`HAVING` filters whole groups **after** aggregation, so it's where conditions like `SUM(...) > 1000` or `COUNT(*) > 5` go.",
+        "lines": [
+          4,
+          5
+        ],
+        "note": "HAVING filters groups after aggregation, e.g. SUM(...) > 1000."
+      },
+      {
+        "tab": "Speed",
+        "title": "Filtering in WHERE is faster",
+        "text": "Filter as much as possible in `WHERE`: fewer rows reach `GROUP BY`, so the query is faster.",
+        "lines": [
+          3
+        ],
+        "note": "Filter as much as you can in WHERE: fewer rows to group is faster."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -824,6 +932,58 @@
         "explain": "`LAG(col)` looks back and reads `col` from the **previous** row (in the window's order). `LEAD(col)` looks ahead to the **next** row.\n\nThe first row has nothing before it, so `LAG` gives `NULL` there. Handy for \"change since yesterday\".",
         "code": "SELECT day, revenue,\n       LAG(revenue) OVER (ORDER BY day) AS prev_day,\n       revenue - LAG(revenue) OVER (ORDER BY day) AS change\nFROM (VALUES (1, 100), (2, 150), (3, 120)) t(day, revenue)\nORDER BY day;\n-- day 1: prev NULL, change NULL\n-- day 2: prev 100, change 50\n-- day 3: prev 150, change -30"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Rows kept",
+        "title": "Window functions keep every row",
+        "text": "Window functions calculate across related rows **without collapsing them**: every row is kept, with the result added as a new column, like `rn`.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "Window functions calculate across related rows but keep every row."
+      },
+      {
+        "tab": "OVER",
+        "title": "OVER (PARTITION BY ... ORDER BY ...) defines the window",
+        "text": "`OVER (PARTITION BY customer_id ORDER BY order_date DESC)` splits rows per customer and orders each group newest first. That window decides what the function sees.",
+        "lines": [
+          4
+        ],
+        "note": "OVER (PARTITION BY ... ORDER BY ...) defines which rows and what order."
+      },
+      {
+        "tab": "ROW_NUMBER",
+        "title": "ROW_NUMBER numbers rows uniquely",
+        "text": "`ROW_NUMBER` gives unique sequential numbers, even on ties. Keeping `rn = 1` gives each customer's most recent order.",
+        "lines": [
+          4,
+          7
+        ],
+        "note": "ROW_NUMBER gives unique sequential numbers, ideal for one row per group."
+      },
+      {
+        "tab": "RANK vs DENSE",
+        "title": "RANK leaves gaps after ties; DENSE_RANK doesn't",
+        "text": "On a tie, `RANK` leaves a gap (1, 1, 3) and `DENSE_RANK` doesn't (1, 1, 2). `rnk <= 3` with `DENSE_RANK` keeps the top 3 revenue levels per region.",
+        "lines": [
+          19,
+          21
+        ],
+        "note": "RANK leaves gaps after ties (1, 1, 3); DENSE_RANK doesn't (1, 1, 2)."
+      },
+      {
+        "tab": "Running totals",
+        "title": "SUM() OVER gives running totals; LAG/LEAD look around",
+        "text": "`SUM() OVER (ORDER BY ...)` gives a **running total**. `LAG` reads the previous row and `LEAD` the next, so `daily_revenue - LAG(...)` is the change from the day before.",
+        "lines": [
+          12,
+          13
+        ],
+        "note": "SUM() OVER (ORDER BY ...) gives running totals; LAG/LEAD read the previous/next row."
+      }
     ]
   },
   {
@@ -894,6 +1054,38 @@
       }
     ],
     "watchOut": "`AVG(discount)` skips `NULL`s, so orders with no discount don't pull the average down. If `NULL` means zero, use `AVG(COALESCE(discount, 0))`.",
+    "parts": [
+      {
+        "tab": "Aggregate in WHERE",
+        "title": "An aggregate in WHERE is an error",
+        "text": "`WHERE SUM(amount) > 100` is an error, because `WHERE` runs before grouping. Use `HAVING`.",
+        "note": "An aggregate in WHERE is an error; use HAVING."
+      },
+      {
+        "tab": "Window in WHERE",
+        "title": "Window functions can't go in WHERE either",
+        "text": "A window function can't be used directly in `WHERE`. Wrap it in a subquery or CTE and filter outside, as in the `rn = 1` example.",
+        "note": "Window functions can't go in WHERE; wrap them in a subquery or CTE."
+      },
+      {
+        "tab": "AVG and NULLs",
+        "title": "AVG ignoring NULLs may not match the business",
+        "text": "`AVG` ignores NULLs, which may or may not be what the business means. If NULL means \"no discount\", use `AVG(COALESCE(discount, 0))`.",
+        "note": "AVG ignores NULLs; if NULL means zero, wrap it in COALESCE."
+      },
+      {
+        "tab": "COUNT(column)",
+        "title": "COUNT(column) silently skips NULLs",
+        "text": "`COUNT(column)` skips NULLs **without any warning**, so it can quietly come out lower than the row count.",
+        "note": "COUNT(column) silently skips NULLs."
+      },
+      {
+        "tab": "RANK ties",
+        "title": "RANK returns several rows on ties",
+        "text": "If you need **exactly one row per group**, `RANK` returns several rows when there's a tie. Use `ROW_NUMBER`.",
+        "note": "For exactly one row per group, use ROW_NUMBER, not RANK."
+      }
+    ],
     "examples": [
       {
         "title": "Winners of the spelling bee",

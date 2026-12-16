@@ -132,6 +132,76 @@
         "explain": "A counter MQ keeps on each message: how many times it has been got and then backed out.\n\nA high count means the message keeps failing. Applications check it, and after a set number (the queue's `BOTHRESH` setting) move the message to a separate queue (`BOQNAME`) instead of looping on it forever.",
         "code": "const BOTHRESH = 3;              // queue setting: give up after 3 backouts\nconst msg = { id: \"PAY-9\", backoutCount: 0 };\nconst backoutQueue = [];\nwhile (msg.backoutCount < BOTHRESH) {\n  msg.backoutCount++;            // processing fails → backed out, MQ adds 1\n}\nbackoutQueue.push(msg.id);       // moved aside so other messages can flow\nconsole.log(msg.backoutCount, backoutQueue); // 3 [ 'PAY-9' ]"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Connect and put",
+        "title": "The sender connects, opens the queue and puts",
+        "text": "1. The application connects to a queue manager. 2. It opens a queue. 3. It puts a message onto the queue. 4. IBM MQ stores the message according to its settings.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Connect",
+              "2. Open queue",
+              "3. Put",
+              "4. MQ stores it"
+            ]
+          }
+        ],
+        "note": "Sender: connect to the queue manager, open the queue, put; MQ stores the message."
+      },
+      {
+        "tab": "Connect and get",
+        "title": "The receiver connects and gets the message",
+        "text": "5. The receiving application connects to the queue manager. 6. It gets the message.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Connect",
+              "2. Open queue",
+              "3. Put",
+              "4. MQ stores it",
+              "5. Receiver connects",
+              "6. Get"
+            ]
+          }
+        ],
+        "note": "Receiver: connect to the queue manager, then get the message."
+      },
+      {
+        "tab": "Commit or undo",
+        "title": "Finally the work is committed or backed out",
+        "text": "7. The message is **committed** (the work is final) or **backed out** (undone, and the message goes back on the queue), according to transaction handling.",
+        "state": [
+          {
+            "label": "Steps",
+            "items": [
+              "1. Connect",
+              "2. Open queue",
+              "3. Put",
+              "4. MQ stores it",
+              "5. Receiver connects",
+              "6. Get",
+              "7. Commit / back out"
+            ]
+          }
+        ],
+        "note": "Commit makes the work final; backing out undoes it and returns the message to the queue."
+      },
+      {
+        "tab": "Syncpoint",
+        "title": "Under syncpoint a crash doesn't lose the message",
+        "text": "This applies to a message got **under syncpoint** (inside a transaction), which is why a consumer that crashes part-way doesn't lose the message. A put that is backed out is never delivered.",
+        "note": "Getting under syncpoint means a crashing consumer doesn't lose the message."
+      },
+      {
+        "tab": "Backout count",
+        "title": "The backout count spots messages that keep failing",
+        "text": "MQ counts how often a message has been backed out (its **backout count**), so an application can spot one that keeps failing and move it aside instead of looping on it forever.",
+        "note": "Use the backout count to move a repeatedly failing message aside instead of looping."
+      }
     ]
   },
   {
@@ -202,6 +272,53 @@
       }
     ],
     "watchOut": "Checking a broken link with `DISPLAY CHANNEL`: a stopped channel's setup looks perfectly normal. Use `DISPLAY CHSTATUS`.",
+    "parts": [
+      {
+        "tab": "MQSC",
+        "title": "MQSC is the command interface for IBM MQ",
+        "text": "**MQSC** (IBM MQ Script Commands) is the command interface used to administer IBM MQ resources. You type the commands inside `runmqsc QM1`, QM1 being your queue manager's name.",
+        "lines": [
+          1
+        ],
+        "note": "MQSC commands administer IBM MQ; type them inside `runmqsc <queue manager>`."
+      },
+      {
+        "tab": "Definitions",
+        "title": "DISPLAY QUEUE and CHANNEL show how things are set up",
+        "text": "`DISPLAY QMGR`, `DISPLAY QUEUE(*)`, `DISPLAY CHANNEL(*)` and `DISPLAY LISTENER(*)` show the queue manager, all queues, channels and listeners **as defined**.",
+        "lines": [
+          1,
+          2,
+          4,
+          6
+        ],
+        "note": "`DISPLAY QUEUE` and `DISPLAY CHANNEL` show how objects are defined, not what's happening."
+      },
+      {
+        "tab": "Queue status",
+        "title": "QSTATUS shows who has a queue open right now",
+        "text": "The status commands show what is happening **now**. `DISPLAY QSTATUS` shows which applications have a queue open and any uncommitted messages.",
+        "lines": [
+          3
+        ],
+        "note": "`DISPLAY QSTATUS` shows which apps have a queue open and uncommitted messages."
+      },
+      {
+        "tab": "Channel status",
+        "title": "CHSTATUS shows if a channel is running",
+        "text": "`DISPLAY CHSTATUS` shows whether a channel is **running, retrying or stopped**. Mixing it up with `DISPLAY CHANNEL` is a classic mistake.",
+        "lines": [
+          5
+        ],
+        "tags": [
+          [
+            4,
+            "definition only"
+          ]
+        ],
+        "note": "`DISPLAY CHSTATUS` shows if a channel is running, retrying or stopped."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -519,6 +636,44 @@
         "explain": "Two ways to change a queue that already exists:\n\n- `ALTER` changes only the settings you name and leaves the rest alone.\n- `DEFINE ... REPLACE` rebuilds the definition from scratch — anything you don't list goes back to its default.\n\nFor a small change to a live queue, `ALTER` is the safer choice.",
         "code": "ALTER QLOCAL(ORDER.QUEUE) MAXDEPTH(20000)\nDEFINE QLOCAL(ORDER.QUEUE) MAXDEPTH(20000) REPLACE\n* careful: the REPLACE line also resets DEFPSIST to its default"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Define",
+        "title": "DEFINE QLOCAL creates a local queue",
+        "text": "Create a local queue with `DEFINE QLOCAL`.",
+        "lines": [
+          1
+        ],
+        "note": "`DEFINE QLOCAL` creates a local queue."
+      },
+      {
+        "tab": "Display",
+        "title": "DISPLAY QLOCAL shows its definition",
+        "text": "View the new queue's definition with `DISPLAY QLOCAL`.",
+        "lines": [
+          2
+        ],
+        "note": "`DISPLAY QLOCAL` shows a local queue's definition."
+      },
+      {
+        "tab": "Defaults",
+        "title": "Unset attributes take defaults, so set them on purpose",
+        "text": "Any attribute you don't set takes the default, for example a maximum depth (`MAXDEPTH`) of **5000** messages and `DEFPSIST(NO)`, which makes messages non-persistent unless the application asks otherwise. Set these deliberately for real queues.",
+        "lines": [
+          1
+        ],
+        "note": "Defaults are `MAXDEPTH` 5000 and `DEFPSIST(NO)`, so set depth and persistence deliberately."
+      },
+      {
+        "tab": "Alter",
+        "title": "Change an existing queue with ALTER, not DEFINE",
+        "text": "Running `DEFINE` again for a queue that already exists **fails**. Use `ALTER QLOCAL` to change it.",
+        "lines": [
+          1
+        ],
+        "note": "DEFINE fails on an existing queue; use `ALTER QLOCAL` to change it."
+      }
     ]
   },
   {
@@ -705,6 +860,42 @@
         "analogy": "Reading a book in the library versus taking it home. Browsing leaves it on the shelf for the next person.",
         "code": "amqsbcg ORDER.QUEUE QM1\n# prints each message (header and body); the queue depth stays the same"
       }
+    ],
+    "parts": [
+      {
+        "tab": "The samples",
+        "title": "IBM MQ ships sample programs for testing",
+        "text": "IBM MQ ships with sample programs for testing. Both take the queue name, then the queue manager name. These examples assume a configured installation with the samples installed; replace QM1 with your queue manager's name.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "The sample programs take the queue name then the queue manager name."
+      },
+      {
+        "tab": "amqsput",
+        "title": "amqsput sends each line you type as a message",
+        "text": "`amqsput` puts messages on a queue. It turns **each line you type into one message** and stops at an empty line.",
+        "lines": [
+          1
+        ],
+        "note": "`amqsput` turns each typed line into a message and stops at an empty line."
+      },
+      {
+        "tab": "amqsget",
+        "title": "amqsget removes every message, then waits",
+        "text": "`amqsget` gets, and so **removes**, every message on the queue, waits about 15 seconds for more, then ends.",
+        "lines": [
+          2
+        ],
+        "note": "`amqsget` removes every message, waits about 15 seconds for more, then ends."
+      },
+      {
+        "tab": "Browse",
+        "title": "To look without removing, use amqsbcg",
+        "text": "To look at messages **without removing them**, use the browse sample `amqsbcg`.",
+        "note": "Use the browse sample `amqsbcg` to view messages without removing them."
+      }
     ]
   },
   {
@@ -816,6 +1007,44 @@
         "analogy": "Showing your passport at a border. If it has expired, you're turned away, however valid your ticket is.",
         "example": "A payment app connected fine for a year, then fails every connection from Monday. The listener is running and settings haven't changed. `AMQERR01.LOG` shows the queue manager's TLS certificate expired on Sunday."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Can't connect",
+        "title": "Can't connect: is the queue manager running?",
+        "text": "For each problem, start with the first check. **Application cannot connect**: the queue manager may be unavailable (reason code **2059**). Check its status: `dspmq` shows whether it is Running or Ended.",
+        "note": "Can't connect (2059): check the queue manager is running with `dspmq`."
+      },
+      {
+        "tab": "Can't send",
+        "title": "Can't send: queue full or not authorised",
+        "text": "**Message cannot be sent**: the queue may be full (**2053**) or the app lacks permission (**2035**, not authorized). Check queue depth against `MAXDEPTH`, and authorization.",
+        "note": "Can't send: 2053 queue full (check depth vs MAXDEPTH) or 2035 not authorized."
+      },
+      {
+        "tab": "Not received",
+        "title": "Not received: is a consumer reading the queue?",
+        "text": "**Message is not received**: the consumer may be unavailable. Check the application and queue status: in `DISPLAY QSTATUS`, `IPPROCS(0)` means no application has the queue open to read from it.",
+        "note": "Not received: check the app; `IPPROCS(0)` in QSTATUS means nothing is reading."
+      },
+      {
+        "tab": "Remote stuck",
+        "title": "Remote not delivered: check the channel",
+        "text": "**Remote message not delivered**: the channel may be stopped. Check it with `DISPLAY CHSTATUS`, and the transmission queue, whose depth climbs while messages wait for the channel.",
+        "note": "Remote message missing: check `DISPLAY CHSTATUS` and a climbing transmission queue depth."
+      },
+      {
+        "tab": "Dead-lettered",
+        "title": "In the dead-letter queue: read the reason code",
+        "text": "**Message in the dead-letter queue**: a delivery failure. Check the reason code in the MQ dead-letter header, for example **2085** (target queue doesn't exist) or **2053** (it was full).",
+        "note": "Dead-lettered: read the header's reason code, e.g. 2085 no such queue, 2053 full."
+      },
+      {
+        "tab": "Connection fails",
+        "title": "Connection failure: network, TLS or listener",
+        "text": "**Connection failure**: a network or TLS issue. Check the listener, connection settings and certificates, plus the queue manager's error log (`AMQERR01.LOG`), which records why a connection was refused.",
+        "note": "Connection failures: check listener, settings, certificates and `AMQERR01.LOG`."
+      }
     ]
   },
   {
@@ -886,6 +1115,75 @@
       }
     ],
     "watchOut": "Use a licensed or approved training installation — never practise on a production queue manager, where mistakes stop real work.",
+    "parts": [
+      {
+        "tab": "Objective",
+        "title": "Goal: create a queue, send and receive a message",
+        "text": "Objective: create a local queue, then send and receive a test message. Expected result: you successfully send and retrieve a message using IBM MQ.",
+        "note": "Lab goal: create a local queue and send and retrieve a test message."
+      },
+      {
+        "tab": "Prerequisites",
+        "title": "You need MQ, a queue manager, admin and samples",
+        "text": "Prerequisites: IBM MQ installed in a lab environment, a running queue manager, administrative access, and the IBM MQ sample applications. Use a licensed or otherwise authorised training installation.",
+        "note": "Needs a licensed lab install, running queue manager, admin access and the samples."
+      },
+      {
+        "tab": "Set up",
+        "title": "Start the queue manager and open runmqsc",
+        "text": "1. Start the queue manager (`strmqm QM1`). 2. Open the MQ command environment (`runmqsc QM1`). 3. Display queue manager information.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "Start QM",
+              "Open runmqsc",
+              "Display QM"
+            ]
+          }
+        ],
+        "note": "Start with `strmqm QM1`, open `runmqsc QM1`, then display the queue manager."
+      },
+      {
+        "tab": "Queue",
+        "title": "Create ORDER.QUEUE and view its definition",
+        "text": "4. Create ORDER.QUEUE. 5. Display the queue definition.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "Start QM",
+              "Open runmqsc",
+              "Display QM",
+              "Create queue",
+              "Display queue"
+            ]
+          }
+        ],
+        "note": "Create ORDER.QUEUE and display its definition."
+      },
+      {
+        "tab": "Send and get",
+        "title": "Send, retrieve, then check the depth",
+        "text": "6. Send a test message. 7. Retrieve the message. 8. Inspect queue depth, which **proves** the message really arrived and really left.",
+        "state": [
+          {
+            "label": "Exercises done",
+            "items": [
+              "Start QM",
+              "Open runmqsc",
+              "Display QM",
+              "Create queue",
+              "Display queue",
+              "Send",
+              "Retrieve",
+              "Check depth"
+            ]
+          }
+        ],
+        "note": "Send, retrieve, then check queue depth to prove the message arrived and left."
+      }
+    ],
     "examples": [
       {
         "title": "A driving simulator",
@@ -1164,6 +1462,92 @@
         "term": "Why type `END` first",
         "explain": "`runmqsc` only understands MQSC commands. `amqsput` and `amqsget` are separate programs, so typing them inside `runmqsc` just gives a \"not valid\" error.\n\n`END` leaves `runmqsc` and puts you back at the normal prompt, where programs can be run.",
         "example": "Inside `runmqsc` you type `amqsput ORDER.QUEUE QM1` and get a syntax error. You type `END`, run the same line again at the normal prompt, and it works."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "In runmqsc",
+        "title": "Display the queue manager and create the queue",
+        "text": "In `runmqsc`, display the queue manager and create the queue.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "CURDEPTH",
+            "items": []
+          }
+        ],
+        "note": "Inside `runmqsc`, display the queue manager and define the queue."
+      },
+      {
+        "tab": "Check depth",
+        "title": "View the queue's current depth",
+        "text": "`DISPLAY QLOCAL ... CURDEPTH` shows how many messages are on it. Check it **before and after** to watch the depth change.",
+        "lines": [
+          4
+        ],
+        "state": [
+          {
+            "label": "CURDEPTH",
+            "items": [
+              "0 (new queue)"
+            ]
+          }
+        ],
+        "note": "Check CURDEPTH before and after to watch the queue depth change."
+      },
+      {
+        "tab": "END",
+        "title": "Type END to leave runmqsc",
+        "text": "Type `END` to return to the normal command prompt. The sample programs **aren't MQSC commands**, so they don't run inside `runmqsc`.",
+        "lines": [
+          5
+        ],
+        "note": "Type `END` first: sample programs don't run inside `runmqsc`."
+      },
+      {
+        "tab": "Put",
+        "title": "amqsput: type the message, then an empty line",
+        "text": "Run `amqsput`, type the message Order 1001 created successfully, and press Enter on an empty line to finish. The depth is now 1.",
+        "lines": [
+          7,
+          8
+        ],
+        "state": [
+          {
+            "label": "CURDEPTH",
+            "items": [
+              "1 (after put)"
+            ]
+          }
+        ],
+        "note": "With `amqsput`, type the message then an empty line; depth goes to 1."
+      },
+      {
+        "tab": "Get",
+        "title": "amqsget reads it back and the depth drops to 0",
+        "text": "`amqsget` prints `message <Order 1001 created successfully>` and ends after about 15 seconds with no more messages. The depth is back to 0.",
+        "lines": [
+          10
+        ],
+        "state": [
+          {
+            "label": "CURDEPTH",
+            "items": [
+              "0 (after get)"
+            ]
+          },
+          {
+            "label": "amqsget printed",
+            "items": [
+              "message <Order 1001 ...>"
+            ]
+          }
+        ],
+        "note": "`amqsget` prints the message, ends after about 15 seconds, and depth returns to 0."
       }
     ]
   }

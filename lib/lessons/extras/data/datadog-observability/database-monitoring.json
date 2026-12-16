@@ -137,6 +137,39 @@
         "analogy": "A shop with 10 trolleys. On a busy day, everyone else waits at the entrance until someone returns one, even though the aisles are half empty.",
         "example": "Transaction A updates order 55 and hasn't finished. Transaction B tries to update order 55 too and waits 3 seconds until A is done: 3 s of lock wait."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Integration",
+        "title": "The basic integration gives health metrics",
+        "text": "The basic Postgres or MySQL **integration** gives health metrics: connections, cache hit rate and replication lag.",
+        "note": "The basic Postgres/MySQL integration gives health metrics: connections, cache hits, replication lag."
+      },
+      {
+        "tab": "DBM",
+        "title": "DBM adds query-level data",
+        "text": "**DBM** adds query-level data: normalised query samples, explain plans, wait events and active sessions.",
+        "note": "DBM adds query samples, explain plans, wait events and active sessions."
+      },
+      {
+        "tab": "How it works",
+        "title": "The Agent reads system views as a read-only user",
+        "text": "The Agent connects to the database as a read-only `datadog` user and reads system views such as `pg_stat_statements` and `pg_stat_activity`.",
+        "note": "The Agent reads pg_stat_statements and pg_stat_activity as a read-only datadog user."
+      },
+      {
+        "tab": "APM link",
+        "title": "Link each query to its trace",
+        "text": "With `DD_DBM_PROPAGATION_MODE=full` on the Java tracer, each SQL query carries the **trace ID**, so you can jump from a slow trace to the exact query and back.",
+        "why": "Prepared statements on Postgres (which Spring Data JPA uses) also need `DD_DBM_TRACE_PREPARED_STATEMENTS=true`.",
+        "note": "DD_DBM_PROPAGATION_MODE=full links SQL to traces; Postgres prepared statements also need DD_DBM_TRACE_PREPARED_STATEMENTS=true."
+      },
+      {
+        "tab": "What to watch",
+        "title": "Watch total time, locks, pools and rows",
+        "text": "Watch queries by **total time** (not only per-call time), lock waits, connection pool saturation, and rows examined vs rows returned.",
+        "note": "Watch total query time, lock waits, pool saturation, and rows examined vs returned."
+      }
     ]
   },
   {
@@ -331,6 +364,31 @@
         "explain": "The standard network **port** (a numbered entry point on a machine) that PostgreSQL listens on.\n\nThe Agent connects to the database there, just like your application does.",
         "code": "# check Postgres is listening locally\npg_isready -h localhost -p 5432\n# localhost:5432 - accepting connections"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Connection",
+        "title": "Point the check at Postgres as the datadog user",
+        "text": "The Postgres check lives in `/etc/datadog-agent/conf.d/postgres.d/conf.yaml`. Each instance gives the host, port and the `datadog` user's login.",
+        "lines": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "note": "The Postgres check lives in conf.d/postgres.d/conf.yaml with host, port and datadog login."
+      },
+      {
+        "tab": "dbm: true",
+        "title": "dbm: true turns on Database Monitoring",
+        "text": "`dbm: true` turns on DBM for this instance, and tags like `env:lab` and `service:orders-db` label the database.",
+        "lines": [
+          7,
+          8
+        ],
+        "note": "dbm: true enables DBM; tag the database, e.g. env:lab and service:orders-db."
+      }
     ]
   },
   {
@@ -440,6 +498,44 @@
         "term": "Trigram (GIN) index",
         "explain": "A normal index is sorted from the first letter, so it can't help with `LIKE '%lamp%'`, where the match can start anywhere.\n\nA **trigram** index chops every value into 3-letter chunks and indexes those. Postgres can then find rows containing \"lam\", \"amp\" and so on without reading every row.\n\nIt needs the `pg_trgm` extension and a **GIN** index (a type of index built for this kind of lookup).",
         "example": "\"desk lamp\" is stored as chunks like \"des\", \"esk\", \"lam\", \"amp\". A search for `%lamp%` looks up \"lam\" and \"amp\" in the index and checks only rows that have both. A 2-letter search like `%la%` has no full chunk to look up, so it gets little help."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Postgres",
+        "title": "Install Postgres with pg_stat_statements",
+        "text": "Install Postgres on your VM, set `shared_preload_libraries = 'pg_stat_statements'` in `postgresql.conf` and restart Postgres.",
+        "note": "Enable pg_stat_statements via shared_preload_libraries, then restart Postgres."
+      },
+      {
+        "tab": "User & grants",
+        "title": "Create the datadog user from the setup page",
+        "text": "Take the exact SQL from Datadog's Postgres DBM setup page: `CREATE USER datadog`, `GRANT pg_monitor TO datadog` and an explain-plan function.",
+        "note": "Create the datadog user, pg_monitor grant and explain-plan function from Datadog's setup page."
+      },
+      {
+        "tab": "Check",
+        "title": "Configure the check and confirm it's OK",
+        "text": "Configure the Postgres check (above), restart the Agent and confirm the postgres check is OK in `sudo datadog-agent status`.",
+        "note": "Configure the check, restart the Agent and confirm it in sudo datadog-agent status."
+      },
+      {
+        "tab": "Bad query",
+        "title": "Add a deliberately slow query",
+        "text": "Point order-service at Postgres with Spring Data JPA and add one bad query: a `LIKE '%x%'` on an unindexed column over 100,000 rows.",
+        "note": "Add a LIKE '%x%' on an unindexed column over 100,000 rows as the bad query."
+      },
+      {
+        "tab": "Find & fix",
+        "title": "Read the explain plan and add an index",
+        "text": "In APM > Database Monitoring, find the bad query and open its explain plan to see the **sequential scan**. Add an index that can serve it and watch the duration drop.",
+        "note": "Find the query in DBM, spot the sequential scan in its plan, index it, watch duration drop."
+      },
+      {
+        "tab": "Trigram index",
+        "title": "A leading % needs a trigram index",
+        "text": "With a leading `%`, an ordinary (B-tree) index can't be used. Use `CREATE EXTENSION pg_trgm`, then a **GIN index** with `gin_trgm_ops`. Search terms of at least 3 characters: trigrams are 3-letter chunks, so 1–2 letters get little help.",
+        "note": "Leading % needs a pg_trgm GIN index (gin_trgm_ops); search at least 3 characters."
       }
     ]
   }

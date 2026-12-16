@@ -256,6 +256,67 @@
         "analogy": "Like layers of paint: whatever you paint last is what you see. `appsettings.json` is the base coat; an environment variable painted on top covers that one spot.",
         "example": "1. `appsettings.json`: `TimeoutSeconds = 10`\n2. `appsettings.Production.json`: `TimeoutSeconds = 20`\n3. Environment variable `Payments__TimeoutSeconds=30`\n\nIn production the app sees `30`. Remove the variable and it sees `20`."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Many sources",
+        "title": "CreateBuilder loads settings from several providers",
+        "text": "`WebApplication.CreateBuilder` loads configuration from several **providers**, in order. The first is `appsettings.json`.",
+        "lines": [
+          1,
+          3,
+          4
+        ],
+        "state": [
+          {
+            "label": "Payments:ApiUrl",
+            "items": [
+              "sandbox.pay.example"
+            ]
+          }
+        ],
+        "note": "CreateBuilder loads configuration from several providers, starting with appsettings.json."
+      },
+      {
+        "tab": "Later wins",
+        "title": "Later sources override earlier ones",
+        "text": "The order is `appsettings.json`, `appsettings.{Environment}.json` (e.g. Production), user secrets (in Development), environment variables, then command-line arguments. **Later sources override earlier ones.**",
+        "lines": [
+          7,
+          8
+        ],
+        "state": [
+          {
+            "label": "Payments:ApiUrl",
+            "items": [
+              "api.pay.example (env var)"
+            ]
+          }
+        ],
+        "note": "Order: appsettings, appsettings.{Env}, user secrets, env vars, command line; later wins."
+      },
+      {
+        "tab": "Key syntax",
+        "title": "Nested keys use : in code and __ in env vars",
+        "text": "Hierarchical keys use `:` in code, like `Payments:ApiUrl`, and `__` (double underscore) in environment variables, like `Payments__ApiUrl`.",
+        "lines": [
+          8,
+          10
+        ],
+        "tags": [
+          [
+            11,
+            "ConnectionStrings:Shop"
+          ]
+        ],
+        "note": "Nested keys use : in code and __ (double underscore) in environment variables."
+      },
+      {
+        "tab": "More providers",
+        "title": "You can add more providers, like Azure Key Vault",
+        "text": "The list isn't fixed: you can add providers such as **Azure Key Vault**.",
+        "note": "Extra providers such as Azure Key Vault can be added."
+      }
     ]
   },
   {
@@ -456,6 +517,44 @@
         "analogy": "Raw config strings are like rummaging through a drawer of loose papers each time you need a phone number. The options class is the contact card you filled in once: everything's labelled and in one spot.",
         "code": "// ✗ Raw strings scattered around, easy to mistype\nvar url = config[\"Payments:ApiUrl\"];\n\n// ✓ One typed class, filled from the \"Payments\" section\npublic class PaymentClient(IOptions<PaymentOptions> options)\n{\n    private readonly string _url = options.Value.ApiUrl;\n}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Plain class",
+        "title": "Bind a section to a plain class",
+        "text": "Instead of reading strings from `IConfiguration` all over the codebase, describe a section as a **plain class**. Its properties match the JSON keys.",
+        "lines": [
+          1,
+          3,
+          4,
+          5
+        ],
+        "note": "Bind a configuration section to a plain class instead of reading strings everywhere."
+      },
+      {
+        "tab": "Register",
+        "title": "Register it with Configure<T>",
+        "text": "Register with `Configure<T>(section)`, or the alternative `AddOptions<T>().Bind(section)`.",
+        "lines": [
+          8
+        ],
+        "note": "Register options with Configure<T>(section) or AddOptions<T>().Bind(section)."
+      },
+      {
+        "tab": "Inject",
+        "title": "Inject IOptions<T> and read .Value",
+        "text": "Classes take `IOptions<T>` in their constructor and read `.Value` to get the bound object.",
+        "lines": [
+          13
+        ],
+        "note": "Inject IOptions<T> and read .Value to get the settings."
+      },
+      {
+        "tab": "Why",
+        "title": "Typed, grouped and easy to fake",
+        "text": "Settings become **typed**, grouped in one place, and easy to fake in tests.",
+        "note": "The options pattern keeps settings typed, grouped and easy to fake in tests."
+      }
     ]
   },
   {
@@ -526,6 +625,41 @@
       }
     ],
     "watchOut": "Reading `_monitor.CurrentValue` once in the constructor and saving it loses the live updates. Read it each time you need it.",
+    "parts": [
+      {
+        "tab": "IOptions",
+        "title": "IOptions<T> is read once",
+        "text": "`IOptions<T>` is a **singleton read once**. Changes to configuration files after startup aren't seen.",
+        "note": "IOptions<T> is a singleton read once; later file changes aren't seen."
+      },
+      {
+        "tab": "IOptionsSnapshot",
+        "title": "IOptionsSnapshot<T> re-reads once per request",
+        "text": "`IOptionsSnapshot<T>` is **scoped** and re-reads configuration once per request. Because it's scoped, it can't be injected into singletons.",
+        "note": "IOptionsSnapshot<T> is scoped, re-reads per request, and can't go into singletons."
+      },
+      {
+        "tab": "IOptionsMonitor",
+        "title": "IOptionsMonitor<T> is live, even in singletons",
+        "text": "`IOptionsMonitor<T>` is a singleton that always returns the current value through `CurrentValue`. Use it in singletons that need live updates.",
+        "lines": [
+          1,
+          3,
+          4,
+          9
+        ],
+        "note": "IOptionsMonitor<T> is a singleton whose CurrentValue is always current."
+      },
+      {
+        "tab": "OnChange",
+        "title": "OnChange tells you when settings change",
+        "text": "`IOptionsMonitor<T>` can also **notify** you: `OnChange` registers a callback that runs when the configuration changes.",
+        "lines": [
+          7
+        ],
+        "note": "IOptionsMonitor's OnChange runs a callback when configuration changes."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -911,6 +1045,44 @@
         "explain": "When a setting breaks a rule, reading the options throws an `OptionsValidationException` that lists every problem.\n\nWith `ValidateOnStart`, that check happens while the app is starting. The app stops with a clear message and never begins taking requests with bad settings.",
         "code": "// appsettings.json: \"Payments\": { \"ApiUrl\": \"\", \"TimeoutSeconds\": 500 }\n\nvar app = builder.Build();\napp.Run();\n// OptionsValidationException at startup:\n//   The ApiUrl field is required.\n//   The field TimeoutSeconds must be between 1 and 120."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Annotations",
+        "title": "Data annotations plus ValidateDataAnnotations()",
+        "text": "Put attributes like `[Required]`, `[Url]` and `[Range]` on the options class and call `ValidateDataAnnotations()`.",
+        "lines": [
+          3,
+          4,
+          9
+        ],
+        "tags": [
+          [
+            8,
+            "binds Payments"
+          ]
+        ],
+        "note": "Annotate the options class and call ValidateDataAnnotations()."
+      },
+      {
+        "tab": "Custom rules",
+        "title": "Validate() adds your own rules",
+        "text": "`Validate()` takes a custom rule and its error message. Here a sandbox URL is only allowed in Development.",
+        "lines": [
+          10,
+          11
+        ],
+        "note": "Validate() adds custom rules with their own error message."
+      },
+      {
+        "tab": "On start",
+        "title": "ValidateOnStart() fails at startup",
+        "text": "`ValidateOnStart()` runs validation when the app starts, so a missing or invalid setting **fails immediately**, not on the first request that happens to use it.",
+        "lines": [
+          12
+        ],
+        "note": "ValidateOnStart() makes bad settings fail at startup, not on first use."
+      }
     ]
   },
   {
@@ -981,6 +1153,32 @@
       }
     ],
     "watchOut": "`Payments_ApiUrl` (one underscore) is just an unrelated key name, so it's ignored. It must be `Payments__ApiUrl`.",
+    "parts": [
+      {
+        "tab": "Secrets",
+        "title": "Never commit secrets to appsettings.json",
+        "text": "Anyone with access to the repository, **or its history**, can read secrets in `appsettings.json`. Use user secrets locally and Key Vault or environment variables in production.",
+        "note": "Keep secrets out of appsettings.json: user secrets locally, Key Vault or env vars in production."
+      },
+      {
+        "tab": "Snapshot misuse",
+        "title": "IOptionsSnapshot in a singleton is rejected",
+        "text": "Injecting `IOptionsSnapshot` into a singleton is a **captive dependency**, and scope validation rejects it.",
+        "note": "IOptionsSnapshot in a singleton is a captive dependency that scope validation rejects."
+      },
+      {
+        "tab": "IOptions reload",
+        "title": "IOptions<T> won't reflect file changes",
+        "text": "Don't expect `IOptions<T>` to reflect file changes at runtime. It was read once.",
+        "note": "IOptions<T> never reflects runtime file changes."
+      },
+      {
+        "tab": "Name mismatch",
+        "title": "Mismatched names silently keep defaults",
+        "text": "If a property name doesn't match its JSON key, the value **silently stays at its default**. Validation catches this.",
+        "note": "Property names that don't match JSON keys silently keep defaults; validation catches it."
+      }
+    ],
     "examples": [
       {
         "title": "A PIN on the whiteboard",

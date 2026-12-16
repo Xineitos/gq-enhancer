@@ -135,6 +135,68 @@
       }
     ],
     "watchOut": "There's no hook version of this — a function component can't be an error boundary on its own.",
+    "parts": [
+      {
+        "tab": "Catches render errors",
+        "title": "A boundary catches errors while its children render",
+        "text": "An **error boundary** is a component that catches JavaScript errors thrown while rendering its child tree. It shows a fallback UI instead and lets you log the error.",
+        "lines": [
+          1,
+          14
+        ],
+        "tags": [
+          [
+            14,
+            "renders the children"
+          ]
+        ],
+        "note": "An error boundary catches render errors in its child tree and shows a fallback."
+      },
+      {
+        "tab": "Without one",
+        "title": "With no boundary, one error blanks the page",
+        "text": "Without a boundary, an error during rendering **unmounts the entire React tree**, and the user is left with a blank page.",
+        "note": "Without a boundary, a render error unmounts the whole tree: a blank page."
+      },
+      {
+        "tab": "Show fallback",
+        "title": "getDerivedStateFromError switches to the fallback",
+        "text": "The static `getDerivedStateFromError` returns new state (`hasError: true`), so the next render shows the fallback instead of the children.",
+        "lines": [
+          4,
+          5,
+          13
+        ],
+        "state": [
+          {
+            "label": "Boundary state",
+            "items": [
+              "hasError: true"
+            ]
+          }
+        ],
+        "note": "Static getDerivedStateFromError sets state so the fallback renders."
+      },
+      {
+        "tab": "Log it",
+        "title": "componentDidCatch is where you log the error",
+        "text": "`componentDidCatch(error, info)` runs side effects such as sending the error and its component stack to a logging service.",
+        "lines": [
+          8,
+          9
+        ],
+        "note": "componentDidCatch is for side effects like logging the error."
+      },
+      {
+        "tab": "Class only",
+        "title": "It has to be a class component",
+        "text": "React has no hook equivalent of these two methods, so an error boundary must be a **class component** that implements one or both of them.",
+        "lines": [
+          1
+        ],
+        "note": "Error boundaries must be class components using one or both of these methods."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -529,6 +591,65 @@
         "explain": "Once a boundary has caught an error, it keeps showing the fallback. A **reset** clears that error so the boundary tries drawing its children again.\n\nIt's usually wired to a \"Try again\" button, for problems that might have gone away — like a dropped internet connection.",
         "example": "The orders widget fails because the network dropped. Its fallback shows \"Orders unavailable — Try again\". The user clicks once the connection returns; the boundary resets and the orders appear normally."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Wrap sections",
+        "title": "Wrap each independent section of the UI",
+        "text": "Put a boundary around each independent piece, such as a sidebar, a dashboard widget or a route, so a failure **stays contained**.",
+        "lines": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "note": "Wrap independent UI sections (sidebar, widget, route) so failures stay contained."
+      },
+      {
+        "tab": "Contained",
+        "title": "One widget fails, the rest keeps working",
+        "text": "If `RevenueChart` throws, only its boundary shows \"Chart unavailable\". `RecentOrders` sits in its own boundary and carries on.",
+        "lines": [
+          2,
+          3
+        ],
+        "tags": [
+          [
+            6,
+            "still works"
+          ]
+        ],
+        "state": [
+          {
+            "label": "On screen",
+            "items": [
+              "Chart unavailable",
+              "RecentOrders"
+            ]
+          }
+        ],
+        "note": "Separate boundaries mean one failing widget doesn't take down its neighbours."
+      },
+      {
+        "tab": "Too few",
+        "title": "One boundary at the top replaces everything",
+        "text": "A single boundary at the very top catches everything, but its fallback **replaces the whole app**.",
+        "note": "One top-level boundary catches all, but swaps out the whole app."
+      },
+      {
+        "tab": "Too many",
+        "title": "A boundary on every tiny component is too much",
+        "text": "Boundaries around every small component add repetitive code and can leave a half-broken screen dotted with small error messages.",
+        "note": "Boundaries on every tiny component mean repetitive code and a patchy screen."
+      },
+      {
+        "tab": "Ready-made",
+        "title": "The react-error-boundary package does it for you",
+        "text": "Many teams use the `react-error-boundary` package, which provides an `ErrorBoundary` component with a **reset** option.",
+        "note": "react-error-boundary gives a ready-made ErrorBoundary with a reset option."
+      }
     ]
   },
   {
@@ -637,6 +758,87 @@
       }
     ],
     "watchOut": "An uncaught error in a click handler only appears in the browser console. The user sees nothing — the button just silently doesn't work.",
+    "parts": [
+      {
+        "tab": "What it catches",
+        "title": "Boundaries only catch errors in rendering",
+        "text": "A boundary catches its children's errors **during rendering**, in lifecycle methods and in constructors. Nothing else.",
+        "lines": [
+          3
+        ],
+        "note": "Boundaries catch errors in rendering, lifecycle methods and constructors only."
+      },
+      {
+        "tab": "What it misses",
+        "title": "Handlers, async code, SSR and itself slip past",
+        "text": "They don't catch errors in event handlers (use `try/catch` there), async code like `setTimeout` or `fetch` callbacks, server-side rendering, or the boundary's own errors.",
+        "lines": [
+          5,
+          7
+        ],
+        "tags": [
+          [
+            7,
+            "not caught"
+          ]
+        ],
+        "note": "They miss event handlers, async callbacks, server-side rendering and their own errors."
+      },
+      {
+        "tab": "Why",
+        "title": "That code runs outside React's rendering",
+        "text": "Event handlers and async callbacks run **outside React's rendering**, so the boundary never sees their errors.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "note": "Handlers and async callbacks run outside rendering, so boundaries never see them."
+      },
+      {
+        "tab": "Catch it",
+        "title": "Catch the async error and store it in state",
+        "text": "Wrap the async work in `try/catch` and save the error with `setError`. That state change triggers a re-render.",
+        "lines": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "state": [
+          {
+            "label": "SaveButton state",
+            "items": [
+              "error: the save error"
+            ]
+          }
+        ],
+        "note": "To pass an async error on, catch it and store it in state."
+      },
+      {
+        "tab": "Rethrow",
+        "title": "Then throw it during render",
+        "text": "On the re-render, `if (error) throw error;` throws it **during rendering**, which the nearest boundary does catch.",
+        "lines": [
+          3
+        ],
+        "tags": [
+          [
+            9,
+            "triggered re-render"
+          ]
+        ],
+        "state": [
+          {
+            "label": "SaveButton state",
+            "items": [
+              "error: the save error"
+            ]
+          }
+        ],
+        "note": "Throw the stored error during render and the boundary catches it."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -1254,6 +1456,49 @@
         "explain": "A step at the end of a promise chain that runs **whatever happened** — success or failure.\n\nIt's the right place for \"we're done either way\" jobs, like switching off the loading spinner.",
         "code": "Promise.reject(new Error(\"down\"))\n  .catch(e => console.log(\"error:\", e.message))\n  .finally(() => console.log(\"loading = false\"));\n// error: down\n// loading = false"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Name and hooks",
+        "title": "A custom hook starts with use and calls hooks",
+        "text": "A **custom hook** is a function whose name starts with `use` and that calls other hooks. `useFetch` calls `useState` and `useEffect`.",
+        "lines": [
+          1,
+          2,
+          3,
+          4,
+          6
+        ],
+        "note": "A custom hook is a function named use… that calls other hooks."
+      },
+      {
+        "tab": "Reuse logic",
+        "title": "It pulls stateful logic out for reuse",
+        "text": "It extracts stateful logic, here loading, error and data for a fetch, so **several components** can reuse it. `Orders` gets all three in one line.",
+        "lines": [
+          17,
+          21
+        ],
+        "note": "Custom hooks extract stateful logic so several components can reuse it."
+      },
+      {
+        "tab": "Own state",
+        "title": "Each caller gets its own independent state",
+        "text": "Every component that calls `useFetch` gets its **own** `data`, `error` and `loading`. Hooks share logic, not data.",
+        "lines": [
+          21
+        ],
+        "note": "Each component calling a custom hook gets its own state: logic is shared, not data."
+      },
+      {
+        "tab": "Same rules",
+        "title": "The rules of hooks still apply",
+        "text": "Custom hooks follow the same **rules of hooks** as built-in ones.",
+        "lines": [
+          21
+        ],
+        "note": "Custom hooks follow the same rules of hooks as built-in ones."
+      }
     ]
   },
   {
@@ -1364,6 +1609,61 @@
       }
     ],
     "watchOut": "Two components calling `useLocalStorage(\"theme\")` don't see each other's changes until they read storage again.",
+    "parts": [
+      {
+        "tab": "Browser APIs",
+        "title": "Custom hooks can wrap browser APIs",
+        "text": "`useLocalStorage` reads a saved value from `localStorage` on first render and writes it back whenever `value` changes.",
+        "lines": [
+          2,
+          3,
+          4,
+          7,
+          8,
+          9
+        ],
+        "tags": [
+          [
+            14,
+            "theme: \"dark\" at first"
+          ]
+        ],
+        "note": "Custom hooks can wrap browser APIs such as localStorage."
+      },
+      {
+        "tab": "use prefix",
+        "title": "Trap: leaving off the use prefix",
+        "text": "Name it without `use` and React's linter can't tell it's a hook, so it **can't check the rules of hooks** for you.",
+        "lines": [
+          1
+        ],
+        "note": "Without the use prefix, the linter can't check the rules of hooks."
+      },
+      {
+        "tab": "Shared state",
+        "title": "Trap: expecting callers to share state",
+        "text": "Two components using the same custom hook **don't share state**. For state that really is shared, use context or a store.",
+        "lines": [
+          14
+        ],
+        "note": "Same hook in two components means two separate states; share with context or a store."
+      },
+      {
+        "tab": "Conditional call",
+        "title": "Trap: calling a custom hook conditionally",
+        "text": "Like any hook, a custom hook must not be called inside a condition.",
+        "lines": [
+          14
+        ],
+        "note": "Never call a custom hook conditionally."
+      },
+      {
+        "tab": "Handler errors",
+        "title": "Trap: relying on a boundary for handler errors",
+        "text": "An error boundary won't catch errors thrown in event handlers, so don't try to handle them that way.",
+        "note": "Error boundaries can't catch event-handler errors."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

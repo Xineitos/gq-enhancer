@@ -270,6 +270,36 @@
         "explain": "`x` means different things on files and folders:\n\n- On a **file**: it can be run as a program.\n- On a **directory**: you can enter it (`cd` into it) and reach the files inside.\n\nAnd `r` on a directory means you can list its contents.",
         "code": "mkdir box && touch box/f.txt\nchmod 644 box          # r but no x on the directory\ncd box                 # bash: cd: box: Permission denied\nchmod 755 box\ncd box && ls           # f.txt"
       }
+    ],
+    "parts": [
+      {
+        "tab": "File type",
+        "title": "The first character is the file type",
+        "text": "`ls -l` shows a 10-character string. The first character is the type: `-` file, `d` directory, `l` link. `deploy.sh` starts with `-`, so it's a regular file.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "note": "ls -l shows 10 characters; the first is the type: - file, d directory, l link."
+      },
+      {
+        "tab": "Three groups",
+        "title": "Then rwx for owner, group and others",
+        "text": "Next come three groups of `rwx`: the owner (user), the group, then others. Here ana gets `rwx`, devs get `r-x` and others get `---`.",
+        "lines": [
+          4,
+          5,
+          6
+        ],
+        "note": "Then three rwx groups: owner (user), group, others."
+      },
+      {
+        "tab": "r, w, x",
+        "title": "r reads, w writes, x executes",
+        "text": "`r` = read, `w` = write, `x` = execute. For a **directory**, `x` means you can enter it and `r` means you can list it.",
+        "note": "r read, w write, x execute; on a directory, x lets you enter and r lets you list."
+      }
     ]
   },
   {
@@ -462,6 +492,42 @@
         "explain": "**Octal** is a number system that uses only the digits 0–7.\n\nIt fits permissions perfectly: the biggest total for one group, 4 + 2 + 1, is 7. So each `rwx` group becomes exactly one digit.",
         "code": "touch a b c\nchmod 754 a; ls -l a | cut -d' ' -f1   # -rwxr-xr--\nchmod 600 b; ls -l b | cut -d' ' -f1   # -rw-------\nchmod 711 c; ls -l c | cut -d' ' -f1   # -rwx--x--x"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Values",
+        "title": "Each permission has a number",
+        "text": "Each permission has a value: `r` = 4, `w` = 2, `x` = 1. Add them per group to get one digit, so `rwx` = 7 and `r-x` = 5.",
+        "note": "r = 4, w = 2, x = 1; add them for each group's digit."
+      },
+      {
+        "tab": "Three digits",
+        "title": "Three digits: owner, group, others",
+        "text": "Write three digits for owner, group and others. `755` = `rwxr-xr-x`, typical for scripts and directories.",
+        "lines": [
+          1
+        ],
+        "note": "Three digits for owner, group, others: 755 = rwxr-xr-x, for scripts and directories."
+      },
+      {
+        "tab": "644, 600",
+        "title": "644 for files, 600 for private files",
+        "text": "`644` = `rw-r--r--`, typical for regular files. `600` = `rw-------`, for private files like keys: only the owner can read and write.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "644 (rw-r--r--) for regular files; 600 (rw-------) for private files like keys."
+      },
+      {
+        "tab": "700, -R",
+        "title": "700 for private scripts; -R goes recursive",
+        "text": "`700` = `rwx------`, for private scripts or directories. `-R` applies a mode recursively, so `750` sets `rwxr-x---` on everything under `/opt/app`.",
+        "lines": [
+          4
+        ],
+        "note": "700 (rwx------) for private scripts or directories; chmod -R applies recursively."
+      }
     ]
   },
   {
@@ -653,6 +719,40 @@
         "term": "`+`/`-` vs `=`",
         "explain": "`+` and `-` only add or remove the permissions you list, and leave the rest alone.\n\n`=` replaces that group's permissions with exactly what you list — anything not listed is removed. `o=` with nothing after it removes everything for others.",
         "code": "touch f; chmod 666 f                    # -rw-rw-rw-\nchmod g-w f; ls -l f | cut -d' ' -f1    # -rw-r--rw-\nchmod o=r f; ls -l f | cut -d' ' -f1    # -rw-r--r--"
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Who",
+        "title": "Pick who: u, g, o or a",
+        "text": "Symbolic mode changes specific bits without restating everything. First say who: `u` user/owner, `g` group, `o` others, `a` all.",
+        "note": "Symbolic chmod picks who: u owner, g group, o others, a all."
+      },
+      {
+        "tab": "+ and -",
+        "title": "+ adds bits, - removes them",
+        "text": "Then an operator and permissions: `+` adds, `-` removes. `u+x,g-w` gives the owner execute and takes write from the group; `o-rwx` leaves others nothing.",
+        "lines": [
+          1,
+          2,
+          3
+        ],
+        "tags": [
+          [
+            1,
+            "no who: everyone"
+          ]
+        ],
+        "note": "+ adds and - removes permissions, without restating the rest."
+      },
+      {
+        "tab": "= sets",
+        "title": "= sets permissions exactly",
+        "text": "`=` sets them exactly: `g=r` makes the group read-only, whatever it had before.",
+        "lines": [
+          4
+        ],
+        "note": "= sets a group's permissions exactly."
       }
     ]
   },
@@ -905,6 +1005,54 @@
         "analogy": "Like a stencil held over a sheet of paper before you spray paint. The paint (the default 666 or 777) only lands where the stencil has holes. The umask is the stencil — it blocks the same bits on everything you create.",
         "code": "umask 077\ntouch secret.txt; mkdir private\nls -ld secret.txt private | cut -d' ' -f1\n# drwx------   (private)\n# -rw-------   (secret.txt)"
       }
+    ],
+    "parts": [
+      {
+        "tab": "chown",
+        "title": "chown changes the owner",
+        "text": "`chown` changes the owner, and optionally the group with `owner:group`. `-R` applies it recursively.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "chown changes owner (owner:group for both); -R applies recursively."
+      },
+      {
+        "tab": "Needs sudo",
+        "title": "Changing ownership usually needs sudo",
+        "text": "Changing ownership usually needs `sudo`, because only root may give a file to another user. `chgrp` changes the group only.",
+        "lines": [
+          1,
+          3
+        ],
+        "note": "chown usually needs sudo, since only root can give files away; chgrp changes only the group."
+      },
+      {
+        "tab": "umask",
+        "title": "umask removes bits from new files",
+        "text": "`umask` sets which permissions are **removed** from new files (which start from 666) and directories (from 777). With the common 022, new files get 644 and directories 755.",
+        "lines": [
+          5,
+          6,
+          7
+        ],
+        "state": [
+          {
+            "label": "Created",
+            "items": [
+              "new.txt  -rw-r--r--",
+              "newdir  drwxr-xr-x"
+            ]
+          }
+        ],
+        "note": "umask removes bits: files start at 666, directories at 777; umask 022 gives 644 and 755."
+      },
+      {
+        "tab": "Not subtraction",
+        "title": "umask removes bits, it doesn't subtract",
+        "text": "umask removes bits rather than subtracting numbers: `umask 033` still gives files 644, not 633, because files never had the `x` bit to begin with.",
+        "note": "umask removes bits, not subtracts: umask 033 still gives files 644."
+      }
     ]
   },
   {
@@ -975,6 +1123,32 @@
       }
     ],
     "watchOut": "`chmod 777` makes the error go away by letting anyone rewrite the file — fix the owner or group instead.",
+    "parts": [
+      {
+        "tab": "No 777",
+        "title": "chmod 777 is a security hole",
+        "text": "`chmod 777` \"fixes\" errors by letting every user write the file. Any compromised account could add its own commands to a script your service then runs. Never do it in production.",
+        "note": "Never use chmod 777 in production: anyone could rewrite the file."
+      },
+      {
+        "tab": "Missing x",
+        "title": "No x bit means Permission denied",
+        "text": "A script without the `x` bit gives \"Permission denied\", even if you own it. Add `x`, or run it as `bash script.sh` instead.",
+        "note": "A script without x gives Permission denied even for its owner; or run bash script.sh."
+      },
+      {
+        "tab": "Directory x",
+        "title": "No x on a directory means no entry",
+        "text": "Removing `x` from a directory stops people entering it, even if they can read the files inside.",
+        "note": "Without x on a directory, nobody can enter it, even with read rights on its files."
+      },
+      {
+        "tab": "umask removes",
+        "title": "umask takes away, it doesn't set",
+        "text": "`umask` takes permissions away (removing bits rather than subtracting numbers). It doesn't set them directly.",
+        "note": "umask only takes permissions away; it never sets them directly."
+      }
+    ],
     "examples": [
       {
         "title": "Leaving the front door open",

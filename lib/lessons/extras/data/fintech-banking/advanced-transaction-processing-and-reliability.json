@@ -116,6 +116,70 @@
         "explain": "Happening at the same time. A bank's systems handle many requests at once, so two requests can try to change the same account in the same instant.",
         "example": "At 12:00:00.150 a card payment and a direct debit both try to take money from the same account. Both are running concurrently, and the database must keep them from interfering."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Atomic",
+        "title": "Atomic: all of it or none of it",
+        "text": "Database transactions should be **ACID**. **Atomic** means all of the transaction happens, or none of it does.",
+        "state": [
+          {
+            "label": "ACID",
+            "items": [
+              "Atomic"
+            ]
+          }
+        ],
+        "note": "Atomic: all of a transaction happens or none of it does."
+      },
+      {
+        "tab": "Consistent",
+        "title": "Consistent: valid state to valid state",
+        "text": "**Consistent** means it moves the data from one valid state to another.",
+        "state": [
+          {
+            "label": "ACID",
+            "items": [
+              "Atomic",
+              "Consistent"
+            ]
+          }
+        ],
+        "note": "Consistent: a transaction moves data from one valid state to another."
+      },
+      {
+        "tab": "Isolated",
+        "title": "Isolated: no peeking at partial work",
+        "text": "**Isolated** means concurrent transactions don't see each other's partial work.",
+        "state": [
+          {
+            "label": "ACID",
+            "items": [
+              "Atomic",
+              "Consistent",
+              "Isolated"
+            ]
+          }
+        ],
+        "note": "Isolated: concurrent transactions don't see each other's partial work."
+      },
+      {
+        "tab": "Durable",
+        "title": "Durable: committed work survives crashes",
+        "text": "**Durable** means once it's committed, it survives crashes.",
+        "state": [
+          {
+            "label": "ACID",
+            "items": [
+              "Atomic",
+              "Consistent",
+              "Isolated",
+              "Durable"
+            ]
+          }
+        ],
+        "note": "Durable: once committed, a transaction survives crashes."
+      }
     ]
   },
   {
@@ -227,6 +291,77 @@
         "analogy": "Two people share a bank card and stand at two ATMs at the same time. Both machines see $100, both hand out $80, and the account ends up at −$60. Neither machine knew about the other.",
         "example": "Withdrawal A reads $100. Withdrawal B reads $100. A writes $20. B writes $20 (based on its own stale read). One $80 withdrawal has vanished from the records."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Race condition",
+        "title": "A race's result depends on timing",
+        "text": "A **race condition** happens when two operations read and update the same data at the same time, and the result depends on timing.",
+        "note": "A race condition is two operations updating the same data, with a timing-dependent result."
+      },
+      {
+        "tab": "Both read $100",
+        "title": "Two $80 withdrawals both see $100",
+        "text": "For example, two **$80 withdrawals** arrive together. Both read a balance of $100, so both decide there's enough money.",
+        "state": [
+          {
+            "label": "Balance",
+            "items": [
+              "$100"
+            ]
+          },
+          {
+            "label": "Withdrawals",
+            "items": [
+              "W1 reads $100",
+              "W2 reads $100"
+            ]
+          }
+        ],
+        "note": "Example: two $80 withdrawals both read a $100 balance."
+      },
+      {
+        "tab": "Both succeed",
+        "title": "Both succeed and the account goes to −$60",
+        "text": "Both withdrawals succeed, leaving the account at **−$60**.",
+        "state": [
+          {
+            "label": "Balance",
+            "items": [
+              "−$60"
+            ]
+          },
+          {
+            "label": "Withdrawals",
+            "items": [
+              "W1 −$80 ✓",
+              "W2 −$80 ✓"
+            ]
+          }
+        ],
+        "note": "If both succeed, $100 minus two $80 withdrawals leaves −$60."
+      },
+      {
+        "tab": "Prevent it",
+        "title": "Locks and checks make the second wait or fail",
+        "text": "**Isolation levels, row locks and optimistic concurrency checks** prevent this, so the second withdrawal sees the updated balance or is rejected.",
+        "state": [
+          {
+            "label": "Balance",
+            "items": [
+              "$20"
+            ]
+          },
+          {
+            "label": "Withdrawals",
+            "items": [
+              "W1 −$80 ✓",
+              "W2 sees $20: rejected"
+            ]
+          }
+        ],
+        "note": "Isolation levels, row locks or optimistic checks make the second withdrawal see the update or fail."
+      }
     ]
   },
   {
@@ -297,6 +432,26 @@
       }
     ],
     "watchOut": "A new key on every retry defeats the point — the retry must reuse the original key.",
+    "parts": [
+      {
+        "tab": "Double spending",
+        "title": "Double spending: the same money spent twice",
+        "text": "**Double spending** is the same money being spent twice. **Idempotency** prevents duplicate effects like this.",
+        "note": "Double spending is the same money spent twice; idempotency prevents duplicate effects."
+      },
+      {
+        "tab": "The key",
+        "title": "The client sends a unique key with each request",
+        "text": "The client sends a **unique idempotency key** with each request.",
+        "note": "The client sends a unique idempotency key with each request."
+      },
+      {
+        "tab": "Remembered",
+        "title": "The server remembers keys it has processed",
+        "text": "The server remembers which keys it has processed, so a **retried request returns the original result** instead of debiting again.",
+        "note": "The server remembers processed keys, so a retry returns the original result, not a new debit."
+      }
+    ],
     "examples": [
       {
         "title": "The numbered order slip",
@@ -423,6 +578,64 @@
         "explain": "A state machine is often just a table: for each state, the list of states it may move to. Before changing a status, the code checks the table and refuses anything not listed.\n\nThis turns \"that should never happen\" into \"that can't happen\".",
         "code": "const allowed = {\n  initiated: [\"validating\"],\n  validating: [\"rejected\", \"authorized\", \"declined\"],\n  authorized: [\"processing\"],\n  processing: [\"pending\", \"failed\", \"posted\"],\n  pending: [\"processing\"],\n  posted: [\"completed\"],\n};\nfunction move(from, to) {\n  return (allowed[from] ?? []).includes(to) ? `${from} -> ${to}: ok` : `${from} -> ${to}: refused`;\n}\nconsole.log(move(\"validating\", \"authorized\")); // validating -> authorized: ok\nconsole.log(move(\"declined\", \"posted\"));       // declined -> posted: refused"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Defined states",
+        "title": "Only certain transitions are allowed",
+        "text": "A transaction moves through defined **states**, and only certain transitions are allowed. The course gives an illustrative flow.",
+        "note": "Transactions move through defined states, and only certain transitions are allowed."
+      },
+      {
+        "tab": "Validating",
+        "title": "Initiated, then validating, then a decision",
+        "text": "It starts **initiated**, then moves to **validating**. Validating leads to rejected, authorized or declined.",
+        "state": [
+          {
+            "label": "Transitions",
+            "items": [
+              "initiated → validating",
+              "validating → rejected",
+              "validating → authorized",
+              "validating → declined"
+            ]
+          }
+        ],
+        "note": "Initiated leads to validating, which leads to rejected, authorized or declined."
+      },
+      {
+        "tab": "Processing",
+        "title": "Authorized goes to processing, and on",
+        "text": "**Authorized** leads to processing. Processing can go to pending (and back), failed or posted. **Posted** leads to completed.",
+        "state": [
+          {
+            "label": "Transitions",
+            "items": [
+              "initiated → validating",
+              "validating → rejected",
+              "validating → authorized",
+              "validating → declined",
+              "authorized → processing",
+              "processing ⇄ pending",
+              "processing → failed/posted",
+              "posted → completed"
+            ]
+          }
+        ],
+        "note": "Authorized → processing; processing ⇄ pending, or → failed or posted; posted → completed."
+      },
+      {
+        "tab": "Tracked apart",
+        "title": "Settlement, refunds and reversals may sit apart",
+        "text": "**Settlement** may be tracked separately, and refunds and reversals may be separate linked transactions.",
+        "note": "Settlement may be tracked separately; refunds and reversals may be separate linked transactions."
+      },
+      {
+        "tab": "Enforce",
+        "title": "Enforcing transitions blocks impossible states",
+        "text": "Enforcing the allowed transitions **prevents impossible states**, such as a declined payment being posted.",
+        "note": "Enforce allowed transitions so impossible states, like posting a declined payment, can't happen."
+      }
     ]
   },
   {
@@ -517,6 +730,166 @@
         "term": "Posted, settled and completed",
         "explain": "Three statuses that sound alike but mark different moments:\n\n- **Posted** — your bank has recorded the entries in its ledger.\n- **Settled** — the money has actually moved between the banks.\n- **Completed** — every step the transaction needs is done.\n\nA payment can be posted hours or days before it's settled.",
         "example": "A card purchase at 14:00 is posted to the customer's account that evening. The card network settles with the merchant's bank the next morning. Once the merchant is paid and nothing else is outstanding, it's marked completed."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Starting",
+        "title": "Initiated, then validating",
+        "text": "**Initiated**: request received. **Validating**: eligibility and details checked.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": []
+          }
+        ],
+        "note": "Initiated means the request was received; validating means details are being checked."
+      },
+      {
+        "tab": "Decision",
+        "title": "Authorized, declined or rejected",
+        "text": "**Authorized**: permission granted. **Declined**: authorization denied. **Rejected**: validation failed.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating",
+              "Authorized"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": [
+              "Declined",
+              "Rejected"
+            ]
+          }
+        ],
+        "note": "Authorized: permission granted. Declined: authorization denied. Rejected: validation failed."
+      },
+      {
+        "tab": "In flight",
+        "title": "Pending and processing",
+        "text": "**Pending**: awaiting processing or confirmation. **Processing**: execution under way.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating",
+              "Authorized",
+              "Pending",
+              "Processing"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": [
+              "Declined",
+              "Rejected"
+            ]
+          }
+        ],
+        "note": "Pending awaits processing or confirmation; processing means execution is under way."
+      },
+      {
+        "tab": "Done",
+        "title": "Posted, settled, completed",
+        "text": "**Posted**: financial entries recorded. **Settled**: obligations discharged. **Completed**: defined requirements satisfied.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating",
+              "Authorized",
+              "Pending",
+              "Processing",
+              "Posted",
+              "Settled",
+              "Completed"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": [
+              "Declined",
+              "Rejected"
+            ]
+          }
+        ],
+        "note": "Posted: entries recorded. Settled: obligations discharged. Completed: requirements satisfied."
+      },
+      {
+        "tab": "Didn't finish",
+        "title": "Failed or expired",
+        "text": "**Failed**: processing couldn't complete. **Expired**: the validity period was exceeded.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating",
+              "Authorized",
+              "Pending",
+              "Processing",
+              "Posted",
+              "Settled",
+              "Completed"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": [
+              "Declined",
+              "Rejected",
+              "Failed",
+              "Expired"
+            ]
+          }
+        ],
+        "note": "Failed: processing couldn't complete. Expired: the validity period was exceeded."
+      },
+      {
+        "tab": "Afterwards",
+        "title": "Reversed, refunded or disputed",
+        "text": "**Reversed**: financial effect offset. **Refunded**: funds returned. **Disputed**: transaction challenged.",
+        "state": [
+          {
+            "label": "Main path",
+            "items": [
+              "Initiated",
+              "Validating",
+              "Authorized",
+              "Pending",
+              "Processing",
+              "Posted",
+              "Settled",
+              "Completed"
+            ]
+          },
+          {
+            "label": "Other outcomes",
+            "items": [
+              "Declined",
+              "Rejected",
+              "Failed",
+              "Expired",
+              "Reversed",
+              "Refunded",
+              "Disputed"
+            ]
+          }
+        ],
+        "note": "Reversed: effect offset. Refunded: funds returned. Disputed: transaction challenged."
       }
     ]
   },
@@ -624,6 +997,32 @@
         "analogy": "In an office, you put a letter in the \"out\" tray at the same moment you file the copy. The mail room collects from the tray later. If you'd filed it but forgotten to post it, the recipient would never know.",
         "example": "The ledger posts Ana's $50 payment and, in the same database transaction, adds an outbox row \"payment posted, $50, Ana\". The app crashes a second later. On restart, the publisher finds the unsent outbox row and sends the event, so notifications and reporting still hear about it."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Many services",
+        "title": "One database transaction can't span services",
+        "text": "When a payment spans **several services**, one database transaction can't cover them all.",
+        "note": "A single database transaction can't cover a payment spread across several services."
+      },
+      {
+        "tab": "Saga",
+        "title": "A saga pairs each step with an undo",
+        "text": "A **saga** breaks the work into steps, each with a **compensating step** that undoes it if a later step fails.",
+        "note": "A saga splits work into steps, each with a compensating step to undo it on failure."
+      },
+      {
+        "tab": "Outbox",
+        "title": "The outbox saves the change and its event together",
+        "text": "The **transactional outbox** pattern writes a business change and the event announcing it in the same database transaction, then publishes the event from the outbox.",
+        "note": "The outbox writes a change and its event in one transaction, then publishes the event."
+      },
+      {
+        "tab": "Why outbox",
+        "title": "No lost events, no events for non-changes",
+        "text": "So events are **never lost**, and never sent for changes that didn't happen.",
+        "note": "The outbox means events are never lost or sent for changes that didn't happen."
+      }
     ]
   },
   {
@@ -720,6 +1119,32 @@
         "analogy": "When you change your address at the bank, the branch sees it at once but the post room's printed list updates overnight. Tomorrow everyone agrees; today they don't.",
         "example": "A customer pays $40. The ledger shows the new balance immediately; the app's balance screen, fed by events, catches up 2 seconds later."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Safe retries",
+        "title": "Retries rely on idempotency",
+        "text": "Retries must be **safe**, so they rely on idempotency.",
+        "note": "Retries are only safe when they rely on idempotency."
+      },
+      {
+        "tab": "After timeouts",
+        "title": "Check status after a timeout",
+        "text": "A timeout must be followed by a **status check** before deciding what happened.",
+        "note": "After a timeout, check the status before deciding what happened."
+      },
+      {
+        "tab": "Ordering",
+        "title": "Some operations must stay in order",
+        "text": "Some operations must be processed **in order**, such as a debit before its reversal.",
+        "note": "Some operations must stay in order, like a debit before its reversal."
+      },
+      {
+        "tab": "Eventually",
+        "title": "Services may agree only after a short delay",
+        "text": "Many systems are **eventually consistent**: services agree after a short delay rather than instantly. A balance read just after a payment can briefly be out of date.",
+        "note": "In eventually consistent systems, a balance read right after a payment may briefly be stale."
+      }
     ]
   },
   {
@@ -790,6 +1215,38 @@
       }
     ],
     "watchOut": "Storing an amount without its currency makes `1000` ambiguous — it could be US$10.00 or ¥1,000.",
+    "parts": [
+      {
+        "tab": "No floats",
+        "title": "Never store money in floating-point",
+        "text": "Never store money in **floating-point** numbers. They can't represent many decimal values exactly: in JavaScript `0.1 + 0.2` is `0.30000000000000004`.",
+        "note": "Never store money as floating-point: `0.1 + 0.2` gives `0.30000000000000004`."
+      },
+      {
+        "tab": "Drift",
+        "title": "Tiny errors make ledgers stop balancing",
+        "text": "So totals **drift by fractions of a cent**, and ledgers stop balancing.",
+        "note": "Floating-point drift of fractions of a cent stops ledgers balancing."
+      },
+      {
+        "tab": "Use these",
+        "title": "Use integer minor units or decimal types",
+        "text": "Use **integer minor units** (cents), or decimal types such as Python's `Decimal` or Java's `BigDecimal`.",
+        "note": "Store money as integer minor units or decimal types like `Decimal` or `BigDecimal`."
+      },
+      {
+        "tab": "Rounding",
+        "title": "Define rounding rules explicitly",
+        "text": "Define **rounding rules** explicitly, because different rules give different cents at the halfway point.",
+        "note": "Define rounding rules explicitly: different rules give different cents at the halfway point."
+      },
+      {
+        "tab": "Currency",
+        "title": "Store the currency with every amount",
+        "text": "Always **store the currency** with the amount, because currencies have different decimal places: `1234` minor units is US$12.34 but ¥1,234.",
+        "note": "Always store the currency with the amount: `1234` minor units is US$12.34 but ¥1,234."
+      }
+    ],
     "examples": [
       {
         "title": "A stretchy tape measure",
@@ -920,6 +1377,26 @@
         "term": "Recovering a half-done transfer",
         "explain": "Each transfer records its progress (for example: debited, credited) as it goes. On restart, the service looks for transfers stuck between steps and decides how to finish them.\n\nWhichever it chooses, it must use the same idempotency key, so the recovery itself can't cause a second debit or credit.",
         "example": "Transfer T-9 shows \"debited, not credited\" after a crash. On restart the service retries the credit with key T-9-credit. If the recipient's account is now closed, it compensates instead: credits the sender back and marks T-9 failed."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "No duplicates",
+        "title": "Stop duplicate debits with idempotency keys",
+        "text": "Implement a transfer service that prevents **duplicate debits** with idempotency keys.",
+        "note": "The service must prevent duplicate debits using idempotency keys."
+      },
+      {
+        "tab": "Concurrency",
+        "title": "Keep balances positive under concurrency",
+        "text": "It must handle **concurrent transfers** without letting balances go negative.",
+        "note": "Concurrent transfers must never push a balance negative."
+      },
+      {
+        "tab": "Recovery",
+        "title": "Complete or compensate a half-done transfer",
+        "text": "It must recover from a **failure between the debit and the credit**, by completing or compensating the transfer.",
+        "note": "If it fails between debit and credit, complete or compensate the transfer."
       }
     ]
   }

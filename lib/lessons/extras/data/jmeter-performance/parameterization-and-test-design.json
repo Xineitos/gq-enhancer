@@ -91,6 +91,32 @@
       }
     ],
     "watchOut": "Recycling reuses rows. With 20 accounts and 50 users, several users end up logged in with the same account at once.",
+    "parts": [
+      {
+        "tab": "Own data",
+        "title": "Each user needs its own account and search terms",
+        "text": "Real users don't share one login. Each virtual user should log in with **its own account** and search different terms.",
+        "note": "Each virtual user should have its own account and search terms."
+      },
+      {
+        "tab": "CSV Data Set",
+        "title": "CSV Data Set Config feeds a row per read",
+        "text": "Use a **CSV Data Set Config**: file `users.csv`, variable names `username,password`, recycle on EOF, and sharing mode **\"All threads\"** so each read takes the next row.",
+        "note": "CSV Data Set Config with \"All threads\" sharing gives each read the next row."
+      },
+      {
+        "tab": "Functions",
+        "title": "Functions make fresh values per request",
+        "text": "`__Random`, `__UUID`, `__time` and `__RandomString` generate a fresh value for every request.",
+        "lines": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "__Random, __UUID, __time and __RandomString generate fresh values per request."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -347,6 +373,32 @@
         "explain": "A timer that slows users down just enough to hold a target rate.\n\nIts target is set in samples **per minute**, not per second, so multiply your TPS target by 60 first. Like every timer, it can only add delay: if you don't have enough threads, it can't reach the target.",
         "example": "The NFR asks for 50 requests per second. 50 × 60 = 3,000, so you set the timer's target throughput to 3000.0 samples per minute. Setting 50 would give less than 1 request per second."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Think time",
+        "title": "Think time is the pause between steps",
+        "text": "**Think time** is the pause between steps, like a real user reading a page. You add it with timers.",
+        "note": "Think time is the pause between steps, added with timers."
+      },
+      {
+        "tab": "Pacing",
+        "title": "Pacing sets how often each iteration starts",
+        "text": "**Pacing** controls how often each iteration starts, so throughput stays steady.",
+        "note": "Pacing controls how often each iteration starts, keeping throughput steady."
+      },
+      {
+        "tab": "Exact rate",
+        "title": "Use a throughput timer to hit an exact rate",
+        "text": "To hit an exact rate, use the **Constant Throughput Timer** or the **Throughput Shaping Timer** plugin.",
+        "note": "For an exact rate, use the Constant Throughput Timer or Throughput Shaping Timer plugin."
+      },
+      {
+        "tab": "Enough threads",
+        "title": "Timers only slow users down, so plan enough threads",
+        "text": "These timers can only **add delay**, never speed users up, so you still need enough threads to reach the target rate.",
+        "note": "Throughput timers only add delay: you still need enough threads for the target rate."
+      }
     ]
   },
   {
@@ -417,6 +469,44 @@
       }
     ],
     "watchOut": "A misspelt `-J` name gives no error. `__P` quietly uses its default, so the test runs with the wrong load.",
+    "parts": [
+      {
+        "tab": "Modular",
+        "title": "One Test Fragment per flow",
+        "text": "Keep scripts modular: one **Test Fragment** per flow, called with **Module Controllers**.",
+        "note": "Keep scripts modular: one Test Fragment per flow, called by Module Controllers."
+      },
+      {
+        "tab": "Properties",
+        "title": "Put hosts and load numbers in properties",
+        "text": "Read server names and load numbers with `__P`, which falls back to a default. Then the same script runs anywhere.",
+        "lines": [
+          2
+        ],
+        "note": "Put hosts and load numbers in __P properties so one script runs anywhere."
+      },
+      {
+        "tab": "Pass with -J",
+        "title": "Pass the values with -J on the command line",
+        "text": "Set each property with `-J` when you run, here 100 users, a 60 s ramp-up and the staging host.",
+        "lines": [
+          1
+        ],
+        "tags": [
+          [
+            2,
+            "reads -J values"
+          ]
+        ],
+        "note": "Pass property values with -J on the command line."
+      },
+      {
+        "tab": "Workload mix",
+        "title": "Apply the mix with a Throughput or Weighted Switch Controller",
+        "text": "Use a **Throughput Controller** (percent executions) or a **Weighted Switch Controller** to apply the workload mix.",
+        "note": "Apply the workload mix with a Throughput (percent) or Weighted Switch Controller."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -652,6 +742,45 @@
         "explain": "A controller whose children run only on each user's **first** iteration. On every later loop they're skipped.\n\nIt suits steps a real person does once per visit, like logging in. Without it, every loop logs in again, which loads the login service far more than real traffic does.",
         "example": "Each user loops 30 times. Login inside a Once Only Controller runs once per user; search outside it runs 30 times per user."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Record twice",
+        "title": "1–2. Record the flow, then record it again and diff",
+        "text": "1. Record home, login, search, product, add to basket, checkout and logout. 2. Record again with a different user and diff the two in a text compare tool.",
+        "note": "Lab: record the full shop flow twice with different users and diff them."
+      },
+      {
+        "tab": "Correlate",
+        "title": "3–4. Correlate every dynamic value and check it",
+        "text": "3. For each dynamic value (token, session, basket ID), add the right extractor where it first appears and replace hard-coded values with variables. 4. Add a Debug Sampler and check all variables in View Results Tree.",
+        "note": "Lab: extract token, session and basket ID where they appear; check with a Debug Sampler."
+      },
+      {
+        "tab": "CSV data",
+        "title": "5. Feed 20 accounts and 30 search terms",
+        "text": "Create `users.csv` with **20 test accounts** and `search.csv` with **30 terms**, and add two CSV Data Set Configs.",
+        "note": "Lab: users.csv with 20 accounts and search.csv with 30 terms, via two CSV Data Set Configs."
+      },
+      {
+        "tab": "Login policy",
+        "title": "6. Decide how often each user logs in",
+        "text": "Choose and explain: **once per user** (login in a Once Only Controller), or a login and logout on **every iteration**.",
+        "why": "For a matching logout: Thread Group at 1 loop, journey in a Loop Controller, logout after it. A Once Only Controller runs on the first iteration, so it would log users out straight away.",
+        "note": "Lab: choose login once per user (Once Only Controller) or every iteration, and explain why."
+      },
+      {
+        "tab": "Mix & props",
+        "title": "7–8. Apply the mix and use properties",
+        "text": "7. Apply the mix with Throughput Controllers: **browse 60%, search 25%, buy 15%**. 8. Replace hard-coded host and load numbers with `__P()` properties.",
+        "note": "Lab: Throughput Controllers for 60/25/15 browse/search/buy; __P() for host and load."
+      },
+      {
+        "tab": "Run & commit",
+        "title": "9–10. Run 20 users clean, then commit",
+        "text": "9. Run 20 users for 10 minutes in CLI with a target error rate of **0%**, and fix anything red. 10. Commit shop.jmx, the CSV files and the report.",
+        "note": "Lab: run 20 users for 10 minutes at 0% errors, then commit the plan, CSVs and report."
+      }
     ]
   },
   {
@@ -746,6 +875,26 @@
         "term": "CI (continuous integration)",
         "explain": "A system (such as Jenkins or GitHub Actions) that automatically builds and tests the code every time someone changes it.\n\nA CI job can run JMeter from the command line and pass `-J` values, so the same plan runs with the right host and load for each environment.",
         "example": "The staging pipeline runs `jmeter -n -t shop.jmx -Jhost=staging.local -Jusers=500 -l out.jtl` after every deployment. Nobody opens the GUI."
+      }
+    ],
+    "parts": [
+      {
+        "tab": "Many envs",
+        "title": "Q1: How do you make one script run in many environments?",
+        "text": "Parameterize host, users, ramp-up and duration with `__P()`, and pass `-J` values from the command line or CI.",
+        "note": "One script, many environments: __P() for host and load, -J values from CLI or CI."
+      },
+      {
+        "tab": "Think vs pacing",
+        "title": "Q2: Think time vs pacing?",
+        "text": "Think time is the pause between steps. Pacing is how often each iteration starts, which **controls the rate**.",
+        "note": "Think time pauses between steps; pacing sets iteration starts and controls the rate."
+      },
+      {
+        "tab": "Sharing mode",
+        "title": "Q3: Which CSV sharing mode gives each user a different row?",
+        "text": "**\"All threads\"**, where each read takes the next row.",
+        "note": "\"All threads\" CSV sharing gives each user a different row."
       }
     ]
   }

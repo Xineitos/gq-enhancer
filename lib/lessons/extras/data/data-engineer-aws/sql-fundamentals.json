@@ -102,6 +102,58 @@
       }
     ],
     "watchOut": "`status = 'PAID' AND region = 'EU' OR region = 'UK'` also returns unpaid UK orders. Put brackets round the `OR`.",
+    "parts": [
+      {
+        "tab": "SELECT",
+        "title": "SELECT chooses the columns",
+        "text": "`SELECT` lists the columns you want. Avoid `SELECT *` in production queries: it reads **every column**.",
+        "why": "Athena bills per data scanned, so extra columns cost money, and column-based engines like Redshift slow down.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "SELECT chooses columns; avoid SELECT * as it reads every column."
+      },
+      {
+        "tab": "WHERE",
+        "title": "WHERE filters the rows",
+        "text": "`WHERE` keeps only the rows that match its conditions: here, paid orders in the EU or UK from 1 December 2026 onwards.",
+        "lines": [
+          3,
+          4,
+          5
+        ],
+        "note": "WHERE filters which rows come back."
+      },
+      {
+        "tab": "AND before OR",
+        "title": "AND binds tighter than OR, so use parentheses",
+        "text": "`AND` is evaluated before `OR`. The parentheses round `region = 'EU' OR region = 'UK'` make the OR a single condition that's ANDed with the rest.",
+        "lines": [
+          4
+        ],
+        "note": "AND binds tighter than OR: wrap OR conditions in parentheses."
+      },
+      {
+        "tab": "ORDER BY/LIMIT",
+        "title": "ORDER BY sorts; LIMIT keeps the first N",
+        "text": "`ORDER BY` sorts the result, ascending (`ASC`) by default; `DESC` puts the biggest amounts first. `LIMIT 10` returns only the first 10 rows.",
+        "lines": [
+          6,
+          7
+        ],
+        "note": "ORDER BY sorts (ASC by default); LIMIT returns the first N rows."
+      },
+      {
+        "tab": "DISTINCT",
+        "title": "DISTINCT removes duplicate rows",
+        "text": "`DISTINCT` removes duplicate rows from the result, so each region appears once.",
+        "lines": [
+          9
+        ],
+        "note": "DISTINCT removes duplicate rows from the result."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -357,6 +409,44 @@
       }
     ],
     "watchOut": "`name LIKE 'ana%'` misses `'Ana Silva'` in Redshift, PostgreSQL and Athena, because `a` and `A` differ. Lower-case the column first.",
+    "parts": [
+      {
+        "tab": "IN",
+        "title": "IN matches any value in a list",
+        "text": "`IN` matches a list of values: `status IN ('PAID', 'SHIPPED')` keeps rows with either status.",
+        "lines": [
+          1
+        ],
+        "note": "IN matches any value in a list."
+      },
+      {
+        "tab": "BETWEEN",
+        "title": "BETWEEN includes both ends",
+        "text": "`BETWEEN` is **inclusive on both ends**: `amount BETWEEN 10 AND 100` includes 10 and 100.",
+        "lines": [
+          2
+        ],
+        "note": "BETWEEN is inclusive on both ends."
+      },
+      {
+        "tab": "LIKE",
+        "title": "LIKE matches patterns with % and _",
+        "text": "`LIKE` matches patterns: `%` means any number of characters and `_` means exactly one. `'%@gmail.com'` finds every Gmail address.",
+        "lines": [
+          3
+        ],
+        "note": "In LIKE, % matches any number of characters and _ exactly one."
+      },
+      {
+        "tab": "Case",
+        "title": "Many engines are case-sensitive",
+        "text": "Comparisons and `LIKE` are **case-sensitive** in many engines (Redshift, PostgreSQL, Athena). Use `LOWER()` on the column, or `ILIKE` where supported.",
+        "lines": [
+          4
+        ],
+        "note": "Comparisons and LIKE are often case-sensitive; use LOWER() or ILIKE."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -524,6 +614,46 @@
       }
     ],
     "watchOut": "A single `NULL` in a `NOT IN` subquery quietly empties the result — no error, just zero rows.",
+    "parts": [
+      {
+        "tab": "Unknown",
+        "title": "Any comparison with NULL is unknown",
+        "text": "`NULL` means unknown. Any comparison with it (`=`, `<>`, `>`) is **unknown**, not true, so the row is filtered out: `customer_id = NULL` returns nothing.",
+        "lines": [
+          1
+        ],
+        "note": "NULL means unknown; any comparison with it is unknown, so the row is dropped."
+      },
+      {
+        "tab": "IS NULL",
+        "title": "Check for NULL with IS NULL / IS NOT NULL",
+        "text": "Always test for missing values with `IS NULL` or `IS NOT NULL`.",
+        "lines": [
+          2
+        ],
+        "note": "Always use IS NULL / IS NOT NULL to check for NULL."
+      },
+      {
+        "tab": "COALESCE",
+        "title": "COALESCE returns the first non-NULL value",
+        "text": "`COALESCE` returns the first value in its list that isn't NULL, so `COALESCE(discount, 0)` turns a missing discount into 0.",
+        "lines": [
+          4
+        ],
+        "note": "COALESCE returns the first non-NULL value, e.g. a default of 0."
+      },
+      {
+        "tab": "NOT IN",
+        "title": "NOT IN with a NULL returns no rows: use NOT EXISTS",
+        "text": "If the subquery contains a NULL, `NOT IN` returns no rows at all: every `customer_id <> NULL` check is unknown, so no row passes. Use `NOT EXISTS` instead.",
+        "lines": [
+          7,
+          9,
+          10
+        ],
+        "note": "NOT IN against a subquery with a NULL returns nothing; use NOT EXISTS."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {
@@ -895,6 +1025,50 @@
         "analogy": "Like doing a long sum on scrap paper: \"step 1 = paid orders; step 2 = the big ones from step 1; answer = count of step 2\".",
         "code": "WITH paid AS (\n    SELECT * FROM orders WHERE status = 'PAID'\n),\nbig_paid AS (\n    SELECT * FROM paid WHERE amount >= 500\n)\nSELECT COUNT(*) FROM big_paid;"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Subqueries",
+        "title": "A subquery is a query inside another",
+        "text": "A subquery can sit in `WHERE` (with `IN` or `EXISTS`), in `FROM` (a **derived table**) or stand in for a single value, like the average here.",
+        "lines": [
+          2,
+          3
+        ],
+        "note": "Subqueries go in WHERE (IN/EXISTS), in FROM (derived table) or as a single value."
+      },
+      {
+        "tab": "Correlated",
+        "title": "A correlated subquery refers to the outer row",
+        "text": "A **correlated** subquery uses a value from the outer query's current row, so it's worked out again for each row. The average here isn't correlated: it's the same for every row.",
+        "lines": [
+          3
+        ],
+        "note": "A correlated subquery refers to the outer query's current row."
+      },
+      {
+        "tab": "CTEs",
+        "title": "A CTE names a subquery so it reads top to bottom",
+        "text": "A CTE (`WITH ... AS`) gives a subquery a name. `recent` holds the last 7 days of orders, and the main query reads from it.",
+        "lines": [
+          5,
+          6,
+          7,
+          12
+        ],
+        "note": "A CTE (WITH ... AS) names a subquery so complex logic reads top to bottom."
+      },
+      {
+        "tab": "CASE",
+        "title": "CASE adds conditional logic to make a column",
+        "text": "`CASE` picks the first `WHEN` that's true, with `ELSE` as the fallback, to build a derived column: 500 or more is 'large', 100 or more 'medium', anything else 'small'.",
+        "lines": [
+          9,
+          10,
+          11
+        ],
+        "note": "CASE adds if/then logic to produce derived columns."
+      }
     ]
   },
   {
@@ -965,6 +1139,43 @@
       }
     ],
     "watchOut": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a date-time stops at midnight at the start of the 7th. Use `< '2026-12-08'`.",
+    "parts": [
+      {
+        "tab": "Written order",
+        "title": "Written order isn't run order",
+        "text": "A query is written `SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY`, but it's evaluated as **FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT**.",
+        "note": "Run order: FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT."
+      },
+      {
+        "tab": "Aliases",
+        "title": "A SELECT alias isn't visible in WHERE",
+        "text": "`WHERE` runs before `SELECT`, so an alias like `gross` usually can't be used there: PostgreSQL, SQL Server and Athena raise an error. It can be used in `ORDER BY`, which runs after.",
+        "why": "DuckDB and SQLite allow it, so it runs in this app's DuckDB runner. Repeat the expression or wrap the query in a CTE.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "A SELECT alias usually can't be used in WHERE, but can in ORDER BY."
+      },
+      {
+        "tab": "NULL traps",
+        "title": "Trap: = NULL and NOT IN with NULLs",
+        "text": "Two NULL traps from earlier: `= NULL` never matches, and `NOT IN` against a list containing NULL returns no rows.",
+        "note": "Traps: = NULL never matches; NOT IN with NULLs returns nothing."
+      },
+      {
+        "tab": "Timestamps",
+        "title": "Trap: BETWEEN on timestamps cuts the last day short",
+        "text": "`BETWEEN '2026-12-01' AND '2026-12-07'` on a timestamp misses most of the 7th. Use `>=` and `<` instead.",
+        "note": "For timestamp ranges use >= and <, not BETWEEN."
+      },
+      {
+        "tab": "Row order",
+        "title": "Trap: no ORDER BY means no guaranteed order",
+        "text": "Without `ORDER BY`, the engine may return rows **in any order**, and it can change between runs.",
+        "note": "Never rely on row order without ORDER BY; it can change between runs."
+      }
+    ],
     "walkthrough": {
       "steps": [
         {

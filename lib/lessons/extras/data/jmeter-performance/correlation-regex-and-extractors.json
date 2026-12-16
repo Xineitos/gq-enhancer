@@ -128,6 +128,32 @@
         "explain": "In any JMeter field, `${name}` is swapped for the current value of the variable called `name`, just before the request is sent.\n\nEach virtual user has its own copy of its variables, so user 1 and user 2 can send different tokens from the same script.",
         "code": "Recorded body:     csrf=7f3a9c&user=ana\nAfter correlation: csrf=${token}&user=ana\n\nUser 1 sends: csrf=d41e07&user=ana\nUser 2 sends: csrf=88b2fa&user=ana"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Dynamic values",
+        "title": "Servers send values that change every time",
+        "text": "Servers send **dynamic values** such as session IDs, CSRF tokens, view state and order IDs. Each must be captured from one response and sent back in later requests.",
+        "note": "Session IDs, CSRF tokens, view state and order IDs must be captured and sent back."
+      },
+      {
+        "tab": "Spot them",
+        "title": "Record twice and compare to find them",
+        "text": "1. Record the flow twice. 2. Compare the requests. 3. Find the values that **differ** between the two recordings.",
+        "note": "Record the flow twice and compare the requests to find values that differ."
+      },
+      {
+        "tab": "Extract",
+        "title": "Extract each value where it first appears",
+        "text": "4. Find where each value **first appears** in a response. 5. Extract it there.",
+        "note": "Extract each dynamic value from the response where it first appears."
+      },
+      {
+        "tab": "Use a variable",
+        "title": "Replace the hard-coded value with a variable",
+        "text": "6. Swap the recorded, hard-coded value for a variable such as `${token}`.",
+        "note": "Replace hard-coded recorded values with variables such as ${token}."
+      }
     ]
   },
   {
@@ -238,6 +264,32 @@
         "explain": "The simplest extractor: you give the text that comes just **before** the value (left boundary) and the text just **after** it (right boundary). JMeter returns whatever sits between them.\n\nNo regex needed, and it's fast. The catch: if the text around the value changes, it stops working.",
         "example": "Response: `{\"token\":\"a1b2c3\",\"user\":\"ana\"}`. Left boundary `token\":\"`, right boundary `\"`. The extractor returns `a1b2c3`."
       }
+    ],
+    "parts": [
+      {
+        "tab": "Regex",
+        "title": "Regular Expression: for HTML, headers or any text",
+        "text": "The **Regular Expression** extractor suits HTML, headers or any text, e.g. `name=\"csrf\" value=\"(.+?)\"`.",
+        "note": "Regular Expression extractor: best for HTML, headers or any text."
+      },
+      {
+        "tab": "JSON",
+        "title": "JSON Extractor: for JSON APIs",
+        "text": "The **JSON Extractor** uses JSONPath and suits JSON APIs, e.g. `$.data.token`.",
+        "note": "JSON Extractor (JSONPath, e.g. $.data.token): best for JSON APIs."
+      },
+      {
+        "tab": "Boundary",
+        "title": "Boundary Extractor: fast, no regex needed",
+        "text": "The **Boundary Extractor** is fast and needs no regex skills: set a left boundary such as `token\":\"` and a right boundary such as a quote.",
+        "note": "Boundary Extractor: fast, no regex; set left and right boundary text."
+      },
+      {
+        "tab": "CSS & XPath2",
+        "title": "CSS Selector for HTML attributes, XPath2 for XML",
+        "text": "**CSS Selector** reads HTML attributes, e.g. `input[name=csrf]` with attribute `value`. **XPath2** handles XML and SOAP, e.g. `//orderId/text()`.",
+        "note": "CSS Selector reads HTML attributes; XPath2 handles XML and SOAP."
+      }
     ]
   },
   {
@@ -308,6 +360,44 @@
       }
     ],
     "watchOut": "Greedy `(.+)` runs on to the last possible match and swallows extra text. Use lazy `(.+?)` instead.",
+    "parts": [
+      {
+        "tab": "Lazy capture",
+        "title": "(.+?) is the pattern you'll use most",
+        "text": "`(.+?)` is a **lazy** capture group: it stops at the first match of what follows. Greedy `(.+)` grabs as much as possible.",
+        "note": "(.+?) is a lazy capture group; greedy (.+) grabs as much as possible."
+      },
+      {
+        "tab": "Character sets",
+        "title": "Shorthand for digits, words and 'not a quote'",
+        "text": "`\\d+` matches digits, `\\w+` matches word characters, and `[^\"]+` matches anything except a quote.",
+        "note": "\\d+ matches digits, \\w+ word characters, [^\"]+ anything but a quote."
+      },
+      {
+        "tab": "Escaping",
+        "title": "Escape special characters such as . ? and (",
+        "text": "Write `\\.`, `\\?` and `\\(`. Unescaped, they have regex meanings: `.` matches any character and `?` makes the previous character optional, so the pattern matches text you didn't intend.",
+        "note": "Escape . ? ( with a backslash, or they act as regex symbols."
+      },
+      {
+        "tab": "Template & match",
+        "title": "$1$ picks the group; Match No. picks the match",
+        "text": "Template `$1$` means the first group. **Match No.** 1 is the first match, 0 a random match, and -1 all matches, creating `var_1`, `var_2` and `var_matchNr`.",
+        "note": "$1$ = first group. Match No.: 1 first, 0 random, -1 all (var_1, var_matchNr)."
+      },
+      {
+        "tab": "Default value",
+        "title": "Always set a default such as TOKEN_NOT_FOUND",
+        "text": "Without a default, a failed match can leave the variable unset, so the request sends the literal text `${token}` (or an old value) and fails with a **confusing server error**.",
+        "note": "Set a default like TOKEN_NOT_FOUND so failed matches are obvious."
+      },
+      {
+        "tab": "Test it",
+        "title": "Test patterns in the RegExp Tester",
+        "text": "Try your pattern in View Results Tree with the **RegExp Tester** view before relying on it.",
+        "note": "Test regex patterns in View Results Tree's RegExp Tester view."
+      }
+    ],
     "examples": [
       {
         "title": "Looking for Mr.",
@@ -633,6 +723,39 @@
         "explain": "`vars` holds the current virtual user's variables. `vars.put(\"csrf\", value)` saves one; `vars.get(\"csrf\")` reads it back.\n\nLater fields can use it as `${csrf}`. Each user has its own `vars`, so other users never see the value.",
         "code": "vars.put(\"csrf\", \"7f3a9c\")\nlog.info(vars.get(\"csrf\"))   // 7f3a9c\n// In the next HTTP Request body: csrf=${csrf}"
       }
+    ],
+    "parts": [
+      {
+        "tab": "Regex in code",
+        "title": "A JSR223 PostProcessor can run the regex itself",
+        "text": "The Groovy code reads the response body and looks for the CSRF value with a lazy capture group.",
+        "lines": [
+          1,
+          2
+        ],
+        "note": "A JSR223 PostProcessor can run the extraction regex in Groovy."
+      },
+      {
+        "tab": "Found",
+        "title": "Found: save it as a variable",
+        "text": "If it matches, `vars.put` saves the captured group as `csrf` for later requests.",
+        "lines": [
+          3,
+          4
+        ],
+        "note": "When the regex matches, save the value with vars.put."
+      },
+      {
+        "tab": "Missing",
+        "title": "Missing: fail the sample loudly",
+        "text": "If not, it marks the sample failed, sets the message \"CSRF token not found\" and logs which user hit it. That's **easier to debug** than an empty variable.",
+        "lines": [
+          6,
+          7,
+          8
+        ],
+        "note": "When it's missing, fail the sample with a clear message: easier than an empty variable."
+      }
     ]
   },
   {
@@ -809,6 +932,46 @@
         "explain": "`nextInt(n)` returns a random whole number from 0 up to n - 1 (never n itself).\n\nExtractor variables start at `_1`, not `_0`, so adding 1 shifts the range to 1 to n, which lines up with `productId_1` to `productId_n`.",
         "code": "Random r = new Random()\nprintln r.nextInt(3)       // 0, 1 or 2 - never 3\nprintln r.nextInt(3) + 1   // 1, 2 or 3 - matches productId_1..productId_3"
       }
+    ],
+    "parts": [
+      {
+        "tab": "All matches",
+        "title": "Match No. -1 creates a numbered variable per match",
+        "text": "With Match No. **-1** on an extractor named `productId`, JMeter creates `productId_1` to `productId_N`, plus `productId_matchNr` holding N.",
+        "lines": [
+          1
+        ],
+        "state": [
+          {
+            "label": "Variables",
+            "items": [
+              "productId_1 … productId_N",
+              "productId_matchNr = N"
+            ]
+          }
+        ],
+        "note": "Match No. -1 creates productId_1 to productId_N plus productId_matchNr."
+      },
+      {
+        "tab": "Pick one",
+        "title": "Pick a random number from 1 to N",
+        "text": "If there's at least one match, it picks a random number from 1 to N and reads that variable into `pickedProduct`, so **every user opens a different product**.",
+        "lines": [
+          2,
+          3
+        ],
+        "state": [
+          {
+            "label": "Variables",
+            "items": [
+              "productId_1 … productId_N",
+              "productId_matchNr = N",
+              "pickedProduct = one of them"
+            ]
+          }
+        ],
+        "note": "Read productId_ plus a random 1..N so each user opens a different product."
+      }
     ]
   },
   {
@@ -898,6 +1061,26 @@
         "why": "The key card is the hard-coded session. One user passes; ten users clash on it. A Cookie Manager gives each thread its own session."
       }
     ],
-    "context": []
+    "context": [],
+    "parts": [
+      {
+        "tab": "Find values",
+        "title": "Q1: How do you find values to correlate?",
+        "text": "Record the flow twice, compare the requests, then search earlier responses for each changing value and extract it at its **first appearance**.",
+        "note": "Find correlation values: record twice, compare, extract where each first appears."
+      },
+      {
+        "tab": "Which extractor",
+        "title": "Q2: Regex vs JSON extractor?",
+        "text": "**JSON Extractor** for JSON bodies, because it is clearer and safer. **Regex** for HTML, headers or mixed text. **Boundary** when speed matters and the text around the value is stable.",
+        "note": "JSON Extractor for JSON; regex for HTML or mixed text; Boundary for speed with stable text."
+      },
+      {
+        "tab": "One vs ten",
+        "title": "Q3: Why pass for 1 user but fail for 10?",
+        "text": "Dynamic values such as sessions and tokens are **hard-coded** from the recording.",
+        "note": "Recorded scripts fail beyond 1 user when sessions and tokens are hard-coded."
+      }
+    ]
   }
 ]
