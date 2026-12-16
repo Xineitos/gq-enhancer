@@ -138,6 +138,102 @@
       }
     ],
     "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow (`RangeError`).",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "JavaScript reads the three function definitions on lines 1–3. Defining a function doesn't run it, so nothing is on the call stack yet.",
+          "state": [
+            [
+              "Call stack",
+              "(empty)"
+            ]
+          ]
+        },
+        {
+          "line": 5,
+          "text": "`a()` is called. A frame for `a` is **pushed** onto the call stack — `a` is now running.",
+          "state": [
+            [
+              "Call stack",
+              "a"
+            ]
+          ]
+        },
+        {
+          "line": 1,
+          "text": "Inside `a`, the code calls `b()`. A frame for `b` goes **on top**. `a` isn't finished — it waits underneath.",
+          "state": [
+            [
+              "Call stack",
+              "a → b"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "`b` calls `c()`, so `c` goes on top. Only the **top** frame ever runs.",
+          "state": [
+            [
+              "Call stack",
+              "a → b → c"
+            ]
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`c` runs `console.log(\"c\")` and prints.",
+          "state": [
+            [
+              "Call stack",
+              "a → b → c"
+            ]
+          ],
+          "output": [
+            "c"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`c` reaches its end and returns. Its frame is **popped** off the top.",
+          "state": [
+            [
+              "Call stack",
+              "a → b"
+            ]
+          ],
+          "output": [
+            "c"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "Back in `b`, there's nothing left after `c()`, so `b` returns and is popped too.",
+          "state": [
+            [
+              "Call stack",
+              "a"
+            ]
+          ],
+          "output": [
+            "c"
+          ]
+        },
+        {
+          "line": 1,
+          "text": "`a` finishes as well. The call stack is **empty** again — that's the moment the event loop could start other waiting work.",
+          "state": [
+            [
+              "Call stack",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "c"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "Interrupted while cooking",
@@ -289,6 +385,76 @@
       }
     ],
     "watchOut": "A `0` delay is a minimum wait, not a promise to run straight away — it still waits for the stack to empty.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "`setTimeout` does **not** run the callback. It hands it to the browser's timer; once 0 ms have passed, the callback is put in the **task queue** to wait its turn.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "() => console.log(\"later\")"
+            ]
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The main script carries straight on and prints \"now\". The timer callback is still waiting.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "() => console.log(\"later\")"
+            ]
+          ],
+          "output": [
+            "now"
+          ]
+        },
+        {
+          "line": 2,
+          "text": "The main script has finished, so the call stack is **empty**. Only now does the event loop take the next task from the queue.",
+          "state": [
+            [
+              "Call stack",
+              "(empty)"
+            ],
+            [
+              "Task queue",
+              "() => console.log(\"later\")"
+            ]
+          ],
+          "output": [
+            "now"
+          ]
+        },
+        {
+          "line": 1,
+          "text": "The waiting callback runs and prints \"later\" — even though its delay was 0 ms, it had to wait for the script to finish.",
+          "state": [
+            [
+              "Call stack",
+              "timer callback"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "now",
+            "later"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "One cashier, one queue",
@@ -433,6 +599,167 @@
       }
     ],
     "watchOut": "A chained `.then()` is only queued when the one before it finishes — but it still runs before any macrotask.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Synchronous code runs first, top to bottom. \"start\" prints.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "start"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "`setTimeout` puts its callback in the **task queue** (a macrotask). It won't run until the script and all microtasks are done.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"setTimeout\")"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "start"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "`Promise.resolve()` is already resolved, so the first `.then` callback goes straight into the **microtask queue**. The second `.then` (line 7) waits — it only gets queued once the first one has run.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"setTimeout\")"
+            ],
+            [
+              "Microtask queue",
+              "log(\"promise 1\")"
+            ]
+          ],
+          "output": [
+            "start"
+          ]
+        },
+        {
+          "line": 9,
+          "text": "The script carries on and prints \"end\". Nothing queued has run yet.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "log(\"setTimeout\")"
+            ],
+            [
+              "Microtask queue",
+              "log(\"promise 1\")"
+            ]
+          ],
+          "output": [
+            "start",
+            "end"
+          ]
+        },
+        {
+          "line": 6,
+          "text": "The script is done and the stack is empty. **Before** taking any task, the event loop empties the microtask queue: \"promise 1\" prints. That settles its promise, so the second `.then` callback joins the microtask queue.",
+          "state": [
+            [
+              "Call stack",
+              "microtask"
+            ],
+            [
+              "Task queue",
+              "log(\"setTimeout\")"
+            ],
+            [
+              "Microtask queue",
+              "log(\"promise 2\")"
+            ]
+          ],
+          "output": [
+            "start",
+            "end",
+            "promise 1"
+          ]
+        },
+        {
+          "line": 7,
+          "text": "The microtask queue isn't empty yet, so \"promise 2\" runs next — still ahead of the timer.",
+          "state": [
+            [
+              "Call stack",
+              "microtask"
+            ],
+            [
+              "Task queue",
+              "log(\"setTimeout\")"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "start",
+            "end",
+            "promise 1",
+            "promise 2"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "All microtasks are done. Now the event loop takes the next **task**: the timer callback prints \"setTimeout\".",
+          "state": [
+            [
+              "Call stack",
+              "timer callback"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "start",
+            "end",
+            "promise 1",
+            "promise 2",
+            "setTimeout"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "The guest list goes first",
@@ -584,6 +911,191 @@
       }
     ],
     "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",
+    "walkthrough": {
+      "steps": [
+        {
+          "line": 1,
+          "text": "Step 1 of the rule: run the synchronous code. \"A\" prints.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "A"
+          ]
+        },
+        {
+          "line": 3,
+          "text": "The whole timer callback (lines 3–6) goes into the **task queue**. None of its code runs yet.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "timer callback (B…)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "A"
+          ]
+        },
+        {
+          "line": 8,
+          "text": "The promise is already resolved, so its `.then` callback goes into the **microtask queue**.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "timer callback (B…)"
+            ],
+            [
+              "Microtask queue",
+              "log(\"D\")"
+            ]
+          ],
+          "output": [
+            "A"
+          ]
+        },
+        {
+          "line": 10,
+          "text": "Still synchronous: \"E\" prints. The script is now finished.",
+          "state": [
+            [
+              "Call stack",
+              "main script"
+            ],
+            [
+              "Task queue",
+              "timer callback (B…)"
+            ],
+            [
+              "Microtask queue",
+              "log(\"D\")"
+            ]
+          ],
+          "output": [
+            "A",
+            "E"
+          ]
+        },
+        {
+          "line": 8,
+          "text": "Step 2: drain the microtasks. \"D\" prints — before the timer, even though the timer was queued first.",
+          "state": [
+            [
+              "Call stack",
+              "microtask"
+            ],
+            [
+              "Task queue",
+              "timer callback (B…)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "A",
+            "E",
+            "D"
+          ]
+        },
+        {
+          "line": 4,
+          "text": "Step 3: take the next task. The timer callback starts and prints \"B\".",
+          "state": [
+            [
+              "Call stack",
+              "timer callback"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "A",
+            "E",
+            "D",
+            "B"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Still inside that task, a new promise's `.then` is queued as a **microtask**. It can't run until the task finishes.",
+          "state": [
+            [
+              "Call stack",
+              "timer callback"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "log(\"C\")"
+            ]
+          ],
+          "output": [
+            "A",
+            "E",
+            "D",
+            "B"
+          ]
+        },
+        {
+          "line": 5,
+          "text": "Step 4, repeat: the task is done, so the microtasks are drained again before anything else — \"C\" prints. That's A → E → D → B → C.",
+          "state": [
+            [
+              "Call stack",
+              "microtask"
+            ],
+            [
+              "Task queue",
+              "(empty)"
+            ],
+            [
+              "Microtask queue",
+              "(empty)"
+            ]
+          ],
+          "output": [
+            "A",
+            "E",
+            "D",
+            "B",
+            "C"
+          ]
+        }
+      ]
+    },
     "examples": [
       {
         "title": "A teacher's afternoon",

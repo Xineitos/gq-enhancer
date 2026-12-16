@@ -438,9 +438,10 @@ export default function LessonRenderer({ lesson }: { lesson: Lesson }) {
 }
 
 /** The lesson as separate steps (heading + rendered body) for the one-section-at-a-time view. */
-export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading: string; body: ReactNode }[] {
+export function lessonSteps(lesson: Lesson, extras?: ConceptExtra[]): { heading: string; body: ReactNode; code?: string }[] {
   return lesson.sections.map((section, i) => ({
     heading: section.heading,
+    code: section.code,
     // Explanation, then the code underneath, both full width. Context terms are underlined in the text.
     body: (
       <div className="text-[15px] space-y-6">

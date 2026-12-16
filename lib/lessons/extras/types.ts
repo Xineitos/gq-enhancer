@@ -15,6 +15,18 @@ export interface ConceptExtra {
     why: string;
   }[];
   watchOut?: string;
+  /** "Walk me through it": the concept's code block, one step at a time. Each step highlights a line
+   *  (1-based, in the section's own `code`), says in plain words what happens, and shows the state at
+   *  that moment (`state`: label/value pairs such as ["Call stack", "a → b"]) and the output so far. */
+  walkthrough?: {
+    steps: {
+      line: number;
+      text: string;
+      state?: [string, string][];
+      /** Everything printed so far (cumulative). */
+      output?: string[];
+    }[];
+  };
   /** "Real-life examples": 2–3 everyday situations where this concept is the natural tool, each a short
    *  story (where you are, what you need), a small runnable snippet, and one line on why the concept
    *  helps there. Same formatting as `explain` (paragraphs, lists, `code`, **bold**). */
