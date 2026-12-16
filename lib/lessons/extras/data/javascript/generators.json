@@ -101,6 +101,44 @@
         "why": "Generators follow the iterable protocol, so `for...of` and spread work. They aren't arrays, so `length`, indexing and `map` don't."
       }
     ],
+    "challenges": [
+      {
+        "title": "Missing star",
+        "task": "Make `counter` a generator and print `1`, then `2`.",
+        "code": "function counter() {\n  yield 1;\n  yield 2;\n}\nconst gen = counter();\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);",
+        "expected": [
+          "1",
+          "2"
+        ],
+        "hint": "`yield` only works in one kind of function. How is that kind declared?",
+        "solution": "function* counter() {\n  yield 1;\n  yield 2;\n}\nconst gen = counter();\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);",
+        "explain": "Generators are declared with `function*`. In a normal function `yield` isn't allowed, so the code is a `SyntaxError` and nothing runs."
+      },
+      {
+        "title": "One generator, many calls",
+        "task": "Print `1`, then `2`, from the same counter.",
+        "code": "function* counter() {\n  yield 1;\n  yield 2;\n}\nconsole.log(counter().next().value);\nconsole.log(counter().next().value);",
+        "expected": [
+          "1",
+          "2"
+        ],
+        "hint": "Every `counter()` call makes a brand-new generator that starts at the top.",
+        "solution": "function* counter() {\n  yield 1;\n  yield 2;\n}\nconst gen = counter();\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);",
+        "explain": "Calling `counter()` returns a fresh generator object each time. To carry on where you paused, keep one generator and call `.next()` on it."
+      },
+      {
+        "title": "Done comes late",
+        "task": "Print every colour: `red`, then `green`.",
+        "code": "function* colors() { yield \"red\"; yield \"green\"; }\nconst gen = colors();\nlet step = gen.next();\nwhile (!step.done) {\n  step = gen.next();\n  console.log(step.value);\n}",
+        "expected": [
+          "red",
+          "green"
+        ],
+        "hint": "Look at the order inside the loop. Which value gets skipped, and what gets printed after `green`?",
+        "solution": "function* colors() { yield \"red\"; yield \"green\"; }\nconst gen = colors();\nlet step = gen.next();\nwhile (!step.done) {\n  console.log(step.value);\n  step = gen.next();\n}",
+        "explain": "Each step is `{ value, done }`. `\"green\"` still comes with `done: false`; only the call after it gives `done: true` and `value: undefined`. Print each value before asking for the next."
+      }
+    ],
     "watchOut": "The last `yield` still reports `done: false` — `done` only turns `true` on the call after it.",
     "context": [
       {
@@ -181,6 +219,42 @@
         ],
         "correct": 1,
         "why": "The generator sends values out with `yield`, and the caller sends values back in through `.next(value)`."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "The first next is wasted",
+        "task": "Print `Hello, Jason!`.",
+        "code": "function* greeter() {\n  const name = yield;\n  console.log(`Hello, ${name}!`);\n}\nconst gen = greeter();\ngen.next(\"Jason\");\ngen.next();",
+        "expected": [
+          "Hello, Jason!"
+        ],
+        "hint": "The first `.next()` only runs the generator up to the `yield`. Which call's value becomes `name`?",
+        "solution": "function* greeter() {\n  const name = yield;\n  console.log(`Hello, ${name}!`);\n}\nconst gen = greeter();\ngen.next();\ngen.next(\"Jason\");",
+        "explain": "A value passed to the first `.next()` is thrown away because no `yield` is waiting yet. The second call's value becomes the result of `yield`."
+      },
+      {
+        "title": "Use what you're sent",
+        "task": "Send `5` and then `10` into the running total. Print `15`.",
+        "code": "function* runningTotal(total = 0) {\n  while (true) {\n    const n = yield total;\n    total += 1;\n  }\n}\nconst t = runningTotal();\nt.next();\nt.next(5);\nconsole.log(t.next(10).value);",
+        "expected": [
+          "15"
+        ],
+        "hint": "`n` receives each value passed to `.next()`. Is it being used?",
+        "solution": "function* runningTotal(total = 0) {\n  while (true) {\n    const n = yield total;\n    total += n;\n  }\n}\nconst t = runningTotal();\nt.next();\nt.next(5);\nconsole.log(t.next(10).value);",
+        "explain": "The value passed to `.next(value)` comes back as the result of `yield`. The generator stored it in `n` but then ignored it."
+      },
+      {
+        "title": "Answer the question",
+        "task": "Print the question `2 + 2?`, then answer it so the quiz prints `Correct!`.",
+        "code": "function* quiz() {\n  const answer = yield \"2 + 2?\";\n  yield answer === 4 ? \"Correct!\" : \"Try again\";\n}\nconst q = quiz();\nconsole.log(q.next().value);\nconsole.log(q.next().value);",
+        "expected": [
+          "2 + 2?",
+          "Correct!"
+        ],
+        "hint": "The generator is waiting for an answer. How do you send one in?",
+        "solution": "function* quiz() {\n  const answer = yield \"2 + 2?\";\n  yield answer === 4 ? \"Correct!\" : \"Try again\";\n}\nconst q = quiz();\nconsole.log(q.next().value);\nconsole.log(q.next(4).value);",
+        "explain": "Communication goes both ways: `yield` sends the question out, and `.next(4)` sends the answer back in. With no argument, `answer` was `undefined`."
       }
     ],
     "watchOut": "A value passed to the very first `.next()` is thrown away — no `yield` is waiting to receive it yet.",
@@ -265,6 +339,45 @@
         "why": "Without a `break`, `for...of` on an infinite generator never ends."
       }
     ],
+    "challenges": [
+      {
+        "title": "Keep producing",
+        "task": "Make `ids` an endless ID maker. Print `1`, `2`, `3`.",
+        "code": "function* ids() {\n  let id = 1;\n  yield id++;\n}\nconst gen = ids();\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);",
+        "expected": [
+          "1",
+          "2",
+          "3"
+        ],
+        "hint": "This generator yields once and then finishes. What keeps it going forever, safely?",
+        "solution": "function* ids() {\n  let id = 1;\n  while (true) yield id++;\n}\nconst gen = ids();\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);\nconsole.log(gen.next().value);",
+        "explain": "`while (true)` is safe in a generator because it pauses at every `yield`. Values are made only when `.next()` asks for them."
+      },
+      {
+        "title": "Break at the right time",
+        "task": "Take exactly the first three natural numbers: `[ 1, 2, 3 ]`.",
+        "code": "function* naturals() { let n = 1; while (true) yield n++; }\nfunction take(gen, count) {\n  const out = [];\n  for (const n of gen) {\n    out.push(n);\n    if (out.length > count) break;\n  }\n  return out;\n}\nconsole.log(take(naturals(), 3));",
+        "expected": [
+          "[ 1, 2, 3 ]"
+        ],
+        "hint": "Count how many numbers are in `out` when the `break` fires.",
+        "solution": "function* naturals() { let n = 1; while (true) yield n++; }\nfunction take(gen, count) {\n  const out = [];\n  for (const n of gen) {\n    out.push(n);\n    if (out.length >= count) break;\n  }\n  return out;\n}\nconsole.log(take(naturals(), 3));",
+        "explain": "`for...of` on an infinite generator only stops at a `break`. Here it broke one value too late; `>=` stops as soon as you have enough."
+      },
+      {
+        "title": "Share the sequence",
+        "task": "Give each user the next ID: `Ana 1`, `Ben 2`, `Cy 3`.",
+        "code": "function* idMaker() { let id = 1; while (true) yield id++; }\nfor (const name of [\"Ana\", \"Ben\", \"Cy\"]) {\n  const ids = idMaker();\n  console.log(name, ids.next().value);\n}",
+        "expected": [
+          "Ana 1",
+          "Ben 2",
+          "Cy 3"
+        ],
+        "hint": "A new generator starts again at 1. How many generators should there be?",
+        "solution": "function* idMaker() { let id = 1; while (true) yield id++; }\nconst ids = idMaker();\nfor (const name of [\"Ana\", \"Ben\", \"Cy\"]) {\n  console.log(name, ids.next().value);\n}",
+        "explain": "A generator remembers where it paused. Making a new one in each loop round threw that away, so every user got `1`."
+      }
+    ],
     "watchOut": "Never spread or `for...of` an infinite generator without a `break` — it tries to collect values forever and hangs the program.",
     "context": [
       {
@@ -345,6 +458,44 @@
         ],
         "correct": 3,
         "why": "Spread only finishes on generators that end. On an infinite one it never finishes."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Delegate with yield*",
+        "task": "Combine both ranges into `[ 1, 2, 5, 6 ]`.",
+        "code": "function* range(start, end) {\n  for (let i = start; i <= end; i++) yield i;\n}\nfunction* combined() {\n  yield range(1, 2);\n  yield range(5, 6);\n}\nconsole.log([...combined()]);",
+        "expected": [
+          "[ 1, 2, 5, 6 ]"
+        ],
+        "hint": "`yield range(1, 2)` hands out the generator object itself. Which form passes along each of its values?",
+        "solution": "function* range(start, end) {\n  for (let i = start; i <= end; i++) yield i;\n}\nfunction* combined() {\n  yield* range(1, 2);\n  yield* range(5, 6);\n}\nconsole.log([...combined()]);",
+        "explain": "Plain `yield` sends out one value: here, a whole generator. `yield*` delegates, yielding every value of the inner iterable in turn."
+      },
+      {
+        "title": "Loop over a generator",
+        "task": "Count down and print `3`, `2`, `1`.",
+        "code": "function* countdown(n) {\n  while (n > 0) yield n--;\n}\nfor (const n of countdown) {\n  console.log(n);\n}",
+        "expected": [
+          "3",
+          "2",
+          "1"
+        ],
+        "hint": "`for...of` needs an iterable. Is `countdown` a generator object yet?",
+        "solution": "function* countdown(n) {\n  while (n > 0) yield n--;\n}\nfor (const n of countdown(3)) {\n  console.log(n);\n}",
+        "explain": "The generator *function* isn't iterable; the object it returns is. Call `countdown(3)` to get something `for...of` can loop over."
+      },
+      {
+        "title": "Used up",
+        "task": "Print `[ 1, 2, 3 ]` twice.",
+        "code": "function* range(start, end) {\n  for (let i = start; i <= end; i++) yield i;\n}\nconst nums = range(1, 3);\nconsole.log([...nums]);\nconsole.log([...nums]);",
+        "expected": [
+          "[ 1, 2, 3 ]",
+          "[ 1, 2, 3 ]"
+        ],
+        "hint": "After the first spread, the generator has reached its end. Can it start again?",
+        "solution": "function* range(start, end) {\n  for (let i = start; i <= end; i++) yield i;\n}\nconsole.log([...range(1, 3)]);\nconsole.log([...range(1, 3)]);",
+        "explain": "A generator object runs only once. Once spread, it's `done`, so the second spread got `[]`. Call `range()` again for a fresh one."
       }
     ],
     "watchOut": "Spread and `for...of` only work on generators that end — on an infinite one they never finish.",
@@ -432,6 +583,43 @@
         ],
         "correct": 1,
         "why": "Each `.next()` is like pressing play: it runs to the next pause point (`yield`) and stops."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Press play",
+        "task": "Print `Connecting...`, then `Ready`.",
+        "code": "function* setup() {\n  console.log(\"Connecting...\");\n  yield;\n}\nsetup();\nconsole.log(\"Ready\");",
+        "expected": [
+          "Connecting...",
+          "Ready"
+        ],
+        "hint": "Calling a generator function runs none of its body. What starts it?",
+        "solution": "function* setup() {\n  console.log(\"Connecting...\");\n  yield;\n}\nsetup().next();\nconsole.log(\"Ready\");",
+        "explain": "`setup()` only returns a generator paused at the very start. The body runs when you call `.next()`."
+      },
+      {
+        "title": "Finish the last step",
+        "task": "Run every step: print `Step 1`, then `Step 2`.",
+        "code": "function* steps() {\n  console.log(\"Step 1\");\n  yield;\n  console.log(\"Step 2\");\n}\nconst s = steps();\ns.next();",
+        "expected": [
+          "Step 1",
+          "Step 2"
+        ],
+        "hint": "Each `.next()` runs only up to the next `yield`. Where is the generator paused now?",
+        "solution": "function* steps() {\n  console.log(\"Step 1\");\n  yield;\n  console.log(\"Step 2\");\n}\nconst s = steps();\ns.next();\ns.next();",
+        "explain": "The first `.next()` stopped at the `yield`. Code after it only runs when `.next()` is called again."
+      },
+      {
+        "title": "The check runs late",
+        "task": "A negative count is bad input. Keep the check inside the generator, and print `Bad input: n must be positive`.",
+        "code": "function* countTo(n) {\n  if (n < 0) throw new Error(\"n must be positive\");\n  for (let i = 1; i <= n; i++) yield i;\n}\ntry {\n  const c = countTo(-1);\n  console.log(\"Counting...\");\n} catch (e) { console.log(\"Bad input:\", e.message); }",
+        "expected": [
+          "Bad input: n must be positive"
+        ],
+        "hint": "Creating the generator doesn't run the check. Start the generator inside the `try`.",
+        "solution": "function* countTo(n) {\n  if (n < 0) throw new Error(\"n must be positive\");\n  for (let i = 1; i <= n; i++) yield i;\n}\ntry {\n  const c = countTo(-1);\n  c.next();\n  console.log(\"Counting...\");\n} catch (e) { console.log(\"Bad input:\", e.message); }",
+        "explain": "Calling `countTo(-1)` runs none of the body, not even the check. The error is only thrown on the first `.next()`."
       }
     ],
     "watchOut": "Calling `example()` alone does nothing visible — you must call `.next()` (or loop over it) to run the body.",

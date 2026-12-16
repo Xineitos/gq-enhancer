@@ -100,6 +100,42 @@
         "why": "Setting `obj` to `null` removes that reference. The object itself is only cleaned up later, if nothing else points to it."
       }
     ],
+    "challenges": [
+      {
+        "title": "Attach, don't modify",
+        "task": "Attach `\"some metadata\"` to `user` **without changing the object itself** — store it in the `meta` WeakMap. Print `{ name: \"Jason\" }`, then `some metadata`.",
+        "code": "const meta = new WeakMap();\nconst user = { name: \"Jason\" };\nuser.meta = \"some metadata\";\nconsole.log(user);\nconsole.log(user.meta);",
+        "expected": [
+          "{ name: \"Jason\" }",
+          "some metadata"
+        ],
+        "hint": "The data is being written onto the object. Use the object as a *key* in `meta` instead.",
+        "solution": "const meta = new WeakMap();\nconst user = { name: \"Jason\" };\nmeta.set(user, \"some metadata\");\nconsole.log(user);\nconsole.log(meta.get(user));",
+        "explain": "A `WeakMap` lets you attach data to an object from the outside, keyed by the object. The object stays clean, and the entry can go away with it."
+      },
+      {
+        "title": "Read it before letting go",
+        "task": "Print the metadata (`some metadata`) and then drop your reference to `obj` so it can be cleaned up.",
+        "code": "let obj = { name: \"Jason\" };\nconst weak = new WeakMap();\nweak.set(obj, \"some metadata\");\nobj = null;\nconsole.log(weak.get(obj));",
+        "expected": [
+          "some metadata"
+        ],
+        "hint": "After `obj = null`, what key are you actually passing to `get`?",
+        "solution": "let obj = { name: \"Jason\" };\nconst weak = new WeakMap();\nweak.set(obj, \"some metadata\");\nconsole.log(weak.get(obj));\nobj = null;",
+        "explain": "You can only look up an entry with the object itself. Once your last reference is gone, nobody can reach the entry — which is exactly why it's allowed to be collected."
+      },
+      {
+        "title": "The same object, not a copy",
+        "task": "Store a label for `obj` and read it back. Print `tagged`.",
+        "code": "const obj = { name: \"Jason\" };\nconst labels = new WeakMap();\nlabels.set({ ...obj }, \"tagged\");\nconsole.log(labels.get(obj));",
+        "expected": [
+          "tagged"
+        ],
+        "hint": "`{ ...obj }` looks the same but is a brand-new object. Weak collections match keys by identity.",
+        "solution": "const obj = { name: \"Jason\" };\nconst labels = new WeakMap();\nlabels.set(obj, \"tagged\");\nconsole.log(labels.get(obj));",
+        "explain": "Entries are tied to one specific object. The copy is a different object (and with nothing else pointing at it, it's immediately collectable), so `obj` finds nothing."
+      }
+    ],
     "watchOut": "\"Eligible for collection\" doesn't mean \"collected now\" — you can't control or predict when it happens.",
     "context": [
       {
@@ -185,6 +221,42 @@
         ],
         "correct": 1,
         "why": "Garbage collection timing is unpredictable, so any size or list of keys could be wrong a moment later."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Keys must be objects",
+        "task": "Store Ana's score in the WeakMap, keyed by her user object. Print `10`.",
+        "code": "const scores = new WeakMap();\nconst ana = { name: \"Ana\" };\nscores.set(ana.name, 10);\nconsole.log(scores.get(ana));",
+        "expected": [
+          "10"
+        ],
+        "hint": "`ana.name` is a string. What kind of value does a `WeakMap` accept as a key?",
+        "solution": "const scores = new WeakMap();\nconst ana = { name: \"Ana\" };\nscores.set(ana, 10);\nconsole.log(scores.get(ana));",
+        "explain": "WeakMap keys must be objects — a string can never be \"cleaned up\", so `set` throws a `TypeError`. Use the object itself as the key."
+      },
+      {
+        "title": "No size to check",
+        "task": "Check whether `key1` has an entry. Print `true`.",
+        "code": "const wm = new WeakMap();\nconst key1 = {};\nwm.set(key1, \"value 1\");\nconsole.log(wm.size > 0);",
+        "expected": [
+          "true"
+        ],
+        "hint": "A `WeakMap` has no `.size` (it's `undefined`). Which of its four methods answers \"is this key in here?\"",
+        "solution": "const wm = new WeakMap();\nconst key1 = {};\nwm.set(key1, \"value 1\");\nconsole.log(wm.has(key1));",
+        "explain": "Because entries can vanish at any moment, a `WeakMap` offers no `size`. You ask about a specific key with `has`."
+      },
+      {
+        "title": "Can't loop a WeakMap",
+        "task": "Print the value stored for each key in `keys`: `first`, then `second`. Keep using a `WeakMap`.",
+        "code": "const wm = new WeakMap();\nconst keys = [{}, {}];\nwm.set(keys[0], \"first\");\nwm.set(keys[1], \"second\");\nfor (const [key, value] of wm) console.log(value);",
+        "expected": [
+          "first",
+          "second"
+        ],
+        "hint": "A `WeakMap` isn't iterable. You already have your own list of keys — loop over that and look each one up.",
+        "solution": "const wm = new WeakMap();\nconst keys = [{}, {}];\nwm.set(keys[0], \"first\");\nwm.set(keys[1], \"second\");\nfor (const key of keys) console.log(wm.get(key));",
+        "explain": "WeakMaps can't be looped over (the list of keys could change as objects are collected). If you need to visit entries, keep the keys yourself and use `get`."
       }
     ],
     "watchOut": "`wm.set(1, x)` throws a `TypeError` — keys must be objects, because a number can never be \"cleaned up\".",
@@ -274,6 +346,42 @@
         "why": "A `WeakSet` only has `add`, `has` and `delete`. No `.size` and no looping."
       }
     ],
+    "challenges": [
+      {
+        "title": "Objects only",
+        "task": "Mark `item` as seen, then check it. Print `true`.",
+        "code": "const seen = new WeakSet();\nconst item = { id: 1 };\nseen.add(item.id);\nconsole.log(seen.has(item));",
+        "expected": [
+          "true"
+        ],
+        "hint": "`item.id` is a number. What can a `WeakSet` hold?",
+        "solution": "const seen = new WeakSet();\nconst item = { id: 1 };\nseen.add(item);\nconsole.log(seen.has(item));",
+        "explain": "A `WeakSet` stores objects only — adding a number throws a `TypeError`. Add the object itself."
+      },
+      {
+        "title": "Same object, not same contents",
+        "task": "The **same** item is passed to `process` twice; it should only be processed once. Print `processing 1` a single time.",
+        "code": "const done = new WeakSet();\nfunction process(obj) {\n  if (done.has(obj)) return;\n  console.log(\"processing\", obj.id);\n  done.add(obj);\n}\nprocess({ id: 1 });\nprocess({ id: 1 });",
+        "expected": [
+          "processing 1"
+        ],
+        "hint": "Each `{ id: 1 }` creates a new object. Make one item and pass that same object both times.",
+        "solution": "const done = new WeakSet();\nfunction process(obj) {\n  if (done.has(obj)) return;\n  console.log(\"processing\", obj.id);\n  done.add(obj);\n}\nconst item = { id: 1 };\nprocess(item);\nprocess(item);",
+        "explain": "A `WeakSet` checks identity, not contents. Two objects that look alike are still two different members."
+      },
+      {
+        "title": "Remember to mark it",
+        "task": "The second call with the same item should be skipped. Print `processed`, then `skipped`.",
+        "code": "const done = new WeakSet();\nfunction process(obj) {\n  if (done.has(obj)) return \"skipped\";\n  return \"processed\";\n}\nconst item = { id: 1 };\nconsole.log(process(item));\nconsole.log(process(item));",
+        "expected": [
+          "processed",
+          "skipped"
+        ],
+        "hint": "`done.has` can only find what's been put in. When should the item be added?",
+        "solution": "const done = new WeakSet();\nfunction process(obj) {\n  if (done.has(obj)) return \"skipped\";\n  done.add(obj);\n  return \"processed\";\n}\nconst item = { id: 1 };\nconsole.log(process(item));\nconsole.log(process(item));",
+        "explain": "Used as a \"done\" marker, the `WeakSet` only works if you `add` each object once you've handled it."
+      }
+    ],
     "watchOut": "A `WeakSet` can tell you whether an object is in it, but can never list what's in it.",
     "context": [
       {
@@ -356,6 +464,44 @@
         "why": "`Map` and `Set` hold strong references, so objects inside them stay in memory until you remove them."
       }
     ],
+    "challenges": [
+      {
+        "title": "Private data lives in the map",
+        "task": "`getName` should return the private name. Print `Jason`. Keep the data in `_private`.",
+        "code": "const _private = new WeakMap();\nclass Person {\n  constructor(name) { _private.set(this, { name }); }\n  getName() { return this.name; }\n}\nconst p = new Person(\"Jason\");\nconsole.log(p.getName());",
+        "expected": [
+          "Jason"
+        ],
+        "hint": "The name was never put on the instance — it's stored in `_private`, keyed by the instance.",
+        "solution": "const _private = new WeakMap();\nclass Person {\n  constructor(name) { _private.set(this, { name }); }\n  getName() { return _private.get(this).name; }\n}\nconst p = new Person(\"Jason\");\nconsole.log(p.getName());",
+        "explain": "With the WeakMap pattern, per-instance data lives in the map with `this` as the key, not on the object. Read it back with `_private.get(this)`."
+      },
+      {
+        "title": "Cache the result",
+        "task": "`area` should compute once per shape and reuse the cached result. Print `computing`, `6`, `6`.",
+        "code": "const cache = new WeakMap();\nfunction area(shape) {\n  if (cache.has(shape)) return cache.get(shape);\n  console.log(\"computing\");\n  return shape.w * shape.h;\n}\nconst box = { w: 2, h: 3 };\nconsole.log(area(box));\nconsole.log(area(box));",
+        "expected": [
+          "computing",
+          "6",
+          "6"
+        ],
+        "hint": "The function checks the cache, but nothing ever goes into it.",
+        "solution": "const cache = new WeakMap();\nfunction area(shape) {\n  if (cache.has(shape)) return cache.get(shape);\n  console.log(\"computing\");\n  const result = shape.w * shape.h;\n  cache.set(shape, result);\n  return result;\n}\nconst box = { w: 2, h: 3 };\nconsole.log(area(box));\nconsole.log(area(box));",
+        "explain": "A WeakMap cache ties each result to its object — but only after you `set` it. The entry then lasts exactly as long as the shape does."
+      },
+      {
+        "title": "Mark before you go deeper",
+        "task": "Walk the two-node loop `a → b → a` and print each node once: `a`, `b`.",
+        "code": "const a = { name: \"a\" }, b = { name: \"b\", next: a }; a.next = b;\nconst visited = new WeakSet();\nfunction walk(node) {\n  if (!node || visited.has(node)) return;\n  console.log(node.name);\n  walk(node.next);\n  visited.add(node);\n}\nwalk(a);",
+        "expected": [
+          "a",
+          "b"
+        ],
+        "hint": "The node is only marked after the walk continues — so when the loop comes back round, it hasn't been marked yet.",
+        "solution": "const a = { name: \"a\" }, b = { name: \"b\", next: a }; a.next = b;\nconst visited = new WeakSet();\nfunction walk(node) {\n  if (!node || visited.has(node)) return;\n  visited.add(node);\n  console.log(node.name);\n  walk(node.next);\n}\nwalk(a);",
+        "explain": "For visited-tracking, mark a node as soon as you reach it. Marking it after recursing means a cycle never sees the mark and loops until the stack overflows."
+      }
+    ],
     "context": [
       {
         "term": "Per-instance data",
@@ -435,6 +581,41 @@
         ],
         "correct": 3,
         "why": "`WeakMap` lets you attach data to objects while still letting them be cleaned up. It can't count or loop."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Map entries stay",
+        "task": "Button `a` is removed from the page. Clean up properly so the `Map` only holds button `b`. Print `1`.",
+        "code": "const cache = new Map();\nlet a = { id: \"a\" }, b = { id: \"b\" };\ncache.set(a, { clicks: 0 });\ncache.set(b, { clicks: 0 });\na = null; // button a removed\nconsole.log(cache.size);",
+        "expected": [
+          "1"
+        ],
+        "hint": "Clearing your variable doesn't touch the `Map`. With a regular `Map`, you have to remove the entry yourself.",
+        "solution": "const cache = new Map();\nlet a = { id: \"a\" }, b = { id: \"b\" };\ncache.set(a, { clicks: 0 });\ncache.set(b, { clicks: 0 });\ncache.delete(a);\na = null; // button a removed\nconsole.log(cache.size);",
+        "explain": "A `Map` holds its keys strongly, so the removed button stays in memory until you `delete` it — the leak a `WeakMap` avoids automatically."
+      },
+      {
+        "title": "Too late to delete",
+        "task": "Remove the element's entry from the `Map`, then drop the element. Print `0`.",
+        "code": "const cache = new Map();\nlet el = { id: \"btn\" };\ncache.set(el, { clicks: 0 });\nel = null;\ncache.delete(el);\nconsole.log(cache.size);",
+        "expected": [
+          "0"
+        ],
+        "hint": "By the time you call `delete`, what does `el` hold?",
+        "solution": "const cache = new Map();\nlet el = { id: \"btn\" };\ncache.set(el, { clicks: 0 });\ncache.delete(el);\nel = null;\nconsole.log(cache.size);",
+        "explain": "Once your reference is gone you can't even name the key to delete it — the `Map` is now the only thing keeping the object alive. That's how `Map` caches leak."
+      },
+      {
+        "title": "Objects as keys",
+        "task": "Track clicks per button object. Print `1` (button A's count). Use a `WeakMap` for the counts.",
+        "code": "const btnA = { id: \"a\" };\nconst btnB = { id: \"b\" };\nconst clicks = {};\nclicks[btnA] = 1;\nclicks[btnB] = 5;\nconsole.log(clicks[btnA]);",
+        "expected": [
+          "1"
+        ],
+        "hint": "A plain object turns every key into a string — and every object becomes the same string. Which collection keys by the object itself?",
+        "solution": "const btnA = { id: \"a\" };\nconst btnB = { id: \"b\" };\nconst clicks = new WeakMap();\nclicks.set(btnA, 1);\nclicks.set(btnB, 5);\nconsole.log(clicks.get(btnA));",
+        "explain": "Plain-object keys are strings, so both buttons become `\"[object Object]\"` and overwrite each other. A `WeakMap` keys by object identity — and doesn't keep the buttons alive."
       }
     ],
     "watchOut": "Setting your variable to `null` doesn't free an object a `Map` still holds — the `Map` keeps it alive.",

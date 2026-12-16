@@ -90,6 +90,45 @@
         "why": "A pure reducer just computes the next state. It must not mutate state or cause side effects such as fetching or logging."
       }
     ],
+    "challenges": [
+      {
+        "title": "Same action, same result",
+        "task": "React may call a reducer twice, so the same state and action must give the same result. This should log `true [ { id: 1, text: \"Milk\" } ]`.",
+        "code": "let nextId = 1;\nfunction todosReducer(state, action) {\n  if (action.type === \"added\") return [...state, { id: nextId++, text: action.text }];\n  return state;\n}\nconst action = { type: \"added\", text: \"Milk\" };\nconst a = todosReducer([], action), b = todosReducer([], action);\nconsole.log(JSON.stringify(a) === JSON.stringify(b), a);",
+        "expected": [
+          "true [ { id: 1, text: \"Milk\" } ]"
+        ],
+        "hint": "The reducer changes a variable outside itself. Could the action carry the id instead?",
+        "solution": "function todosReducer(state, action) {\n  if (action.type === \"added\") return [...state, { id: action.id, text: action.text }];\n  return state;\n}\nconst action = { type: \"added\", id: 1, text: \"Milk\" };\nconst a = todosReducer([], action), b = todosReducer([], action);\nconsole.log(JSON.stringify(a) === JSON.stringify(b), a);",
+        "explain": "A reducer must be pure: it only calculates the next state from `state` and `action`. Changing outside variables means a second call gives a different answer."
+      },
+      {
+        "lang": "react",
+        "title": "Dispatch an object",
+        "task": "The effect should increment the counter: log `Count: 0`, then `Count: 1`. Keep the reducer as it is.",
+        "code": "function reducer(state, action) {\n  if (action.type === \"increment\") return { count: state.count + 1 };\n  throw new Error(\"Unknown action: \" + action.type);\n}\nfunction Counter() {\n  const [state, dispatch] = useReducer(reducer, { count: 0 });\n  console.log(\"Count:\", state.count);\n  useEffect(() => { dispatch(\"increment\"); }, []);\n}",
+        "expected": [
+          "Count: 0",
+          "Count: 1"
+        ],
+        "hint": "The reducer reads `action.type`. What does `dispatch` need to be given?",
+        "solution": "function reducer(state, action) {\n  if (action.type === \"increment\") return { count: state.count + 1 };\n  throw new Error(\"Unknown action: \" + action.type);\n}\nfunction Counter() {\n  const [state, dispatch] = useReducer(reducer, { count: 0 });\n  console.log(\"Count:\", state.count);\n  useEffect(() => { dispatch({ type: \"increment\" }); }, []);\n}",
+        "explain": "An action is a plain object describing what happened, with a `type` (and maybe a `payload`). `dispatch` passes it to the reducer as `action`."
+      },
+      {
+        "lang": "react",
+        "title": "State first, then dispatch",
+        "task": "Log `Count: 0`, then `Count: 1` after the effect dispatches `increment`.",
+        "code": "function reducer(state, action) {\n  return action.type === \"increment\" ? { count: state.count + 1 } : state;\n}\nfunction Counter() {\n  const [dispatch, state] = useReducer(reducer, { count: 0 });\n  console.log(\"Count:\", state.count);\n  useEffect(() => { dispatch({ type: \"increment\" }); }, []);\n}",
+        "expected": [
+          "Count: 0",
+          "Count: 1"
+        ],
+        "hint": "Check the order of the two things `useReducer` returns.",
+        "solution": "function reducer(state, action) {\n  return action.type === \"increment\" ? { count: state.count + 1 } : state;\n}\nfunction Counter() {\n  const [state, dispatch] = useReducer(reducer, { count: 0 });\n  console.log(\"Count:\", state.count);\n  useEffect(() => { dispatch({ type: \"increment\" }); }, []);\n}",
+        "explain": "`useReducer(reducer, initialState)` returns `[state, dispatch]`, in that order, just like `useState` returns `[value, setter]`."
+      }
+    ],
     "watchOut": "Calling `fetch` or changing outside variables inside a reducer. React may call it twice, so that work can happen twice.",
     "context": [
       {
@@ -178,6 +217,42 @@
         "why": "Both hold state and cause a re-render when it changes. Only `useReducer` uses actions and a reducer function."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "dispatch is stable",
+        "task": "This effect hands the add action to a toolbar and should run only once: log `Passing add to the toolbar` once, even though the cart re-renders.",
+        "code": "function Cart() {\n  const [count, dispatch] = useReducer((n, action) => n + action.amount, 0);\n  const add = (amount) => dispatch({ amount });\n  useEffect(() => { console.log(\"Passing add to the toolbar\"); }, [add]);\n  useEffect(() => { dispatch({ amount: 1 }); }, []);\n}",
+        "expected": [
+          "Passing add to the toolbar"
+        ],
+        "hint": "`add` is a new function on every render. Is there a function from `useReducer` that never changes?",
+        "solution": "function Cart() {\n  const [count, dispatch] = useReducer((n, action) => n + action.amount, 0);\n  useEffect(() => { console.log(\"Passing add to the toolbar\"); }, [dispatch]);\n  useEffect(() => { dispatch({ amount: 1 }); }, []);\n}",
+        "explain": "`dispatch` is the same function on every render, so it's safe in dependency arrays and never makes an effect re-run on its own. A wrapper made during render is new each time."
+      },
+      {
+        "title": "Change them together",
+        "task": "After `loaded`, the state should be done loading: log `{ loading: false, error: null, data: [ 1, 2 ] }`.",
+        "code": "function fetchReducer(state, action) {\n  switch (action.type) {\n    case \"started\": return { loading: true, error: null, data: null };\n    case \"loaded\": return { ...state, data: action.data };\n    default: return state;\n  }\n}\nlet state = fetchReducer({}, { type: \"started\" });\nstate = fetchReducer(state, { type: \"loaded\", data: [1, 2] });\nconsole.log(state);",
+        "expected": [
+          "{ loading: false, error: null, data: [ 1, 2 ] }"
+        ],
+        "hint": "Data arrived, but the state still says it's loading. Which other field should `loaded` change?",
+        "solution": "function fetchReducer(state, action) {\n  switch (action.type) {\n    case \"started\": return { loading: true, error: null, data: null };\n    case \"loaded\": return { ...state, loading: false, data: action.data };\n    default: return state;\n  }\n}\nlet state = fetchReducer({}, { type: \"started\" });\nstate = fetchReducer(state, { type: \"loaded\", data: [1, 2] });\nconsole.log(state);",
+        "explain": "`useReducer` shines when several values change together: one action updates all of them in one place, so impossible combinations like \"loading with data\" can't appear."
+      },
+      {
+        "title": "Toggle from the last state",
+        "task": "Toggling twice should bring it back: log `{ on: false }`. Test the reducer directly, no rendering needed.",
+        "code": "function reducer(state, action) {\n  switch (action.type) {\n    case \"toggled\": return { on: true };\n    default: return state;\n  }\n}\nlet state = { on: false };\nstate = reducer(state, { type: \"toggled\" });\nstate = reducer(state, { type: \"toggled\" });\nconsole.log(state);",
+        "expected": [
+          "{ on: false }"
+        ],
+        "hint": "The next value should depend on the previous one. What does the reducer receive as its first argument?",
+        "solution": "function reducer(state, action) {\n  switch (action.type) {\n    case \"toggled\": return { on: !state.on };\n    default: return state;\n  }\n}\nlet state = { on: false };\nstate = reducer(state, { type: \"toggled\" });\nstate = reducer(state, { type: \"toggled\" });\nconsole.log(state);",
+        "explain": "A reducer gets the previous state, so the next state can be worked out from it. And because it's just a function, you can unit test it without rendering anything."
+      }
+    ],
     "context": [
       {
         "term": "Unit test",
@@ -261,6 +336,43 @@
         ],
         "correct": 3,
         "why": "Event names let the reducer decide how state changes, so one event like `\"order_placed\"` can update several fields at once."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Read the payload",
+        "task": "Removing the book should leave only the pen: log `[ { id: 8, name: \"Pen\" } ]`. Keep the action as it is.",
+        "code": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"item_removed\": return { ...state, items: state.items.filter(i => i.id !== action.id) };\n    default: return state;\n  }\n}\nconst state = { items: [{ id: 7, name: \"Book\" }, { id: 8, name: \"Pen\" }] };\nconsole.log(cartReducer(state, { type: \"item_removed\", payload: { id: 7 } }).items);",
+        "expected": [
+          "[ { id: 8, name: \"Pen\" } ]"
+        ],
+        "hint": "Look at where the id actually is in the action object.",
+        "solution": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"item_removed\": return { ...state, items: state.items.filter(i => i.id !== action.payload.id) };\n    default: return state;\n  }\n}\nconst state = { items: [{ id: 7, name: \"Book\" }, { id: 8, name: \"Pen\" }] };\nconsole.log(cartReducer(state, { type: \"item_removed\", payload: { id: 7 } }).items);",
+        "explain": "The data an action carries lives in its `payload`, so the reducer reads `action.payload.id`. `action.id` is `undefined`, so nothing matched and nothing was removed."
+      },
+      {
+        "lang": "react",
+        "title": "Two adds, both kept",
+        "task": "Both items should be added: log `[ \"Book\" ]`, then `[ \"Book\", \"Pen\", \"Mug\" ]`. Switch to `useReducer` with an `item_added` action.",
+        "code": "function Cart() {\n  const [items, setItems] = useState([\"Book\"]);\n  console.log(items);\n  useEffect(() => {\n    setItems([...items, \"Pen\"]);\n    setItems([...items, \"Mug\"]);\n  }, []);\n}",
+        "expected": [
+          "[ \"Book\" ]",
+          "[ \"Book\", \"Pen\", \"Mug\" ]"
+        ],
+        "hint": "Both calls copy the same old `items`, so the second overwrites the first. A reducer always gets the latest state.",
+        "solution": "function cartReducer(items, action) {\n  return action.type === \"item_added\" ? [...items, action.payload] : items;\n}\nfunction Cart() {\n  const [items, dispatch] = useReducer(cartReducer, [\"Book\"]);\n  console.log(items);\n  useEffect(() => {\n    dispatch({ type: \"item_added\", payload: \"Pen\" });\n    dispatch({ type: \"item_added\", payload: \"Mug\" });\n  }, []);\n}",
+        "explain": "Each dispatched action goes through the reducer with the latest state, so several dispatches in one handler build on each other instead of using a stale copy."
+      },
+      {
+        "title": "Match the action name",
+        "task": "Adding a book should log `[ \"Book\" ]`. Keep the reducer as it is.",
+        "code": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"item_added\": return { ...state, items: [...state.items, action.payload] };\n    default: return state;\n  }\n}\nconst next = cartReducer({ items: [] }, { type: \"itemAdded\", payload: \"Book\" });\nconsole.log(next.items);",
+        "expected": [
+          "[ \"Book\" ]"
+        ],
+        "hint": "Nothing crashed, but nothing changed either. Compare the action's `type` with the `case` exactly.",
+        "solution": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"item_added\": return { ...state, items: [...state.items, action.payload] };\n    default: return state;\n  }\n}\nconst next = cartReducer({ items: [] }, { type: \"item_added\", payload: \"Book\" });\nconsole.log(next.items);",
+        "explain": "The action `type` must match a `case` exactly. An unknown type falls to `default: return state`, so a typo fails silently."
       }
     ],
     "context": [
@@ -353,6 +465,44 @@
         "why": "Spread each level you change: a new state object and a new `user` object. Mutating `state.user` changes the old object, and returning only `user` loses `name` and `theme`."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Don't push and return",
+        "task": "Adding a book should update the screen: log `Items: 0`, then `Items: 1`.",
+        "code": "function reducer(state, action) {\n  if (action.type === \"item_added\") { state.items.push(action.payload); return state; }\n  return state;\n}\nfunction Cart() {\n  const [state, dispatch] = useReducer(reducer, { items: [] });\n  useEffect(() => { console.log(\"Items:\", state.items.length); });\n  useEffect(() => { dispatch({ type: \"item_added\", payload: \"Book\" }); }, []);\n}",
+        "expected": [
+          "Items: 0",
+          "Items: 1"
+        ],
+        "hint": "React compares the old and new state objects. After `push`, is it a different object?",
+        "solution": "function reducer(state, action) {\n  if (action.type === \"item_added\") return { ...state, items: [...state.items, action.payload] };\n  return state;\n}\nfunction Cart() {\n  const [state, dispatch] = useReducer(reducer, { items: [] });\n  useEffect(() => { console.log(\"Items:\", state.items.length); });\n  useEffect(() => { dispatch({ type: \"item_added\", payload: \"Book\" }); }, []);\n}",
+        "explain": "`push` then `return state` hands back the same object, so React sees no change and skips the update. Return new objects and arrays for what changed."
+      },
+      {
+        "title": "Copy every level",
+        "task": "Renaming must leave the old state untouched (for undo): log `Ana Bea`.",
+        "code": "function reducer(state, action) {\n  if (action.type === \"renamed\") {\n    state.user.name = action.name;\n    return { ...state };\n  }\n  return state;\n}\nconst before = { user: { name: \"Ana\" }, theme: \"dark\" };\nconst after = reducer(before, { type: \"renamed\", name: \"Bea\" });\nconsole.log(before.user.name, after.user.name);",
+        "expected": [
+          "Ana Bea"
+        ],
+        "hint": "`{ ...state }` copies only the top level. `user` is still the same object in both.",
+        "solution": "function reducer(state, action) {\n  if (action.type === \"renamed\") {\n    return { ...state, user: { ...state.user, name: action.name } };\n  }\n  return state;\n}\nconst before = { user: { name: \"Ana\" }, theme: \"dark\" };\nconst after = reducer(before, { type: \"renamed\", name: \"Bea\" });\nconsole.log(before.user.name, after.user.name);",
+        "explain": "Spread each level you change: a new outer object and a new `user` object. Spreading only the top still shares (and mutates) the nested one."
+      },
+      {
+        "lang": "react",
+        "title": "Nothing changed? Same state",
+        "task": "Setting the filter to the value it already has shouldn't cause an update: log `Showing all` only once.",
+        "code": "function reducer(state, action) {\n  if (action.type === \"filter_set\") return { ...state, filter: action.filter };\n  return state;\n}\nfunction List() {\n  const [state, dispatch] = useReducer(reducer, { filter: \"all\" });\n  useEffect(() => { console.log(\"Showing\", state.filter); });\n  useEffect(() => { dispatch({ type: \"filter_set\", filter: \"all\" }); }, []);\n}",
+        "expected": [
+          "Showing all"
+        ],
+        "hint": "The reducer always builds a new object, even when the filter is already `\"all\"`. When should it return `state` itself?",
+        "solution": "function reducer(state, action) {\n  if (action.type === \"filter_set\") return action.filter === state.filter ? state : { ...state, filter: action.filter };\n  return state;\n}\nfunction List() {\n  const [state, dispatch] = useReducer(reducer, { filter: \"all\" });\n  useEffect(() => { console.log(\"Showing\", state.filter); });\n  useEffect(() => { dispatch({ type: \"filter_set\", filter: \"all\" }); }, []);\n}",
+        "explain": "Return the same state object when nothing changes and React skips the update. A new object, even with the same contents, counts as a change."
+      }
+    ],
     "context": [
       {
         "term": "Mutating vs copying",
@@ -432,6 +582,47 @@
         ],
         "correct": 2,
         "why": "Reading `localStorage` is work you only want once. Simple values like `0` or `false` are cheap and need no `init` function."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Load it once",
+        "task": "The saved cart should be loaded once: log `Loading saved cart`, `Items: 1`, then `Items: 0`.",
+        "code": "function load(key) { console.log(\"Loading saved \" + key); return { items: [\"Book\"] }; }\nfunction reducer(state, action) { return action.type === \"cleared\" ? { items: [] } : state; }\nfunction Cart() {\n  const [state, dispatch] = useReducer(reducer, load(\"cart\"));\n  useEffect(() => { console.log(\"Items:\", state.items.length); }, [state]);\n  useEffect(() => { dispatch({ type: \"cleared\" }); }, []);\n}",
+        "expected": [
+          "Loading saved cart",
+          "Items: 1",
+          "Items: 0"
+        ],
+        "hint": "`load(\"cart\")` runs on every render. `useReducer` takes a third argument for this.",
+        "solution": "function load(key) { console.log(\"Loading saved \" + key); return { items: [\"Book\"] }; }\nfunction reducer(state, action) { return action.type === \"cleared\" ? { items: [] } : state; }\nfunction Cart() {\n  const [state, dispatch] = useReducer(reducer, \"cart\", load);\n  useEffect(() => { console.log(\"Items:\", state.items.length); }, [state]);\n  useEffect(() => { dispatch({ type: \"cleared\" }); }, []);\n}",
+        "explain": "`useReducer(reducer, arg, init)` calls `init(arg)` once to build the starting state. `useReducer(reducer, load())` calls `load()` on every render and throws the result away."
+      },
+      {
+        "lang": "react",
+        "title": "Provide the dispatch",
+        "task": "`AddButton` reads `dispatch` from context and adds an item: log `Items: 0`, then `Items: 1`.",
+        "code": "const DispatchContext = createContext(null);\nfunction AddButton() {\n  const dispatch = useContext(DispatchContext);\n  useEffect(() => { dispatch({ type: \"item_added\" }); }, []);\n}\nfunction App() {\n  const [count, dispatch] = useReducer((n, a) => (a.type === \"item_added\" ? n + 1 : n), 0);\n  console.log(\"Items:\", count);\n  return <AddButton />;\n}",
+        "expected": [
+          "Items: 0",
+          "Items: 1"
+        ],
+        "hint": "`useContext` gives the default (`null`) unless a Provider above the component supplies a value.",
+        "solution": "const DispatchContext = createContext(null);\nfunction AddButton() {\n  const dispatch = useContext(DispatchContext);\n  useEffect(() => { dispatch({ type: \"item_added\" }); }, []);\n}\nfunction App() {\n  const [count, dispatch] = useReducer((n, a) => (a.type === \"item_added\" ? n + 1 : n), 0);\n  console.log(\"Items:\", count);\n  return <DispatchContext.Provider value={dispatch}><AddButton /></DispatchContext.Provider>;\n}",
+        "explain": "Put `dispatch` in a context Provider so deep components can dispatch without prop drilling. Without the Provider, `useContext` returns the default value."
+      },
+      {
+        "lang": "react",
+        "title": "Read the right context",
+        "task": "`ItemCount` should read the cart state: log `Items: 2`.",
+        "code": "const StateContext = createContext(null), DispatchContext = createContext(null);\nfunction ItemCount() {\n  const state = useContext(DispatchContext);\n  console.log(\"Items:\", state.items.length);\n}\nfunction App() {\n  const [state, dispatch] = useReducer((s) => s, { items: [\"Book\", \"Pen\"] });\n  return <DispatchContext.Provider value={dispatch}><StateContext.Provider value={state}><ItemCount /></StateContext.Provider></DispatchContext.Provider>;\n}",
+        "expected": [
+          "Items: 2"
+        ],
+        "hint": "There are two contexts here. Which one holds the state?",
+        "solution": "const StateContext = createContext(null), DispatchContext = createContext(null);\nfunction ItemCount() {\n  const state = useContext(StateContext);\n  console.log(\"Items:\", state.items.length);\n}\nfunction App() {\n  const [state, dispatch] = useReducer((s) => s, { items: [\"Book\", \"Pen\"] });\n  return <DispatchContext.Provider value={dispatch}><StateContext.Provider value={state}><ItemCount /></StateContext.Provider></DispatchContext.Provider>;\n}",
+        "explain": "With state and dispatch in separate contexts, readers use the state context and components that only act use the dispatch one, so they don't re-render on every state change."
       }
     ],
     "context": [
@@ -523,6 +714,42 @@
         ],
         "correct": 1,
         "why": "Like `useState`, the updated state arrives on the next render. Reading it right after `dispatch` still gives the old snapshot."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "No requests in reducers",
+        "task": "The test calls the reducer twice, like Strict Mode does. It should log `{ saved: true } 0`: no request sent from inside the reducer.",
+        "code": "const sent = [];\nfunction reducer(state, action) {\n  switch (action.type) {\n    case \"saved\": sent.push(\"POST /cart\"); return { ...state, saved: true };\n    default: return state;\n  }\n}\nreducer({}, { type: \"saved\" });\nconsole.log(reducer({}, { type: \"saved\" }), sent.length);",
+        "expected": [
+          "{ saved: true } 0"
+        ],
+        "hint": "A reducer should only calculate the next state. Sending a request is a side effect; it belongs in the event handler.",
+        "solution": "const sent = [];\nfunction reducer(state, action) {\n  switch (action.type) {\n    case \"saved\": return { ...state, saved: true };\n    default: return state;\n  }\n}\nreducer({}, { type: \"saved\" });\nconsole.log(reducer({}, { type: \"saved\" }), sent.length);",
+        "explain": "Side effects in a reducer break purity, and because React may call reducers twice (Strict Mode does on purpose), the request would be sent twice. Do it in the handler instead."
+      },
+      {
+        "title": "Add a default",
+        "task": "An unknown action must leave the state alone: log `{ count: 1 }`.",
+        "code": "function counterReducer(state, action) {\n  switch (action.type) {\n    case \"increment\": return { count: state.count + 1 };\n  }\n}\nlet state = { count: 0 };\nstate = counterReducer(state, { type: \"increment\" });\nstate = counterReducer(state, { type: \"renamed\" });\nconsole.log(state);",
+        "expected": [
+          "{ count: 1 }"
+        ],
+        "hint": "What does a function return when no `return` runs?",
+        "solution": "function counterReducer(state, action) {\n  switch (action.type) {\n    case \"increment\": return { count: state.count + 1 };\n    default: return state;\n  }\n}\nlet state = { count: 0 };\nstate = counterReducer(state, { type: \"increment\" });\nstate = counterReducer(state, { type: \"renamed\" });\nconsole.log(state);",
+        "explain": "Without a `default` case, an unknown action returns `undefined` and wipes out the state. Return `state` (or throw an error) for unknown actions."
+      },
+      {
+        "lang": "react",
+        "title": "New state, next render",
+        "task": "After dispatching `increment`, log `Count: 1`. Keep the dispatch in the effect.",
+        "code": "function Counter() {\n  const [state, dispatch] = useReducer((s, a) => ({ count: s.count + 1 }), { count: 0 });\n  useEffect(() => {\n    dispatch({ type: \"increment\" });\n    console.log(\"Count:\", state.count);\n  }, []);\n}",
+        "expected": [
+          "Count: 1"
+        ],
+        "hint": "`state` in this render is a snapshot. Log it on the render after the dispatch instead.",
+        "solution": "function Counter() {\n  const [state, dispatch] = useReducer((s, a) => ({ count: s.count + 1 }), { count: 0 });\n  useEffect(() => { dispatch({ type: \"increment\" }); }, []);\n  useEffect(() => {\n    if (state.count > 0) console.log(\"Count:\", state.count);\n  }, [state.count]);\n}",
+        "explain": "Just like `useState`, the new state arrives on the next render. Reading `state` right after `dispatch` still gives the old value."
       }
     ],
     "context": [

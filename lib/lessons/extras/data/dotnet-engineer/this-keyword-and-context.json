@@ -100,6 +100,41 @@
         "why": "`bind` beats a method call, so the bound `this` (`a`) wins."
       }
     ],
+    "challenges": [
+      {
+        "title": "Call it on the object",
+        "task": "Print how many items are in the cart using its `count` method.",
+        "code": "\"use strict\";\nconst cart = {\n  items: 3,\n  count() { return this.items; },\n};\nconst count = cart.count;\nconsole.log(count());",
+        "expected": [
+          "3"
+        ],
+        "hint": "`this` is decided by how the function is **called**. What's to the left of the dot in `count()`?",
+        "solution": "\"use strict\";\nconst cart = {\n  items: 3,\n  count() { return this.items; },\n};\nconsole.log(cart.count());",
+        "explain": "Copied into a variable and called as plain `count()`, the method has no object, so `this` is `undefined` in strict mode. Calling `cart.count()` makes `this` the cart."
+      },
+      {
+        "title": "Don't forget new",
+        "task": "Create a user called Ana with the `User` constructor and print the name.",
+        "code": "\"use strict\";\nfunction User(name) {\n  this.name = name;\n}\nconst u = User(\"Ana\");\nconsole.log(u.name);",
+        "expected": [
+          "Ana"
+        ],
+        "hint": "Called plainly, `this` is `undefined` here. Which keyword makes `this` a brand-new object?",
+        "solution": "\"use strict\";\nfunction User(name) {\n  this.name = name;\n}\nconst u = new User(\"Ana\");\nconsole.log(u.name);",
+        "explain": "Without `new` it's a plain call, so `this` is `undefined` and `this.name = ...` throws. `new User(...)` creates an object, sets `this` to it and returns it."
+      },
+      {
+        "title": "Left of the dot",
+        "task": "`ben` borrowed Ana's `hi` method. Print **Ben's** greeting.",
+        "code": "const ana = { name: \"Ana\", hi() { return `Hi from ${this.name}`; } };\nconst ben = { name: \"Ben\" };\nben.hi = ana.hi;\nconsole.log(ana.hi());",
+        "expected": [
+          "Hi from Ben"
+        ],
+        "hint": "It's the same function either way. What decides which object `this` is?",
+        "solution": "const ana = { name: \"Ana\", hi() { return `Hi from ${this.name}`; } };\nconst ben = { name: \"Ben\" };\nben.hi = ana.hi;\nconsole.log(ben.hi());",
+        "explain": "`this` isn't fixed where a method is written; it's the object before the dot at call time. `ben.hi()` runs the same function with `this` = `ben`."
+      }
+    ],
     "context": [
       {
         "term": "The \"left of the dot\" rule",
@@ -191,6 +226,41 @@
         "why": "`apply` spreads the array into the two parameters and runs the function with `this` as `ana`."
       }
     ],
+    "challenges": [
+      {
+        "title": "bind doesn't run it",
+        "task": "Greet Ana by running `greet` with `this` set to `ana`.",
+        "code": "function greet() {\n  console.log(`Hi, ${this.name}`);\n}\nconst ana = { name: \"Ana\" };\ngreet.bind(ana);",
+        "expected": [
+          "Hi, Ana"
+        ],
+        "hint": "`bind` gives you something back but doesn't call anything. Either call what it returns, or use a method that runs straight away.",
+        "solution": "function greet() {\n  console.log(`Hi, ${this.name}`);\n}\nconst ana = { name: \"Ana\" };\ngreet.call(ana);",
+        "explain": "`bind` returns a new function with `this` fixed, and does nothing until you call it. `call` (or `greet.bind(ana)()`) runs the function now."
+      },
+      {
+        "title": "Arguments as an array",
+        "task": "The arguments are already in an array. Print `Hello, Ana.`.",
+        "code": "function greet(greeting, punctuation) {\n  return `${greeting}, ${this.name}${punctuation}`;\n}\nconst ana = { name: \"Ana\" };\nconst args = [\"Hello\", \".\"];\nconsole.log(greet.call(ana, args));",
+        "expected": [
+          "Hello, Ana."
+        ],
+        "hint": "`call` takes the arguments one by one, so the whole array became `greeting`. Which method takes them as an array?",
+        "solution": "function greet(greeting, punctuation) {\n  return `${greeting}, ${this.name}${punctuation}`;\n}\nconst ana = { name: \"Ana\" };\nconst args = [\"Hello\", \".\"];\nconsole.log(greet.apply(ana, args));",
+        "explain": "`call(thisArg, a, b)` lists the arguments; `apply(thisArg, [a, b])` takes them in an array. With `call`, the array was passed as the single `greeting`."
+      },
+      {
+        "title": "Bound for good",
+        "task": "Greet **Ben**: print `Yo, Ben!`.",
+        "code": "function greet(greeting, punctuation) {\n  return `${greeting}, ${this.name}${punctuation}`;\n}\nconst greetAna = greet.bind({ name: \"Ana\" });\nconst ben = { name: \"Ben\" };\nconsole.log(greetAna.call(ben, \"Yo\", \"!\"));",
+        "expected": [
+          "Yo, Ben!"
+        ],
+        "hint": "Can `call` change the `this` of a function made by `bind`? Use the original `greet`.",
+        "solution": "function greet(greeting, punctuation) {\n  return `${greeting}, ${this.name}${punctuation}`;\n}\nconst greetAna = greet.bind({ name: \"Ana\" });\nconst ben = { name: \"Ben\" };\nconsole.log(greet.call(ben, \"Yo\", \"!\"));",
+        "explain": "A bound function's `this` is fixed for good; `call` can't override it, so it still greets Ana. Call the unbound `greet` with `ben` instead."
+      }
+    ],
     "watchOut": "`bind` doesn't run anything — `fn.bind(obj)` on its own does nothing until you call the function it gives back.",
     "context": [
       {
@@ -271,6 +341,41 @@
         ],
         "correct": 1,
         "why": "An arrow callback takes `this` from the method around it. Making the method an arrow would break it instead."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Callback inside a method",
+        "task": "After a short wait, the timer should add one second and print `Seconds: 1`.",
+        "code": "const timer = {\n  seconds: 0,\n  start() {\n    setTimeout(function () {\n      this.seconds++;\n      console.log(\"Seconds:\", this.seconds);\n    }, 10);\n  },\n};\ntimer.start();",
+        "expected": [
+          "Seconds: 1"
+        ],
+        "hint": "The `function` passed to `setTimeout` gets its own `this`. Which kind of function borrows `this` from `start`?",
+        "solution": "const timer = {\n  seconds: 0,\n  start() {\n    setTimeout(() => {\n      this.seconds++;\n      console.log(\"Seconds:\", this.seconds);\n    }, 10);\n  },\n};\ntimer.start();",
+        "explain": "`setTimeout` calls a regular function without your object, so `this` isn't `timer` and `this.seconds++` gives `NaN`. An arrow function uses the `this` of `start`, which is `timer`."
+      },
+      {
+        "title": "Method, not arrow",
+        "task": "`counter.get()` should return the counter's total, `5`.",
+        "code": "const counter = {\n  total: 5,\n  get: () => this.total,\n};\nconsole.log(counter.get());",
+        "expected": [
+          "5"
+        ],
+        "hint": "An arrow function takes `this` from the code around the object, not from the object. What kind of function should a method be?",
+        "solution": "const counter = {\n  total: 5,\n  get() { return this.total; },\n};\nconsole.log(counter.get());",
+        "explain": "Arrow functions have no `this` of their own, so `counter.get()` doesn't make `this` the counter. A regular method gets `this` from the call."
+      },
+      {
+        "title": "call can't move an arrow",
+        "task": "Run `describe` against `order` with `call` and print `Total: 20`. Keep using `call`.",
+        "code": "const describe = () => `Total: ${this.total}`;\nconst order = { total: 20 };\nconsole.log(describe.call(order));",
+        "expected": [
+          "Total: 20"
+        ],
+        "hint": "`call` sets `this`, but only for functions that have their own `this`. Arrow functions don't.",
+        "solution": "const describe = function () { return `Total: ${this.total}`; };\nconst order = { total: 20 };\nconsole.log(describe.call(order));",
+        "explain": "An arrow function's `this` is locked to where it was written; `call`, `apply` and `bind` can't change it. A regular `function` takes `this` from `call`."
       }
     ],
     "context": [
@@ -364,6 +469,41 @@
         "why": "Class methods are regular functions, so their `this` depends on how the callback is later called."
       }
     ],
+    "challenges": [
+      {
+        "title": "Handler loses this",
+        "task": "`onClick` plays the role of a button calling your handler. Clicking should print `Paying 50`. Don't change `onClick`.",
+        "code": "function onClick(handler) { handler(); }\nclass Checkout {\n  total = 50;\n  pay() { console.log(`Paying ${this.total}`); }\n}\nconst c = new Checkout();\nonClick(c.pay);",
+        "expected": [
+          "Paying 50"
+        ],
+        "hint": "`onClick` calls `handler()` with nothing before the dot. How can you make sure `pay` is still called on `c`?",
+        "solution": "function onClick(handler) { handler(); }\nclass Checkout {\n  total = 50;\n  pay() { console.log(`Paying ${this.total}`); }\n}\nconst c = new Checkout();\nonClick(() => c.pay());",
+        "explain": "Passing `c.pay` hands over just the function; when it's called as `handler()`, `this` is `undefined` (classes are strict). Wrapping it, `() => c.pay()`, calls it on `c` (binding works too)."
+      },
+      {
+        "title": "Keep the bound copy",
+        "task": "The constructor tries to bind `increment`. Make the click print `1`. Don't change `onClick` or the last line.",
+        "code": "function onClick(handler) { handler(); }\nclass Counter {\n  count = 0;\n  constructor() { this.increment.bind(this); }\n  increment() { this.count++; console.log(this.count); }\n}\nonClick(new Counter().increment);",
+        "expected": [
+          "1"
+        ],
+        "hint": "`bind` returns a **new** function. Where is that new function going right now?",
+        "solution": "function onClick(handler) { handler(); }\nclass Counter {\n  count = 0;\n  constructor() { this.increment = this.increment.bind(this); }\n  increment() { this.count++; console.log(this.count); }\n}\nonClick(new Counter().increment);",
+        "explain": "`bind` doesn't change the original method; it returns a bound copy. Assigning it to `this.increment` makes every later `.increment` the bound one."
+      },
+      {
+        "title": "Arrow class field",
+        "task": "Clicking should print `Timer ticked`. Keep `tick` as a class field and don't change `onClick`.",
+        "code": "function onClick(handler) { handler(); }\nclass Timer {\n  label = \"Timer\";\n  tick = function () { console.log(`${this.label} ticked`); };\n}\nonClick(new Timer().tick);",
+        "expected": [
+          "Timer ticked"
+        ],
+        "hint": "A regular `function` still gets its `this` from how it's called. Which kind of function keeps the instance's `this`?",
+        "solution": "function onClick(handler) { handler(); }\nclass Timer {\n  label = \"Timer\";\n  tick = () => { console.log(`${this.label} ticked`); };\n}\nonClick(new Timer().tick);",
+        "explain": "A field holding a regular function behaves like a method: called as `handler()`, `this` is `undefined`. An arrow class field captures the instance as `this` when it's created."
+      }
+    ],
     "context": [
       {
         "term": "DOM",
@@ -452,6 +592,41 @@
         ],
         "correct": 1,
         "why": "Each `bind` creates a new function, so React sees a different prop and re-renders the child."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Unpacked method",
+        "task": "Print the cart's item count. The method must still run on `cart`.",
+        "code": "class Cart {\n  items = 3;\n  count() { return this.items; }\n}\nconst cart = new Cart();\nconst { count } = cart;\nconsole.log(count());",
+        "expected": [
+          "3"
+        ],
+        "hint": "Destructuring copies the function out of the object. What does `this` become when it's called on its own?",
+        "solution": "class Cart {\n  items = 3;\n  count() { return this.items; }\n}\nconst cart = new Cart();\nconsole.log(cart.count());",
+        "explain": "Unpacking a method detaches it, so `count()` is a plain call and `this` is `undefined`. Call it through the object: `cart.count()`."
+      },
+      {
+        "title": "Inner function's this",
+        "task": "Print who Ana knows: `[ \"Ana knows Ben\", \"Ana knows Cy\" ]`.",
+        "code": "\"use strict\";\nconst user = {\n  name: \"Ana\",\n  friends: [\"Ben\", \"Cy\"],\n  list() {\n    return this.friends.map(function (f) { return `${this.name} knows ${f}`; });\n  },\n};\nconsole.log(user.list());",
+        "expected": [
+          "[ \"Ana knows Ben\", \"Ana knows Cy\" ]"
+        ],
+        "hint": "The `function` inside `map` gets its own `this`, not `list`'s. Which kind of callback keeps the outer `this`?",
+        "solution": "\"use strict\";\nconst user = {\n  name: \"Ana\",\n  friends: [\"Ben\", \"Cy\"],\n  list() {\n    return this.friends.map((f) => `${this.name} knows ${f}`);\n  },\n};\nconsole.log(user.list());",
+        "explain": "`map` calls a regular callback without an object, so inside it `this` is `undefined` (strict mode). An arrow callback uses `list`'s `this`, which is `user`."
+      },
+      {
+        "title": "Same handler to remove",
+        "task": "Add the close handler, then remove it: `handlers.size` should be `0`.",
+        "code": "const handlers = new Set();\nconst panel = { name: \"Panel\", close() { console.log(this.name, \"closed\"); } };\nhandlers.add(panel.close.bind(panel));\nhandlers.delete(panel.close.bind(panel));\nconsole.log(handlers.size);",
+        "expected": [
+          "0"
+        ],
+        "hint": "Each `bind` call makes a brand-new function. Is the one you delete the same one you added?",
+        "solution": "const handlers = new Set();\nconst panel = { name: \"Panel\", close() { console.log(this.name, \"closed\"); } };\nconst onClose = panel.close.bind(panel);\nhandlers.add(onClose);\nhandlers.delete(onClose);\nconsole.log(handlers.size);",
+        "explain": "Two `bind` calls give two different functions, so `delete` can't find the one that was added (the same reason `removeEventListener` fails). Bind once and reuse it."
       }
     ],
     "watchOut": "At the top level of an ES module file, `this` is `undefined`, not the global object.",

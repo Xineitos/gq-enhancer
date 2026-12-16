@@ -96,6 +96,41 @@
         "why": "Inner functions can read variables from every enclosing scope, layer by layer, all the way out to the global scope."
       }
     ],
+    "challenges": [
+      {
+        "title": "Outer can't see in",
+        "task": "Print `Hi Ana`. Keep `greeting` declared inside `inner`.",
+        "code": "function outer() {\n  const name = \"Ana\";\n  function inner() {\n    const greeting = \"Hi\";\n  }\n  inner();\n  console.log(greeting, name);\n}\nouter();",
+        "expected": [
+          "Hi Ana"
+        ],
+        "hint": "`outer` can't reach variables declared inside `inner`. But `inner` can reach `outer`'s — so which function should do the logging?",
+        "solution": "function outer() {\n  const name = \"Ana\";\n  function inner() {\n    const greeting = \"Hi\";\n    console.log(greeting, name);\n  }\n  inner();\n}\nouter();",
+        "explain": "Scope only looks outwards: `inner` sees `name`, but `outer` can't see `greeting`, so reading it there is a `ReferenceError`."
+      },
+      {
+        "title": "Where it's written",
+        "task": "`show` should print the `name` that belongs to `run`: `Local`.",
+        "code": "const name = \"Global\";\nfunction show() { console.log(name); }\nfunction run() {\n  const name = \"Local\";\n  show();\n}\nrun();",
+        "expected": [
+          "Local"
+        ],
+        "hint": "Calling `show` from inside `run` doesn't let it see `run`'s variables. What decides which `name` it sees?",
+        "solution": "const name = \"Global\";\nfunction run() {\n  const name = \"Local\";\n  function show() { console.log(name); }\n  show();\n}\nrun();",
+        "explain": "Scope is lexical: a function sees the variables around where it's *written*, not where it's called. Writing `show` inside `run` gives it `run`'s `name`."
+      },
+      {
+        "title": "Don't shadow it",
+        "task": "`add` should add to the outer `total`. After `add(5)` and `add(3)`, print `8`.",
+        "code": "let total = 0;\nfunction add(n) {\n  let total = 0;\n  total += n;\n}\nadd(5);\nadd(3);\nconsole.log(total);",
+        "expected": [
+          "8"
+        ],
+        "hint": "The inner `let total` creates a brand-new variable that hides the outer one. Does `add` need its own?",
+        "solution": "let total = 0;\nfunction add(n) {\n  total += n;\n}\nadd(5);\nadd(3);\nconsole.log(total);",
+        "explain": "Inner functions can read and update outer variables — unless they declare one with the same name, which shadows the outer one."
+      }
+    ],
     "context": [
       {
         "term": "Scope",
@@ -182,6 +217,41 @@
         "why": "A closure keeps a live link to the variable, not a copy of its value. If the variable changes later, the closure sees the new value."
       }
     ],
+    "challenges": [
+      {
+        "title": "Freeze it yourself",
+        "task": "`showPrice` should report the price at the moment it was created: `Price: 10`. Leave `price = 20` where it is.",
+        "code": "let price = 10;\nconst showPrice = () => console.log(`Price: ${price}`);\nprice = 20;\nshowPrice();",
+        "expected": [
+          "Price: 10"
+        ],
+        "hint": "A closure reads the variable when it *runs*, not when it's made. Copy the value into a variable that won't change, and close over that.",
+        "solution": "let price = 10;\nconst savedPrice = price;\nconst showPrice = () => console.log(`Price: ${savedPrice}`);\nprice = 20;\nshowPrice();",
+        "explain": "Closures capture the variable itself, so later changes show up. To keep an old value, capture a separate variable that never changes."
+      },
+      {
+        "title": "Keep the count alive",
+        "task": "`next` should count up each time it's called. Call it twice and print `2`.",
+        "code": "function makeCounter() {\n  return () => {\n    let count = 0;\n    return ++count;\n  };\n}\nconst next = makeCounter();\nnext();\nconsole.log(next());",
+        "expected": [
+          "2"
+        ],
+        "hint": "`count` is created fresh on every call. Where should it live so it survives between calls?",
+        "solution": "function makeCounter() {\n  let count = 0;\n  return () => {\n    return ++count;\n  };\n}\nconst next = makeCounter();\nnext();\nconsole.log(next());",
+        "explain": "The closure keeps alive the variables of the scope it was created in. Declared in `makeCounter`, `count` lives on after it returns and is shared by every call to `next`."
+      },
+      {
+        "title": "See the latest value",
+        "task": "`greet` should always greet the **current** user. Print `Hi Ana`.",
+        "code": "let user = \"guest\";\nfunction makeGreeter(name) {\n  return () => console.log(`Hi ${name}`);\n}\nconst greet = makeGreeter(user);\nuser = \"Ana\";\ngreet();",
+        "expected": [
+          "Hi Ana"
+        ],
+        "hint": "Passing `user` as an argument copies its value into `name`. Close over the `user` variable itself instead.",
+        "solution": "let user = \"guest\";\nconst greet = () => console.log(`Hi ${user}`);\nuser = \"Ana\";\ngreet();",
+        "explain": "A closure over `user` reads it each time it runs, so it sees `\"Ana\"`. The parameter `name` was its own variable holding the old value."
+      }
+    ],
     "watchOut": "Expecting a closure to freeze a value. It reads the variable each time it runs, so later changes show up.",
     "context": [
       {
@@ -262,6 +332,41 @@
         ],
         "correct": 1,
         "why": "Nothing outside can name the captured variables. The only way to read or change them is through the functions that closed over them."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Each factory its own",
+        "task": "`double` and `triple` should be independent. Print `10 15`.",
+        "code": "let factor;\nconst makeMultiplier = f => {\n  factor = f;\n  return n => n * factor;\n};\nconst double = makeMultiplier(2);\nconst triple = makeMultiplier(3);\nconsole.log(double(5), triple(5));",
+        "expected": [
+          "10 15"
+        ],
+        "hint": "Both functions read one shared outer `factor`, and the last call set it to 3. Let each closure keep its own.",
+        "solution": "const makeMultiplier = f => n => n * f;\nconst double = makeMultiplier(2);\nconst triple = makeMultiplier(3);\nconsole.log(double(5), triple(5));",
+        "explain": "Each factory call makes a separate closure — but only over variables created *in that call*. The shared outer `factor` was overwritten for both."
+      },
+      {
+        "title": "Expose a getter",
+        "task": "Keep `balance` private and add a `getBalance` function. After depositing 50, print `150`.",
+        "code": "function createAccount(initial) {\n  let balance = initial;\n  return { balance, deposit: amount => (balance += amount) };\n}\nconst acc = createAccount(100);\nacc.deposit(50);\nconsole.log(acc.balance);",
+        "expected": [
+          "150"
+        ],
+        "hint": "`balance,` copies the number once into a plain property. Only a function can keep reading the private variable.",
+        "solution": "function createAccount(initial) {\n  let balance = initial;\n  return { getBalance: () => balance, deposit: amount => (balance += amount) };\n}\nconst acc = createAccount(100);\nacc.deposit(50);\nconsole.log(acc.getBalance());",
+        "explain": "The private `balance` is reachable only through the returned functions. A copied property is a stale snapshot (`100`) and isn't private either."
+      },
+      {
+        "title": "Run the module",
+        "task": "The module pattern should give `counter` an `inc` method. Print `1`.",
+        "code": "const counter = (function () {\n  let count = 0;\n  return { inc: () => ++count };\n});\nconsole.log(counter.inc());",
+        "expected": [
+          "1"
+        ],
+        "hint": "`counter` is holding the function itself. The pattern only works if the function is called right away.",
+        "solution": "const counter = (function () {\n  let count = 0;\n  return { inc: () => ++count };\n})();\nconsole.log(counter.inc());",
+        "explain": "The module pattern is an immediately invoked function: calling it creates the private `count` and returns the public object. Without `()`, nothing runs."
       }
     ],
     "context": [
@@ -350,6 +455,43 @@
         "why": "`cache` is made once per `memoize` call and captured by the returned function, so every call to it uses the same private cache."
       }
     ],
+    "challenges": [
+      {
+        "title": "One argument at a time",
+        "task": "Use the curried `add` to print `8`. Keep `add` curried.",
+        "code": "const add = a => b => a + b;\nconsole.log(add(5, 3));",
+        "expected": [
+          "8"
+        ],
+        "hint": "`add` takes one argument and returns a function waiting for the next. How do you call that returned function?",
+        "solution": "const add = a => b => a + b;\nconsole.log(add(5)(3));",
+        "explain": "A curried function takes its arguments one call at a time. `add(5, 3)` ignores the `3` and returns the inner function; `add(5)(3)` passes each in turn."
+      },
+      {
+        "title": "Cache outside the call",
+        "task": "`fast(4)` should compute once and reuse the result. Print `computing 4`, `16`, `16`.",
+        "code": "function memoize(fn) {\n  return n => {\n    const cache = new Map();\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fast = memoize(n => { console.log(\"computing\", n); return n * n; });\nconsole.log(fast(4));\nconsole.log(fast(4));",
+        "expected": [
+          "computing 4",
+          "16",
+          "16"
+        ],
+        "hint": "A new, empty cache is made on every call. Where should it be created so every call shares it?",
+        "solution": "function memoize(fn) {\n  const cache = new Map();\n  return n => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst fast = memoize(n => { console.log(\"computing\", n); return n * n; });\nconsole.log(fast(4));\nconsole.log(fast(4));",
+        "explain": "Memoisation keeps the cache in the closure, created once by `memoize`. Inside the returned function it's thrown away after each call."
+      },
+      {
+        "title": "Pass the rest along",
+        "task": "`partial` fixes some arguments now and takes the rest later. `add10and20(5)` should print `35`.",
+        "code": "const partial = (fn, ...first) => (...rest) => fn(...first);\nconst add3 = (a, b, c) => a + b + c;\nconst add10and20 = partial(add3, 10, 20);\nconsole.log(add10and20(5));",
+        "expected": [
+          "35"
+        ],
+        "hint": "The closure remembers `first`, and `rest` arrives later — but only one of them reaches `fn`.",
+        "solution": "const partial = (fn, ...first) => (...rest) => fn(...first, ...rest);\nconst add3 = (a, b, c) => a + b + c;\nconst add10and20 = partial(add3, 10, 20);\nconsole.log(add10and20(5));",
+        "explain": "Partial application relies on the closure remembering the early arguments, but it still has to pass the later ones on. Missing `c` made the sum `NaN`."
+      }
+    ],
     "context": [
       {
         "term": "Partial application",
@@ -434,6 +576,43 @@
         ],
         "correct": 1,
         "why": "Each call clears the pending timer and starts a new one. Only the last timer survives, so `fn` runs once, 300ms after the final call."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Each button its own i",
+        "task": "Each handler should log its own number: `button 0`, `button 1`, `button 2`.",
+        "code": "const handlers = [];\nfor (var i = 0; i < 3; i++) {\n  handlers.push(() => console.log(`button ${i}`));\n}\nhandlers.forEach(h => h());",
+        "expected": [
+          "button 0",
+          "button 1",
+          "button 2"
+        ],
+        "hint": "The handlers run after the loop. With `var`, how many `i` variables are there?",
+        "solution": "const handlers = [];\nfor (let i = 0; i < 3; i++) {\n  handlers.push(() => console.log(`button ${i}`));\n}\nhandlers.forEach(h => h());",
+        "explain": "With `var`, the whole loop shares one `i`, which is `3` by the time the handlers run. `let` gives every loop pass its own fresh `i`."
+      },
+      {
+        "title": "Read now, not later",
+        "task": "The timer should log the status from when it was **scheduled**: `Status was: loading`. Leave `status = \"done\"` where it is.",
+        "code": "let status = \"loading\";\nsetTimeout(() => console.log(`Status was: ${status}`), 10);\nstatus = \"done\";",
+        "expected": [
+          "Status was: loading"
+        ],
+        "hint": "The callback reads `status` when it finally runs — after the last line. Save the current value in a variable that won't change.",
+        "solution": "let status = \"loading\";\nconst scheduledStatus = status;\nsetTimeout(() => console.log(`Status was: ${scheduledStatus}`), 10);\nstatus = \"done\";",
+        "explain": "Async callbacks read their variables at the moment they run. Capturing a separate `const` keeps the value from scheduling time."
+      },
+      {
+        "title": "Remember the timer",
+        "task": "`save` is debounced: rapid calls should collapse into one. Print only `saved abc`.",
+        "code": "function debounce(fn, ms) {\n  return (...args) => {\n    let timer;\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst save = debounce(text => console.log(\"saved\", text), 20);\nsave(\"a\"); save(\"ab\"); save(\"abc\");",
+        "expected": [
+          "saved abc"
+        ],
+        "hint": "Each call gets a fresh, empty `timer`, so there's never an old timer to clear. It has to be remembered between calls.",
+        "solution": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst save = debounce(text => console.log(\"saved\", text), 20);\nsave(\"a\"); save(\"ab\"); save(\"abc\");",
+        "explain": "Debounce works because `timer` lives in the closure created once by `debounce`, so each call can cancel the previous one's timer."
       }
     ],
     "context": [
@@ -521,6 +700,42 @@
         ],
         "correct": 3,
         "why": "A ref is one object that lasts across renders, so updating it each render lets an old callback read the newest value. A saved copy is just as stale."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Use a functional update",
+        "task": "`tick` was created once (like inside `useEffect(..., [])`). Three ticks should leave the state at `3`. Keep `tick` as it was created.",
+        "code": "let state = 0;\nconst setCount = v => { state = typeof v === \"function\" ? v(state) : v; };\nconst count = state; // this render's count\nconst tick = () => setCount(count + 1);\ntick(); tick(); tick();\nconsole.log(state);",
+        "expected": [
+          "3"
+        ],
+        "hint": "`count` is frozen at the first render's value, `0`. `setCount` can also take a function that receives the latest value.",
+        "solution": "let state = 0;\nconst setCount = v => { state = typeof v === \"function\" ? v(state) : v; };\nconst count = state; // this render's count\nconst tick = () => setCount(c => c + 1);\ntick(); tick(); tick();\nconsole.log(state);",
+        "explain": "A callback made once keeps seeing its render's `count` — a stale closure, stuck at `1`. A functional update reads the latest state instead."
+      },
+      {
+        "title": "Read it from a ref",
+        "task": "The save handler is created on the first render only. Make it save the **latest** text using `textRef`: `saving: draft 2`.",
+        "code": "const textRef = { current: null }; // like useRef\nlet handler = null;\nfunction render(text) {\n  if (!handler) handler = () => console.log(\"saving:\", text);\n  return handler;\n}\nrender(\"draft 1\");\nconst onSave = render(\"draft 2\");\nonSave();",
+        "expected": [
+          "saving: draft 2"
+        ],
+        "hint": "The handler closed over the first render's `text`. Store each render's text in `textRef.current` and have the handler read that.",
+        "solution": "const textRef = { current: null }; // like useRef\nlet handler = null;\nfunction render(text) {\n  textRef.current = text;\n  if (!handler) handler = () => console.log(\"saving:\", textRef.current);\n  return handler;\n}\nrender(\"draft 1\");\nconst onSave = render(\"draft 2\");\nonSave();",
+        "explain": "Each render's `text` is a separate variable, and the once-created handler only knows the first. A ref is one shared object, so reading `.current` always gets the latest value."
+      },
+      {
+        "title": "List the dependency",
+        "task": "This mini `useEffect` re-runs only when a dependency changes. When `Profile` renders with a new user, it should fetch again: print `fetching user 1`, then `fetching user 2`.",
+        "code": "let lastDeps;\nfunction useEffect(fn, deps) {\n  const changed = !lastDeps || deps.some((d, i) => d !== lastDeps[i]);\n  if (changed) { lastDeps = deps; fn(); }\n}\nfunction Profile(userId) {\n  useEffect(() => console.log(\"fetching user\", userId), []);\n}\nProfile(1);\nProfile(2);",
+        "expected": [
+          "fetching user 1",
+          "fetching user 2"
+        ],
+        "hint": "With an empty array nothing can ever \"change\", so the effect only sees the first render. What value does the effect read?",
+        "solution": "let lastDeps;\nfunction useEffect(fn, deps) {\n  const changed = !lastDeps || deps.some((d, i) => d !== lastDeps[i]);\n  if (changed) { lastDeps = deps; fn(); }\n}\nfunction Profile(userId) {\n  useEffect(() => console.log(\"fetching user\", userId), [userId]);\n}\nProfile(1);\nProfile(2);",
+        "explain": "An empty dependency array means the effect only ever runs with first-render values. Listing `userId` re-runs it — with a fresh closure — whenever it changes."
       }
     ],
     "watchOut": "An empty dependency array `[]` means the effect only ever sees first-render values, so anything it reads never updates.",

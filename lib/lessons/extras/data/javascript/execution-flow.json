@@ -101,6 +101,42 @@
         "why": "The event loop waits for the stack to empty before it pushes the next task. It never interrupts running code."
       }
     ],
+    "challenges": [
+      {
+        "title": "A stopping point",
+        "task": "Add up 4 + 3 + 2 + 1 with recursion and print `10`.",
+        "code": "function sum(n) {\n  return n + sum(n - 1);\n}\nconsole.log(sum(4));",
+        "expected": [
+          "10"
+        ],
+        "hint": "Every call adds another frame to the stack. When does this function ever stop calling itself?",
+        "solution": "function sum(n) {\n  if (n === 0) return 0;\n  return n + sum(n - 1);\n}\nconsole.log(sum(4));",
+        "explain": "With no base case, each call pushes another frame until the stack is full: `RangeError: Maximum call stack size exceeded`."
+      },
+      {
+        "title": "Hand the value back",
+        "task": "`a` calls `b`, which calls `c`. Print `7`.",
+        "code": "function c() { return 3; }\nfunction b() { c() * 2; }\nfunction a() { return b() + 1; }\nconsole.log(a());",
+        "expected": [
+          "7"
+        ],
+        "hint": "When a frame is popped, only what it **returns** goes back to the caller. Is every function returning?",
+        "solution": "function c() { return 3; }\nfunction b() { return c() * 2; }\nfunction a() { return b() + 1; }\nconsole.log(a());",
+        "explain": "`b` worked out `6` but didn't return it, so its frame popped with `undefined` and `a` computed `undefined + 1` (`NaN`)."
+      },
+      {
+        "title": "A stop you can't skip",
+        "task": "Count steps of 2 down to zero or below. Print `3`, then `3`.",
+        "code": "function steps(n) {\n  if (n === 0) return 0;\n  return 1 + steps(n - 2);\n}\nconsole.log(steps(6));\nconsole.log(steps(5));",
+        "expected": [
+          "3",
+          "3"
+        ],
+        "hint": "Trace `steps(5)`: 5, 3, 1, -1… does it ever hit exactly `0`?",
+        "solution": "function steps(n) {\n  if (n <= 0) return 0;\n  return 1 + steps(n - 2);\n}\nconsole.log(steps(6));\nconsole.log(steps(5));",
+        "explain": "An odd number jumps right over `0`, so the stopping point is never reached and the stack overflows. `n <= 0` can't be skipped."
+      }
+    ],
     "watchOut": "A function that calls itself with no stopping point always ends in a stack overflow (`RangeError`).",
     "context": [
       {
@@ -194,6 +230,44 @@
         "why": "Screen updates, clicks and timers all wait their turn behind the running code, so nothing visible changes until it's done."
       }
     ],
+    "challenges": [
+      {
+        "title": "Zero is not now",
+        "task": "Print `User: Ana`.",
+        "code": "let user = null;\nsetTimeout(() => { user = \"Ana\"; }, 0);\nconsole.log(\"User:\", user);",
+        "expected": [
+          "User: Ana"
+        ],
+        "hint": "The timer callback only runs once the call stack is empty. When does the `console.log` run?",
+        "solution": "let user = null;\nsetTimeout(() => {\n  user = \"Ana\";\n  console.log(\"User:\", user);\n}, 0);",
+        "explain": "A `0` delay is a minimum wait: the callback still waits until all synchronous code has finished. The log ran first and saw `null`."
+      },
+      {
+        "title": "Let the tick through",
+        "task": "Print `tick` before `job done`. Keep the big loop, but don't let it block the timer.",
+        "code": "setTimeout(() => console.log(\"tick\"), 0);\nlet total = 0;\nfor (let i = 0; i < 1e6; i++) total += i;\nconsole.log(\"job done\");",
+        "expected": [
+          "tick",
+          "job done"
+        ],
+        "hint": "While the loop runs, nothing else can. Could the big job become a task of its own, queued behind the tick?",
+        "solution": "setTimeout(() => console.log(\"tick\"), 0);\nsetTimeout(() => {\n  let total = 0;\n  for (let i = 0; i < 1e6; i++) total += i;\n  console.log(\"job done\");\n}, 0);",
+        "explain": "Long synchronous code blocks the event loop; the timer can't run until it finishes. Putting the job in its own task lets the loop run the waiting `tick` first."
+      },
+      {
+        "title": "Late callbacks",
+        "task": "Print `Item 1`, `Item 2`, `Item 3`.",
+        "code": "for (var i = 1; i <= 3; i++) {\n  setTimeout(() => console.log(\"Item\", i), 0);\n}",
+        "expected": [
+          "Item 1",
+          "Item 2",
+          "Item 3"
+        ],
+        "hint": "The callbacks run after the loop has finished. With `var`, how many `i` variables are there?",
+        "solution": "for (let i = 1; i <= 3; i++) {\n  setTimeout(() => console.log(\"Item\", i), 0);\n}",
+        "explain": "By the time the event loop runs the callbacks, the loop is over and the single `var i` is `4`. `let` gives each loop round its own `i`."
+      }
+    ],
     "watchOut": "A `0` delay is a minimum wait, not a promise to run straight away — it still waits for the stack to empty.",
     "context": [
       {
@@ -274,6 +348,48 @@
         ],
         "correct": 2,
         "why": "Synchronous code first (`start`, `end`), then all microtasks (`promise`), then the next macrotask (`timeout`)."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Make it a microtask",
+        "task": "Print `click`, `update state`, `analytics`. Schedule the state update with `queueMicrotask`.",
+        "code": "console.log(\"click\");\nsetTimeout(() => console.log(\"analytics\"), 0);\nsetTimeout(() => console.log(\"update state\"), 0);",
+        "expected": [
+          "click",
+          "update state",
+          "analytics"
+        ],
+        "hint": "Both are macrotasks, so they run in order. Which queue jumps ahead of every macrotask?",
+        "solution": "console.log(\"click\");\nsetTimeout(() => console.log(\"analytics\"), 0);\nqueueMicrotask(() => console.log(\"update state\"));",
+        "explain": "`queueMicrotask` puts the callback in the microtask queue, which is emptied before the next macrotask (the `setTimeout`)."
+      },
+      {
+        "title": "Chained steps",
+        "task": "Print `step 1`, `step 2`, `step 3`.",
+        "code": "Promise.resolve()\n  .then(() => console.log(\"step 1\"))\n  .then(() => setTimeout(() => console.log(\"step 2\"), 0));\nsetTimeout(() => console.log(\"step 3\"), 0);",
+        "expected": [
+          "step 1",
+          "step 2",
+          "step 3"
+        ],
+        "hint": "Step 2 is wrapped in a timer, so it joins the macrotask queue behind step 3.",
+        "solution": "Promise.resolve()\n  .then(() => console.log(\"step 1\"))\n  .then(() => console.log(\"step 2\"));\nsetTimeout(() => console.log(\"step 3\"), 0);",
+        "explain": "A chained `.then()` is queued when the one before it finishes, but it's still a microtask, so it runs before any macrotask. The extra `setTimeout` sent it to the back."
+      },
+      {
+        "title": "The executor runs now",
+        "task": "Print `start`, `end`, `micro`, `macro`.",
+        "code": "console.log(\"start\");\nsetTimeout(() => console.log(\"macro\"), 0);\nnew Promise(() => console.log(\"micro\"));\nconsole.log(\"end\");",
+        "expected": [
+          "start",
+          "end",
+          "micro",
+          "macro"
+        ],
+        "hint": "The function you pass to `new Promise(...)` runs straight away. Which part of a Promise is a microtask?",
+        "solution": "console.log(\"start\");\nsetTimeout(() => console.log(\"macro\"), 0);\nPromise.resolve().then(() => console.log(\"micro\"));\nconsole.log(\"end\");",
+        "explain": "The Promise executor runs synchronously. Only the `.then()` callbacks are microtasks."
       }
     ],
     "watchOut": "A chained `.then()` is only queued when the one before it finishes — but it still runs before any macrotask.",
@@ -361,6 +477,50 @@
         ],
         "correct": 0,
         "why": "After the sync code, it repeats: drain every microtask, then take one macrotask, and so on."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Before the next timer",
+        "task": "Print `A`, `B`, `C`. B should be a microtask scheduled inside the first timer.",
+        "code": "setTimeout(() => {\n  console.log(\"A\");\n  setTimeout(() => console.log(\"B\"), 0);\n}, 0);\nsetTimeout(() => console.log(\"C\"), 0);",
+        "expected": [
+          "A",
+          "B",
+          "C"
+        ],
+        "hint": "A new timer goes to the back of the queue, behind C. What runs straight after the current macrotask?",
+        "solution": "setTimeout(() => {\n  console.log(\"A\");\n  Promise.resolve().then(() => console.log(\"B\"));\n}, 0);\nsetTimeout(() => console.log(\"C\"), 0);",
+        "explain": "Microtasks created inside a macrotask run as soon as it finishes, before the next macrotask. A new `setTimeout` waits behind C."
+      },
+      {
+        "title": "Number the lines",
+        "task": "Each label should be the position that line really prints in, so the output reads `1` to `4`. Only change the labels.",
+        "code": "Promise.resolve()\n  .then(() => console.log(\"1\"))\n  .then(() => console.log(\"2\"));\nPromise.resolve().then(() => console.log(\"3\"));\nconsole.log(\"4\");",
+        "expected": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "hint": "Trace it: synchronous code first, then microtasks in the order they're queued. When is a chained `.then()` queued?",
+        "solution": "Promise.resolve()\n  .then(() => console.log(\"2\"))\n  .then(() => console.log(\"4\"));\nPromise.resolve().then(() => console.log(\"3\"));\nconsole.log(\"1\");",
+        "explain": "The sync log goes first. Then the two first-level `.then()`s run in order. The chained one is only queued after its parent runs, so it comes last."
+      },
+      {
+        "title": "Trace the timers",
+        "task": "Re-label each line with its real position so the output reads `1` to `5`. Only change the labels.",
+        "code": "console.log(\"1\");\nsetTimeout(() => {\n  console.log(\"2\");\n  Promise.resolve().then(() => console.log(\"3\"));\n}, 0);\nsetTimeout(() => console.log(\"4\"), 0);\nPromise.resolve().then(() => console.log(\"5\"));",
+        "expected": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "hint": "Sync code, then all microtasks, then one timer, then its microtasks, then the next timer.",
+        "solution": "console.log(\"1\");\nsetTimeout(() => {\n  console.log(\"3\");\n  Promise.resolve().then(() => console.log(\"4\"));\n}, 0);\nsetTimeout(() => console.log(\"5\"), 0);\nPromise.resolve().then(() => console.log(\"2\"));",
+        "explain": "Order: sync (`1`), the top-level microtask, the first timer, the microtask it created (before the next timer), and finally the second timer."
       }
     ],
     "watchOut": "Microtasks don't wait for all macrotasks — only for the current one to finish.",

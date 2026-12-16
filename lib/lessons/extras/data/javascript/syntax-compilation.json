@@ -103,6 +103,41 @@
         "why": "`let` and `const` are block-scoped. Outside their `{ }` they don't exist."
       }
     ],
+    "challenges": [
+      {
+        "title": "Read it after the line",
+        "task": "Print the total, `5`. Keep `total` declared with `let`.",
+        "code": "console.log(total);\nlet total = 5;",
+        "expected": [
+          "5"
+        ],
+        "hint": "A `let` variable exists from the start of its block, but you can't touch it until its line has run.",
+        "solution": "let total = 5;\nconsole.log(total);",
+        "explain": "Reading a `let` or `const` before its declaration line is in the Temporal Dead Zone and throws a `ReferenceError` — unlike `var`, which would quietly give `undefined`."
+      },
+      {
+        "title": "A value that changes",
+        "task": "Count one more visit and print `1`.",
+        "code": "const visits = 0;\nvisits = visits + 1;\nconsole.log(visits);",
+        "expected": [
+          "1"
+        ],
+        "hint": "This variable needs to be reassigned. Which keyword allows that?",
+        "solution": "let visits = 0;\nvisits = visits + 1;\nconsole.log(visits);",
+        "explain": "`const` forbids reassignment, so `visits = ...` throws a `TypeError`. Use `let` for a variable whose value will change."
+      },
+      {
+        "title": "const isn't frozen",
+        "task": "Switch the settings to dark mode and print `dark`. Keep `settings` as a `const`.",
+        "code": "const settings = { theme: \"light\" };\nsettings = { theme: \"dark\" };\nconsole.log(settings.theme);",
+        "expected": [
+          "dark"
+        ],
+        "hint": "You can't point a `const` at a new object — but can you change what's inside the object it already points at?",
+        "solution": "const settings = { theme: \"light\" };\nsettings.theme = \"dark\";\nconsole.log(settings.theme);",
+        "explain": "`const` stops reassigning the variable, not changing the object's contents. Update the property instead of replacing the whole object."
+      }
+    ],
     "watchOut": "Reading a `let` or `const` before its line throws a `ReferenceError` — it doesn't give `undefined` like `var` does.",
     "context": [
       {
@@ -196,6 +231,41 @@
         "why": "Only function declarations are fully hoisted. Function expressions stored in variables can't be called before their line."
       }
     ],
+    "challenges": [
+      {
+        "title": "Call before the line",
+        "task": "Keep `sayHi()` on the first line and make it print `Hi`.",
+        "code": "sayHi();\nvar sayHi = function () {\n  console.log(\"Hi\");\n};",
+        "expected": [
+          "Hi"
+        ],
+        "hint": "The `var` is hoisted, but only as `undefined`. Which way of writing a function is hoisted *completely*?",
+        "solution": "sayHi();\nfunction sayHi() {\n  console.log(\"Hi\");\n}",
+        "explain": "A function expression in a `var` is `undefined` until its line runs, so calling it early is a `TypeError`. A function declaration is hoisted whole."
+      },
+      {
+        "title": "Hoisted as undefined",
+        "task": "Print `Total: 5`.",
+        "code": "console.log(\"Total: \" + total);\nvar total = 5;",
+        "expected": [
+          "Total: 5"
+        ],
+        "hint": "There's no error, but the value is missing. When does the `= 5` part actually happen?",
+        "solution": "var total = 5;\nconsole.log(\"Total: \" + total);",
+        "explain": "`var` declarations are hoisted, but only with the value `undefined` — the assignment stays on its own line. Read the variable after it's set."
+      },
+      {
+        "title": "Hoisted function, unready variable",
+        "task": "Print `Limit: 10`. Keep `showLimit` as a function declaration.",
+        "code": "function showLimit() {\n  console.log(`Limit: ${limit}`);\n}\nshowLimit();\nconst limit = 10;",
+        "expected": [
+          "Limit: 10"
+        ],
+        "hint": "The function itself is ready early. But is the `const` it reads ready at the moment you call it?",
+        "solution": "function showLimit() {\n  console.log(`Limit: ${limit}`);\n}\nconst limit = 10;\nshowLimit();",
+        "explain": "The function is fully hoisted, but `limit` is still in its Temporal Dead Zone when `showLimit()` runs, so reading it throws a `ReferenceError`."
+      }
+    ],
     "watchOut": "`let` and `const` are hoisted too — they just can't be used until their line (the Temporal Dead Zone).",
     "context": [
       {
@@ -275,6 +345,41 @@
         ],
         "correct": 0,
         "why": "Every function keeps a link to the scope it was created in. Returned functions just make it easy to see."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Each counter its own count",
+        "task": "`a` and `b` should be independent counters. Increment `a` twice and `b` once, then print `2 1`.",
+        "code": "let count = 0;\nfunction makeCounter() {\n  return { increment() { count++; }, getCount() { return count; } };\n}\nconst a = makeCounter();\nconst b = makeCounter();\na.increment(); a.increment(); b.increment();\nconsole.log(a.getCount(), b.getCount());",
+        "expected": [
+          "2 1"
+        ],
+        "hint": "Both counters close over the same outer `count`. Where should `count` live so each call to `makeCounter` gets a fresh one?",
+        "solution": "function makeCounter() {\n  let count = 0;\n  return { increment() { count++; }, getCount() { return count; } };\n}\nconst a = makeCounter();\nconst b = makeCounter();\na.increment(); a.increment(); b.increment();\nconsole.log(a.getCount(), b.getCount());",
+        "explain": "A closure keeps the variables of the scope it was made in. With `count` inside `makeCounter`, every call creates a new `count`, so each counter is separate."
+      },
+      {
+        "title": "Keep the same closure",
+        "task": "Increment one counter twice and print `2`.",
+        "code": "function makeCounter() {\n  let count = 0;\n  return { increment() { count++; }, getCount() { return count; } };\n}\nmakeCounter().increment();\nmakeCounter().increment();\nconsole.log(makeCounter().getCount());",
+        "expected": [
+          "2"
+        ],
+        "hint": "Every `makeCounter()` call builds a brand-new counter with its own `count` set to 0. Make one and reuse it.",
+        "solution": "function makeCounter() {\n  let count = 0;\n  return { increment() { count++; }, getCount() { return count; } };\n}\nconst counter = makeCounter();\ncounter.increment();\ncounter.increment();\nconsole.log(counter.getCount());",
+        "explain": "Each call to a factory creates a new closure with its own variables. Keep the returned object and call its methods to share one `count`."
+      },
+      {
+        "title": "Private means private",
+        "task": "Add 5 to the wallet and print its balance, `5`. Don't make `balance` public.",
+        "code": "function makeWallet() {\n  let balance = 0;\n  return { add(n) { balance += n; }, getBalance() { return balance; } };\n}\nconst wallet = makeWallet();\nwallet.add(5);\nconsole.log(wallet.balance);",
+        "expected": [
+          "5"
+        ],
+        "hint": "`balance` isn't a property of the returned object — it's a variable only the returned functions can reach.",
+        "solution": "function makeWallet() {\n  let balance = 0;\n  return { add(n) { balance += n; }, getBalance() { return balance; } };\n}\nconst wallet = makeWallet();\nwallet.add(5);\nconsole.log(wallet.getBalance());",
+        "explain": "The closure keeps `balance` alive but hidden: outside code can't see it as `wallet.balance`. Only the functions created inside `makeWallet` can read it."
       }
     ],
     "watchOut": "`count` lives on after `makeCounter()` returns — that's the closure keeping it alive, not a global variable.",
@@ -369,6 +474,44 @@
         "why": "`const` lives only inside its `{ }` block, so `msg` doesn't exist outside it."
       }
     ],
+    "challenges": [
+      {
+        "title": "The loop bug",
+        "task": "Each timer should log its own loop number: `0`, `1`, `2`. Keep using `setTimeout`.",
+        "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+        "expected": [
+          "0",
+          "1",
+          "2"
+        ],
+        "hint": "With `var`, every callback shares one `i`, and they all run after the loop ends. Which keyword gives each round its own `i`?",
+        "solution": "for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+        "explain": "`var` makes one variable for the whole loop, so the callbacks all see its final value, `3`. `let` creates a fresh binding for each iteration."
+      },
+      {
+        "title": "Stuck inside the block",
+        "task": "Print `pass`. Keep using `let` and keep the assignment inside the `if`.",
+        "code": "const score = 80;\nif (score > 50) {\n  let result = \"pass\";\n}\nconsole.log(result);",
+        "expected": [
+          "pass"
+        ],
+        "hint": "`result` only exists inside the `{ }` it was declared in. Declare it where the `console.log` can see it, then assign it inside.",
+        "solution": "const score = 80;\nlet result;\nif (score > 50) {\n  result = \"pass\";\n}\nconsole.log(result);",
+        "explain": "`let` is block-scoped: declared inside the `if` block, it disappears when the block ends, so reading it outside is a `ReferenceError`."
+      },
+      {
+        "title": "var leaks out",
+        "task": "The inner `name` should only exist inside the block. Print `inner`, then `outer`.",
+        "code": "var name = \"outer\";\nif (true) {\n  var name = \"inner\";\n  console.log(name);\n}\nconsole.log(name);",
+        "expected": [
+          "inner",
+          "outer"
+        ],
+        "hint": "`var` ignores `{ }` blocks, so the inner one is really the same variable. Which keyword stays inside the block?",
+        "solution": "var name = \"outer\";\nif (true) {\n  let name = \"inner\";\n  console.log(name);\n}\nconsole.log(name);",
+        "explain": "`var` is function-scoped, so the inner `var name` overwrites the outer one. A block-scoped `let` creates a separate variable that ends with the block."
+      }
+    ],
     "watchOut": "Swap `var` for `let` in the loop and you get `0 1 2` — each round gets its own `k`.",
     "context": [
       {
@@ -449,6 +592,41 @@
         ],
         "correct": 2,
         "why": "Arrow functions have no `arguments` object of their own. A rest parameter like `...args` gives you a real array."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Keep this in the callback",
+        "task": "After a short delay the timer should add one second and print `1`. Keep using `setTimeout`.",
+        "code": "const timer = {\n  seconds: 0,\n  start() {\n    setTimeout(function () { this.seconds++; console.log(this.seconds); }, 10);\n  },\n};\ntimer.start();",
+        "expected": [
+          "1"
+        ],
+        "hint": "A regular `function` gets its own `this` when `setTimeout` calls it — not the timer. Which kind of function uses the `this` around it?",
+        "solution": "const timer = {\n  seconds: 0,\n  start() {\n    setTimeout(() => { this.seconds++; console.log(this.seconds); }, 10);\n  },\n};\ntimer.start();",
+        "explain": "Arrow functions have no `this` of their own; they use the surrounding method's `this`, which is the timer. The regular function's `this` was something else, so `seconds` became `NaN`."
+      },
+      {
+        "title": "Returning an object",
+        "task": "`makeUser` should return a new object. Print `{ name: \"Ana\", active: true }`.",
+        "code": "const makeUser = name => { name, active: true };\nconsole.log(makeUser(\"Ana\"));",
+        "expected": [
+          "{ name: \"Ana\", active: true }"
+        ],
+        "hint": "After `=>`, a `{` is read as the start of a function body, not an object. How do you tell JavaScript it's an object literal?",
+        "solution": "const makeUser = name => ({ name, active: true });\nconsole.log(makeUser(\"Ana\"));",
+        "explain": "Without parentheses the braces are a function body with no `return`, so you get `undefined`. Wrapping the object in `( )` makes it an implicitly returned expression."
+      },
+      {
+        "title": "Not a constructor",
+        "task": "Create a dog with `new Dog(\"Rex\")` and print `Rex`.",
+        "code": "const Dog = (name) => {\n  this.name = name;\n};\nconst d = new Dog(\"Rex\");\nconsole.log(d.name);",
+        "expected": [
+          "Rex"
+        ],
+        "hint": "Arrow functions can't be used with `new`. Use a kind of function (or a class) that can.",
+        "solution": "function Dog(name) {\n  this.name = name;\n}\nconst d = new Dog(\"Rex\");\nconsole.log(d.name);",
+        "explain": "Arrow functions have no own `this` and can't be constructors, so `new` throws a `TypeError`. A regular `function` or a `class` works with `new`."
       }
     ],
     "watchOut": "A regular `function` passed to `setInterval` loses `this`, so the Timer's `seconds` never changes. The arrow version keeps `this`.",
@@ -543,6 +721,41 @@
         "why": "Only the empty string `\"\"` is falsy. Any string with characters in it, even `\"0\"`, is truthy."
       }
     ],
+    "challenges": [
+      {
+        "title": "Empty arrays are truthy",
+        "task": "The cart is empty, so print `Cart is empty`.",
+        "code": "const items = [];\nif (items) console.log(\"You have items\");\nelse console.log(\"Cart is empty\");",
+        "expected": [
+          "Cart is empty"
+        ],
+        "hint": "Every array — even `[]` — is truthy. What number tells you whether it has anything in it?",
+        "solution": "const items = [];\nif (items.length) console.log(\"You have items\");\nelse console.log(\"Cart is empty\");",
+        "explain": "`[]` is an object, and all objects are truthy. Check `items.length`: `0` is falsy, so the empty cart is detected."
+      },
+      {
+        "title": "\"0\" is truthy",
+        "task": "`qty` comes from a text box as a string. Only add items when the quantity is more than zero; here print `Nothing to add`.",
+        "code": "const qty = \"0\";\nif (qty) console.log(\"Adding \" + qty);\nelse console.log(\"Nothing to add\");",
+        "expected": [
+          "Nothing to add"
+        ],
+        "hint": "`\"0\"` is a non-empty string. Turn it into a number before checking it.",
+        "solution": "const qty = \"0\";\nif (Number(qty) > 0) console.log(\"Adding \" + qty);\nelse console.log(\"Nothing to add\");",
+        "explain": "Any non-empty string is truthy — including `\"0\"`. Only the number `0` is falsy, so convert first (and compare explicitly)."
+      },
+      {
+        "title": "Don't drop the zeros",
+        "task": "Remove only the missing (`null`) readings and keep real zeros. Print `[ 0, 5, 3 ]`.",
+        "code": "const readings = [0, 5, null, 3];\nconst valid = readings.filter(r => r);\nconsole.log(valid);",
+        "expected": [
+          "[ 0, 5, 3 ]"
+        ],
+        "hint": "Filtering on truthiness throws out every falsy value — and `0` is one of them. Test for `null` specifically.",
+        "solution": "const readings = [0, 5, null, 3];\nconst valid = readings.filter(r => r !== null);\nconsole.log(valid);",
+        "explain": "`0` is falsy, so `r => r` removes it along with `null`. When `0` is a valid value, check for the thing you actually want to remove."
+      }
+    ],
     "watchOut": "`count || \"No items\"` hides a real `0` because `0` is falsy. Use `??` when `0` is a valid value.",
     "context": [
       {
@@ -635,6 +848,41 @@
         "why": "`??` keeps a real `0` and only uses `50` when `volume` is `null` or `undefined`. The others treat `0` as missing."
       }
     ],
+    "challenges": [
+      {
+        "title": "Safe deep access",
+        "task": "This user has no address. Print `Unknown city` instead of crashing.",
+        "code": "const user = { name: \"Ana\" };\nconst city = user.address.city ?? \"Unknown city\";\nconsole.log(city);",
+        "expected": [
+          "Unknown city"
+        ],
+        "hint": "`user.address` is `undefined`, and reading `.city` on it throws before `??` gets a chance. Which operator stops safely at a missing value?",
+        "solution": "const user = { name: \"Ana\" };\nconst city = user.address?.city ?? \"Unknown city\";\nconsole.log(city);",
+        "explain": "`?.` short-circuits to `undefined` when the left side is `null`/`undefined` instead of throwing. Then `??` supplies the fallback."
+      },
+      {
+        "title": "Zero is a real setting",
+        "task": "The user muted the sound, so the volume is `0`. Only fall back to `50` when no volume is set. Print `0`.",
+        "code": "const settings = { volume: 0 };\nconst volume = settings.volume || 50;\nconsole.log(volume);",
+        "expected": [
+          "0"
+        ],
+        "hint": "`||` falls back on any falsy value, and `0` is falsy. Which operator only falls back on `null` or `undefined`?",
+        "solution": "const settings = { volume: 0 };\nconst volume = settings.volume ?? 50;\nconsole.log(volume);",
+        "explain": "`||` treats `0` as \"missing\" and replaces it. `??` only triggers on `null`/`undefined`, so a real `0` is kept."
+      },
+      {
+        "title": "Empty name, use Guest",
+        "task": "An empty name should show as `Guest` too. Print `Hello, Guest`.",
+        "code": "const input = \"\";\nconst name = input ?? \"Guest\";\nconsole.log(`Hello, ${name}`);",
+        "expected": [
+          "Hello, Guest"
+        ],
+        "hint": "`\"\"` isn't `null` or `undefined`, so `??` keeps it. Here you want *any* falsy value to fall back.",
+        "solution": "const input = \"\";\nconst name = input || \"Guest\";\nconsole.log(`Hello, ${name}`);",
+        "explain": "`??` only falls back on `null`/`undefined`. When an empty string should also count as missing, use `||`."
+      }
+    ],
     "watchOut": "Use `||` when any falsy value should fall back; use `??` when only a missing value should.",
     "context": [
       {
@@ -720,6 +968,41 @@
         ],
         "correct": 1,
         "why": "`count > 0` is a real boolean. `false` renders nothing, so no stray `0` appears."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "The stray 0",
+        "task": "`render` skips `false`, `null` and `undefined`, like React. With no messages, show just `Inbox` (no badge).",
+        "code": "const render = node => (node === false || node == null ? \"\" : String(node));\nconst count = 0;\nconsole.log(\"Inbox \" + render(count && \"(new)\"));",
+        "expected": [
+          "Inbox"
+        ],
+        "hint": "`count && ...` returns `count` itself when it's falsy — and `0` is a value that gets rendered. Make the left side a real boolean.",
+        "solution": "const render = node => (node === false || node == null ? \"\" : String(node));\nconst count = 0;\nconsole.log(\"Inbox \" + render(count > 0 && \"(new)\"));",
+        "explain": "`&&` returns its first falsy operand, which here is the number `0`, and `0` gets shown. `count > 0` gives `false`, which renders nothing."
+      },
+      {
+        "title": "A real boolean",
+        "task": "Nobody is logged in. `isAdmin` should be the boolean `false`.",
+        "code": "const user = null;\nconst isAdmin = user && user.role === \"admin\";\nconsole.log(isAdmin);",
+        "expected": [
+          "false"
+        ],
+        "hint": "`&&` hands back one of its operands, not necessarily `true`/`false`. Convert the result to a boolean.",
+        "solution": "const user = null;\nconst isAdmin = Boolean(user && user.role === \"admin\");\nconsole.log(isAdmin);",
+        "explain": "`&&` returns the first falsy value — here `null` — not `false`. `Boolean(...)` (or `!!`) turns it into a true boolean."
+      },
+      {
+        "title": "Guard before you read",
+        "task": "Only greet when there is a logged-in user. Here there isn't one, so just print `done`.",
+        "code": "const user = null;\nuser.isLoggedIn && console.log(\"Welcome back\");\nconsole.log(\"done\");",
+        "expected": [
+          "done"
+        ],
+        "hint": "`&&` stops at the first falsy operand. Put a check for `user` itself first so `.isLoggedIn` is never read on `null`.",
+        "solution": "const user = null;\nuser && user.isLoggedIn && console.log(\"Welcome back\");\nconsole.log(\"done\");",
+        "explain": "`&&` short-circuits: if `user` is `null`, nothing to its right runs. Without that guard, reading `.isLoggedIn` on `null` throws."
       }
     ],
     "watchOut": "`{count && <Badge />}` shows `0` on screen when `count` is `0`. Use `count > 0` or `!!count`.",

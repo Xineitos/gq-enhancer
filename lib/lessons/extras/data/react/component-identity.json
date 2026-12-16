@@ -101,6 +101,44 @@
         "why": "A different type means a full unmount of the old component and a mount of the new one. Nothing from `Profile` is reused."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Same wrapper, same Light",
+        "task": "The light turns on right after it appears. It should **update**, not be rebuilt: `Light mounted` must be logged only once.",
+        "code": "function Light({ on }) {\n  useEffect(() => console.log(\"Light mounted\"), []);\n  return <p>{on ? \"on\" : \"off\"}</p>;\n}\nfunction App() {\n  const [on, setOn] = useState(false);\n  useEffect(() => setOn(true), []);\n  return on ? <main><Light on /></main> : <div><Light on={false} /></div>;\n}",
+        "expected": [
+          "Light mounted"
+        ],
+        "hint": "Look at what sits around `<Light>` in each branch. Is it the same type both times?",
+        "solution": "function Light({ on }) {\n  useEffect(() => console.log(\"Light mounted\"), []);\n  return <p>{on ? \"on\" : \"off\"}</p>;\n}\nfunction App() {\n  const [on, setOn] = useState(false);\n  useEffect(() => setOn(true), []);\n  return <div><Light on={on} /></div>;\n}",
+        "explain": "React compares types spot by spot. `<main>` and `<div>` are different types, so the whole subtree, `Light` included, was thrown away and rebuilt. Keep the same wrapper and just change the prop."
+      },
+      {
+        "lang": "react",
+        "title": "Don't push the counter along",
+        "task": "A sale banner appears above the counter. The counter must stay put: `Counter mounted` should be logged only once.",
+        "code": "function Counter() {\n  useEffect(() => console.log(\"Counter mounted\"), []);\n  return <p>0</p>;\n}\nfunction App() {\n  const [sale, setSale] = useState(false);\n  useEffect(() => setSale(true), []);\n  return sale ? <div><p>Sale!</p><Counter /></div> : <div><Counter /></div>;\n}",
+        "expected": [
+          "Counter mounted"
+        ],
+        "hint": "Count the children of the `<div>` in each branch. Which spot is `Counter` in before, and which after?",
+        "solution": "function Counter() {\n  useEffect(() => console.log(\"Counter mounted\"), []);\n  return <p>0</p>;\n}\nfunction App() {\n  const [sale, setSale] = useState(false);\n  useEffect(() => setSale(true), []);\n  return <div>{sale && <p>Sale!</p>}<Counter /></div>;\n}",
+        "explain": "Position matters too. `Counter` moved from the 1st child to the 2nd, and a `<p>` took its old spot, so React saw a different type there. `{sale && <p>Sale!</p>}` always holds the first spot (even as `false`), so `Counter` stays 2nd."
+      },
+      {
+        "lang": "react",
+        "title": "memo makes a new type",
+        "task": "The light turns on after it appears. It should only update, so `Light mounted` must be logged once. Keep using `FastLight`.",
+        "code": "function Light({ on }) {\n  useEffect(() => console.log(\"Light mounted\"), []);\n  return <p>{on ? \"on\" : \"off\"}</p>;\n}\nconst FastLight = memo(Light);\nfunction App() {\n  const [on, setOn] = useState(false);\n  useEffect(() => setOn(true), []);\n  return on ? <FastLight on /> : <Light on={false} />;\n}",
+        "expected": [
+          "Light mounted"
+        ],
+        "hint": "`memo(Light)` gives back a new component. Does React see `FastLight` and `Light` as the same type?",
+        "solution": "function Light({ on }) {\n  useEffect(() => console.log(\"Light mounted\"), []);\n  return <p>{on ? \"on\" : \"off\"}</p>;\n}\nconst FastLight = memo(Light);\nfunction App() {\n  const [on, setOn] = useState(false);\n  useEffect(() => setOn(true), []);\n  return <FastLight on={on} />;\n}",
+        "explain": "The type is the exact component reference. `memo(Light)` is a different reference from `Light`, so swapping between them remounts. Use one type and change only the prop."
+      }
+    ],
     "context": [
       {
         "term": "Component tree",
@@ -193,6 +231,45 @@
         "why": "Module-level components are created once, so their reference stays the same across renders and React can keep their state."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Move Label out",
+        "task": "`App` re-renders once after it appears. `Label` should mount only once, so `Label mounted` appears a single time.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  function Label() {\n    useEffect(() => console.log(\"Label mounted\"), []);\n    return <p>hi</p>;\n  }\n  return <Label />;\n}",
+        "expected": [
+          "Label mounted"
+        ],
+        "hint": "Every time `App` runs, the line `function Label()` runs again. What does that make each time?",
+        "solution": "function Label() {\n  useEffect(() => console.log(\"Label mounted\"), []);\n  return <p>hi</p>;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  return <Label />;\n}",
+        "explain": "A component defined inside another is a brand-new function on every render, so React sees a new type and remounts it. At the top level of the file, `Label` is the same function every time."
+      },
+      {
+        "lang": "react",
+        "title": "Keep the first draft",
+        "task": "`Draft` should remember the text it **started** with, even after `App` re-renders. Log `draft 0` both times.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  function Draft() {\n    const [text] = useState(\"draft \" + n);\n    console.log(text);\n    return null;\n  }\n  return <Draft />;\n}",
+        "expected": [
+          "draft 0",
+          "draft 0"
+        ],
+        "hint": "`Draft` is rebuilt from scratch on each render, so its state starts over. Move it out; it will need `n` as a prop.",
+        "solution": "function Draft({ n }) {\n  const [text] = useState(\"draft \" + n);\n  console.log(text);\n  return null;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  return <Draft n={n} />;\n}",
+        "explain": "When the inner `Draft` was recreated, its `useState` started again with the new `n`, wiping the old text. At the top level `Draft` keeps its identity, so its state survives the re-render."
+      },
+      {
+        "lang": "react",
+        "title": "memo can't save it",
+        "task": "`Row` is wrapped in `memo` and gets no props, so it should render only **once** even though `App` re-renders.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  const Row = memo(function Row() {\n    console.log(\"Row rendered\");\n    return <p>row</p>;\n  });\n  return <Row />;\n}",
+        "expected": [
+          "Row rendered"
+        ],
+        "hint": "`memo` can only skip a render if it's the same component as last time. Where is `Row` created?",
+        "solution": "const Row = memo(function Row() {\n  console.log(\"Row rendered\");\n  return <p>row</p>;\n});\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => setN(1), []);\n  return <Row />;\n}",
+        "explain": "Inside `App`, `memo(...)` makes a new component on every render, so React mounts a fresh `Row` and `memo` never gets a chance. Created once at the top level, `memo` sees the same props and skips the re-render."
+      }
+    ],
     "watchOut": "Nothing warns you. The inner component quietly loses its state, typed text and open menus every time the parent re-renders.",
     "context": [
       {
@@ -275,6 +352,47 @@
         "why": "Same type in the same spot means React updates the component that's already there. Its state stays, and it renders with the new props."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Fresh form per page",
+        "task": "Switching from the login page to the signup page should give `Form` a **fresh** draft. Keep the two `<Form>` lines.",
+        "code": "function Form({ title }) {\n  const [draft] = useState(title + \" draft\");\n  console.log(title + \": \" + draft);\n  return null;\n}\nfunction App() {\n  const [page, setPage] = useState(\"login\");\n  useEffect(() => setPage(\"signup\"), []);\n  return page === \"login\" ? <Form title=\"login\" /> : <Form title=\"signup\" />;\n}",
+        "expected": [
+          "login: login draft",
+          "signup: signup draft"
+        ],
+        "hint": "Same type in the same spot means React keeps the state. What can you add to tell React these are two different forms?",
+        "solution": "function Form({ title }) {\n  const [draft] = useState(title + \" draft\");\n  console.log(title + \": \" + draft);\n  return null;\n}\nfunction App() {\n  const [page, setPage] = useState(\"login\");\n  useEffect(() => setPage(\"signup\"), []);\n  return page === \"login\" ? <Form key=\"login\" title=\"login\" /> : <Form key=\"signup\" title=\"signup\" />;\n}",
+        "explain": "Two JSX lines with the same type in the same spot are one component to React, so the old draft stayed. Different `key`s make React treat them as different components and start fresh."
+      },
+      {
+        "lang": "react",
+        "title": "Remember the first colour",
+        "task": "`Badge` remembers the colour it started with. When the colour prop changes, it should keep that memory: log `first red, now blue` at the end.",
+        "code": "function Badge({ color }) {\n  const [first] = useState(color);\n  console.log(\"first \" + first + \", now \" + color);\n  return null;\n}\nfunction App() {\n  const [color, setColor] = useState(\"red\");\n  useEffect(() => setColor(\"blue\"), []);\n  return <Badge key={color} color={color} />;\n}",
+        "expected": [
+          "first red, now red",
+          "first red, now blue"
+        ],
+        "hint": "A prop change alone never resets state. What else changes when the colour changes?",
+        "solution": "function Badge({ color }) {\n  const [first] = useState(color);\n  console.log(\"first \" + first + \", now \" + color);\n  return null;\n}\nfunction App() {\n  const [color, setColor] = useState(\"red\");\n  useEffect(() => setColor(\"blue\"), []);\n  return <Badge color={color} />;\n}",
+        "explain": "Same type in the same spot keeps its state while props change. `key={color}` made the key change too, which forces a remount and throws the remembered colour away."
+      },
+      {
+        "lang": "react",
+        "title": "Follow the prop",
+        "task": "The counter's colour switches from blue to red. Log the colour it **shows** after each render: `showing blue`, then `showing red`.",
+        "code": "function Counter({ color }) {\n  const [shade] = useState(color);\n  console.log(\"showing \" + shade);\n  return null;\n}\nfunction App() {\n  const [admin, setAdmin] = useState(false);\n  useEffect(() => setAdmin(true), []);\n  return admin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />;\n}",
+        "expected": [
+          "showing blue",
+          "showing red"
+        ],
+        "hint": "This `Counter` is kept alive between renders, so `useState(color)` only used the first colour. Do you need state here at all?",
+        "solution": "function Counter({ color }) {\n  console.log(\"showing \" + color);\n  return null;\n}\nfunction App() {\n  const [admin, setAdmin] = useState(false);\n  useEffect(() => setAdmin(true), []);\n  return admin ? <Counter color=\"red\" /> : <Counter color=\"blue\" />;\n}",
+        "explain": "Because the type and spot stay the same, `Counter` keeps its state, and `useState`'s starting value is ignored after the first render. Read the prop directly so it follows every change."
+      }
+    ],
     "watchOut": "Two separate JSX lines aren't two components. If type and spot match, React treats them as one and keeps its state.",
     "context": [
       {
@@ -349,6 +467,48 @@
         ],
         "correct": 1,
         "why": "Mount means appearing in the DOM for the first time. Remount means going through that full birth cycle again."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Stop means later",
+        "task": "Each new round remounts the `Timer`. It should log `start`, then on the remount `stop` (the cleanup) and `start` again.",
+        "code": "function Timer() {\n  useEffect(() => { console.log(\"start\"); return console.log(\"stop\"); }, []);\n  return null;\n}\nfunction App() {\n  const [round, setRound] = useState(1);\n  useEffect(() => setRound(2), []);\n  return <Timer key={round} />;\n}",
+        "expected": [
+          "start",
+          "stop",
+          "start"
+        ],
+        "hint": "Right now `stop` prints immediately. What does an effect need to return so React can call it later?",
+        "solution": "function Timer() {\n  useEffect(() => { console.log(\"start\"); return () => console.log(\"stop\"); }, []);\n  return null;\n}\nfunction App() {\n  const [round, setRound] = useState(1);\n  useEffect(() => setRound(2), []);\n  return <Timer key={round} />;\n}",
+        "explain": "On a remount React first runs the old component's cleanup, then the new one's effects. The cleanup must be a function you return; `return console.log(...)` runs it right away and returns nothing."
+      },
+      {
+        "lang": "react",
+        "title": "Hide, don't remove",
+        "task": "The settings panel is hidden and then shown again. It should stay alive the whole time: `Panel mounted` once.",
+        "code": "function Panel({ hidden }) {\n  useEffect(() => console.log(\"Panel mounted\"), []);\n  return <p hidden={hidden}>Settings</p>;\n}\nfunction App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { setShow(false); setTimeout(() => setShow(true), 10); }, []);\n  return show ? <Panel /> : <p>Hidden</p>;\n}",
+        "expected": [
+          "Panel mounted"
+        ],
+        "hint": "Swapping `Panel` for a `<p>` destroys it. `Panel` already has a prop that can hide it.",
+        "solution": "function Panel({ hidden }) {\n  useEffect(() => console.log(\"Panel mounted\"), []);\n  return <p hidden={hidden}>Settings</p>;\n}\nfunction App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { setShow(false); setTimeout(() => setShow(true), 10); }, []);\n  return <Panel hidden={!show} />;\n}",
+        "explain": "Replacing a component with something else unmounts it, so bringing it back is a brand-new mount with fresh state. Keeping it in place and changing a prop preserves it."
+      },
+      {
+        "lang": "react",
+        "title": "New round, full lives",
+        "task": "Every new round should start a **fresh** `Game` with 3 lives (it then loses one). Round 2 must also log `3 lives` first.",
+        "code": "function Game({ round }) {\n  const [lives, setLives] = useState(3);\n  useEffect(() => setLives(2), []);\n  console.log(\"round \" + round + \": \" + lives + \" lives\");\n}\nfunction App() {\n  const [round, setRound] = useState(1);\n  useEffect(() => setRound(2), []);\n  return <Game round={round} />;\n}",
+        "expected": [
+          "round 1: 3 lives",
+          "round 2: 3 lives",
+          "round 2: 2 lives"
+        ],
+        "hint": "Changing the `round` prop only updates the same `Game`. How do you make React build a new one for each round?",
+        "solution": "function Game({ round }) {\n  const [lives, setLives] = useState(3);\n  useEffect(() => setLives(2), []);\n  console.log(\"round \" + round + \": \" + lives + \" lives\");\n}\nfunction App() {\n  const [round, setRound] = useState(1);\n  useEffect(() => setRound(2), []);\n  return <Game key={round} round={round} />;\n}",
+        "explain": "With only a prop change, the state is preserved: lives stayed at 2. A new `key` remounts `Game`, so every `useState` goes back to its starting value and every effect runs again."
       }
     ],
     "context": [

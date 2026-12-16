@@ -100,6 +100,46 @@
         "why": "When the new value depends on the old one, the functional form always uses the latest value. Assigning to `likes` directly doesn't re-render at all."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Add three",
+        "task": "The effect should add 3 to `count`, so this logs `0` and then `3`. Keep the three setter calls.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(count); }, [count]);\n  useEffect(() => {\n    setCount(count + 1);\n    setCount(count + 1);\n    setCount(count + 1);\n  }, []);\n}",
+        "expected": [
+          "0",
+          "3"
+        ],
+        "hint": "In this render `count` is 0 every time, so each call asks for `0 + 1`. Which form of the setter gets the latest value?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(count); }, [count]);\n  useEffect(() => {\n    setCount(c => c + 1);\n    setCount(c => c + 1);\n    setCount(c => c + 1);\n  }, []);\n}",
+        "explain": "State is a snapshot, so `count + 1` uses the same old value three times. The functional form `setCount(c => c + 1)` gets the latest queued value each time."
+      },
+      {
+        "lang": "react",
+        "title": "Log what you set",
+        "task": "After setting the count to 5, log `Now: 5`. Keep the `setCount(5)` call.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    setCount(5);\n    console.log(\"Now:\", count);\n  }, []);\n}",
+        "expected": [
+          "Now: 5"
+        ],
+        "hint": "The setter doesn't change `count` in this render. Either log the value you passed in, or log on the next render when `count` has changed.",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const next = 5;\n    setCount(next);\n    console.log(\"Now:\", next);\n  }, []);\n}",
+        "explain": "Calling the setter only asks React for a re-render; the `count` variable in the current render keeps its old value. Use the value you set, or read state on the next render."
+      },
+      {
+        "lang": "react",
+        "title": "Use the setter",
+        "task": "The effect should change the count to 1 and the component should render again: log `Render with 0`, then `Render with 1`.",
+        "code": "function Counter() {\n  let [count, setCount] = useState(0);\n  console.log(\"Render with\", count);\n  useEffect(() => { count = count + 1; }, []);\n}",
+        "expected": [
+          "Render with 0",
+          "Render with 1"
+        ],
+        "hint": "Changing the variable doesn't tell React anything. What does `useState` give you to change state?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  console.log(\"Render with\", count);\n  useEffect(() => { setCount(c => c + 1); }, []);\n}",
+        "explain": "Only the setter schedules a re-render with a new value. Reassigning the variable changes a local copy that React never sees."
+      }
+    ],
     "watchOut": "Calling the setter doesn't change `count` straight away — it asks React to re-render with the new value.",
     "context": [
       {
@@ -193,6 +233,47 @@
         "why": "Spread copies `name` and `city`, then the later `city: \"Porto\"` overrides the copied one."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "New object, not edited",
+        "task": "Moving Ana should re-render: log `Ana lives in Lisbon`, then `Ana lives in Porto`.",
+        "code": "function Profile() {\n  const [user, setUser] = useState({ name: \"Ana\", city: \"Lisbon\" });\n  console.log(user.name + \" lives in \" + user.city);\n  useEffect(() => {\n    user.city = \"Porto\";\n    setUser(user);\n  }, []);\n}",
+        "expected": [
+          "Ana lives in Lisbon",
+          "Ana lives in Porto"
+        ],
+        "hint": "React compares the old and new object. Is it getting a different one?",
+        "solution": "function Profile() {\n  const [user, setUser] = useState({ name: \"Ana\", city: \"Lisbon\" });\n  console.log(user.name + \" lives in \" + user.city);\n  useEffect(() => {\n    setUser({ ...user, city: \"Porto\" });\n  }, []);\n}",
+        "explain": "React checks whether it got a different object. Changing the same object and passing it back looks like no change, so nothing re-renders. Spread into a new object instead."
+      },
+      {
+        "lang": "react",
+        "title": "Add without push",
+        "task": "Adding milk should re-render the list: log `[ \"bread\" ]`, then `[ \"bread\", \"milk\" ]`.",
+        "code": "function Shopping() {\n  const [items, setItems] = useState([\"bread\"]);\n  console.log(items);\n  useEffect(() => {\n    items.push(\"milk\");\n    setItems(items);\n  }, []);\n}",
+        "expected": [
+          "[ \"bread\" ]",
+          "[ \"bread\", \"milk\" ]"
+        ],
+        "hint": "`push` changes the existing array. React needs a brand-new array to notice.",
+        "solution": "function Shopping() {\n  const [items, setItems] = useState([\"bread\"]);\n  console.log(items);\n  useEffect(() => {\n    setItems(prev => [...prev, \"milk\"]);\n  }, []);\n}",
+        "explain": "`push` mutates the array React already has, so the reference stays the same and React may skip the re-render. `[...prev, item]` builds a new array."
+      },
+      {
+        "lang": "react",
+        "title": "Keep filter's result",
+        "task": "Removing `\"eggs\"` should re-render: log `[ \"milk\", \"eggs\" ]`, then `[ \"milk\" ]`.",
+        "code": "function Shopping() {\n  const [items, setItems] = useState([\"milk\", \"eggs\"]);\n  console.log(items);\n  useEffect(() => {\n    items.filter(i => i !== \"eggs\");\n    setItems(items);\n  }, []);\n}",
+        "expected": [
+          "[ \"milk\", \"eggs\" ]",
+          "[ \"milk\" ]"
+        ],
+        "hint": "`filter` doesn't change the array it's called on. Where does its result go?",
+        "solution": "function Shopping() {\n  const [items, setItems] = useState([\"milk\", \"eggs\"]);\n  console.log(items);\n  useEffect(() => {\n    setItems(prev => prev.filter(i => i !== \"eggs\"));\n  }, []);\n}",
+        "explain": "`filter` returns a new array and leaves the original alone, which is exactly why it's safe for state. You have to pass that new array to the setter."
+      }
+    ],
     "context": [
       {
         "term": "Reference",
@@ -277,6 +358,45 @@
         ],
         "correct": 3,
         "why": "Effects run after React has rendered and updated the screen, which is why they suit side effects like fetching."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "List what it uses",
+        "task": "The orders effect should run again when the user changes: log `Loading orders for 1`, then `Loading orders for 2`.",
+        "code": "function Orders() {\n  const [userId, setUserId] = useState(1);\n  useEffect(() => {\n    console.log(\"Loading orders for \" + userId);\n  }, []);\n  useEffect(() => { setTimeout(() => setUserId(2), 10); }, []);\n}",
+        "expected": [
+          "Loading orders for 1",
+          "Loading orders for 2"
+        ],
+        "hint": "Look at the first effect's dependency array. Which value does it use that isn't listed?",
+        "solution": "function Orders() {\n  const [userId, setUserId] = useState(1);\n  useEffect(() => {\n    console.log(\"Loading orders for \" + userId);\n  }, [userId]);\n  useEffect(() => { setTimeout(() => setUserId(2), 10); }, []);\n}",
+        "explain": "`[]` means \"run once on mount\". Every value the effect uses (`userId`) belongs in the array so it re-runs when that value changes."
+      },
+      {
+        "lang": "react",
+        "title": "Only on mount",
+        "task": "`mounted` should be logged once, even though the component renders twice.",
+        "code": "function Widget() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => {\n    console.log(\"mounted\");\n  });\n  useEffect(() => { setReady(true); }, []);\n}",
+        "expected": [
+          "mounted"
+        ],
+        "hint": "An effect with no dependency array runs after every render. What array means \"just once\"?",
+        "solution": "function Widget() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => {\n    console.log(\"mounted\");\n  }, []);\n  useEffect(() => { setReady(true); }, []);\n}",
+        "explain": "No array: after every render. `[]`: once, after the first render. `[a, b]`: whenever `a` or `b` changes."
+      },
+      {
+        "lang": "react",
+        "title": "Wait for the screen",
+        "task": "Read the heading from the page and log `Title: Orders`.",
+        "code": "function Page() {\n  console.log(\"Title: \" + document.getElementById(\"title\").textContent);\n  return <h1 id=\"title\">Orders</h1>;\n}",
+        "expected": [
+          "Title: Orders"
+        ],
+        "hint": "While the function body runs, the `<h1>` hasn't been put on the page yet. When does React run code after the screen is updated?",
+        "solution": "function Page() {\n  useEffect(() => {\n    console.log(\"Title: \" + document.getElementById(\"title\").textContent);\n  }, []);\n  return <h1 id=\"title\">Orders</h1>;\n}",
+        "explain": "`useEffect` runs after React has rendered and updated the screen, so the element exists by then. During rendering it doesn't exist yet."
       }
     ],
     "context": [
@@ -364,6 +484,44 @@
         ],
         "correct": 2,
         "why": "Aborting cancels the old request, so its result never reaches `setOrders`. The `catch` ignores the resulting `AbortError`."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Remove old listeners",
+        "task": "Switching rooms should leave exactly one listener: log `Listeners: 1`.",
+        "code": "const listeners = new Set();\nfunction Chat({ room }) {\n  useEffect(() => { const onMessage = () => {}; listeners.add(onMessage); }, [room]);\n}\nfunction App() {\n  const [room, setRoom] = useState(\"general\");\n  useEffect(() => { room === \"general\" ? setRoom(\"random\") : console.log(\"Listeners:\", listeners.size); }, [room]);\n  return <Chat room={room} />;\n}",
+        "expected": [
+          "Listeners: 1"
+        ],
+        "hint": "Each time the effect re-runs it adds another listener. What can an effect return to undo its work first?",
+        "solution": "const listeners = new Set();\nfunction Chat({ room }) {\n  useEffect(() => {\n    const onMessage = () => {};\n    listeners.add(onMessage);\n    return () => listeners.delete(onMessage);\n  }, [room]);\n}\nfunction App() {\n  const [room, setRoom] = useState(\"general\");\n  useEffect(() => { room === \"general\" ? setRoom(\"random\") : console.log(\"Listeners:\", listeners.size); }, [room]);\n  return <Chat room={room} />;\n}",
+        "explain": "The cleanup function runs before the effect re-runs (and on unmount). Without it, every re-run adds another copy of the listener."
+      },
+      {
+        "lang": "react",
+        "title": "Cancel on close",
+        "task": "The editor is closed before its autosave timer fires, so only `Editor closed` should be logged.",
+        "code": "function Editor() {\n  useEffect(() => { const id = setTimeout(() => console.log(\"Autosaved\"), 50); }, []);\n}\nfunction App() {\n  const [open, setOpen] = useState(true);\n  useEffect(() => { setTimeout(() => { setOpen(false); console.log(\"Editor closed\"); }, 10); }, []);\n  return open && <Editor />;\n}",
+        "expected": [
+          "Editor closed"
+        ],
+        "hint": "The timer keeps running after `Editor` is gone. Return a cleanup that stops it.",
+        "solution": "function Editor() {\n  useEffect(() => {\n    const id = setTimeout(() => console.log(\"Autosaved\"), 50);\n    return () => clearTimeout(id);\n  }, []);\n}\nfunction App() {\n  const [open, setOpen] = useState(true);\n  useEffect(() => { setTimeout(() => { setOpen(false); console.log(\"Editor closed\"); }, 10); }, []);\n  return open && <Editor />;\n}",
+        "explain": "Cleanup also runs when the component unmounts. Clearing timers there stops work from happening after the component is gone."
+      },
+      {
+        "lang": "react",
+        "title": "Ignore stale results",
+        "task": "User 1's slow request finishes after user 2's. Only the latest user's orders should be shown: log `Showing orders of user 2` once.",
+        "code": "const fakeFetch = (id) => new Promise(r => setTimeout(() => r(\"orders of user \" + id), id === 1 ? 50 : 10));\nfunction Orders({ userId }) {\n  useEffect(() => { fakeFetch(userId).then(o => console.log(\"Showing\", o)); }, [userId]);\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Orders userId={id} />;\n}",
+        "expected": [
+          "Showing orders of user 2"
+        ],
+        "hint": "When `userId` changes, the cleanup of the old effect runs. Use it to mark the old request's result as one to ignore.",
+        "solution": "const fakeFetch = (id) => new Promise(r => setTimeout(() => r(\"orders of user \" + id), id === 1 ? 50 : 10));\nfunction Orders({ userId }) {\n  useEffect(() => {\n    let ignore = false;\n    fakeFetch(userId).then(o => { if (!ignore) console.log(\"Showing\", o); });\n    return () => { ignore = true; };\n  }, [userId]);\n}\nfunction App() {\n  const [id, setId] = useState(1);\n  useEffect(() => { setId(2); }, []);\n  return <Orders userId={id} />;\n}",
+        "explain": "A slow old request can finish after a newer one (a race condition). Setting an `ignore` flag (or aborting) in the cleanup drops results that are no longer wanted."
       }
     ],
     "watchOut": "A `setInterval` with no cleanup keeps ticking after the component is gone — and a new one is added every time the effect re-runs.",
@@ -459,6 +617,45 @@
         "why": "Hooks belong at the top level of a component or custom hook, never in loops, conditions or nested functions."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Shown? Use state",
+        "task": "The likes are shown on screen, so a new like should re-render: log `Likes: 0`, then `Likes: 1`.",
+        "code": "function LikeButton() {\n  const likes = useRef(0);\n  console.log(\"Likes:\", likes.current);\n  useEffect(() => { likes.current = likes.current + 1; }, []);\n  return <button>{likes.current}</button>;\n}",
+        "expected": [
+          "Likes: 0",
+          "Likes: 1"
+        ],
+        "hint": "Changing `.current` never redraws the component. Which hook does?",
+        "solution": "function LikeButton() {\n  const [likes, setLikes] = useState(0);\n  console.log(\"Likes:\", likes);\n  useEffect(() => { setLikes(l => l + 1); }, []);\n  return <button>{likes}</button>;\n}",
+        "explain": "A ref survives re-renders, but changing it doesn't cause one. Anything shown on screen belongs in state."
+      },
+      {
+        "lang": "react",
+        "title": "Focus after mount",
+        "task": "Focus the input when the search box appears: log `Focused: true`.",
+        "code": "function SearchBox() {\n  const inputRef = useRef(null);\n  inputRef.current.focus();\n  console.log(\"Focused:\", document.activeElement === inputRef.current);\n  return <input ref={inputRef} />;\n}",
+        "expected": [
+          "Focused: true"
+        ],
+        "hint": "During the first render `inputRef.current` is still `null`. When has React filled it in?",
+        "solution": "function SearchBox() {\n  const inputRef = useRef(null);\n  useEffect(() => {\n    inputRef.current.focus();\n    console.log(\"Focused:\", document.activeElement === inputRef.current);\n  }, []);\n  return <input ref={inputRef} />;\n}",
+        "explain": "React puts the DOM element into `ref.current` after rendering, so DOM work like `focus()` goes in an effect."
+      },
+      {
+        "lang": "react",
+        "title": "Hooks before the if",
+        "task": "Once logged in, greet the user: log `Hello Ana`. Keep the `name` state.",
+        "code": "function Greeting() {\n  const [loggedIn, setLoggedIn] = useState(false);\n  if (loggedIn) {\n    const [name] = useState(\"Ana\");\n    console.log(\"Hello\", name);\n  }\n  useEffect(() => { setLoggedIn(true); }, []);\n}",
+        "expected": [
+          "Hello Ana"
+        ],
+        "hint": "React matches hooks to their state by call order. A hook inside an `if` changes that order between renders.",
+        "solution": "function Greeting() {\n  const [loggedIn, setLoggedIn] = useState(false);\n  const [name] = useState(\"Ana\");\n  if (loggedIn) console.log(\"Hello\", name);\n  useEffect(() => { setLoggedIn(true); }, []);\n}",
+        "explain": "Hooks must run at the top level, in the same order on every render. Call the hook unconditionally and put the condition around how you use its value."
+      }
+    ],
     "context": [
       {
         "term": "`useRef` vs `useState`",
@@ -544,6 +741,48 @@
         ],
         "correct": 1,
         "why": "State updates show up on the next render. In this render `count` is still 2."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Stop the loop",
+        "task": "The effect should bump the count once, on mount: log `Count: 0`, then `Count: 1`.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  console.log(\"Count:\", count);\n  useEffect(() => {\n    setCount(count + 1);\n  });\n}",
+        "expected": [
+          "Count: 0",
+          "Count: 1"
+        ],
+        "hint": "Without a dependency array the effect runs after every render, and it causes another render. Tell it to run only on mount.",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  console.log(\"Count:\", count);\n  useEffect(() => {\n    setCount(c => c + 1);\n  }, []);\n}",
+        "explain": "Setting state in an effect with no dependency array loops forever: render, effect, render... `[]` runs it once, and the functional update means `count` isn't a missing dependency."
+      },
+      {
+        "lang": "react",
+        "title": "Stale timer callbacks",
+        "task": "Three timers each add 1: log `Count: 0`, `Count: 1`, `Count: 2`, `Count: 3`.",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(\"Count:\", count); }, [count]);\n  useEffect(() => {\n    [10, 40, 70].forEach(ms => setTimeout(() => setCount(count + 1), ms));\n  }, []);\n}",
+        "expected": [
+          "Count: 0",
+          "Count: 1",
+          "Count: 2",
+          "Count: 3"
+        ],
+        "hint": "The timers were created in the first render, so they all see `count` as 0. Which setter form doesn't need to read `count`?",
+        "solution": "function Counter() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { console.log(\"Count:\", count); }, [count]);\n  useEffect(() => {\n    [10, 40, 70].forEach(ms => setTimeout(() => setCount(c => c + 1), ms));\n  }, []);\n}",
+        "explain": "The callbacks closed over the first render's `count` (a stale closure), so each one sets 1. `setCount(c => c + 1)` always works from the latest value."
+      },
+      {
+        "lang": "react",
+        "title": "Same options every time",
+        "task": "Typing re-renders the chat, but it should only connect once: log `Connecting to general` once.",
+        "code": "function Chat() {\n  const [text, setText] = useState(\"\");\n  const options = { room: \"general\" };\n  useEffect(() => { console.log(\"Connecting to\", options.room); }, [options]);\n  useEffect(() => { setText(\"hi\"); }, []);\n}",
+        "expected": [
+          "Connecting to general"
+        ],
+        "hint": "`options` is a new object on every render, so React sees a changed dependency each time. Depend on something that stays the same.",
+        "solution": "function Chat() {\n  const [text, setText] = useState(\"\");\n  const room = \"general\";\n  useEffect(() => { console.log(\"Connecting to\", room); }, [room]);\n  useEffect(() => { setText(\"hi\"); }, []);\n}",
+        "explain": "Objects and functions created during render are new references every time, so an effect depending on them re-runs every render. Depend on plain values (or move the object outside the component)."
       }
     ],
     "watchOut": "Don't just delete values from the dependency array to stop a loop — the effect then works with old values. Fix what the effect depends on instead.",

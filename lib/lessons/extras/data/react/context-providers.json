@@ -90,6 +90,44 @@
         "why": "Context lets any component in the subtree read the value directly. The middle components don't need to know about it."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Lost in the middle",
+        "task": "`App` sets the theme at the top, and `Button` two levels down should log `theme: dark`.",
+        "code": "function Button({ theme }) {\n  console.log(\"theme: \" + theme);\n  return null;\n}\nfunction Toolbar() {\n  return <Button />;\n}\nfunction App() {\n  return <Toolbar theme=\"dark\" />;\n}",
+        "expected": [
+          "theme: dark"
+        ],
+        "hint": "`Toolbar` receives the theme but doesn't use it. Does it hand it on?",
+        "solution": "function Button({ theme }) {\n  console.log(\"theme: \" + theme);\n  return null;\n}\nfunction Toolbar({ theme }) {\n  return <Button theme={theme} />;\n}\nfunction App() {\n  return <Toolbar theme=\"dark\" />;\n}",
+        "explain": "That's prop drilling: every middle layer must accept and pass on the prop, even if it never uses it. Forget one layer and the value is lost (`undefined`)."
+      },
+      {
+        "lang": "react",
+        "title": "Tune in to the broadcast",
+        "task": "The theme is already broadcast with a Provider. Make `Button` log `theme: dark` **without** passing any props through `Toolbar`.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Button({ theme }) {\n  console.log(\"theme: \" + theme);\n  return null;\n}\nfunction Toolbar() { return <Button />; }\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\"><Toolbar /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "theme: dark"
+        ],
+        "hint": "`Button` still expects a prop. How does a component read a context directly?",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Button() {\n  const theme = useContext(ThemeContext);\n  console.log(\"theme: \" + theme);\n  return null;\n}\nfunction Toolbar() { return <Button />; }\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\"><Toolbar /></ThemeContext.Provider>;\n}",
+        "explain": "With context, any component under the Provider reads the value itself with `useContext`. The layers in between don't need to know about it."
+      },
+      {
+        "lang": "react",
+        "title": "Renamed on the way",
+        "task": "The user's name is drilled down three levels. `Avatar` should log `user: Ana`.",
+        "code": "function Avatar({ user }) { console.log(\"user: \" + user); return null; }\nfunction Header({ user }) { return <Avatar name={user} />; }\nfunction Page({ user }) { return <Header user={user} />; }\nfunction App() { return <Page user=\"Ana\" />; }",
+        "expected": [
+          "user: Ana"
+        ],
+        "hint": "Check each layer's prop name on the way down. Which one hands it on under a different name?",
+        "solution": "function Avatar({ user }) { console.log(\"user: \" + user); return null; }\nfunction Header({ user }) { return <Avatar user={user} />; }\nfunction Page({ user }) { return <Header user={user} />; }\nfunction App() { return <Page user=\"Ana\" />; }",
+        "explain": "With prop drilling every layer has to pass the value on correctly; one renamed prop breaks the chain. That fragility is exactly what context avoids."
+      }
+    ],
     "context": [
       {
         "term": "Prop drilling",
@@ -171,6 +209,44 @@
         "why": "A reader outside every Provider falls back to the default. It doesn't borrow values from Providers elsewhere in the app."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Inside, not beside",
+        "task": "`Child` should read the Provider's value and log `dark`.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Child() {\n  console.log(useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  return <><ThemeContext.Provider value=\"dark\" /><Child /></>;\n}",
+        "expected": [
+          "dark"
+        ],
+        "hint": "Is `Child` inside the Provider, or next to it?",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Child() {\n  console.log(useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\"><Child /></ThemeContext.Provider>;\n}",
+        "explain": "A Provider only reaches components **inside** it. `Child` sat beside it, found no Provider above, and fell back to the default `\"light\"`."
+      },
+      {
+        "lang": "react",
+        "title": "Give it a fallback",
+        "task": "There's no Provider in this app, and that's fine: `Label` should log `lang: en`. Don't add a Provider.",
+        "code": "const LangContext = createContext();\nfunction Label() {\n  const lang = useContext(LangContext);\n  console.log(\"lang: \" + lang);\n  return null;\n}\nfunction App() { return <Label />; }",
+        "expected": [
+          "lang: en"
+        ],
+        "hint": "With no Provider above, `useContext` returns the default. Where is the default set?",
+        "solution": "const LangContext = createContext(\"en\");\nfunction Label() {\n  const lang = useContext(LangContext);\n  console.log(\"lang: \" + lang);\n  return null;\n}\nfunction App() { return <Label />; }",
+        "explain": "The value passed to `createContext` is the fallback for components with no Provider above them. Without one it's `undefined`."
+      },
+      {
+        "lang": "react",
+        "title": "The default won't fill in",
+        "task": "`Child` should log `theme: light`. The Provider stays.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Child() {\n  console.log(\"theme: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  const [theme] = useState();\n  return <ThemeContext.Provider value={theme}><Child /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "theme: light"
+        ],
+        "hint": "There **is** a Provider here, so the default is never used. What value is the Provider actually giving?",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Child() {\n  console.log(\"theme: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  const [theme] = useState(\"light\");\n  return <ThemeContext.Provider value={theme}><Child /></ThemeContext.Provider>;\n}",
+        "explain": "The default is only a backup for components outside every Provider. Inside one, the Provider's `value` wins, even when it's `undefined`. Give the state a real starting value."
+      }
+    ],
     "watchOut": "The default is only a backup for components outside every Provider. It never sets or starts the Provider's value.",
     "context": [
       {
@@ -246,6 +322,46 @@
         ],
         "correct": 1,
         "why": "A Provider supplies its value to every component below it, at any depth. Components outside it don't see it."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Broadcast the state",
+        "task": "The theme switches to dark right after mounting. `Toolbar` should log `Toolbar: light`, then `Toolbar: dark`.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Toolbar() {\n  console.log(\"Toolbar: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  useEffect(() => setTheme(\"dark\"), []);\n  return <ThemeContext.Provider value=\"light\"><Toolbar /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "Toolbar: light",
+          "Toolbar: dark"
+        ],
+        "hint": "The state changes, but what does the Provider actually hand out?",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Toolbar() {\n  console.log(\"Toolbar: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  useEffect(() => setTheme(\"dark\"), []);\n  return <ThemeContext.Provider value={theme}><Toolbar /></ThemeContext.Provider>;\n}",
+        "explain": "Consumers get whatever the Provider's `value` is. Pass the state in, and every consumer re-renders with the new value when it changes."
+      },
+      {
+        "lang": "react",
+        "title": "It's called value",
+        "task": "`Sidebar` should log `Sidebar: dark`.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Sidebar() {\n  console.log(\"Sidebar: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  return <ThemeContext.Provider theme=\"dark\"><Sidebar /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "Sidebar: dark"
+        ],
+        "hint": "A Provider only understands one prop name. React's warning tells you which.",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Sidebar() {\n  console.log(\"Sidebar: \" + useContext(ThemeContext));\n  return null;\n}\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\"><Sidebar /></ThemeContext.Provider>;\n}",
+        "explain": "The Provider reads only its `value` prop. Any other name is ignored, so consumers got `undefined`; React warns about the missing `value`."
+      },
+      {
+        "lang": "react",
+        "title": "Share the setter too",
+        "task": "`Switch` reads the theme from context and switches it to dark. Log `theme: light`, then `theme: dark`.",
+        "code": "const ThemeContext = createContext(null);\nfunction Switch() {\n  const { theme, setTheme } = useContext(ThemeContext);\n  useEffect(() => setTheme(\"dark\"), []);\n  console.log(\"theme: \" + theme);\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  return <ThemeContext.Provider value={{ theme }}><Switch /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "theme: light",
+          "theme: dark"
+        ],
+        "hint": "`Switch` takes two things out of the context. How many does the Provider put in?",
+        "solution": "const ThemeContext = createContext(null);\nfunction Switch() {\n  const { theme, setTheme } = useContext(ThemeContext);\n  useEffect(() => setTheme(\"dark\"), []);\n  console.log(\"theme: \" + theme);\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  return <ThemeContext.Provider value={{ theme, setTheme }}><Switch /></ThemeContext.Provider>;\n}",
+        "explain": "Consumers only get what the Provider's `value` contains. Put the setter in too, and any component below can change the shared state, which re-renders every reader."
       }
     ],
     "context": [
@@ -329,6 +445,45 @@
         "why": "Same contents isn't the same value. Each `{ }` creates a new object, so React sees a change and every reader re-renders."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Same data, same object",
+        "task": "`App` re-renders once, but `user` doesn't change. The memoised `Page` should render only **once**.",
+        "code": "const UserContext = createContext(null);\nconst Page = memo(() => {\n  console.log(\"Page rendered for \" + useContext(UserContext).user);\n});\nfunction App() {\n  const [user] = useState(\"Ana\");\n  const [tick, setTick] = useState(0);\n  useEffect(() => setTick(1), []);\n  return <UserContext.Provider value={{ user }}><Page /></UserContext.Provider>;\n}",
+        "expected": [
+          "Page rendered for Ana"
+        ],
+        "hint": "`{ user }` is written fresh on every render of `App`. Is it the same object next time?",
+        "solution": "const UserContext = createContext(null);\nconst Page = memo(() => {\n  console.log(\"Page rendered for \" + useContext(UserContext).user);\n});\nfunction App() {\n  const [user] = useState(\"Ana\");\n  const [tick, setTick] = useState(0);\n  useEffect(() => setTick(1), []);\n  const value = useMemo(() => ({ user }), [user]);\n  return <UserContext.Provider value={value}><Page /></UserContext.Provider>;\n}",
+        "explain": "React compares context values by reference. An inline object is new every render, so every reader re-renders, even through `memo`. `useMemo` keeps the same object until `user` changes."
+      },
+      {
+        "lang": "react",
+        "title": "Memo the right thing",
+        "task": "The user changes from Ana to Ben. `Page` should log `Page: Ana`, then `Page: Ben`. Keep the `useMemo`.",
+        "code": "const UserContext = createContext(null);\nconst Page = memo(() => {\n  console.log(\"Page: \" + useContext(UserContext).user);\n});\nfunction App() {\n  const [user, setUser] = useState(\"Ana\");\n  useEffect(() => setUser(\"Ben\"), []);\n  const value = useMemo(() => ({ user, setUser }), []);\n  return <UserContext.Provider value={value}><Page /></UserContext.Provider>;\n}",
+        "expected": [
+          "Page: Ana",
+          "Page: Ben"
+        ],
+        "hint": "`useMemo` only builds a new object when something in its list changes. What's in the list?",
+        "solution": "const UserContext = createContext(null);\nconst Page = memo(() => {\n  console.log(\"Page: \" + useContext(UserContext).user);\n});\nfunction App() {\n  const [user, setUser] = useState(\"Ana\");\n  useEffect(() => setUser(\"Ben\"), []);\n  const value = useMemo(() => ({ user, setUser }), [user]);\n  return <UserContext.Provider value={value}><Page /></UserContext.Provider>;\n}",
+        "explain": "With `[]` the memoised object never changes, so readers keep seeing Ana. List `user` so the object (and every reader) updates exactly when the data does. `setUser` never changes, so it can stay out."
+      },
+      {
+        "lang": "react",
+        "title": "A fresh object in the list",
+        "task": "`App` re-renders once but the theme stays blue. `Page` should render only **once**.",
+        "code": "const ThemeContext = createContext(null);\nconst Page = memo(() => console.log(\"Page: \" + useContext(ThemeContext).color));\nfunction App() {\n  const [tick, setTick] = useState(0);\n  useEffect(() => setTick(1), []);\n  const theme = { color: \"blue\" };\n  const value = useMemo(() => theme, [theme]);\n  return <ThemeContext.Provider value={value}><Page /></ThemeContext.Provider>;\n}",
+        "expected": [
+          "Page: blue"
+        ],
+        "hint": "`useMemo` checks its list by reference too. Is `theme` the same object on the second render?",
+        "solution": "const ThemeContext = createContext(null);\nconst Page = memo(() => console.log(\"Page: \" + useContext(ThemeContext).color));\nfunction App() {\n  const [tick, setTick] = useState(0);\n  useEffect(() => setTick(1), []);\n  const value = useMemo(() => ({ color: \"blue\" }), []);\n  return <ThemeContext.Provider value={value}><Page /></ThemeContext.Provider>;\n}",
+        "explain": "`theme` is a new object every render, so `useMemo` saw a \"changed\" dependency and rebuilt the value each time. Same contents isn't the same object: build the object inside `useMemo` (or outside the component)."
+      }
+    ],
     "watchOut": "Same contents isn't the same value: `{ user }` built twice gives two different objects, so every reader re-renders.",
     "context": [
       {
@@ -409,6 +564,45 @@
         ],
         "correct": 2,
         "why": "The Provider's value only reaches components inside it. Outside, there's no Provider, so the default `\"en\"` is used."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Same context object",
+        "task": "The app is set to French. `Page` should log `lang: fr`.",
+        "code": "const LangContext = createContext(\"en\");\nconst AppLang = createContext(\"en\");\nfunction Page() {\n  console.log(\"lang: \" + useContext(LangContext));\n  return null;\n}\nfunction App() {\n  return <AppLang.Provider value=\"fr\"><Page /></AppLang.Provider>;\n}",
+        "expected": [
+          "lang: fr"
+        ],
+        "hint": "Each `createContext` call makes a separate context. Which one does the Provider belong to, and which one does `Page` read?",
+        "solution": "const LangContext = createContext(\"en\");\nfunction Page() {\n  console.log(\"lang: \" + useContext(LangContext));\n  return null;\n}\nfunction App() {\n  return <LangContext.Provider value=\"fr\"><Page /></LangContext.Provider>;\n}",
+        "explain": "A Provider only overrides the default for its own context. `Page` read `LangContext`, which had no Provider, so it got `\"en\"`."
+      },
+      {
+        "lang": "react",
+        "title": "No merging",
+        "task": "The default settings are English, size 16. The app switches only the language: `Text` should log `fr 16`.",
+        "code": "const Settings = createContext({ lang: \"en\", size: 16 });\nfunction Text() {\n  const { lang, size } = useContext(Settings);\n  console.log(lang + \" \" + size);\n  return null;\n}\nfunction App() {\n  return <Settings.Provider value={{ lang: \"fr\" }}><Text /></Settings.Provider>;\n}",
+        "expected": [
+          "fr 16"
+        ],
+        "hint": "Does the Provider's object get combined with the default, or does it take its place?",
+        "solution": "const Settings = createContext({ lang: \"en\", size: 16 });\nfunction Text() {\n  const { lang, size } = useContext(Settings);\n  console.log(lang + \" \" + size);\n  return null;\n}\nfunction App() {\n  return <Settings.Provider value={{ lang: \"fr\", size: 16 }}><Text /></Settings.Provider>;\n}",
+        "explain": "The Provider's value **completely replaces** the default; nothing is merged, so `size` was `undefined`. The Provider must supply every field its readers need."
+      },
+      {
+        "lang": "react",
+        "title": "Nearest Provider wins",
+        "task": "The page is dark, but the sidebar alone is blue. Log `main: dark` and `sidebar: blue`.",
+        "code": "const ThemeContext = createContext(\"light\");\nfunction Box({ name }) { console.log(name + \": \" + useContext(ThemeContext)); return null; }\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\">\n    <ThemeContext.Provider value=\"blue\">\n      <Box name=\"main\" />\n      <Box name=\"sidebar\" />\n    </ThemeContext.Provider>\n  </ThemeContext.Provider>;\n}",
+        "expected": [
+          "main: dark",
+          "sidebar: blue"
+        ],
+        "hint": "Each `Box` gets the value of the **closest** Provider above it. Which Provider is closest to `main`?",
+        "solution": "const ThemeContext = createContext(\"light\");\nfunction Box({ name }) { console.log(name + \": \" + useContext(ThemeContext)); return null; }\nfunction App() {\n  return <ThemeContext.Provider value=\"dark\">\n    <Box name=\"main\" />\n    <ThemeContext.Provider value=\"blue\">\n      <Box name=\"sidebar\" />\n    </ThemeContext.Provider>\n  </ThemeContext.Provider>;\n}",
+        "explain": "With nested Providers, the nearest one wins. Only the sidebar should sit inside the inner `blue` Provider; `main` belongs directly under the outer `dark` one."
       }
     ],
     "context": [

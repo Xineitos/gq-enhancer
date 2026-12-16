@@ -95,6 +95,43 @@
         "why": "`JSON.parse` throws on invalid input, so `catch` logs `bad`. Then `finally` always runs and logs `done`."
       }
     ],
+    "challenges": [
+      {
+        "title": "Always close the file",
+        "task": "Print `Opening file`, then `Closing file`, even when the text isn't valid JSON.",
+        "code": "function load(text) {\n  try {\n    console.log(\"Opening file\");\n    const data = JSON.parse(text);\n    console.log(\"Closing file\");\n    return data;\n  } catch (err) { return null; }\n}\nload(\"not json\");",
+        "expected": [
+          "Opening file",
+          "Closing file"
+        ],
+        "hint": "When `JSON.parse` throws, the rest of `try` is skipped. Which block runs whether or not something threw?",
+        "solution": "function load(text) {\n  try {\n    console.log(\"Opening file\");\n    return JSON.parse(text);\n  } catch (err) {\n    return null;\n  } finally {\n    console.log(\"Closing file\");\n  }\n}\nload(\"not json\");",
+        "explain": "An error jumps straight from the failing line to `catch`, skipping everything after it. Clean-up belongs in `finally`, which always runs."
+      },
+      {
+        "title": "Inside the try",
+        "task": "The saved settings are broken. Print `Using default theme` instead of crashing.",
+        "code": "const input = \"{bad json}\";\nconst settings = JSON.parse(input);\ntry {\n  console.log(\"Theme:\", settings.theme);\n} catch (err) {\n  console.log(\"Using default theme\");\n}",
+        "expected": [
+          "Using default theme"
+        ],
+        "hint": "Which line actually throws? Is it inside the `try`?",
+        "solution": "const input = \"{bad json}\";\ntry {\n  const settings = JSON.parse(input);\n  console.log(\"Theme:\", settings.theme);\n} catch (err) {\n  console.log(\"Using default theme\");\n}",
+        "explain": "`try` only protects the code inside it. `JSON.parse` threw before the `try` began, so nothing caught it."
+      },
+      {
+        "title": "Finally runs, try returns",
+        "task": "`finally` should log `cleanup`, and the function should still return `from try`.",
+        "code": "function check() {\n  try {\n    return \"from try\";\n  } finally {\n    console.log(\"cleanup\");\n    return \"done\";\n  }\n}\nconsole.log(check());",
+        "expected": [
+          "cleanup",
+          "from try"
+        ],
+        "hint": "`finally` runs even after a `return`. What happens if `finally` returns something of its own?",
+        "solution": "function check() {\n  try {\n    return \"from try\";\n  } finally {\n    console.log(\"cleanup\");\n  }\n}\nconsole.log(check());",
+        "explain": "A `return` in `try` doesn't skip `finally`: it runs first. But a `return` inside `finally` replaces the original value, so keep `finally` for clean-up only."
+      }
+    ],
     "watchOut": "A `return` in `try` doesn't skip `finally` — its code still runs before the function returns.",
     "context": [
       {
@@ -176,6 +213,41 @@
         ],
         "correct": 1,
         "why": "Message wording varies by browser. Checking `err.name` is the reliable way to tell types apart in code."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "What kind of error?",
+        "task": "Print the error's type: `TypeError`.",
+        "code": "try {\n  null.length;\n} catch (err) {\n  console.log(err.type);\n}",
+        "expected": [
+          "TypeError"
+        ],
+        "hint": "Errors carry a `name`, a `message` and a `stack`. Which one holds the type?",
+        "solution": "try {\n  null.length;\n} catch (err) {\n  console.log(err.name);\n}",
+        "explain": "Errors have no `type` property. The error's kind is in `err.name`, such as `\"TypeError\"`."
+      },
+      {
+        "title": "Just the message",
+        "task": "Print `Problem: Disk full`.",
+        "code": "try {\n  throw new Error(\"Disk full\");\n} catch (err) {\n  console.log(\"Problem: \" + err);\n}",
+        "expected": [
+          "Problem: Disk full"
+        ],
+        "hint": "Turning the whole error into text adds its name in front. Which property is only the message?",
+        "solution": "try {\n  throw new Error(\"Disk full\");\n} catch (err) {\n  console.log(\"Problem: \" + err.message);\n}",
+        "explain": "An error turned into a string becomes `\"Error: Disk full\"` (name plus message). `err.message` gives just the text you passed in."
+      },
+      {
+        "title": "Is it an Error?",
+        "task": "Print `Got an error: TypeError`.",
+        "code": "try {\n  undefined.length;\n} catch (err) {\n  if (typeof err === \"Error\") console.log(\"Got an error:\", err.name);\n  else console.log(\"Not an error?\");\n}",
+        "expected": [
+          "Got an error: TypeError"
+        ],
+        "hint": "What does `typeof` say for any object? Which operator checks what kind of object it is?",
+        "solution": "try {\n  undefined.length;\n} catch (err) {\n  if (err instanceof Error) console.log(\"Got an error:\", err.name);\n  else console.log(\"Not an error?\");\n}",
+        "explain": "`typeof` gives `\"object\"` for every error. Built-in error types all inherit from `Error`, so `err instanceof Error` is the right test."
       }
     ],
     "context": [
@@ -269,6 +341,43 @@
         "why": "`JSON.parse` throws a `SyntaxError` at runtime when the text it's given isn't valid JSON."
       }
     ],
+    "challenges": [
+      {
+        "title": "Sort the errors",
+        "task": "Print `wrong type`, `missing variable`, `out of range`.",
+        "code": "function kind(fn) {\n  try { fn(); } catch (e) {\n    if (e instanceof TypeError) return \"wrong type\";\n    if (e instanceof RangeError) return \"missing variable\";\n    return \"out of range\";\n  }\n}\nconsole.log(kind(() => null.x));\nconsole.log(kind(() => notDeclared));\nconsole.log(kind(() => new Array(-1)));",
+        "expected": [
+          "wrong type",
+          "missing variable",
+          "out of range"
+        ],
+        "hint": "Which error type do you get for a variable that doesn't exist? And for `new Array(-1)`?",
+        "solution": "function kind(fn) {\n  try { fn(); } catch (e) {\n    if (e instanceof TypeError) return \"wrong type\";\n    if (e instanceof ReferenceError) return \"missing variable\";\n    if (e instanceof RangeError) return \"out of range\";\n  }\n}\nconsole.log(kind(() => null.x));\nconsole.log(kind(() => notDeclared));\nconsole.log(kind(() => new Array(-1)));",
+        "explain": "A missing variable is a `ReferenceError`; a value outside the allowed range, like `new Array(-1)`, is a `RangeError`."
+      },
+      {
+        "title": "Bad JSON",
+        "task": "Print `Invalid JSON` when the text can't be parsed.",
+        "code": "try {\n  JSON.parse(\"{name: 'Ivy'}\");\n} catch (e) {\n  if (e instanceof TypeError) console.log(\"Invalid JSON\");\n  else throw e;\n}",
+        "expected": [
+          "Invalid JSON"
+        ],
+        "hint": "Read the error that escapes. Which type does `JSON.parse` throw?",
+        "solution": "try {\n  JSON.parse(\"{name: 'Ivy'}\");\n} catch (e) {\n  if (e instanceof SyntaxError) console.log(\"Invalid JSON\");\n  else throw e;\n}",
+        "explain": "Malformed JSON makes `JSON.parse` throw a `SyntaxError` while the program runs, not a `TypeError`, so the check re-threw it."
+      },
+      {
+        "title": "Out of range",
+        "task": "Show the price with two decimals: `3.50`.",
+        "code": "const price = 3.5;\nconst digits = -2;\nconsole.log(price.toFixed(digits));",
+        "expected": [
+          "3.50"
+        ],
+        "hint": "`toFixed` only accepts a number of decimal places from 0 to 100.",
+        "solution": "const price = 3.5;\nconst digits = 2;\nconsole.log(price.toFixed(digits));",
+        "explain": "Passing a value outside what a function allows throws a `RangeError`. `toFixed(-2)` has no meaning; it needs `2`."
+      }
+    ],
     "context": [
       {
         "term": "The four common error types",
@@ -353,6 +462,42 @@
         ],
         "correct": 0,
         "why": "An empty `catch` swallows every error, including bugs you never meant to hide."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Name your error",
+        "task": "Print the custom error's name: `ValidationError`.",
+        "code": "class ValidationError extends Error {\n  constructor(message) {\n    super(message);\n  }\n}\ntry {\n  throw new ValidationError(\"Email is required\");\n} catch (err) {\n  console.log(err.name);\n}",
+        "expected": [
+          "ValidationError"
+        ],
+        "hint": "The class name isn't copied into the error automatically. What should the constructor set?",
+        "solution": "class ValidationError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = \"ValidationError\";\n  }\n}\ntry {\n  throw new ValidationError(\"Email is required\");\n} catch (err) {\n  console.log(err.name);\n}",
+        "explain": "A subclass of `Error` still has `name` set to `\"Error\"` unless you change it. Set `this.name` so logs show the real type."
+      },
+      {
+        "title": "Pass the message up",
+        "task": "Print the message: `Email is required`.",
+        "code": "class ValidationError extends Error {\n  constructor(message) {\n    super();\n    this.name = \"ValidationError\";\n  }\n}\ntry {\n  throw new ValidationError(\"Email is required\");\n} catch (err) { console.log(err.message); }",
+        "expected": [
+          "Email is required"
+        ],
+        "hint": "`Error`'s own constructor is what stores the message. Is it being given one?",
+        "solution": "class ValidationError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = \"ValidationError\";\n  }\n}\ntry {\n  throw new ValidationError(\"Email is required\");\n} catch (err) { console.log(err.message); }",
+        "explain": "`super(message)` hands the message to `Error`, which stores it as `err.message`. With plain `super()`, the message was empty."
+      },
+      {
+        "title": "Re-throw the rest",
+        "task": "Show the 404 page only for a `NotFoundError`. Any other error should reach the outer handler and print `Crash report: bug!`.",
+        "code": "class NotFoundError extends Error {}\nfunction handle(fn) {\n  try { fn(); }\n  catch (e) { console.log(\"Showing 404 page\"); }\n}\nhandle(() => { throw new NotFoundError(\"no user\"); });\ntry { handle(() => { throw new TypeError(\"bug!\"); }); }\ncatch (e) { console.log(\"Crash report:\", e.message); }",
+        "expected": [
+          "Showing 404 page",
+          "Crash report: bug!"
+        ],
+        "hint": "The inner `catch` handles every error the same way. Check the type, and pass on what you didn't expect.",
+        "solution": "class NotFoundError extends Error {}\nfunction handle(fn) {\n  try { fn(); }\n  catch (e) { if (e instanceof NotFoundError) console.log(\"Showing 404 page\"); else throw e; }\n}\nhandle(() => { throw new NotFoundError(\"no user\"); });\ntry { handle(() => { throw new TypeError(\"bug!\"); }); }\ncatch (e) { console.log(\"Crash report:\", e.message); }",
+        "explain": "Catching everything hid a real bug behind a 404 page. Use `instanceof` to handle the errors you expect and `throw` the rest again."
       }
     ],
     "watchOut": "Catching every error and doing nothing hides real bugs — they vanish silently. Re-throw what you didn't expect.",
@@ -442,6 +587,41 @@
         "why": "`fetch` resolves even for 404 or 500, so throwing on `!res.ok` sends those failures to `catch`."
       }
     ],
+    "challenges": [
+      {
+        "title": "Return await",
+        "task": "If loading fails, `safeLoad` should return `fallback`. Print `fallback`.",
+        "code": "async function loadData() { throw new Error(\"Timeout\"); }\nasync function safeLoad() {\n  try {\n    return loadData();\n  } catch (e) {\n    return \"fallback\";\n  }\n}\nconsole.log(await safeLoad());",
+        "expected": [
+          "fallback"
+        ],
+        "hint": "`try` / `catch` only catches a rejected Promise if you wait for it inside the `try`.",
+        "solution": "async function loadData() { throw new Error(\"Timeout\"); }\nasync function safeLoad() {\n  try {\n    return await loadData();\n  } catch (e) {\n    return \"fallback\";\n  }\n}\nconsole.log(await safeLoad());",
+        "explain": "Without `await`, the Promise leaves the `try` before it rejects, so `catch` never sees the error. `return await` waits for it inside the `try`."
+      },
+      {
+        "title": "Pick one style",
+        "task": "Print `Could not load user: Offline`.",
+        "code": "async function getUser() { throw new Error(\"Offline\"); }\ntry {\n  const user = await getUser().catch(() => null);\n  console.log(\"Hello,\", user.name);\n} catch (e) {\n  console.log(\"Could not load user:\", e.message);\n}",
+        "expected": [
+          "Could not load user: Offline"
+        ],
+        "hint": "Something handles the error before your `catch` block ever sees it.",
+        "solution": "async function getUser() { throw new Error(\"Offline\"); }\ntry {\n  const user = await getUser();\n  console.log(\"Hello,\", user.name);\n} catch (e) {\n  console.log(\"Could not load user:\", e.message);\n}",
+        "explain": "The `.catch()` turned the error into `null`, so the code carried on and crashed on `user.name` instead. Use `try` / `catch` or `.catch()`, not both."
+      },
+      {
+        "title": "Handled by the caller",
+        "task": "`run` doesn't catch its own errors. Handle the failure where `run()` is called, and print `Stopped: Step 1 failed`.",
+        "code": "async function step1() { throw new Error(\"Step 1 failed\"); }\nasync function run() {\n  await step1();\n  console.log(\"Step 2\");\n}\nawait run();\nconsole.log(\"All done\");",
+        "expected": [
+          "Stopped: Step 1 failed"
+        ],
+        "hint": "The error travels up into the Promise that `run()` returns. Catch it there.",
+        "solution": "async function step1() { throw new Error(\"Step 1 failed\"); }\nasync function run() {\n  await step1();\n  console.log(\"Step 2\");\n}\ntry {\n  await run();\n  console.log(\"All done\");\n} catch (e) {\n  console.log(\"Stopped:\", e.message);\n}",
+        "explain": "Without its own `try` / `catch`, an `async` function's Promise rejects and the error passes to whoever called it. That caller has to handle it."
+      }
+    ],
     "watchOut": "Don't mix `.catch()` and `try` / `catch` on one `await` — the `.catch()` handles the error first, so your `catch` block never runs.",
     "context": [
       {
@@ -527,6 +707,42 @@
         ],
         "correct": 2,
         "why": "`Error` objects carry a `message`, `name` and stack trace, so whoever catches them gets useful information."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Throw an Error",
+        "task": "Make the check throw properly so the catch prints `Error: Age can't be negative`.",
+        "code": "function check(age) {\n  if (age < 0) throw \"Age can't be negative\";\n}\ntry {\n  check(-1);\n} catch (err) {\n  console.log(\"Error:\", err.message);\n}",
+        "expected": [
+          "Error: Age can't be negative"
+        ],
+        "hint": "A thrown string has no `.message`. What should you always throw?",
+        "solution": "function check(age) {\n  if (age < 0) throw new Error(\"Age can't be negative\");\n}\ntry {\n  check(-1);\n} catch (err) {\n  console.log(\"Error:\", err.message);\n}",
+        "explain": "`throw` accepts any value, but only `Error` objects have `.message`. Reading it on a string gives `undefined`."
+      },
+      {
+        "title": "Never assume",
+        "task": "`libCall` comes from someone else; don't change it. Make the catch print `Failed: 404`.",
+        "code": "function libCall() { throw 404; }\ntry {\n  libCall();\n} catch (err) {\n  console.log(\"Failed:\", err.message);\n}",
+        "expected": [
+          "Failed: 404"
+        ],
+        "hint": "Check whether `err` really is an `Error` before reading `.message`, and turn anything else into text.",
+        "solution": "function libCall() { throw 404; }\ntry {\n  libCall();\n} catch (err) {\n  console.log(\"Failed:\", err instanceof Error ? err.message : String(err));\n}",
+        "explain": "A caught value can be anything; here it's the number `404`, which has no `.message`. Check `instanceof Error` first and fall back to `String(err)`."
+      },
+      {
+        "title": "Somebody threw null",
+        "task": "Run both tasks. Print `Failed: disk full`, then `Failed: null`.",
+        "code": "const tasks = [\n  () => { throw new Error(\"disk full\"); },\n  () => { throw null; },\n];\nfor (const task of tasks) {\n  try { task(); }\n  catch (err) { console.log(\"Failed:\", err.message); }\n}",
+        "expected": [
+          "Failed: disk full",
+          "Failed: null"
+        ],
+        "hint": "The second catch crashes on its own. What happens when you read a property of `null`?",
+        "solution": "const tasks = [\n  () => { throw new Error(\"disk full\"); },\n  () => { throw null; },\n];\nfor (const task of tasks) {\n  try { task(); }\n  catch (err) { console.log(\"Failed:\", err instanceof Error ? err.message : String(err)); }\n}",
+        "explain": "When `null` is thrown, `err.message` throws a brand-new `TypeError` inside your catch block. The `instanceof Error` check guards against that."
       }
     ],
     "watchOut": "Always throw `Error` objects yourself — but never assume other code did. Its `.message` may be `undefined`.",

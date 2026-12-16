@@ -85,6 +85,47 @@
         "why": "A re-render calls the whole function again: variables are recalculated and JSX is re-evaluated."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Count the renders",
+        "task": "Log which render this is: `render #1`, then `render #2` after the state update.",
+        "code": "function App() {\n  const [name, setName] = useState(\"Ana\");\n  let renders = 0;\n  renders = renders + 1;\n  console.log(\"render #\" + renders);\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <p>{name}</p>;\n}",
+        "expected": [
+          "render #1",
+          "render #2"
+        ],
+        "hint": "Every re-render runs the function from the top, so `let renders = 0` runs again too. What keeps a value between renders without causing one?",
+        "solution": "function App() {\n  const [name, setName] = useState(\"Ana\");\n  const renders = useRef(0);\n  renders.current = renders.current + 1;\n  console.log(\"render #\" + renders.current);\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <p>{name}</p>;\n}",
+        "explain": "A re-render calls the whole function again, so plain local variables start over each time. A ref is kept by React between renders, and changing it doesn't trigger another render."
+      },
+      {
+        "lang": "react",
+        "title": "Recalculate every render",
+        "task": "The label should follow the count: `Count: 0`, then `Count: 1`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  const [label] = useState(\"Count: \" + count);\n  console.log(label);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{label}</p>;\n}",
+        "expected": [
+          "Count: 0",
+          "Count: 1"
+        ],
+        "hint": "`useState` only uses its starting value once. A value worked out from `count` doesn't need state at all.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  const label = \"Count: \" + count;\n  console.log(label);\n  useEffect(() => { setCount(1); }, []);\n  return <p>{label}</p>;\n}",
+        "explain": "Because every render runs the body again, a plain variable is recalculated from the current state each time. Copying it into state freezes it at the first render."
+      },
+      {
+        "lang": "react",
+        "title": "Counting shouldn't re-render",
+        "task": "Log `Ana render 1`, then `Ben render 2` — counting renders must not cause more renders.",
+        "code": "function App() {\n  const [name, setName] = useState(\"Ana\");\n  const [renders, setRenders] = useState(1);\n  useEffect(() => { setRenders(renders + 1); });\n  useEffect(() => { setName(\"Ben\"); }, []);\n  console.log(name, \"render\", renders);\n  return <p>{name}</p>;\n}",
+        "expected": [
+          "Ana render 1",
+          "Ben render 2"
+        ],
+        "hint": "Each state update triggers a render, whose effect updates the state again… Count with something that doesn't re-render when it changes.",
+        "solution": "function App() {\n  const [name, setName] = useState(\"Ana\");\n  const renders = useRef(0);\n  renders.current = renders.current + 1;\n  useEffect(() => { setName(\"Ben\"); }, []);\n  console.log(name, \"render\", renders.current);\n  return <p>{name}</p>;\n}",
+        "explain": "A re-render is React calling your function again, and setting state asks for exactly that. Bumping a state counter after every render creates an endless loop; a ref changes silently."
+      }
+    ],
     "context": [
       {
         "term": "DOM",
@@ -171,6 +212,47 @@
         "why": "A hook's state belongs to the component using it, so the hook updating state re-renders that component."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "A new array, not the same one",
+        "task": "Add `b` to the list so the component re-renders: `items: 1`, then `items: 2`.",
+        "code": "function App() {\n  const [items, setItems] = useState([\"a\"]);\n  console.log(\"items:\", items.length);\n  useEffect(() => {\n    items.push(\"b\");\n    setItems(items);\n  }, []);\n  return <p>{items.join(\", \")}</p>;\n}",
+        "expected": [
+          "items: 1",
+          "items: 2"
+        ],
+        "hint": "React compares the new state with the old one. Is a pushed-to array a different value?",
+        "solution": "function App() {\n  const [items, setItems] = useState([\"a\"]);\n  console.log(\"items:\", items.length);\n  useEffect(() => {\n    setItems([...items, \"b\"]);\n  }, []);\n  return <p>{items.join(\", \")}</p>;\n}",
+        "explain": "A setter only triggers a re-render if you give it a different value. `push` changes the same array, so React sees no change; a new array `[...items, \"b\"]` is a real update."
+      },
+      {
+        "lang": "react",
+        "title": "Read the context inside the Provider",
+        "task": "`Label` should re-render with the new theme: `Label: light`, then `Label: dark`.",
+        "code": "const Theme = createContext(\"light\");\nfunction Label() {\n  console.log(\"Label:\", useContext(Theme));\n  return null;\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  useEffect(() => { setTheme(\"dark\"); }, []);\n  return <><Theme.Provider value={theme}><h1>Shop</h1></Theme.Provider><Label /></>;\n}",
+        "expected": [
+          "Label: light",
+          "Label: dark"
+        ],
+        "hint": "`Label` re-renders, but it always gets the default value. Where must a component sit to receive a Provider's value?",
+        "solution": "const Theme = createContext(\"light\");\nfunction Label() {\n  console.log(\"Label:\", useContext(Theme));\n  return null;\n}\nfunction App() {\n  const [theme, setTheme] = useState(\"light\");\n  useEffect(() => { setTheme(\"dark\"); }, []);\n  return <Theme.Provider value={theme}><h1>Shop</h1><Label /></Theme.Provider>;\n}",
+        "explain": "A context consumer gets the value of the nearest Provider **above** it. Outside the Provider it only sees the default, so the theme change never reaches it."
+      },
+      {
+        "lang": "react",
+        "title": "A ref doesn't re-render",
+        "task": "After the effect, the component should re-render and show the new value: `showing: 0`, then `showing: 1`.",
+        "code": "function App() {\n  const value = useRef(0);\n  console.log(\"showing:\", value.current);\n  useEffect(() => { value.current = 1; }, []);\n  return <p>{value.current}</p>;\n}",
+        "expected": [
+          "showing: 0",
+          "showing: 1"
+        ],
+        "hint": "Changing `ref.current` is invisible to React. What kind of value does React re-render for?",
+        "solution": "function App() {\n  const [value, setValue] = useState(0);\n  console.log(\"showing:\", value);\n  useEffect(() => { setValue(1); }, []);\n  return <p>{value}</p>;\n}",
+        "explain": "Only a state setter (or a parent re-render, or a context change) triggers a re-render. Writing to a ref changes the value quietly, so the screen never catches up."
+      }
+    ],
     "watchOut": "Unchanged props don't stop a child re-rendering. It re-renders with its parent anyway, unless you wrap it in `React.memo`.",
     "context": [
       {
@@ -253,6 +335,45 @@
         "why": "A handler reads state from the render it was created in, which had `count` as 4."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Add three",
+        "task": "Add 1 three times in the effect, so the count goes `count: 0`, then `count: 3`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"count:\", count);\n  useEffect(() => {\n    setCount(count + 1);\n    setCount(count + 1);\n    setCount(count + 1);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "count: 0",
+          "count: 3"
+        ],
+        "hint": "All three lines read the same `count` from this render (0). Is there a way to say \"add 1 to whatever it is by then\"?",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  console.log(\"count:\", count);\n  useEffect(() => {\n    setCount((c) => c + 1);\n    setCount((c) => c + 1);\n    setCount((c) => c + 1);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "`count` is a snapshot: it's 0 for the whole render, so `count + 1` is 1 three times. The updater form `c => c + 1` gets the latest queued value each time."
+      },
+      {
+        "lang": "react",
+        "title": "Log the new value",
+        "task": "Log the count you're **setting**: `new count: 1`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    setCount(count + 1);\n    console.log(\"new count:\", count);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "new count: 1"
+        ],
+        "hint": "The setter doesn't change the `count` variable — that's normal. Work out the new value first and keep it in your own variable.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const next = count + 1;\n    setCount(next);\n    console.log(\"new count:\", next);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "Calling a setter asks for a new render; it doesn't change the current variable. Right after the call, `count` is still this render's value."
+      },
+      {
+        "lang": "react",
+        "title": "Read the latest later",
+        "task": "50ms after mounting, log the **latest** count: `later: 5`.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    setTimeout(() => setCount(5), 10);\n    setTimeout(() => console.log(\"later:\", count), 50);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "later: 5"
+        ],
+        "hint": "The timer's function was made during the first render, so its `count` is that render's 0. Keep the newest value somewhere every render writes to.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  const latest = useRef(count);\n  latest.current = count;\n  useEffect(() => {\n    setTimeout(() => setCount(5), 10);\n    setTimeout(() => console.log(\"later:\", latest.current), 50);\n  }, []);\n  return <p>{count}</p>;\n}",
+        "explain": "A function reads state from the render it was created in, even if it runs later. Each render writes its `count` into the ref, so the timer can read the newest value."
+      }
+    ],
     "watchOut": "Logging state right after calling its setter shows the old value. That's normal, not a bug — the new value arrives in the next render.",
     "context": [
       {
@@ -330,6 +451,44 @@
         "why": "`user` is `null`, which is falsy, so `label` is \"Guest\" and `user.name` is never read."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Numbers, not text",
+        "task": "`Message` should log `JASON: 4` for `count` 3.",
+        "code": "function Message({ name, count }) {\n  const next = count + 1;\n  console.log(name.toUpperCase() + \": \" + next);\n  return <p>{next}</p>;\n}\nfunction App() {\n  return <Message name=\"jason\" count=\"3\" />;\n}",
+        "expected": [
+          "JASON: 4"
+        ],
+        "hint": "Substitute the props: what is `count` exactly? Quotes in JSX pass a string.",
+        "solution": "function Message({ name, count }) {\n  const next = count + 1;\n  console.log(name.toUpperCase() + \": \" + next);\n  return <p>{next}</p>;\n}\nfunction App() {\n  return <Message name=\"jason\" count={3} />;\n}",
+        "explain": "`count=\"3\"` passes the text \"3\", and `\"3\" + 1` is `\"31\"`. Tracing means filling in the real prop values — `{3}` passes the number."
+      },
+      {
+        "lang": "react",
+        "title": "Top to bottom",
+        "task": "Greet the user by name: `Hi JASON`.",
+        "code": "function Greeting({ name }) {\n  let label = \"GUEST\";\n  const greeting = \"Hi \" + label;\n  if (name) label = name.toUpperCase();\n  console.log(greeting);\n  return <p>{greeting}</p>;\n}\nfunction App() {\n  return <Greeting name=\"jason\" />;\n}",
+        "expected": [
+          "Hi JASON"
+        ],
+        "hint": "Trace the body line by line. What is `label` at the moment `greeting` is built?",
+        "solution": "function Greeting({ name }) {\n  let label = \"GUEST\";\n  if (name) label = name.toUpperCase();\n  const greeting = \"Hi \" + label;\n  console.log(greeting);\n  return <p>{greeting}</p>;\n}\nfunction App() {\n  return <Greeting name=\"jason\" />;\n}",
+        "explain": "The body runs top to bottom, once per render. `greeting` was built while `label` was still \"GUEST\"; changing `label` afterwards doesn't update it."
+      },
+      {
+        "lang": "react",
+        "title": "A missing prop",
+        "task": "When no `count` is passed, use 1: `ANA: 2`.",
+        "code": "function Message({ name, count }) {\n  const doubled = count * 2;\n  console.log(name.toUpperCase() + \": \" + doubled);\n  return <p>{doubled}</p>;\n}\nfunction App() {\n  return <Message name=\"ana\" />;\n}",
+        "expected": [
+          "ANA: 2"
+        ],
+        "hint": "Fill in the props: `count` wasn't passed, so what is it? You can give it a default right where it's destructured.",
+        "solution": "function Message({ name, count = 1 }) {\n  const doubled = count * 2;\n  console.log(name.toUpperCase() + \": \" + doubled);\n  return <p>{doubled}</p>;\n}\nfunction App() {\n  return <Message name=\"ana\" />;\n}",
+        "explain": "A prop that isn't passed is `undefined`, and `undefined * 2` is `NaN`. A default (`count = 1`) fills the gap before the body runs."
+      }
+    ],
     "context": [
       {
         "term": "Synchronously",
@@ -403,6 +562,46 @@
         ],
         "correct": 3,
         "why": "A re-render calls your function; React only touches the DOM where the output differs."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Keep the same element",
+        "task": "On re-render React should only update the text, keeping the same `<p>` element: log `same <p>: true` both times.",
+        "code": "let firstP = null;\nfunction App() {\n  const [n, setN] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => { if (!firstP) firstP = ref.current; console.log(\"same <p>:\", firstP === ref.current); });\n  useEffect(() => { setN(1); }, []);\n  return <p key={n} ref={ref}>Count {n}</p>;\n}",
+        "expected": [
+          "same <p>: true",
+          "same <p>: true"
+        ],
+        "hint": "React normally reuses the element and just changes the text. Something on the `<p>` tells React it's a different element each time.",
+        "solution": "let firstP = null;\nfunction App() {\n  const [n, setN] = useState(0);\n  const ref = useRef(null);\n  useEffect(() => { if (!firstP) firstP = ref.current; console.log(\"same <p>:\", firstP === ref.current); });\n  useEffect(() => { setN(1); }, []);\n  return <p ref={ref}>Count {n}</p>;\n}",
+        "explain": "A re-render doesn't rebuild the page: React compares the output and only changes the text. The changing `key` forced it to throw the `<p>` away and make a new one."
+      },
+      {
+        "lang": "react",
+        "title": "Don't define components inside",
+        "task": "`Field` should mount **once**, even though App re-renders: log just `Field mounted`.",
+        "code": "function App() {\n  const [n, setN] = useState(0);\n  function Field() {\n    useEffect(() => { console.log(\"Field mounted\"); }, []);\n    return <input />;\n  }\n  useEffect(() => { setN(1); }, []);\n  return <div>{n}<Field /></div>;\n}",
+        "expected": [
+          "Field mounted"
+        ],
+        "hint": "Every App render creates a brand-new `Field` function. To React, a new function is a new kind of component.",
+        "solution": "function Field() {\n  useEffect(() => { console.log(\"Field mounted\"); }, []);\n  return <input />;\n}\nfunction App() {\n  const [n, setN] = useState(0);\n  useEffect(() => { setN(1); }, []);\n  return <div>{n}<Field /></div>;\n}",
+        "explain": "React keeps DOM elements when the output has the same type in the same place. A component defined inside App is a new type each render, so its `<input>` is destroyed and rebuilt (losing anything typed)."
+      },
+      {
+        "lang": "react",
+        "title": "Same tag, new text",
+        "task": "When loading finishes, React should only update the text, keeping the same element: `same element: true` both times.",
+        "code": "let first = null;\nfunction App() {\n  const [done, setDone] = useState(false);\n  const ref = useRef(null);\n  useEffect(() => { if (!first) first = ref.current; console.log(\"same element:\", first === ref.current); });\n  useEffect(() => { setDone(true); }, []);\n  return done ? <div ref={ref}>Ready</div> : <p ref={ref}>Loading</p>;\n}",
+        "expected": [
+          "same element: true",
+          "same element: true"
+        ],
+        "hint": "React can only update an element in place if it's the same tag. Can both states use one tag with different text?",
+        "solution": "let first = null;\nfunction App() {\n  const [done, setDone] = useState(false);\n  const ref = useRef(null);\n  useEffect(() => { if (!first) first = ref.current; console.log(\"same element:\", first === ref.current); });\n  useEffect(() => { setDone(true); }, []);\n  return <p ref={ref}>{done ? \"Ready\" : \"Loading\"}</p>;\n}",
+        "explain": "When the output keeps the same element type, diffing just changes the text. Switching from `<p>` to `<div>` makes React replace the whole element."
       }
     ],
     "context": [
@@ -479,6 +678,46 @@
         ],
         "correct": 2,
         "why": "A new function reference fails the shallow comparison, even if it does the same thing. That's why `useCallback` exists."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Skip the unchanged child",
+        "task": "`Child`'s prop never changes, so it should render **once** while Parent renders twice.",
+        "code": "function Child({ name }) {\n  console.log(\"Child rendered\");\n  return <div>{name}</div>;\n}\nfunction App() {\n  const [count, setCount] = useState(0);\n  console.log(\"App\", count);\n  useEffect(() => { setCount(1); }, []);\n  return <Child name=\"Jason\" />;\n}",
+        "expected": [
+          "App 0",
+          "Child rendered",
+          "App 1"
+        ],
+        "hint": "By default children re-render with their parent. What wrapper makes React compare props first?",
+        "solution": "const Child = memo(function Child({ name }) {\n  console.log(\"Child rendered\");\n  return <div>{name}</div>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  console.log(\"App\", count);\n  useEffect(() => { setCount(1); }, []);\n  return <Child name=\"Jason\" />;\n}",
+        "explain": "`memo` skips a re-render when every prop is the same as last time. `\"Jason\"` never changes, so Child renders only once."
+      },
+      {
+        "lang": "react",
+        "title": "A new object every time",
+        "task": "`Child` is already memoized, but still re-renders. Make it render only **once**.",
+        "code": "const Child = memo(function Child({ user }) {\n  console.log(\"Child rendered\");\n  return <div>{user.name}</div>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { setCount(1); }, []);\n  return <Child user={{ name: \"Jason\" }} />;\n}",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "`{ name: \"Jason\" }` written in the JSX is a brand-new object on every render. How can it be the same object each time?",
+        "solution": "const user = { name: \"Jason\" };\nconst Child = memo(function Child({ user }) {\n  console.log(\"Child rendered\");\n  return <div>{user.name}</div>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { setCount(1); }, []);\n  return <Child user={user} />;\n}",
+        "explain": "`memo` compares props with `===`, and two separately created objects are never equal. Keeping one object (outside the component, or with `useMemo`) lets `memo` skip the render."
+      },
+      {
+        "lang": "react",
+        "title": "Memo the right component",
+        "task": "`Child` should render **once**; `App` re-renders because of its own state.",
+        "code": "function Child({ name }) {\n  console.log(\"Child rendered\");\n  return <div>{name}</div>;\n}\nconst App = memo(function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { setCount(1); }, []);\n  return <Child name=\"Jason\" />;\n});",
+        "expected": [
+          "Child rendered"
+        ],
+        "hint": "`memo` only skips re-renders caused by a parent. Which component re-renders just because its parent did?",
+        "solution": "const Child = memo(function Child({ name }) {\n  console.log(\"Child rendered\");\n  return <div>{name}</div>;\n});\nfunction App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { setCount(1); }, []);\n  return <Child name=\"Jason\" />;\n}",
+        "explain": "A component's own state change always re-renders it, `memo` or not. `memo` belongs on the child, so it can skip renders its parent causes when the props are equal."
       }
     ],
     "watchOut": "Don't wrap everything in `memo`. Comparing props costs time too, and for quick, cheap components it rarely pays off.",

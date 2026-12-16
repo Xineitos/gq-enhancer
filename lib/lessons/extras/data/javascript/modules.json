@@ -101,6 +101,42 @@
         "why": "Named exports are statically analyzable, so a bundler can see what's used just by reading the files."
       }
     ],
+    "challenges": [
+      {
+        "title": "Exact name, exact case",
+        "task": "The `math` object stands in for a module's named exports. Pull out `PI` and `add` (like `import { PI, add }`) and print `PI`, then `add(1, 2)`.",
+        "code": "const math = { PI: 3.14159, add(a, b) { return a + b; } }; // math.js exports\nconst { pi, add } = math; // like: import { pi, add } from './math.js'\nconsole.log(pi);\nconsole.log(add(1, 2));",
+        "expected": [
+          "3.14159",
+          "3"
+        ],
+        "hint": "Compare the name you asked for with the name the module actually exports — letter by letter, capitals included.",
+        "solution": "const math = { PI: 3.14159, add(a, b) { return a + b; } }; // math.js exports\nconst { PI, add } = math; // like: import { PI, add } from './math.js'\nconsole.log(PI);\nconsole.log(add(1, 2));",
+        "explain": "Named imports are matched by exact name. `pi` isn't `PI`, so you get nothing (`undefined` here, an error with a real `import`)."
+      },
+      {
+        "title": "Rename on import",
+        "task": "Bring in the `add` export but use it under the local name `sum` (like `import { add as sum }`). Print `sum(2, 3)`.",
+        "code": "const math = { add(a, b) { return a + b; } }; // math.js exports\nconst { sum } = math; // meant: import { add as sum }\nconsole.log(sum(2, 3));",
+        "expected": [
+          "5"
+        ],
+        "hint": "There is no export called `sum`. You have to name the real export first, then say what you want to call it locally.",
+        "solution": "const math = { add(a, b) { return a + b; } }; // math.js exports\nconst { add: sum } = math; // like: import { add as sum }\nconsole.log(sum(2, 3));",
+        "explain": "A new local name doesn't change what you're asking for — you still look up `add` by its exported name and then rename it (`as` in an import, `add: sum` in destructuring)."
+      },
+      {
+        "title": "Not exported, not importable",
+        "task": "math.js defines `add` and `sub`, and another file wants to import both. Print `7 3`. Keep the import line as it is.",
+        "code": "function add(a, b) { return a + b; }\nfunction sub(a, b) { return a - b; }\nconst math = { add }; // everything math.js exports\nconst { add: plus, sub: minus } = math; // the other file's import\nconsole.log(plus(5, 2), minus(5, 2));",
+        "expected": [
+          "7 3"
+        ],
+        "hint": "The import is fine. Look at what the module actually makes available to other files.",
+        "solution": "function add(a, b) { return a + b; }\nfunction sub(a, b) { return a - b; }\nconst math = { add, sub }; // everything math.js exports\nconst { add: plus, sub: minus } = math; // the other file's import\nconsole.log(plus(5, 2), minus(5, 2));",
+        "explain": "Code inside a module is private unless it's exported. `sub` existed in math.js but was never exported, so no other file could import it."
+      }
+    ],
     "watchOut": "Named imports need the exact exported name — a typo or wrong capital letter fails. Use `as` for a different local name.",
     "context": [
       {
@@ -193,6 +229,43 @@
         "why": "The lesson says default exports are common for the main class or function a module provides."
       }
     ],
+    "challenges": [
+      {
+        "title": "No braces for default",
+        "task": "`userModule` stands in for user.js: a default-exported `User` class plus a named `VERSION`. Create a user and print `Ana 1.0`.",
+        "code": "const userModule = { default: class { constructor(name) { this.name = name; } }, VERSION: \"1.0\" };\nconst { User, VERSION } = userModule; // like: import { User, VERSION } from './user.js'\nconst u = new User(\"Ana\");\nconsole.log(u.name, VERSION);",
+        "expected": [
+          "Ana 1.0"
+        ],
+        "hint": "The class isn't exported under the name `User` — it's the module's *default*. How do you ask for the default and give it a name?",
+        "solution": "const userModule = { default: class { constructor(name) { this.name = name; } }, VERSION: \"1.0\" };\nconst { default: User, VERSION } = userModule; // like: import User, { VERSION } from './user.js'\nconst u = new User(\"Ana\");\nconsole.log(u.name, VERSION);",
+        "explain": "Braces ask for a **named** export. A default export lives under `default`; `import User from` (no braces) is what gives it the local name `User`."
+      },
+      {
+        "title": "Only one default",
+        "task": "math.js should export `add` as its default and `sub` as a named export. Print `7`, then `3`.",
+        "code": "const mathModule = {};\nmathModule.default = (a, b) => a + b; // export default add\nmathModule.default = (a, b) => a - b; // meant: export const sub\nconst add = mathModule.default;\nconsole.log(add(5, 2));\nconsole.log(mathModule.sub(5, 2));",
+        "expected": [
+          "7",
+          "3"
+        ],
+        "hint": "A module has room for exactly one default. What happened to `add` when the second one was written?",
+        "solution": "const mathModule = {};\nmathModule.default = (a, b) => a + b; // export default add\nmathModule.sub = (a, b) => a - b;     // export const sub\nconst add = mathModule.default;\nconsole.log(add(5, 2));\nconsole.log(mathModule.sub(5, 2));",
+        "explain": "Each module gets one default export; anything else must be a named export. A second default would replace the first (a real module refuses it with a `SyntaxError`)."
+      },
+      {
+        "title": "Default, not the whole module",
+        "task": "logger.js has a default-exported `log` function and a named `LEVEL`. Import both (like `import log, { LEVEL }`) and print `[log] ready`, then `info`.",
+        "code": "const loggerModule = { default: msg => `[log] ${msg}`, LEVEL: \"info\" };\nconst log = loggerModule;          // meant: import log from './logger.js'\nconst { LEVEL } = loggerModule;    // import { LEVEL } from './logger.js'\nconsole.log(log(\"ready\"));\nconsole.log(LEVEL);",
+        "expected": [
+          "[log] ready",
+          "info"
+        ],
+        "hint": "`log` is holding every export at once. Which one of them is the default?",
+        "solution": "const loggerModule = { default: msg => `[log] ${msg}`, LEVEL: \"info\" };\nconst log = loggerModule.default;  // import log from './logger.js'\nconst { LEVEL } = loggerModule;    // import { LEVEL } from './logger.js'\nconsole.log(log(\"ready\"));\nconsole.log(LEVEL);",
+        "explain": "A default import gives you just the default export, not the whole module. The module object holds both `default` and `LEVEL` side by side."
+      }
+    ],
     "watchOut": "Putting a default import in braces, `import { User }`, looks for a named export called `User` instead — and fails.",
     "context": [
       {
@@ -273,6 +346,42 @@
         ],
         "correct": 2,
         "why": "One file changing a module-level variable changes it for every other file that imports that module."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Evaluate only once",
+        "task": "`importModule` is a tiny module loader. A module should run **once**, the first time it's imported; later imports get the same instance. Make it print `evaluating counter` once, then `1 true`.",
+        "code": "const cache = {};\nconst counterModule = () => { console.log(\"evaluating counter\"); return { count: 0 }; };\nfunction importModule(name, body) {\n  cache[name] = body();\n  return cache[name];\n}\nconst a = importModule(\"counter\", counterModule);\nconst b = importModule(\"counter\", counterModule);\na.count++;\nconsole.log(b.count, a === b);",
+        "expected": [
+          "evaluating counter",
+          "1 true"
+        ],
+        "hint": "The loader keeps a cache but never checks it. Only run `body()` when the name isn't in the cache yet.",
+        "solution": "const cache = {};\nconst counterModule = () => { console.log(\"evaluating counter\"); return { count: 0 }; };\nfunction importModule(name, body) {\n  if (!(name in cache)) cache[name] = body();\n  return cache[name];\n}\nconst a = importModule(\"counter\", counterModule);\nconst b = importModule(\"counter\", counterModule);\na.count++;\nconsole.log(b.count, a === b);",
+        "explain": "Real modules are evaluated once and cached, so every importer shares the same instance — a singleton. Re-running the module body would give each importer its own copy."
+      },
+      {
+        "title": "Make it a live binding",
+        "task": "`counter.count` should act like a live export — always showing the current value of `count`. Keep `count` as its own variable. Print `2`.",
+        "code": "let count = 0;\nconst counter = {\n  count,\n  increment() { count++; },\n};\ncounter.increment();\ncounter.increment();\nconsole.log(counter.count);",
+        "expected": [
+          "2"
+        ],
+        "hint": "`count,` copies the value once, when the object is made. What kind of property re-reads the variable every time you access it?",
+        "solution": "let count = 0;\nconst counter = {\n  get count() { return count; },\n  increment() { count++; },\n};\ncounter.increment();\ncounter.increment();\nconsole.log(counter.count);",
+        "explain": "Exports are live: importers see the module's variable, not a snapshot. A plain property copies the value (`0`); a getter reads the variable each time, like a real live binding."
+      },
+      {
+        "title": "One shared cart",
+        "task": "header.js and page.js both import the cart module. Because a module is evaluated once, they share **one** cart — so the header should see the apple page.js added: `[ \"apple\" ]`.",
+        "code": "function createCart() { const items = []; return { add: x => items.push(x), all: () => items }; }\nconst cartInHeader = createCart(); // header.js's import\nconst cartInPage = createCart();   // page.js's import\ncartInPage.add(\"apple\");\nconsole.log(cartInHeader.all());",
+        "expected": [
+          "[ \"apple\" ]"
+        ],
+        "hint": "Each import here builds a brand-new cart. Build the cart once and give both files that same one.",
+        "solution": "function createCart() { const items = []; return { add: x => items.push(x), all: () => items }; }\nconst cart = createCart();         // the module runs once\nconst cartInHeader = cart;         // header.js's import\nconst cartInPage = cart;           // page.js's import\ncartInPage.add(\"apple\");\nconsole.log(cartInHeader.all());",
+        "explain": "A module's top-level state is created once and shared by every importer. That's why one file changing module state affects all the others."
       }
     ],
     "watchOut": "Module-level variables are shared by every file that imports them — one file changing them affects all.",
@@ -363,6 +472,41 @@
         "why": "Lazy loading waits until code is needed, so the first page load downloads less."
       }
     ],
+    "challenges": [
+      {
+        "title": "It's a Promise",
+        "task": "`loadMath()` stands in for `import('./math.js')`. Load the module and print `square(4)`: `16`.",
+        "code": "const loadMath = () => Promise.resolve({ square: n => n * n }); // like import('./math.js')\nconst math = loadMath();\nconsole.log(math.square(4));",
+        "expected": [
+          "16"
+        ],
+        "hint": "What does `loadMath()` actually hand back — the module, or a promise of the module?",
+        "solution": "const loadMath = () => Promise.resolve({ square: n => n * n }); // like import('./math.js')\nconst math = await loadMath();\nconsole.log(math.square(4));",
+        "explain": "`import()` returns a Promise of the module. Without `await` (or `.then`) you're holding the Promise, which has no `square` method."
+      },
+      {
+        "title": "Pick the named export",
+        "task": "Editor.js has a named export `Editor` (a class). Load it lazily and print `editor ready`.",
+        "code": "const loadEditor = () => Promise.resolve({ Editor: class { status() { return \"editor ready\"; } } });\nconst Editor = await loadEditor(); // like await import('./Editor.js')\nconst ed = new Editor();\nconsole.log(ed.status());",
+        "expected": [
+          "editor ready"
+        ],
+        "hint": "The awaited value is the whole module object. The class is one property on it.",
+        "solution": "const loadEditor = () => Promise.resolve({ Editor: class { status() { return \"editor ready\"; } } });\nconst { Editor } = await loadEditor(); // like await import('./Editor.js')\nconst ed = new Editor();\nconsole.log(ed.status());",
+        "explain": "`await import()` gives the module namespace — an object of all its exports. Destructure the named export you want (`const { Editor } = ...`)."
+      },
+      {
+        "title": "Load only when needed",
+        "task": "The chart module is heavy, so it should load **only** if the user asks for the chart. Here they don't, so the only output should be `skipped`. Keep using `loadChart()`.",
+        "code": "const loadChart = () => { console.log(\"loading chart\"); return Promise.resolve({ draw: () => \"chart\" }); };\nconst chartModule = loadChart();\nasync function showChart(wanted) {\n  if (!wanted) return \"skipped\";\n  const { draw } = await chartModule;\n  return draw();\n}\nconsole.log(await showChart(false));",
+        "expected": [
+          "skipped"
+        ],
+        "hint": "The chart is loaded at the very top, before anyone has asked for it. Dynamic import can be called anywhere — move it to where it's needed.",
+        "solution": "const loadChart = () => { console.log(\"loading chart\"); return Promise.resolve({ draw: () => \"chart\" }); };\nasync function showChart(wanted) {\n  if (!wanted) return \"skipped\";\n  const { draw } = await loadChart();\n  return draw();\n}\nconsole.log(await showChart(false));",
+        "explain": "Lazy loading only works if `import()` is called at the moment you need the module. Calling it up front loads it for everyone, needed or not."
+      }
+    ],
     "watchOut": "`import()` gives a Promise of the module, not the module itself — forget `await` and you're holding a Promise.",
     "context": [
       {
@@ -448,6 +592,42 @@
         ],
         "correct": 3,
         "why": "Barrels are convenient, but the bundler may have to process everything they re-export, slowing builds."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Barrel missing a file",
+        "task": "`barrel` stands in for components/index.ts and should re-export everything from both files (like `export * from`). Print `button input`.",
+        "code": "const buttonFile = { Button: () => \"button\" };\nconst inputFile = { Input: () => \"input\" };\nconst barrel = { ...buttonFile }; // components/index.ts\nconst { Button, Input } = barrel; // import { Button, Input } from '@/components'\nconsole.log(Button(), Input());",
+        "expected": [
+          "button input"
+        ],
+        "hint": "Consumers can only get what the barrel passes on. Which file's exports did it forget?",
+        "solution": "const buttonFile = { Button: () => \"button\" };\nconst inputFile = { Input: () => \"input\" };\nconst barrel = { ...buttonFile, ...inputFile }; // components/index.ts\nconst { Button, Input } = barrel; // import { Button, Input } from '@/components'\nconsole.log(Button(), Input());",
+        "explain": "A barrel is the folder's public API: anything it doesn't re-export can't be imported from the folder path, even though the file exists."
+      },
+      {
+        "title": "Pass on the exports",
+        "task": "The barrel should pass on each file's **exports** so consumers can write `import { Button } from '@/components'`. Print `button`.",
+        "code": "const buttonFile = { Button: () => \"button\" };\nconst inputFile = { Input: () => \"input\" };\nconst barrel = { buttonFile, inputFile }; // components/index.ts\nconst { Button } = barrel;\nconsole.log(Button());",
+        "expected": [
+          "button"
+        ],
+        "hint": "Right now the barrel holds whole file objects, so `Button` is one level too deep. Spread their contents in instead.",
+        "solution": "const buttonFile = { Button: () => \"button\" };\nconst inputFile = { Input: () => \"input\" };\nconst barrel = { ...buttonFile, ...inputFile }; // components/index.ts\nconst { Button } = barrel;\nconsole.log(Button());",
+        "explain": "Re-exporting passes on a module's exports, not the module itself. `export *` flattens them into the barrel so `Button` sits at the top level."
+      },
+      {
+        "title": "Name clash in the barrel",
+        "task": "date.js and money.js both export `format`. Re-export them from the barrel as `formatDate` and `formatMoney` (like `export { format as formatDate } from './date'`), then print `date May 1` and `$5.00`.",
+        "code": "const dateFile = { format: d => `date ${d}` };\nconst moneyFile = { format: n => `$${n.toFixed(2)}` };\nconst barrel = { ...dateFile, ...moneyFile }; // both bring a \"format\"!\nconsole.log(barrel.format(\"May 1\"));\nconsole.log(barrel.format(5));",
+        "expected": [
+          "date May 1",
+          "$5.00"
+        ],
+        "hint": "Two re-exports with the same name collide — only one `format` survives. Give each its own name in the barrel and call those.",
+        "solution": "const dateFile = { format: d => `date ${d}` };\nconst moneyFile = { format: n => `$${n.toFixed(2)}` };\nconst barrel = { formatDate: dateFile.format, formatMoney: moneyFile.format };\nconsole.log(barrel.formatDate(\"May 1\"));\nconsole.log(barrel.formatMoney(5));",
+        "explain": "A barrel puts every re-export into one namespace, so names must be unique. Rename clashing exports as you re-export them (`export { format as formatDate } from ...`)."
       }
     ],
     "watchOut": "Importing one thing from a big barrel can make the bundler process every module it re-exports — builds get slower.",

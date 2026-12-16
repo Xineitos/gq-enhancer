@@ -95,6 +95,46 @@
         "why": "Keying on `src` makes React remount the player each time the source changes, so its internal state starts fresh."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "New user, fresh Profile",
+        "task": "When `userId` changes from 1 to 2, `Profile` should be treated as a brand-new component and log `mounted for user 2`. Keep the effect's `[]`.",
+        "code": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"mounted for user\", userId); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [userId, setUserId] = useState(1);\n  useEffect(() => { setUserId(2); }, []);\n  return <Profile userId={userId} />;\n}",
+        "expected": [
+          "mounted for user 1",
+          "mounted for user 2"
+        ],
+        "hint": "A `[]` effect only runs when a component mounts. What tells React that the Profile for user 2 is a different component?",
+        "solution": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"mounted for user\", userId); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [userId, setUserId] = useState(1);\n  useEffect(() => { setUserId(2); }, []);\n  return <Profile key={userId} userId={userId} />;\n}",
+        "explain": "Without a key, React just updates the same Profile with new props, so the mount effect never runs again. `key={userId}` makes each user a different component: the old one is removed and a fresh one mounts."
+      },
+      {
+        "lang": "react",
+        "title": "Only remount for a new user",
+        "task": "`tick` changing is not a new user. `Profile` should mount **once** and log only `mounted for user 1`.",
+        "code": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"mounted for user\", userId); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [userId] = useState(1);\n  const [tick, setTick] = useState(0);\n  useEffect(() => { setTick(1); }, []);\n  return <Profile key={userId + \"-\" + tick} userId={userId} />;\n}",
+        "expected": [
+          "mounted for user 1"
+        ],
+        "hint": "Every time the key is different, React throws the old Profile away. Which part of the key changes even though the user didn't?",
+        "solution": "function Profile({ userId }) {\n  useEffect(() => { console.log(\"mounted for user\", userId); }, []);\n  return <p>User {userId}</p>;\n}\nfunction App() {\n  const [userId] = useState(1);\n  const [tick, setTick] = useState(0);\n  useEffect(() => { setTick(1); }, []);\n  return <Profile key={userId} userId={userId} />;\n}",
+        "explain": "A new key means \"a different component\" to React, so mixing `tick` into it remounted Profile for nothing. The key should only change when the thing it identifies (the user) changes."
+      },
+      {
+        "lang": "react",
+        "title": "Key by the right thing",
+        "task": "Switching from Ana to Ben should give a fresh `Profile` that logs `mounted for Ben`. Both work on the same team.",
+        "code": "function Profile({ user }) {\n  useEffect(() => { console.log(\"mounted for\", user.name); }, []);\n  return <p>{user.name}</p>;\n}\nfunction App() {\n  const [user, setUser] = useState({ id: 1, name: \"Ana\", team: \"red\" });\n  useEffect(() => { setUser({ id: 2, name: \"Ben\", team: \"red\" }); }, []);\n  return <Profile key={user.team} user={user} />;\n}",
+        "expected": [
+          "mounted for Ana",
+          "mounted for Ben"
+        ],
+        "hint": "Ana and Ben give the same key, so React thinks it's the same Profile. Which field is different for every user?",
+        "solution": "function Profile({ user }) {\n  useEffect(() => { console.log(\"mounted for\", user.name); }, []);\n  return <p>{user.name}</p>;\n}\nfunction App() {\n  const [user, setUser] = useState({ id: 1, name: \"Ana\", team: \"red\" });\n  useEffect(() => { setUser({ id: 2, name: \"Ben\", team: \"red\" }); }, []);\n  return <Profile key={user.id} user={user} />;\n}",
+        "explain": "React compares keys: same key → update the existing component, different key → remount. `team` is the same for both users, so nothing remounted; `id` is unique per user."
+      }
+    ],
     "context": [
       {
         "term": "What `key` really is",
@@ -171,6 +211,47 @@
         "why": "A new random key each render looks like a new component every time, so the form remounts and loses typing constantly."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Clear the form",
+        "task": "The form keeps its own `text` state. When the selected user switches to Ben, it should start fresh: log `Form shows: Ana`, then `Form shows: Ben`.",
+        "code": "function Form({ initialName }) {\n  const [text] = useState(initialName);\n  console.log(\"Form shows:\", text);\n  return <input value={text} readOnly />;\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <Form initialName={name} />;\n}",
+        "expected": [
+          "Form shows: Ana",
+          "Form shows: Ben"
+        ],
+        "hint": "`useState(initialName)` only uses its starting value on the first mount. How can App make React build a brand-new Form for Ben?",
+        "solution": "function Form({ initialName }) {\n  const [text] = useState(initialName);\n  console.log(\"Form shows:\", text);\n  return <input value={text} readOnly />;\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <Form key={name} initialName={name} />;\n}",
+        "explain": "Without a key, Form is the same component with the same state, so it keeps showing Ana. A changed key remounts it, and the new state starts from `initialName` again."
+      },
+      {
+        "lang": "react",
+        "title": "Reset without the effect",
+        "task": "This Form resets itself with an effect, so it briefly renders the **old** name. Remove the reset effect and reset it from App instead, so the log is just `Form shows: Ana`, `Form shows: Ben`.",
+        "code": "function Form({ initialName }) {\n  const [text, setText] = useState(initialName);\n  useEffect(() => { setText(initialName); }, [initialName]);\n  console.log(\"Form shows:\", text); return <p>{text}</p>;\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <Form initialName={name} />;\n}",
+        "expected": [
+          "Form shows: Ana",
+          "Form shows: Ben"
+        ],
+        "hint": "The effect only fixes `text` after a render that still shows Ana. What can App put on `<Form>` so it starts over instead?",
+        "solution": "function Form({ initialName }) {\n  const [text, setText] = useState(initialName);\n  console.log(\"Form shows:\", text); return <p>{text}</p>;\n}\nfunction App() {\n  const [name, setName] = useState(\"Ana\");\n  useEffect(() => { setName(\"Ben\"); }, []);\n  return <Form key={name} initialName={name} />;\n}",
+        "explain": "Reset code inside the child runs too late: there's always one render with stale state. Changing the key from outside throws the old Form away, so the first render for Ben is already correct."
+      },
+      {
+        "lang": "react",
+        "title": "Key goes on the component",
+        "task": "Moving to question 2 should give a fresh `Question` that logs `fresh Question 2`. Someone put the key in the wrong place.",
+        "code": "function Question({ number }) {\n  useEffect(() => { console.log(\"fresh Question\", number); }, []);\n  return <div key={number}>Question {number}</div>;\n}\nfunction App() {\n  const [q, setQ] = useState(1);\n  useEffect(() => { setQ(2); }, []);\n  return <Question number={q} />;\n}",
+        "expected": [
+          "fresh Question 1",
+          "fresh Question 2"
+        ],
+        "hint": "A key inside Question only resets the `<div>`, not Question itself. Who renders `<Question>`?",
+        "solution": "function Question({ number }) {\n  useEffect(() => { console.log(\"fresh Question\", number); }, []);\n  return <div>Question {number}</div>;\n}\nfunction App() {\n  const [q, setQ] = useState(1);\n  useEffect(() => { setQ(2); }, []);\n  return <Question key={q} number={q} />;\n}",
+        "explain": "A key resets the element it's written on. To reset Question's state and effects, the parent has to put the key on `<Question>` itself."
+      }
+    ],
     "context": [
       {
         "term": "The alternative: reset code in the child",
@@ -244,6 +325,47 @@
         ],
         "correct": 1,
         "why": "Same key means React updates the component that's already there. A different key would remount it."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Don't key by position",
+        "task": "Ana is removed from the list. Each `Item` remembers the name it started with, so Ben's row should still log `Ben remembers Ben`.",
+        "code": "function Item({ name }) {\n  const [saved] = useState(name);\n  console.log(name, \"remembers\", saved);\n  return <li>{name}</li>;\n}\nfunction App() {\n  const [names, setNames] = useState([\"Ana\", \"Ben\"]);\n  useEffect(() => { setNames([\"Ben\"]); }, []);\n  return <ul>{names.map((n, i) => <Item key={i} name={n} />)}</ul>;\n}",
+        "expected": [
+          "Ana remembers Ana",
+          "Ben remembers Ben",
+          "Ben remembers Ben"
+        ],
+        "hint": "After Ana is removed, Ben is at position 0 — the key Ana's row had. What could the key be so it stays with Ben?",
+        "solution": "function Item({ name }) {\n  const [saved] = useState(name);\n  console.log(name, \"remembers\", saved);\n  return <li>{name}</li>;\n}\nfunction App() {\n  const [names, setNames] = useState([\"Ana\", \"Ben\"]);\n  useEffect(() => { setNames([\"Ben\"]); }, []);\n  return <ul>{names.map((n) => <Item key={n} name={n} />)}</ul>;\n}",
+        "explain": "With `key={i}`, Ben moved to index 0, so React handed him Ana's old component and state. A key that belongs to the item itself keeps the state attached to the right row."
+      },
+      {
+        "lang": "react",
+        "title": "Keys must be unique",
+        "task": "Render both people with no warnings. Ana and Ben are on the same team.",
+        "code": "const people = [\n  { id: 1, name: \"Ana\", team: \"red\" },\n  { id: 2, name: \"Ben\", team: \"red\" },\n];\nfunction App() {\n  console.log(\"people:\", people.length);\n  return <ul>{people.map((p) => <li key={p.team}>{p.name}</li>)}</ul>;\n}",
+        "expected": [
+          "people: 2"
+        ],
+        "hint": "React complains when two siblings share a key. Which field is different for every person?",
+        "solution": "const people = [\n  { id: 1, name: \"Ana\", team: \"red\" },\n  { id: 2, name: \"Ben\", team: \"red\" },\n];\nfunction App() {\n  console.log(\"people:\", people.length);\n  return <ul>{people.map((p) => <li key={p.id}>{p.name}</li>)}</ul>;\n}",
+        "explain": "Keys must be unique among siblings, or React can't tell the items apart (and warns). `team` repeats; `id` never does."
+      },
+      {
+        "lang": "react",
+        "title": "Keys must stay the same",
+        "task": "Ticking off Milk shouldn't rebuild its row: each `Item` should mount **once**, logging just `mounted Milk` and `mounted Eggs`.",
+        "code": "function Item({ item }) {\n  useEffect(() => { console.log(\"mounted\", item.name); }, []);\n  return <li>{item.done ? \"✓ \" : \"\"}{item.name}</li>;\n}\nfunction App() {\n  const [items, setItems] = useState([{ id: 1, name: \"Milk\", done: false }, { id: 2, name: \"Eggs\", done: false }]);\n  useEffect(() => { setItems((list) => list.map((it) => it.id === 1 ? { ...it, done: true } : it)); }, []);\n  return <ul>{items.map((it) => <Item key={it.name + it.done} item={it} />)}</ul>;\n}",
+        "expected": [
+          "mounted Milk",
+          "mounted Eggs"
+        ],
+        "hint": "When Milk is ticked, part of its key changes. Use something that never changes for an item.",
+        "solution": "function Item({ item }) {\n  useEffect(() => { console.log(\"mounted\", item.name); }, []);\n  return <li>{item.done ? \"✓ \" : \"\"}{item.name}</li>;\n}\nfunction App() {\n  const [items, setItems] = useState([{ id: 1, name: \"Milk\", done: false }, { id: 2, name: \"Eggs\", done: false }]);\n  useEffect(() => { setItems((list) => list.map((it) => it.id === 1 ? { ...it, done: true } : it)); }, []);\n  return <ul>{items.map((it) => <Item key={it.id} item={it} />)}</ul>;\n}",
+        "explain": "A key that changes when the data changes makes React think it's a new item, so it remounts the row and loses its state. A stable id keeps the same component and just updates it."
       }
     ],
     "watchOut": "Index keys are only safe if the list never changes order and items are never inserted or deleted.",

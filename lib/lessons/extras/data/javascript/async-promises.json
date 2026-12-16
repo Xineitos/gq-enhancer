@@ -96,6 +96,42 @@
         "why": "Once settled, later `resolve` or `reject` calls do nothing, so an error passed to that late `reject` is never reported."
       }
     ],
+    "challenges": [
+      {
+        "title": "Out of cheese",
+        "task": "The kitchen has run out of cheese, so this order should **fail**. Print `Problem: Out of cheese`.",
+        "code": "const order = new Promise((resolve, reject) => {\n  resolve(\"pizza\");\n  reject(new Error(\"Out of cheese\"));\n});\norder\n  .then(food => console.log(\"Got\", food))\n  .catch(err => console.log(\"Problem:\", err.message));",
+        "expected": [
+          "Problem: Out of cheese"
+        ],
+        "hint": "A Promise listens only to the first `resolve` or `reject` it gets. Which one is called first here?",
+        "solution": "const order = new Promise((resolve, reject) => {\n  reject(new Error(\"Out of cheese\"));\n});\norder\n  .then(food => console.log(\"Got\", food))\n  .catch(err => console.log(\"Problem:\", err.message));",
+        "explain": "Once a Promise settles, its state never changes. `resolve(\"pizza\")` ran first, so the later `reject` was silently ignored."
+      },
+      {
+        "title": "The Promise that never settles",
+        "task": "Print `waiting...` and then `42` once the Promise is fulfilled.",
+        "code": "const p = new Promise((resolve) => {\n  return 42;\n});\np.then(value => console.log(value));\nconsole.log(\"waiting...\");",
+        "expected": [
+          "waiting...",
+          "42"
+        ],
+        "hint": "Returning from the executor function doesn't settle the Promise. What moves it from pending to fulfilled?",
+        "solution": "const p = new Promise((resolve) => {\n  resolve(42);\n});\np.then(value => console.log(value));\nconsole.log(\"waiting...\");",
+        "explain": "A Promise stays **pending** until `resolve` or `reject` is called. `return 42` is ignored, so `.then()` never ran."
+      },
+      {
+        "title": "Where's the value?",
+        "task": "Print the number the Promise holds (`7`).",
+        "code": "const p = Promise.resolve(7);\nconsole.log(p.value);",
+        "expected": [
+          "7"
+        ],
+        "hint": "A Promise isn't the value itself. How do you ask it for the value once it's ready?",
+        "solution": "const p = Promise.resolve(7);\np.then(value => console.log(value));",
+        "explain": "A Promise has no `.value` property you can read. The result is handed to the callback you pass to `.then()`."
+      }
+    ],
     "watchOut": "Calling `resolve` or `reject` a second time does nothing — the first call wins, so later errors there go unnoticed.",
     "context": [
       {
@@ -181,6 +217,44 @@
         ],
         "correct": 3,
         "why": "`.then()`, `.catch()` and `.finally()` each return a new Promise, so you can call the next method on the result."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Finally has no value",
+        "task": "Print the result (`Got 5`), then `Loading done`.",
+        "code": "Promise.resolve(5)\n  .finally(result => console.log(\"Got\", result))\n  .then(() => console.log(\"Loading done\"));",
+        "expected": [
+          "Got 5",
+          "Loading done"
+        ],
+        "hint": "Which of `.then()`, `.catch()` and `.finally()` actually receives the value? And which one is meant for 'always do this at the end'?",
+        "solution": "Promise.resolve(5)\n  .then(result => console.log(\"Got\", result))\n  .finally(() => console.log(\"Loading done\"));",
+        "explain": "`.finally()` runs whatever happens, so it gets **no value**. `result` was `undefined`. Use `.then()` to read the value, and `.finally()` for clean-up."
+      },
+      {
+        "title": "Catch is for failures",
+        "task": "Print `Got 3` when the Promise succeeds.",
+        "code": "Promise.resolve(3)\n  .catch(n => console.log(\"Got\", n));",
+        "expected": [
+          "Got 3"
+        ],
+        "hint": "This Promise succeeds. Which handler runs on success?",
+        "solution": "Promise.resolve(3)\n  .then(n => console.log(\"Got\", n));",
+        "explain": "`.catch(fn)` is just `.then(null, fn)`: it only runs when something fails. A fulfilled value skips straight past it."
+      },
+      {
+        "title": "Pass a function, not a call",
+        "task": "Print `Started`, then `Value: ok`, then `Finished`.",
+        "code": "Promise.resolve(\"ok\")\n  .then(v => console.log(\"Value:\", v))\n  .finally(console.log(\"Finished\"));\nconsole.log(\"Started\");",
+        "expected": [
+          "Started",
+          "Value: ok",
+          "Finished"
+        ],
+        "hint": "Compare the `.then(...)` line with the `.finally(...)` line. One of them hands over a function; the other runs `console.log` straight away.",
+        "solution": "Promise.resolve(\"ok\")\n  .then(v => console.log(\"Value:\", v))\n  .finally(() => console.log(\"Finished\"));\nconsole.log(\"Started\");",
+        "explain": "Handlers must be **functions** that the Promise calls later. `console.log(\"Finished\")` ran immediately while the chain was being built."
       }
     ],
     "watchOut": "`.catch(fn)` is just `.then(null, fn)` — it only runs when something fails, never to check a normal value.",
@@ -270,6 +344,41 @@
         "why": "A throw rejects the chain, and rejections skip `.then()` success handlers until a `.catch()` handles them."
       }
     ],
+    "challenges": [
+      {
+        "title": "Forgot to return",
+        "task": "Double the number and print `20`.",
+        "code": "Promise.resolve(10)\n  .then(n => { n * 2; })\n  .then(result => console.log(result));",
+        "expected": [
+          "20"
+        ],
+        "hint": "With curly braces, an arrow function doesn't hand back its last value automatically.",
+        "solution": "Promise.resolve(10)\n  .then(n => { return n * 2; })\n  .then(result => console.log(result));",
+        "explain": "Each `.then()` passes on whatever its callback **returns**. With `{ }` and no `return`, the next step received `undefined`."
+      },
+      {
+        "title": "Throw, don't return",
+        "task": "A negative price is an error: print `Caught: Bad price`.",
+        "code": "Promise.resolve(-5)\n  .then(price => {\n    if (price < 0) return new Error(\"Bad price\");\n    return price;\n  })\n  .then(price => console.log(\"Total:\", price))\n  .catch(e => console.log(\"Caught:\", e.message));",
+        "expected": [
+          "Caught: Bad price"
+        ],
+        "hint": "Creating an `Error` object isn't the same as raising it. How do you make the chain skip ahead to `.catch()`?",
+        "solution": "Promise.resolve(-5)\n  .then(price => {\n    if (price < 0) throw new Error(\"Bad price\");\n    return price;\n  })\n  .then(price => console.log(\"Total:\", price))\n  .catch(e => console.log(\"Caught:\", e.message));",
+        "explain": "Returning an Error just passes it on as an ordinary value. **Throwing** inside `.then()` rejects the new Promise, so the chain skips to `.catch()`."
+      },
+      {
+        "title": "Chain from the new Promise",
+        "task": "Add 1 to the starting number and print `3`.",
+        "code": "const start = Promise.resolve(2);\nstart.then(n => n + 1);\nstart.then(n => console.log(n));",
+        "expected": [
+          "3"
+        ],
+        "hint": "Both `.then()` calls hang off `start`. Where does the `n + 1` result actually go?",
+        "solution": "const start = Promise.resolve(2);\nstart\n  .then(n => n + 1)\n  .then(n => console.log(n));",
+        "explain": "`.then()` returns a **new** Promise holding the callback's result; `start` itself never changes. Chain the second `.then()` onto the first."
+      }
+    ],
     "watchOut": "Forget to `return` inside a `.then()` and the next step receives `undefined` instead of your value.",
     "context": [
       {
@@ -357,6 +466,43 @@
         "why": "Fulfilled results have `value`; rejected results have `reason`. `status` tells you which kind it is."
       }
     ],
+    "challenges": [
+      {
+        "title": "One failure, all lost",
+        "task": "Report every request's status: print `fulfilled`, then `rejected`.",
+        "code": "const ok = Promise.resolve(\"profile\");\nconst bad = Promise.reject(new Error(\"posts down\"));\nconst results = await Promise.all([ok, bad]);\nresults.forEach(r => console.log(r.status));",
+        "expected": [
+          "fulfilled",
+          "rejected"
+        ],
+        "hint": "You want a report on each Promise, even the ones that fail. Which combinator never rejects?",
+        "solution": "const ok = Promise.resolve(\"profile\");\nconst bad = Promise.reject(new Error(\"posts down\"));\nconst results = await Promise.allSettled([ok, bad]);\nresults.forEach(r => console.log(r.status));",
+        "explain": "`Promise.all` rejects as soon as one Promise fails, so you lose every result. `Promise.allSettled` waits for all of them and gives each a `status`."
+      },
+      {
+        "title": "First to succeed",
+        "task": "The main server is down. Print whichever server **succeeds** first: `backup server`.",
+        "code": "const slow = new Promise(r => setTimeout(() => r(\"backup server\"), 20));\nconst fast = Promise.reject(new Error(\"main server down\"));\nconst winner = await Promise.race([fast, slow]);\nconsole.log(winner);",
+        "expected": [
+          "backup server"
+        ],
+        "hint": "`race` takes the first to **finish**, even if it failed. Another combinator skips failures.",
+        "solution": "const slow = new Promise(r => setTimeout(() => r(\"backup server\"), 20));\nconst fast = Promise.reject(new Error(\"main server down\"));\nconst winner = await Promise.any([fast, slow]);\nconsole.log(winner);",
+        "explain": "`Promise.race` settles with the first Promise to settle, and here that was a rejection. `Promise.any` waits for the first one that **fulfils**."
+      },
+      {
+        "title": "Value or reason",
+        "task": "Print `fulfilled 10`, then `rejected timeout`.",
+        "code": "const results = await Promise.allSettled([\n  Promise.resolve(10),\n  Promise.reject(new Error(\"timeout\")),\n]);\nresults.forEach(r => console.log(r.status, r.value));",
+        "expected": [
+          "fulfilled 10",
+          "rejected timeout"
+        ],
+        "hint": "A rejected result doesn't have a `value`. What field holds its error?",
+        "solution": "const results = await Promise.allSettled([\n  Promise.resolve(10),\n  Promise.reject(new Error(\"timeout\")),\n]);\nresults.forEach(r => console.log(r.status, r.status === \"fulfilled\" ? r.value : r.reason.message));",
+        "explain": "`allSettled` gives fulfilled results a `value` and rejected ones a `reason`. Reading `value` on a rejected one gives `undefined`."
+      }
+    ],
     "watchOut": "`Promise.all` rejects as soon as any one fails — you get that error and lose every successful result.",
     "context": [
       {
@@ -442,6 +588,43 @@
         ],
         "correct": 3,
         "why": "The `catch` block returns `null`, and since the function is `async`, that becomes a Promise resolving to `null`."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Catch the failure",
+        "task": "Loading fails. Instead of crashing, print `Failed: Server down`.",
+        "code": "async function load() { throw new Error(\"Server down\"); }\nasync function main() {\n  const data = await load();\n  console.log(\"Data:\", data);\n}\nawait main();",
+        "expected": [
+          "Failed: Server down"
+        ],
+        "hint": "In an `async` function, a rejected `await` throws like a normal error. What catches a thrown error?",
+        "solution": "async function load() { throw new Error(\"Server down\"); }\nasync function main() {\n  try {\n    const data = await load();\n    console.log(\"Data:\", data);\n  } catch (err) {\n    console.log(\"Failed:\", err.message);\n  }\n}\nawait main();",
+        "explain": "`await` turns a rejection into a thrown error. Wrap it in `try` / `catch` to handle it, just like synchronous code."
+      },
+      {
+        "title": "await needs async",
+        "task": "Print `3...`, wait a moment, then print `Go!`.",
+        "code": "const wait = ms => new Promise(r => setTimeout(r, ms));\nfunction countdown() {\n  console.log(\"3...\");\n  await wait(10);\n  console.log(\"Go!\");\n}\nawait countdown();",
+        "expected": [
+          "3...",
+          "Go!"
+        ],
+        "hint": "The code doesn't even start. Which keyword does a function need before it may use `await`?",
+        "solution": "const wait = ms => new Promise(r => setTimeout(r, ms));\nasync function countdown() {\n  console.log(\"3...\");\n  await wait(10);\n  console.log(\"Go!\");\n}\nawait countdown();",
+        "explain": "`await` only works inside an `async` function (or at a module's top level). Anywhere else it's a `SyntaxError`, so none of the code runs."
+      },
+      {
+        "title": "Wait for the coffee",
+        "task": "Print `Coffee ready` **before** `Drinking coffee`.",
+        "code": "const wait = ms => new Promise(r => setTimeout(r, ms));\nasync function brew() {\n  await wait(10);\n  console.log(\"Coffee ready\");\n}\nbrew();\nconsole.log(\"Drinking coffee\");",
+        "expected": [
+          "Coffee ready",
+          "Drinking coffee"
+        ],
+        "hint": "`await` inside `brew` only pauses `brew`. How do you make the code *after* the call wait too?",
+        "solution": "const wait = ms => new Promise(r => setTimeout(r, ms));\nasync function brew() {\n  await wait(10);\n  console.log(\"Coffee ready\");\n}\nawait brew();\nconsole.log(\"Drinking coffee\");",
+        "explain": "`await` pauses only the function it's in; everything else keeps running. Calling `brew()` without `await` lets the next line run straight away."
       }
     ],
     "watchOut": "`await` only works inside an `async` function or at the top level of a module — anywhere else it's a `SyntaxError`.",
@@ -536,6 +719,41 @@
         "why": "`res.json()` returns a Promise. A Promise has no `name` property, so `data.name` is `undefined`."
       }
     ],
+    "challenges": [
+      {
+        "title": "Unwrap the user",
+        "task": "Print the user's name: `Mia`.",
+        "code": "async function getUser() {\n  return { name: \"Mia\" };\n}\nconst user = getUser();\nconsole.log(user.name);",
+        "expected": [
+          "Mia"
+        ],
+        "hint": "`getUser()` gives you a wrapper, not the user. What takes the value out of it?",
+        "solution": "async function getUser() {\n  return { name: \"Mia\" };\n}\nconst user = await getUser();\nconsole.log(user.name);",
+        "explain": "An `async` function always returns a Promise. Without `await`, `user` is that Promise, which has no `name`."
+      },
+      {
+        "title": "Two awaits",
+        "task": "This pretend `fetch` works like the real one. Print the name from the JSON body: `Leo`.",
+        "code": "const fakeFetch = async () => ({ json: async () => ({ name: \"Leo\" }) });\nconst res = await fakeFetch(\"/api/user\");\nconst data = res.json();\nconsole.log(data.name);",
+        "expected": [
+          "Leo"
+        ],
+        "hint": "Like the real `res.json()`, this one returns a Promise too.",
+        "solution": "const fakeFetch = async () => ({ json: async () => ({ name: \"Leo\" }) });\nconst res = await fakeFetch(\"/api/user\");\nconst data = await res.json();\nconsole.log(data.name);",
+        "explain": "A fetch needs two awaits: one for the `Response`, one for the parsed body. Without the second, `data` is a Promise."
+      },
+      {
+        "title": "Await the right thing",
+        "task": "Print how many items there are: `3`.",
+        "code": "async function getItems() {\n  return [\"pen\", \"book\", \"lamp\"];\n}\nconst count = await getItems().length;\nconsole.log(count);",
+        "expected": [
+          "3"
+        ],
+        "hint": "`.length` is read before `await` gets a chance. Which part should be awaited first?",
+        "solution": "async function getItems() {\n  return [\"pen\", \"book\", \"lamp\"];\n}\nconst count = (await getItems()).length;\nconsole.log(count);",
+        "explain": "`await getItems().length` reads `.length` of the **Promise** (`undefined`) and then awaits that. Put brackets around `await getItems()` to unwrap the array first."
+      }
+    ],
     "watchOut": "Log a result without `await` and you see `Promise { <pending> }`, not your data.",
     "context": [
       {
@@ -621,6 +839,41 @@
         ],
         "correct": 2,
         "why": "The body is HTML, not JSON, so parsing it fails with a `SyntaxError` that hides the real problem: a bad status."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Check after the await",
+        "task": "The server replies with status 200. Print the user's name: `Ava`.",
+        "code": "const fakeFetch = async () => ({ ok: true, status: 200, json: async () => ({ name: \"Ava\" }) });\nconst res = fakeFetch(\"/api/user\");\nif (!res.ok) throw new Error(`Server error: ${res.status}`);\nconst user = await res.json();\nconsole.log(user.name);",
+        "expected": [
+          "Ava"
+        ],
+        "hint": "What is `res` on the second line: the response, or a Promise of it?",
+        "solution": "const fakeFetch = async () => ({ ok: true, status: 200, json: async () => ({ name: \"Ava\" }) });\nconst res = await fakeFetch(\"/api/user\");\nif (!res.ok) throw new Error(`Server error: ${res.status}`);\nconst user = await res.json();\nconsole.log(user.name);",
+        "explain": "Check `res.ok` **after** the first await. Before it, `res` is a Promise, so `res.ok` is `undefined` and even a good reply looks like an error."
+      },
+      {
+        "title": "Not only 404s",
+        "task": "The server answers with status 500. Print `Server error`.",
+        "code": "const fakeFetch = async () => ({ ok: false, status: 500 });\nconst res = await fakeFetch(\"/api/cart\");\nif (res.status === 404) {\n  console.log(\"Server error\");\n} else {\n  console.log(\"All good\");\n}",
+        "expected": [
+          "Server error"
+        ],
+        "hint": "Checking for one status code misses all the others. Which property is `true` only for 200–299?",
+        "solution": "const fakeFetch = async () => ({ ok: false, status: 500 });\nconst res = await fakeFetch(\"/api/cart\");\nif (!res.ok) {\n  console.log(\"Server error\");\n} else {\n  console.log(\"All good\");\n}",
+        "explain": "`fetch` resolves for every reply, good or bad. `res.ok` covers every status outside 200–299, not just 404."
+      },
+      {
+        "title": "Error body isn't data",
+        "task": "The server says 404. Print `Could not load (404)` instead of treating the reply as settings.",
+        "code": "const fakeFetch = async () => ({ ok: false, status: 404, json: async () => ({ error: \"Not found\" }) });\nconst res = await fakeFetch(\"/api/settings\");\nconst settings = await res.json();\nconsole.log(\"Settings:\", settings);",
+        "expected": [
+          "Could not load (404)"
+        ],
+        "hint": "The reply arrived, so nothing threw. What should you check before reading the body?",
+        "solution": "const fakeFetch = async () => ({ ok: false, status: 404, json: async () => ({ error: \"Not found\" }) });\nconst res = await fakeFetch(\"/api/settings\");\nif (!res.ok) {\n  console.log(`Could not load (${res.status})`);\n} else {\n  console.log(\"Settings:\", await res.json());\n}",
+        "explain": "A 404 still **resolves**, and its body can be valid JSON. Without a `res.ok` check, the error message gets used as if it were real data."
       }
     ],
     "watchOut": "Skip the `res.ok` check and `res.json()` fails with a confusing `SyntaxError` on an HTML error page — or treats an error body as real data.",
@@ -710,6 +963,43 @@
         "why": "A delay of 0 is not \"now\". The callback still waits for synchronous code and all microtasks to finish."
       }
     ],
+    "challenges": [
+      {
+        "title": "Read it too soon",
+        "task": "Print `ready` once the status has been updated.",
+        "code": "let status = \"loading\";\nPromise.resolve().then(() => { status = \"ready\"; });\nconsole.log(status);",
+        "expected": [
+          "ready"
+        ],
+        "hint": "The update is a Promise callback. Does it run before or after the last line?",
+        "solution": "let status = \"loading\";\nPromise.resolve()\n  .then(() => { status = \"ready\"; })\n  .then(() => console.log(status));",
+        "explain": "Promise callbacks are microtasks: they run only after the current synchronous code is done. The `console.log` ran first and saw `loading`."
+      },
+      {
+        "title": "Zero doesn't mean now",
+        "task": "Print `new`.",
+        "code": "let msg = \"old\";\nsetTimeout(() => { msg = \"new\"; }, 0);\nPromise.resolve().then(() => console.log(msg));",
+        "expected": [
+          "new"
+        ],
+        "hint": "Which runs first: a Promise callback, or a `setTimeout` of 0?",
+        "solution": "let msg = \"old\";\nsetTimeout(() => { msg = \"new\"; }, 0);\nsetTimeout(() => console.log(msg), 0);",
+        "explain": "`setTimeout(fn, 0)` is a macrotask, so it waits behind every Promise callback. The `.then()` read `msg` before the timer changed it."
+      },
+      {
+        "title": "Schedule it as a microtask",
+        "task": "Print `A: sync`, `B: promise`, `C: timer` in that order. Run B as a Promise callback, as its label says.",
+        "code": "setTimeout(() => console.log(\"C: timer\"), 0);\nsetTimeout(() => console.log(\"B: promise\"), 0);\nconsole.log(\"A: sync\");",
+        "expected": [
+          "A: sync",
+          "B: promise",
+          "C: timer"
+        ],
+        "hint": "B is scheduled the same way as C. Make it a Promise callback instead.",
+        "solution": "setTimeout(() => console.log(\"C: timer\"), 0);\nPromise.resolve().then(() => console.log(\"B: promise\"));\nconsole.log(\"A: sync\");",
+        "explain": "Synchronous code runs first, then **all** microtasks (Promise callbacks), then the next macrotask. As a `.then()`, B jumps ahead of the timer."
+      }
+    ],
     "watchOut": "`setTimeout(fn, 0)` doesn't mean \"now\" — it still waits behind every Promise callback.",
     "context": [
       {
@@ -797,6 +1087,43 @@
         "why": "The food is the actual value. The receipt (Promise) only stands for it until it's ready."
       }
     ],
+    "challenges": [
+      {
+        "title": "Receipt, not food",
+        "task": "Print `Serving pasta` once the order is ready.",
+        "code": "function makeOrder() {\n  return new Promise(resolve => setTimeout(() => resolve(\"pasta\"), 10));\n}\nconst order = makeOrder();\nconsole.log(\"Serving\", order);",
+        "expected": [
+          "Serving pasta"
+        ],
+        "hint": "`order` is the receipt. How do you wait for the food it stands for?",
+        "solution": "function makeOrder() {\n  return new Promise(resolve => setTimeout(() => resolve(\"pasta\"), 10));\n}\nconst order = makeOrder();\norder.then(food => console.log(\"Serving\", food));",
+        "explain": "The Promise is the receipt and the value is the food. Logging the receipt shows a pending Promise; `.then()` (or `await`) gives you the food."
+      },
+      {
+        "title": "Sold out",
+        "task": "The kitchen runs out. Print `Sorry: Sold out` instead of crashing.",
+        "code": "const order = new Promise((resolve, reject) => {\n  setTimeout(() => reject(new Error(\"Sold out\")), 10);\n});\nconst food = await order;\nconsole.log(\"Enjoy your\", food);",
+        "expected": [
+          "Sorry: Sold out"
+        ],
+        "hint": "A receipt can end up rejected, not just fulfilled. Plan for that outcome.",
+        "solution": "const order = new Promise((resolve, reject) => {\n  setTimeout(() => reject(new Error(\"Sold out\")), 10);\n});\ntry {\n  const food = await order;\n  console.log(\"Enjoy your\", food);\n} catch (err) {\n  console.log(\"Sorry:\", err.message);\n}",
+        "explain": "A Promise can end **rejected**. Awaiting a rejected Promise throws, so handle it with `try` / `catch` (or `.catch()`)."
+      },
+      {
+        "title": "Don't wait at the counter",
+        "task": "Chat while the soup cooks: print `Chatting with friends`, then `Kitchen: soup ready`, then `Eating soup`.",
+        "code": "const cook = () => new Promise(r => setTimeout(() => {\n  console.log(\"Kitchen: soup ready\");\n  r(\"soup\");\n}, 20));\nconst food = await cook();\nconsole.log(\"Chatting with friends\");\nconsole.log(\"Eating\", food);",
+        "expected": [
+          "Chatting with friends",
+          "Kitchen: soup ready",
+          "Eating soup"
+        ],
+        "hint": "Take the receipt first, do something else, and only wait when you actually need the food.",
+        "solution": "const cook = () => new Promise(r => setTimeout(() => {\n  console.log(\"Kitchen: soup ready\");\n  r(\"soup\");\n}, 20));\nconst receipt = cook();\nconsole.log(\"Chatting with friends\");\nconst food = await receipt;\nconsole.log(\"Eating\", food);",
+        "explain": "Calling `cook()` hands you the receipt straight away. Awaiting it at once is like standing at the counter. Keep the Promise and await it only when you need the value."
+      }
+    ],
     "context": []
   },
   {
@@ -864,6 +1191,44 @@
         ],
         "correct": 3,
         "why": "`.then()` never runs its callback straight away. It's queued and runs after the current synchronous code finishes."
+      }
+    ],
+    "challenges": [
+      {
+        "title": "Already resolved, still later",
+        "task": "Print `Total: 42`.",
+        "code": "let total = 0;\nPromise.resolve(42).then(v => { total = v; });\nconsole.log(\"Total:\", total);",
+        "expected": [
+          "Total: 42"
+        ],
+        "hint": "The Promise is resolved already, but is its `.then()` callback run straight away?",
+        "solution": "let total = 0;\nPromise.resolve(42).then(v => {\n  total = v;\n  console.log(\"Total:\", total);\n});",
+        "explain": "Even for an already-resolved Promise, `.then()` callbacks are queued as microtasks. The `console.log` outside ran first, while `total` was still `0`."
+      },
+      {
+        "title": "Say thanks last",
+        "task": "Print `Order placed`, then `Confirmation: #7`, then `Thanks!`.",
+        "code": "const confirm = Promise.resolve(\"#7\");\nconsole.log(\"Order placed\");\nconfirm.then(id => console.log(\"Confirmation:\", id));\nconsole.log(\"Thanks!\");",
+        "expected": [
+          "Order placed",
+          "Confirmation: #7",
+          "Thanks!"
+        ],
+        "hint": "Code after a `.then()` always runs before its callback. Where can `Thanks!` go so it comes after?",
+        "solution": "const confirm = Promise.resolve(\"#7\");\nconsole.log(\"Order placed\");\nconfirm.then(id => {\n  console.log(\"Confirmation:\", id);\n  console.log(\"Thanks!\");\n});",
+        "explain": "`.then()` never runs straight away, so the last line beat it. Anything that must come after the value has to go inside (or after) the callback."
+      },
+      {
+        "title": "Wait for load",
+        "task": "Print `loaded: 5` **before** `done`.",
+        "code": "function load() {\n  return Promise.resolve(5).then(n => console.log(\"loaded:\", n));\n}\nload();\nconsole.log(\"done\");",
+        "expected": [
+          "loaded: 5",
+          "done"
+        ],
+        "hint": "`load()` returns a Promise. What makes the next line wait for it?",
+        "solution": "function load() {\n  return Promise.resolve(5).then(n => console.log(\"loaded:\", n));\n}\nawait load();\nconsole.log(\"done\");",
+        "explain": "The Promise is resolved straight away, but its `.then()` still runs later, after the code below it. `await` makes `done` wait for it."
       }
     ],
     "watchOut": "An already-resolved Promise doesn't make `.then()` run straight away — code after it still runs first.",

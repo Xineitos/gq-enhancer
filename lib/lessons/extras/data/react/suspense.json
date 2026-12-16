@@ -101,6 +101,46 @@
         "why": "Lazy loading keeps the dashboard's code out of the first download. Only users who open it fetch it."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Map the named export",
+        "task": "The chart file only has a **named** export (`Chart`). Load it lazily so it logs `Chart rendered`.",
+        "code": "function Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst chartFile = Promise.resolve({ Chart }); // like: export function Chart\nconst LazyChart = lazy(() => chartFile);\nfunction App() {\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "expected": [
+          "Chart rendered"
+        ],
+        "hint": "`lazy` looks for the module's `default`. You can turn the module into `{ default: ... }` with `.then`.",
+        "solution": "function Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst chartFile = Promise.resolve({ Chart }); // like: export function Chart\nconst LazyChart = lazy(() => chartFile.then((m) => ({ default: m.Chart })));\nfunction App() {\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "explain": "`lazy` renders the module's `default` export. With only a named export there's nothing to render (\"Element type is invalid\"), so map it: `.then(m => ({ default: m.Chart }))`."
+      },
+      {
+        "lang": "react",
+        "title": "Give lazy a function",
+        "task": "Load the chart lazily so it logs `Chart rendered`.",
+        "code": "function Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst chartFile = Promise.resolve({ default: Chart }); // like: export default Chart\nconst LazyChart = lazy(chartFile);\nfunction App() {\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "expected": [
+          "Chart rendered"
+        ],
+        "hint": "`lazy` wants to decide **when** to start loading, so it needs something it can call, not the promise itself.",
+        "solution": "function Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst chartFile = Promise.resolve({ default: Chart }); // like: export default Chart\nconst LazyChart = lazy(() => chartFile);\nfunction App() {\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "explain": "`lazy` takes a function that returns the import promise (`() => import(...)`). React calls it the first time the component renders, which is what makes the loading lazy."
+      },
+      {
+        "lang": "react",
+        "title": "Create lazy components once",
+        "task": "App re-renders once after 20ms. The chart should load and mount **once**, and App should render just twice: `App render 0`, `Chart mounted`, `App render 1`.",
+        "code": "function Chart() { useEffect(() => { console.log(\"Chart mounted\"); }, []); return <p>Chart</p>; }\nfunction App() {\n  const [n, setN] = useState(0);\n  console.log(\"App render\", n);\n  const LazyChart = lazy(() => Promise.resolve({ default: Chart }));\n  useEffect(() => { setTimeout(() => setN(1), 20); }, []);\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "expected": [
+          "App render 0",
+          "Chart mounted",
+          "App render 1"
+        ],
+        "hint": "Each App render calls `lazy(...)` again and gets a brand-new, not-yet-loaded component — so the update keeps waiting for it. Where can it be created just once?",
+        "solution": "function Chart() { useEffect(() => { console.log(\"Chart mounted\"); }, []); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  const [n, setN] = useState(0);\n  console.log(\"App render\", n);\n  useEffect(() => { setTimeout(() => setN(1), 20); }, []);\n  return <Suspense fallback={<p>Loading...</p>}><LazyChart /></Suspense>;\n}",
+        "explain": "Declare lazy components at the top level of the file. Inside a component, every render makes a new lazy component, which has to load all over again (here the update never settles, and remounting would lose its state)."
+      }
+    ],
     "watchOut": "`lazy` needs a default export. A file with only `export function HeavyChart` fails with 'Element type is invalid' unless you map it.",
     "context": [
       {
@@ -188,6 +228,47 @@
         "why": "The fallback can be any React element, from simple text to a full skeleton UI."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Add the boundary",
+        "task": "While the chart loads, the fallback should show: log `Loading chart...`, then `Chart rendered`.",
+        "code": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <LazyChart />;\n}",
+        "expected": [
+          "Loading chart...",
+          "Chart rendered"
+        ],
+        "hint": "`Spinner` is written but never used. What component shows a fallback while lazy code loads?",
+        "solution": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <Suspense fallback={<Spinner />}><LazyChart /></Suspense>;\n}",
+        "explain": "With no `Suspense` above it, there's nothing to show while a lazy component loads — the app just stays blank. A `Suspense` boundary shows its fallback until the code arrives."
+      },
+      {
+        "lang": "react",
+        "title": "Suspense goes above",
+        "task": "The fallback should show while the chart loads: `Loading chart...`, then `Chart rendered`.",
+        "code": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <><Suspense fallback={<Spinner />}><h1>Sales</h1></Suspense><LazyChart /></>;\n}",
+        "expected": [
+          "Loading chart...",
+          "Chart rendered"
+        ],
+        "hint": "The `Suspense` here only wraps the heading. Is it above `LazyChart` in the tree?",
+        "solution": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <><h1>Sales</h1><Suspense fallback={<Spinner />}><LazyChart /></Suspense></>;\n}",
+        "explain": "A lazy component uses the nearest `Suspense` **above** it. A sibling boundary doesn't count, so `LazyChart` must be inside the `Suspense`."
+      },
+      {
+        "lang": "react",
+        "title": "The fallback is an element",
+        "task": "Show the spinner while loading, with no errors: `Loading chart...`, then `Chart rendered`.",
+        "code": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <Suspense fallback={Spinner}><LazyChart /></Suspense>;\n}",
+        "expected": [
+          "Loading chart...",
+          "Chart rendered"
+        ],
+        "hint": "`fallback` wants something React can show, like you'd write between tags — not the component function itself.",
+        "solution": "function Spinner() { console.log(\"Loading chart...\"); return <p>Loading...</p>; }\nfunction Chart() { console.log(\"Chart rendered\"); return <p>Chart</p>; }\nconst LazyChart = lazy(() => Promise.resolve({ default: Chart }));\nfunction App() {\n  return <Suspense fallback={<Spinner />}><LazyChart /></Suspense>;\n}",
+        "explain": "`fallback` takes a React element (`<Spinner />`), just like anything you render. Passing the function `Spinner` gives React something it can't display."
+      }
+    ],
     "watchOut": "With no `Suspense` above a lazy component there's nothing to show while it loads — current React leaves the whole app blank until the code arrives.",
     "context": [
       {
@@ -265,6 +346,51 @@
         "why": "Outside the inner boundary, its nearest `Suspense` ancestor is the outer one, so `AppSkeleton` shows."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Only the chart waits",
+        "task": "The sidebar should appear straight away; only the chart area shows `ChartSkeleton` while loading.",
+        "code": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nfunction Sidebar() { useEffect(() => console.log(\"Sidebar shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nfunction App() {\n  return (<Suspense fallback={<Skeleton name=\"AppSkeleton\" />}>\n    <LazyChart /><Sidebar />\n  </Suspense>);\n}",
+        "expected": [
+          "ChartSkeleton shown",
+          "Sidebar shown",
+          "Chart shown"
+        ],
+        "hint": "Right now the only boundary is around everything, so the whole app waits. Add a boundary just around the chart.",
+        "solution": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nfunction Sidebar() { useEffect(() => console.log(\"Sidebar shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nfunction App() {\n  return (<Suspense fallback={<Skeleton name=\"AppSkeleton\" />}>\n    <Suspense fallback={<Skeleton name=\"ChartSkeleton\" />}><LazyChart /></Suspense><Sidebar />\n  </Suspense>);\n}",
+        "explain": "A lazy component uses the nearest boundary above it. With an inner `Suspense` around the chart, only that area shows a skeleton and the sidebar is shown at once."
+      },
+      {
+        "lang": "react",
+        "title": "Wrap the part that loads",
+        "task": "Only the chart area should wait: `ChartSkeleton shown`, `Sidebar shown`, then `Chart shown`.",
+        "code": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nfunction Sidebar() { useEffect(() => console.log(\"Sidebar shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nfunction App() {\n  return (<Suspense fallback={<Skeleton name=\"AppSkeleton\" />}>\n    <LazyChart /><Suspense fallback={<Skeleton name=\"ChartSkeleton\" />}><Sidebar /></Suspense>\n  </Suspense>);\n}",
+        "expected": [
+          "ChartSkeleton shown",
+          "Sidebar shown",
+          "Chart shown"
+        ],
+        "hint": "The inner boundary is wrapped around the part that doesn't load anything. Which component is the lazy one?",
+        "solution": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nfunction Sidebar() { useEffect(() => console.log(\"Sidebar shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nfunction App() {\n  return (<Suspense fallback={<Skeleton name=\"AppSkeleton\" />}>\n    <Suspense fallback={<Skeleton name=\"ChartSkeleton\" />}><LazyChart /></Suspense><Sidebar />\n  </Suspense>);\n}",
+        "explain": "A boundary only catches lazy components inside it. Around `Sidebar` it never activates, and the chart falls through to the outer `AppSkeleton`."
+      },
+      {
+        "lang": "react",
+        "title": "One skeleton each",
+        "task": "The chart and the map should each get their **own** skeleton while loading: `ChartSkeleton shown`, `MapSkeleton shown`, then the two parts.",
+        "code": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nconst LazyMap = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Map\" /> }));\nfunction App() {\n  return (<Suspense fallback={<Skeleton name=\"ChartSkeleton\" />}>\n    <LazyChart /><LazyMap />\n  </Suspense>);\n}",
+        "expected": [
+          "ChartSkeleton shown",
+          "MapSkeleton shown",
+          "Chart shown",
+          "Map shown"
+        ],
+        "hint": "One boundary means one fallback for everything inside it. Give the map a boundary of its own.",
+        "solution": "function Skeleton({ name }) { useEffect(() => console.log(name + \" shown\"), []); return null; }\nconst LazyChart = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Chart\" /> }));\nconst LazyMap = lazy(() => Promise.resolve({ default: () => <Skeleton name=\"Map\" /> }));\nfunction App() {\n  return (<>\n    <Suspense fallback={<Skeleton name=\"ChartSkeleton\" />}><LazyChart /></Suspense>\n    <Suspense fallback={<Skeleton name=\"MapSkeleton\" />}><LazyMap /></Suspense>\n  </>);\n}",
+        "explain": "Boundaries control how fine-grained loading is: each lazy part uses its nearest `Suspense`, so separate boundaries give separate skeletons that can be replaced independently."
+      }
+    ],
     "context": [
       {
         "term": "Granularity",
@@ -339,6 +465,47 @@
         ],
         "correct": 2,
         "why": "For fetching in an effect, manage your own loading state with `useState` and render 'Loading...' from it."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Handle effect loading yourself",
+        "task": "Data is fetched in an effect, so the Suspense fallback never shows. Show the spinner yourself: `Loading...`, then `Data: 42`.",
+        "code": "function Spinner() { console.log(\"Loading...\"); return null; }\nfunction Data() {\n  const [data, setData] = useState(null);\n  useEffect(() => { Promise.resolve(42).then(setData); }, []);\n  console.log(\"Data:\", data);\n  return <p>{data}</p>;\n}\nfunction App() { return <Suspense fallback={<Spinner />}><Data /></Suspense>; }",
+        "expected": [
+          "Loading...",
+          "Data: 42"
+        ],
+        "hint": "Suspense doesn't know this component is waiting. While `data` is still `null`, Data itself can return the spinner.",
+        "solution": "function Spinner() { console.log(\"Loading...\"); return null; }\nfunction Data() {\n  const [data, setData] = useState(null);\n  useEffect(() => { Promise.resolve(42).then(setData); }, []);\n  if (data === null) return <Spinner />;\n  console.log(\"Data:\", data);\n  return <p>{data}</p>;\n}\nfunction App() { return <Suspense fallback={<Spinner />}><Data /></Suspense>; }",
+        "explain": "Suspense only reacts to waiting that happens during render (lazy components, Suspense-aware libraries). A fetch in `useEffect` is a side effect, so you manage the loading state yourself."
+      },
+      {
+        "lang": "react",
+        "title": "Start out loading",
+        "task": "Track loading with state: log `Loading...` first, then `Data: 42`.",
+        "code": "function Data() {\n  const [data, setData] = useState(null);\n  const [loading, setLoading] = useState(false);\n  useEffect(() => {\n    Promise.resolve(42).then((d) => { setData(d); setLoading(false); });\n  }, []);\n  console.log(loading ? \"Loading...\" : \"Data: \" + data);\n  return <p>{data}</p>;\n}",
+        "expected": [
+          "Loading...",
+          "Data: 42"
+        ],
+        "hint": "On the very first render the data hasn't arrived yet. What should `loading` start as?",
+        "solution": "function Data() {\n  const [data, setData] = useState(null);\n  const [loading, setLoading] = useState(true);\n  useEffect(() => {\n    Promise.resolve(42).then((d) => { setData(d); setLoading(false); });\n  }, []);\n  console.log(loading ? \"Loading...\" : \"Data: \" + data);\n  return <p>{data}</p>;\n}",
+        "explain": "When you fetch in an effect, the loading state is yours to manage: it must start as `true`, because the effect only starts fetching after the first render."
+      },
+      {
+        "lang": "react",
+        "title": "Let Suspense see the wait",
+        "task": "Load the chart's code so the Suspense fallback shows: `Loading chart...`, then `Chart`.",
+        "code": "function Chart() { console.log(\"Chart\"); return <p>Chart</p>; }\nfunction Spinner() { console.log(\"Loading chart...\"); return null; }\nconst chartFile = Promise.resolve({ default: Chart });\nfunction Holder() {\n  const [mod, setMod] = useState(null);\n  useEffect(() => { chartFile.then(setMod); }, []);\n  return mod ? <mod.default /> : null;\n}\nfunction App() { return <Suspense fallback={<Spinner />}><Holder /></Suspense>; }",
+        "expected": [
+          "Loading chart...",
+          "Chart"
+        ],
+        "hint": "Loading inside an effect is invisible to Suspense. Which React function turns a code import into a component that suspends while rendering?",
+        "solution": "function Chart() { console.log(\"Chart\"); return <p>Chart</p>; }\nfunction Spinner() { console.log(\"Loading chart...\"); return null; }\nconst chartFile = Promise.resolve({ default: Chart });\nconst LazyChart = lazy(() => chartFile);\nfunction App() { return <Suspense fallback={<Spinner />}><LazyChart /></Suspense>; }",
+        "explain": "A `lazy` component suspends **during render** while its code loads, which Suspense catches. Loading in an effect happens after render, so Suspense never knows to show its fallback."
       }
     ],
     "context": [

@@ -95,6 +95,45 @@
         "why": "React has no hook version of `getDerivedStateFromError` or `componentDidCatch`, so a function component can't be a boundary on its own."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Make it static",
+        "task": "Calling `Boundary.getDerivedStateFromError(error)` should give the state React switches to, so this logs `{ hasError: true }`. Keep it a method on the class.",
+        "code": "class Boundary extends Component {\n  state = { hasError: false };\n  getDerivedStateFromError(error) { return { hasError: true }; }\n  render() { return this.state.hasError ? <p>Oops</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"no data\")));",
+        "expected": [
+          "{ hasError: true }"
+        ],
+        "hint": "React calls this method on the class itself, not on an instance. Which keyword makes a method belong to the class?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) { return { hasError: true }; }\n  render() { return this.state.hasError ? <p>Oops</p> : this.props.children; }\n}\nconsole.log(Boundary.getDerivedStateFromError(new Error(\"no data\")));",
+        "explain": "`getDerivedStateFromError` must be `static`: React calls it on the class (before it has a usable instance) and merges the object it returns into state, which makes `render` show the fallback."
+      },
+      {
+        "lang": "react",
+        "title": "Return the fallback state",
+        "task": "The last lines copy what React does after a child crashes. It should log `Logged: no data` and then `Fallback`. Log in `componentDidCatch`; `getDerivedStateFromError` only returns the new state.",
+        "code": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) { console.log(\"Logged:\", error.message); }\n  componentDidCatch(error, info) {}\n  render() { return this.state.hasError ? \"Fallback\" : \"Chart\"; }\n}\nconst b = new Boundary({}), err = new Error(\"no data\");\nObject.assign(b.state, Boundary.getDerivedStateFromError(err)); b.componentDidCatch(err, {});\nconsole.log(b.render());",
+        "expected": [
+          "Logged: no data",
+          "Fallback"
+        ],
+        "hint": "What does `getDerivedStateFromError` hand back to React right now? And which of the two methods is meant for side effects like logging?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError(error) { return { hasError: true }; }\n  componentDidCatch(error, info) { console.log(\"Logged:\", error.message); }\n  render() { return this.state.hasError ? \"Fallback\" : \"Chart\"; }\n}\nconst b = new Boundary({}), err = new Error(\"no data\");\nObject.assign(b.state, Boundary.getDerivedStateFromError(err)); b.componentDidCatch(err, {});\nconsole.log(b.render());",
+        "explain": "The two methods split the job: `getDerivedStateFromError` returns the state that switches `render` to the fallback, and `componentDidCatch` does side effects such as logging. Returning nothing leaves `hasError` false, so the broken child would be shown again."
+      },
+      {
+        "lang": "react",
+        "title": "Functions can't catch",
+        "task": "Turn `Boundary` into a component React can use as an error boundary, so this logs `Can be a boundary: true`. It should show `<p>Something went wrong.</p>` after a crash and its children otherwise.",
+        "code": "function Boundary({ children }) {\n  const [hasError, setHasError] = useState(false);\n  return hasError ? <p>Something went wrong.</p> : children;\n}\nconsole.log(\"Can be a boundary:\", Boundary.prototype instanceof Component);",
+        "expected": [
+          "Can be a boundary: true"
+        ],
+        "hint": "There's no hook that catches render errors. What kind of component has `getDerivedStateFromError`?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: false };\n  static getDerivedStateFromError() { return { hasError: true }; }\n  render() { return this.state.hasError ? <p>Something went wrong.</p> : this.props.children; }\n}\nconsole.log(\"Can be a boundary:\", Boundary.prototype instanceof Component);",
+        "explain": "Only class components can be error boundaries, because catching needs `static getDerivedStateFromError` and/or `componentDidCatch`, which have no hook version."
+      }
+    ],
     "watchOut": "There's no hook version of this — a function component can't be an error boundary on its own.",
     "context": [
       {
@@ -187,6 +226,44 @@
         "why": "Only the boundary around `RevenueChart` catches it. `RecentOrders` has its own boundary and keeps rendering normally."
       }
     ],
+    "challenges": [
+      {
+        "title": "One boundary per widget",
+        "task": "`boundary()` works like an error boundary: it shows the fallback if rendering throws. The page should log `[ \"Chart unavailable\", \"3 orders\" ]`, so the broken chart doesn't take the orders down with it.",
+        "code": "function boundary(render, fallback) {\n  try { return render(); } catch (e) { return fallback; }\n}\nconst chart = () => { throw new Error(\"no data\"); };\nconst orders = () => \"3 orders\";\nconsole.log(boundary(() => [chart(), orders()], \"Page unavailable\"));",
+        "expected": [
+          "[ \"Chart unavailable\", \"3 orders\" ]"
+        ],
+        "hint": "One boundary around everything replaces everything. Give each widget its own boundary and its own fallback.",
+        "solution": "function boundary(render, fallback) {\n  try { return render(); } catch (e) { return fallback; }\n}\nconst chart = () => { throw new Error(\"no data\"); };\nconst orders = () => \"3 orders\";\nconsole.log([boundary(chart, \"Chart unavailable\"), boundary(orders, \"Orders unavailable\")]);",
+        "explain": "A boundary replaces its whole subtree with the fallback. Wrapping each independent widget separately keeps a failure contained to that widget."
+      },
+      {
+        "title": "Wrap the risky part",
+        "task": "`boundary()` stands in for an error boundary. The page should log `Weather unavailable` and then `Top news`, with no crash.",
+        "code": "function boundary(render, fallback) {\n  try { return render(); } catch (e) { return fallback; }\n}\nconst weather = () => { throw new Error(\"API down\"); };\nconst news = () => \"Top news\";\nconsole.log(weather());\nconsole.log(boundary(news, \"News unavailable\"));",
+        "expected": [
+          "Weather unavailable",
+          "Top news"
+        ],
+        "hint": "Which widget actually throws? Is it inside a boundary?",
+        "solution": "function boundary(render, fallback) {\n  try { return render(); } catch (e) { return fallback; }\n}\nconst weather = () => { throw new Error(\"API down\"); };\nconst news = () => \"Top news\";\nconsole.log(boundary(weather, \"Weather unavailable\"));\nconsole.log(boundary(news, \"News unavailable\"));",
+        "explain": "A boundary only protects what's inside it. A widget left outside any boundary crashes everything above it, so every independent section needs its own."
+      },
+      {
+        "lang": "react",
+        "title": "Reset the boundary",
+        "task": "The boundary starts in its error state (the chart crashed once). `reset()` should clear it so the chart renders again: log `Fallback`, then `Chart`.",
+        "code": "class Boundary extends Component {\n  state = { hasError: true }; // the chart already crashed once\n  reset() { this.state.hasError = false; }\n  componentDidMount() { setTimeout(() => this.reset(), 10); }\n  render() { console.log(this.state.hasError ? \"Fallback\" : \"Chart\"); return null; }\n}",
+        "expected": [
+          "Fallback",
+          "Chart"
+        ],
+        "hint": "Changing `this.state` directly doesn't tell React anything. How does a class component ask for a re-render?",
+        "solution": "class Boundary extends Component {\n  state = { hasError: true }; // the chart already crashed once\n  reset() { this.setState({ hasError: false }); }\n  componentDidMount() { setTimeout(() => this.reset(), 10); }\n  render() { console.log(this.state.hasError ? \"Fallback\" : \"Chart\"); return null; }\n}",
+        "explain": "A reset (like the one `react-error-boundary` offers) works by setting `hasError` back to false with `setState`, so React re-renders and tries the children again."
+      }
+    ],
     "context": [
       {
         "term": "Choosing where to put boundaries",
@@ -271,6 +348,44 @@
         ],
         "correct": 1,
         "why": "`catch` calls `setError(e)`, the component re-renders, and `if (error) throw error` hands it to the boundary during render."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Catch the click error",
+        "task": "`SaveButton` sits inside an error boundary, but the boundary can't see errors from event handlers. Make the handler log `Save failed: Server said no` instead of crashing. (The effect stands in for a click.)",
+        "code": "function SaveButton() {\n  function handleSave() {\n    throw new Error(\"Server said no\");\n  }\n  useEffect(() => { setTimeout(handleSave, 10); }, []); // pretend click\n  return <button onClick={handleSave}>Save</button>;\n}",
+        "expected": [
+          "Save failed: Server said no"
+        ],
+        "hint": "Boundaries only catch errors while rendering. Inside a handler you need ordinary JavaScript error handling.",
+        "solution": "function SaveButton() {\n  function handleSave() {\n    try { throw new Error(\"Server said no\"); }\n    catch (e) { console.log(\"Save failed:\", e.message); }\n  }\n  useEffect(() => { setTimeout(handleSave, 10); }, []); // pretend click\n  return <button onClick={handleSave}>Save</button>;\n}",
+        "explain": "Event handlers run outside React's rendering, so an error boundary never sees their errors. Use `try`/`catch` in the handler, or the action silently fails."
+      },
+      {
+        "lang": "react",
+        "title": "Keep the error in state",
+        "task": "After the save fails, the component should re-render and log `Showing: Server said no`.",
+        "code": "function SaveButton() {\n  let error = null;\n  if (error) console.log(\"Showing:\", error.message);\n  useEffect(() => {\n    Promise.reject(new Error(\"Server said no\")).catch(e => { error = e; });\n  }, []);\n  return <button>Save</button>;\n}",
+        "expected": [
+          "Showing: Server said no"
+        ],
+        "hint": "Assigning to a plain variable doesn't make React render again, and it's reset on every render anyway.",
+        "solution": "function SaveButton() {\n  const [error, setError] = useState(null);\n  if (error) console.log(\"Showing:\", error.message);\n  useEffect(() => {\n    Promise.reject(new Error(\"Server said no\")).catch(e => { setError(e); });\n  }, []);\n  return <button>Save</button>;\n}",
+        "explain": "An async error has to be put into state to reach the screen. Once it's in state, the next render can show a message (or throw it so the nearest boundary catches it)."
+      },
+      {
+        "lang": "react",
+        "title": "try around a timer",
+        "task": "The `try`/`catch` should catch the failure inside the timer and log `Couldn't load: offline`.",
+        "code": "function Orders() {\n  useEffect(() => {\n    try {\n      setTimeout(() => { throw new Error(\"offline\"); }, 10);\n    } catch (e) { console.log(\"Couldn't load:\", e.message); }\n  }, []);\n  return null;\n}",
+        "expected": [
+          "Couldn't load: offline"
+        ],
+        "hint": "By the time the timer callback runs, the `try` block has long finished. Where must the `try` be?",
+        "solution": "function Orders() {\n  useEffect(() => {\n    setTimeout(() => {\n      try { throw new Error(\"offline\"); }\n      catch (e) { console.log(\"Couldn't load:\", e.message); }\n    }, 10);\n  }, []);\n  return null;\n}",
+        "explain": "Async callbacks run later, outside the code that scheduled them, which is the same reason error boundaries miss them. Catch errors inside the callback itself."
       }
     ],
     "watchOut": "An uncaught error in a click handler only appears in the browser console. The user sees nothing — the button just silently doesn't work.",
@@ -365,6 +480,47 @@
         "why": "Custom hooks exist to write stateful logic once and reuse it. Each page still gets its own state from the hook."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Each call, its own state",
+        "task": "Counter A is bumped twice and B once. Each should keep its own count: log `A: 2`, then `B: 1`. Keep using `useCounter` in both.",
+        "code": "let count = 0;\nfunction useCounter() { const [, rerender] = useState(0); return [count, () => { count++; rerender(n => n + 1); }]; }\nfunction Counter({ name, times }) {\n  const [value, inc] = useCounter();\n  useEffect(() => { for (let i = 0; i < times; i++) inc(); }, []);\n  useEffect(() => { if (value) console.log(name + \": \" + value); }, [value]);\n}\nfunction App() { return <><Counter name=\"A\" times={2} /><Counter name=\"B\" times={1} /></>; }",
+        "expected": [
+          "A: 2",
+          "B: 1"
+        ],
+        "hint": "Where does `count` live? Anything outside the hook is shared by every component that calls it.",
+        "solution": "function useCounter() { const [count, setCount] = useState(0); return [count, () => setCount(c => c + 1)]; }\nfunction Counter({ name, times }) {\n  const [value, inc] = useCounter();\n  useEffect(() => { for (let i = 0; i < times; i++) inc(); }, []);\n  useEffect(() => { if (value) console.log(name + \": \" + value); }, [value]);\n}\nfunction App() { return <><Counter name=\"A\" times={2} /><Counter name=\"B\" times={1} /></>; }",
+        "explain": "A custom hook shares logic, not data: state made with `useState` inside the hook belongs to each component that calls it. A variable outside the hook is one value shared by everyone."
+      },
+      {
+        "lang": "react",
+        "title": "Hooks at the top",
+        "task": "Use `useToggle` so the app logs `off`, then `on` after the effect toggles it once.",
+        "code": "function useToggle(start) {\n  const [on, setOn] = useState(start);\n  return [on, () => setOn(o => !o)];\n}\nfunction App() {\n  useEffect(() => {\n    const [on, toggle] = useToggle(false);\n    toggle();\n  }, []);\n}",
+        "expected": [
+          "off",
+          "on"
+        ],
+        "hint": "A custom hook is still a hook. Where are hooks allowed to be called?",
+        "solution": "function useToggle(start) {\n  const [on, setOn] = useState(start);\n  return [on, () => setOn(o => !o)];\n}\nfunction App() {\n  const [on, toggle] = useToggle(false);\n  console.log(on ? \"on\" : \"off\");\n  useEffect(() => { toggle(); }, []);\n}",
+        "explain": "Custom hooks follow the rules of hooks: call them at the top level of a component, never inside effects, handlers, loops or conditions."
+      },
+      {
+        "lang": "react",
+        "title": "Refetch on a new URL",
+        "task": "When `url` changes, `useFetch` should load again: log `/orders data`, then `/users data`.",
+        "code": "function useFetch(url) {\n  const [data, setData] = useState(null);\n  useEffect(() => { Promise.resolve(url + \" data\").then(setData); }, []);\n  return data;\n}\nfunction App() {\n  const [url, setUrl] = useState(\"/orders\");\n  const data = useFetch(url);\n  useEffect(() => { if (data) console.log(data); if (data === \"/orders data\") setUrl(\"/users\"); }, [data]);\n}",
+        "expected": [
+          "/orders data",
+          "/users data"
+        ],
+        "hint": "The effect inside the hook uses `url`. When does that effect run again?",
+        "solution": "function useFetch(url) {\n  const [data, setData] = useState(null);\n  useEffect(() => { Promise.resolve(url + \" data\").then(setData); }, [url]);\n  return data;\n}\nfunction App() {\n  const [url, setUrl] = useState(\"/orders\");\n  const data = useFetch(url);\n  useEffect(() => { if (data) console.log(data); if (data === \"/orders data\") setUrl(\"/users\"); }, [data]);\n}",
+        "explain": "Hooks inside a custom hook follow the same rules as anywhere else: list every value the effect uses (`url`) so it re-runs when it changes."
+      }
+    ],
     "context": [
       {
         "term": "Shares logic, not data",
@@ -449,6 +605,46 @@
         ],
         "correct": 2,
         "why": "Custom hooks follow the same rules as built-in ones: call them at the top level, never inside conditions."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Read storage once",
+        "task": "Storage should be read only once, on the first render: log `reading theme`, `light`, then `dark`.",
+        "code": "const storage = { theme: '\"light\"' };\nfunction read(key) { console.log(\"reading \" + key); return JSON.parse(storage[key]); }\nfunction useStored(key) {\n  return useState(read(key));\n}\nfunction App() {\n  const [theme, setTheme] = useStored(\"theme\");\n  useEffect(() => { console.log(theme); if (theme === \"light\") setTheme(\"dark\"); }, [theme]);\n}",
+        "expected": [
+          "reading theme",
+          "light",
+          "dark"
+        ],
+        "hint": "`read(key)` runs on every render, even though `useState` only uses the first result. How do you hand `useState` a function instead?",
+        "solution": "const storage = { theme: '\"light\"' };\nfunction read(key) { console.log(\"reading \" + key); return JSON.parse(storage[key]); }\nfunction useStored(key) {\n  return useState(() => read(key));\n}\nfunction App() {\n  const [theme, setTheme] = useStored(\"theme\");\n  useEffect(() => { console.log(theme); if (theme === \"light\") setTheme(\"dark\"); }, [theme]);\n}",
+        "explain": "Passing a function to `useState` (lazy initial state) means React calls it only on the first render, which is why `useLocalStorage` reads storage inside `useState(() => ...)`."
+      },
+      {
+        "lang": "react",
+        "title": "Store it as JSON",
+        "task": "Saving `{ size: 14 }` should put the text `{\"size\":14}` in storage, so this logs `Stored: {\"size\":14}`.",
+        "code": "const storage = {};\nfunction useStored(key, initial) {\n  const [value, setValue] = useState(initial);\n  useEffect(() => { storage[key] = String(value); }, [key, value]);\n  return [value, setValue];\n}\nfunction App() {\n  useStored(\"font\", { size: 14 });\n  useEffect(() => { console.log(\"Stored: \" + storage.font); }, []);\n}",
+        "expected": [
+          "Stored: {\"size\":14}"
+        ],
+        "hint": "Storage only holds text. What does `String()` turn an object into?",
+        "solution": "const storage = {};\nfunction useStored(key, initial) {\n  const [value, setValue] = useState(initial);\n  useEffect(() => { storage[key] = JSON.stringify(value); }, [key, value]);\n  return [value, setValue];\n}\nfunction App() {\n  useStored(\"font\", { size: 14 });\n  useEffect(() => { console.log(\"Stored: \" + storage.font); }, []);\n}",
+        "explain": "`localStorage` only stores strings, so the hook writes with `JSON.stringify` and reads back with `JSON.parse`. A plain `String(obj)` saves the useless `[object Object]`."
+      },
+      {
+        "lang": "react",
+        "title": "No hooks inside if",
+        "task": "Once the user logs in, log `Ana likes dark`. Don't remove the `useStored` hook.",
+        "code": "const storage = { theme: \"dark\" };\nfunction useStored(key) { return useState(storage[key]); }\nfunction App() {\n  const [user, setUser] = useState(null);\n  if (user) {\n    const [theme] = useStored(\"theme\");\n    console.log(user + \" likes \" + theme);\n  }\n  useEffect(() => { setUser(\"Ana\"); }, []);\n}",
+        "expected": [
+          "Ana likes dark"
+        ],
+        "hint": "React matches hooks to their state by call order. What happens to that order when `user` changes?",
+        "solution": "const storage = { theme: \"dark\" };\nfunction useStored(key) { return useState(storage[key]); }\nfunction App() {\n  const [user, setUser] = useState(null);\n  const [theme] = useStored(\"theme\");\n  if (user) console.log(user + \" likes \" + theme);\n  useEffect(() => { setUser(\"Ana\"); }, []);\n}",
+        "explain": "Calling a custom hook conditionally changes how many hooks run between renders, and React crashes because it matches hooks by call order. Call the hook every time and put the condition after it."
       }
     ],
     "watchOut": "Two components calling `useLocalStorage(\"theme\")` don't see each other's changes until they read storage again.",

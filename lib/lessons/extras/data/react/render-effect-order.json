@@ -90,6 +90,45 @@
         "why": "Double rendering makes impure renders show up, because their side effects happen twice."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Send the page view once",
+        "task": "The page view should be sent **once**, even though App renders twice (`Loading`, then `Ready`).",
+        "code": "function App() {\n  const [ready, setReady] = useState(false);\n  console.log(\"page view sent\");\n  useEffect(() => { setReady(true); }, []);\n  return <p>{ready ? \"Ready\" : \"Loading\"}</p>;\n}",
+        "expected": [
+          "page view sent"
+        ],
+        "hint": "Code in the component body runs on every render. Where does work go that must happen once?",
+        "solution": "function App() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => { console.log(\"page view sent\"); }, []);\n  useEffect(() => { setReady(true); }, []);\n  return <p>{ready ? \"Ready\" : \"Loading\"}</p>;\n}",
+        "explain": "Rendering can happen any number of times, so a side effect in the body repeats. A `[]` effect runs once after the first commit."
+      },
+      {
+        "lang": "react",
+        "title": "Don't touch the props",
+        "task": "`Top` shows the highest score, but the original `scores` array must stay in its order: `original: 3,1,2`.",
+        "code": "const scores = [3, 1, 2];\nfunction Top({ list }) {\n  const sorted = list.sort((a, b) => b - a);\n  return <p>Top: {sorted[0]}</p>;\n}\nfunction App() {\n  useEffect(() => { console.log(\"original:\", scores.join(\",\")); }, []);\n  return <Top list={scores} />;\n}",
+        "expected": [
+          "original: 3,1,2"
+        ],
+        "hint": "`.sort()` changes the array it's called on. How can Top sort a copy instead?",
+        "solution": "const scores = [3, 1, 2];\nfunction Top({ list }) {\n  const sorted = [...list].sort((a, b) => b - a);\n  return <p>Top: {sorted[0]}</p>;\n}\nfunction App() {\n  useEffect(() => { console.log(\"original:\", scores.join(\",\")); }, []);\n  return <Top list={scores} />;\n}",
+        "explain": "Rendering must be pure: it may read props but never change them. Sorting a copy (`[...list]`) leaves the caller's data alone."
+      },
+      {
+        "lang": "react",
+        "title": "No state updates while rendering",
+        "task": "Start at 0 and bump the count to 1 once after mounting, logging `count: 0` then `count: 1` without crashing.",
+        "code": "function App() {\n  const [count, setCount] = useState(0);\n  setCount(count + 1);\n  console.log(\"count:\", count);\n  return <p>{count}</p>;\n}",
+        "expected": [
+          "count: 0",
+          "count: 1"
+        ],
+        "hint": "Setting state in the body asks for another render, which sets state again… Move the update somewhere that runs after rendering, once.",
+        "solution": "function App() {\n  const [count, setCount] = useState(0);\n  useEffect(() => { setCount(1); }, []);\n  console.log(\"count:\", count);\n  return <p>{count}</p>;\n}",
+        "explain": "A state update during render is a side effect: it triggers another render that does it again, until React gives up with \"Too many re-renders\". Effects run after rendering, so a `[]` effect updates it once."
+      }
+    ],
     "watchOut": "Never count on a render running exactly once. Anything that must happen once belongs in an effect.",
     "context": [
       {
@@ -170,6 +209,46 @@
         ],
         "correct": 0,
         "why": "After rendering, React commits the changes to the DOM. Effects run after that."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Children's effects go first",
+        "task": "Child's effect sends `hello` through `api`, but `api` isn't ready yet. Make it exist before any effect runs so the log is `sent: hello`.",
+        "code": "let api = null;\nfunction Child() {\n  useEffect(() => { api.send(\"hello\"); }, []);\n  return null;\n}\nfunction App() {\n  useEffect(() => { api = { send: (m) => console.log(\"sent:\", m) }; }, []);\n  return <Child />;\n}",
+        "expected": [
+          "sent: hello"
+        ],
+        "hint": "On mount, the child's effect runs before its parent's. So the parent's effect is too late to set things up for the child.",
+        "solution": "const api = { send: (m) => console.log(\"sent:\", m) };\nfunction Child() {\n  useEffect(() => { api.send(\"hello\"); }, []);\n  return null;\n}\nfunction App() {\n  return <Child />;\n}",
+        "explain": "Mount effects run child first, then parent, so a parent's effect can't prepare something its child's effect needs. Create it before rendering instead (here, outside the components)."
+      },
+      {
+        "lang": "react",
+        "title": "Clean up when leaving",
+        "task": "When App hides `Child`, the child's cleanup should run: `child effect`, `app effect`, `child cleanup`.",
+        "code": "function Child() {\n  useEffect(() => { console.log(\"child effect\"); () => console.log(\"child cleanup\"); }, []);\n  return <p>Child</p>;\n}\nfunction App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { console.log(\"app effect\"); setShow(false); }, []);\n  return show && <Child />;\n}",
+        "expected": [
+          "child effect",
+          "app effect",
+          "child cleanup"
+        ],
+        "hint": "Look at what Child's effect gives back to React. React can only run a cleanup it receives.",
+        "solution": "function Child() {\n  useEffect(() => { console.log(\"child effect\"); return () => console.log(\"child cleanup\"); }, []);\n  return <p>Child</p>;\n}\nfunction App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => { console.log(\"app effect\"); setShow(false); }, []);\n  return show && <Child />;\n}",
+        "explain": "A cleanup only runs if the effect **returns** it. Notice the order too: on mount the child's effect runs before its parent's, and when Child is removed its cleanup runs."
+      },
+      {
+        "lang": "react",
+        "title": "Read the page after it's built",
+        "task": "Log the text of the `<h1>` on the page: `heading: Hello`.",
+        "code": "function App() {\n  const ref = useRef(null);\n  console.log(\"heading:\", ref.current.textContent);\n  return <h1 ref={ref}>Hello</h1>;\n}",
+        "expected": [
+          "heading: Hello"
+        ],
+        "hint": "While the component is rendering, the `<h1>` isn't on the page yet. What runs after React has updated the page?",
+        "solution": "function App() {\n  const ref = useRef(null);\n  useEffect(() => { console.log(\"heading:\", ref.current.textContent); }, []);\n  return <h1 ref={ref}>Hello</h1>;\n}",
+        "explain": "Rendering only describes the UI; the DOM is updated afterwards in the commit phase. Effects run after the commit, so `ref.current` points to the real `<h1>` there."
       }
     ],
     "watchOut": "Mount effects don't run top-down. A child's effect fires before its parent's, so the parent's effect can't prepare things for the child.",
@@ -254,6 +333,50 @@
         "why": "Second click: \"cleanup: 1\" then \"effect: 2\". The new effect runs last."
       }
     ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Re-run when n changes",
+        "task": "When `n` goes from 0 to 1, the old effect should clean up and a new one run: `effect: 0`, `cleanup: 0`, `effect: 1`.",
+        "code": "function Counter() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n);\n  }, []);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "expected": [
+          "effect: 0",
+          "cleanup: 0",
+          "effect: 1"
+        ],
+        "hint": "With `[]` the effect only runs on mount. Which value should make it run again?",
+        "solution": "function Counter() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n);\n  }, [n]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "explain": "With `[n]`, each change of `n` gives: render, update the page, run the previous cleanup, run the new effect. On the very first mount there's no cleanup to run."
+      },
+      {
+        "lang": "react",
+        "title": "Return the cleanup, don't call it",
+        "task": "Log `effect: 0`, `cleanup: 0`, `effect: 1` — the cleanup should only run when `n` changes.",
+        "code": "function Counter() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return console.log(\"cleanup:\", n);\n  }, [n]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "expected": [
+          "effect: 0",
+          "cleanup: 0",
+          "effect: 1"
+        ],
+        "hint": "Right now the cleanup message prints straight away, inside the effect. React needs something it can call **later**.",
+        "solution": "function Counter() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n);\n  }, [n]);\n  useEffect(() => { setN(1); }, []);\n  return <p>{n}</p>;\n}",
+        "explain": "`return console.log(...)` runs the log immediately and returns `undefined`, so there's no cleanup. `return () => ...` hands React a function to run just before the next effect."
+      },
+      {
+        "lang": "react",
+        "title": "Each cleanup sees its own render",
+        "task": "The cleanup should log the value from **its own** render: `effect: 0`, `cleanup: 0`, `effect: 1`.",
+        "code": "function Counter() {\n  const [n, setN] = useState(0);\n  const latest = useRef(0);\n  latest.current = n;\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", latest.current);\n  }, [n]);\n  useEffect(() => { setN(1); }, []);\n}",
+        "expected": [
+          "effect: 0",
+          "cleanup: 0",
+          "effect: 1"
+        ],
+        "hint": "By the time the cleanup runs, `latest.current` already holds the new value. What does the cleanup's own render know about `n`?",
+        "solution": "function Counter() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    console.log(\"effect:\", n);\n    return () => console.log(\"cleanup:\", n);\n  }, [n]);\n  useEffect(() => { setN(1); }, []);\n}",
+        "explain": "The cleanup runs after the new render, so a ref already says 1. Reading `n` uses the value captured when that effect was created, so `cleanup: 0` pairs with `effect: 0`."
+      }
+    ],
     "context": [
       {
         "term": "Why cleanup shows the old value",
@@ -328,6 +451,47 @@
         ],
         "correct": 0,
         "why": "`useLayoutEffect` has the same API as `useEffect`. Only the timing differs."
+      }
+    ],
+    "challenges": [
+      {
+        "lang": "react",
+        "title": "Measure before painting",
+        "task": "Measure the tooltip **before** the browser paints, so `measured: 5` logs before `shown on screen`. Don't reorder the two effects.",
+        "code": "function Tooltip() {\n  const ref = useRef(null);\n  useEffect(() => { console.log(\"shown on screen\"); }, []);\n  useEffect(() => {\n    console.log(\"measured:\", ref.current.textContent.length);\n  }, []);\n  return <div ref={ref}>Hello</div>;\n}",
+        "expected": [
+          "measured: 5",
+          "shown on screen"
+        ],
+        "hint": "Both are regular effects, so they run in the order written — after painting. Which hook runs before the browser paints?",
+        "solution": "function Tooltip() {\n  const ref = useRef(null);\n  useEffect(() => { console.log(\"shown on screen\"); }, []);\n  useLayoutEffect(() => {\n    console.log(\"measured:\", ref.current.textContent.length);\n  }, []);\n  return <div ref={ref}>Hello</div>;\n}",
+        "explain": "`useLayoutEffect` runs right after the DOM update and before paint, so all layout effects finish before any regular `useEffect`. That's where measurements go to avoid a flicker."
+      },
+      {
+        "lang": "react",
+        "title": "Don't block painting",
+        "task": "Sending analytics doesn't change the page, so it shouldn't hold up painting: it should log **after** `shown on screen`. Don't reorder the effects.",
+        "code": "function Banner() {\n  useEffect(() => { console.log(\"shown on screen\"); }, []);\n  useLayoutEffect(() => { console.log(\"analytics sent\"); }, []);\n  return <div>Sale today!</div>;\n}",
+        "expected": [
+          "shown on screen",
+          "analytics sent"
+        ],
+        "hint": "Layout effects make the browser wait. Is there any reason this one needs to run before paint?",
+        "solution": "function Banner() {\n  useEffect(() => { console.log(\"shown on screen\"); }, []);\n  useEffect(() => { console.log(\"analytics sent\"); }, []);\n  return <div>Sale today!</div>;\n}",
+        "explain": "Start with `useEffect`; only use `useLayoutEffect` to measure and adjust the page. Anything else in a layout effect just delays the screen update."
+      },
+      {
+        "lang": "react",
+        "title": "Same API, same deps",
+        "task": "Position the tooltip once from its text length: log `top: 0`, then `top: 50`, without crashing.",
+        "code": "function Tooltip() {\n  const [pos, setPos] = useState({ top: 0 });\n  const ref = useRef(null);\n  useLayoutEffect(() => {\n    setPos({ top: ref.current.textContent.length * 10 });\n  });\n  console.log(\"top:\", pos.top);\n  return <div ref={ref}>Hello</div>;\n}",
+        "expected": [
+          "top: 0",
+          "top: 50"
+        ],
+        "hint": "With no dependency array this effect runs after every render — and it sets a new object every time.",
+        "solution": "function Tooltip() {\n  const [pos, setPos] = useState({ top: 0 });\n  const ref = useRef(null);\n  useLayoutEffect(() => {\n    setPos({ top: ref.current.textContent.length * 10 });\n  }, []);\n  console.log(\"top:\", pos.top);\n  return <div ref={ref}>Hello</div>;\n}",
+        "explain": "`useLayoutEffect` takes a dependency array exactly like `useEffect`. Without one it re-runs after every render, sets a new object, and loops until React stops it."
       }
     ],
     "watchOut": "Slow work in `useLayoutEffect` holds up the whole screen update. Keep it to quick measurements and small adjustments.",
