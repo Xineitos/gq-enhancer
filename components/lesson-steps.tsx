@@ -139,7 +139,13 @@ export default function LessonSteps({
             <div className="mt-5 lesson-rise" style={{ animationDelay: "170ms" }}>
               {steps[i].body}
             </div>
-            {extras?.[i]?.context && <MoreContext items={extras[i].context!} initialOpen={focus && focusPending && focus.step === i ? focus.term : undefined} />}
+            {extras?.[i]?.context && (
+              <MoreContext
+                items={extras[i].context!}
+                intro={isIntro(steps, i)}
+                initialOpen={focus && focusPending && focus.step === i ? focus.term : undefined}
+              />
+            )}
           </section>
     );
 
@@ -302,7 +308,7 @@ function TipsToggle({ on }: { on: boolean }) {
 }
 
 /** "Need more context?" — beginner explanations of terms the concept uses, one open at a time. */
-function MoreContext({ items, initialOpen }: { items: NonNullable<ConceptExtra["context"]>; initialOpen?: number }) {
+function MoreContext({ items, initialOpen, intro }: { items: NonNullable<ConceptExtra["context"]>; initialOpen?: number; intro?: boolean }) {
   const start = initialOpen != null && items[initialOpen] ? initialOpen : null;
   const [open, setOpen] = useState<number | null>(start);
   // The entry a "Review this" link pointed at gets a brief highlight.
@@ -338,8 +344,13 @@ function MoreContext({ items, initialOpen }: { items: NonNullable<ConceptExtra["
 
   return (
     <div className="mt-8 pt-6 border-t border-line">
-      <p className="text-[13px] font-semibold text-ink">Need more context?</p>
-      <p className="text-[12px] text-ink-muted mt-0.5">Terms used above, explained with an example. Highlighted words in the text open these too.</p>
+      {/* On the intro these are groundwork for the whole lesson, not extra detail on what was just taught. */}
+      <p className="text-[13px] font-semibold text-ink">{intro ? "Get these first" : "Need more context?"}</p>
+      <p className="text-[12px] text-ink-muted mt-0.5">
+        {intro
+          ? "Terms this lesson builds on. Worth understanding before you start. Highlighted words in the text open these too."
+          : "Terms used above, explained with an example. Highlighted words in the text open these too."}
+      </p>
       <div className="mt-3 divide-y divide-line rounded-card border border-line overflow-hidden">
         {items.map((item, i) => {
           const on = open === i;
