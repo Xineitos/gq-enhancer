@@ -371,7 +371,7 @@
       {
         "title": "Phoning for a pizza",
         "scenario": "You phone for a **large** pizza. The **crust is thin unless you say otherwise**, you can list **any number of toppings**, and you can add **delivery notes** like \"ring twice\".",
-        "code": "def order_pizza(size, crust=\"thin\", *toppings, **notes):\n    print(size, crust, toppings, notes)\n\norder_pizza(\"large\")                    # large thin () {}\norder_pizza(\"small\", \"deep\", \"olives\", \"ham\", bell=\"ring twice\")\n# small deep ('olives', 'ham') {'bell': 'ring twice'}\norder_pizza(crust=\"stuffed\", size=\"medium\")   # medium stuffed () {}",
+        "code": "def order_pizza(size, crust=\"thin\", *toppings, **notes):   # phoning for a pizza: crust is thin unless you say otherwise\n    print(size, crust, toppings, notes)\n\norder_pizza(\"large\")                    # large thin () {}\norder_pizza(\"small\", \"deep\", \"olives\", \"ham\", bell=\"ring twice\")\n# small deep ('olives', 'ham') {'bell': 'ring twice'}\norder_pizza(crust=\"stuffed\", size=\"medium\")   # medium stuffed () {}",
         "why": "`crust` is the house default; extra toppings collect in the `toppings` tuple and named notes in the `notes` dict. Naming arguments lets you say them in any order."
       },
       {
@@ -699,13 +699,13 @@
       {
         "title": "A café's rubber stamp",
         "scenario": "A **stamp maker** makes a rubber stamp for Café Rosa. Long after the stamp maker has gone home, the stamp still prints **\"PAID at Cafe Rosa\"**: it **remembers** the café's name.",
-        "code": "def make_stamp(shop):\n    def stamp(receipt):\n        return f\"{receipt} - PAID at {shop}\"   # 'shop' is remembered\n    return stamp\n\nrosa_stamp = make_stamp(\"Cafe Rosa\")    # the stamp maker is done now\nprint(rosa_stamp(\"receipt 41\"))   # receipt 41 - PAID at Cafe Rosa\nprint(rosa_stamp(\"receipt 42\"))   # receipt 42 - PAID at Cafe Rosa",
+        "code": "def make_stamp(shop):\n    def stamp(receipt):\n        return f\"{receipt} - PAID at {shop}\"   # 'shop' is remembered\n    return stamp\n\nrosa_stamp = make_stamp(\"Cafe Rosa\")    # the stamp maker is done now, gone home\nprint(rosa_stamp(\"receipt 41\"))   # receipt 41 - PAID at Cafe Rosa\nprint(rosa_stamp(\"receipt 42\"))   # receipt 42 - PAID at Cafe Rosa",
         "why": "`make_stamp` is the stamp maker and `stamp` is the stamp. It's a closure: it keeps `shop` after `make_stamp` has finished."
       },
       {
         "title": "A clicker at the door",
         "scenario": "A doorman has a **clicker** that keeps its **own running count**. Each click **adds one** to that same count rather than starting a new one.",
-        "code": "def make_clicker():\n    people = 0\n    def click():\n        nonlocal people          # change the clicker's own count\n        people += 1\n        return people\n    return click\n\ndoor = make_clicker()\ndoor()\ndoor()\nprint(door())                    # 3",
+        "code": "def make_clicker():\n    people = 0\n    def click():\n        nonlocal people          # change the clicker's own count\n        people += 1   # each click adds one to the same count\n        return people\n    return click\n\ndoor = make_clicker()\ndoor()\ndoor()\nprint(door())                    # 3",
         "why": "`people` is the clicker's count. `nonlocal` makes `click` change that outer count; without it, `people += 1` would try to use a new local variable and fail."
       },
       {
@@ -1015,7 +1015,7 @@
       {
         "title": "The deli ticket machine",
         "scenario": "A deli's ticket machine **prints one number when you pull**, then **waits**. It never prints a whole roll of tickets in advance.",
-        "code": "def ticket_machine():\n    number = 1\n    while True:\n        print(\"printing\", number)\n        yield number            # hand out one ticket, then wait\n        number += 1\n\nmachine = ticket_machine()      # nothing printed yet\nprint(\"ticket\", next(machine))  # printing 1, then: ticket 1\nprint(\"ticket\", next(machine))  # printing 2, then: ticket 2",
+        "code": "def ticket_machine():\n    number = 1\n    while True:\n        print(\"printing\", number)\n        yield number            # hand out one ticket, then wait\n        number += 1\n\nmachine = ticket_machine()      # nothing printed yet: no whole roll of tickets in advance\nprint(\"ticket\", next(machine))  # printing 1, then: ticket 1 (one pull)\nprint(\"ticket\", next(machine))  # printing 2, then: ticket 2",
         "why": "Pulling a ticket is `next()`. The body runs up to `yield`, hands out one number, then pauses until the next pull."
       },
       {
@@ -1439,7 +1439,7 @@
       {
         "title": "A librarian who remembers",
         "scenario": "Ask a librarian where a book is and she **walks to the shelves** to check. Ask again and she **just remembers** the answer.",
-        "code": "import functools\n\n@functools.lru_cache\ndef look_up(book):\n    print(\"walking to the shelves for\", book)   # the slow part\n    return f\"{book}: aisle 7\"\n\nprint(look_up(\"Dune\"))   # walking to the shelves for Dune, then: Dune: aisle 7\nprint(look_up(\"Dune\"))   # Dune: aisle 7 -> remembered, no walk\nprint(look_up.cache_info().hits)    # 1",
+        "code": "import functools\n\n@functools.lru_cache\ndef look_up(book):   # ask the librarian\n    print(\"walking to the shelves for\", book)   # the slow part\n    return f\"{book}: aisle 7\"\n\nprint(look_up(\"Dune\"))   # walking to the shelves for Dune, then: Dune: aisle 7\nprint(look_up(\"Dune\"))   # Dune: aisle 7 -> remembered, no walk\nprint(look_up.cache_info().hits)    # 1 (she just remembers the answer)",
         "why": "`lru_cache` is her memory: the first call does the slow walk, the repeat call returns the stored answer without running the function again."
       }
     ],
@@ -1803,7 +1803,7 @@
       {
         "title": "Name tags written too late",
         "scenario": "A teacher promises each child a numbered tag, but **writes all the tags after the line has finished**, so every child gets the **last number**. Writing each tag **on the spot** fixes it.",
-        "code": "tags = [lambda: child for child in range(1, 4)]      # write the tags later\nprint([tag() for tag in tags])    # [3, 3, 3] -> written after the line ended\ntags = [lambda child=child: child for child in range(1, 4)]   # write it now\nprint([tag() for tag in tags])    # [1, 2, 3]",
+        "code": "tags = [lambda: child for child in range(1, 4)]      # write the tags later\nprint([tag() for tag in tags])    # [3, 3, 3] -> written after the line ended\ntags = [lambda child=child: child for child in range(1, 4)]   # write it now, on the spot\nprint([tag() for tag in tags])    # [1, 2, 3]",
         "why": "The lambdas look up `child` only when called, after the loop has ended, so all see 3. `child=child` writes the number on the spot."
       }
     ],

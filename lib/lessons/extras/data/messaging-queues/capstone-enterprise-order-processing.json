@@ -99,7 +99,7 @@
       {
         "title": "Three friends, all free",
         "scenario": "Three friends only go out **if all three are free**. The more people a plan depends on, **the less often it happens**. Going on your own happens far more often.",
-        "code": "each_free = 0.995   # each system is up 99.5% of the time\nhours_in_year = 24 * 365\n\n# Direct calls: the plan needs all three free at once\nall_three = each_free ** 3\nprint(f\"{all_three:.2%}\")  # 98.51%\nprint(round((1 - all_three) * hours_in_year), \"hours down a year\")  # 131 hours down a year\n# With a queue: the order app only needs itself\nprint(round((1 - each_free) * hours_in_year), \"hours with a queue\")  # 44 hours with a queue",
+        "code": "each_free = 0.995   # each system is up 99.5% of the time\nhours_in_year = 24 * 365\n\n# Direct calls: the plan needs all three free at once\nall_three = each_free ** 3  # three friends all free at once: happens less often\nprint(f\"{all_three:.2%}\")  # 98.51%\nprint(round((1 - all_three) * hours_in_year), \"hours down a year\")  # 131 hours down a year\n# With a queue: the order app only needs itself\nprint(round((1 - each_free) * hours_in_year), \"hours with a queue\")  # 44 hours with a queue  # going on your own happens far more often",
         "why": "Direct calls are the plan needing all three friends: availability multiplies down to 98.51%. With messaging, the order site only needs itself, cutting downtime from 131 to 44 hours."
       },
       {
@@ -195,7 +195,7 @@
       {
         "title": "Three different alarms",
         "scenario": "A house has a **smoke alarm**, a **carbon monoxide alarm** and a **burglar alarm**. Each **watches a different danger** and rings before the damage gets bad.",
-        "code": "stats = {\"PAYMENT.ORDERS\": {\"depth\": 1240, \"oldest_secs\": 900},\n         \"INVENTORY.ORDERS\": {\"depth\": 3, \"oldest_secs\": 2},\n         \"ORDERS.BACKOUT\": {\"depth\": 1, \"oldest_secs\": 300}}\n\nfor queue, s in stats.items():\n    # Alarm 1: anything at all on the failed-message queue\n    if queue.endswith(\"BACKOUT\") and s[\"depth\"] > 0:\n        print(\"ALERT\", queue, \"has failed messages\")\n    # Alarms 2 and 3: too many waiting, or one waiting too long\n    elif s[\"depth\"] > 1000 or s[\"oldest_secs\"] > 600:\n        print(\"ALERT\", queue, \"is backing up\")\n# ALERT PAYMENT.ORDERS is backing up\n# ALERT ORDERS.BACKOUT has failed messages",
+        "code": "stats = {\"PAYMENT.ORDERS\": {\"depth\": 1240, \"oldest_secs\": 900},\n         \"INVENTORY.ORDERS\": {\"depth\": 3, \"oldest_secs\": 2},\n         \"ORDERS.BACKOUT\": {\"depth\": 1, \"oldest_secs\": 300}}\n\nfor queue, s in stats.items():\n    # Alarm 1: anything at all on the failed-message queue\n    if queue.endswith(\"BACKOUT\") and s[\"depth\"] > 0:  # like the smoke alarm: rings at any sign of danger\n        print(\"ALERT\", queue, \"has failed messages\")\n    # Alarms 2 and 3: too many waiting, or one waiting too long\n    elif s[\"depth\"] > 1000 or s[\"oldest_secs\"] > 600:  # the carbon monoxide and burglar alarms: each watches a different danger\n        print(\"ALERT\", queue, \"is backing up\")\n# ALERT PAYMENT.ORDERS is backing up\n# ALERT ORDERS.BACKOUT has failed messages",
         "why": "Backout depth, queue depth and the oldest message's age are three alarms, each catching a different problem before customers start phoning."
       },
       {
@@ -376,7 +376,7 @@
       {
         "title": "One newsletter, two pigeonholes",
         "scenario": "One **newsletter** is posted to **two departments' pigeonholes**. Each department gets **its own copy in its own box**, read in its own time.",
-        "code": "$ runmqsc QM1\n* The newsletter\nDEFINE TOPIC(ORDERS.TOPIC) TOPICSTR('shop/orders')\n* Each department's pigeonhole\nDEFINE QLOCAL(PAYMENT.ORDERS) DEFPSIST(YES)\nDEFINE QLOCAL(INVENTORY.ORDERS) DEFPSIST(YES)\n* The mailing list: a copy of every issue goes to each pigeonhole\nDEFINE SUB(PAYMENT.SUB) TOPICSTR('shop/orders') DEST(PAYMENT.ORDERS)\nDEFINE SUB(INVENTORY.SUB) TOPICSTR('shop/orders') DEST(INVENTORY.ORDERS)\nEND\n# One publish to shop/orders -> one copy on each queue",
+        "code": "$ runmqsc QM1  # one newsletter posted to two departments' pigeonholes, each read in its own time\n* The newsletter\nDEFINE TOPIC(ORDERS.TOPIC) TOPICSTR('shop/orders')\n* Each department's pigeonhole\nDEFINE QLOCAL(PAYMENT.ORDERS) DEFPSIST(YES)\nDEFINE QLOCAL(INVENTORY.ORDERS) DEFPSIST(YES)\n* The mailing list: a copy of every issue goes to each pigeonhole\nDEFINE SUB(PAYMENT.SUB) TOPICSTR('shop/orders') DEST(PAYMENT.ORDERS)\nDEFINE SUB(INVENTORY.SUB) TOPICSTR('shop/orders') DEST(INVENTORY.ORDERS)\nEND\n# One publish to shop/orders -> one copy on each queue",
         "why": "`shop/orders` is the newsletter and each subscription's queue a pigeonhole, so payment and inventory get every order without taking each other's, keeping depth and backout tools."
       }
     ],
@@ -628,7 +628,7 @@
       {
         "title": "A voucher for -2 coffees",
         "scenario": "A cashier is handed a voucher for **\"-2 coffees\"**. **Trying the till again won't help**. It goes to **the manager's tray** with a note explaining why.",
-        "code": "def check_voucher(order):  # validation\n    errors = []\n    if order.get(\"qty\", 0) <= 0:\n        errors.append(\"qty must be positive\")\n    if not order.get(\"orderId\"):\n        errors.append(\"orderId missing\")\n    return errors\n\nmanagers_tray = []  # the failed-message (dead-letter) queue\norder = {\"orderId\": \"ORD-10460\", \"sku\": \"MUG-01\", \"qty\": -2}\nproblems = check_voucher(order)\nif problems:  # bad data: don't retry, send it with a note\n    managers_tray.append({\"message\": order, \"reason\": problems})\nprint(managers_tray[0][\"reason\"])  # ['qty must be positive']",
+        "code": "def check_voucher(order):  # validation\n    errors = []\n    if order.get(\"qty\", 0) <= 0:\n        errors.append(\"qty must be positive\")\n    if not order.get(\"orderId\"):\n        errors.append(\"orderId missing\")\n    return errors\n\nmanagers_tray = []  # the failed-message (dead-letter) queue\norder = {\"orderId\": \"ORD-10460\", \"sku\": \"MUG-01\", \"qty\": -2}  # the cashier is handed a voucher for -2 coffees\nproblems = check_voucher(order)\nif problems:  # bad data: don't retry, send it with a note - trying the till again won't help\n    managers_tray.append({\"message\": order, \"reason\": problems})\nprint(managers_tray[0][\"reason\"])  # ['qty must be positive']",
         "why": "Validation spots the -2 voucher: bad data skips pointless retries and goes straight to the dead-letter queue (the manager's tray) with its reason."
       },
       {
@@ -1055,7 +1055,7 @@
       {
         "title": "A passport application checklist",
         "scenario": "A passport application needs **photo, form, fee and signature**. **Miss any one** and the application waits, however good the others are.",
-        "code": "record = {\"topics done\": 11, \"topics total\": 11,\n          \"labs\": {\"IBM MQ\": True, \"MSMQ\": True, \"Kafka\": False},\n          \"knowledge score\": 74, \"capstone submitted\": True,\n          \"troubleshooting shown\": True}\n\n# Tick each item on the checklist\nmissing = []\nif record[\"topics done\"] < record[\"topics total\"]: missing.append(\"topics\")\nmissing += [f\"{lab} lab\" for lab, done in record[\"labs\"].items() if not done]\nif record[\"knowledge score\"] < 70: missing.append(\"knowledge assessment\")\nif not record[\"capstone submitted\"]: missing.append(\"capstone\")\nif not record[\"troubleshooting shown\"]: missing.append(\"troubleshooting\")\n# One missing item holds up the whole application\nprint(\"complete\" if not missing else f\"still needed: {missing}\")\n# still needed: ['Kafka lab']",
+        "code": "record = {\"topics done\": 11, \"topics total\": 11,\n          \"labs\": {\"IBM MQ\": True, \"MSMQ\": True, \"Kafka\": False},\n          \"knowledge score\": 74, \"capstone submitted\": True,\n          \"troubleshooting shown\": True}\n\n# Tick each item on the checklist: photo, form, fee and signature\nmissing = []\nif record[\"topics done\"] < record[\"topics total\"]: missing.append(\"topics\")\nmissing += [f\"{lab} lab\" for lab, done in record[\"labs\"].items() if not done]\nif record[\"knowledge score\"] < 70: missing.append(\"knowledge assessment\")\nif not record[\"capstone submitted\"]: missing.append(\"capstone\")\nif not record[\"troubleshooting shown\"]: missing.append(\"troubleshooting\")\n# One missing item holds up the whole application - miss any one and it waits, however good the others are\nprint(\"complete\" if not missing else f\"still needed: {missing}\")\n# still needed: ['Kafka lab']",
         "why": "The five completion conditions are the checklist: a 74% score and a submitted capstone don't help while the Kafka lab is missing."
       },
       {

@@ -408,7 +408,7 @@
       {
         "title": "A doctor's ward round",
         "scenario": "On a ward round a doctor notes **every patient's state** and **what they're doing** at one moment: asleep, eating, waiting for a scan.",
-        "code": "# One dump: every thread's state and stack at one moment\n\"http-nio-8080-exec-3\" #33 daemon prio=5 nid=0x1b04 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat java.net.SocketInputStream.read(...)\n\tat com.shop.PaymentClient.charge(PaymentClient.java:57)\n\n\"http-nio-8080-exec-4\" #34 daemon prio=5 nid=0x1b05 waiting on condition\n   java.lang.Thread.State: WAITING (parking)\n\tat com.zaxxer.hikari.pool.HikariPool.getConnection(...)",
+        "code": "# One dump: every thread's state and stack at one moment - the doctor's ward round, noting each patient\n\"http-nio-8080-exec-3\" #33 daemon prio=5 nid=0x1b04 runnable\n   java.lang.Thread.State: RUNNABLE  # this patient is up and doing something, not asleep or eating\n\tat java.net.SocketInputStream.read(...)\n\tat com.shop.PaymentClient.charge(PaymentClient.java:57)\n\n\"http-nio-8080-exec-4\" #34 daemon prio=5 nid=0x1b05 waiting on condition\n   java.lang.Thread.State: WAITING (parking)  # this patient is waiting for a scan\n\tat com.zaxxer.hikari.pool.HikariPool.getConnection(...)",
         "why": "Each thread is a patient: its state is how they are, and its stack trace says what they're doing, here a payment call and a wait for a database connection."
       }
     ],
@@ -569,7 +569,7 @@
       {
         "title": "Queue for one toilet",
         "scenario": "At a festival, **one person is inside** the only toilet, and **forty people queue** outside the same door. They're not doing anything; they're **blocked**.",
-        "code": "# 40 threads like this one\n\"exec-12\" java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.shop.PriceCache.get(PriceCache.java:31)\n\t- waiting to lock <0x00000007a1b2c3d8> (a com.shop.PriceCache)\n\n# The one inside\n\"exec-3\" java.lang.Thread.State: RUNNABLE\n\tat com.shop.PriceCache.reload(PriceCache.java:55)\n\t- locked <0x00000007a1b2c3d8> (a com.shop.PriceCache)",
+        "code": "# 40 threads like this one\n\"exec-12\" java.lang.Thread.State: BLOCKED (on object monitor)  # one of forty people in the queue outside the same door\n\tat com.shop.PriceCache.get(PriceCache.java:31)\n\t- waiting to lock <0x00000007a1b2c3d8> (a com.shop.PriceCache)\n\n# The one inside\n\"exec-3\" java.lang.Thread.State: RUNNABLE  # the one person inside the toilet\n\tat com.shop.PriceCache.reload(PriceCache.java:55)\n\t- locked <0x00000007a1b2c3d8> (a com.shop.PriceCache)",
         "why": "The lock address is the toilet door. Forty BLOCKED threads are waiting to lock it, and the single thread that shows `locked` on the same address is the person inside."
       },
       {
@@ -703,7 +703,7 @@
       {
         "title": "Two drivers at a junction",
         "scenario": "On a narrow road, **car A waits for car B** to reverse, and **car B waits for car A**. Neither will move first, so they wait forever.",
-        "code": "# Found one Java-level deadlock:\n# \"exec-5\":\n#   waiting to lock monitor 0x7f..a0 (object 0x...c1, a com.shop.Stock),\n#   which is held by \"exec-8\"\n# \"exec-8\":\n#   waiting to lock monitor 0x7f..b0 (object 0x...d2, a com.shop.Account),\n#   which is held by \"exec-5\"\n\n# Fix: always lock Account first, then Stock (the same order)",
+        "code": "# Found one Java-level deadlock:\n# \"exec-5\": - car A waits for car B to reverse\n#   waiting to lock monitor 0x7f..a0 (object 0x...c1, a com.shop.Stock),\n#   which is held by \"exec-8\"\n# \"exec-8\": - car B waits for car A: neither will move first\n#   waiting to lock monitor 0x7f..b0 (object 0x...d2, a com.shop.Account),\n#   which is held by \"exec-5\"\n\n# Fix: always lock Account first, then Stock (the same order)",
         "why": "Each thread is a car holding the lock the other wants. A consistent lock order is the rule that one car always reverses first, so the standoff can't happen."
       },
       {
@@ -1388,13 +1388,13 @@
       {
         "title": "One photo of a runner",
         "scenario": "A single photo shows a runner **at the 10 km sign**. Did they stop there, or run past? Only a **second photo** later tells you.",
-        "code": "# td1.txt, 10:00:00\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)\n# td2.txt, 10:00:10\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)   # same spot: stuck\n\n# td1.txt, 10:00:00\n\"exec-22\" at com.shop.OrderService.save(OrderService.java:88)\n# td2.txt, 10:00:10\n\"exec-22\" at org.apache.tomcat...TaskQueue.take(...)              # moved on: fine",
+        "code": "# td1.txt, 10:00:00\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)  # the single photo: runner at the 10 km sign\n# td2.txt, 10:00:10\n\"exec-17\" at com.shop.OrderService.save(OrderService.java:88)   # same spot: stuck - the second photo tells you they stopped there\n\n# td1.txt, 10:00:00\n\"exec-22\" at com.shop.OrderService.save(OrderService.java:88)\n# td2.txt, 10:00:10\n\"exec-22\" at org.apache.tomcat...TaskQueue.take(...)              # moved on: fine",
         "why": "One dump is the single photo. exec-17 is on the same line in both dumps, stuck; exec-22 has moved on, just passing through."
       },
       {
         "title": "Reading the noisy meter",
         "scenario": "The electricity meter lists **appliance numbers in decimal**, but the labels on the plugs are in **a different number format**. You convert before you search.",
-        "code": "top -H -p 4821\n#  PID   %CPU\n# 7012   97.1\n\nprintf '%x\\n' 7012\n# 1b64\n\ngrep 'nid=0x1b64' td2.txt\n# \"report-worker-2\" ... nid=0x1b64 runnable",
+        "code": "top -H -p 4821  # the electricity meter lists appliance numbers in decimal\n#  PID   %CPU\n# 7012   97.1\n\nprintf '%x\\n' 7012  # convert to the plugs' different format before you search\n# 1b64\n\ngrep 'nid=0x1b64' td2.txt\n# \"report-worker-2\" ... nid=0x1b64 runnable",
         "why": "`top` shows the thread id in decimal, 7012, like the meter. The dump labels threads in hex, so `printf` converts it to `1b64` before you search."
       }
     ],

@@ -689,13 +689,13 @@
       {
         "title": "Main desk or reading room",
         "scenario": "Most library visitors go to the **main desk**. **Researchers** are sent to the **quiet reading room**, by name.",
-        "code": "@Configuration\npublic class LibraryConfig {\n    @Bean @Primary\n    public Desk mainDesk() { return new Desk(\"Main desk\"); }\n    @Bean\n    public Desk readingRoom() { return new Desk(\"Reading room\"); }  // bean name: readingRoom\n}\n\n@Service\npublic class Visitor {\n    public Visitor(Desk desk) { ... }                              // → Main desk\n}\n@Service\npublic class Researcher {\n    public Researcher(@Qualifier(\"readingRoom\") Desk desk) { ... }  // → Reading room\n}",
+        "code": "@Configuration\npublic class LibraryConfig {\n    @Bean @Primary\n    public Desk mainDesk() { return new Desk(\"Main desk\"); }\n    @Bean\n    public Desk readingRoom() { return new Desk(\"Reading room\"); }  // bean name: readingRoom\n}\n\n@Service\npublic class Visitor {\n    public Visitor(Desk desk) { ... }                              // → Main desk; most library visitors go here\n}\n@Service\npublic class Researcher {\n    public Researcher(@Qualifier(\"readingRoom\") Desk desk) { ... }  // → Reading room; researchers are sent to the quiet room by name\n}",
         "why": "A `@Bean` method's name is the bean's name. Ordinary visitors get the `@Primary` main desk; the researcher asks for `readingRoom` by name."
       },
       {
         "title": "Two pens on the desk",
         "scenario": "You ask **\"pass me the pen\"** at a desk with **two pens**. The request is fine, but someone has to **say which one**.",
-        "code": "public interface Pen { void write(String text); }\n\n@Component\npublic class BluePen implements Pen { public void write(String t) { } }\n\n@Component\npublic class RedPen implements Pen { public void write(String t) { } }\n\n@Service\npublic class Clerk {\n    public Clerk(Pen pen) { }      // \"pass me the pen\": which one?\n}\n// startup fails: NoUniqueBeanDefinitionException:\n// expected single matching bean but found 2: bluePen,redPen\n// Fix: @Primary on one pen, or @Qualifier(\"redPen\") here",
+        "code": "public interface Pen { void write(String text); }\n\n// two pens on the desk\n@Component\npublic class BluePen implements Pen { public void write(String t) { } }\n\n@Component\npublic class RedPen implements Pen { public void write(String t) { } }\n\n@Service\npublic class Clerk {\n    public Clerk(Pen pen) { }      // \"pass me the pen\": which one?\n}\n// startup fails: NoUniqueBeanDefinitionException:\n// expected single matching bean but found 2: bluePen,redPen\n// Fix: @Primary on one pen, or @Qualifier(\"redPen\") here",
         "why": "Spring matches by type, and two `Pen` beans fit. With no `@Primary` or `@Qualifier` to say which one, it refuses to guess and stops at startup."
       }
     ],
@@ -828,7 +828,7 @@
       {
         "title": "Every juror has a say",
         "scenario": "In a jury, **every member gives a verdict**. Adding a **new juror** means one more voice, without changing **how the court works**.",
-        "code": "public interface Juror { boolean guilty(String trial); }\n\n@Component public class Juror1 implements Juror { ... }\n@Component public class Juror2 implements Juror { ... }\n// ...one class per juror\n\n@Service\npublic class Court {\n    private final List<Juror> jury;              // every Juror bean, injected\n    public Court(List<Juror> jury) { this.jury = jury; }\n\n    public long guiltyVotes(String c) {\n        return jury.stream().filter(j -> j.guilty(c)).count();\n    }\n}\n// 12 Juror beans → 12 votes; add a 13th class, Court stays unchanged",
+        "code": "public interface Juror { boolean guilty(String trial); }\n\n@Component public class Juror1 implements Juror { ... }\n@Component public class Juror2 implements Juror { ... }\n// ...one class per juror\n\n@Service\npublic class Court {\n    private final List<Juror> jury;              // every Juror bean, injected\n    public Court(List<Juror> jury) { this.jury = jury; }\n\n    public long guiltyVotes(String c) {\n        return jury.stream().filter(j -> j.guilty(c)).count();  // every member gives a verdict\n    }\n}\n// 12 Juror beans → 12 votes; add a 13th class, Court stays unchanged",
         "why": "Injecting `List<Juror>` gives `Court` every `Juror` bean. A new juror class joins the list automatically, so the court's code never changes."
       }
     ],

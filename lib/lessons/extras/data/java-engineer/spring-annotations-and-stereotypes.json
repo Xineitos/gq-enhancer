@@ -234,7 +234,7 @@
       {
         "title": "The hotel concierge",
         "scenario": "At a good hotel you don't **hire a taxi yourself**. You ask the **concierge**, who has one ready and arranges the trip. The **hotel** keeps track of all its staff and who works with whom.",
-        "code": "@Component\nclass Taxi {\n    String drive(String to) { return \"Taxi to \" + to; }\n}\n@Component\nclass Concierge {\n    private final Taxi taxi;\n    Concierge(Taxi taxi) { this.taxi = taxi; }   // handed a taxi: no \"new Taxi()\"\n    String arrange(String to) { return taxi.drive(to); }\n}\n// The hotel (the ApplicationContext) built both and connected them\nApplicationContext hotel = SpringApplication.run(HotelApp.class, args);\nSystem.out.println(hotel.getBean(Concierge.class).arrange(\"the airport\"));\n// Taxi to the airport",
+        "code": "@Component\nclass Taxi {\n    String drive(String to) { return \"Taxi to \" + to; }\n}\n@Component\nclass Concierge {\n    private final Taxi taxi;\n    Concierge(Taxi taxi) { this.taxi = taxi; }   // handed a taxi: no \"new Taxi()\"; ready when you ask, no need to hire one yourself\n    String arrange(String to) { return taxi.drive(to); }\n}\n// The hotel (the ApplicationContext) built both and connected them\nApplicationContext hotel = SpringApplication.run(HotelApp.class, args);\nSystem.out.println(hotel.getBean(Concierge.class).arrange(\"the airport\"));\n// Taxi to the airport",
         "why": "The hotel is the ApplicationContext and its staff are beans. Spring creates `Taxi` and passes it into `Concierge`, so your code never calls `new`."
       },
       {
@@ -246,7 +246,7 @@
       {
         "title": "One office coffee machine",
         "scenario": "The office has **one coffee machine** in the kitchen. Ana and Ben both walk to \"the coffee machine\", and it's **the same machine**: its cup counter shows everyone's coffees.",
-        "code": "@Component\nclass CoffeeMachine {\n    int cupsMade = 0;\n}\nApplicationContext office = SpringApplication.run(OfficeApp.class, args);\nCoffeeMachine a = office.getBean(CoffeeMachine.class);   // Ana's trip\nCoffeeMachine b = office.getBean(CoffeeMachine.class);   // Ben's trip\na.cupsMade++;\nSystem.out.println(a == b);       // true: the same machine\nSystem.out.println(b.cupsMade);   // 1",
+        "code": "@Component\nclass CoffeeMachine {\n    int cupsMade = 0;\n}\nApplicationContext office = SpringApplication.run(OfficeApp.class, args);\nCoffeeMachine a = office.getBean(CoffeeMachine.class);   // Ana's trip\nCoffeeMachine b = office.getBean(CoffeeMachine.class);   // Ben's trip\na.cupsMade++;\nSystem.out.println(a == b);       // true: the same machine\nSystem.out.println(b.cupsMade);   // 1; the counter shows everyone's coffees",
         "why": "The kitchen is the container and the machine is a bean. By default Spring creates one instance and hands that same object to everyone who asks."
       }
     ],
@@ -726,7 +726,7 @@
       {
         "title": "Key tags in the garage",
         "scenario": "The company garage has **two vans** of the same model. Each key hangs on a **tag with its own name**: \"vanForParcels\" and \"carForGuests\".",
-        "code": "@Configuration\npublic class Garage {\n    @Bean public RestTemplate vanForParcels() { return new RestTemplate(); }\n    @Bean public RestTemplate carForGuests()  { return new RestTemplate(); }\n}\n// The key tags carry the method names\nApplicationContext ctx = SpringApplication.run(App.class, args);\nRestTemplate van = ctx.getBean(\"vanForParcels\", RestTemplate.class);\nSystem.out.println(ctx.containsBean(\"carForGuests\"));   // true",
+        "code": "@Configuration\npublic class Garage {\n    @Bean public RestTemplate vanForParcels() { return new RestTemplate(); }  // each key hangs on a tag with its own name\n    @Bean public RestTemplate carForGuests()  { return new RestTemplate(); }\n}\n// The key tags carry the method names\nApplicationContext ctx = SpringApplication.run(App.class, args);\nRestTemplate van = ctx.getBean(\"vanForParcels\", RestTemplate.class);\nSystem.out.println(ctx.containsBean(\"carForGuests\"));   // true",
         "why": "Each key tag is a bean name, taken from its `@Bean` method's name. That's how two beans of the same type are told apart."
       }
     ],
@@ -848,7 +848,7 @@
       {
         "title": "The information line",
         "scenario": "You phone the info line asking for **opening hours**. Instead of telling you, the operator says \"**go to the room called 9-17**\". There's no such room.",
-        "code": "@Controller                              // should have been @RestController\nclass OpeningHours {\n    @GetMapping(\"/api/hours\")\n    String hours() { return \"9-17\"; }    // meant as the answer...\n}\n// GET /api/hours\n// → Spring looks for a view (page template) named \"9-17\"\n// → an error response, never the text 9-17\n// Fix: @RestController (or @ResponseBody on the method)",
+        "code": "@Controller                              // should have been @RestController\nclass OpeningHours {\n    @GetMapping(\"/api/hours\")\n    String hours() { return \"9-17\"; }    // meant as the answer...; the operator says go to the room called 9-17 instead\n}\n// GET /api/hours\n// → Spring looks for a view (page template) named \"9-17\"\n// → an error response, never the text 9-17\n// Fix: @RestController (or @ResponseBody on the method)",
         "why": "The operator is `@Controller`: the returned string is treated as a view name. Without `@ResponseBody` (built into `@RestController`), your answer never reaches the caller."
       }
     ],

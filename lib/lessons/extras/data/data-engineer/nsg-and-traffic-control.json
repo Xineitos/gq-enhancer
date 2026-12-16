@@ -494,7 +494,7 @@
       {
         "title": "Open corridors inside",
         "scenario": "In an office building the doors are locked to the street, but **any employee can walk onto any floor**. Nothing stops the accounts team wandering into the server room.",
-        "code": "# An empty NSG: only the printed defaults, read lowest number first\ndefaults_in = [(65000, \"VirtualNetwork\", \"Allow\"),\n               (65001, \"AzureLoadBalancer\", \"Allow\"),\n               (65500, \"*\", \"Deny\")]\n\ndef inbound(source):\n    for prio, src, action in defaults_in:\n        if src in (\"*\", source):\n            return f\"{action} ({prio})\"\n\nprint(\"from the street (internet):\", inbound(\"Internet\"))\nprint(\"from another floor (subnet):\", inbound(\"VirtualNetwork\"))\n# from the street (internet): Deny (65500)\n# from another floor (subnet): Allow (65000)",
+        "code": "# An empty NSG: only the printed defaults, read lowest number first\ndefaults_in = [(65000, \"VirtualNetwork\", \"Allow\"),   # any employee can walk onto any floor\n               (65001, \"AzureLoadBalancer\", \"Allow\"),\n               (65500, \"*\", \"Deny\")]   # the doors locked to the street\n\ndef inbound(source):\n    for prio, src, action in defaults_in:\n        if src in (\"*\", source):\n            return f\"{action} ({prio})\"\n\nprint(\"from the street (internet):\", inbound(\"Internet\"))\nprint(\"from another floor (subnet):\", inbound(\"VirtualNetwork\"))\n# from the street (internet): Deny (65500)\n# from another floor (subnet): Allow (65000)",
         "why": "Other subnets in the VNet are other floors: AllowVnetInBound lets them in. To keep subnets apart you need your own Deny rules."
       }
     ],
@@ -745,7 +745,7 @@
       {
         "title": "Tell the taxi \"the hospital\"",
         "scenario": "You tell a taxi driver \"**the hospital**\", not its street number. If the hospital opens a **new wing** with a new entrance, the driver still knows where to go.",
-        "code": "# \"The hospital\": Azure Storage in West Europe, whatever its IPs are today\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name allow-storage-we-out --priority 100 --direction Outbound --access Allow \\\n  --protocol Tcp --destination-address-prefixes Storage.WestEurope \\\n  --destination-port-ranges 443\n# Microsoft keeps the tag's address list up to date for you",
+        "code": "# \"The hospital\": Azure Storage in West Europe, whatever its IPs are today\naz network nsg rule create --nsg-name nsg-sensitive --resource-group rg-data \\\n  --name allow-storage-we-out --priority 100 --direction Outbound --access Allow \\\n  --protocol Tcp --destination-address-prefixes Storage.WestEurope \\\n  --destination-port-ranges 443   # the driver still knows where to go\n# Microsoft keeps the tag's address list up to date for you",
         "why": "`Storage.WestEurope` is \"the hospital\": a service tag naming the service and region, not its IP addresses. Microsoft updates the addresses behind it."
       },
       {
@@ -757,7 +757,7 @@
       {
         "title": "Badges by role",
         "scenario": "At a conference, the rule says \"**speakers** may enter the green room\", not a list of names. Anyone wearing a **speaker badge** gets in, including speakers added later.",
-        "code": "# The badges: one application security group per role\naz network asg create --name asg-web --resource-group rg-data\naz network asg create --name asg-data --resource-group rg-data\n\n# Pin a badge on a VM's network card\naz network nic ip-config update --nic-name vm-web-01-nic --name ipconfig1 \\\n  --resource-group rg-data --application-security-groups asg-web\n\n# The rule talks about badges, not IP addresses\naz network nsg rule create --nsg-name nsg-app --resource-group rg-data \\\n  --name web-to-data --priority 120 --direction Inbound --access Allow --protocol Tcp \\\n  --source-asgs asg-web --destination-asgs asg-data --destination-port-ranges 1433",
+        "code": "# The badges: one application security group per role\naz network asg create --name asg-web --resource-group rg-data\naz network asg create --name asg-data --resource-group rg-data\n\n# Pin a badge on a VM's network card\naz network nic ip-config update --nic-name vm-web-01-nic --name ipconfig1 \\\n  --resource-group rg-data --application-security-groups asg-web\n\n# The rule talks about badges, not IP addresses\naz network nsg rule create --nsg-name nsg-app --resource-group rg-data \\\n  --name web-to-data --priority 120 --direction Inbound --access Allow --protocol Tcp \\\n  --source-asgs asg-web --destination-asgs asg-data --destination-port-ranges 1433   # speakers into the green room",
         "why": "Each ASG is a role badge. The rule says \"web tier can reach data tier\", so a new web VM only needs its badge, not a rule change."
       }
     ],

@@ -158,7 +158,7 @@
       {
         "title": "A gated estate with streets",
         "scenario": "A **gated estate** owns house numbers 0 to 65,535, split into **streets** of 256 houses. Residents visit each other **without going onto the public road**.",
-        "code": "import ipaddress\nestate = ipaddress.ip_network(\"10.0.0.0/16\")        # the whole estate: the VNet\nstreets = list(estate.subnets(new_prefix=24))       # streets of 256: the subnets\n\nprint(estate.num_addresses)                         # 65536\nprint(len(streets), \"streets, e.g.\", streets[1])    # 256 streets, e.g. 10.0.1.0/24\nprint(ipaddress.ip_address(\"10.0.1.4\") in streets[1])\n# True: house 10.0.1.4 is on street 10.0.1.0/24",
+        "code": "import ipaddress\nestate = ipaddress.ip_network(\"10.0.0.0/16\")        # the whole estate: the VNet\nstreets = list(estate.subnets(new_prefix=24))       # streets of 256: the subnets\n\nprint(estate.num_addresses)                         # 65536: house numbers 0 to 65,535\nprint(len(streets), \"streets, e.g.\", streets[1])    # 256 streets, e.g. 10.0.1.0/24, residents visit without the public road\nprint(ipaddress.ip_address(\"10.0.1.4\") in streets[1])\n# True: house 10.0.1.4 is on street 10.0.1.0/24",
         "why": "The `/16` is the estate's whole address range and each `/24` is a street (subnet). Resources inside the VNet talk privately, like neighbours."
       },
       {
@@ -170,7 +170,7 @@
       {
         "title": "Two houses called 12 Oak Street",
         "scenario": "Two estates **both have a \"12 Oak Street\"**. Join them with a road and the post becomes undeliverable: nobody knows **which** 12 Oak Street is meant.",
-        "code": "import ipaddress\noffice    = ipaddress.ip_network(\"10.0.0.0/16\")    # the on-premises network\nvnet_data = ipaddress.ip_network(\"10.0.0.0/16\")    # same house numbers\nvnet_new  = ipaddress.ip_network(\"10.20.0.0/16\")   # its own numbers\n\nprint(office.overlaps(vnet_data))   # True: VPN or peering can't route this\nprint(office.overlaps(vnet_new))    # False: safe to connect",
+        "code": "import ipaddress\noffice    = ipaddress.ip_network(\"10.0.0.0/16\")    # the on-premises network\nvnet_data = ipaddress.ip_network(\"10.0.0.0/16\")    # same house numbers: a second 12 Oak Street\nvnet_new  = ipaddress.ip_network(\"10.20.0.0/16\")   # its own numbers\n\nprint(office.overlaps(vnet_data))   # True: VPN or peering can't route this: the post is undeliverable\nprint(office.overlaps(vnet_new))    # False: safe to connect",
         "why": "Overlapping ranges are the two \"12 Oak Streets\": an address could mean either network. Plan non-overlapping ranges before you peer or connect the office."
       }
     ],
@@ -827,7 +827,7 @@
       {
         "title": "A boarding pass with no name",
         "scenario": "At the gate, staff compare the **name on your boarding pass** with your **passport**. A pass that just says \"**seat 14C**\" can't be matched, so you don't board.",
-        "code": "# ✗ Asking for the IP: the certificate is issued to the name, not the number\ncurl https://10.0.1.4/\n# curl: (60) SSL: no alternative certificate subject name matches target host name '10.0.1.4'\n\n# ✓ Ask for the name; DNS turns it into 10.0.1.4 behind the scenes\ncurl -I https://lakeprod.blob.core.windows.net/",
+        "code": "# ✗ Asking for the IP: the certificate is issued to the name, not the number\ncurl https://10.0.1.4/   # a boarding pass that just says seat 14C\n# curl: (60) SSL: no alternative certificate subject name matches target host name '10.0.1.4'\n\n# ✓ Ask for the name; DNS turns it into 10.0.1.4 behind the scenes\ncurl -I https://lakeprod.blob.core.windows.net/   # the name matches the passport",
         "why": "The TLS certificate is the passport, issued to `lakeprod.blob.core.windows.net`. Connecting by IP is the seat-only pass: names don't match, so fix DNS instead."
       }
     ],

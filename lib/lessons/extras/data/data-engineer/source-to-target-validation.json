@@ -372,19 +372,19 @@
       {
         "title": "Weighing the luggage",
         "scenario": "An airline **counts the bags** and also **weighs them**. The same number of bags but a heavier total means something inside changed.",
-        "code": "# The same aggregates, run on the source and on the target for one day\nsource = {\"rows\": 40_198, \"total_amount\": 1_204_880.50, \"distinct_orders\": 40_198}\ntarget = {\"rows\": 40_198, \"total_amount\": 1_205_780.50, \"distinct_orders\": 40_197}\n\nfor k in source:\n    print(k, \"ok\" if source[k] == target[k] else f\"DIFF {target[k] - source[k]:+,}\")\n# rows ok\n# total_amount DIFF +900.0\n# distinct_orders DIFF -1",
+        "code": "# The same aggregates, run on the source and on the target for one day\nsource = {\"rows\": 40_198, \"total_amount\": 1_204_880.50, \"distinct_orders\": 40_198}   # count the bags and weigh them\ntarget = {\"rows\": 40_198, \"total_amount\": 1_205_780.50, \"distinct_orders\": 40_197}   # same number of bags, but heavier\n\nfor k in source:\n    print(k, \"ok\" if source[k] == target[k] else f\"DIFF {target[k] - source[k]:+,}\")\n# rows ok\n# total_amount DIFF +900.0\n# distinct_orders DIFF -1",
         "why": "The row count is the bag count; `SUM` and `COUNT DISTINCT` are the scales. They catch the changed amount and the duplicated order that counts alone missed."
       },
       {
         "title": "A wax seal on each crate",
         "scenario": "Each crate gets a **wax seal** pressed from its contents. If anyone swaps even **one small item**, the seal **no longer matches**.",
-        "code": "import hashlib\ndef seal(row):   # a hash of every column you care about\n    return hashlib.sha256(\"|\".join(map(str, row)).encode()).hexdigest()[:10]\n\nsrc = (1042, \"Ana Lopes\", \"Lisbon\", 120.00)\ntgt = (1042, \"Ana Lopez\", \"Lisbon\", 120.00)   # one letter changed in a text column\n\nprint(\"source seal:\", seal(src))   # source seal: 2ebc9826a5\nprint(\"target seal:\", seal(tgt))   # target seal: d9eb34cc8e\nprint(\"match\" if seal(src) == seal(tgt) else \"seal broken\")   # seal broken",
+        "code": "import hashlib\ndef seal(row):   # a hash of every column you care about\n    return hashlib.sha256(\"|\".join(map(str, row)).encode()).hexdigest()[:10]\n\nsrc = (1042, \"Ana Lopes\", \"Lisbon\", 120.00)   # the crate's contents\ntgt = (1042, \"Ana Lopez\", \"Lisbon\", 120.00)   # one letter changed in a text column: one small item swapped\n\nprint(\"source seal:\", seal(src))   # source seal: 2ebc9826a5\nprint(\"target seal:\", seal(tgt))   # target seal: d9eb34cc8e\nprint(\"match\" if seal(src) == seal(tgt) else \"seal broken\")   # seal broken",
         "why": "The row hash is the wax seal. A one-letter change in a text column, which no `SUM` would notice, gives a completely different hash."
       },
       {
         "title": "One seal per pallet",
         "scenario": "Instead of checking the seal on all 10,000 crates, the warehouse **seals each pallet**. Only a pallet whose seal is broken gets **opened**.",
-        "code": "import hashlib\ndef day_seal(rows):   # one hash for a whole day (pallet), whatever the row order\n    h = hashlib.sha256()\n    for r in sorted(rows):\n        h.update(repr(r).encode())\n    return h.hexdigest()[:8]\n\nsrc = {\"12-05\": [(1, 20.0), (2, 35.5)], \"12-06\": [(3, 9.99), (4, 12.0)]}\ntgt = {\"12-05\": [(2, 35.5), (1, 20.0)], \"12-06\": [(3, 9.99), (4, 21.0)]}\n\nfor day in src:\n    print(day, \"ok\" if day_seal(src[day]) == day_seal(tgt[day]) else \"open this pallet\")\n# 12-05 ok\n# 12-06 open this pallet",
+        "code": "import hashlib\ndef day_seal(rows):   # one hash for a whole day (pallet), whatever the row order\n    h = hashlib.sha256()\n    for r in sorted(rows):\n        h.update(repr(r).encode())\n    return h.hexdigest()[:8]\n\nsrc = {\"12-05\": [(1, 20.0), (2, 35.5)], \"12-06\": [(3, 9.99), (4, 12.0)]}   # the warehouse's crates, one pallet per day\ntgt = {\"12-05\": [(2, 35.5), (1, 20.0)], \"12-06\": [(3, 9.99), (4, 21.0)]}\n\nfor day in src:\n    print(day, \"ok\" if day_seal(src[day]) == day_seal(tgt[day]) else \"open this pallet\")\n# 12-05 ok\n# 12-06 open this pallet",
         "why": "Each day is a pallet with one checksum. Comparing one hash per partition is cheap, and only the day that differs needs a row-by-row look."
       }
     ],
@@ -924,13 +924,13 @@
       {
         "title": "One minute to midnight",
         "scenario": "A new till is tested with **awkward customers** on purpose: someone paying 1p, a 40-letter name, someone shopping at **one minute to midnight**.",
-        "code": "from datetime import datetime, timedelta, timezone\n# An order placed at 23:30 in New York (UTC-5) on 6 December\nplaced = datetime(2026, 12, 6, 23, 30, tzinfo=timezone(timedelta(hours=-5)))\n\nprint(\"local day:\", placed.date())                           # local day: 2026-12-06\nprint(\"UTC day:  \", placed.astimezone(timezone.utc).date())  # UTC day:   2026-12-07\n# a rule that dates orders in UTC moves this one into the next day's report",
+        "code": "from datetime import datetime, timedelta, timezone\n# An order placed at 23:30 in New York (UTC-5) on 6 December\nplaced = datetime(2026, 12, 6, 23, 30, tzinfo=timezone(timedelta(hours=-5)))   # the awkward customer, shopping near midnight\n\nprint(\"local day:\", placed.date())                           # local day: 2026-12-06\nprint(\"UTC day:  \", placed.astimezone(timezone.utc).date())  # UTC day:   2026-12-07\n# a rule that dates orders in UTC moves this one into the next day's report",
         "why": "The late-night order is the awkward customer. Time-zone boundaries are where date rules break, so edge cases like this are tested deliberately."
       },
       {
         "title": "Only the labelled boxes",
         "scenario": "An inspector only checks **boxes that have a label**. Boxes with **no label** are never opened, so the report proudly says \"no problems found\".",
-        "code": "-- Also catch orders with no rate (unlabelled boxes) and NULL results\nSELECT s.order_id\nFROM src.orders s\nLEFT JOIN ref.fx_rates r ON r.currency = s.currency AND r.rate_date = s.order_date\nJOIN dw.fact_orders t ON t.order_id = s.order_id\nWHERE r.rate_to_usd IS NULL                              -- no rate at all\n   OR t.amount_usd IS NULL                               -- conversion gave nothing\n   OR ROUND(s.amount * r.rate_to_usd, 2) <> t.amount_usd;\n-- now \"0 rows\" really means every order was converted correctly",
+        "code": "-- Also catch orders with no rate (unlabelled boxes) and NULL results\nSELECT s.order_id\nFROM src.orders s\nLEFT JOIN ref.fx_rates r ON r.currency = s.currency AND r.rate_date = s.order_date   -- open the boxes with no label too\nJOIN dw.fact_orders t ON t.order_id = s.order_id\nWHERE r.rate_to_usd IS NULL                              -- no rate at all\n   OR t.amount_usd IS NULL                               -- conversion gave nothing\n   OR ROUND(s.amount * r.rate_to_usd, 2) <> t.amount_usd;\n-- now \"0 rows\" really means every order was converted correctly",
         "why": "The inner join to `fx_rates` was the inspector skipping unlabelled boxes. A `LEFT JOIN` plus explicit `IS NULL` checks makes them show up as failures."
       }
     ],
@@ -1073,7 +1073,7 @@
       {
         "title": "A blank box and a J",
         "scenario": "One form leaves the middle-name box **blank**; the other says **\"J\"**. Asked \"are these different?\", a strict clerk says \"**can't tell**\", and the pair **slips through**.",
-        "code": "-- source middle_name = NULL, target middle_name = 'J': a real difference\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name <> t.middle_name;\n-- NULL <> 'J' is unknown, not true: the row is skipped\n\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name IS DISTINCT FROM t.middle_name;\n-- NULL vs 'J' counts as different: the row is found",
+        "code": "-- source middle_name = NULL, target middle_name = 'J': a real difference\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name <> t.middle_name;   -- the strict clerk: can't tell, so the pair slips through\n-- NULL <> 'J' is unknown, not true: the row is skipped\n\nSELECT s.customer_id\nFROM src.customers s JOIN dw.dim_customer t ON t.customer_id = s.customer_id\nWHERE s.middle_name IS DISTINCT FROM t.middle_name;\n-- NULL vs 'J' counts as different: the row is found",
         "why": "The blank box is `NULL`. `<>` answers \"unknown\", so `WHERE` drops the row; `IS DISTINCT FROM` treats NULL as a comparable value and catches it."
       }
     ],

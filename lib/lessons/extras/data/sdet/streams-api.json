@@ -317,7 +317,7 @@
       {
         "title": "A single-use train ticket",
         "scenario": "A **paper ticket** is **stamped at the barrier** and can't be used again. For the next trip you **buy a new one** from the machine.",
-        "code": "List<String> stops = List.of(\"Leeds\", \"York\");\n\nStream<String> ticket = stops.stream();     // buy a ticket\nticket.forEach(System.out::println);        // ride: Leeds, York\n\nticket.count();   // IllegalStateException: stream has already\n                  // been operated upon or closed\n\nlong n = stops.stream().count();            // new ticket: 2",
+        "code": "List<String> stops = List.of(\"Leeds\", \"York\");\n\nStream<String> ticket = stops.stream();     // buy a ticket - a paper ticket\nticket.forEach(System.out::println);        // ride: Leeds, York\n\nticket.count();   // IllegalStateException: stream has already - stamped at the barrier, can't be used again\n                  // been operated upon or closed\n\nlong n = stops.stream().count();            // new ticket: 2 from the machine for the next trip",
         "why": "A stream is the ticket: one terminal operation uses it up. Keep the list (the machine) and call `stream()` again for a new pipeline."
       }
     ],
@@ -577,7 +577,7 @@
       {
         "title": "Picking two ripe apples",
         "scenario": "You need **two ripe apples**. You check them **one at a time** from the crate and **stop as soon as you have two** — the rest stay unchecked.",
-        "code": "List<String> ripe = Stream.of(\"green\", \"ripe\", \"ripe\", \"green\", \"ripe\")\n    .peek(a -> System.out.println(\"Check \" + a))  // look at one apple\n    .filter(a -> a.equals(\"ripe\"))\n    .limit(2)                                     // two is enough\n    .toList();\n// Check green\n// Check ripe\n// Check ripe\nSystem.out.println(ripe);   // [ripe, ripe] — last two never checked",
+        "code": "List<String> ripe = Stream.of(\"green\", \"ripe\", \"ripe\", \"green\", \"ripe\")  // the crate\n    .peek(a -> System.out.println(\"Check \" + a))  // look at one apple\n    .filter(a -> a.equals(\"ripe\"))\n    .limit(2)                                     // two is enough: stop as soon as you have two\n    .toList();\n// Check green\n// Check ripe\n// Check ripe\nSystem.out.println(ripe);   // [ripe, ripe] — last two never checked, the rest stay unchecked in the crate",
         "why": "Each apple flows through the whole pipeline before the next one. Once `limit(2)` has two, it stops pulling apples from the crate."
       },
       {
@@ -753,7 +753,7 @@
       {
         "title": "Cashing up the till",
         "scenario": "At closing time you **add up every receipt** in the till to get **one total** for the day.",
-        "code": "record Receipt(int pounds) {}\nList<Receipt> till = List.of(new Receipt(12), new Receipt(30), new Receipt(8));\n\nint total = till.stream()\n    .mapToInt(Receipt::pounds)   // read each receipt's amount\n    .sum();                      // one total for the day\n\nSystem.out.println(total);       // 50",
+        "code": "record Receipt(int pounds) {}\nList<Receipt> till = List.of(new Receipt(12), new Receipt(30), new Receipt(8));\n\nint total = till.stream()  // closing time: cash up the till\n    .mapToInt(Receipt::pounds)   // read each receipt's amount\n    .sum();                      // one total for the day\n\nSystem.out.println(total);       // 50",
         "why": "`mapToInt` turns receipts into plain numbers (an `IntStream`), and its terminal `sum()` gives the till's one total."
       },
       {
@@ -765,7 +765,7 @@
       {
         "title": "Is there a doctor on board?",
         "scenario": "The crew asks: \"**Is there a doctor** on board?\" They take the **first doctor who answers**. If nobody answers, they **know there isn't one** — they don't invent a name.",
-        "code": "record Passenger(String name, boolean doctor) {}\nList<Passenger> plane = List.of(new Passenger(\"Ana\", false),\n    new Passenger(\"Raj\", true), new Passenger(\"Li\", true));\n\nOptional<String> doctor = plane.stream()\n    .filter(Passenger::doctor)          // \"Is there a doctor?\"\n    .map(Passenger::name)\n    .findFirst();                       // the first to answer\n\nSystem.out.println(doctor);             // Optional[Raj]\n// No doctors? Optional.empty — never null",
+        "code": "record Passenger(String name, boolean doctor) {}\nList<Passenger> plane = List.of(new Passenger(\"Ana\", false),\n    new Passenger(\"Raj\", true), new Passenger(\"Li\", true));\n\nOptional<String> doctor = plane.stream()\n    .filter(Passenger::doctor)          // \"Is there a doctor?\" - the crew asks on board\n    .map(Passenger::name)\n    .findFirst();                       // the first to answer\n\nSystem.out.println(doctor);             // Optional[Raj]\n// No doctors? Optional.empty — never null: nobody answers, so they know there isn't one and don't invent a name",
         "why": "`findFirst` returns the first match wrapped in an `Optional`. When nobody answers, it's `Optional.empty`, not `null`."
       }
     ],
@@ -1001,13 +1001,13 @@
       {
         "title": "Driving test results",
         "scenario": "The examiner splits the day's learners into **two lists: passed and failed**. Fifteen faults or fewer is a **pass**.",
-        "code": "record Learner(String name, int faults) {}\nList<Learner> today = List.of(new Learner(\"Ana\", 3),\n    new Learner(\"Bo\", 17), new Learner(\"Cy\", 15));\n\nMap<Boolean, List<String>> result = today.stream()\n    .collect(Collectors.partitioningBy(\n        l -> l.faults() <= 15,                         // passed?\n        Collectors.mapping(Learner::name, Collectors.toList())));\n\nSystem.out.println(result);  // {false=[Bo], true=[Ana, Cy]}",
+        "code": "record Learner(String name, int faults) {}\nList<Learner> today = List.of(new Learner(\"Ana\", 3),\n    new Learner(\"Bo\", 17), new Learner(\"Cy\", 15));\n\nMap<Boolean, List<String>> result = today.stream()  // the examiner splits the learners\n    .collect(Collectors.partitioningBy(\n        l -> l.faults() <= 15,                         // passed? fifteen faults or fewer is a pass\n        Collectors.mapping(Learner::name, Collectors.toList())));\n\nSystem.out.println(result);  // {false=[Bo], true=[Ana, Cy]}",
         "why": "`partitioningBy` always gives two lists keyed `true` (passed) and `false` (failed); `mapping` keeps just the names."
       },
       {
         "title": "Two coats, one ticket",
         "scenario": "The cloakroom hands out **numbered tickets**. By mistake two coats get **ticket 7**. Either the attendant **refuses**, or a rule says **hang both on peg 7**.",
-        "code": "record Coat(int ticket, String owner) {}\nList<Coat> coats = List.of(new Coat(7, \"Ana\"), new Coat(8, \"Bo\"),\n    new Coat(7, \"Cy\"));\n\ncoats.stream().collect(Collectors.toMap(Coat::ticket, Coat::owner));\n// IllegalStateException: Duplicate key 7\n\nMap<Integer, String> pegs = coats.stream().collect(Collectors.toMap(\n    Coat::ticket, Coat::owner,\n    (a, b) -> a + \" & \" + b));         // the rule: share the peg\nSystem.out.println(pegs);              // {7=Ana & Cy, 8=Bo}",
+        "code": "record Coat(int ticket, String owner) {}\nList<Coat> coats = List.of(new Coat(7, \"Ana\"), new Coat(8, \"Bo\"),\n    new Coat(7, \"Cy\"));\n\ncoats.stream().collect(Collectors.toMap(Coat::ticket, Coat::owner));  // the attendant refuses: numbered ticket 7 given out twice by mistake\n// IllegalStateException: Duplicate key 7\n\nMap<Integer, String> pegs = coats.stream().collect(Collectors.toMap(\n    Coat::ticket, Coat::owner,\n    (a, b) -> a + \" & \" + b));         // the rule: share the peg: hang both on one cloakroom peg\nSystem.out.println(pegs);              // {7=Ana & Cy, 8=Bo}",
         "why": "Ticket numbers are the map's keys. Plain `toMap` throws on the duplicate 7; the merge function is the rule that combines both owners."
       }
     ],
@@ -1151,7 +1151,7 @@
       {
         "title": "Unpacking boxes of boxes",
         "scenario": "After a move you have **boxes inside a big crate**. You **tip every box out** onto one table so you see a **single row of items**.",
-        "code": "List<List<String>> crate = List.of(\n    List.of(\"mug\", \"plate\"),    // box 1\n    List.of(\"lamp\"),            // box 2\n    List.of());                 // an empty box\n\nList<String> table = crate.stream()\n    .flatMap(List::stream)      // tip each box out\n    .toList();\n\nSystem.out.println(table);      // [mug, plate, lamp]",
+        "code": "List<List<String>> crate = List.of(  // after the move: boxes inside a big crate\n    List.of(\"mug\", \"plate\"),    // box 1\n    List.of(\"lamp\"),            // box 2\n    List.of());                 // an empty box\n\nList<String> table = crate.stream()\n    .flatMap(List::stream)      // tip each box out\n    .toList();\n\nSystem.out.println(table);      // [mug, plate, lamp] - a single row of items",
         "why": "The crate is a list of lists. `flatMap` tips each inner list into one stream, so you get one flat row and the empty box adds nothing."
       },
       {

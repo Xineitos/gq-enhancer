@@ -100,13 +100,13 @@
       {
         "title": "The ferry isn't sailing",
         "scenario": "The **ferry isn't sailing** today. The cars aren't lost: they're **queued at the near port**, waiting for it to run again.",
-        "code": "$ runmqsc NY.QM1\n* London says nothing has arrived since 06:00. Is the ferry sailing?\nDISPLAY CHSTATUS(NY.TO.LDN) STATUS\n   CHANNEL(NY.TO.LDN)    STATUS(RETRYING)\n* No. How many cars are queued at the near port?\nDISPLAY QLOCAL(LDN.XMITQ) CURDEPTH\n   QUEUE(LDN.XMITQ)      CURDEPTH(1840)\n* After the network team fixes the firewall rule:\nSTART CHANNEL(NY.TO.LDN)",
+        "code": "$ runmqsc NY.QM1  # the cars aren't lost today, just waiting for the ferry to run again\n* London says nothing has arrived since 06:00. Is the ferry sailing?\nDISPLAY CHSTATUS(NY.TO.LDN) STATUS\n   CHANNEL(NY.TO.LDN)    STATUS(RETRYING)\n* No. How many cars are queued at the near port?\nDISPLAY QLOCAL(LDN.XMITQ) CURDEPTH\n   QUEUE(LDN.XMITQ)      CURDEPTH(1840)\n* After the network team fixes the firewall rule:\nSTART CHANNEL(NY.TO.LDN)",
         "why": "The channel is the ferry and `LDN.XMITQ` the near-side port: 1,840 payments wait safely but stranded until `NY.TO.LDN` runs again."
       },
       {
         "title": "A key card not activated",
         "scenario": "A new employee's **key card wasn't activated**. The door works and the building is fine; they just need **access added** to their card.",
-        "code": "# New service svc_billing gets MQRC 2035 on every put to PAYMENTS.IN.\n# 2035 = not authorized: activate the key card, for these doors only\nsetmqaut -m QM1 -t qmgr -p svc_billing +connect +inq\nsetmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing +put +inq\n\n# Check what the card now opens\ndspmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing",
+        "code": "# New service svc_billing gets MQRC 2035 on every put to PAYMENTS.IN.\n# 2035 = not authorized: activate the key card, for these doors only\nsetmqaut -m QM1 -t qmgr -p svc_billing +connect +inq  # the new employee's card wasn't activated; the building is fine\nsetmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing +put +inq  # access added for this door only\n\n# Check what the card now opens\ndspmqaut -m QM1 -t queue -n PAYMENTS.IN -p svc_billing",
         "why": "`svc_billing` is the new employee and 2035 the unactivated card: the queue is fine, so the fix is an authority grant, not a code change."
       },
       {
@@ -514,7 +514,7 @@
       {
         "title": "The vending machine's reject tray",
         "scenario": "A vending machine **rejects the same crumpled note** five times, then **pushes it into a reject tray** instead of trying forever.",
-        "code": "$ runmqsc QM1\n* The reject tray\nDEFINE QLOCAL(ORDERS.BACKOUT)\n* After 5 rollbacks (rejections), move the message to the tray\nALTER QLOCAL(ORDERS.IN) BOTHRESH(5) BOQNAME(ORDERS.BACKOUT)",
+        "code": "$ runmqsc QM1  # the vending machine rejects the same crumpled note five times, then stops trying forever\n* The reject tray\nDEFINE QLOCAL(ORDERS.BACKOUT)\n* After 5 rollbacks (rejections), move the message to the tray\nALTER QLOCAL(ORDERS.IN) BOTHRESH(5) BOQNAME(ORDERS.BACKOUT)",
         "why": "`BOTHRESH(5)` is the five rejections and `ORDERS.BACKOUT` the reject tray: consumers that honour it (like JMS listeners) stop looping on a message that keeps rolling back."
       }
     ],
@@ -609,13 +609,13 @@
       {
         "title": "Post piled behind a door",
         "scenario": "A **pile of post behind a door** tells you **nobody's home**. The **date on the oldest letter** tells you when they left.",
-        "code": "$ runmqsc QM1\n* The ORDERS.IN depth alert fired at 10:15\nDISPLAY QSTATUS(ORDERS.IN) CURDEPTH IPPROCS UNCOM LGETTIME\n   QUEUE(ORDERS.IN)        TYPE(QUEUE)\n   CURDEPTH(4210)          IPPROCS(0)\n   LGETTIME(08:01:44)      UNCOM(NO)\n* CURDEPTH: the pile of post. IPPROCS(0): nobody home (no reader).\n* LGETTIME: the oldest letter, last read just after 8 am.\n* The consumer died around 08:00: restart it.",
+        "code": "$ runmqsc QM1  # post piled behind a door; the date on the oldest letter tells you when they left\n* The ORDERS.IN depth alert fired at 10:15\nDISPLAY QSTATUS(ORDERS.IN) CURDEPTH IPPROCS UNCOM LGETTIME\n   QUEUE(ORDERS.IN)        TYPE(QUEUE)\n   CURDEPTH(4210)          IPPROCS(0)\n   LGETTIME(08:01:44)      UNCOM(NO)\n* CURDEPTH: the pile of post. IPPROCS(0): nobody home (no reader).\n* LGETTIME: the oldest letter, last read just after 8 am.\n* The consumer died around 08:00: restart it.",
         "why": "`CURDEPTH` is the pile, `IPPROCS(0)` says nobody is reading, and `LGETTIME` dates when the consumer left, pointing straight at a dead consumer."
       },
       {
         "title": "Driving on the spare",
         "scenario": "Your car is **on its spare tyre**. It still drives perfectly well, but **one more puncture** and you're stuck.",
-        "code": "# One broker's disk is slowing down. How exposed are we?\n$ kafka-topics.sh --bootstrap-server localhost:9092 \\\n    --describe --under-replicated-partitions\n# Topic: payments  Partition: 4  Leader: 1  Replicas: 1,3,2  Isr: 1,2\n# Topic: orders    Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 2,1\n# Both are on the spare: broker 3 is missing from Isr.\n# Fix broker 3 before another broker fails.",
+        "code": "# One broker's disk is slowing down. How exposed are we? - the car is on its spare tyre\n$ kafka-topics.sh --bootstrap-server localhost:9092 \\\n    --describe --under-replicated-partitions\n# Topic: payments  Partition: 4  Leader: 1  Replicas: 1,3,2  Isr: 1,2\n# Topic: orders    Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 2,1\n# Both are on the spare: broker 3 is missing from Isr.\n# Fix broker 3 before another broker fails. - one more puncture and we're stuck",
         "why": "An under-replicated partition is the car on its spare: it works, but with broker 3 out of `Isr`, one more failure could lose data."
       }
     ],
@@ -739,7 +739,7 @@
       {
         "title": "A bath with the tap on",
         "scenario": "A **bath with the plug in** and the **tap running**: the flow and the size of the bath tell you **when it overflows**.",
-        "code": "bath_size = 5000     # ORDERS.IN maximum depth\ntap_per_min = 400    # orders arriving; the consumer died at 09:00\n\nminutes_to_overflow = bath_size / tap_per_min\nprint(minutes_to_overflow)  # 12.5\n\nfor t in (5, 10, 12):\n    print(f\"09:{t:02d} depth {t * tap_per_min}\")\n# 09:05 depth 2000\n# 09:10 depth 4000\n# 09:12 depth 4800",
+        "code": "bath_size = 5000     # ORDERS.IN maximum depth - the bath with the plug in\ntap_per_min = 400    # orders arriving; the consumer died at 09:00 - the tap is running\n\nminutes_to_overflow = bath_size / tap_per_min  # the flow and the size tell you when it overflows\nprint(minutes_to_overflow)  # 12.5\n\nfor t in (5, 10, 12):\n    print(f\"09:{t:02d} depth {t * tap_per_min}\")\n# 09:05 depth 2000\n# 09:10 depth 4000\n# 09:12 depth 4800",
         "why": "The arrival rate is the tap and the max depth the bath: about 12.5 minutes until puts start failing with queue full, which decides how urgent the fix is."
       },
       {
@@ -865,7 +865,7 @@
       {
         "title": "Seven days of call history",
         "scenario": "Your phone keeps **only the last 7 days** of call history. Away for **9 days**, you find **the oldest 2 days** have quietly gone.",
-        "code": "history_days = 7   # topic retention\naway_days = 9      # the reporting consumer was broken, unnoticed\n\n# Days still in the call history when you get back\nkept = [d for d in range(1, away_days + 1) if away_days - d < history_days]\nlost = away_days - len(kept)\nprint(\"days still readable:\", kept)  # days still readable: [3, 4, 5, 6, 7, 8, 9]\nprint(\"days deleted unread:\", lost)  # days deleted unread: 2",
+        "code": "history_days = 7   # topic retention - the phone keeps only the last 7 days\naway_days = 9      # the reporting consumer was broken, unnoticed\n\n# Days still in the call history when you get back\nkept = [d for d in range(1, away_days + 1) if away_days - d < history_days]\nlost = away_days - len(kept)  # the oldest days have quietly gone\nprint(\"days still readable:\", kept)  # days still readable: [3, 4, 5, 6, 7, 8, 9]\nprint(\"days deleted unread:\", lost)  # days deleted unread: 2",
         "why": "Kafka never fills up like a queue: retention is the 7-day call history, so a consumer away 9 days finds its oldest 2 days deleted unread."
       },
       {

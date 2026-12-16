@@ -646,7 +646,7 @@
       {
         "title": "Crossing out, not tearing out",
         "scenario": "In an accounts book you **cross out** a cancelled line instead of tearing out the page. It no longer counts, but anyone can see it was there.",
-        "code": "MERGE INTO dw.fact_orders AS t\nUSING staging.order_changes AS s ON t.order_id = s.order_id\nWHEN MATCHED AND s.is_deleted = 1 THEN\n  UPDATE SET is_deleted = 1, deleted_at = s.last_modified   -- cross it out\nWHEN MATCHED THEN\n  UPDATE SET status = s.status, amount = s.amount\nWHEN NOT MATCHED THEN\n  INSERT (order_id, status, amount, is_deleted)\n  VALUES (s.order_id, s.status, s.amount, 0);\n-- reports read is_deleted = 0; the crossed-out lines stay for audit",
+        "code": "MERGE INTO dw.fact_orders AS t\nUSING staging.order_changes AS s ON t.order_id = s.order_id\nWHEN MATCHED AND s.is_deleted = 1 THEN\n  UPDATE SET is_deleted = 1, deleted_at = s.last_modified   -- cross it out: a cancelled line, not a torn-out page\nWHEN MATCHED THEN\n  UPDATE SET status = s.status, amount = s.amount\nWHEN NOT MATCHED THEN\n  INSERT (order_id, status, amount, is_deleted)\n  VALUES (s.order_id, s.status, s.amount, 0);\n-- reports read is_deleted = 0; the crossed-out lines stay for audit",
         "why": "The `is_deleted` flag is the line through the entry. `MERGE` treats the delete as one more update, so Finance can still see the cancelled order."
       }
     ],
@@ -803,13 +803,13 @@
       {
         "title": "Replaying the CCTV tape",
         "scenario": "Instead of walking the aisles to see what's moved, the shop **replays the CCTV tape**. It shows everything that happened, in order, including what was taken away.",
-        "code": "-- Switch the \"camera\" on for the orders table\nEXEC sys.sp_cdc_enable_db;\nEXEC sys.sp_cdc_enable_table @source_schema = N'dbo',\n     @source_name = N'orders', @role_name = NULL;\n\n-- Replay the tape from the oldest to the newest change\nDECLARE @from binary(10) = sys.fn_cdc_get_min_lsn('dbo_orders'),\n        @to   binary(10) = sys.fn_cdc_get_max_lsn();\nSELECT __$start_lsn, __$operation, order_id, status\nFROM cdc.fn_cdc_get_all_changes_dbo_orders(@from, @to, N'all');\n-- __$operation: 1 = delete, 2 = insert, 4 = update",
+        "code": "-- Switch the \"camera\" on for the orders table\nEXEC sys.sp_cdc_enable_db;\nEXEC sys.sp_cdc_enable_table @source_schema = N'dbo',\n     @source_name = N'orders', @role_name = NULL;\n\n-- Replay the tape from the oldest to the newest change\nDECLARE @from binary(10) = sys.fn_cdc_get_min_lsn('dbo_orders'),\n        @to   binary(10) = sys.fn_cdc_get_max_lsn();\nSELECT __$start_lsn, __$operation, order_id, status\nFROM cdc.fn_cdc_get_all_changes_dbo_orders(@from, @to, N'all');   -- everything that happened, in order\n-- __$operation: 1 = delete, 2 = insert, 4 = update",
         "why": "CDC reads the transaction log, the database's own tape, so you get every insert, update and delete without scanning the busy tables."
       },
       {
         "title": "Diary pages on the floor",
         "scenario": "A diary falls apart and the **pages land in a jumble**. Read them as they fell and the story ends on the wrong day, so you **sort by date** first.",
-        "code": "changes = [(103, \"U\", \"SHIPPED\"), (101, \"I\", \"PENDING\"), (102, \"U\", \"PAID\")]  # (lsn, op, status)\n\ndef apply(rows):\n    status = None\n    for lsn, op, s in rows:\n        status = s            # each page overwrites the last\n    return status\n\nprint(\"as they fell:\", apply(changes))\nprint(\"sorted by LSN:\", apply(sorted(changes)))\n# as they fell: PAID\n# sorted by LSN: SHIPPED",
+        "code": "changes = [(103, \"U\", \"SHIPPED\"), (101, \"I\", \"PENDING\"), (102, \"U\", \"PAID\")]  # (lsn, op, status): the diary pages in a jumble\n\ndef apply(rows):\n    status = None\n    for lsn, op, s in rows:\n        status = s            # each page overwrites the last, like reading pages as they fell\n    return status\n\nprint(\"as they fell:\", apply(changes))\nprint(\"sorted by LSN:\", apply(sorted(changes)))\n# as they fell: PAID\n# sorted by LSN: SHIPPED",
         "why": "The change records are the pages and the LSN is the date on each. Sorting by LSN stops an older update overwriting a newer one."
       },
       {
@@ -1144,7 +1144,7 @@
       {
         "title": "Shelf price, old till price",
         "scenario": "A manager changes the **price on the shelf** but not in the **till system**. The shelf is right, yet every receipt still prints the old price.",
-        "code": "-- What was run: the shelf changed, last_modified did not\nUPDATE src.products SET vat_rate = 0.21 WHERE country = 'NL';\n\n-- What the incremental load needs to see it\nUPDATE src.products\nSET vat_rate = 0.21, last_modified = SYSUTCDATETIME()\nWHERE country = 'NL';\n-- → the next run picks up all 12,000 products",
+        "code": "-- What was run: the shelf changed, last_modified did not\nUPDATE src.products SET vat_rate = 0.21 WHERE country = 'NL';   -- the till never hears about the new price\n\n-- What the incremental load needs to see it\nUPDATE src.products\nSET vat_rate = 0.21, last_modified = SYSUTCDATETIME()\nWHERE country = 'NL';\n-- → the next run picks up all 12,000 products",
         "why": "The source row is the shelf and the warehouse is the till. A change that doesn't touch `last_modified` is invisible to the watermark."
       }
     ],

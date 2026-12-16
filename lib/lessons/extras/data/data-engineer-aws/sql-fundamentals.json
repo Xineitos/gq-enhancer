@@ -312,13 +312,13 @@
       {
         "title": "Who to invite on Saturday",
         "scenario": "You invite friends who are **free on Saturday** and live in **Lisbon or Porto**. Said carelessly, the rule also invites **busy Ben from Porto**.",
-        "code": "CREATE TABLE friends (name VARCHAR, city VARCHAR, free_saturday BOOLEAN);\nINSERT INTO friends VALUES ('Ana', 'Lisbon', true), ('Ben', 'Porto', false),\n  ('Cleo', 'Porto', true), ('Dev', 'Faro', true);\n-- no brackets: AND binds first, so busy Ben from Porto sneaks in\nSELECT name FROM friends\nWHERE free_saturday = true AND city = 'Lisbon' OR city = 'Porto' ORDER BY name;\n-- → Ana, Ben, Cleo\n-- brackets: free on Saturday AND (Lisbon or Porto)\nSELECT name FROM friends\nWHERE free_saturday = true AND (city = 'Lisbon' OR city = 'Porto') ORDER BY name;\n-- → Ana, Cleo",
+        "code": "CREATE TABLE friends (name VARCHAR, city VARCHAR, free_saturday BOOLEAN);\nINSERT INTO friends VALUES ('Ana', 'Lisbon', true), ('Ben', 'Porto', false),\n  ('Cleo', 'Porto', true), ('Dev', 'Faro', true);\n-- no brackets: AND binds first, so busy Ben from Porto sneaks in\nSELECT name FROM friends\nWHERE free_saturday = true AND city = 'Lisbon' OR city = 'Porto' ORDER BY name;   -- said carelessly, the rule invites Ben\n-- → Ana, Ben, Cleo\n-- brackets: free on Saturday AND (Lisbon or Porto)\nSELECT name FROM friends\nWHERE free_saturday = true AND (city = 'Lisbon' OR city = 'Porto') ORDER BY name;\n-- → Ana, Cleo",
         "why": "Without brackets, `AND` is done first, so `city = 'Porto'` lets Ben in on its own. Brackets keep \"Lisbon or Porto\" together."
       },
       {
         "title": "Postcards on the fridge",
         "scenario": "The fridge is covered in postcards, three from Rome. Someone asks \"**which cities** have we had postcards from?\" You say **Rome once**, not three times.",
-        "code": "CREATE TABLE postcards (sender VARCHAR, city VARCHAR);\nINSERT INTO postcards VALUES ('Ana', 'Rome'), ('Ben', 'Paris'), ('Cleo', 'Rome'), ('Dev', 'Rome');\nSELECT DISTINCT city      -- each city once, however many postcards\nFROM postcards\nORDER BY city;\n-- → Paris, Rome",
+        "code": "CREATE TABLE postcards (sender VARCHAR, city VARCHAR);\nINSERT INTO postcards VALUES ('Ana', 'Rome'), ('Ben', 'Paris'), ('Cleo', 'Rome'), ('Dev', 'Rome');   -- the fridge covered in postcards\nSELECT DISTINCT city      -- each city once, however many postcards\nFROM postcards\nORDER BY city;\n-- → Paris, Rome",
         "why": "Each postcard is a row. `DISTINCT` turns the cities into a list where every city appears once."
       }
     ],
@@ -511,19 +511,19 @@
       {
         "title": "Shoes from size 38 to 40",
         "scenario": "You ask the shop assistant for **any shoe from size 38 to 40**. She brings sizes 38, 39 and 40: **both ends included**.",
-        "code": "CREATE TABLE shoes (model VARCHAR, size INT);\nINSERT INTO shoes VALUES ('Runner', 37), ('Runner', 38), ('Boot', 40), ('Sandal', 41), ('Boot', 39);\nSELECT model, size\nFROM shoes\nWHERE size BETWEEN 38 AND 40     -- 38 and 40 are included\nORDER BY size;\n-- → Runner 38 | Boot 39 | Boot 40",
+        "code": "CREATE TABLE shoes (model VARCHAR, size INT);\nINSERT INTO shoes VALUES ('Runner', 37), ('Runner', 38), ('Boot', 40), ('Sandal', 41), ('Boot', 39);\nSELECT model, size\nFROM shoes\nWHERE size BETWEEN 38 AND 40     -- 38 and 40 are included: both ends\nORDER BY size;\n-- → Runner 38 | Boot 39 | Boot 40",
         "why": "\"From 38 to 40\" is `BETWEEN 38 AND 40`, which includes both end values, so size 38 and size 40 are both returned."
       },
       {
         "title": "Soup, pie or curry",
         "scenario": "In the canteen you say \"I'll have **anything that's soup, pie or curry**\", one short list instead of three separate requests.",
-        "code": "CREATE TABLE canteen (dish VARCHAR, kind VARCHAR);\nINSERT INTO canteen VALUES ('Tomato soup', 'soup'), ('Apple pie', 'pie'),\n  ('Fish curry', 'curry'), ('Chips', 'side');\nSELECT dish\nFROM canteen\nWHERE kind IN ('soup', 'pie', 'curry')    -- any one of these\nORDER BY dish;\n-- → Apple pie, Fish curry, Tomato soup",
+        "code": "CREATE TABLE canteen (dish VARCHAR, kind VARCHAR);\nINSERT INTO canteen VALUES ('Tomato soup', 'soup'), ('Apple pie', 'pie'),\n  ('Fish curry', 'curry'), ('Chips', 'side');\nSELECT dish\nFROM canteen\nWHERE kind IN ('soup', 'pie', 'curry')    -- any one of these: one short list instead of three separate requests\nORDER BY dish;\n-- → Apple pie, Fish curry, Tomato soup",
         "why": "The short list is `IN ('soup', 'pie', 'curry')`: a dish matches if its kind is any one of them."
       },
       {
         "title": "Searching the phone book",
         "scenario": "You look for everyone whose name **starts with \"ana\"**. A strict search **misses \"Ana Silva\"** because of her capital A. Writing every name in **lower case** first finds her.",
-        "code": "CREATE TABLE phone_book (name VARCHAR, phone VARCHAR);\nINSERT INTO phone_book VALUES ('Ana Silva', '555-0101'), ('anabel ruiz', '555-0102'),\n  ('Joana Dias', '555-0103');\nSELECT name FROM phone_book WHERE name LIKE 'ana%';    -- case-sensitive\n-- → anabel ruiz   (Ana Silva missed: 'A' isn't 'a')\nSELECT name FROM phone_book WHERE LOWER(name) LIKE 'ana%' ORDER BY name;\n-- → Ana Silva, anabel ruiz   (Joana doesn't START with ana)",
+        "code": "CREATE TABLE phone_book (name VARCHAR, phone VARCHAR);\nINSERT INTO phone_book VALUES ('Ana Silva', '555-0101'), ('anabel ruiz', '555-0102'),\n  ('Joana Dias', '555-0103');\nSELECT name FROM phone_book WHERE name LIKE 'ana%';    -- case-sensitive: a strict search misses her capital A\n-- → anabel ruiz   (Ana Silva missed: 'A' isn't 'a')\nSELECT name FROM phone_book WHERE LOWER(name) LIKE 'ana%' ORDER BY name;\n-- → Ana Silva, anabel ruiz   (Joana doesn't START with ana)",
         "why": "\"Starts with ana\" is `LIKE 'ana%'`, which is case-sensitive here. `LOWER(name)` writes every name in lower case first."
       }
     ],
@@ -752,7 +752,7 @@
       {
         "title": "An empty tip line",
         "scenario": "On a restaurant bill, one table **left the tip line empty**. Adding food plus an empty line gives **no total at all**, so the till treats an empty tip as **0**.",
-        "code": "CREATE TABLE bills (table_no INT, food DECIMAL(6,2), tip DECIMAL(6,2));\nINSERT INTO bills VALUES (1, 40.00, 5.00), (2, 25.00, NULL);\nSELECT table_no,\n       food + tip               AS total_wrong,\n       food + COALESCE(tip, 0)  AS total         -- empty tip counts as 0\nFROM bills\nORDER BY table_no;\n-- → 1: 45.00, 45.00 | 2: NULL, 25.00",
+        "code": "CREATE TABLE bills (table_no INT, food DECIMAL(6,2), tip DECIMAL(6,2));\nINSERT INTO bills VALUES (1, 40.00, 5.00), (2, 25.00, NULL);\nSELECT table_no,\n       food + tip               AS total_wrong,   -- food plus an empty line: no total at all\n       food + COALESCE(tip, 0)  AS total         -- empty tip counts as 0\nFROM bills\nORDER BY table_no;\n-- → 1: 45.00, 45.00 | 2: NULL, 25.00",
         "why": "The empty tip line is `NULL`, and `food + NULL` is `NULL`. `COALESCE(tip, 0)` uses 0 when the tip is missing."
       },
       {
@@ -993,13 +993,13 @@
       {
         "title": "Postage by weight",
         "scenario": "At the post office, the clerk weighs each item: **10 kg or more is freight**, **1 kg or more is a parcel**, and **anything lighter is a small packet**.",
-        "code": "CREATE TABLE post (item_id VARCHAR, kg DECIMAL(4,1));\nINSERT INTO post VALUES ('P1', 0.4), ('P2', 3.0), ('P3', 12.5);\nSELECT item_id,\n       CASE WHEN kg >= 10 THEN 'freight'\n            WHEN kg >= 1  THEN 'parcel'\n            ELSE 'small packet' END AS postage_band\nFROM post\nORDER BY item_id;\n-- → P1 small packet | P2 parcel | P3 freight",
+        "code": "CREATE TABLE post (item_id VARCHAR, kg DECIMAL(4,1));\nINSERT INTO post VALUES ('P1', 0.4), ('P2', 3.0), ('P3', 12.5);\nSELECT item_id,   -- the clerk weighs each item\n       CASE WHEN kg >= 10 THEN 'freight'\n            WHEN kg >= 1  THEN 'parcel'\n            ELSE 'small packet' END AS postage_band\nFROM post\nORDER BY item_id;\n-- → P1 small packet | P2 parcel | P3 freight",
         "why": "The clerk's rules are the `CASE` branches, checked top to bottom; the first one that's true sets `postage_band`, and `ELSE` catches the rest."
       },
       {
         "title": "A shortlist, then a choice",
         "scenario": "Planning dinner, you first **write a shortlist** called \"this week's recipes\", then **pick the quick ones** from that shortlist.",
-        "code": "CREATE TABLE recipes (name VARCHAR, minutes INT, added DATE);\nINSERT INTO recipes VALUES ('Omelette', 10, DATE '2026-12-14'),\n  ('Stew', 120, DATE '2026-12-13'), ('Stir-fry', 15, DATE '2026-11-02');\nWITH this_week AS (                       -- step 1: the named shortlist\n    SELECT * FROM recipes WHERE added >= DATE '2026-12-10'\n)\nSELECT name                               -- step 2: choose from it\nFROM this_week\nWHERE minutes <= 20;\n-- → Omelette",
+        "code": "CREATE TABLE recipes (name VARCHAR, minutes INT, added DATE);\nINSERT INTO recipes VALUES ('Omelette', 10, DATE '2026-12-14'),\n  ('Stew', 120, DATE '2026-12-13'), ('Stir-fry', 15, DATE '2026-11-02');\nWITH this_week AS (                       -- step 1: the named shortlist\n    SELECT * FROM recipes WHERE added >= DATE '2026-12-10'\n)\nSELECT name                               -- step 2: choose from it\nFROM this_week\nWHERE minutes <= 20;   -- pick the quick ones\n-- → Omelette",
         "why": "The named shortlist is the CTE `this_week`; the final `SELECT` picks from it, so the query reads top to bottom in two steps."
       }
     ],
@@ -1244,13 +1244,13 @@
       {
         "title": "A one-week December sale",
         "scenario": "A shop's sale runs **1 to 7 December**. Checking receipts \"between the 1st and the 7th\" **at midnight** leaves out everything bought **during the day on the 7th**.",
-        "code": "CREATE TABLE receipts (receipt_id INT, paid_at TIMESTAMP);\nINSERT INTO receipts VALUES (1, TIMESTAMP '2026-12-01 09:00'),\n  (2, TIMESTAMP '2026-12-07 00:00'), (3, TIMESTAMP '2026-12-07 15:30');\nSELECT COUNT(*) AS sales FROM receipts\nWHERE paid_at BETWEEN '2026-12-01' AND '2026-12-07';   -- stops at 7 Dec, 00:00\n-- → 2   (the 3:30 pm sale on the 7th is missing)\nSELECT COUNT(*) AS sales FROM receipts\nWHERE paid_at >= '2026-12-01' AND paid_at < '2026-12-08';\n-- → 3",
+        "code": "CREATE TABLE receipts (receipt_id INT, paid_at TIMESTAMP);\nINSERT INTO receipts VALUES (1, TIMESTAMP '2026-12-01 09:00'),\n  (2, TIMESTAMP '2026-12-07 00:00'), (3, TIMESTAMP '2026-12-07 15:30');\nSELECT COUNT(*) AS sales FROM receipts\nWHERE paid_at BETWEEN '2026-12-01' AND '2026-12-07';   -- stops at 7 Dec, 00:00\n-- → 2   (the 3:30 pm sale on the 7th is missing)\nSELECT COUNT(*) AS sales FROM receipts\nWHERE paid_at >= '2026-12-01' AND paid_at < '2026-12-08';   -- everything bought during the day on the 7th too\n-- → 3",
         "why": "`BETWEEN ... '2026-12-07'` means up to 00:00 on the 7th, so the 3:30 pm sale is missed. `< '2026-12-08'` covers the whole last day."
       },
       {
         "title": "Calling kids up for prizes",
         "scenario": "If a teacher calls kids up **without saying an order**, they come up however they happen to be sitting, maybe differently tomorrow. \"**By score, then by name**\" gives the same order every time.",
-        "code": "CREATE TABLE quiz (kid VARCHAR, score INT);\nINSERT INTO quiz VALUES ('Dev', 8), ('Ana', 9), ('Ben', 8), ('Cleo', 7);\n-- SELECT kid FROM quiz;    any order the engine likes; can change between runs\nSELECT kid, score\nFROM quiz\nORDER BY score DESC, kid;   -- score first, then the name breaks the tie\n-- → Ana 9 | Ben 8 | Dev 8 | Cleo 7",
+        "code": "CREATE TABLE quiz (kid VARCHAR, score INT);\nINSERT INTO quiz VALUES ('Dev', 8), ('Ana', 9), ('Ben', 8), ('Cleo', 7);\n-- SELECT kid FROM quiz;    any order the engine likes; can change between runs (however the kids happen to be sitting)\nSELECT kid, score\nFROM quiz\nORDER BY score DESC, kid;   -- score first, then the name breaks the tie\n-- → Ana 9 | Ben 8 | Dev 8 | Cleo 7",
         "why": "No `ORDER BY` means any order the engine likes. `ORDER BY score DESC, kid` is the teacher's rule, with the name breaking ties."
       }
     ],

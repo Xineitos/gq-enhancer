@@ -105,7 +105,7 @@
       {
         "title": "Flatmates sharing a box set",
         "scenario": "Two flatmates watch **the same box set**, each **at their own episode**. Watching an episode doesn't delete it, so the slower one never misses anything.",
-        "code": "box_set = [\"o1\", \"o2\", \"o3\", \"o4\", \"o5\"]  # the orders topic: kept, not deleted\n\n# Each flatmate's own episode = each consumer group's offset\nwatched_up_to = {\"payments\": 5, \"analytics\": 2}\n\nfor viewer, pos in watched_up_to.items():\n    print(viewer, \"still to read:\", box_set[pos:])\n# payments still to read: []\n# analytics still to read: ['o3', 'o4', 'o5']",
+        "code": "box_set = [\"o1\", \"o2\", \"o3\", \"o4\", \"o5\"]  # the orders topic: kept, not deleted\n\n# Each flatmate's own episode = each consumer group's offset\nwatched_up_to = {\"payments\": 5, \"analytics\": 2}  # two flatmates watching the same box set\n\nfor viewer, pos in watched_up_to.items():\n    print(viewer, \"still to read:\", box_set[pos:])  # the slower one never misses anything\n# payments still to read: []\n# analytics still to read: ['o3', 'o4', 'o5']",
         "why": "The `orders` topic is the box set and each group's offset is the episode they're on: real-time payments and the hourly analytics job read the same events without affecting each other."
       },
       {
@@ -248,7 +248,7 @@
       {
         "title": "Tills and cashiers",
         "scenario": "A shop has **3 tills** and each till needs **exactly one cashier**. A **fourth cashier** has no till and waits until one frees up.",
-        "code": "tills = [0, 1, 2]  # the orders topic's 3 partitions\n\ndef assign(cashiers):  # consumers in the fulfilment group\n    rota = {c: [] for c in cashiers}\n    for i, till in enumerate(tills):\n        rota[cashiers[i % len(cashiers)]].append(till)  # one cashier per till\n    return rota\n\nprint(assign([\"A\", \"B\"]))\n# {'A': [0, 2], 'B': [1]}\nprint(assign([\"A\", \"B\", \"C\", \"D\"]))  # D has no till\n# {'A': [0], 'B': [1], 'C': [2], 'D': []}",
+        "code": "tills = [0, 1, 2]  # the orders topic's 3 partitions - each needs exactly one cashier\n\ndef assign(cashiers):  # consumers in the fulfilment group\n    rota = {c: [] for c in cashiers}\n    for i, till in enumerate(tills):\n        rota[cashiers[i % len(cashiers)]].append(till)  # one cashier per till\n    return rota\n\nprint(assign([\"A\", \"B\"]))\n# {'A': [0, 2], 'B': [1]}\nprint(assign([\"A\", \"B\", \"C\", \"D\"]))  # D has no till - the fourth cashier waits until a till frees up\n# {'A': [0], 'B': [1], 'C': [2], 'D': []}",
         "why": "Partitions are tills and consumers are cashiers: each partition goes to one consumer in a group, so with 3 partitions, a fourth consumer sits idle as a standby."
       },
       {

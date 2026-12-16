@@ -675,13 +675,13 @@
       {
         "title": "The PIN fingerprint",
         "scenario": "The bank never writes down your PIN. It keeps a **scrambled fingerprint** of it. At the till it **scrambles what you type** and **compares the fingerprints**.",
-        "code": "PasswordEncoder bank = new BCryptPasswordEncoder();\n\nString fingerprint = bank.encode(\"4821\");      // stored: \"$2a$10$...\" (60 chars)\n\nSystem.out.println(bank.matches(\"4821\", fingerprint));   // true: same PIN\nSystem.out.println(bank.matches(\"4812\", fingerprint));   // false\n// Scrambling the same PIN again gives a different fingerprint (a new salt)\nSystem.out.println(bank.encode(\"4821\").equals(fingerprint));   // false",
+        "code": "PasswordEncoder bank = new BCryptPasswordEncoder();\n\nString fingerprint = bank.encode(\"4821\");      // stored: \"$2a$10$...\" (60 chars); the bank keeps a scrambled fingerprint, never writes down your PIN\n\nSystem.out.println(bank.matches(\"4821\", fingerprint));   // true: same PIN; at the till it scrambles what you type and compares the fingerprints\nSystem.out.println(bank.matches(\"4812\", fingerprint));   // false\n// Scrambling the same PIN again gives a different fingerprint (a new salt)\nSystem.out.println(bank.encode(\"4821\").equals(fingerprint));   // false",
         "why": "The fingerprint is the BCrypt hash; `matches` is the comparison at the till. The hash can't be turned back into the PIN, and its random salt makes every hash different."
       },
       {
         "title": "The member register",
         "scenario": "The club doorman looks you up in the **member register**: your name, your **scrambled password**, and your **membership level**.",
-        "code": "@Service\nclass MemberRegister implements UserDetailsService {\n    private final MemberRepository members;\n    MemberRegister(MemberRepository members) { this.members = members; }\n\n    @Override\n    public UserDetails loadUserByUsername(String name) {\n        Member m = members.findByName(name)                 // look up the register\n            .orElseThrow(() -> new UsernameNotFoundException(name));\n        return User.withUsername(m.getName())\n                   .password(m.getPasswordHash())            // the stored BCrypt hash\n                   .roles(m.getLevel())                      // \"GOLD\" → ROLE_GOLD\n                   .build();\n    }\n}",
+        "code": "@Service\nclass MemberRegister implements UserDetailsService {\n    private final MemberRepository members;\n    MemberRegister(MemberRepository members) { this.members = members; }\n\n    @Override\n    public UserDetails loadUserByUsername(String name) {\n        Member m = members.findByName(name)                 // look up the register; the club doorman looks you up\n            .orElseThrow(() -> new UsernameNotFoundException(name));\n        return User.withUsername(m.getName())\n                   .password(m.getPasswordHash())            // the stored BCrypt hash\n                   .roles(m.getLevel())                      // \"GOLD\" → ROLE_GOLD\n                   .build();\n    }\n}",
         "why": "The register is the `UserDetailsService`. Spring calls it with the login name, then checks the typed password against the returned hash with the `PasswordEncoder`."
       },
       {
@@ -1019,7 +1019,7 @@
       {
         "title": "Only your own locker",
         "scenario": "At the gym you may open **only the locker with your name on it**. Asking for someone else's locker gets you **turned away**.",
-        "code": "@Service\nclass LockerService {\n    // You may only open the locker with your own name on it\n    @PreAuthorize(\"#owner == authentication.name\")\n    public List<String> open(String owner) {\n        return lockers.contentsOf(owner);\n    }\n}\n// Logged in as \"ana\":\nlockerService.open(\"ana\");   // [gym bag, towel]\nlockerService.open(\"ben\");   // AccessDeniedException",
+        "code": "@Service\nclass LockerService {\n    // You may only open the locker with your own name on it\n    @PreAuthorize(\"#owner == authentication.name\")\n    public List<String> open(String owner) {\n        return lockers.contentsOf(owner);\n    }\n}\n// Logged in as \"ana\":\nlockerService.open(\"ana\");   // [gym bag, towel]\nlockerService.open(\"ben\");   // AccessDeniedException; someone else's locker: turned away",
         "why": "The name on the locker is the `owner` argument (`#owner`), compared with the logged-in user's name. The rule uses the method's own arguments."
       },
       {
@@ -1146,7 +1146,7 @@
       {
         "title": "Calling \"Dr Dr Lee\"",
         "scenario": "The receptionist always puts **\"Dr\"** before the name. You write \"**Dr Lee**\" on the form anyway, so she calls out \"**Dr Dr Lee**\", and the clinic stops you at the form.",
-        "code": ".requestMatchers(\"/admin/**\").hasRole(\"ROLE_ADMIN\")\n// Startup fails:\n// ROLE_ADMIN should not start with ROLE_ since ROLE_ is automatically prepended...\n\n.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")              // she adds the \"Dr\"\n.requestMatchers(\"/admin/**\").hasAuthority(\"ROLE_ADMIN\")    // or write it out in full",
+        "code": ".requestMatchers(\"/admin/**\").hasRole(\"ROLE_ADMIN\")\n// Startup fails: the clinic stops you at the form\n// ROLE_ADMIN should not start with ROLE_ since ROLE_ is automatically prepended...\n\n.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")              // she adds the \"Dr\"\n.requestMatchers(\"/admin/**\").hasAuthority(\"ROLE_ADMIN\")    // or write it out in full",
         "why": "The automatic \"Dr\" is the `ROLE_` prefix `hasRole` adds. Passing `ROLE_ADMIN` would double it, so Spring rejects it at startup; use `hasRole(\"ADMIN\")` or `hasAuthority(\"ROLE_ADMIN\")`."
       },
       {

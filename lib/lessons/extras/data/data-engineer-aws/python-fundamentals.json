@@ -1197,7 +1197,7 @@
       {
         "title": "Sorting the post",
         "scenario": "A sorting office gets a letter with a **smudged house number**. Instead of shutting the whole office, the sorter puts it in the **return-to-sender tray** and keeps delivering the rest.",
-        "code": "letters = [\"12\", \"7\", \"smudged\", \"30\"]\ndelivered, return_tray = [], []\nfor house in letters:\n    try:\n        delivered.append(int(house))   # readable house number\n    except ValueError:\n        return_tray.append(house)      # unreadable: set it aside\nprint(delivered)     # [12, 7, 30]\nprint(return_tray)   # ['smudged']",
+        "code": "letters = [\"12\", \"7\", \"smudged\", \"30\"]\ndelivered, return_tray = [], []\nfor house in letters:\n    try:\n        delivered.append(int(house))   # readable house number\n    except ValueError:\n        return_tray.append(house)      # unreadable: set it aside in the return-to-sender tray, keep delivering the rest\nprint(delivered)     # [12, 7, 30]\nprint(return_tray)   # ['smudged']",
         "why": "Each letter is a record. `int()` fails with `ValueError` on the smudged one, and `except` puts it in the tray so the other letters still get delivered."
       },
       {
@@ -1209,7 +1209,7 @@
       {
         "title": "The damaged-parcel form",
         "scenario": "A warehouse has its own **\"damaged parcel\" form**, separate from general accident reports, so when a **crushed box** arrives everyone knows exactly what went wrong and the good parcels still get shelved.",
-        "code": "class DamagedParcel(Exception):        # the warehouse's own form\n    pass\n\ndef check_in(parcel):\n    if parcel[\"crushed\"]:\n        raise DamagedParcel(f\"{parcel['id']} is crushed\")\n    return parcel[\"id\"]\n\nfor parcel in [{\"id\": \"P1\", \"crushed\": False}, {\"id\": \"P2\", \"crushed\": True}]:\n    try:\n        print(\"shelved\", check_in(parcel))\n    except DamagedParcel as form:\n        print(\"damaged-parcel form:\", form)\n# shelved P1\n# damaged-parcel form: P2 is crushed",
+        "code": "class DamagedParcel(Exception):        # the warehouse's own form\n    pass\n\ndef check_in(parcel):\n    if parcel[\"crushed\"]:   # a crushed box arrives\n        raise DamagedParcel(f\"{parcel['id']} is crushed\")\n    return parcel[\"id\"]\n\nfor parcel in [{\"id\": \"P1\", \"crushed\": False}, {\"id\": \"P2\", \"crushed\": True}]:\n    try:\n        print(\"shelved\", check_in(parcel))\n    except DamagedParcel as form:\n        print(\"damaged-parcel form:\", form)\n# shelved P1\n# damaged-parcel form: P2 is crushed",
         "why": "`DamagedParcel` is the warehouse's own form. Catching it by name handles crushed boxes, while a real bug like a `KeyError` would still show up."
       }
     ],
@@ -1521,19 +1521,19 @@
       {
         "title": "Borrowing a library book",
         "scenario": "You borrow a library book. Even if you **spill coffee** on it halfway through, the library makes sure the book **gets returned**.",
-        "code": "import io\nbook = io.StringIO(\"Chapter 1\\nChapter 2\\n\")   # stands in for open(\"book.txt\")\ntry:\n    with book:                                  # borrow the book\n        print(book.readline().strip())          # Chapter 1\n        raise ValueError(\"coffee spilled\")\nexcept ValueError as accident:\n    print(\"accident:\", accident)                # accident: coffee spilled\nprint(\"returned?\", book.closed)                 # returned? True",
+        "code": "import io\nbook = io.StringIO(\"Chapter 1\\nChapter 2\\n\")   # stands in for open(\"book.txt\")\ntry:\n    with book:                                  # borrow the book\n        print(book.readline().strip())          # Chapter 1\n        raise ValueError(\"coffee spilled\")   # spill coffee halfway through\nexcept ValueError as accident:\n    print(\"accident:\", accident)                # accident: coffee spilled\nprint(\"returned?\", book.closed)                 # returned? True",
         "why": "The `with` block is the loan: it returns (closes) the book when the block ends, even though the spilled coffee raised an error inside it."
       },
       {
         "title": "A guest called \"Smith, John\"",
         "scenario": "The party guest list has a guest written as **\"Smith, John\"**. If the host **splits at every comma**, she invites two people, \"Smith\" and \"John\", and the table number lands in the wrong column.",
-        "code": "import csv, io\nguest_list = io.StringIO('name,table\\n\"Smith, John\",4\\nAna,2\\n')   # like open(\"guests.csv\")\nsecond_line = guest_list.getvalue().splitlines()[1]\nprint(second_line.split(\",\"))   # ['\"Smith', ' John\"', '4'] -> two \"guests\"\nfor guest in csv.DictReader(guest_list):\n    print(guest[\"name\"], \"-> table\", guest[\"table\"])\n# Smith, John -> table 4\n# Ana -> table 2",
+        "code": "import csv, io\nguest_list = io.StringIO('name,table\\n\"Smith, John\",4\\nAna,2\\n')   # like open(\"guests.csv\")\nsecond_line = guest_list.getvalue().splitlines()[1]\nprint(second_line.split(\",\"))   # ['\"Smith', ' John\"', '4'] -> two \"guests\" (the host splits at every comma)\nfor guest in csv.DictReader(guest_list):\n    print(guest[\"name\"], \"-> table\", guest[\"table\"])\n# Smith, John -> table 4\n# Ana -> table 2",
         "why": "Splitting at every comma is `split(\",\")`, which breaks the quoted name. The `csv` module understands the quotes and keeps one guest per row."
       },
       {
         "title": "Reading a long till roll",
         "scenario": "At closing time the cashier runs a finger down the **till roll one line at a time**, counting **refunds**. She doesn't photocopy the whole roll first.",
-        "code": "import io\ntill_roll = io.StringIO(\"coffee 3.00\\nREFUND cake 2.50\\nbagel 1.80\\nREFUND tea 2.00\\n\")\nrefunds = 0\nfor line in till_roll:            # one line at a time, like a real file\n    if line.startswith(\"REFUND\"):\n        refunds += 1\nprint(refunds, \"refunds\")         # 2 refunds",
+        "code": "import io\ntill_roll = io.StringIO(\"coffee 3.00\\nREFUND cake 2.50\\nbagel 1.80\\nREFUND tea 2.00\\n\")\nrefunds = 0\nfor line in till_roll:            # one line at a time, like a real file: the cashier's finger\n    if line.startswith(\"REFUND\"):\n        refunds += 1\nprint(refunds, \"refunds\")         # 2 refunds",
         "why": "Looping over the file object is the finger moving line by line: only one line is held at a time, however long the roll is."
       }
     ],
@@ -1776,7 +1776,7 @@
       {
         "title": "The ice-cream van",
         "scenario": "Every **van** can arrive and park. An **ice-cream van** is still a van, but before parking it **plays its tune**, then parks like any other van.",
-        "code": "class Van:\n    def __init__(self, plate):\n        self.plate = plate\n    def arrive(self):\n        return f\"{self.plate} parks\"\n\nclass IceCreamVan(Van):                    # a van, plus extras\n    def arrive(self):\n        return \"(tune) \" + super().arrive()   # tune, then parks like any van\n\nprint(Van(\"VAN-1\").arrive())               # VAN-1 parks\nprint(IceCreamVan(\"ICE-9\").arrive())       # (tune) ICE-9 parks",
+        "code": "class Van:\n    def __init__(self, plate):\n        self.plate = plate\n    def arrive(self):\n        return f\"{self.plate} parks\"\n\nclass IceCreamVan(Van):                    # a van, plus extras\n    def arrive(self):\n        return \"(tune) \" + super().arrive()   # tune, then parks like any van; plays its tune before parking\n\nprint(Van(\"VAN-1\").arrive())               # VAN-1 parks\nprint(IceCreamVan(\"ICE-9\").arrive())       # (tune) ICE-9 parks",
         "why": "`IceCreamVan` inherits from `Van`. Its `arrive` adds the tune, then `super().arrive()` does the normal van parking."
       },
       {

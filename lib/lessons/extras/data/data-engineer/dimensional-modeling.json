@@ -211,13 +211,13 @@
       {
         "title": "A till receipt",
         "scenario": "A supermarket receipt can list **every item** you bought, or just the **total**. Once it's printed with only the total, nobody can ever tell whether you bought bread.",
-        "code": "# Itemised receipt: one row per item = the grain\nreceipt_lines = [(\"bread\", 1.20), (\"milk\", 0.90), (\"bread\", 1.20)]\n# Total-only receipt: one row per shop visit\nreceipt_total = [(\"visit-1\", 3.30)]\n\n# \"How much bread did we sell?\" needs the item lines\nprint(sum(p for item, p in receipt_lines if item == \"bread\"))  # 2.4\n\n# The item lines still add up to the total...\nprint(round(sum(p for _, p in receipt_lines), 2))  # 3.3\n# ...but the total-only receipt can never be split back into items",
+        "code": "# Itemised receipt: one row per item = the grain\nreceipt_lines = [(\"bread\", 1.20), (\"milk\", 0.90), (\"bread\", 1.20)]  # every item you bought\n# Total-only receipt: one row per shop visit\nreceipt_total = [(\"visit-1\", 3.30)]  # printed with just the total\n\n# \"How much bread did we sell?\" needs the item lines\nprint(sum(p for item, p in receipt_lines if item == \"bread\"))  # 2.4\n\n# The item lines still add up to the total...\nprint(round(sum(p for _, p in receipt_lines), 2))  # 3.3\n# ...but the total-only receipt can never be split back into items: nobody can ever tell",
         "why": "Each receipt line is one fact row, so the grain is \"one row per item\". That grain answers the bread question and still adds up; the total-only grain can't."
       },
       {
         "title": "Item codes and the catalogue",
         "scenario": "A receipt shows **item codes** and prices. The shop's **catalogue** says what each code is and which aisle it lives in. To total the dairy sales, you look up each code, then add up the prices.",
-        "code": "-- receipt_lines = the fact: item code + price paid\n-- catalogue     = the dimension: what each code means\nSELECT c.aisle, SUM(r.price_paid) AS sales\nFROM receipt_lines r\nJOIN catalogue c ON c.item_code = r.item_code   -- look up each code\nWHERE c.aisle = 'Dairy'\nGROUP BY c.aisle;\n-- → Dairy  412.80",
+        "code": "-- receipt_lines = the fact: item code + price paid\n-- catalogue     = the dimension: what each code means\nSELECT c.aisle, SUM(r.price_paid) AS sales   -- then add up the prices\nFROM receipt_lines r\nJOIN catalogue c ON c.item_code = r.item_code   -- look up each code\nWHERE c.aisle = 'Dairy'\nGROUP BY c.aisle;\n-- → Dairy  412.80",
         "why": "`receipt_lines` holds the numbers (the fact); `catalogue` holds the descriptions (the dimension). Every \"total by X\" question is this same look-up-then-add pattern."
       },
       {
@@ -424,7 +424,7 @@
       {
         "title": "Two test scores",
         "scenario": "You score **1 out of 10** on a quiz and **90 out of 100** on the final. Averaging 10% and 90% says 50%, but you really got **91 out of 110**.",
-        "code": "# Your two tests: (marks scored, marks possible)\ntests = {\"Quiz\": (1, 10), \"Final\": (90, 100)}\n\n# Averaging the two percentages\navg = sum(s / p for s, p in tests.values()) / len(tests)\nprint(f\"average of percentages: {avg:.0%}\")  # average of percentages: 50%\n\n# Add up the marks first, then divide\nscored = sum(s for s, p in tests.values())\npossible = sum(p for s, p in tests.values())\nprint(f\"real score: {scored}/{possible} = {scored / possible:.0%}\")\n# real score: 91/110 = 83%",
+        "code": "# Your two tests: (marks scored, marks possible)\ntests = {\"Quiz\": (1, 10), \"Final\": (90, 100)}\n\n# Averaging the two percentages\navg = sum(s / p for s, p in tests.values()) / len(tests)\nprint(f\"average of percentages: {avg:.0%}\")  # average of percentages: 50%\n\n# Add up the marks first, then divide\nscored = sum(s for s, p in tests.values())\npossible = sum(p for s, p in tests.values())\nprint(f\"real score: {scored}/{possible} = {scored / possible:.0%}\")  # what you really got\n# real score: 91/110 = 83%",
         "why": "A percentage is non-additive. Keeping the marks scored and marks possible (numerator and denominator) lets any total recompute the real ratio: 91/110."
       },
       {
@@ -709,7 +709,7 @@
       {
         "title": "Stamps in a passport",
         "scenario": "When you move abroad, your passport gets a **new stamp**. The **old stamps stay**, so they still prove where you lived back then.",
-        "code": "-- Ana moves from Spain to France on 1 July: close the old stamp...\nUPDATE dim_traveller\nSET valid_to = '2026-06-30', is_current = 0\nWHERE traveller_id = 'T08' AND is_current = 1;\n\n-- ...and add a new stamp: a new row with its own surrogate key\nINSERT INTO dim_traveller\n  (traveller_key, traveller_id, name, country, valid_from, valid_to, is_current)\nVALUES (2045, 'T08', 'Ana', 'France', '2026-07-01', '9999-12-31', 1);\n-- trips before July keep the old key (Spain); new trips get 2045 (France)",
+        "code": "-- Ana moves from Spain to France on 1 July: close the old stamp..., like moving abroad\nUPDATE dim_traveller\nSET valid_to = '2026-06-30', is_current = 0\nWHERE traveller_id = 'T08' AND is_current = 1;   -- the old stamp stays in the passport\n\n-- ...and add a new stamp: a new row with its own surrogate key\nINSERT INTO dim_traveller\n  (traveller_key, traveller_id, name, country, valid_from, valid_to, is_current)\nVALUES (2045, 'T08', 'Ana', 'France', '2026-07-01', '9999-12-31', 1);\n-- trips before July keep the old key (Spain); new trips get 2045 (France)",
         "why": "Each stamp is a Type 2 row with its own key and dates. Old facts keep pointing at the old key, so they still report under Spain."
       },
       {

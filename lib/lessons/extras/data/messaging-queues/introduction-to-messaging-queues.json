@@ -463,7 +463,7 @@
       {
         "title": "Opening more tills",
         "scenario": "The supermarket queue gets long, so the manager **opens more tills**. The shoppers don't change; there are just **more cashiers** taking the next person in line.",
-        "code": "shoppers_waiting = 12_000    # orders in the queue at 9am, Black Friday\nper_till_per_minute = 100    # one consumer's speed\n\n# Open more tills (start more consumers on the same queue)\nfor tills in [1, 2, 4, 8]:\n    minutes = shoppers_waiting / (tills * per_till_per_minute)\n    print(tills, \"consumers ->\", minutes, \"minutes\")\n# 1 consumers -> 120.0 minutes\n# 2 consumers -> 60.0 minutes\n# 4 consumers -> 30.0 minutes\n# 8 consumers -> 15.0 minutes",
+        "code": "shoppers_waiting = 12_000    # orders in the queue at 9am, Black Friday\nper_till_per_minute = 100    # one consumer's speed\n\n# Open more tills (start more consumers on the same queue)\nfor tills in [1, 2, 4, 8]:  # the supermarket queue gets long, so the manager opens more tills\n    minutes = shoppers_waiting / (tills * per_till_per_minute)  # more cashiers, each taking the next person in line\n    print(tills, \"consumers ->\", minutes, \"minutes\")\n# 1 consumers -> 120.0 minutes\n# 2 consumers -> 60.0 minutes\n# 4 consumers -> 30.0 minutes\n# 8 consumers -> 15.0 minutes",
         "why": "Each consumer is a till on the same queue: eight of them clear 12,000 orders in 15 minutes instead of 120, with no change to the producer."
       },
       {
@@ -580,7 +580,7 @@
       {
         "title": "Leaving a photo for framing",
         "scenario": "A framing shop doesn't make you **stand at the counter** while they frame your photo. They **take the order**, give you a **ticket**, and call you when it's ready.",
-        "code": "import uuid\nfrom queue import Queue\n\nworkshop = Queue()  # the back room where the slow work happens\n\ndef leave_for_framing(user, year):\n    ticket = str(uuid.uuid4())[:8]  # your ticket number\n    workshop.put({\"job\": ticket, \"user\": user, \"year\": year})\n    return \"We'll email your statement when it's ready.\"  # instant\n\n# A four-minute PDF export of last year's transactions\nprint(leave_for_framing(\"ana\", 2025))  # We'll email your statement when it's ready.\nprint(\"jobs waiting:\", workshop.qsize())  # jobs waiting: 1",
+        "code": "import uuid\nfrom queue import Queue\n\nworkshop = Queue()  # the back room where the slow work happens\n\ndef leave_for_framing(user, year):  # you don't stand at the counter while they frame your photo\n    ticket = str(uuid.uuid4())[:8]  # your ticket number\n    workshop.put({\"job\": ticket, \"user\": user, \"year\": year})\n    return \"We'll email your statement when it's ready.\"  # instant - they take the order and call you when it's done\n\n# A four-minute PDF export of last year's transactions\nprint(leave_for_framing(\"ana\", 2025))  # We'll email your statement when it's ready.\nprint(\"jobs waiting:\", workshop.qsize())  # jobs waiting: 1",
         "why": "The export request is the photo left at the counter: it goes on the queue (the workshop) and the customer gets an instant reply instead of four minutes of waiting."
       },
       {
@@ -940,7 +940,7 @@
       {
         "title": "Knocking three times",
         "scenario": "A postman **tries a door up to three times**. If the person was **just out**, a later try works. If the **address doesn't exist**, the parcel goes to the **returns shelf**.",
-        "code": "MAX_KNOCKS = 3\n# How many knocks fail before someone answers (order-3: no such address)\nnobody_home = {\"order-1\": 1, \"order-2\": 0, \"order-3\": 99}\ndelivered, returns_shelf = [], []  # returns shelf = dead-letter queue\n\nfor parcel, fails in nobody_home.items():\n    for knock in range(1, MAX_KNOCKS + 1):\n        if knock > fails:  # someone answered: retry worked\n            delivered.append(parcel); break\n    else:\n        returns_shelf.append(parcel)  # three knocks, give up\nprint(\"processed:\", delivered)        # processed: ['order-1', 'order-2']\nprint(\"dead-letter:\", returns_shelf)  # dead-letter: ['order-3']",
+        "code": "MAX_KNOCKS = 3\n# How many knocks fail before someone answers (order-3: no such address)\nnobody_home = {\"order-1\": 1, \"order-2\": 0, \"order-3\": 99}\ndelivered, returns_shelf = [], []  # returns shelf = dead-letter queue\n\nfor parcel, fails in nobody_home.items():\n    for knock in range(1, MAX_KNOCKS + 1):  # the postman tries the door up to three times\n        if knock > fails:  # someone answered: retry worked - the person was just out, so a later try works\n            delivered.append(parcel); break\n    else:\n        returns_shelf.append(parcel)  # three knocks, give up\nprint(\"processed:\", delivered)        # processed: ['order-1', 'order-2']\nprint(\"dead-letter:\", returns_shelf)  # dead-letter: ['order-3']",
         "why": "Each knock is a retry: order-1's stock-database timeout clears on the second try, while corrupt order-3 goes to the dead-letter queue instead of blocking the rest."
       },
       {

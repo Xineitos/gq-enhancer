@@ -132,7 +132,7 @@
       {
         "title": "Half-stocked shelves",
         "scenario": "A shop restocks its shelves overnight. If the delivery **stops halfway**, morning customers see **half-stocked shelves**. A careful shop stays shut until the restock is **complete**.",
-        "code": "folder = []   # the shelves: files in a lake folder\nlog = []      # the \"open for business\" list: Delta's transaction log\n\ndef restock(files, fail_after=None):\n    written = []\n    for i, f in enumerate(files):\n        if i == fail_after:\n            return \"delivery stopped halfway\"\n        folder.append(f); written.append(f)\n    log.append(written)        # only now does the restock count\n    return \"restocked\"\n\nprint(restock([\"p1\", \"p2\", \"p3\"], fail_after=2))      # delivery stopped halfway\nprint(\"plain lake reader:\", folder)                    # plain lake reader: ['p1', 'p2']\nprint(\"lakehouse reader:\", [f for v in log for f in v])  # lakehouse reader: []",
+        "code": "folder = []   # the shelves: files in a lake folder\nlog = []      # the \"open for business\" list: Delta's transaction log\n\ndef restock(files, fail_after=None):   # the overnight restock\n    written = []\n    for i, f in enumerate(files):\n        if i == fail_after:\n            return \"delivery stopped halfway\"\n        folder.append(f); written.append(f)\n    log.append(written)        # only now does the restock count: the shop opens once it's complete\n    return \"restocked\"\n\nprint(restock([\"p1\", \"p2\", \"p3\"], fail_after=2))      # delivery stopped halfway\nprint(\"plain lake reader:\", folder)                    # plain lake reader: ['p1', 'p2']\nprint(\"lakehouse reader:\", [f for v in log for f in v])  # lakehouse reader: []",
         "why": "The plain lake shows readers whatever files exist, so a failed job leaves half a load. The transaction log is the \"open\" sign: readers only see complete commits."
       },
       {
@@ -650,7 +650,7 @@
       {
         "title": "A document's version history",
         "scenario": "An online document keeps its **version history**. If someone breaks it this morning, you can see what it said **yesterday** and **restore** that version.",
-        "code": "-- The version history list\nDESCRIBE HISTORY silver.orders;\n-- → v13 UPDATE 09:12 (the bad change) | v12 MERGE 02:00 | ...\n\n-- What did it say before the bad change?\nSELECT COUNT(*) FROM silver.orders VERSION AS OF 12;\n\n-- \"Restore this version\"\nRESTORE TABLE silver.orders TO VERSION AS OF 12;",
+        "code": "-- The version history list, like an online document's\nDESCRIBE HISTORY silver.orders;\n-- → v13 UPDATE 09:12 (the bad change) | v12 MERGE 02:00 | ...\n\n-- What did it say before the bad change?: what it said yesterday\nSELECT COUNT(*) FROM silver.orders VERSION AS OF 12;\n\n-- \"Restore this version\"\nRESTORE TABLE silver.orders TO VERSION AS OF 12;",
         "why": "Delta's transaction log is the version history. Time travel reads an older version, and `RESTORE` rolls the table back after a bad `UPDATE`."
       }
     ],
@@ -877,7 +877,7 @@
       {
         "title": "A shoebox of loose receipts",
         "scenario": "A shoebox of **thousands of loose receipts** takes ages to go through, because you pick each one up. **Stapled into monthly bundles**, the same paper is quick to read.",
-        "code": "# Reading time = opening each file + reading its data (illustrative numbers)\nOPEN_MS, MB_PER_MS = 20, 0.5          # picking up a receipt costs 20 ms\ndef read_time_s(files, total_mb):\n    return (files * OPEN_MS + total_mb / MB_PER_MS) / 1000\n\n# 10 GB as 50,000 loose files of 0.2 MB\nprint(f\"loose: {read_time_s(50_000, 10_000):.0f} s\")    # loose: 1020 s\n# OPTIMIZE staples them into 40 files of 250 MB\nprint(f\"bundled: {read_time_s(40, 10_000):.0f} s\")      # bundled: 21 s",
+        "code": "# Reading time = opening each file + reading its data (illustrative numbers)\nOPEN_MS, MB_PER_MS = 20, 0.5          # picking up a receipt costs 20 ms\ndef read_time_s(files, total_mb):\n    return (files * OPEN_MS + total_mb / MB_PER_MS) / 1000\n\n# 10 GB as 50,000 loose files of 0.2 MB\nprint(f\"loose: {read_time_s(50_000, 10_000):.0f} s\")    # loose: 1020 s (thousands of loose receipts in a shoebox)\n# OPTIMIZE staples them into 40 files of 250 MB: stapled into monthly bundles\nprint(f\"bundled: {read_time_s(40, 10_000):.0f} s\")      # bundled: 21 s",
         "why": "Small files are the loose receipts: the time goes on opening, not reading. `OPTIMIZE` compacts them into bundles of hundreds of megabytes."
       }
     ],

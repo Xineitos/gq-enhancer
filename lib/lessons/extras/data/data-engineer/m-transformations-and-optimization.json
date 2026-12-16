@@ -401,7 +401,7 @@
       {
         "title": "Ordering from the kitchen",
         "scenario": "In a restaurant you **ask the kitchen** for one cheese sandwich, and only the sandwich comes out. Nobody **carries the whole fridge** to your table so you can make it yourself.",
-        "code": "// Your M steps: the order you give\nFiltered = Table.SelectRows(Orders, each [Country] = \"PT\"),\nKept     = Table.SelectColumns(Filtered, {\"OrderID\", \"Amount\"})\n\n// What folding sends to the kitchen (View Native Query):\n// select [OrderID], [Amount] from [dbo].[Orders] where [Country] = 'PT'\n// → 40,000 rows come back instead of 200 million",
+        "code": "// Your M steps: the order you give\nFiltered = Table.SelectRows(Orders, each [Country] = \"PT\"),\nKept     = Table.SelectColumns(Filtered, {\"OrderID\", \"Amount\"})\n\n// What folding sends to the kitchen (View Native Query):: the sandwich, not the whole fridge\n// select [OrderID], [Amount] from [dbo].[Orders] where [Country] = 'PT'\n// → 40,000 rows come back instead of 200 million",
         "why": "The SQL source is the kitchen. Query folding turns both steps into one native query, so the database does the work and only the result is transferred."
       },
       {
@@ -545,7 +545,7 @@
       {
         "title": "Ask the butcher to cut it",
         "scenario": "Instead of buying a whole side of beef and carving it at home, you **ask the butcher** to cut it the way you want.",
-        "code": "-- At the butcher's: a view on the source does the awkward logic\nCREATE VIEW dbo.vw_OrdersNumbered AS\nSELECT OrderID, CustomerID, Amount,\n       ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS OrderNumber\nFROM dbo.Orders\nWHERE OrderDate >= '2026-01-01';\n-- Power Query just reads dbo.vw_OrdersNumbered: a simple source,\n-- with no folding-breaking step left in M",
+        "code": "-- At the butcher's: a view on the source does the awkward logic\nCREATE VIEW dbo.vw_OrdersNumbered AS\nSELECT OrderID, CustomerID, Amount,\n       ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS OrderNumber   -- the butcher does the carving\nFROM dbo.Orders\nWHERE OrderDate >= '2026-01-01';\n-- Power Query just reads dbo.vw_OrdersNumbered: a simple source,, cut the way you want\n-- with no folding-breaking step left in M",
         "why": "The SQL view is the butcher. Numbering each customer's orders would break folding in M; done at the source, Power Query only reads the result."
       }
     ],

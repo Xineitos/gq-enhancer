@@ -566,7 +566,7 @@
       {
         "title": "Gift message box",
         "scenario": "A delivery form gains a new **gift message** box. Couriers who **ignore the box** still deliver the parcel; the ones who read it can use it.",
-        "code": "import json\n\nold_form = json.loads('{\"orderId\": \"ORD5001\", \"amount\": 250.0}')\nnew_form = json.loads('{\"orderId\": \"ORD5002\", \"amount\": 90.0, \"couponCode\": \"SPRING10\"}')\n\nfor form in (old_form, new_form):\n    # Empty box? Carry on with \"none\"\n    coupon = form.get(\"couponCode\", \"none\")\n    print(form[\"orderId\"], form[\"amount\"], coupon)\n# ORD5001 250.0 none\n# ORD5002 90.0 SPRING10",
+        "code": "import json\n\nold_form = json.loads('{\"orderId\": \"ORD5001\", \"amount\": 250.0}')  # delivery form from before the gift message box\nnew_form = json.loads('{\"orderId\": \"ORD5002\", \"amount\": 90.0, \"couponCode\": \"SPRING10\"}')\n\nfor form in (old_form, new_form):\n    # Empty box? Carry on with \"none\"\n    coupon = form.get(\"couponCode\", \"none\")  # couriers who ignore the box still deliver the parcel\n    print(form[\"orderId\"], form[\"amount\"], coupon)\n# ORD5001 250.0 none\n# ORD5002 90.0 SPRING10",
         "why": "`couponCode` is the new box on the form. Reading it with a default keeps old messages working, and consumers that never look at it are unaffected."
       }
     ],
@@ -732,7 +732,7 @@
       {
         "title": "Relabelled delivery notes",
         "scenario": "A supplier relabels **Qty** as **Count** on every delivery note without telling the warehouse. The goods still arrive, but the warehouse system **can't read the note**.",
-        "code": "import json\n\nput_aside = []  # notes nobody can read (dead-letter queue)\nfor note in ['{\"orderId\": \"A1\", \"amount\": 20}',\n             '{\"orderId\": \"A2\", \"total\": 35}']:  # relabelled!\n    order = json.loads(note)\n    try:\n        print(\"charge\", order[\"amount\"])  # charge 20\n    except KeyError:\n        put_aside.append(order[\"orderId\"])\n\nprint(\"dead-lettered:\", put_aside)  # dead-lettered: ['A2']",
+        "code": "import json\n\nput_aside = []  # notes nobody can read (dead-letter queue)\nfor note in ['{\"orderId\": \"A1\", \"amount\": 20}',\n             '{\"orderId\": \"A2\", \"total\": 35}']:  # relabelled! the supplier changed Qty to Count without telling the warehouse\n    order = json.loads(note)\n    try:\n        print(\"charge\", order[\"amount\"])  # charge 20\n    except KeyError:\n        put_aside.append(order[\"orderId\"])  # the goods still arrive, but the system can't read the note\n\nprint(\"dead-lettered:\", put_aside)  # dead-lettered: ['A2']",
         "why": "Renaming `amount` to `total` is the relabelled note: the message arrives but the consumer can't interpret it, so it's dead-lettered. Decoupling never covers the format."
       },
       {

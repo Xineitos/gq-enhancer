@@ -351,7 +351,7 @@
       {
         "title": "The locked front door",
         "scenario": "A shop is **fully stocked and staffed**, but nobody **unlocked the front door** after the weekend. Customers can't get in, however ready the shelves are.",
-        "code": "# Monday: no client can connect to QM1, though QM1 is running\n$ runmqsc QM1\n* Is the front door (listener) open?\nDISPLAY LISTENER(LISTENER.TCP) PORT CONTROL\nAMQ8630I: Display listener information details.\n   LISTENER(LISTENER.TCP)                  CONTROL(MANUAL)\n   PORT(1414)\n* CONTROL(MANUAL): nobody unlocks it after a reboot. Unlock it:\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
+        "code": "# Monday: no client can connect to QM1, though QM1 is running\n$ runmqsc QM1  # the shop is fully stocked and staffed, but customers can't get in after the weekend\n* Is the front door (listener) open?\nDISPLAY LISTENER(LISTENER.TCP) PORT CONTROL\nAMQ8630I: Display listener information details.\n   LISTENER(LISTENER.TCP)                  CONTROL(MANUAL)\n   PORT(1414)\n* CONTROL(MANUAL): nobody unlocks it after a reboot. Unlock it:\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
         "why": "The listener is the front door on port 1414. With `CONTROL(MANUAL)` it stayed shut after the reboot, so healthy queues were unreachable until it was started."
       },
       {
@@ -631,7 +631,7 @@
       {
         "title": "Setting up a delivery route",
         "scenario": "A new delivery route needs both ends set up. The **depot** knows the **van, the address and which loading bay to empty**; the **other end** just needs a door with the **same route name** on it.",
-        "code": "$ runmqsc QM_SHOP\n* The loading bay: a transmission queue for the bank\nDEFINE QLOCAL(QM_BANK.XMITQ) USAGE(XMITQ)\nAMQ8006I: IBM MQ queue created.\n* The van: knows the address and which bay to empty\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(SDR) TRPTYPE(TCP) +\n       CONNAME('bank-mq.example.com(1414)') XMITQ(QM_BANK.XMITQ)\nAMQ8014I: IBM MQ channel created.\n\n$ runmqsc QM_BANK\n* The other end: a door with the same route name\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(RCVR) TRPTYPE(TCP)\nAMQ8014I: IBM MQ channel created.",
+        "code": "$ runmqsc QM_SHOP  # the depot end of the delivery route\n* The loading bay: a transmission queue for the bank\nDEFINE QLOCAL(QM_BANK.XMITQ) USAGE(XMITQ)\nAMQ8006I: IBM MQ queue created.\n* The van: knows the address and which bay to empty\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(SDR) TRPTYPE(TCP) +\n       CONNAME('bank-mq.example.com(1414)') XMITQ(QM_BANK.XMITQ)\nAMQ8014I: IBM MQ channel created.\n\n$ runmqsc QM_BANK  # the other end: both ends must be set up\n* The other end: a door with the same route name\nDEFINE CHANNEL(SHOP.TO.BANK) CHLTYPE(RCVR) TRPTYPE(TCP)\nAMQ8014I: IBM MQ channel created.",
         "why": "`SHOP.TO.BANK` is the route name on both ends: the sender (depot) knows `CONNAME` and its transmission queue, and the receiver just accepts the van."
       },
       {
@@ -643,7 +643,7 @@
       {
         "title": "Knocking with nobody home",
         "scenario": "A driver **keeps knocking** every few minutes because **nobody inside is answering**. Put someone at the door and the parcels go straight in.",
-        "code": "# The receiving server was rebuilt last night\n$ runmqsc QM_SHOP\nDISPLAY CHSTATUS(SHOP.TO.BANK) STATUS\nAMQ8417I: Display Channel Status details.\n   CHANNEL(SHOP.TO.BANK)                   CHLTYPE(SDR)\n   CONNAME(bank-mq.example.com(1414))      CURRENT\n   RQMNAME( )                              STATUS(RETRYING)\n   SUBSTATE( )                             XMITQ(QM_BANK.XMITQ)\n* The driver keeps knocking. Put someone at the door:\n$ runmqsc QM_BANK\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
+        "code": "# The receiving server was rebuilt last night\n$ runmqsc QM_SHOP  # the driver knocks every few minutes: nobody inside is answering\nDISPLAY CHSTATUS(SHOP.TO.BANK) STATUS\nAMQ8417I: Display Channel Status details.\n   CHANNEL(SHOP.TO.BANK)                   CHLTYPE(SDR)\n   CONNAME(bank-mq.example.com(1414))      CURRENT\n   RQMNAME( )                              STATUS(RETRYING)\n   SUBSTATE( )                             XMITQ(QM_BANK.XMITQ)\n* The driver keeps knocking. Put someone at the door:\n$ runmqsc QM_BANK  # someone at the door: the parcels go straight in\nSTART LISTENER(LISTENER.TCP)\nAMQ8021I: Request to start IBM MQ listener accepted.",
         "why": "`STATUS(RETRYING)` is the driver knocking; the listener on `QM_BANK` is the person who answers. Start it and the channel connects and empties the transmission queue."
       }
     ],
@@ -763,7 +763,7 @@
       {
         "title": "Accepted at the counter",
         "scenario": "The post office counter says **\"accepted\"** as soon as your letter is **in the sack**, even if the van that carries it **hasn't left yet**.",
-        "code": "sack, warehouse_queue = [], []  # transmission queue, remote ORDERS.IN\nvan_running = False             # the far side's listener is down\n\ndef post_at_counter(letter):    # put to the remote queue definition\n    sack.append(letter)         # put completes here\n    return \"put OK\"             # \"accepted\"\n\ndef run_van():                  # the sender channel\n    while van_running and sack:\n        warehouse_queue.append(sack.pop(0))\n\nprint(post_at_counter(\"order 7730\"))  # put OK\nrun_van()\nprint(len(sack), len(warehouse_queue))  # 1 0",
+        "code": "sack, warehouse_queue = [], []  # transmission queue, remote ORDERS.IN\nvan_running = False             # the far side's listener is down\n\ndef post_at_counter(letter):    # put to the remote queue definition\n    sack.append(letter)         # put completes here\n    return \"put OK\"             # \"accepted\"\n\ndef run_van():                  # the sender channel\n    while van_running and sack:\n        warehouse_queue.append(sack.pop(0))\n\nprint(post_at_counter(\"order 7730\"))  # put OK - the post office says \"accepted\"\nrun_van()  # the van that carries it hasn't left yet\nprint(len(sack), len(warehouse_queue))  # 1 0",
         "why": "The put returns \"put OK\" once the message is in the sack (transmission queue). The van (channel) never ran, so the warehouse has nothing and the app saw no error."
       },
       {

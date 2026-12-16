@@ -105,7 +105,7 @@
       {
         "title": "House numbers on a street",
         "scenario": "On a well-run street, houses are numbered **odd on one side, even on the other**. Anyone can find number 42 without asking, but only if **every house follows the rule**.",
-        "code": "import re\n# The street's numbering rule: layer_domain_entity\nstreet_rule = re.compile(r\"^(bronze|silver|gold)_[a-z]+_[a-z_]+$\")\ntables = [\"gold_sales_orders\", \"silver_crm_customers\", \"SalesFinal_v2\", \"tmp_test\"]\n\n# Walk the street: does every house follow the rule?\nfor t in tables:\n    print(t, \"ok\" if street_rule.match(t) else \"breaks the standard\")\n# gold_sales_orders ok\n# silver_crm_customers ok\n# SalesFinal_v2 breaks the standard\n# tmp_test breaks the standard",
+        "code": "import re\n# The street's numbering rule: layer_domain_entity\nstreet_rule = re.compile(r\"^(bronze|silver|gold)_[a-z]+_[a-z_]+$\")\ntables = [\"gold_sales_orders\", \"silver_crm_customers\", \"SalesFinal_v2\", \"tmp_test\"]   # the houses on the street\n\n# Walk the street: does every house follow the rule?\nfor t in tables:\n    print(t, \"ok\" if street_rule.match(t) else \"breaks the standard\")   # find any house without asking\n# gold_sales_orders ok\n# silver_crm_customers ok\n# SalesFinal_v2 breaks the standard\n# tmp_test breaks the standard",
         "why": "The naming standard is the numbering rule and each table is a house. Checking it before a release keeps names predictable, so people can find tables without asking."
       },
       {
@@ -525,7 +525,7 @@
       {
         "title": "Stamped at every depot",
         "scenario": "A parcel's delivery note is **stamped at every depot** it passes through. The journey is recorded as it happens, so you can **prove the route** later.",
-        "code": "// The load job \"stamps the note\" itself when it finishes\n{\n  \"eventType\": \"COMPLETE\",\n  \"eventTime\": \"2026-12-15T02:14:00Z\",\n  \"run\": { \"runId\": \"0f6e1c2a-7d3b-4e8a-9b51-2c4d8e6f1a90\" },\n  \"job\": { \"namespace\": \"adf-prod\", \"name\": \"load_fact_sales\" },\n  \"inputs\": [ { \"namespace\": \"lake\", \"name\": \"silver.orders\" },\n              { \"namespace\": \"lake\", \"name\": \"silver.customers\" } ],\n  \"outputs\": [ { \"namespace\": \"lake\", \"name\": \"gold.fact_sales\" } ],\n  \"producer\": \"https://example.com/our-pipelines\"\n}",
+        "code": "// The load job \"stamps the note\" itself when it finishes: a stamp at this depot on the parcel's journey\n{\n  \"eventType\": \"COMPLETE\",\n  \"eventTime\": \"2026-12-15T02:14:00Z\",\n  \"run\": { \"runId\": \"0f6e1c2a-7d3b-4e8a-9b51-2c4d8e6f1a90\" },\n  \"job\": { \"namespace\": \"adf-prod\", \"name\": \"load_fact_sales\" },\n  \"inputs\": [ { \"namespace\": \"lake\", \"name\": \"silver.orders\" },\n              { \"namespace\": \"lake\", \"name\": \"silver.customers\" } ],\n  \"outputs\": [ { \"namespace\": \"lake\", \"name\": \"gold.fact_sales\" } ],\n  \"producer\": \"https://example.com/our-pipelines\"\n// the route is recorded as it happens, so you can prove it later\n}",
         "why": "Each OpenLineage event is a depot stamp: this run read `inputs` and wrote `outputs`. Auditors get the route for any night without anyone writing it down."
       }
     ],
@@ -749,7 +749,7 @@
       {
         "title": "A key card for your floor",
         "scenario": "Everyone in a hotel uses the **same building and lifts**, but each guest's **key card** only opens the doors on their own floor.",
-        "code": "-- The key card check: does this row's region match the user's card?\nCREATE FUNCTION sec.fn_region(@Region AS nvarchar(20))\nRETURNS TABLE WITH SCHEMABINDING\nAS RETURN SELECT 1 AS ok\n   WHERE @Region = CAST(SESSION_CONTEXT(N'region') AS nvarchar(20));\nGO\n-- Fit the lock to the shared table\nCREATE SECURITY POLICY sec.RegionFilter\nADD FILTER PREDICATE sec.fn_region(Region) ON sales.Orders\nWITH (STATE = ON);\n-- a European manager's card says 'EU' → only EU rows open",
+        "code": "-- The key card check: does this row's region match the user's card?\nCREATE FUNCTION sec.fn_region(@Region AS nvarchar(20))\nRETURNS TABLE WITH SCHEMABINDING\nAS RETURN SELECT 1 AS ok\n   WHERE @Region = CAST(SESSION_CONTEXT(N'region') AS nvarchar(20));\nGO\n-- Fit the lock to the shared table\nCREATE SECURITY POLICY sec.RegionFilter\nADD FILTER PREDICATE sec.fn_region(Region) ON sales.Orders   -- the shared building everyone uses\nWITH (STATE = ON);\n-- a European manager's card says 'EU' → only EU rows open, like a hotel guest's own floor",
         "why": "`sales.Orders` is the shared building and the region in the session is the key card. Row-level security applies it in the database, so every report gets it."
       },
       {

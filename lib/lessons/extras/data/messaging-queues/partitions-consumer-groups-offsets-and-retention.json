@@ -212,13 +212,13 @@
       {
         "title": "Toll booths on a motorway",
         "scenario": "A motorway toll has **one booth** at night and **three booths** in the morning rush. The same cars pass, but **three lines move at once**.",
-        "code": "cars = 9000              # orders queued overnight for the invoice service\nper_booth_per_s = 100    # one consumer handles 100 orders a second\n\n# One booth (1 partition) vs three booths (3 partitions, 3 consumers)\nfor booths in (1, 3):\n    secs = cars / (per_booth_per_s * booths)\n    print(f\"{booths} partition(s): {secs:.0f} s\")\n# 1 partition(s): 90 s\n# 3 partition(s): 30 s",
+        "code": "cars = 9000              # orders queued overnight for the invoice service\nper_booth_per_s = 100    # one consumer handles 100 orders a second\n\n# One booth (1 partition) vs three booths (3 partitions, 3 consumers)\nfor booths in (1, 3):  # one booth at night, three in the morning rush\n    secs = cars / (per_booth_per_s * booths)  # the same cars pass, but three lines move at once\n    print(f\"{booths} partition(s): {secs:.0f} s\")\n# 1 partition(s): 90 s\n# 3 partition(s): 30 s",
         "why": "Each partition is a booth with its own consumer, so 3 partitions clear the 9,000-order backlog in 30 seconds instead of 90."
       },
       {
         "title": "Three polling stations",
         "scenario": "Votes are cast at **three polling stations**. Each ballot is in **one box only**, so you **add the three boxes** for the total.",
-        "code": "# Today's orders: each one is in exactly one ballot box (partition)\nballot_boxes = {0: [\"1001\", \"1004\", \"1007\"],\n                1: [\"1002\", \"1005\"],\n                2: [\"1003\", \"1006\", \"1008\"]}\n\nfor box, ballots in ballot_boxes.items():\n    print(f\"partition {box}: {len(ballots)}\")\n# Add the three boxes for the total\nprint(\"total:\", sum(len(b) for b in ballot_boxes.values()))\n# partition 0: 3\n# partition 1: 2\n# partition 2: 3\n# total: 8",
+        "code": "# Today's orders: each one is in exactly one ballot box (partition)\nballot_boxes = {0: [\"1001\", \"1004\", \"1007\"],  # votes cast at three polling stations\n                1: [\"1002\", \"1005\"],\n                2: [\"1003\", \"1006\", \"1008\"]}\n\nfor box, ballots in ballot_boxes.items():\n    print(f\"partition {box}: {len(ballots)}\")\n# Add the three boxes for the total\nprint(\"total:\", sum(len(b) for b in ballot_boxes.values()))\n# partition 0: 3\n# partition 1: 2\n# partition 2: 3\n# total: 8",
         "why": "Each partition is a ballot box: every order sits in exactly one, so finance's daily count reads all three partitions and nothing is counted twice."
       }
     ],
@@ -608,7 +608,7 @@
       {
         "title": "Sharing one in-tray",
         "scenario": "Two departments **share one in-tray** by mistake. Each letter is taken by **whoever grabs it first**, so each department sees **only part of the post**.",
-        "code": "post = {0: [\"o1\", \"o4\"], 1: [\"o2\", \"o5\"], 2: [\"o3\", \"o6\"]}  # 3 partitions\n\n# Fraud copied group.id = \"email-sender\": one shared in-tray\nemail, fraud = [0, 2], [1]  # the group split the partitions between them\nprint(\"email sees:\", [o for p in email for o in post[p]])\nprint(\"fraud sees:\", [o for p in fraud for o in post[p]])\n# email sees: ['o1', 'o4', 'o3', 'o6']\n# fraud sees: ['o2', 'o5']\n\n# Fix: give fraud its own in-tray (its own group.id) to read all 3",
+        "code": "post = {0: [\"o1\", \"o4\"], 1: [\"o2\", \"o5\"], 2: [\"o3\", \"o6\"]}  # 3 partitions\n\n# Fraud copied group.id = \"email-sender\": one shared in-tray\nemail, fraud = [0, 2], [1]  # the group split the partitions between them - two departments share one tray by mistake\nprint(\"email sees:\", [o for p in email for o in post[p]])  # each letter taken by whoever grabs it first: only part of the post\nprint(\"fraud sees:\", [o for p in fraud for o in post[p]])\n# email sees: ['o1', 'o4', 'o3', 'o6']\n# fraud sees: ['o2', 'o5']\n\n# Fix: give fraud its own in-tray (its own group.id) to read all 3",
         "why": "The group ID is the in-tray: one group shares the work, so two apps that each need every order must use separate group IDs."
       },
       {
@@ -1208,7 +1208,7 @@
       {
         "title": "One cashier on the phone",
         "scenario": "Three checkout lanes, and **one cashier is on a long phone call**. The total waiting looks bad, but **the problem is one lane**.",
-        "code": "last_shopper = {0: 12000, 1: 12050, 2: 11990}  # log-end offset per lane\nserved_up_to = {0: 11990, 1: 6900,  2: 11980}  # committed offset per lane\n\nfor lane in last_shopper:\n    print(f\"partition {lane}: lag {last_shopper[lane] - served_up_to[lane]}\")\n# partition 0: lag 10\n# partition 1: lag 5150\n# partition 2: lag 10\nprint(\"total:\", sum(last_shopper[p] - served_up_to[p] for p in last_shopper))  # total: 5170",
+        "code": "last_shopper = {0: 12000, 1: 12050, 2: 11990}  # log-end offset per lane\nserved_up_to = {0: 11990, 1: 6900,  2: 11980}  # committed offset per lane\n\nfor lane in last_shopper:\n    print(f\"partition {lane}: lag {last_shopper[lane] - served_up_to[lane]}\")\n# partition 0: lag 10\n# partition 1: lag 5150 - this lane's cashier is on a long phone call\n# partition 2: lag 10\nprint(\"total:\", sum(last_shopper[p] - served_up_to[p] for p in last_shopper))  # total: 5170 - the total waiting looks bad, but the problem is one lane",
         "why": "Partition 1 is the lane whose cashier is on the phone: lag per partition shows one stuck consumer, not all three too slow."
       },
       {
@@ -1220,7 +1220,7 @@
       {
         "title": "Emails after a holiday",
         "scenario": "Back from holiday with a **huge inbox**. What matters is how many **more you clear per hour than arrive**.",
-        "code": "inbox = 1_800_000      # lag after the consumer was down overnight\ncleared_per_s = 1500   # what the consumer handles\narriving_per_s = 900   # new records still coming in\n\nnet = cleared_per_s - arriving_per_s  # how fast the inbox really shrinks\nminutes = inbox / net / 60\nprint(f\"net drain {net}/s, caught up in {minutes:.0f} min\")\n# net drain 600/s, caught up in 50 min",
+        "code": "inbox = 1_800_000      # lag after the consumer was down overnight - the huge inbox, back from holiday\ncleared_per_s = 1500   # what the consumer handles\narriving_per_s = 900   # new records still coming in\n\nnet = cleared_per_s - arriving_per_s  # how fast the inbox really shrinks - what matters: how many more you clear than arrive\nminutes = inbox / net / 60\nprint(f\"net drain {net}/s, caught up in {minutes:.0f} min\")\n# net drain 600/s, caught up in 50 min",
         "why": "The 1.8 million lag is the inbox: draining 600 more per second than arrive clears it in 50 minutes, far inside the 7-day retention."
       }
     ],

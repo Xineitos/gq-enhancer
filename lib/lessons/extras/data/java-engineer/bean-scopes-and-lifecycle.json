@@ -710,13 +710,13 @@
       {
         "title": "The waiter at closing time",
         "scenario": "At **closing time**, a waiter types the **last few orders** from their notepad into the till **before going home**, so nothing is lost.",
-        "code": "@Component\npublic class Waiter {\n    private final List<String> notepad = new ArrayList<>();\n    private final Till till;\n\n    public Waiter(Till till) { this.till = till; }\n\n    public void takeOrder(String order) { notepad.add(order); }\n\n    @PreDestroy\n    void closingTime() {                     // the app is shutting down\n        till.enter(notepad);\n        System.out.println(\"Typed in \" + notepad.size() + \" orders\");\n    }\n}\n// app shutdown → Typed in 3 orders",
+        "code": "@Component\npublic class Waiter {\n    private final List<String> notepad = new ArrayList<>();\n    private final Till till;\n\n    public Waiter(Till till) { this.till = till; }\n\n    public void takeOrder(String order) { notepad.add(order); }\n\n    @PreDestroy\n    void closingTime() {                     // the app is shutting down\n        till.enter(notepad);  // types the last few orders into the till before going home\n        System.out.println(\"Typed in \" + notepad.size() + \" orders\");\n    }\n}\n// app shutdown → Typed in 3 orders",
         "why": "Shutting the application down is closing time. Spring calls `@PreDestroy` on the singleton first, so the orders still on the notepad reach the till."
       },
       {
         "title": "A rented coffee machine",
         "scenario": "The office **rents a coffee machine**. You can't rewire it, but the office checklist says **\"switch on at opening, switch off at closing\"**.",
-        "code": "// CoffeeMachine comes from a library: you can't add annotations to it\n@Configuration\npublic class OfficeConfig {\n\n    @Bean(initMethod = \"switchOn\", destroyMethod = \"switchOff\")  // the checklist\n    public CoffeeMachine coffeeMachine() {\n        return new CoffeeMachine(\"Model X\");\n    }\n}\n\n// startup  → coffeeMachine.switchOn()\n// shutdown → coffeeMachine.switchOff()",
+        "code": "// CoffeeMachine comes from a library: you can't add annotations to it; the office rents it, you can't rewire it\n@Configuration\npublic class OfficeConfig {\n\n    @Bean(initMethod = \"switchOn\", destroyMethod = \"switchOff\")  // the checklist\n    public CoffeeMachine coffeeMachine() {\n        return new CoffeeMachine(\"Model X\");\n    }\n}\n\n// startup  → coffeeMachine.switchOn()\n// shutdown → coffeeMachine.switchOff()",
         "why": "The rented machine is a class you can't edit, so `@PostConstruct` is impossible. `initMethod` and `destroyMethod` on `@Bean` are the office checklist naming its own switches."
       }
     ],
@@ -968,7 +968,7 @@
       {
         "title": "The room 12 extension",
         "scenario": "Calling **extension 12** at a hotel always reaches **whoever is staying in room 12 right now**. The number never changes, but the guest does.",
-        "code": "@Component\n@RequestScope                  // a scoped proxy is added for you\npublic class RoomGuest {\n    private String name;\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n}\n\n@Service\npublic class Reception {\n    private final RoomGuest room12;          // the extension, not a person\n    public Reception(RoomGuest room12) { this.room12 = room12; }\n\n    public String greet() { return \"Hello \" + room12.getName(); }\n}\n// request from Ana → Hello Ana     request from Ben → Hello Ben",
+        "code": "@Component\n@RequestScope                  // a scoped proxy is added for you\npublic class RoomGuest {\n    private String name;\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n}\n\n@Service\npublic class Reception {\n    private final RoomGuest room12;          // the extension, not a person\n    public Reception(RoomGuest room12) { this.room12 = room12; }\n\n    public String greet() { return \"Hello \" + room12.getName(); }  // rings whoever is staying in room 12 right now\n}\n// request from Ana → Hello Ana     request from Ben → Hello Ben",
         "why": "The singleton `Reception` holds a proxy, the extension number. Each `getName()` call rings through to the `RoomGuest` of the current request, the guest staying now."
       },
       {

@@ -353,7 +353,7 @@
       {
         "title": "The voucher at checkout",
         "scenario": "You hand over a **voucher** and the shop rings up your **order**. If the item turns out to be **out of stock**, they **give the voucher back** and cancel the order. Never one without the other.",
-        "code": "@Transactional                          // the voucher and the order go together\npublic Order checkout(Long voucherId, Cart cart) {\n    Voucher v = vouchers.findById(voucherId).orElseThrow();\n    v.markUsed();                       // tear the voucher\n    Order order = orders.save(new Order(cart, v.getDiscount()));\n    stock.reserve(cart);                // throws OutOfStockException (a RuntimeException)...\n    return order;\n}   // ...so the voucher is un-torn and the order is never saved",
+        "code": "@Transactional                          // the voucher and the order go together\npublic Order checkout(Long voucherId, Cart cart) {\n    Voucher v = vouchers.findById(voucherId).orElseThrow();\n    v.markUsed();                       // tear the voucher\n    Order order = orders.save(new Order(cart, v.getDiscount()));\n    stock.reserve(cart);                // throws OutOfStockException (a RuntimeException)...; the item is out of stock\n    return order;\n}   // ...so the voucher is un-torn and the order is never saved; they give the voucher back and cancel the order",
         "why": "The voucher and order are two changes in one transaction. When `reserve` throws, Spring rolls back both, so you never lose a voucher without getting an order."
       },
       {
@@ -622,7 +622,7 @@
       {
         "title": "The driver's house rules",
         "scenario": "The depot gives its driver two rules: treat \"**not home**\" like a flat tyre and **undo the round**, but a **late arrival** is no reason to undo anything.",
-        "code": "// Rule 1: \"not home\" now undoes the whole round\n@Transactional(rollbackFor = NotHomeException.class)\npublic void deliverAll(List<Parcel> parcels) throws NotHomeException {\n    // ...\n}\n\n// Rule 2: a late arrival (a RuntimeException) keeps the work done\n@Transactional(noRollbackFor = LateArrivalException.class)\npublic void deliverEvening(List<Parcel> parcels) {\n    // ...\n}",
+        "code": "// Rule 1: \"not home\" now undoes the whole round; like a flat tyre\n@Transactional(rollbackFor = NotHomeException.class)\npublic void deliverAll(List<Parcel> parcels) throws NotHomeException {\n    // ...\n}\n\n// Rule 2: a late arrival (a RuntimeException) keeps the work done\n@Transactional(noRollbackFor = LateArrivalException.class)\npublic void deliverEvening(List<Parcel> parcels) {\n    // ...\n}",
         "why": "The house rules override the defaults: `rollbackFor` adds a checked exception that rolls back, and `noRollbackFor` keeps the changes for a specific runtime exception."
       },
       {
@@ -1189,7 +1189,7 @@
       {
         "title": "The phoneless back room",
         "scenario": "The switchboard can only connect calls to **public extensions**. A **private back room** has no phone line, so nothing that happens there is logged.",
-        "code": "@Service\npublic class Importer {\n    public void importAll(List<Row> rows) {\n        saveBatch(rows);\n    }\n\n    @Transactional                    // ignored: private, the proxy can't reach it\n    private void saveBatch(List<Row> rows) {\n        rows.forEach(rowRepo::save);  // each save commits on its own\n    }\n}\n// Fix: make it public, move it to a separate bean, call it through that bean",
+        "code": "@Service\npublic class Importer {\n    public void importAll(List<Row> rows) {\n        saveBatch(rows);\n    }\n\n    @Transactional                    // ignored: private, the proxy can't reach it; a private back room with no phone line\n    private void saveBatch(List<Row> rows) {\n        rows.forEach(rowRepo::save);  // each save commits on its own\n    }\n}\n// Fix: make it public, move it to a separate bean, call it through that bean",
         "why": "The back room is a `private` method. The proxy can't override it, so `@Transactional` is ignored with no warning, and a failure leaves earlier rows saved."
       }
     ],

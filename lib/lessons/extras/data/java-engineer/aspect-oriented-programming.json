@@ -105,7 +105,7 @@
       {
         "title": "The bouncer at the VIP rooms",
         "scenario": "The **VIP rooms** don't each check IDs. One **bouncer** at the **entrance** checks every guest **before** they go in and turns away anyone without a wristband.",
-        "code": "@Aspect\n@Component                                       // the bouncer\npublic class Bouncer {\n    // Pointcut: every room in the VIP area\n    @Before(\"execution(* com.club.vip..*(..))\")\n    public void checkWristband(JoinPoint guest) {   // join point: a guest entering a room\n        if (!currentUser.hasRole(\"VIP\")) {\n            throw new AccessDeniedException(\"No wristband\");  // turned away at the door\n        }\n    }\n}\n\n@Service\npublic class VipLounge {\n    public String serveDrinks() { return \"Champagne\"; }  // no ID check in here\n}",
+        "code": "@Aspect\n@Component                                       // the bouncer\npublic class Bouncer {\n    // Pointcut: every room in the VIP area\n    @Before(\"execution(* com.club.vip..*(..))\")  // stands at the entrance of the VIP rooms\n    public void checkWristband(JoinPoint guest) {   // join point: a guest entering a room\n        if (!currentUser.hasRole(\"VIP\")) {\n            throw new AccessDeniedException(\"No wristband\");  // turned away at the door; turns away anyone without one\n        }\n    }\n}\n\n@Service\npublic class VipLounge {\n    public String serveDrinks() { return \"Champagne\"; }  // no ID check in here\n}",
         "why": "`Bouncer` is the aspect, `com.club.vip..*` is the pointcut that picks the VIP rooms, and `checkWristband` is the advice that runs before each entry."
       },
       {
@@ -968,7 +968,7 @@
       {
         "title": "The note never passed on",
         "scenario": "A receptionist takes a patient's details for the **doctor** but **never passes the note on**. The patient leaves with **nothing**, and nobody sees an error.",
-        "code": "@Aspect\n@Component\npublic class Reception {\n    @Around(\"execution(* com.clinic.Doctor.book(..))\")\n    public Object takeNote(ProceedingJoinPoint visit) throws Throwable {\n        log.info(\"Patient arrived\");\n        return null;              // note never passed on: no proceed()\n        // fix: return visit.proceed();  // hand it to the doctor, return the answer\n    }\n}\n\nString slot = doctor.book(\"Ana\");\nSystem.out.println(slot);         // null (the doctor never saw Ana)",
+        "code": "@Aspect\n@Component\npublic class Reception {\n    @Around(\"execution(* com.clinic.Doctor.book(..))\")\n    public Object takeNote(ProceedingJoinPoint visit) throws Throwable {  // the receptionist takes the patient's details\n        log.info(\"Patient arrived\");\n        return null;              // note never passed on: no proceed()\n        // fix: return visit.proceed();  // hand it to the doctor, return the answer\n    }\n}\n\nString slot = doctor.book(\"Ana\");\nSystem.out.println(slot);         // null (the doctor never saw Ana); the patient leaves with nothing",
         "why": "The receptionist is the `@Around` advice and the doctor is the real method. Without `proceed()` the doctor never runs, and the caller just gets the advice's `null`."
       }
     ],

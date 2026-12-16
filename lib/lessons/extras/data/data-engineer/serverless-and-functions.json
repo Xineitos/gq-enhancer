@@ -340,13 +340,13 @@
       {
         "title": "An alarm clock",
         "scenario": "An **alarm clock** set for \"**weekdays at 6:30**\" wakes you on schedule, whether or not anything happened overnight.",
-        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# The alarm: sec min hour day month weekday → 06:30, Monday to Friday\n@app.timer_trigger(arg_name=\"timer\", schedule=\"0 30 6 * * 1-5\")\ndef morning_extract(timer: func.TimerRequest):\n    if timer.past_due:\n        print(\"overslept: the last alarm was missed, catching up\")\n    # ...pull yesterday's file from the partner API",
+        "code": "import azure.functions as func\napp = func.FunctionApp()\n\n# The alarm: sec min hour day month weekday → 06:30, Monday to Friday\n@app.timer_trigger(arg_name=\"timer\", schedule=\"0 30 6 * * 1-5\")\ndef morning_extract(timer: func.TimerRequest):   # wakes you on weekdays\n    if timer.past_due:\n        print(\"overslept: the last alarm was missed, catching up\")\n    # ...pull yesterday's file from the partner API",
         "why": "The Timer trigger is the alarm clock: its CRON schedule starts the function at 06:30 on weekdays. `past_due` says an alarm was missed."
       },
       {
         "title": "One doorbell, many trays",
         "scenario": "A house has **one doorbell**, but it can have **many trays**: one for letters in, one for outgoing post, one for parcels.",
-        "code": "import json\nimport azure.functions as func\napp = func.FunctionApp()\n\n@app.route(route=\"price/{sku}\")                                    # the one doorbell\n@app.blob_input(arg_name=\"prices\", path=\"ref/prices.json\", connection=\"LakeConn\")      # tray in\n@app.queue_output(arg_name=\"audit\", queue_name=\"price-lookups\", connection=\"LakeConn\")  # tray out\ndef get_price(req: func.HttpRequest, prices: str, audit: func.Out[str]) -> func.HttpResponse:\n    sku = req.route_params[\"sku\"]\n    audit.set(sku)                       # drop a note in the out-tray\n    return func.HttpResponse(str(json.loads(prices).get(sku, \"unknown\")))",
+        "code": "import json\nimport azure.functions as func\napp = func.FunctionApp()\n\n@app.route(route=\"price/{sku}\")                                    # the one doorbell\n@app.blob_input(arg_name=\"prices\", path=\"ref/prices.json\", connection=\"LakeConn\")      # tray in: letters in\n@app.queue_output(arg_name=\"audit\", queue_name=\"price-lookups\", connection=\"LakeConn\")  # tray out: outgoing post\ndef get_price(req: func.HttpRequest, prices: str, audit: func.Out[str]) -> func.HttpResponse:\n    sku = req.route_params[\"sku\"]\n    audit.set(sku)                       # drop a note in the out-tray\n    return func.HttpResponse(str(json.loads(prices).get(sku, \"unknown\")))",
         "why": "The HTTP route is the single trigger. The blob input and queue output are two of the trays: a function has one trigger but can have many bindings."
       }
     ],
@@ -700,7 +700,7 @@
       {
         "title": "The wedding planner",
         "scenario": "A **wedding planner** doesn't bake the cake or play the music. She keeps the **checklist** and calls each **supplier** in turn, ticking things off.",
-        "code": "import azure.durable_functions as df\n\n# The planner (orchestrator): decides the order and ticks the list\ndef wedding_planner(context: df.DurableOrchestrationContext):\n    raw = yield context.call_activity(\"DownloadExport\", \"partner-a\")   # supplier 1\n    clean = yield context.call_activity(\"CleanRows\", raw)             # supplier 2\n    yield context.call_activity(\"LoadToWarehouse\", clean)             # supplier 3\n    return \"all done\"\n\nmain = df.Orchestrator.create(wedding_planner)",
+        "code": "import azure.durable_functions as df\n\n# The planner (orchestrator): decides the order and ticks the list\ndef wedding_planner(context: df.DurableOrchestrationContext):\n    raw = yield context.call_activity(\"DownloadExport\", \"partner-a\")   # supplier 1\n    clean = yield context.call_activity(\"CleanRows\", raw)             # supplier 2\n    yield context.call_activity(\"LoadToWarehouse\", clean)             # supplier 3\n    return \"all done\"   # every supplier ticked off the checklist\n\nmain = df.Orchestrator.create(wedding_planner)",
         "why": "The orchestrator is the planner and each activity is a supplier doing real work. This is function chaining: each step's result feeds the next."
       },
       {
@@ -1016,7 +1016,7 @@
       {
         "title": "A ten-minute parking meter",
         "scenario": "A **parking meter** gives you **at most 10 minutes**. If your errand takes longer you get a ticket, however close you were to finishing.",
-        "code": "// host.json on the Consumption plan: the meter's maximum\n{\n  \"version\": \"2.0\",\n  \"functionTimeout\": \"00:10:00\"\n}\n// a 25-minute transformation is stopped at 10:00 on every run\n// → move it to Data Factory or Databricks (or a Premium / Flex plan)",
+        "code": "// host.json on the Consumption plan: the meter's maximum\n{\n  \"version\": \"2.0\",\n  \"functionTimeout\": \"00:10:00\"\n}\n// a 25-minute transformation is stopped at 10:00 on every run: the parking ticket\n// → move it to Data Factory or Databricks (or a Premium / Flex plan)",
         "why": "`functionTimeout` is the meter. On Consumption it can't go past 10 minutes, so long transformations fail every time and belong elsewhere."
       },
       {

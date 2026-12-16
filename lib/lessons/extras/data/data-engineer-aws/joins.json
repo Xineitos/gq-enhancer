@@ -210,19 +210,19 @@
       {
         "title": "Labelling parcels in the post room",
         "scenario": "The post room matches each **parcel** to the **staff directory** to print a desk label. A parcel for **Zoe, who isn't in the directory**, gets no label and quietly drops off the list.",
-        "code": "CREATE TABLE parcels (parcel_id VARCHAR, recipient VARCHAR);\nCREATE TABLE directory (name VARCHAR, desk VARCHAR);\nINSERT INTO parcels VALUES ('P1', 'Ana'), ('P2', 'Ben'), ('P3', 'Zoe');\nINSERT INTO directory VALUES ('Ana', '3B'), ('Ben', '4A'), ('Cleo', '2C');\nSELECT p.parcel_id, d.name, d.desk\nFROM parcels p\nINNER JOIN directory d ON d.name = p.recipient\nORDER BY p.parcel_id;\n-- → P1 Ana 3B | P2 Ben 4A   (Zoe's parcel has no match, so it's gone)",
+        "code": "CREATE TABLE parcels (parcel_id VARCHAR, recipient VARCHAR);\nCREATE TABLE directory (name VARCHAR, desk VARCHAR);\nINSERT INTO parcels VALUES ('P1', 'Ana'), ('P2', 'Ben'), ('P3', 'Zoe');\nINSERT INTO directory VALUES ('Ana', '3B'), ('Ben', '4A'), ('Cleo', '2C');\nSELECT p.parcel_id, d.name, d.desk\nFROM parcels p\nINNER JOIN directory d ON d.name = p.recipient   -- the post room matches each parcel to the staff directory\nORDER BY p.parcel_id;\n-- → P1 Ana 3B | P2 Ben 4A   (Zoe's parcel has no match, so it's gone)",
         "why": "Parcels and directory are the two tables, matched on name. `INNER JOIN` keeps only matched pairs, so Zoe's parcel (and Cleo, with no parcel) vanish."
       },
       {
         "title": "Printing exam report lines",
         "scenario": "A teacher pairs the **class list** with the **exam results** to print report lines. Ben **missed the exam**, so he simply **isn't on the printout**.",
-        "code": "CREATE TABLE class_list (pupil VARCHAR);\nCREATE TABLE exam_results (pupil VARCHAR, mark INT);\nINSERT INTO class_list VALUES ('Ana'), ('Ben'), ('Cleo');\nINSERT INTO exam_results VALUES ('Ana', 71), ('Cleo', 88);\nSELECT c.pupil, e.mark\nFROM class_list c\nINNER JOIN exam_results e ON e.pupil = c.pupil\nORDER BY c.pupil;\n-- → Ana 71 | Cleo 88   (Ben missed the exam and vanishes)",
+        "code": "CREATE TABLE class_list (pupil VARCHAR);\nCREATE TABLE exam_results (pupil VARCHAR, mark INT);\nINSERT INTO class_list VALUES ('Ana'), ('Ben'), ('Cleo');\nINSERT INTO exam_results VALUES ('Ana', 71), ('Cleo', 88);\nSELECT c.pupil, e.mark\nFROM class_list c\nINNER JOIN exam_results e ON e.pupil = c.pupil   -- the teacher pairs the class list with the results\nORDER BY c.pupil;\n-- → Ana 71 | Cleo 88   (Ben missed the exam and vanishes)",
         "why": "Each pupil row needs a matching result row. With `INNER JOIN`, Ben has no result, so his row disappears without any warning."
       },
       {
         "title": "Counting coats in and out",
         "scenario": "A cloakroom attendant counts **3 coats in** but only **2 coats with matching tickets**. The difference tells her one coat **lost its ticket**, which nobody would notice otherwise.",
-        "code": "CREATE TABLE coats (coat_id INT, ticket VARCHAR);\nCREATE TABLE tickets (ticket VARCHAR, owner VARCHAR);\nINSERT INTO coats VALUES (1, 'T1'), (2, 'T2'), (3, NULL);   -- coat 3 lost its ticket\nINSERT INTO tickets VALUES ('T1', 'Ana'), ('T2', 'Ben');\nSELECT (SELECT COUNT(*) FROM coats) AS coats_in,\n       (SELECT COUNT(*) FROM coats c\n        JOIN tickets t ON t.ticket = c.ticket) AS matched;\n-- → coats_in 3, matched 2   (one coat dropped by the join)",
+        "code": "CREATE TABLE coats (coat_id INT, ticket VARCHAR);\nCREATE TABLE tickets (ticket VARCHAR, owner VARCHAR);\nINSERT INTO coats VALUES (1, 'T1'), (2, 'T2'), (3, NULL);   -- coat 3 lost its ticket\nINSERT INTO tickets VALUES ('T1', 'Ana'), ('T2', 'Ben');\nSELECT (SELECT COUNT(*) FROM coats) AS coats_in,   -- the cloakroom attendant counts coats in\n       (SELECT COUNT(*) FROM coats c\n        JOIN tickets t ON t.ticket = c.ticket) AS matched;\n-- → coats_in 3, matched 2   (one coat dropped by the join)",
         "why": "Counting before and after the join is the attendant's check: 3 coats, 2 matched rows, so one row was dropped by the `JOIN`."
       }
     ],
@@ -465,13 +465,13 @@
       {
         "title": "Last year's guests, this year's",
         "scenario": "Comparing **last year's** party guest list with **this year's**: who is **new**, who **didn't come back**, and who **came both years**?",
-        "code": "CREATE TABLE last_year (guest VARCHAR);\nCREATE TABLE this_year (guest VARCHAR);\nINSERT INTO last_year VALUES ('Ana'), ('Ben');\nINSERT INTO this_year VALUES ('Ben'), ('Cleo');\nSELECT COALESCE(t.guest, l.guest) AS guest,\n       CASE WHEN l.guest IS NULL THEN 'new'\n            WHEN t.guest IS NULL THEN 'didn''t come back'\n            ELSE 'came both years' END AS status\nFROM this_year t\nFULL OUTER JOIN last_year l ON l.guest = t.guest\nORDER BY guest;\n-- → Ana didn't come back | Ben came both years | Cleo new",
+        "code": "CREATE TABLE last_year (guest VARCHAR);   -- last year's party guest list\nCREATE TABLE this_year (guest VARCHAR);\nINSERT INTO last_year VALUES ('Ana'), ('Ben');\nINSERT INTO this_year VALUES ('Ben'), ('Cleo');\nSELECT COALESCE(t.guest, l.guest) AS guest,\n       CASE WHEN l.guest IS NULL THEN 'new'\n            WHEN t.guest IS NULL THEN 'didn''t come back'\n            ELSE 'came both years' END AS status\nFROM this_year t\nFULL OUTER JOIN last_year l ON l.guest = t.guest\nORDER BY guest;\n-- → Ana didn't come back | Ben came both years | Cleo new",
         "why": "`FULL OUTER JOIN` keeps guests from both lists. A `NULL` on one side means new or didn't come back, and `COALESCE` picks whichever name is there."
       },
       {
         "title": "Every seat in the theatre",
         "scenario": "The box office wants **every seat**, showing who booked it or leaving it **empty**. You can start from the bookings and \"keep all seats\", but it reads better to **start from the seats**.",
-        "code": "CREATE TABLE seats (seat VARCHAR);\nCREATE TABLE bookings (seat VARCHAR, name VARCHAR);\nINSERT INTO seats VALUES ('A1'), ('A2'), ('A3');\nINSERT INTO bookings VALUES ('A1', 'Ana'), ('A3', 'Ben');\n-- RIGHT JOIN keeps every row of the right-hand table (seats)...\nSELECT s.seat, b.name FROM bookings b\nRIGHT JOIN seats s ON s.seat = b.seat ORDER BY s.seat;\n-- ...the same as a LEFT JOIN that starts from seats\nSELECT s.seat, b.name FROM seats s\nLEFT JOIN bookings b ON b.seat = s.seat ORDER BY s.seat;\n-- → both: A1 Ana | A2 NULL | A3 Ben",
+        "code": "CREATE TABLE seats (seat VARCHAR);\nCREATE TABLE bookings (seat VARCHAR, name VARCHAR);\nINSERT INTO seats VALUES ('A1'), ('A2'), ('A3');\nINSERT INTO bookings VALUES ('A1', 'Ana'), ('A3', 'Ben');\n-- RIGHT JOIN keeps every row of the right-hand table (seats)...\nSELECT s.seat, b.name FROM bookings b\nRIGHT JOIN seats s ON s.seat = b.seat ORDER BY s.seat;\n-- ...the same as a LEFT JOIN that starts from seats\nSELECT s.seat, b.name FROM seats s   -- reads better: start from the seats\nLEFT JOIN bookings b ON b.seat = s.seat ORDER BY s.seat;\n-- → both: A1 Ana | A2 NULL | A3 Ben",
         "why": "Seats is the table to keep. `bookings RIGHT JOIN seats` and `seats LEFT JOIN bookings` give the same rows; the LEFT version reads more naturally."
       }
     ],
@@ -740,19 +740,19 @@
       {
         "title": "Every shirt with every tie",
         "scenario": "Packing for a trip, you lay out **3 shirts** and **2 ties** and try **every shirt with every tie**: 3 × 2 = **6 outfits**.",
-        "code": "CREATE TABLE shirts (shirt VARCHAR);\nCREATE TABLE ties (tie VARCHAR);\nINSERT INTO shirts VALUES ('white'), ('blue'), ('pink');\nINSERT INTO ties VALUES ('red'), ('navy');\nSELECT s.shirt, t.tie\nFROM shirts s\nCROSS JOIN ties t             -- every shirt with every tie\nORDER BY s.shirt, t.tie;\n-- → 6 outfits: blue/navy, blue/red, pink/navy, pink/red, white/navy, white/red",
+        "code": "CREATE TABLE shirts (shirt VARCHAR);\nCREATE TABLE ties (tie VARCHAR);   -- packing for a trip\nINSERT INTO shirts VALUES ('white'), ('blue'), ('pink');\nINSERT INTO ties VALUES ('red'), ('navy');\nSELECT s.shirt, t.tie\nFROM shirts s\nCROSS JOIN ties t             -- every shirt with every tie\nORDER BY s.shirt, t.tie;\n-- → 6 outfits: blue/navy, blue/red, pink/navy, pink/red, white/navy, white/red",
         "why": "`CROSS JOIN` has no matching condition: each shirt row pairs with each tie row, giving 3 × 2 = 6 rows."
       },
       {
         "title": "A café chart with closed days",
         "scenario": "A coffee chain's chart needs a row for **every café on every day**, including the day **South was shut**, shown as **0 cups** rather than missing.",
-        "code": "CREATE TABLE cafes (cafe VARCHAR);\nCREATE TABLE days (day DATE);\nCREATE TABLE sales (cafe VARCHAR, day DATE, cups INT);\nINSERT INTO cafes VALUES ('North'), ('South');\nINSERT INTO days VALUES (DATE '2026-12-01'), (DATE '2026-12-02');\nINSERT INTO sales VALUES ('North', DATE '2026-12-01', 40), ('South', DATE '2026-12-01', 25),\n  ('North', DATE '2026-12-02', 38);                  -- South was shut on the 2nd\nSELECT c.cafe, d.day, COALESCE(s.cups, 0) AS cups\nFROM cafes c\nCROSS JOIN days d                                    -- every cafe, every day\nLEFT JOIN sales s ON s.cafe = c.cafe AND s.day = d.day\nORDER BY c.cafe, d.day;\n-- → North 12-01 40 | North 12-02 38 | South 12-01 25 | South 12-02 0",
+        "code": "CREATE TABLE cafes (cafe VARCHAR);\nCREATE TABLE days (day DATE);\nCREATE TABLE sales (cafe VARCHAR, day DATE, cups INT);\nINSERT INTO cafes VALUES ('North'), ('South');\nINSERT INTO days VALUES (DATE '2026-12-01'), (DATE '2026-12-02');\nINSERT INTO sales VALUES ('North', DATE '2026-12-01', 40), ('South', DATE '2026-12-01', 25),\n  ('North', DATE '2026-12-02', 38);                  -- South was shut on the 2nd\nSELECT c.cafe, d.day, COALESCE(s.cups, 0) AS cups   -- 0 cups rather than missing\nFROM cafes c\nCROSS JOIN days d                                    -- every cafe, every day: the coffee chain's chart\nLEFT JOIN sales s ON s.cafe = c.cafe AND s.day = d.day\nORDER BY c.cafe, d.day;\n-- → North 12-01 40 | North 12-02 38 | South 12-01 25 | South 12-02 0",
         "why": "`cafes CROSS JOIN days` makes every café-day pair; the `LEFT JOIN` adds real sales, and `COALESCE` turns the shut day into 0."
       },
       {
         "title": "Reading a family tree",
         "scenario": "A family tree is **one list of people**, each pointing to their **parent**, who is also on that list. Grandma Rosa has **no parent listed**, but she still belongs on the tree.",
-        "code": "CREATE TABLE family (person_id INT, name VARCHAR, parent_id INT);\nINSERT INTO family VALUES (1, 'Grandma Rosa', NULL), (2, 'Maria', 1), (3, 'Leo', 2);\nSELECT child.name AS person, parent.name AS parent\nFROM family child\nLEFT JOIN family parent ON parent.person_id = child.parent_id   -- same table, two roles\nORDER BY child.person_id;\n-- → Grandma Rosa NULL | Maria Grandma Rosa | Leo Maria",
+        "code": "CREATE TABLE family (person_id INT, name VARCHAR, parent_id INT);\nINSERT INTO family VALUES (1, 'Grandma Rosa', NULL), (2, 'Maria', 1), (3, 'Leo', 2);   -- one list of people, each pointing to their parent\nSELECT child.name AS person, parent.name AS parent\nFROM family child\nLEFT JOIN family parent ON parent.person_id = child.parent_id   -- same table, two roles\nORDER BY child.person_id;\n-- → Grandma Rosa NULL | Maria Grandma Rosa | Leo Maria",
         "why": "The list is joined to itself as `child` and `parent`. `LEFT JOIN` keeps Grandma Rosa even though her `parent_id` matches nobody."
       }
     ],
@@ -968,13 +968,13 @@
       {
         "title": "Three phone numbers, triple total",
         "scenario": "A shop joins **orders** to a **contact list** where Ana has **three phone numbers**. Her one 50 euro order now appears three times and her total looks like **150**.",
-        "code": "CREATE TABLE shop_orders (customer VARCHAR, amount INT);\nCREATE TABLE contacts (customer VARCHAR, phone VARCHAR);\nINSERT INTO shop_orders VALUES ('Ana', 50), ('Ben', 20);\nINSERT INTO contacts VALUES ('Ana', 'home'), ('Ana', 'mobile'), ('Ana', 'work'), ('Ben', 'mobile');\nSELECT o.customer, SUM(o.amount) AS spent\nFROM shop_orders o JOIN contacts c ON c.customer = o.customer\nGROUP BY o.customer ORDER BY o.customer;\n-- → Ana 150 (wrong: 50 counted three times) | Ben 20\nSELECT customer, COUNT(*) AS rows_per_key FROM contacts   -- check the key first\nGROUP BY customer HAVING COUNT(*) > 1;\n-- → Ana 3",
+        "code": "CREATE TABLE shop_orders (customer VARCHAR, amount INT);\nCREATE TABLE contacts (customer VARCHAR, phone VARCHAR);\nINSERT INTO shop_orders VALUES ('Ana', 50), ('Ben', 20);\nINSERT INTO contacts VALUES ('Ana', 'home'), ('Ana', 'mobile'), ('Ana', 'work'), ('Ben', 'mobile');\nSELECT o.customer, SUM(o.amount) AS spent\nFROM shop_orders o JOIN contacts c ON c.customer = o.customer   -- Ana's total looks like 150\nGROUP BY o.customer ORDER BY o.customer;\n-- → Ana 150 (wrong: 50 counted three times) | Ben 20\nSELECT customer, COUNT(*) AS rows_per_key FROM contacts   -- check the key first\nGROUP BY customer HAVING COUNT(*) > 1;\n-- → Ana 3",
         "why": "`customer` isn't unique in `contacts`, so each order row is copied once per phone number and `SUM` triples. Checking key uniqueness first catches it."
       },
       {
         "title": "Overdue books for every pupil",
         "scenario": "A teacher wants **every pupil** on the sheet, with any **overdue** library book next to their name. Filtering \"overdue only\" **after** matching crosses out pupils with none, so they **disappear**.",
-        "code": "CREATE TABLE pupils (pupil VARCHAR);\nCREATE TABLE loans (pupil VARCHAR, book VARCHAR, overdue BOOLEAN);\nINSERT INTO pupils VALUES ('Ana'), ('Ben'), ('Cleo');\nINSERT INTO loans VALUES ('Ana', 'Dune', true), ('Ben', 'Emma', false);\n-- WHERE after the join: Ben and Cleo disappear (acts like an INNER JOIN)\nSELECT p.pupil, l.book FROM pupils p\nLEFT JOIN loans l ON l.pupil = p.pupil WHERE l.overdue = true;\n-- → Ana Dune\n-- in ON: every pupil stays, only overdue books are matched\nSELECT p.pupil, l.book FROM pupils p\nLEFT JOIN loans l ON l.pupil = p.pupil AND l.overdue = true ORDER BY p.pupil;\n-- → Ana Dune | Ben NULL | Cleo NULL",
+        "code": "CREATE TABLE pupils (pupil VARCHAR);   -- the teacher's sheet\nCREATE TABLE loans (pupil VARCHAR, book VARCHAR, overdue BOOLEAN);\nINSERT INTO pupils VALUES ('Ana'), ('Ben'), ('Cleo');\nINSERT INTO loans VALUES ('Ana', 'Dune', true), ('Ben', 'Emma', false);\n-- WHERE after the join: Ben and Cleo disappear (acts like an INNER JOIN)\nSELECT p.pupil, l.book FROM pupils p\nLEFT JOIN loans l ON l.pupil = p.pupil WHERE l.overdue = true;\n-- → Ana Dune\n-- in ON: every pupil stays, only overdue books are matched, none crossed out\nSELECT p.pupil, l.book FROM pupils p\nLEFT JOIN loans l ON l.pupil = p.pupil AND l.overdue = true ORDER BY p.pupil;\n-- → Ana Dune | Ben NULL | Cleo NULL",
         "why": "The `WHERE` filter runs after the `LEFT JOIN` and drops the `NULL` rows, acting like an `INNER JOIN`. In `ON` it only limits which books match."
       },
       {
@@ -1107,7 +1107,7 @@
       {
         "title": "Two blank tags never match",
         "scenario": "At lost property, a **scarf with a blank tag** and a **visitor with a blank ticket** can't be paired: two blanks tell you nothing, so they're **not a match**.",
-        "code": "CREATE TABLE lost_items (item VARCHAR, owner_tag VARCHAR);\nCREATE TABLE visitors (visitor_tag VARCHAR, phone VARCHAR);\nINSERT INTO lost_items VALUES ('umbrella', 'T7'), ('scarf', NULL);\nINSERT INTO visitors VALUES ('T7', '555-01'), (NULL, '555-02');\nSELECT l.item, v.phone\nFROM lost_items l\nJOIN visitors v ON v.visitor_tag = l.owner_tag;\n-- → umbrella 555-01   (the scarf's blank tag never equals the visitor's blank)",
+        "code": "CREATE TABLE lost_items (item VARCHAR, owner_tag VARCHAR);\nCREATE TABLE visitors (visitor_tag VARCHAR, phone VARCHAR);\nINSERT INTO lost_items VALUES ('umbrella', 'T7'), ('scarf', NULL);\nINSERT INTO visitors VALUES ('T7', '555-01'), (NULL, '555-02');\nSELECT l.item, v.phone\nFROM lost_items l\nJOIN visitors v ON v.visitor_tag = l.owner_tag;   -- two blanks are not a match\n-- → umbrella 555-01   (the scarf's blank tag never equals the visitor's blank)",
         "why": "The blank tags are `NULL` join keys. `NULL = NULL` is unknown, not true, so the scarf row never joins to anyone."
       },
       {

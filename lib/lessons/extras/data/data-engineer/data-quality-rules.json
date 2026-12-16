@@ -938,7 +938,7 @@
       {
         "title": "Bruised apples set aside",
         "scenario": "A fruit packer puts **bruised apples** aside in a **labelled crate** while the good ones go to the shop. Nothing is thrown away, and the bruised ones can be checked later.",
-        "code": "rows = [{\"id\": 1, \"qty\": 3}, {\"id\": 2, \"qty\": -1}, {\"id\": 3, \"qty\": None}, {\"id\": 4, \"qty\": 5}]\nto_shop, crate = [], []   # crate = the errors table\n\nfor r in rows:\n    if r[\"qty\"] is None:\n        crate.append({**r, \"reason\": \"qty missing\"})        # label the crate\n    elif r[\"qty\"] <= 0:\n        crate.append({**r, \"reason\": \"qty not positive\"})\n    else:\n        to_shop.append(r)                                   # good rows load now\n\nprint(len(to_shop), \"loaded;\", [(e[\"id\"], e[\"reason\"]) for e in crate])\n# 2 loaded; [(2, 'qty not positive'), (3, 'qty missing')]",
+        "code": "rows = [{\"id\": 1, \"qty\": 3}, {\"id\": 2, \"qty\": -1}, {\"id\": 3, \"qty\": None}, {\"id\": 4, \"qty\": 5}]\nto_shop, crate = [], []   # crate = the errors table\n\nfor r in rows:\n    if r[\"qty\"] is None:\n        crate.append({**r, \"reason\": \"qty missing\"})        # label the crate\n    elif r[\"qty\"] <= 0:\n        crate.append({**r, \"reason\": \"qty not positive\"})   # a bruised apple: set aside\n    else:\n        to_shop.append(r)                                   # good rows load now\n\nprint(len(to_shop), \"loaded;\", [(e[\"id\"], e[\"reason\"]) for e in crate])\n# 2 loaded; [(2, 'qty not positive'), (3, 'qty missing')]",
         "why": "`to_shop` is the load and `crate` is the quarantine table. Good rows go out now; bad rows are kept with a reason so someone can fix and reload them."
       },
       {
@@ -1077,7 +1077,7 @@
       {
         "title": "No ID at the door",
         "scenario": "A door check stops anyone whose ID **says under 18**. Someone with **no ID at all** isn't stopped, because there's nothing to read.",
-        "code": "-- 10,000 rows: 9,950 positive, 20 are zero or negative, 30 have no amount\nSELECT COUNT(*) FROM staging.sales WHERE NOT (amount > 0);\n-- → 20   (NULL > 0 is unknown, so the NULLs walk straight past)\n\n-- Ask for ID first: check NULLs explicitly\nSELECT COUNT(*) FROM staging.sales WHERE amount IS NULL OR amount <= 0;\n-- → 50   (the real number of bad rows)",
+        "code": "-- 10,000 rows: 9,950 positive, 20 are zero or negative, 30 have no amount\nSELECT COUNT(*) FROM staging.sales WHERE NOT (amount > 0);   -- the door check: stops anyone under 18\n-- → 20   (NULL > 0 is unknown, so the NULLs walk straight past): someone with no ID isn't stopped\n\n-- Ask for ID first: check NULLs explicitly\nSELECT COUNT(*) FROM staging.sales WHERE amount IS NULL OR amount <= 0;\n-- → 50   (the real number of bad rows)",
         "why": "A `NULL` amount is the guest with no ID: the comparison can't read it, so it's skipped. `IS NULL` checks for the missing value directly."
       },
       {

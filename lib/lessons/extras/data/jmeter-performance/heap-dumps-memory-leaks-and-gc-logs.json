@@ -306,7 +306,7 @@
       {
         "title": "The cupboard that fills up",
         "scenario": "After every **big clear-out**, a cupboard is a bit fuller than after the last one. Clear-outs come **more often**, finding things gets **slower**, and one day the door **won't close**.",
-        "code": "# Heap after each full GC in a soak test (after each clear-out)\nhour   heap after full GC   full GCs/hour   p95 response\n1      410 MB               2               180 ms\n2      620 MB               4               240 ms\n3      830 MB               9               390 ms\n4      1,040 MB             21              820 ms\n# hour 4:30  java.lang.OutOfMemoryError: Java heap space",
+        "code": "# Heap after each full GC in a soak test (after each clear-out)\nhour   heap after full GC   full GCs/hour   p95 response\n1      410 MB               2               180 ms\n2      620 MB               4               240 ms  # clear-outs come more often\n3      830 MB               9               390 ms\n4      1,040 MB             21              820 ms  # finding things gets slower, the cupboard fuller\n# hour 4:30  java.lang.OutOfMemoryError: Java heap space - the door won't close",
         "why": "Heap after full GC is what's left after the clear-out: it climbs 210 MB an hour, a staircase. More frequent GCs and slower responses follow, then the door won't close: OutOfMemoryError."
       },
       {
@@ -428,7 +428,7 @@
       {
         "title": "Two photos of the attic",
         "scenario": "You photograph the attic **in January** and again **in June**. Comparing the two shows the pile that **grew**: suddenly 40 boxes of old magazines.",
-        "code": "# MAT: compare dump at 10:00 with dump at 11:00 (soak test)\nClass                    Objects 10:00   Objects 11:00   Growth\ncom.shop.SessionData     12,000          12,100          +100\ncom.shop.PriceQuote      80,000          1,280,000       +1,200,000\njava.lang.String         900,000         910,000         +10,000\n\n# PriceQuote grew by 1.2 million in one hour: the leak suspect",
+        "code": "# MAT: compare dump at 10:00 with dump at 11:00 (soak test) - photograph the attic in January and again in June\nClass                    Objects 10:00   Objects 11:00   Growth\ncom.shop.SessionData     12,000          12,100          +100\ncom.shop.PriceQuote      80,000          1,280,000       +1,200,000  # the pile of old magazines that suddenly grew\njava.lang.String         900,000         910,000         +10,000\n\n# PriceQuote grew by 1.2 million in one hour: the leak suspect",
         "why": "The two dumps an hour apart are the January and June photos. Most classes stay flat; `PriceQuote`, the magazine pile, grew by 1.2 million objects."
       },
       {
@@ -697,7 +697,7 @@
       {
         "title": "The longest red light",
         "scenario": "On a commute, **average** wait at lights is 20 seconds, but **one light stays red for 3 minutes**. That's the one that makes you late for the meeting.",
-        "code": "# GC log excerpt (G1, unified logging)\n[120.4s] GC(310) Pause Young (Normal) 1450M->410M(2048M) 18.2ms\n[121.9s] GC(311) Pause Young (Normal) 1460M->412M(2048M) 17.9ms\n[123.1s] GC(312) Pause Full (G1 Compaction Pause) 1980M->1890M(2048M) 3104.6ms\n\n# Average pause ~1 s, but the max pause is 3.1 s\n# Every request in flight during GC(312) waited 3.1 s",
+        "code": "# GC log excerpt (G1, unified logging)\n[120.4s] GC(310) Pause Young (Normal) 1450M->410M(2048M) 18.2ms  # a short wait at the lights\n[121.9s] GC(311) Pause Young (Normal) 1460M->412M(2048M) 17.9ms\n[123.1s] GC(312) Pause Full (G1 Compaction Pause) 1980M->1890M(2048M) 3104.6ms  # the one light that stays red for minutes: you're late for the meeting\n\n# Average pause ~1 s, but the max pause is 3.1 s\n# Every request in flight during GC(312) waited 3.1 s",
         "why": "Young pauses of 18 ms are the short lights; the 3.1 s full GC is the 3-minute red. Check the maximum pause, because averages hide it."
       },
       {
@@ -1049,7 +1049,7 @@
       {
         "title": "A light key, a heavy safe",
         "scenario": "A **key** weighs 10 grams, but it's the only key to a **safe full of gold**. Lose it and the gold is gone too. Its own weight hides its importance.",
-        "code": "# Shallow vs retained (the key and the safe)\nObject                     Shallow Heap   Retained Heap\nReportService.cache        40 B           1.3 GB    # the key to the safe\nbyte[] (one large image)   12 MB          12 MB     # heavy, but alone\n\n# Sorted by shallow, the 12 MB array looks worst\n# Retained shows the 40-byte field keeps 1.3 GB alive",
+        "code": "# Shallow vs retained (the key and the safe)\nObject                     Shallow Heap   Retained Heap\nReportService.cache        40 B           1.3 GB    # the key to the safe - weighs a few grams, guards a safe full of gold\nbyte[] (one large image)   12 MB          12 MB     # heavy, but alone\n\n# Sorted by shallow, the 12 MB array looks worst\n# Retained shows the 40-byte field keeps 1.3 GB alive - lose the key and the gold is gone too",
         "why": "Shallow heap is the key's weight; retained heap is the gold it guards. The 40-byte cache field keeps 1.3 GB alive, which is why retained matters for leaks."
       }
     ],

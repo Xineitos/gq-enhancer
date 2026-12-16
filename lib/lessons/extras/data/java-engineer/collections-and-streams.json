@@ -364,7 +364,7 @@
       {
         "title": "The guest book",
         "scenario": "In a museum **guest book**, returning visitors **don't sign again**. Each name appears **once**, in the order people **first arrived**.",
-        "code": "Set<String> guestBook = new LinkedHashSet<>();\nguestBook.add(\"Ana\");\nguestBook.add(\"Ben\");\nboolean signed = guestBook.add(\"Ana\");   // Ana is back: already signed\nguestBook.add(\"Cleo\");\n\nSystem.out.println(signed);      // false\nSystem.out.println(guestBook);   // [Ana, Ben, Cleo]",
+        "code": "Set<String> guestBook = new LinkedHashSet<>();  // the museum guest book: each name once, in first-arrival order\nguestBook.add(\"Ana\");\nguestBook.add(\"Ben\");\nboolean signed = guestBook.add(\"Ana\");   // Ana is back: already signed\nguestBook.add(\"Cleo\");\n\nSystem.out.println(signed);      // false\nSystem.out.println(guestBook);   // [Ana, Ben, Cleo]",
         "why": "A `Set` refuses the second \"Ana\" (`add` returns `false`), and `LinkedHashSet` keeps names in first-arrival order, just like the pages of the book."
       },
       {
@@ -700,7 +700,7 @@
       {
         "title": "Pigeonholes in the post room",
         "scenario": "In the post room, the **first letter** for a new name **gets them a pigeonhole**. Later letters for that person go into the **existing** one.",
-        "code": "Map<String, List<String>> pigeonholes = new TreeMap<>();\n\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Bank letter\");\npigeonholes.computeIfAbsent(\"Ben\", name -> new ArrayList<>()).add(\"Postcard\");\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Parcel slip\");\n\nSystem.out.println(pigeonholes);\n// {Ana=[Bank letter, Parcel slip], Ben=[Postcard]}",
+        "code": "Map<String, List<String>> pigeonholes = new TreeMap<>();\n\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Bank letter\");  // first letter for Ana: she gets a new pigeonhole\npigeonholes.computeIfAbsent(\"Ben\", name -> new ArrayList<>()).add(\"Postcard\");\npigeonholes.computeIfAbsent(\"Ana\", name -> new ArrayList<>()).add(\"Parcel slip\");  // later letters go into the existing one\n\nSystem.out.println(pigeonholes);\n// {Ana=[Bank letter, Parcel slip], Ben=[Postcard]}",
         "why": "`computeIfAbsent` builds a new pigeonhole (list) only the first time a name appears, then returns the existing one, so there's no `null` check to write."
       }
     ],
@@ -1287,7 +1287,7 @@
       {
         "title": "The cashier's running total",
         "scenario": "The cashier **starts at zero** and **adds each item** as it's scanned. The **last number** on the screen is the bill.",
-        "code": "List<Integer> scanned = List.of(250, 120, 399);   // prices in cents\n\nint bill = scanned.stream()\n        .reduce(0, (runningTotal, item) -> runningTotal + item);\n        //      ^ start at zero\n\nSystem.out.println(bill);   // 769\n// 0 + 250 = 250, + 120 = 370, + 399 = 769",
+        "code": "List<Integer> scanned = List.of(250, 120, 399);   // prices in cents\n\nint bill = scanned.stream()\n        .reduce(0, (runningTotal, item) -> runningTotal + item);  // the cashier adds each scanned price\n        //      ^ start at zero\n\nSystem.out.println(bill);   // 769\n// 0 + 250 = 250, + 120 = 370, + 399 = 769",
         "why": "`0` is the empty till, the identity value. `reduce` adds each scanned price to the running total and returns the final number: the bill."
       },
       {
@@ -1629,19 +1629,19 @@
       {
         "title": "Looking up a booking",
         "scenario": "You ask the hotel receptionist for **your booking**. If it isn't there, they say **\"no reservation under that name\"** instead of handing you a random key.",
-        "code": "record Booking(String guest, int room) { }\n\nList<Booking> bookings = List.of(new Booking(\"Ana\", 12), new Booking(\"Cleo\", 7));\n\nOptional<Booking> found = bookings.stream()\n        .filter(b -> b.guest().equals(\"Ben\"))\n        .findFirst();                           // maybe a booking, maybe not\n\nSystem.out.println(found.map(b -> \"Room \" + b.room())\n                        .orElse(\"No reservation under that name\"));\n// No reservation under that name",
+        "code": "record Booking(String guest, int room) { }\n\nList<Booking> bookings = List.of(new Booking(\"Ana\", 12), new Booking(\"Cleo\", 7));\n\nOptional<Booking> found = bookings.stream()  // ask the hotel receptionist for your booking\n        .filter(b -> b.guest().equals(\"Ben\"))\n        .findFirst();                           // maybe a booking, maybe not\n\nSystem.out.println(found.map(b -> \"Room \" + b.room())\n                        .orElse(\"No reservation under that name\"));  // the receptionist's polite answer, not a random key\n// No reservation under that name",
         "why": "`findFirst` returns an `Optional` because the search might find nothing. `orElse` is the receptionist's polite answer, instead of a `get()` that would crash."
       },
       {
         "title": "The cheapest flight",
         "scenario": "You ask a travel agent for the **cheapest seat**. The answer may be **\"here it is\"** or **\"nothing flies today\"**, and both are proper answers.",
-        "code": "record Flight(String to, int price) { }\n\nList<Flight> today = List.of(new Flight(\"Rome\", 180),\n        new Flight(\"Rome\", 95), new Flight(\"Rome\", 140));\n\ntoday.stream()\n        .min(Comparator.comparingInt(Flight::price))\n        .ifPresentOrElse(\n                f -> System.out.println(\"Cheapest: $\" + f.price()),   // here it is\n                () -> System.out.println(\"Nothing flies today\"));     // no flights\n// Cheapest: $95\n// (with an empty list → Nothing flies today)",
+        "code": "record Flight(String to, int price) { }\n\nList<Flight> today = List.of(new Flight(\"Rome\", 180),\n        new Flight(\"Rome\", 95), new Flight(\"Rome\", 140));\n\ntoday.stream()  // ask the travel agent for the cheapest seat\n        .min(Comparator.comparingInt(Flight::price))\n        .ifPresentOrElse(\n                f -> System.out.println(\"Cheapest: $\" + f.price()),   // here it is\n                () -> System.out.println(\"Nothing flies today\"));     // no flights\n// Cheapest: $95\n// (with an empty list → Nothing flies today)",
         "why": "`min` returns an `Optional<Flight>`, since there might be no flights. `ifPresentOrElse` handles both answers, the cheapest seat and \"nothing today\"."
       },
       {
         "title": "Checking the recipe",
         "scenario": "Before cooking, you check the **ingredients** in the cupboard. The **first one missing** tells you that you can't cook it, so there's **no need to check the rest**.",
-        "code": "List<String> recipe = List.of(\"flour\", \"eggs\", \"saffron\", \"milk\");\nSet<String> cupboard = Set.of(\"flour\", \"milk\");\n\nboolean canCook = recipe.stream()\n        .peek(i -> System.out.println(\"Checking \" + i))\n        .allMatch(cupboard::contains);\n\nSystem.out.println(canCook);\n// Checking flour\n// Checking eggs\n// false      (saffron and milk are never checked)",
+        "code": "List<String> recipe = List.of(\"flour\", \"eggs\", \"saffron\", \"milk\");\nSet<String> cupboard = Set.of(\"flour\", \"milk\");\n\nboolean canCook = recipe.stream()  // check the ingredients before cooking\n        .peek(i -> System.out.println(\"Checking \" + i))\n        .allMatch(cupboard::contains);  // the first missing ingredient stops the check\n\nSystem.out.println(canCook);\n// Checking flour\n// Checking eggs\n// false      (saffron and milk are never checked)",
         "why": "`allMatch` short-circuits: the first missing ingredient, eggs, already makes the answer `false`, so the stream stops checking."
       }
     ],

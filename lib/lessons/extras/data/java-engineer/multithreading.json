@@ -593,7 +593,7 @@
       {
         "title": "The single bathroom key",
         "scenario": "A café bathroom has **one key on a hook**. Whoever holds the key goes in; **everyone else waits** until it's back on the hook.",
-        "code": "class TicketTally {\n    int sold = 0;\n    synchronized void sell() { sold++; }   // take the key, sell, hang it back\n}\n\nTicketTally tally = new TicketTally();\nRunnable cashier = () -> { for (int i = 0; i < 10_000; i++) tally.sell(); };\n\nThread ana = new Thread(cashier), ben = new Thread(cashier);\nana.start(); ben.start();\nana.join(); ben.join();\n\nSystem.out.println(tally.sold);   // 20000, every time",
+        "code": "class TicketTally {\n    int sold = 0;\n    synchronized void sell() { sold++; }   // take the key, sell, hang it back\n}\n\nTicketTally tally = new TicketTally();\nRunnable cashier = () -> { for (int i = 0; i < 10_000; i++) tally.sell(); };\n\nThread ana = new Thread(cashier), ben = new Thread(cashier);  // everyone else waits for the key on the hook\nana.start(); ben.start();\nana.join(); ben.join();\n\nSystem.out.println(tally.sold);   // 20000, every time",
         "why": "`synchronized` is the one key: its lock is the `tally` object, so only one thread runs `sell()` at a time, and no update is lost."
       },
       {
@@ -877,7 +877,7 @@
       {
         "title": "The closing bell",
         "scenario": "The manager rings the **closing bell** once. Every worker must **hear it straight away** and stop, not keep working from **memory** of an open shop.",
-        "code": "class Shop {\n    private volatile boolean open = true;    // everyone hears the bell\n    void ringClosingBell() { open = false; }\n\n    void work() {\n        int served = 0;\n        while (open) served++;               // re-reads 'open' every pass\n        System.out.println(\"Closed after serving \" + served);\n    }\n}\nShop shop = new Shop();\nThread worker = new Thread(shop::work);\nworker.start();\nThread.sleep(100);\nshop.ringClosingBell();                      // worker stops promptly\nworker.join();                               // Closed after serving 85312904 (varies)",
+        "code": "class Shop {\n    private volatile boolean open = true;    // everyone hears the bell\n    void ringClosingBell() { open = false; }\n\n    void work() {\n        int served = 0;\n        while (open) served++;               // re-reads 'open' every pass; never from memory\n        System.out.println(\"Closed after serving \" + served);\n    }\n}\nShop shop = new Shop();\nThread worker = new Thread(shop::work);\nworker.start();\nThread.sleep(100);\nshop.ringClosingBell();                      // worker stops promptly; the manager rings it once\nworker.join();                               // Closed after serving 85312904 (varies)",
         "why": "Without `volatile`, the worker may keep a cached `open = true` and never stop. `volatile` makes every read see the manager's latest write: the bell is heard."
       },
       {
@@ -1405,13 +1405,13 @@
       {
         "title": "The fitting room queue",
         "scenario": "You wait **up to two seconds** for a **fitting room**. If none frees up, you **keep browsing** instead of standing there forever.",
-        "code": "Lock fittingRoom = new ReentrantLock();\n\nif (fittingRoom.tryLock(2, TimeUnit.SECONDS)) {     // wait at most 2 s\n    try {\n        System.out.println(\"Trying on the jacket\");\n    } finally {\n        fittingRoom.unlock();                       // always free the room\n    }\n} else {\n    System.out.println(\"Busy, keep browsing\");      // gave up after 2 s\n}\n// Trying on the jacket   (the room was free)",
+        "code": "Lock fittingRoom = new ReentrantLock();\n\nif (fittingRoom.tryLock(2, TimeUnit.SECONDS)) {     // wait at most 2 s\n    try {\n        System.out.println(\"Trying on the jacket\");\n    } finally {\n        fittingRoom.unlock();                       // always free the room\n    }\n} else {\n    System.out.println(\"Busy, keep browsing\");      // gave up after 2 s; instead of standing there forever\n}\n// Trying on the jacket   (the room was free)",
         "why": "`tryLock` with a timeout is the limited wait `synchronized` can't do. The `unlock()` in `finally` frees the room even if trying on throws, so no one waits forever."
       },
       {
         "title": "Votes for the best dish",
         "scenario": "At a food fair, **hundreds of visitors** drop votes into **separate tubs** at once. Each tub counts its own votes safely, without **closing the whole fair**.",
-        "code": "Map<String, Integer> votes = new ConcurrentHashMap<>();\nList<String> dishes = List.of(\"tacos\", \"ramen\", \"tacos\", \"curry\");\n\nExecutorService visitors = Executors.newFixedThreadPool(8);\nfor (int i = 0; i < 1_000; i++) {\n    String pick = dishes.get(i % 4);\n    visitors.submit(() -> votes.merge(pick, 1, Integer::sum));   // one tub at a time\n}\nvisitors.shutdown();\nvisitors.awaitTermination(5, TimeUnit.SECONDS);\n\nSystem.out.println(new TreeMap<>(votes));   // {curry=250, ramen=250, tacos=500}",
+        "code": "Map<String, Integer> votes = new ConcurrentHashMap<>();  // separate tubs: each counts its own votes safely\nList<String> dishes = List.of(\"tacos\", \"ramen\", \"tacos\", \"curry\");\n\nExecutorService visitors = Executors.newFixedThreadPool(8);\nfor (int i = 0; i < 1_000; i++) {\n    String pick = dishes.get(i % 4);\n    visitors.submit(() -> votes.merge(pick, 1, Integer::sum));   // one tub at a time\n}\nvisitors.shutdown();\nvisitors.awaitTermination(5, TimeUnit.SECONDS);\n\nSystem.out.println(new TreeMap<>(votes));   // {curry=250, ramen=250, tacos=500}",
         "why": "Each dish key is a tub: `ConcurrentHashMap.merge` updates one key atomically without locking the whole map, so a thousand votes from eight threads all count."
       },
       {
